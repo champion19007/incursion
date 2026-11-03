@@ -1,0 +1,8 @@
+{
+  "settings_module": "plane.settings.local",
+  "debug": true,
+  "session_cookie_secure": false,
+  "csrf_cookie_secure": false,
+  "ssl_redirect": false,
+  "hsts_seconds": 0
+}

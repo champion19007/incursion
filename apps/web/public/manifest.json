@@ -1,0 +1,17 @@
+{
+  "name": "Qwertyqas",
+  "short_name": "Qwertyqas",
+  "icons": [
+    {
+      "src": "/qwertyqas-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "theme_color": "#FFFFFF",
+  "background_color": "#FFFFFF",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait"
+}

@@ -1,0 +1,517 @@
+import { useTranslation } from "@plane/i18n";
+import { useState } from "react";
+import useSWR from "swr";
+import { API_BASE_URL } from "@plane/constants";
+import { planningError } from "@/components/planning/styles";
+import { agileService } from "@/services/agile.service";
+import type { AgileConfiguration, AgileImportSummary, AgileItem } from "@/services/agile.service";
+
+type Props = { workspaceSlug: string; projectId: string; onChanged: () => void };
+const permissions = [
+  "view_work",
+  "create_work",
+  "edit_work",
+  "delete_work",
+  "comment",
+  "vote",
+  "plan_sprints",
+  "manage_wiki",
+  "view_reports",
+  "export",
+];
+
+export function AgileRoles({
+  config,
+  onChange,
+  disabled,
+}: {
+  config: AgileConfiguration;
+  onChange: (value: AgileConfiguration["roles"]) => void;
+  disabled: boolean;
+}) {
+  const { t } = useTranslation();
+  const [name, setName] = useState("");
+  return (
+    <fieldset disabled={disabled} className="space-y-4">
+      <legend className="font-medium">{t("agile.admin.roles_heading")}</legend>
+      <p className="text-xs leading-5 text-secondary">{t("agile.admin.roles_hint")}</p>
+      {config.roles.map((role, index) => (
+        <details key={role.id} className="rounded border border-subtle p-3">
+          <summary className="min-h-11 cursor-pointer font-medium">
+            {role.name}
+            <span className="qa-count">{t("agile.admin.members_count", { count: role.members.length })}</span>
+          </summary>
+          <label className="qa-field mt-2">
+            {t("agile.admin.role_name")}
+            <input
+              className="qa-input"
+              value={role.name}
+              maxLength={80}
+              onChange={(event) =>
+                onChange(
+                  config.roles.map((value, position) =>
+                    position === index ? { ...value, name: event.target.value } : value
+                  )
+                )
+              }
+            />
+          </label>
+          <div className="qa-form-grid mt-3">
+            {permissions.map((permission) => (
+              <label className="text-sm flex min-h-11 items-center gap-2" key={permission}>
+                <input
+                  type="checkbox"
+                  disabled={permission === "view_work"}
+                  checked={role.permissions.includes(permission)}
+                  onChange={(event) =>
+                    onChange(
+                      config.roles.map((value, position) =>
+                        position === index
+                          ? {
+                              ...value,
+                              permissions: event.target.checked
+                                ? [...value.permissions, permission]
+                                : value.permissions.filter((key) => key !== permission),
+                            }
+                          : value
+                      )
+                    )
+                  }
+                />
+                {t(`agile.admin.permissions.${permission}`)}
+              </label>
+            ))}
+          </div>
+          <h4 className="text-sm mt-4 font-medium">{t("agile.admin.assigned_members")}</h4>
+          {config.members
+            .filter((member) => member.role === 15)
+            .map((member) => {
+              const assignedElsewhere = config.roles.some(
+                (other, position) => position !== index && other.members.includes(member.id)
+              );
+              return (
+                <label key={member.id} className="flex min-h-11 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    disabled={assignedElsewhere}
+                    checked={role.members.includes(member.id)}
+                    onChange={(event) =>
+                      onChange(
+                        config.roles.map((value, position) =>
+                          position === index
+                            ? {
+                                ...value,
+                                members: event.target.checked
+                                  ? [...value.members, member.id]
+                                  : value.members.filter((id) => id !== member.id),
+                              }
+                            : value
+                        )
+                      )
+                    }
+                  />
+                  {member.name}
+                  {assignedElsewhere ? " · Assigned to another role" : ""}
+                </label>
+              );
+            })}
+          {config.members.every((member) => member.role !== 15) && (
+            <p className="text-xs py-3 text-secondary">{t("agile.admin.invite_hint")}</p>
+          )}
+          <button
+            type="button"
+            className="qa-button mt-3"
+            onClick={() => onChange(config.roles.filter((_, position) => position !== index))}
+          >
+            {t("agile.admin.remove_role")}
+          </button>
+        </details>
+      ))}
+      <div className="flex gap-2">
+        <input
+          className="qa-input"
+          aria-label={t("agile.admin.new_role")}
+          placeholder={t("agile.admin.new_role")}
+          value={name}
+          maxLength={80}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <button
+          type="button"
+          className="qa-button"
+          disabled={!name.trim() || config.roles.length >= 30}
+          onClick={() => {
+            onChange([
+              ...config.roles,
+              {
+                id: `role_${crypto.randomUUID().replaceAll("-", "").slice(0, 24)}`,
+                name: name.trim(),
+                permissions: ["view_work"],
+                members: [],
+              },
+            ]);
+            setName("");
+          }}
+        >
+          {t("agile.admin.add_role")}
+        </button>
+      </div>
+    </fieldset>
+  );
+}
+
+export function AgilePortability({ workspaceSlug, projectId, onChanged }: Props) {
+  const { t } = useTranslation();
+  const [file, setFile] = useState<File | null>(null);
+  const [summary, setSummary] = useState<AgileImportSummary | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  async function download(template: boolean) {
+    setBusy(true);
+    setError("");
+    try {
+      const blob = await agileService.exportPack(workspaceSlug, projectId, template);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = template ? "qwertyqas-project-template.json" : "qwertyqas-planning.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (cause) {
+      setError(planningError(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function upload(apply: boolean) {
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await agileService.importPack(workspaceSlug, projectId, file, apply);
+      if (apply) {
+        setSummary(null);
+        setNotice(t("agile.admin.imported", { items: result.items, sprints: result.sprints, pages: result.pages }));
+        onChanged();
+      } else setSummary(result);
+    } catch (cause) {
+      setSummary(null);
+      setError(planningError(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="space-y-4" aria-label={t("agile.admin.import_label")}>
+      <h3 className="font-medium">{t("agile.admin.import_heading")}</h3>
+      <p className="text-xs leading-5 text-secondary">{t("agile.admin.import_hint")}</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="qa-button" disabled={busy} onClick={() => void download(false)}>
+          {t("agile.admin.export_pack")}
+        </button>
+        <button type="button" className="qa-button" disabled={busy} onClick={() => void download(true)}>
+          {t("agile.admin.save_template")}
+        </button>
+      </div>
+      <label className="qa-field">
+        {t("agile.admin.import_file")}
+        <input
+          type="file"
+          accept=".json,application/json"
+          className="qa-input"
+          disabled={busy}
+          onChange={(event) => {
+            setFile(event.target.files?.[0] ?? null);
+            setSummary(null);
+            setError("");
+            setNotice("");
+          }}
+        />
+        <span className="text-xs text-secondary">{t("agile.admin.import_limits")}</span>
+      </label>
+      <button type="button" className="qa-button" disabled={!file || busy} onClick={() => void upload(false)}>
+        {busy ? t("agile.admin.working") : t("agile.admin.preview_import")}
+      </button>
+      {summary && (
+        <div className="space-y-3 rounded border border-accent-subtle p-4">
+          <h4 className="font-medium">{t("agile.admin.import_preview")}</h4>
+          <p>
+            {t("agile.admin.preview_summary", {
+              items: summary.items,
+              sprints: summary.sprints,
+              pages: summary.pages,
+              states: summary.states,
+            })}
+          </p>
+          <ul className="text-xs list-disc space-y-2 pl-4 text-secondary">
+            {[...new Set(summary.warnings)].map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="qa-button qa-button-primary"
+            disabled={busy}
+            onClick={() => void upload(true)}
+          >
+            {t("agile.admin.import_apply")}
+          </button>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-sm qa-blocked">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="text-sm">
+          {notice}
+        </p>
+      )}
+    </section>
+  );
+}
+
+export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onChanged">) {
+  const { t } = useTranslation();
+  const connections = useSWR(["agile-connections", workspaceSlug, projectId], () =>
+    agileService.connections(workspaceSlug, projectId)
+  );
+  const [provider, setProvider] = useState("github");
+  const [created, setCreated] = useState<{ secret: string | null; receiver_path: string | null } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const receiver = (path: string) => new URL(path, API_BASE_URL || window.location.origin).href;
+  async function connect(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    setBusy(true);
+    setError("");
+    setCreated(null);
+    try {
+      setCreated(
+        await agileService.createConnection(workspaceSlug, projectId, {
+          provider,
+          ...(provider === "slack"
+            ? { webhook_url: String(data.get("webhook_url")) }
+            : { repository: String(data.get("repository")) }),
+        })
+      );
+      form.reset();
+      await connections.mutate();
+    } catch (cause) {
+      setError(planningError(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="space-y-4" aria-label={t("agile.admin.providers_label")}>
+      <h3 className="font-medium">{t("agile.admin.providers_heading")}</h3>
+      <p className="text-xs leading-5 text-secondary">{t("agile.admin.providers_hint")}</p>
+      {connections.error && (
+        <p role="alert">
+          {t("agile.admin.connections_failed")}{" "}
+          <button className="qa-button" onClick={() => void connections.mutate()}>
+            {t("agile.admin.retry")}
+          </button>
+        </p>
+      )}
+      {connections.data?.map((connection) => (
+        <details key={connection.id} className="rounded border border-subtle p-3">
+          <summary className="min-h-11 cursor-pointer font-medium">
+            {connection.provider} {connection.repository}
+          </summary>
+          {connection.receiver_path && (
+            <p className="text-xs py-3 break-all">
+              {t("agile.admin.receiver", { url: receiver(connection.receiver_path) })}
+            </p>
+          )}
+          <div className="text-xs space-y-2 text-secondary">
+            {connection.deliveries.length === 0 ? (
+              <p>{t("agile.admin.no_deliveries")}</p>
+            ) : (
+              connection.deliveries.map((delivery) => (
+                <p key={`${delivery.created_at}:${delivery.event}`}>
+                  {new Date(delivery.created_at).toLocaleString()} · {delivery.event} ·{" "}
+                  {delivery.result.sent === false
+                    ? delivery.result.error || `HTTP ${delivery.result.status}`
+                    : delivery.result.sent
+                      ? t("agile.admin.sent")
+                      : t("agile.admin.changes", { count: delivery.result.changed ?? 0 })}
+                </p>
+              ))
+            )}
+          </div>
+          <button
+            type="button"
+            className="qa-button mt-3"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError("");
+              try {
+                await agileService.removeConnection(workspaceSlug, projectId, connection.id);
+                await connections.mutate();
+              } catch (cause) {
+                setError(planningError(cause));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {t("agile.admin.disconnect")}
+          </button>
+        </details>
+      ))}
+      <form onSubmit={connect} className="space-y-3">
+        <div className="qa-form-grid">
+          <label className="qa-field">
+            {t("agile.admin.provider")}
+            <select className="qa-input" value={provider} onChange={(event) => setProvider(event.target.value)}>
+              {["github", "gitlab", "bitbucket", "slack"].map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
+          {provider === "slack" ? (
+            <label className="qa-field">
+              {t("agile.admin.slack_url")}
+              <input
+                type="password"
+                name="webhook_url"
+                autoComplete="off"
+                required
+                className="qa-input"
+                placeholder="https://hooks.slack.com/services/…"
+              />
+            </label>
+          ) : (
+            <label className="qa-field">
+              {t("agile.admin.repository_path")}
+              <input name="repository" required maxLength={255} className="qa-input" placeholder="owner/repository" />
+            </label>
+          )}
+        </div>
+        <button type="submit" disabled={busy} className="qa-button">
+          {t("agile.admin.add_connection")}
+        </button>
+      </form>
+      {created?.secret && created.receiver_path && (
+        <div className="space-y-3 rounded border border-accent-subtle p-4">
+          <p className="font-medium">{t("agile.admin.configure_webhook")}</p>
+          <p className="text-xs break-all">{t("agile.admin.webhook_url", { url: receiver(created.receiver_path) })}</p>
+          <label className="qa-field">
+            {t("agile.admin.webhook_secret")}
+            <input
+              readOnly
+              className="qa-input font-mono"
+              value={created.secret}
+              onFocus={(event) => event.currentTarget.select()}
+            />
+          </label>
+          <p className="text-xs text-secondary">{t("agile.admin.webhook_hint")}</p>
+          <button type="button" className="qa-button" onClick={() => setCreated(null)}>
+            {t("agile.admin.done")}
+          </button>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-sm qa-blocked">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+export function AgileTransfer({
+  workspaceSlug,
+  projectId,
+  item,
+  onDone,
+}: {
+  workspaceSlug: string;
+  projectId: string;
+  item: AgileItem;
+  onDone: (message: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [target, setTarget] = useState("");
+  const [error, setError] = useState("");
+  const targets = useSWR(open ? ["agile-transfer-targets", workspaceSlug, projectId, item.id] : null, () =>
+    agileService.transferTargets(workspaceSlug, projectId, item.id)
+  );
+  return (
+    <details className="mt-4 border-t border-subtle pt-3" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="text-sm min-h-11 cursor-pointer">{t("agile.admin.transfer_heading")}</summary>
+      <p className="text-xs leading-5 text-secondary">{t("agile.admin.transfer_hint")}</p>
+      {targets.isLoading && (
+        <p role="status" className="text-xs py-3">
+          {t("agile.admin.loading_destinations")}
+        </p>
+      )}
+      {targets.error && (
+        <p role="alert" className="text-xs py-3">
+          {t("agile.admin.destinations_denied")}
+        </p>
+      )}
+      {targets.data?.length === 0 && <p className="text-xs py-3 text-secondary">{t("agile.admin.no_destinations")}</p>}
+      {Boolean(targets.data?.length) && (
+        <div className="mt-3 flex gap-2">
+          <select
+            className="qa-input"
+            aria-label={t("agile.admin.destination")}
+            value={target}
+            onChange={(event) => setTarget(event.target.value)}
+          >
+            <option value="">{t("agile.admin.choose_destination")}</option>
+            {targets.data?.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name} ({project.identifier})
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="qa-button"
+            disabled={!target || busy}
+            onClick={async () => {
+              setBusy(true);
+              setError("");
+              try {
+                const result = await agileService.transfer(workspaceSlug, projectId, item, target);
+                onDone(
+                  t("agile.admin.transferred", {
+                    count: result.transferred,
+                    references: result.references.map((value) => `${value.before} → ${value.after}`).join(", "),
+                  })
+                );
+              } catch (cause) {
+                setError(planningError(cause));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? t("agile.admin.transferring") : t("agile.admin.transfer")}
+          </button>
+        </div>
+      )}
+      {error && (
+        <p className="text-sm qa-blocked mt-3" role="alert">
+          {error}
+        </p>
+      )}
+    </details>
+  );
+}

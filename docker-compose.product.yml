@@ -1,0 +1,73 @@
+services:
+  plane-db:
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  plane-redis:
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  plane-mq:
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+  plane-minio:
+    healthcheck:
+      test: ["CMD", "mc", "ready", "myminio"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+  api:
+    image: plane-product-api:local
+    command: python product-local.py
+    build:
+      dockerfile: Dockerfile.local
+    environment:
+      AWS_S3_ENDPOINT_URL: http://host.docker.internal:9000
+    depends_on:
+      plane-db:
+        condition: service_healthy
+      plane-redis:
+        condition: service_healthy
+      plane-mq:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/instances/', timeout=5)"]
+      interval: 10s
+      timeout: 10s
+      start_period: 30s
+      retries: 30
+  worker:
+    image: plane-product-api:local
+    build:
+      dockerfile: Dockerfile.local
+    command: celery -A plane worker -l info --concurrency=1
+    environment:
+      AWS_S3_ENDPOINT_URL: http://host.docker.internal:9000
+    depends_on:
+      api:
+        condition: service_healthy
+  beat-worker:
+    image: plane-product-api:local
+    build:
+      dockerfile: Dockerfile.local
+    depends_on:
+      api:
+        condition: service_healthy
+  migrator:
+    image: plane-product-api:local
+    build:
+      dockerfile: Dockerfile.local
+    depends_on:
+      plane-db:
+        condition: service_healthy
+      plane-redis:
+        condition: service_healthy

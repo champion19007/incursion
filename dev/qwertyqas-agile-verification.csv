@@ -1,0 +1,5 @@
+Reference,Title,Classification,State,Severity,Swimlane,Blocked reason,Client requirement,Team requirement,Cycles,Due date,Discipline points,[Verification] Design,[Verification] Development,[Verification] Score,[Verification] Review date,[Verification] Ready,[Verification] Decision
+CHAMP-10,[Verification] Agile story A,story,Backlog,critical,[Verification] Delivery,[Verification] Waiting for review,True,False,,,3.5,0,3.5,6.5,2026-12-01,True,Yes
+CHAMP-11,[Verification] Agile story B,story,Backlog,normal,,,False,False,,,,,,,,,
+CHAMP-12,[Verification] Agile epic,epic,Backlog,normal,,,False,False,,,,,,,,,
+CHAMP-13,[Verification] Agile child task,task,Backlog,normal,,,False,False,,,,,,,,,

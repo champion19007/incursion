@@ -122,3 +122,7 @@ packages/i18n/src/types/keys.generated.ts
 /dev/*.log
 /dev/preview-client/
 /apps/web/build-staging/
+
+# Vercel static output assembled by deploy/vercel/build.mjs
+deploy/vercel/output/
+.vercel

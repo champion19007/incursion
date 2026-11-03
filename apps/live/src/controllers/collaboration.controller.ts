@@ -6,10 +6,14 @@
 
 import type { Hocuspocus } from "@hocuspocus/server";
 import type { Request } from "express";
-import type WebSocket from "ws";
+import type { WebSocket } from "ws";
 // plane imports
 import { Controller, WebSocket as WSDecorator } from "@plane/decorators";
 import { logger } from "@plane/logger";
+import { env } from "@/env";
+import { isWebSocketOriginAllowed, parseAllowedOrigins } from "@/lib/origin";
+
+const allowedOrigins = parseAllowedOrigins(env.CORS_ALLOWED_ORIGINS);
 
 @Controller("/collaboration")
 export class CollaborationController {
@@ -22,6 +26,11 @@ export class CollaborationController {
 
   @WSDecorator("/")
   handleConnection(ws: WebSocket, req: Request) {
+    if (!isWebSocketOriginAllowed(req.headers.origin, allowedOrigins)) {
+      logger.warn("COLLABORATION_CONTROLLER: WebSocket origin rejected");
+      ws.close(1008, "Origin not allowed");
+      return;
+    }
     try {
       // Initialize the connection with Hocuspocus
       this.hocusPocusServer.handleConnection(ws, req);

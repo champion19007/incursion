@@ -70,9 +70,11 @@ package writes its own `.turbo/tsconfig.tsbuildinfo` via `${configDir}` in
 
 13. **Dependency advisories.** `pnpm audit --prod` reports 0 critical/high and
     9 moderate plus 4 low entries; review reachability and upgrade where practical.
-14. **Production settings.** Real domain and TLS; HTTPS-only `CORS_ALLOWED_ORIGINS`
-    (enables HSTS and secure cookies in `plane/settings/production.py`);
-    `DEBUG=0`; decide on `SECURE_SSL_REDIRECT` and `SECURE_HSTS_INCLUDE_SUBDOMAINS`.
+14. **Production settings.** Code side done: `REQUIRE_SECURE_SETTINGS=1` makes the API refuse
+    to start without a strong `SECRET_KEY`, `DEBUG=0`, HTTPS-only `CORS_ALLOWED_ORIGINS`
+    (Secure cookies + HSTS), explicit `ALLOWED_HOSTS` and HTTPS base URLs; the live server
+    checks websocket `Origin`. Still open: real domain and TLS, and setting the variables
+    listed in [deploy/README.md](deploy/README.md) on the chosen host.
 15. **Integration secrets.** Webhook secrets and Slack URLs are stored unencrypted in
     the database. Decide on encryption at rest and rotation.
 16. **Operations.** Backups with a tested restore, monitoring and alerting, rate-limit

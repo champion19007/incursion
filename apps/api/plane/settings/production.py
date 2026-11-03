@@ -6,7 +6,19 @@
 
 import os
 
+from django.core.exceptions import ImproperlyConfigured
+
 from .common import *  # noqa
+from .security import is_enabled, production_security_errors
+
+# Public deployments set REQUIRE_SECURE_SETTINGS=1 so unsafe configuration stops startup
+# instead of running with DEBUG, a throwaway SECRET_KEY, wildcard CORS or plain-HTTP cookies.
+if is_enabled(os.environ, "REQUIRE_SECURE_SETTINGS"):
+    _security_errors = production_security_errors(os.environ)
+    if _security_errors:
+        raise ImproperlyConfigured(
+            "Refusing to start with REQUIRE_SECURE_SETTINGS=1:\n- " + "\n- ".join(_security_errors)
+        )
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = int(os.environ.get("DEBUG", 0)) == 1

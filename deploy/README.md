@@ -105,8 +105,40 @@ checks are in `apps/api/plane/settings/security.py`. Error messages name variabl
 Still to verify on the real host: object-storage uploads. Presigned upload URLs point at the
 backend's storage endpoint, so the bucket needs a CORS rule for `https://app.example.com`.
 
-## Backend hosting
+## Backend hosting: Railway
 
-Not provisioned; waiting for a decision. Use the root `docker-compose.yml`, which builds the
-images from this repository. `deployments/cli/community` pulls upstream `makeplane/*`
-images, which do not contain any Qwertyqas features.
+Decision (2026-11-03): Railway, Hobby plan, estimated $20–40/month by usage. Not provisioned yet.
+Images are built from this repository. Do not use `deployments/cli/community`: it pulls upstream
+`makeplane/*` images, which contain none of the Qwertyqas features.
+
+| Service         | Source (build context → Dockerfile)                | Start command / notes                                                                                         |
+| --------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `proxy`         | repo root → `deploy/railway/Dockerfile.proxy`      | The only public service. Routes `/api`, `/auth`, `/static`, `/spaces`, `/live`.                               |
+| `api`           | `apps/api` → `Dockerfile.api`                      | Default command. Pre-deploy: `./bin/docker-entrypoint-migrator.sh`.                                           |
+| `worker`        | `apps/api` → `Dockerfile.api`                      | `celery -A plane worker -l info --concurrency=2`. Without the cap, Celery starts one process per visible CPU. |
+| `beat`          | `apps/api` → `Dockerfile.api`                      | `./bin/docker-entrypoint-beat.sh`                                                                             |
+| `live`          | repo root → `apps/live/Dockerfile.live`            | `LIVE_BASE_PATH=/live`                                                                                        |
+| `space`         | repo root → `apps/space/Dockerfile.space`          | Server-rendered public pages under `/spaces`.                                                                 |
+| Postgres, Redis | Railway database services                          | Referenced through Railway variables.                                                                         |
+| RabbitMQ        | `rabbitmq:3.13.6-management-alpine` image + volume |                                                                                                               |
+| Bucket          | Railway Storage Bucket (S3-compatible)             | `USE_MINIO=0`, `AWS_S3_ENDPOINT_URL`/keys from the bucket's variables.                                        |
+
+Secrets are generated inside Railway with `${{secret(64)}}`. Shared values use reference
+variables, for example `LIVE_SERVER_SECRET_KEY=${{api.LIVE_SERVER_SECRET_KEY}}` on `live`.
+They are never printed or committed.
+
+### Test stage on free URLs (before the custom domain)
+
+The backend runs on the proxy's `*.up.railway.app` address and the front end on `*.vercel.app`.
+Everything except live co-editing of pages works. Co-editing needs the shared cookie domain
+described above, so it waits for the custom domain.
+
+- Vercel: `BACKEND_ORIGIN=https://<proxy>.up.railway.app`,
+  `VITE_WEB_BASE_URL=https://<vercel host>`, `VITE_LIVE_BASE_URL=https://<proxy>.up.railway.app`.
+- API: `CORS_ALLOWED_ORIGINS=https://<vercel host>`, `ALLOWED_HOSTS=<proxy>.up.railway.app`,
+  `WEB_URL`/`APP_BASE_URL`/`ADMIN_BASE_URL`/`SPACE_BASE_URL=https://<vercel host>`. Leave
+  `COOKIE_DOMAIN` unset.
+- Live: `CORS_ALLOWED_ORIGINS=https://<vercel host>`.
+
+Switching to the custom domain later only changes these variables and adds DNS records. No code
+changes are needed.

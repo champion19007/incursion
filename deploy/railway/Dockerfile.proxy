@@ -1,0 +1,7 @@
+# Railway "proxy" service: routes the backend's public domain(s) to api, live and space.
+# Build context: repository root. Same Caddy release as apps/proxy/Dockerfile.ce.
+FROM caddy:2.11.4-alpine
+
+COPY deploy/railway/Caddyfile /etc/caddy/Caddyfile
+
+RUN caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile

@@ -121,9 +121,10 @@ Code: `apps/edge`. Run it with `pnpm --filter=edge dev`, which needs `apps/edge/
    Pages would need either your own domain with a Worker route on `/api/*`, or a Pages
    Function proxy that counts every API call twice against the free request quota.
 
-3. **Email provider for magic links.** Production is `MAIL_MODE=disabled` until one is chosen.
-   Free-tier options: Resend (3,000 per month), Brevo (300 per day), or Cloudflare Email
-   Service. Each needs an account and an API key secret.
+3. **Email provider: decided, Resend.** It's used for magic links and for alerts (rule 4).
+   Resend's free tier allows 3,000 emails a month and 100 a day. It needs a Resend account,
+   a verified sending domain, and the secret `RESEND_API_KEY`. Until it's set up, production
+   stays at `MAIL_MODE=disabled`.
 4. **Password hashing CPU.**
    - The Worker free plan allows 10 ms of CPU per request. The routing Worker uses well under
      1 ms, because it never hashes.
@@ -144,3 +145,110 @@ Code: `apps/edge`. Run it with `pnpm --filter=edge dev`, which needs `apps/edge/
   message counts as a request, but runtime-answered pings do not.
 - **R2:** 10 GB, with 1M writes and 10M reads per month. Signed URLs mean file bytes never cost
   Worker CPU.
+
+## Standing rules
+
+`AGENTS.md`, under "Standing priorities", applies to all work: lowest running cost, lowest
+maintenance, Cloudflare only in the end. How the edge rewrite meets each rule:
+
+| Rule                                     | State                                                                                                                                                               |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Cloudflare only; VM temporary         | The VM shutdown checklist is below. Django is frozen.                                                                                                               |
+| 2. Minimal pinned dependencies           | See the table below. Dependabot, with guarded auto-merge, is on branch `claude/standing-rules`.                                                                     |
+| 3. Automatic forwards-only migrations    | Done. `migrate()` runs in each Durable Object's constructor. Tested in `test/migrations.test.ts`: applies once, rolls back a failed step, refuses a newer database. |
+| 4. Safety nets                           | Designed below; to be built in Phase 2, before any real data.                                                                                                       |
+| 5. Tests in CI on every pull request     | Done for edge (`check` job, `pnpm --filter=edge test`). The Django suite does **not** run in CI.                                                                    |
+| 6. Readable code over micro-optimisation | Followed. For example, the password hash stays in the Django format rather than using a faster custom one.                                                          |
+| 7. Runbook                               | `docs/operations.md`                                                                                                                                                |
+
+### Dependencies (rule 2)
+
+| Package                                  | Kind    | Why                                                                          | Built-in alternative                                                                            |
+| ---------------------------------------- | ------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `aws4fetch` 1.0.20                       | runtime | SigV4 signing for presigned R2 URLs: about 10 KB, no dependencies of its own | About 80 lines of our own SigV4 code to maintain and test. The R2 binding cannot presign. Kept. |
+| `wrangler` 4.151.2                       | dev     | Local dev, deploy, and the type and config schema                            | none                                                                                            |
+| `@cloudflare/vitest-plugin` 1.4.5        | dev     | Runs tests inside workerd (Durable Objects, WebSockets)                      | none that runs real Durable Objects                                                             |
+| `@cloudflare/workers-types` 5.20261019.1 | dev     | Types for the runtime                                                        | `wrangler types` generation, a possible later simplification                                    |
+
+`typescript` and `vitest` are shared with the rest of the repository through the catalog. The
+new versions are pinned exactly. Older catalog entries still use `^` ranges; they will be pinned
+as Dependabot touches them.
+
+### Safety nets (rule 4): design, built in Phase 2
+
+All three run from Cron Triggers on the same Worker. There is no extra service, and Resend is
+the only outside account.
+
+1. **Nightly export, kept 14 days.**
+   - At 02:30 UTC the Worker lists workspaces from the AuthDO.
+   - It asks each workspace Durable Object to write its own export, a gzip of every table, to
+     `backups/workspaces/<id>/<date>.json.gz` in R2.
+   - The AuthDO, which holds users, sessions and the workspace registry, exports to
+     `backups/auth/<date>.json.gz` the same way.
+   - Large workspaces write in chunks, continued by alarms, so no single call is CPU-heavy.
+   - Fourteen-day retention is an **R2 lifecycle rule** on `backups/`. That's a platform
+     feature, so there's no deletion code.
+2. **Restore test.**
+   - At 03:30 UTC, the Worker picks one random workspace with a fresh export.
+   - It restores the export into a scratch Durable Object named `restore-test-<date>`.
+   - It compares row counts per table with the counts in the export's manifest, then wipes
+     the scratch object.
+   - Results go to `backups/restore-tests/` in R2, and a failure sends an alert.
+3. **Alerts by email (Resend).** Hourly, the Worker queries Cloudflare's GraphQL Analytics
+   API. It needs an Account Analytics read-only token.
+   - **Usage:** it compares today's totals against each free-plan limit: Worker requests,
+     Durable Object requests and GB-seconds, Durable Object storage, R2 storage and operations.
+     Anything over 70% sends one email per limit per day.
+   - **Error spike:** errors in the last hour compared with the last 24 hours. It alerts when
+     there are at least 20 errors **and** the error rate is over 5% of requests, or the rate
+     is three times the daily average.
+   - New secrets: `RESEND_API_KEY`, `ALERT_EMAIL_TO`, `CF_ANALYTICS_TOKEN`.
+
+Each alert's response is in `docs/operations.md`.
+
+## Shutting down the VM stack (rule 1)
+
+The VM and Docker Compose stack (PR #2), the Django API (`apps/api`) and the Vercel front end
+are temporary. They are shut down only after the Phase 7 migration has been verified. Do the
+steps in order, and tick each one in the pull request that performs it.
+
+**Before you start**
+
+- [ ] Phase 7 migration tool has run against production Postgres, and row counts match for
+      every table it migrates (the tool's own report). Spot checks pass on 5 random work items
+      per workspace: comments, attachments, history.
+- [ ] Every Taiga-parity row needed by current users is "edge ✓" (`docs/taiga-parity-matrix.md`),
+      or you have signed off the gap.
+- [ ] Edge safety nets have been running for 7 days: nightly exports present, restore tests
+      green, a test alert received.
+- [ ] Users have been told the date, and that sessions will reset.
+
+**Cut-over day**
+
+- [ ] Put Django in read-only mode: stop `worker`, then remove `api` from the proxy, or
+      return 503 for write methods.
+- [ ] Take a final `pg_dump`: `docker compose run --rm backup backup`. Copy it to
+      `archive/final-postgres-<date>.dump` in R2. That prefix is outside the 14-day lifecycle
+      rule, so it is kept.
+- [ ] Run the Phase 7 migration once more, as a delta from the final dump, and check its row
+      counts again.
+- [ ] Point DNS for the app domain at the Worker (custom domain), and remove the Vercel project's
+      domain.
+- [ ] Repoint the GitHub, GitLab and Bitbucket webhooks to the edge endpoint and rotate their
+      secrets.
+- [ ] Watch the alerts and error rate for 24 hours.
+
+**After 14 days with no rollback**
+
+- [ ] Stop the VM (`docker compose down`), keeping the volumes for 7 more days.
+- [ ] Delete the VM and its volumes, and cancel the Hetzner server or terminate the Oracle instance.
+- [ ] Delete the Vercel project.
+- [ ] Revoke the VM-only secrets: R2 keys used by `backup`, SMTP credentials, Django
+      `SECRET_KEY` (now unused), old provider webhook secrets.
+- [ ] Ask the owner, then remove `deploy/vm`, `apps/api`, `apps/live`, `vercel.ts`, the VM CI
+      workflow and any docs for them, in one pull request. AGENTS.md requires asking before
+      deleting files.
+- [ ] Update `docs/operations.md` and `README.md` to describe the Cloudflare-only setup.
+
+**Rollback, until the VM is deleted:** point DNS back at the VM, start `api` and `worker`, and
+restore the latest edge-side changes by hand. That's why the 14-day window exists.

@@ -29,7 +29,12 @@ via `AMQP_URL=redis://valkey:6379/1`), beat runs inside the worker, and there is
 | Oracle Cloud Always Free, Ampere A1 (arm64) | 2 OCPU / 12 GB | Free; capacity is sometimes unavailable in a region. |
 | Hetzner CAX11 (arm64) or CX23 (amd64)       | 2 vCPU / 4 GB  | About €5/month. Add the swap file below.             |
 
-Every image builds for linux/amd64 and linux/arm64 (checked in CI, `.github/workflows/vm-stack.yml`).
+Images are always built on the server itself by `docker compose build` (or `up --build`), for
+the server's own architecture; nothing is pulled from a registry. CI
+(`.github/workflows/vm-stack.yml`) checks every image on amd64 and api, proxy and backup on
+arm64 too. The arm64 builds of live and space are **not** checked in CI (they hang under QEMU
+emulation), so on an arm64 server such as Oracle's, run the check in
+[Verify an arm64 server](#verify-an-arm64-server) after the first deploy.
 Running memory with the limits in `docker-compose.yml` is about 1.5–2 GB; image builds need more.
 
 On Ubuntu 24.04:
@@ -153,6 +158,28 @@ curl -fsS https://api.example.com/api/instances/ >/dev/null && echo API OK
 
 Then open `https://app.example.com/god-mode/` and create the instance administrator.
 Configure SMTP there if you want invitation and notification e-mails.
+
+### Verify an arm64 server
+
+CI does not build the live and space images for arm64, so the first build on an arm64 server
+(Oracle Ampere, Hetzner CAX) is their test. Run it once after the first deploy, and again
+after any update that touches `apps/live`, `apps/space`, `packages/` or `pnpm-lock.yaml`:
+
+```bash
+uname -m                                            # aarch64
+docker compose build live space                     # must finish without errors
+docker image inspect --format '{{.Architecture}}' qwertyqas/live:local qwertyqas/space:local   # arm64, arm64
+docker compose up -d live space
+docker compose ps live space                        # both: running
+curl -fsS https://live.example.com/live/health && echo LIVE OK
+curl -fsS -o /dev/null -w '%{http_code}\n' https://api.example.com/spaces/   # 200
+```
+
+Then open a page in two browser tabs and check that an edit in one appears in the other
+(this exercises the live server's collaboration websocket).
+
+If the build stalls at `pnpm fetch` or runs out of memory, check that the swap file above is
+active (`swapon --show`) and run `docker compose build --progress=plain live` to see the step.
 
 ## 6. Migrations
 

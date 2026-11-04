@@ -151,10 +151,14 @@ jobs:
         if: failure()
         run: $COMPOSE logs --tail=150
 
+  # live and space are amd64-only here: their arm64 `pnpm fetch` hangs under QEMU (no output
+  # for 2.5 hours on run 41780165126). On an arm64 server they are built natively with
+  # `docker compose build` and checked there (deploy/vm/README.md, "Verify an arm64 server").
+  # The 30-minute cap stops a future hang from burning runner minutes.
   multiarch:
-    name: build ${{ matrix.image }} (amd64 + arm64)
+    name: build ${{ matrix.image }} (${{ matrix.label }})
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -162,28 +166,39 @@ jobs:
           - image: api
             context: apps/api
             file: apps/api/Dockerfile.api
+            platforms: linux/amd64,linux/arm64
+            label: amd64 + arm64
           - image: live
             context: .
             file: apps/live/Dockerfile.live
+            platforms: linux/amd64
+            label: amd64
           - image: space
             context: .
             file: apps/space/Dockerfile.space
+            platforms: linux/amd64
+            label: amd64
           - image: proxy
             context: apps/proxy
             file: apps/proxy/Dockerfile.ce
+            platforms: linux/amd64,linux/arm64
+            label: amd64 + arm64
           - image: backup
             context: deploy/vm/backup
             file: deploy/vm/backup/Dockerfile
+            platforms: linux/amd64,linux/arm64
+            label: amd64 + arm64
     steps:
       - uses: actions/checkout@v6
       - uses: docker/setup-qemu-action@v3
+        if: contains(matrix.platforms, 'arm64')
       - uses: docker/setup-buildx-action@v3
-      - name: Build linux/amd64 and linux/arm64 (not pushed)
+      - name: Build ${{ matrix.platforms }} (not pushed)
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ matrix.platforms }}
           push: false
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}

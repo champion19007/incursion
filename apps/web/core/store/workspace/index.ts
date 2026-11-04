@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { purgeIssueCacheWorkspaces } from "@/local-cache";
 import { clone, set } from "lodash-es";
 import { action, computed, observable, makeObservable, runInAction } from "mobx";
 // types
@@ -188,6 +189,8 @@ export class BaseWorkspaceRootStore implements IWorkspaceRootStore {
           set(this.workspaces, [workspace.id], workspace);
         });
       });
+      // Drop cached work items of workspaces the user no longer belongs to.
+      void purgeIssueCacheWorkspaces(this.user.data?.id, workspaceResponse.map((workspace) => workspace.slug));
       return workspaceResponse;
     } finally {
       this.loader = false;

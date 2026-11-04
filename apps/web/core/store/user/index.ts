@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { clearIssueCacheBeforeSignOut } from "@/local-cache/registry";
 import { cloneDeep, set } from "lodash-es";
 import { action, makeObservable, observable, runInAction, computed } from "mobx";
 // plane imports
@@ -236,6 +237,7 @@ export class UserStore implements IUserStore {
    * @returns {Promise<void>}
    */
   deactivateAccount = async (): Promise<void> => {
+    await clearIssueCacheBeforeSignOut();
     await this.userService.deactivateAccount();
     this.store.resetOnSignOut();
   };
@@ -261,6 +263,8 @@ export class UserStore implements IUserStore {
    * @returns {Promise<void>}
    */
   signOut = async (): Promise<void> => {
+    // Must finish before the sign-out form navigates the page away.
+    await clearIssueCacheBeforeSignOut();
     await this.authService.signOut(API_BASE_URL);
     this.store.resetOnSignOut();
   };

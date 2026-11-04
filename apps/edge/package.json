@@ -18,6 +18,7 @@
     "smoke": "node smoke/two-clients.mjs"
   },
   "dependencies": {
+    "@plane/edge-sync": "workspace:*",
     "aws4fetch": "catalog:"
   },
   "devDependencies": {

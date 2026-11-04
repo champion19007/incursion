@@ -217,17 +217,52 @@ The engine is in `apps/edge/src/workspace/sync/`; the wire messages are in `prot
   Durable Object's SQLite over HTTP, not from R2. That is simpler, and fine at current sizes. Move
   them to R2 when a snapshot is large enough to matter.
 - **Tests:** `test/sync.test.ts` (14) and `test/sync-permissions.test.ts` (22). Two clients see each
-  other's changes in under a second, and offline edits apply on reconnect. 112 edge tests in total.
+  other's changes in under a second, and offline edits apply on reconnect. 113 edge tests in total.
 
 **The operation format is frozen once Phase 2 is finished.** After that, changing it needs your
 approval. New entities and new optional fields can be added compatibly.
 
+### Done: the client library
+
+`packages/edge-sync` (`@plane/edge-sync`) is shared by the browser and the Worker. It is source
+only, with no build step.
+
+- **Shared code:** the operation types and `applyCommitted()` live here, and the Worker imports
+  them. The server and every browser therefore apply an operation, cascades included, with the
+  same code.
+- **Local copy** (`client-schema.ts`): each entity table exists twice in the browser's SQLite.
+  - `s_<table>` holds rows exactly as the server confirmed them.
+  - `<table>` is what the UI reads: the confirmed rows with this client's pending edits on top.
+  - `pending_ops` keeps unconfirmed edits in order, so they survive a reload.
+  - The copy has its own schema version. When it changes, the tables are dropped and reloaded
+    from a snapshot. Pending edits are kept, since they are in the wire format.
+  - A test in apps/edge (`test/client-schema.test.ts`) checks the columns match the server's.
+- **`SyncClient`** (`client.ts`):
+  - `mutate()` applies an edit locally at once, filling in what the server would (the creator,
+    timestamps, a provisional number, the default state), stores it in `pending_ops` and sends it
+    if live.
+  - An `ack` replaces the provisional row with the server's version. A `reject` rolls the edit
+    back and calls `onReject` so the UI can say why.
+  - Others' operations are applied to `s_*`, then the pending edits are re-applied on top, field
+    by field. That is the same result the server will reach, since it commits them later.
+  - It handles `welcome` (none, ops or snapshot), `caught_up` and `resync`. Pending edits are
+    resent only once caught up, so they apply after everything missed.
+  - Reconnects use exponential backoff; a heartbeat ping detects dead connections.
+  - It takes a socket factory and a snapshot fetcher, so it runs in a browser worker (OPFS
+    SQLite through `fromSqliteWasm()`) and in Node tests alike.
+- **Tests** (`pnpm --filter=@plane/edge-sync test`, in CI):
+  - `test/client.test.ts` (13): a scripted server checks optimistic edits, acks, rejects, edits
+    kept across a reload or an app upgrade, ordering, duplicates, snapshots, catch-up, cascades
+    and backoff.
+  - `test/e2e.test.ts`: the real Worker runs locally under wrangler; two clients on real
+    WebSockets see each other's work items in under a second, an offline edit syncs on reconnect,
+    a forbidden edit is refused and rolled back, and both copies end up identical.
+
 ### Still to do in Phase 2
 
-1. The client sync library: the browser's OPFS SQLite copy, applying changes optimistically, then
-   reconciling with acks and rejects, and replaying pending operations after reconnecting.
-2. Wiring the web UI to the local copy for projects, states, labels, work items and comments.
-3. The safety nets (rule 4), before any real data lives in edge: nightly export, restore test,
+1. Wiring the web UI to the local copy for projects, states, labels, work items and comments:
+   a web worker running `SyncClient` on OPFS SQLite, feeding the MobX stores.
+2. The safety nets (rule 4), before any real data lives in edge: nightly export, restore test,
    alerts.
 
 ## Standing rules
@@ -235,15 +270,15 @@ approval. New entities and new optional fields can be added compatibly.
 `AGENTS.md`, under "Standing priorities", applies to all work: lowest running cost, lowest
 maintenance, Cloudflare only in the end. How the edge rewrite meets each rule:
 
-| Rule                                     | State                                                                                                                                                                                                                         |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Cloudflare only; VM temporary         | The VM shutdown checklist is below. Django is frozen.                                                                                                                                                                         |
-| 2. Minimal pinned dependencies           | See the table below. Dependabot, with guarded auto-merge, is on branch `claude/standing-rules`. pnpm 11 support was checked (see `.github/dependabot.yml`); known catalog bugs fail safely in CI.                             |
-| 3. Automatic forwards-only migrations    | Done. `migrate()` runs in each Durable Object's constructor. Tested in `test/migrations.test.ts`: applies once, rolls back a failed step, refuses a newer database.                                                           |
-| 4. Safety nets                           | Designed below; to be built in Phase 2, before any real data.                                                                                                                                                                 |
-| 5. Tests in CI on every pull request     | Done. Edge: the `check` job runs `pnpm --filter=edge test`. Django: the `test-api` job runs the full pytest suite on pull requests touching `apps/api` (819 tests pass locally with its environment). Web: once PR #3 merges. |
-| 6. Readable code over micro-optimisation | Followed. For example, the password hash stays in the Django format rather than using a faster custom one.                                                                                                                    |
-| 7. Runbook                               | `docs/operations.md`                                                                                                                                                                                                          |
+| Rule                                     | State                                                                                                                                                                                                                                                                   |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Cloudflare only; VM temporary         | The VM shutdown checklist is below. Django is frozen.                                                                                                                                                                                                                   |
+| 2. Minimal pinned dependencies           | See the table below. Dependabot, with guarded auto-merge, is on branch `claude/standing-rules`. pnpm 11 support was checked (see `.github/dependabot.yml`); known catalog bugs fail safely in CI.                                                                       |
+| 3. Automatic forwards-only migrations    | Done. `migrate()` runs in each Durable Object's constructor. Tested in `test/migrations.test.ts`: applies once, rolls back a failed step, refuses a newer database.                                                                                                     |
+| 4. Safety nets                           | Designed below; to be built in Phase 2, before any real data.                                                                                                                                                                                                           |
+| 5. Tests in CI on every pull request     | Done. Edge: the `check` job runs `pnpm --filter=edge test` and `pnpm --filter=@plane/edge-sync test`. Django: the `test-api` job runs the full pytest suite on pull requests touching `apps/api` (819 tests pass locally with its environment). Web: once PR #3 merges. |
+| 6. Readable code over micro-optimisation | Followed. For example, the password hash stays in the Django format rather than using a faster custom one.                                                                                                                                                              |
+| 7. Runbook                               | `docs/operations.md`                                                                                                                                                                                                                                                    |
 
 ### Dependencies (rule 2)
 
@@ -253,6 +288,10 @@ maintenance, Cloudflare only in the end. How the edge rewrite meets each rule:
 | `wrangler` 4.151.2                       | dev     | Local dev, deploy, and the type and config schema                            | none                                                                                            |
 | `@cloudflare/vitest-plugin` 1.4.5        | dev     | Runs tests inside workerd (Durable Objects, WebSockets)                      | none that runs real Durable Objects                                                             |
 | `@cloudflare/workers-types` 5.20261019.1 | dev     | Types for the runtime                                                        | `wrangler types` generation, a possible later simplification                                    |
+
+`packages/edge-sync` adds no new external dependency. Its only package outside the repository
+is `@sqlite.org/sqlite-wasm` (dev, for tests), already in the catalog for the web app's cache;
+the browser worker will use the same one.
 
 `typescript` and `vitest` are shared with the rest of the repository through the catalog. The
 new versions are pinned exactly. Older catalog entries still use `^` ranges; they will be pinned

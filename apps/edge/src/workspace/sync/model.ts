@@ -3,8 +3,8 @@
 
 // The workspace data model behind the sync engine:
 // - prepare*(): validate a client operation and check permissions (server only)
-// - applyCommitted(): write a committed operation, with deterministic cascades. It only uses plain
-//   SQL, so a browser copy of the database can apply the same operations the same way.
+// - applyCommitted() (from @plane/edge-sync): writes a committed operation with deterministic
+//   cascades; the browser copy runs the same code.
 // Fields in committed operations use the storage form: snake_case columns, flags as 0/1 and id lists
 // as JSON text.
 
@@ -29,7 +29,11 @@ import {
   type TDenied,
   type TRole,
 } from "../permissions";
-import type { TCommittedOp, TEntity, TOperation } from "./types";
+import { applyCommitted, TABLE, type TSqlLike } from "@plane/edge-sync";
+import type { TEntity, TOperation, TRow } from "./types";
+
+export { applyCommitted, TABLE, type TSqlLike };
+export type { TRow };
 import {
   color,
   date,
@@ -46,13 +50,6 @@ import {
   type TParser,
 } from "./validate";
 
-/** The subset of SqlStorage used here; a browser SQLite wrapper can provide the same shape. */
-export interface TSqlLike {
-  exec(query: string, ...bindings: unknown[]): { toArray(): Record<string, unknown>[] };
-}
-
-export type TRow = Record<string, unknown>;
-
 export class Rejection extends Error {
   constructor(
     readonly status: number,
@@ -65,15 +62,6 @@ export class Rejection extends Error {
 
 const reject = (denied: TDenied | null) => {
   if (denied) throw new Rejection(denied.status, denied.code);
-};
-
-export const TABLE: Record<TEntity, string> = {
-  project: "projects",
-  project_member: "project_members",
-  state: "states",
-  label: "labels",
-  work_item: "work_items",
-  comment: "comments",
 };
 
 const PRIORITIES = ["urgent", "high", "medium", "low", "none"] as const;
@@ -404,67 +392,6 @@ export const projectCreationRows = (projectId: string, actorId: string, nowSecon
       },
     })),
   ];
-};
-
-// ---------------------------------------------------------------- apply (server and client)
-
-/**
- * Writes a committed operation. Cascades are deterministic so every copy reaches the same state:
- * - deleting a project deletes everything in it;
- * - deleting a work item deletes its comments and detaches its children;
- * - deleting a label removes it from work items;
- * - making a state the default clears the previous default.
- */
-export const applyCommitted = (sql: TSqlLike, op: Pick<TCommittedOp, "type" | "entity" | "entityId" | "fields">) => {
-  const table = TABLE[op.entity];
-  const fields = op.fields as TRow;
-  if (op.type === "create") {
-    const columns = ["id", ...Object.keys(fields)];
-    sql.exec(
-      `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
-      op.entityId,
-      ...Object.values(fields)
-    );
-  } else if (op.type === "update") {
-    const columns = Object.keys(fields);
-    sql.exec(
-      `UPDATE ${table} SET ${columns.map((c) => `${c} = ?`).join(", ")} WHERE id = ?`,
-      ...Object.values(fields),
-      op.entityId
-    );
-  } else {
-    cascadeDelete(sql, op.entity, op.entityId);
-    sql.exec(`DELETE FROM ${table} WHERE id = ?`, op.entityId);
-  }
-  if (op.entity === "state" && fields.is_default === 1) {
-    const projectId = one(sql, "SELECT project_id FROM states WHERE id = ?", op.entityId)?.project_id;
-    sql.exec("UPDATE states SET is_default = 0 WHERE project_id = ? AND id <> ?", projectId, op.entityId);
-  }
-};
-
-const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string) => {
-  switch (entity) {
-    case "project":
-      for (const child of ["comments", "work_items", "labels", "states", "project_members"]) {
-        sql.exec(`DELETE FROM ${child} WHERE project_id = ?`, entityId);
-      }
-      return;
-    case "work_item":
-      sql.exec("DELETE FROM comments WHERE work_item_id = ?", entityId);
-      sql.exec("UPDATE work_items SET parent_id = NULL WHERE parent_id = ?", entityId);
-      return;
-    case "label":
-      sql.exec(
-        `UPDATE work_items SET label_ids = (
-           SELECT coalesce(json_group_array(value), '[]') FROM json_each(work_items.label_ids) WHERE value <> ?
-         ) WHERE EXISTS (SELECT 1 FROM json_each(work_items.label_ids) WHERE value = ?)`,
-        entityId,
-        entityId
-      );
-      return;
-    default:
-      return;
-  }
 };
 
 // ---------------------------------------------------------------- visibility (server)

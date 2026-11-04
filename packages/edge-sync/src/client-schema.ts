@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+
+// The browser copy of a workspace. Each entity table exists twice:
+// - `s_<table>`: rows exactly as the server confirmed them;
+// - `<table>`: what the UI reads: the confirmed rows with this client's pending edits on top.
+// Columns match the server's tables (checked by a test in apps/edge). There are no foreign keys:
+// cascades are applied explicitly by applyCommitted(), as on the server.
+
+import type { TSqlLike } from "./apply";
+
+/** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
+export const CLIENT_SCHEMA_VERSION = 1;
+
+/** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
+export const clientEntityTables = (p: string) => `
+  CREATE TABLE IF NOT EXISTS ${p}projects (
+    id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, identifier TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+    network INTEGER NOT NULL DEFAULT 2, guest_view_all_features INTEGER NOT NULL DEFAULT 0, archived_at INTEGER,
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}project_members (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, user_id TEXT NOT NULL, role INTEGER NOT NULL,
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}states (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, color TEXT NOT NULL, state_group TEXT NOT NULL,
+    sort_order REAL NOT NULL, is_default INTEGER NOT NULL DEFAULT 0,
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}labels (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, color TEXT NOT NULL, sort_order REAL NOT NULL,
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}work_items (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, sequence_id INTEGER NOT NULL, name TEXT NOT NULL,
+    description_html TEXT NOT NULL DEFAULT '', state_id TEXT NOT NULL, priority TEXT NOT NULL,
+    assignee_ids TEXT NOT NULL DEFAULT '[]', label_ids TEXT NOT NULL DEFAULT '[]', parent_id TEXT,
+    start_date TEXT, target_date TEXT, sort_order REAL NOT NULL,
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS ${p}work_items_project ON ${p}work_items(project_id);
+  CREATE TABLE IF NOT EXISTS ${p}comments (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, body_html TEXT NOT NULL,
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+`;
+
+/** Creates (or recreates, after a schema change) the local tables. Returns true if it was reset. */
+export const ensureClientSchema = (sql: TSqlLike): boolean => {
+  sql.exec("CREATE TABLE IF NOT EXISTS sync_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+  const stored = Number(sql.exec("SELECT value FROM sync_meta WHERE key = 'schema'").toArray()[0]?.value ?? 0);
+  const reset = stored !== CLIENT_SCHEMA_VERSION;
+  if (reset) {
+    for (const table of ["projects", "project_members", "states", "labels", "work_items", "comments"]) {
+      sql.exec(`DROP TABLE IF EXISTS ${table}`);
+      sql.exec(`DROP TABLE IF EXISTS s_${table}`);
+    }
+    // pending_ops is kept: it holds operations in the wire format, which does not depend on
+    // these tables, so unsent edits survive an app upgrade and are applied on the reloaded copy.
+    sql.exec("DELETE FROM sync_meta");
+  }
+  for (const statement of `${clientEntityTables("s_")}${clientEntityTables("")}`.split(";")) {
+    if (statement.trim()) sql.exec(statement);
+  }
+  // Edits made here that the server has not confirmed yet, oldest first. Survives reloads.
+  sql.exec(
+    "CREATE TABLE IF NOT EXISTS pending_ops (n INTEGER PRIMARY KEY AUTOINCREMENT, op_id TEXT NOT NULL UNIQUE, op TEXT NOT NULL)"
+  );
+  sql.exec(
+    "INSERT INTO sync_meta (key, value) VALUES ('schema', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    String(CLIENT_SCHEMA_VERSION)
+  );
+  return reset;
+};

@@ -1,0 +1,98 @@
+// Qwertyqas on Cloudflare. See docs/edge-rewrite.md.
+//
+// Local dev:   pnpm --filter=edge dev            (reads secrets from apps/edge/.dev.vars)
+// Preview:     pnpm --filter=edge deploy:preview
+// Production:  pnpm --filter=edge deploy:production
+//
+// Secrets are never stored here. Set them with:
+//   wrangler secret put SESSION_SECRET --env <preview|production>
+//   wrangler secret put R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY --env <...>
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "qwertyqas-edge",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-15",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+
+  // The web app is served as static assets by the same Worker (one origin, so the
+  // session cookie and WebSocket need no CORS). Static asset requests are free and do
+  // not run the Worker; only /api/* does. Local dev serves a placeholder page.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+
+  "durable_objects": {
+    "bindings": [
+      { "name": "AUTH", "class_name": "AuthDO" },
+      { "name": "WORKSPACE", "class_name": "WorkspaceDO" },
+    ],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AuthDO", "WorkspaceDO"] }],
+
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "qwertyqas-files-dev" }],
+
+  "vars": {
+    "APP_ORIGIN": "http://localhost:8787",
+    "SOURCE_URL": "https://github.com/champion19007/qwertyqas",
+    "ALLOW_SIGNUP": "1",
+    "MAIL_MODE": "console",
+    "PASSWORD_ITERATIONS": "600000",
+    "R2_BUCKET_NAME": "qwertyqas-files-dev",
+  },
+
+  "env": {
+    "preview": {
+      "name": "qwertyqas-edge-preview",
+      "assets": {
+        "directory": "../web/build/client",
+        "binding": "ASSETS",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": ["/api/*"],
+      },
+      "durable_objects": {
+        "bindings": [
+          { "name": "AUTH", "class_name": "AuthDO" },
+          { "name": "WORKSPACE", "class_name": "WorkspaceDO" },
+        ],
+      },
+      "r2_buckets": [{ "binding": "FILES", "bucket_name": "qwertyqas-files-preview" }],
+      "vars": {
+        // Replace <account-subdomain> with your workers.dev subdomain.
+        "APP_ORIGIN": "https://qwertyqas-edge-preview.<account-subdomain>.workers.dev",
+        "SOURCE_URL": "https://github.com/champion19007/qwertyqas",
+        "ALLOW_SIGNUP": "1",
+        "MAIL_MODE": "console",
+        "PASSWORD_ITERATIONS": "600000",
+        "R2_BUCKET_NAME": "qwertyqas-files-preview",
+      },
+    },
+    "production": {
+      "name": "qwertyqas-edge",
+      "assets": {
+        "directory": "../web/build/client",
+        "binding": "ASSETS",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": ["/api/*"],
+      },
+      "durable_objects": {
+        "bindings": [
+          { "name": "AUTH", "class_name": "AuthDO" },
+          { "name": "WORKSPACE", "class_name": "WorkspaceDO" },
+        ],
+      },
+      "r2_buckets": [{ "binding": "FILES", "bucket_name": "qwertyqas-files" }],
+      "vars": {
+        "APP_ORIGIN": "https://app.example.com",
+        "SOURCE_URL": "https://github.com/champion19007/qwertyqas",
+        "ALLOW_SIGNUP": "0",
+        "MAIL_MODE": "disabled",
+        "PASSWORD_ITERATIONS": "600000",
+        "R2_BUCKET_NAME": "qwertyqas-files",
+      },
+    },
+  },
+}

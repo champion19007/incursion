@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message = code
+  ) {
+    super(message);
+  }
+}
+
+export const json = (data: unknown, init: ResponseInit = {}) =>
+  new Response(JSON.stringify(data), {
+    ...init,
+    headers: { "content-type": "application/json; charset=utf-8", ...init.headers },
+  });
+
+export const errorResponse = (error: unknown) => {
+  if (error instanceof HttpError) return json({ error: error.code, message: error.message }, { status: error.status });
+  console.error(error);
+  return json({ error: "internal_error" }, { status: 500 });
+};
+
+export const readJson = async <T>(request: Request): Promise<T> => {
+  if (!request.headers.get("content-type")?.includes("application/json")) {
+    throw new HttpError(415, "json_required");
+  }
+  try {
+    return (await request.json()) as T;
+  } catch {
+    throw new HttpError(400, "invalid_json");
+  }
+};
+
+export const SESSION_COOKIE = "qq_session";
+
+export const getCookie = (request: Request, name: string): string | undefined => {
+  const header = request.headers.get("cookie") ?? "";
+  for (const part of header.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return decodeURIComponent(rest.join("="));
+  }
+  return undefined;
+};
+
+/** HttpOnly, SameSite=Lax session cookie; Secure whenever the app origin is HTTPS. */
+export const sessionCookie = (appOrigin: string, value: string, maxAgeSeconds: number) => {
+  const secure = appOrigin.startsWith("https://") ? "; Secure" : "";
+  return `${SESSION_COOKIE}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`;
+};
+
+/**
+ * Cross-site request forgery guard for state-changing requests and WebSocket upgrades:
+ * the browser's Origin must be the app origin. Requests without Origin (curl, tests) pass
+ * only when they also carry no session cookie.
+ */
+export const assertSameOrigin = (request: Request, appOrigin: string) => {
+  const origin = request.headers.get("origin");
+  if (origin === null) {
+    if (getCookie(request, SESSION_COOKIE)) throw new HttpError(403, "origin_required");
+    return;
+  }
+  if (origin !== new URL(appOrigin).origin) throw new HttpError(403, "bad_origin");
+};
+
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,63}$/;
+export const normaliseEmail = (value: unknown): string => {
+  const email = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (!EMAIL.test(email)) throw new HttpError(400, "invalid_email");
+  return email;
+};
+
+const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])$/;
+export const normaliseSlug = (value: unknown): string => {
+  const slug = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (!SLUG.test(slug)) throw new HttpError(400, "invalid_slug");
+  return slug;
+};

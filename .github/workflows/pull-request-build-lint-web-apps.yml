@@ -55,6 +55,10 @@ jobs:
       - name: Run checks
         run: pnpm turbo run check --continue
 
+      # Worker, Durable Objects, auth, permissions and WebSocket tests, run inside workerd.
+      - name: Test edge (Cloudflare) package
+        run: pnpm --filter=edge test
+
   # Production builds of the three static front ends deployed to Vercel.
   build:
     name: build (web, admin, space)

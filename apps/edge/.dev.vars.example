@@ -1,0 +1,7 @@
+# Copy to .dev.vars for `wrangler dev`. .dev.vars is git-ignored; never commit it.
+# Generate a value with: openssl rand -base64 48
+SESSION_SECRET=
+# Only needed to test signed R2 upload/download URLs locally.
+R2_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=

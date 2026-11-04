@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+
+import { describe, expect, it } from "vitest";
+import { ROLE } from "../src/workspace/permissions";
+import { addMember, call, connect, createWorkspace, signup } from "./helpers";
+
+const hello = (clientId: string) => ({ type: "hello", clientId, lastSeq: 0 });
+
+const twoMembers = async () => {
+  const alice = await signup("alice");
+  const bob = await signup("bob");
+  const workspace = await createWorkspace(alice);
+  await addMember(workspace.slug, alice, bob, ROLE.MEMBER);
+  return { alice, bob, slug: workspace.slug };
+};
+
+describe("workspace WebSocket", () => {
+  it("welcomes a member with the schema version and current presence", async () => {
+    const { alice, slug } = await twoMembers();
+    const { status, client } = await connect(slug, alice);
+    expect(status).toBe(101);
+    client!.send(hello("alice-tab-1"));
+    const welcome = await client!.next((m) => m.type === "welcome");
+    expect(welcome).toMatchObject({
+      protocol: 1,
+      schemaVersion: 1,
+      seq: 0,
+      userId: alice.id,
+      role: ROLE.ADMIN,
+      presence: [{ userId: alice.id, clientId: "alice-tab-1" }],
+    });
+    client!.close();
+  });
+
+  it("two clients see each other join and leave within a second", async () => {
+    const { alice, bob, slug } = await twoMembers();
+    const a = (await connect(slug, alice)).client!;
+    a.send(hello("alice-tab-1"));
+    await a.next((m) => m.type === "welcome");
+
+    const started = Date.now();
+    const b = (await connect(slug, bob)).client!;
+    b.send(hello("bob-tab-1"));
+    const welcome = await b.next((m) => m.type === "welcome");
+    expect(welcome.presence).toEqual(
+      expect.arrayContaining([
+        { userId: alice.id, clientId: "alice-tab-1" },
+        { userId: bob.id, clientId: "bob-tab-1" },
+      ])
+    );
+    expect(await a.next((m) => m.type === "presence" && m.event === "join")).toMatchObject({ userId: bob.id });
+    expect(Date.now() - started).toBeLessThan(1000);
+
+    b.close();
+    expect(await a.next((m) => m.type === "presence" && m.event === "leave")).toMatchObject({ clientId: "bob-tab-1" });
+    a.close();
+  });
+
+  it("answers ping and rejects malformed frames", async () => {
+    const { alice, slug } = await twoMembers();
+    const client = (await connect(slug, alice)).client!;
+    client.send({ type: "ping" });
+    await client.next((m) => m.type === "pong");
+    client.send("not json");
+    expect(await client.next((m) => m.type === "error")).toMatchObject({ code: "bad_message" });
+    client.send({ type: "hello", clientId: "x" });
+    expect(await client.next((m) => m.type === "error")).toMatchObject({ code: "bad_message" });
+    client.close();
+  });
+
+  it("refuses outsiders, anonymous users and other origins", async () => {
+    const { slug } = await twoMembers();
+    const outsider = await signup("outsider");
+    expect((await connect(slug, outsider)).status).toBe(403);
+    expect((await connect(slug, { id: "x", email: "x", token: "garbage" })).status).toBe(401);
+    const { alice } = await twoMembers();
+    expect((await connect(slug, alice, "https://evil.example")).status).toBe(403);
+    expect((await call(`/api/workspaces/${slug}/ws`, { token: alice.token })).status).toBe(426);
+  });
+
+  it("disconnects a member the moment they are removed, and tells others", async () => {
+    const { alice, bob, slug } = await twoMembers();
+    const a = (await connect(slug, alice)).client!;
+    a.send(hello("alice-tab-1"));
+    await a.next((m) => m.type === "welcome");
+    const b = (await connect(slug, bob)).client!;
+    b.send(hello("bob-tab-1"));
+    await b.next((m) => m.type === "welcome");
+    await a.next((m) => m.type === "presence" && m.event === "join");
+
+    await call(`/api/workspaces/${slug}/members/${bob.id}`, { method: "DELETE", token: alice.token });
+    expect(await b.closed()).toMatchObject({ code: 4003 });
+    expect(await a.next((m) => m.type === "presence" && m.event === "leave")).toMatchObject({ userId: bob.id });
+    expect((await connect(slug, bob)).status).toBe(403);
+    a.close();
+  });
+
+  it("pushes role changes to the affected member", async () => {
+    const { alice, bob, slug } = await twoMembers();
+    const b = (await connect(slug, bob)).client!;
+    b.send(hello("bob-tab-1"));
+    await b.next((m) => m.type === "welcome");
+    await call(`/api/workspaces/${slug}/members/${bob.id}`, {
+      method: "PATCH",
+      token: alice.token,
+      body: { role: ROLE.GUEST },
+    });
+    expect(await b.next((m) => m.type === "role")).toMatchObject({ role: ROLE.GUEST });
+    b.close();
+  });
+});

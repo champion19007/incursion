@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+
+import { runInDurableObject } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+import { AUTH_MIGRATIONS } from "../src/auth/schema";
+import { authStub, workspaceStub } from "../src/auth/stub";
+import { migrate, readSchemaVersion, type TMigration } from "../src/sql";
+import { WORKSPACE_MIGRATIONS, WORKSPACE_SCHEMA_VERSION } from "../src/workspace/schema";
+
+const v2: TMigration = {
+  version: 2,
+  name: "example column",
+  up: (sql) => sql.exec("ALTER TABLE members ADD COLUMN nickname TEXT"),
+};
+
+describe("schema versions and migrations", () => {
+  it("records the schema version in every workspace database", async () => {
+    const stub = workspaceStub(env, crypto.randomUUID());
+    const version = await runInDurableObject(stub, (_instance, state) => readSchemaVersion(state.storage.sql));
+    expect(version).toBe(WORKSPACE_SCHEMA_VERSION);
+  });
+
+  it("records the schema version in the auth database", async () => {
+    const version = await runInDurableObject(authStub(env), (_instance, state) => readSchemaVersion(state.storage.sql));
+    expect(version).toBe(AUTH_MIGRATIONS.length);
+  });
+
+  it("applies new migrations once, in order", async () => {
+    const stub = workspaceStub(env, crypto.randomUUID());
+    await runInDurableObject(stub, (_instance, state) => {
+      expect(migrate(state.storage, [...WORKSPACE_MIGRATIONS, v2])).toBe(2);
+      expect(readSchemaVersion(state.storage.sql)).toBe(2);
+      // Running again is a no-op (ALTER TABLE would fail if it ran twice).
+      expect(migrate(state.storage, [...WORKSPACE_MIGRATIONS, v2])).toBe(2);
+      const columns = state.storage.sql.exec<{ name: string }>("PRAGMA table_info(members)").toArray();
+      expect(columns.map((c) => c.name)).toContain("nickname");
+    });
+  });
+
+  it("rolls back a failed migration and keeps the old version", async () => {
+    const stub = workspaceStub(env, crypto.randomUUID());
+    const broken: TMigration = {
+      version: 2,
+      name: "broken",
+      up: (sql) => {
+        sql.exec("CREATE TABLE half_done (id INTEGER)");
+        sql.exec("THIS IS NOT SQL");
+      },
+    };
+    await runInDurableObject(stub, (_instance, state) => {
+      expect(() => migrate(state.storage, [...WORKSPACE_MIGRATIONS, broken])).toThrow();
+      expect(readSchemaVersion(state.storage.sql)).toBe(1);
+      const tables = state.storage.sql.exec("SELECT name FROM sqlite_master WHERE name = 'half_done'").toArray();
+      expect(tables).toEqual([]);
+    });
+  });
+
+  it("refuses to run older code against a newer database", async () => {
+    const stub = workspaceStub(env, crypto.randomUUID());
+    await runInDurableObject(stub, (_instance, state) => {
+      migrate(state.storage, [...WORKSPACE_MIGRATIONS, v2]);
+      expect(() => migrate(state.storage, WORKSPACE_MIGRATIONS)).toThrow(/newer than this code/);
+    });
+  });
+});

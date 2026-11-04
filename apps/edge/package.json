@@ -1,0 +1,31 @@
+{
+  "name": "edge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Qwertyqas on Cloudflare: Worker, per-workspace Durable Objects, auth and sync",
+  "license": "AGPL-3.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy:preview": "wrangler deploy --env preview",
+    "deploy:production": "wrangler deploy --env production",
+    "test": "vitest run",
+    "check:lint": "oxlint --deny-warnings src test smoke",
+    "check:types": "tsc --noEmit",
+    "check:format": "oxfmt --check .",
+    "fix:lint": "oxlint --fix src test smoke",
+    "fix:format": "oxfmt .",
+    "smoke": "node smoke/two-clients.mjs"
+  },
+  "dependencies": {
+    "aws4fetch": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
+    "@plane/typescript-config": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "wrangler": "catalog:"
+  }
+}

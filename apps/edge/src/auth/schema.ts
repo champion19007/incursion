@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+
+import type { TMigration } from "../sql";
+
+/** Schema of the single global AuthDO ("global"). Append new migrations; never edit old ones. */
+export const AUTH_MIGRATIONS: readonly TMigration[] = [
+  {
+    version: 1,
+    name: "users, sessions, magic links, workspace registry and membership index",
+    up: (sql) => {
+      sql.exec(`
+        CREATE TABLE users (
+          id TEXT PRIMARY KEY,
+          email TEXT NOT NULL UNIQUE,
+          display_name TEXT NOT NULL,
+          password_hash TEXT,
+          is_instance_admin INTEGER NOT NULL DEFAULT 0,
+          created_at INTEGER NOT NULL
+        ) STRICT;
+
+        CREATE TABLE sessions (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          method TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          expires_at INTEGER NOT NULL,
+          revoked_at INTEGER
+        ) STRICT;
+        CREATE INDEX sessions_user ON sessions(user_id);
+
+        CREATE TABLE magic_links (
+          token_hash TEXT PRIMARY KEY,
+          email TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          expires_at INTEGER NOT NULL,
+          used_at INTEGER
+        ) STRICT;
+        CREATE INDEX magic_links_email ON magic_links(email, created_at);
+
+        CREATE TABLE login_failures (
+          email TEXT PRIMARY KEY,
+          failures INTEGER NOT NULL,
+          window_start INTEGER NOT NULL,
+          locked_until INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+
+        CREATE TABLE workspaces (
+          id TEXT PRIMARY KEY,
+          slug TEXT NOT NULL UNIQUE,
+          name TEXT NOT NULL,
+          owner_id TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        ) STRICT;
+
+        -- Read-only index of workspace membership for listing a user's workspaces.
+        -- The workspace's own Durable Object is the source of truth and pushes updates here.
+        CREATE TABLE workspace_members (
+          workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+          user_id TEXT NOT NULL,
+          role INTEGER NOT NULL,
+          PRIMARY KEY (workspace_id, user_id)
+        ) STRICT;
+        CREATE INDEX workspace_members_user ON workspace_members(user_id);
+
+        -- Messages captured instead of sent when MAIL_MODE=capture (tests only).
+        CREATE TABLE outbox (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          recipient TEXT NOT NULL,
+          subject TEXT NOT NULL,
+          body TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
+];

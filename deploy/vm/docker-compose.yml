@@ -1,0 +1,185 @@
+# Qwertyqas backend on one Linux VM (amd64 or arm64). The web front end stays on Vercel.
+# Every application image is built from this repository; nothing uses makeplane/* images.
+#
+#   cd deploy/vm && cp .env.example .env   # then fill in .env (see README.md)
+#   docker compose up -d --build
+#
+# Only the proxy publishes ports (80/443). Postgres and Valkey are reachable only on the
+# internal compose network.
+
+name: qwertyqas
+
+# Settings shared by every container that runs the Django code base.
+x-django: &django
+  build:
+    context: ../../apps/api
+    dockerfile: Dockerfile.api
+  image: qwertyqas/api:local
+  env_file: .env
+  environment:
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    REDIS_URL: redis://valkey:6379/0
+    # Celery broker on Valkey database 1 instead of RabbitMQ.
+    AMQP_URL: redis://valkey:6379/1
+    USE_MINIO: "0"
+    GUNICORN_WORKERS: "2"
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+    valkey:
+      condition: service_healthy
+
+services:
+  proxy:
+    build:
+      context: ../../apps/proxy
+      dockerfile: Dockerfile.ce
+    image: qwertyqas/proxy:local
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
+      LIVE_DOMAIN: ${LIVE_DOMAIN:?set LIVE_DOMAIN in .env}
+      CERT_EMAIL: ${CERT_EMAIL:-}
+      FILE_SIZE_LIMIT: ${FILE_SIZE_LIMIT:-5242880}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - live
+      - space
+    mem_limit: 128m
+
+  # One-shot: applies Django migrations, then exits. api and worker wait for it.
+  migrate:
+    <<: *django
+    command: ./bin/docker-entrypoint-migrator.sh
+    restart: "no"
+    mem_limit: 512m
+
+  api:
+    <<: *django
+    command: ./bin/docker-entrypoint-api.sh
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 768m
+
+  # Celery worker with the beat scheduler embedded (-B).
+  # Only safe with EXACTLY ONE replica of this service: every extra replica would run its
+  # own beat and send each scheduled job (e-mail digests, cleanups, snapshots) again.
+  # Never scale this service; add a separate beat-less worker if more throughput is needed.
+  worker:
+    <<: *django
+    command:
+      - sh
+      - -c
+      - >-
+        python manage.py wait_for_db &&
+        python manage.py wait_for_migrations &&
+        exec celery -A plane worker -B -l info --concurrency=1
+        --schedule /tmp/celerybeat-schedule
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 640m
+
+  live:
+    build:
+      context: ../..
+      dockerfile: apps/live/Dockerfile.live
+    image: qwertyqas/live:local
+    restart: unless-stopped
+    environment:
+      API_BASE_URL: http://api:8000
+      LIVE_BASE_PATH: /live
+      REDIS_URL: redis://valkey:6379/0
+      LIVE_SERVER_SECRET_KEY: ${LIVE_SERVER_SECRET_KEY:?set LIVE_SERVER_SECRET_KEY in .env}
+      # Websocket upgrades are accepted only from these origins (apps/live/src/lib/origin.ts).
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?set CORS_ALLOWED_ORIGINS in .env}
+    depends_on:
+      valkey:
+        condition: service_healthy
+      api:
+        condition: service_started
+    mem_limit: 256m
+
+  space:
+    build:
+      context: ../..
+      dockerfile: apps/space/Dockerfile.space
+    image: qwertyqas/space:local
+    restart: unless-stopped
+    depends_on:
+      - api
+    mem_limit: 256m
+
+  postgres:
+    image: postgres:15.7-alpine
+    restart: unless-stopped
+    command: postgres -c max_connections=200
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 512m
+
+  valkey:
+    image: valkey/valkey:7.2.11-alpine
+    restart: unless-stopped
+    # Append-only file so queued Celery tasks survive a restart. noeviction (the default)
+    # is required: an evicted broker key would silently drop a task.
+    command: valkey-server --appendonly yes --maxmemory 96mb --maxmemory-policy noeviction
+    volumes:
+      - valkeydata:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 128m
+
+  # Nightly pg_dump to object storage, 14-day retention (backup/README in deploy/vm/README.md).
+  backup:
+    build:
+      context: ./backup
+    image: qwertyqas/backup:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 128m
+
+volumes:
+  pgdata:
+  valkeydata:
+  caddy_data:
+  caddy_config:

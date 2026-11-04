@@ -1,7 +1,7 @@
 # Deploying Qwertyqas
 
-Status (2026-11-03): front-end configuration is in the repository; **nothing has been created
-on any provider yet**. The backend host and the domain still have to be chosen.
+Status (2026-11-04): the front end goes to Vercel (`vercel.ts`); the backend runs on one VM
+with Docker Compose ([vm/README.md](vm/README.md)). Nothing has been provisioned yet.
 
 ## Architecture
 
@@ -16,8 +16,8 @@ on any provider yet**. The backend host and the domain still have to be chosen.
  browser ═══ wss://live.<domain>/live/collaboration ═══════════════►  ├─ live (Hocuspocus)
                                                                       ├─ space (React Router SSR)
                                                                       ├─ worker + beat (Celery)
-                                                                      └─ Postgres, Valkey, RabbitMQ,
-                                                                         object storage
+                                                                      └─ Postgres, Valkey
+                                                   object storage (S3-compatible, outside the VM)
 ```
 
 - The browser only talks to `app.<domain>` for HTTP. Django's `session-id` and `csrftoken`
@@ -72,23 +72,23 @@ behind the backend proxy as well would leave Vercel serving nothing.
 
 ## Production settings (ROADMAP item 14)
 
-Every backend process (api, worker, beat, migrator) must get these from the host's secret store,
-never from a committed file:
+Every backend process (api, worker, migrate) gets these from `deploy/vm/.env` on the server,
+never from a committed file (template: [vm/.env.example](vm/.env.example)):
 
-| Variable                                                          | Value                                                                          |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `REQUIRE_SECURE_SETTINGS`                                         | `1`. Startup fails unless the rows below are safe.                             |
-| `DEBUG`                                                           | `0`                                                                            |
-| `SECRET_KEY`                                                      | 50+ random characters (generate below)                                         |
-| `CORS_ALLOWED_ORIGINS`                                            | `https://app.example.com`. HTTPS only, which turns on Secure cookies and HSTS. |
-| `ALLOWED_HOSTS`                                                   | `api.example.com,live.example.com` (no `*`)                                    |
-| `WEB_URL`, `APP_BASE_URL`                                         | `https://app.example.com`                                                      |
-| `ADMIN_BASE_URL`, `SPACE_BASE_URL`                                | `https://app.example.com` (paths are appended)                                 |
-| `COOKIE_DOMAIN`                                                   | `.example.com`                                                                 |
-| `LIVE_SERVER_SECRET_KEY`                                          | Random, shared by api and live                                                 |
-| `POSTGRES_PASSWORD`, `RABBITMQ_PASSWORD`, `AWS_SECRET_ACCESS_KEY` | Random, not the template defaults                                              |
-| `SECURE_SSL_REDIRECT`                                             | `0`. Caddy terminates TLS and redirects HTTP itself.                           |
-| `SECURE_HSTS_INCLUDE_SUBDOMAINS`                                  | `0` until every subdomain is HTTPS-only                                        |
+| Variable                                     | Value                                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------ |
+| `REQUIRE_SECURE_SETTINGS`                    | `1`. Startup fails unless the rows below are safe.                             |
+| `DEBUG`                                      | `0`                                                                            |
+| `SECRET_KEY`                                 | 50+ random characters (generate below)                                         |
+| `CORS_ALLOWED_ORIGINS`                       | `https://app.example.com`. HTTPS only, which turns on Secure cookies and HSTS. |
+| `ALLOWED_HOSTS`                              | `api.example.com,live.example.com,api` (no `*`; `api` is the internal name)    |
+| `WEB_URL`, `APP_BASE_URL`                    | `https://app.example.com`                                                      |
+| `ADMIN_BASE_URL`, `SPACE_BASE_URL`           | `https://app.example.com` (paths are appended)                                 |
+| `COOKIE_DOMAIN`                              | `.example.com`                                                                 |
+| `LIVE_SERVER_SECRET_KEY`                     | Random, shared by api and live                                                 |
+| `POSTGRES_PASSWORD`, `AWS_SECRET_ACCESS_KEY` | Random / issued by the storage provider, not template defaults                 |
+| `SECURE_SSL_REDIRECT`                        | `0`. Caddy terminates TLS and redirects HTTP itself.                           |
+| `SECURE_HSTS_INCLUDE_SUBDOMAINS`             | `0` until every subdomain is HTTPS-only                                        |
 
 The live container needs `CORS_ALLOWED_ORIGINS=https://app.example.com`,
 `LIVE_SERVER_SECRET_KEY` and `API_BASE_URL=http://api:8000`.
@@ -96,49 +96,20 @@ The live container needs `CORS_ALLOWED_ORIGINS=https://app.example.com`,
 Generate secrets on the host, not in a chat or a committed file:
 
 ```bash
-python3 -c "import secrets; print(secrets.token_urlsafe(64))"
+openssl rand -hex 32
 ```
 
 `REQUIRE_SECURE_SETTINGS` is enforced in `apps/api/plane/settings/production.py`; the
 checks are in `apps/api/plane/settings/security.py`. Error messages name variables, never values.
 
-Still to verify on the real host: object-storage uploads. Presigned upload URLs point at the
-backend's storage endpoint, so the bucket needs a CORS rule for `https://app.example.com`.
+Object storage: the browser uploads straight to the bucket with a presigned **POST**, so the
+provider must support POST form uploads (Cloudflare R2 does not) and the bucket needs a CORS
+rule for `https://app.example.com`. Details and options: [vm/README.md](vm/README.md#3-object-storage).
 
-## Backend hosting: Railway
+## Backend hosting
 
-Decision (2026-11-03): Railway, Hobby plan, estimated $20–40/month by usage. Not provisioned yet.
-Images are built from this repository. Do not use `deployments/cli/community`: it pulls upstream
-`makeplane/*` images, which contain none of the Qwertyqas features.
-
-| Service         | Source (build context → Dockerfile)                | Start command / notes                                                                                         |
-| --------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `proxy`         | repo root → `deploy/railway/Dockerfile.proxy`      | The only public service. Routes `/api`, `/auth`, `/static`, `/spaces`, `/live`.                               |
-| `api`           | `apps/api` → `Dockerfile.api`                      | Default command. Pre-deploy: `./bin/docker-entrypoint-migrator.sh`.                                           |
-| `worker`        | `apps/api` → `Dockerfile.api`                      | `celery -A plane worker -l info --concurrency=2`. Without the cap, Celery starts one process per visible CPU. |
-| `beat`          | `apps/api` → `Dockerfile.api`                      | `./bin/docker-entrypoint-beat.sh`                                                                             |
-| `live`          | repo root → `apps/live/Dockerfile.live`            | `LIVE_BASE_PATH=/live`                                                                                        |
-| `space`         | repo root → `apps/space/Dockerfile.space`          | Server-rendered public pages under `/spaces`.                                                                 |
-| Postgres, Redis | Railway database services                          | Referenced through Railway variables.                                                                         |
-| RabbitMQ        | `rabbitmq:3.13.6-management-alpine` image + volume |                                                                                                               |
-| Bucket          | Railway Storage Bucket (S3-compatible)             | `USE_MINIO=0`, `AWS_S3_ENDPOINT_URL`/keys from the bucket's variables.                                        |
-
-Secrets are generated inside Railway with `${{secret(64)}}`. Shared values use reference
-variables, for example `LIVE_SERVER_SECRET_KEY=${{api.LIVE_SERVER_SECRET_KEY}}` on `live`.
-They are never printed or committed.
-
-### Test stage on free URLs (before the custom domain)
-
-The backend runs on the proxy's `*.up.railway.app` address and the front end on `*.vercel.app`.
-Everything except live co-editing of pages works. Co-editing needs the shared cookie domain
-described above, so it waits for the custom domain.
-
-- Vercel: `BACKEND_ORIGIN=https://<proxy>.up.railway.app`,
-  `VITE_WEB_BASE_URL=https://<vercel host>`, `VITE_LIVE_BASE_URL=https://<proxy>.up.railway.app`.
-- API: `CORS_ALLOWED_ORIGINS=https://<vercel host>`, `ALLOWED_HOSTS=<proxy>.up.railway.app`,
-  `WEB_URL`/`APP_BASE_URL`/`ADMIN_BASE_URL`/`SPACE_BASE_URL=https://<vercel host>`. Leave
-  `COOKIE_DOMAIN` unset.
-- Live: `CORS_ALLOWED_ORIGINS=https://<vercel host>`.
-
-Switching to the custom domain later only changes these variables and adds DNS records. No code
-changes are needed.
+One VM (Oracle Cloud Always Free arm64, or a ~€5 Hetzner VPS) running
+[vm/docker-compose.yml](vm/docker-compose.yml): Caddy, api, worker (Celery + beat on the Valkey
+broker; RabbitMQ removed), live, space, Postgres, Valkey and a nightly backup job. All images
+are built from this repository, never from upstream `makeplane/*` images. Setup, DNS, updates,
+backup/restore and logs: [vm/README.md](vm/README.md). This replaces the earlier Railway plan.

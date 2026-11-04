@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { isEdgeBackend } from "@/edge/config";
 import type { IIssueCache } from "./types";
 import { createWorkerIssueCache } from "./worker-client";
 
@@ -30,6 +31,8 @@ const isDisabled = () => {
 
 /** OPFS and module workers are required; private windows and old browsers lack them. */
 export const isIssueCacheSupported = (): boolean =>
+  // The edge backend keeps its own synced copy (core/edge); this cache is for the Django API.
+  !isEdgeBackend &&
   typeof window !== "undefined" &&
   typeof Worker !== "undefined" &&
   typeof navigator !== "undefined" &&

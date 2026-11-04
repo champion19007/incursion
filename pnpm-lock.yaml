@@ -1090,6 +1090,9 @@ importers:
       '@plane/constants':
         specifier: workspace:*
         version: link:../../packages/constants
+      '@plane/edge-sync':
+        specifier: workspace:*
+        version: link:../../packages/edge-sync
       '@plane/editor':
         specifier: workspace:*
         version: link:../../packages/editor

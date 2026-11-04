@@ -1,0 +1,151 @@
+/**
+ * Copyright (c) 2023-present Plane Software, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+// Account-level data that is not part of a workspace's synced copy: the signed-in user, their
+// workspaces and the workspace members, from the edge API; and per-user UI preferences
+// (theme, last workspace, display filters), which edge does not store, kept in this browser.
+
+export type TEdgeUser = {
+  id: string;
+  email: string;
+  displayName: string;
+  isInstanceAdmin: boolean;
+  hasPassword: boolean;
+};
+export type TEdgeWorkspace = { id: string; slug: string; name: string; role: number };
+export type TEdgeMember = { userId: string; displayName: string; role: number; email?: string };
+
+/** An error with an HTTP status and the body the UI should see. */
+export class EdgeHttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly data: Record<string, unknown>
+  ) {
+    super(String(data.error ?? data.detail ?? status));
+  }
+}
+
+export interface IEdgeApi {
+  me(): Promise<TEdgeUser>;
+  workspaces(): Promise<TEdgeWorkspace[]>;
+  createWorkspace(slug: string, name: string): Promise<TEdgeWorkspace>;
+  members(slug: string): Promise<TEdgeMember[]>;
+  /** Adds someone who already has an account. Email invitations come with phase 6. */
+  addMember(slug: string, email: string, role: number): Promise<TEdgeMember>;
+  /** Forget cached account data (after sign-in, sign-out or a membership change). */
+  invalidate(): void;
+}
+
+export interface IPrefs {
+  get<T>(key: string): T | undefined;
+  set(key: string, value: unknown): void;
+}
+
+const request = async <T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> => {
+  const response = await fetch(path, {
+    method: init.method ?? (init.body === undefined ? "GET" : "POST"),
+    credentials: "same-origin",
+    headers: init.body === undefined ? {} : { "content-type": "application/json" },
+    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+  });
+  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!response.ok) throw new EdgeHttpError(response.status, data);
+  return data as T;
+};
+
+// A failed call must not be cached, or one network blip would stick until reload.
+const uncacheOnError = <T>(promise: Promise<T>, clear: () => void) => {
+  promise.catch(clear);
+  return promise;
+};
+
+/** The edge API over fetch (same origin, session cookie), with short-lived caching. */
+export const createEdgeApi = (): IEdgeApi => {
+  let me: Promise<TEdgeUser> | undefined;
+  let workspaces: Promise<TEdgeWorkspace[]> | undefined;
+  const members = new Map<string, { at: number; value: Promise<TEdgeMember[]> }>();
+  const MEMBERS_TTL_MS = 30_000;
+
+  return {
+    me: () =>
+      (me ??= uncacheOnError(
+        request<{ user: TEdgeUser }>("/api/auth/me").then((data) => data.user),
+        () => (me = undefined)
+      )),
+    workspaces: () =>
+      (workspaces ??= uncacheOnError(
+        request<{ workspaces: TEdgeWorkspace[] }>("/api/workspaces").then((data) => data.workspaces),
+        () => (workspaces = undefined)
+      )),
+    createWorkspace: async (slug, name) => {
+      const data = await request<{ workspace: TEdgeWorkspace }>("/api/workspaces", { body: { slug, name } });
+      workspaces = undefined;
+      return data.workspace;
+    },
+    members: (slug) => {
+      const cached = members.get(slug);
+      if (cached && Date.now() - cached.at < MEMBERS_TTL_MS) return cached.value;
+      const value = uncacheOnError(
+        request<{ members: TEdgeMember[] }>(`/api/workspaces/${encodeURIComponent(slug)}/members`).then(
+          (data) => data.members
+        ),
+        () => members.delete(slug)
+      );
+      members.set(slug, { at: Date.now(), value });
+      return value;
+    },
+    addMember: async (slug, email, role) => {
+      const data = await request<{ member: TEdgeMember }>(`/api/workspaces/${encodeURIComponent(slug)}/members`, {
+        body: { email, role },
+      });
+      members.delete(slug);
+      return data.member;
+    },
+    invalidate: () => {
+      me = undefined;
+      workspaces = undefined;
+      members.clear();
+    },
+  };
+};
+
+/** Preferences in localStorage, namespaced by user. Failures (private mode) are ignored. */
+export const createLocalPrefs = (userId: () => string | undefined, storage?: Storage): IPrefs => {
+  const store = () => {
+    try {
+      return storage ?? window.localStorage;
+    } catch {
+      return undefined;
+    }
+  };
+  const fullKey = (key: string) => `qwertyqas:edge:${userId() ?? "anonymous"}:${key}`;
+  return {
+    get: <T>(key: string) => {
+      try {
+        const raw = store()?.getItem(fullKey(key));
+        return raw ? (JSON.parse(raw) as T) : undefined;
+      } catch {
+        return undefined;
+      }
+    },
+    set: (key, value) => {
+      try {
+        store()?.setItem(fullKey(key), JSON.stringify(value));
+      } catch {
+        // Preferences are a convenience; losing one is harmless.
+      }
+    },
+  };
+};
+
+/** In-memory preferences, for tests. */
+export const createMemoryPrefs = (): IPrefs => {
+  const values = new Map<string, unknown>();
+  return {
+    get: <T>(key: string) => values.get(key) as T | undefined,
+    set: (key, value) => values.set(key, value),
+  };
+};

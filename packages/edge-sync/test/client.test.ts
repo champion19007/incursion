@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Qwertyqas contributors
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SyncClient, type TRejection, type TSyncStatus } from "../src/client";
+import { SyncClient, type TRejection, type TSyncClientOptions, type TSyncStatus } from "../src/client";
 import type { TSqlLike } from "../src/apply";
 import type { TSnapshot } from "../src/types";
 import { committed, FakeSocket, memoryDb, projectFixture, workItemFields } from "./fakes";
@@ -20,7 +20,7 @@ type TSetup = {
   snapshot: { value: TSnapshot };
 };
 
-const setup = async (sql?: TSqlLike): Promise<TSetup> => {
+const setup = async (sql?: TSqlLike, extra: Partial<TSyncClientOptions> = {}): Promise<TSetup> => {
   const db = sql ?? (await memoryDb());
   const sockets: FakeSocket[] = [];
   const rejections: TRejection[] = [];
@@ -45,6 +45,7 @@ const setup = async (sql?: TSqlLike): Promise<TSetup> => {
     onReject: (r) => rejections.push(r),
     onStatus: (s) => statuses.push(s),
     backoff: { minMs: 1000, maxMs: 8000 },
+    ...extra,
   });
   return { sql: db, client, sockets, rejections, statuses, snapshot };
 };
@@ -156,6 +157,25 @@ describe("sync client", () => {
     expect(t.client.query("SELECT name FROM work_items")).toEqual([{ name: "Original" }]);
     expect(t.rejections).toEqual([{ op, status: 403, code: "member_required" }]);
     expect(t.client.pending).toEqual([]);
+  });
+
+  it("reports a refusal before announcing the change", async () => {
+    const events: string[] = [];
+    const t = await setup(undefined, {
+      onReject: () => events.push("reject"),
+      onChange: () => events.push("change"),
+    });
+    const socket = await goLive(t);
+    await seed(t, socket);
+    const op = t.client.mutate("label", "create", "label-00000-0009", {
+      project_id: PROJECT,
+      name: "X",
+      color: "#000000",
+    });
+    events.length = 0;
+    socket.receive({ type: "reject", opId: op.id, status: 403, code: "project_admin_required" });
+    await t.client.whenIdle();
+    expect(events).toEqual(["reject", "change"]);
   });
 
   it("applies others' changes underneath my pending edits, field by field", async () => {

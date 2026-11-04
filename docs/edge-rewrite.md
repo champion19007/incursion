@@ -251,18 +251,85 @@ only, with no build step.
   - It takes a socket factory and a snapshot fetcher, so it runs in a browser worker (OPFS
     SQLite through `fromSqliteWasm()`) and in Node tests alike.
 - **Tests** (`pnpm --filter=@plane/edge-sync test`, in CI):
-  - `test/client.test.ts` (13): a scripted server checks optimistic edits, acks, rejects, edits
+  - `test/client.test.ts` (14): a scripted server checks optimistic edits, acks, rejects, edits
     kept across a reload or an app upgrade, ordering, duplicates, snapshots, catch-up, cascades
     and backoff.
   - `test/e2e.test.ts`: the real Worker runs locally under wrangler; two clients on real
     WebSockets see each other's work items in under a second, an offline edit syncs on reconnect,
     a forbidden edit is refused and rolled back, and both copies end up identical.
 
+### Done: the web app on edge
+
+Build the web app with `VITE_BACKEND=edge` (and `VITE_API_BASE_URL=` empty) and serve it from
+the Worker. The existing pages, MobX stores and services run unchanged; only where their data
+comes from changes. The code is in `apps/web/core/edge/`.
+
+- **How:** the web `APIService` gets an axios adapter (`adapter.ts`), so every call the UI makes
+  is answered in the browser:
+  - reads come from the workspace's synced copy;
+  - writes become sync operations;
+  - account data (who is signed in, workspaces, workspace members) comes from the edge API.
+- **Routes** (`routes.ts`, `account-routes.ts`): each API endpoint the UI calls for projects,
+  project members, states, labels, work items, sub-items and comments is answered from the copy,
+  in the shapes the UI expects (`mappers.ts`).
+  - The work-item list applies the UI's filters, grouping, sub-grouping and ordering in memory
+    (`issue-query.ts`), in one page.
+  - Any other endpoint answers 404 `not_available_yet`, and logs it once in the console.
+  - A few panels around the core screens (notifications count, favourites, home widgets,
+    relations, description history) get empty answers so those screens work.
+- **Writes wait briefly for the server.** While online, a write waits up to 3 s for the server's
+  answer, so a refusal reaches the UI as an error, as the Django API's did; the edit is already
+  undone. Offline, the edit is queued and the UI shows it at once. A refusal that arrives later
+  (an offline edit) shows a toast. Creating a project waits up to 10 s, because the server adds
+  the creator as admin and the default states.
+- **Sync worker** (`sync.worker.ts`): `SyncClient` on SQLite in OPFS. One tab holds the OPFS
+  pool; other tabs keep their copy in memory and load a snapshot. Only the open workspace is
+  connected.
+- **Live updates** (`live-refresh.ts`): when the copy changes, the stores showing that data reload
+  it; reloads are answered locally. This covers the project list, members, states, labels, the
+  work-item list, and the open work item and its comments, including in the side panel.
+- **Sign-in:** the password form posts JSON to `/api/auth/login` or `/api/auth/signup`; errors return
+  to the form as Django's error codes. Edge does not reveal whether an email has an account.
+- **Sign-out:** deletes every workspace copy in the browser, then ends the session.
+- **Per-browser settings:** theme, last workspace, onboarding, sidebar layout and view filters are
+  kept in `localStorage` for now. Edge does not store them yet.
+- **Inviting people:** the workspace invite dialog adds people who already have an account. Email
+  invitations to new people come with email in phase 6.
+- **Debugging:** `localStorage["qwertyqas:edge-debug"] = "1"` logs every call (runbook).
+- **The old work-item cache** (`core/local-cache`, for the Django API) is off in edge mode.
+- **Two fixes found by wiring the UI:**
+  - The sync client now reports a refusal before announcing the change; before, a waiting write
+    took a refused edit for a confirmed one.
+  - The forms send `""` for "no state" and "no parent"; edge maps these to the default state and
+    no parent.
+- **Tests:**
+  - `apps/web/core/edge/*.test.ts` (33) run the routes end to end against a scripted sync server
+    (`test-utils.ts`). They cover:
+    - projects, work items, comments, states, labels and members;
+    - refusals and offline writes;
+    - list filters and grouping;
+    - sign-in redirects, the adapter's status handling, and the refresh plan.
+  - They run in CI with the web unit tests.
+  - `apps/edge/smoke/web-ui.mjs` is a browser smoke test, run by hand at deploy: two people,
+    live changes both ways, an offline comment, and a reload. It passed against
+    `wrangler dev --env preview`; Bob saw Alice's new work item within about 0.4-0.9 s of her
+    click.
+
+**Not on edge yet.** These are visible in the UI but answer `not_available_yet` or ignore the
+change, until their phase:
+
+- From later phases: cycles, modules, views, pages, intake, estimates, notifications,
+  favourites, attachments and covers, activity history, relations, archiving, work-item types,
+  analytics.
+- Project icons: every project shows the same one.
+- Changing your display name.
+- This fork's own additions: time tracking, goals, agile planning, boards, budget, portfolio.
+  These follow the Taiga/OpenProject plan in phase 4.
+- Project feature switches (cycles, modules and so on) are off and cannot be turned on.
+
 ### Still to do in Phase 2
 
-1. Wiring the web UI to the local copy for projects, states, labels, work items and comments:
-   a web worker running `SyncClient` on OPFS SQLite, feeding the MobX stores.
-2. The safety nets (rule 4), before any real data lives in edge: nightly export, restore test,
+1. The safety nets (rule 4), before any real data lives in edge: nightly export, restore test,
    alerts.
 
 ## Standing rules
@@ -289,7 +356,8 @@ maintenance, Cloudflare only in the end. How the edge rewrite meets each rule:
 | `@cloudflare/vitest-plugin` 1.4.5        | dev     | Runs tests inside workerd (Durable Objects, WebSockets)                      | none that runs real Durable Objects                                                             |
 | `@cloudflare/workers-types` 5.20261019.1 | dev     | Types for the runtime                                                        | `wrangler types` generation, a possible later simplification                                    |
 
-`packages/edge-sync` adds no new external dependency. Its only package outside the repository
+`packages/edge-sync` and the web app's edge mode add no new external dependency (the web app
+gains the internal `@plane/edge-sync`). Its only package outside the repository
 is `@sqlite.org/sqlite-wasm` (dev, for tests), already in the catalog for the web app's cache;
 the browser worker will use the same one.
 

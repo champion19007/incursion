@@ -13,13 +13,18 @@ Commands run from the repository root and need `CLOUDFLARE_API_TOKEN` and
 ## Deploy
 
 1. `pnpm install --frozen-lockfile`
-2. `pnpm --filter=edge test`. This must pass.
-3. Rebuild the web app from an empty folder. Old hashed files otherwise pile up in the upload:
-   `rm -rf apps/web/build`, then `pnpm turbo run build --filter=web`.
+2. `pnpm --filter=edge test` and `pnpm --filter=@plane/edge-sync test`. Both must pass.
+3. Rebuild the web app for the edge backend, from an empty folder (old hashed files otherwise
+   pile up in the upload): `rm -rf apps/web/build`, then
+   `VITE_BACKEND=edge VITE_API_BASE_URL= pnpm turbo run build --filter=web`.
+   Without `VITE_BACKEND=edge` the app talks to the Django API and nothing works on edge.
 4. `pnpm --filter=edge deploy:preview`
-5. Run the smoke test against preview:
-   `node apps/edge/smoke/two-clients.mjs https://qwertyqas-edge-preview.<subdomain>.workers.dev`.
-   It must print `joinMs` and `leaveMs` under 1000.
+5. Run the smoke tests against preview:
+   - `node apps/edge/smoke/two-clients.mjs https://qwertyqas-edge-preview.<subdomain>.workers.dev`.
+     It must print `joinMs` and `leaveMs` under 1000.
+   - `node apps/edge/smoke/web-ui.mjs https://qwertyqas-edge-preview.<subdomain>.workers.dev`
+     (needs Playwright). It must print `all passed`. Each run signs up two accounts, and sign-up
+     allows 10 an hour per address.
 6. `pnpm --filter=edge deploy:production`, then run step 5 against the production URL.
 
 Schema migrations need no step: each Durable Object upgrades itself the first time it wakes on
@@ -124,3 +129,18 @@ once every required check passes.
   are in `IP_LIMITS` in `apps/edge/src/auth/auth-do.ts` and reset within 15 to 60 minutes.
   Several people behind one office IP can hit them; if that's real use, raise the limit in
   code, with a test.
+
+## A screen fails or shows "not available yet" (web app on edge)
+
+1. In the affected browser, open the developer console and run
+   `localStorage.setItem("qwertyqas:edge-debug", "1")`, then reload. Every API call the app makes
+   is logged as `[edge] METHOD path body status`.
+2. `[edge] not available yet: ...` means the screen uses a feature edge does not have yet. The
+   list of what exists is in [edge-rewrite.md](edge-rewrite.md), "The web app on edge". This is
+   expected until that feature's phase.
+3. A `4xx` with a `code` (for example `project_admin_required`) is the server refusing the
+   change under the permission rules; the change has been undone in the browser.
+4. Data looks stale or wrong in one browser only: sign out and back in. Signing out deletes
+   that browser's copy, and signing in loads a fresh one. Unsent offline edits in that browser are
+   lost, so do this only after it has been online.
+5. Turn logging off with `localStorage.removeItem("qwertyqas:edge-debug")`.

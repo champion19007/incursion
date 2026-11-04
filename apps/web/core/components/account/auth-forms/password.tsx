@@ -22,6 +22,7 @@ import { ForgotPasswordPopover } from "@/components/account/auth-forms/forgot-pa
 // helpers
 import { EAuthModes, EAuthSteps } from "@/helpers/authentication.helper";
 // services
+import { edgePasswordAuth, isEdgeBackend } from "@/edge";
 import { AuthService } from "@/services/auth.service";
 
 type Props = {
@@ -105,11 +106,11 @@ export const AuthPasswordForm = observer(function AuthPasswordForm(props: Props)
 
   const isButtonDisabled = useMemo(
     () =>
-      !isSubmitting &&
-      !!passwordFormData.password &&
-      (mode === EAuthModes.SIGN_UP ? passwordFormData.password === passwordFormData.confirm_password : true)
-        ? false
-        : true,
+      !(
+        !isSubmitting &&
+        !!passwordFormData.password &&
+        (mode === EAuthModes.SIGN_UP ? passwordFormData.password === passwordFormData.confirm_password : true)
+      ),
     [isSubmitting, mode, passwordFormData.confirm_password, passwordFormData.password]
   );
 
@@ -158,6 +159,11 @@ export const AuthPasswordForm = observer(function AuthPasswordForm(props: Props)
               : true;
           if (isPasswordValid) {
             setIsSubmitting(true);
+            if (isEdgeBackend) {
+              const authMode = mode === EAuthModes.SIGN_IN ? "sign-in" : "sign-up";
+              await edgePasswordAuth(authMode, passwordFormData.email, passwordFormData.password, nextPath);
+              return;
+            }
             if (formRef.current) formRef.current.submit(); // Manually submit the form if the condition is met
           } else {
             setBannerMessage(true);
@@ -214,6 +220,7 @@ export const AuthPasswordForm = observer(function AuthPasswordForm(props: Props)
               onFocus={() => setIsPasswordInputFocused(true)}
               onBlur={() => setIsPasswordInputFocused(false)}
               autoComplete="off"
+              // oxlint-disable-next-line jsx-a11y/no-autofocus -- upstream: the password field follows the email step
               autoFocus
             />
             <button

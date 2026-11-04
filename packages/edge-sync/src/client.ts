@@ -247,12 +247,14 @@ export class SyncClient {
           this.rebuildView();
           return removed;
         });
-        this.changed(op ? new Set([op.entity]) : ALL_ENTITIES);
+        // Report the refusal before the change, so anyone waiting on this edit learns it was
+        // refused rather than seeing it simply leave the queue.
         if (op) {
           const rejection: TRejection = { op, status: Number(message.status), code: String(message.code) };
           if (typeof message.field === "string") rejection.field = message.field;
           this.options.onReject?.(rejection);
         }
+        this.changed(op ? new Set([op.entity]) : ALL_ENTITIES);
         return;
       }
       case "resync":

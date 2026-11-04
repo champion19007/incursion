@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+
+// Browser smoke test of the web app on the edge backend: two people sign up, share a workspace
+// and a project, and see each other's changes live, including one made offline.
+//
+// Needs Playwright with Chromium (not a repository dependency). Build and serve first:
+//   VITE_BACKEND=edge VITE_API_BASE_URL= pnpm --filter=web build
+//   (cd apps/edge && wrangler dev --env preview --var APP_ORIGIN:http://127.0.0.1:8787 --ip 127.0.0.1)
+//   node apps/edge/smoke/web-ui.mjs [base-url]
+// Each run signs up two accounts; the sign-up limit is 10 an hour per address.
+
+import { createRequire } from "node:module";
+
+const base = (process.argv[2] ?? "http://127.0.0.1:8787").replace(/\/$/, "");
+const run = Date.now().toString(36);
+const password = "Correct-Horse-Battery-9";
+
+let chromium;
+try {
+  // require() also finds a global install (NODE_PATH); import() does not.
+  ({ chromium } = createRequire(import.meta.url)("playwright"));
+} catch {
+  console.error("Playwright is not installed: npm install -g playwright && npx playwright install chromium");
+  process.exit(2);
+}
+
+const failures = [];
+const check = async (name, fn) => {
+  try {
+    await fn();
+    console.log(`ok    ${name}`);
+  } catch (error) {
+    failures.push(name);
+    console.log(`FAIL  ${name}: ${String(error.message).split("\n")[0]}`);
+  }
+};
+
+const browser = await chromium.launch();
+
+const signUp = async (name) => {
+  const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+  const page = await context.newPage();
+  const email = `${name}-${run}@example.com`;
+  await page.goto(`${base}/sign-up`);
+  await page.fill("input[name=email]", email);
+  await page.keyboard.press("Enter");
+  await page.fill("input[name=password]", password);
+  await page.fill("input[name=confirm_password]", password);
+  await page.keyboard.press("Enter");
+  await page.waitForURL((url) => !url.pathname.startsWith("/sign-up"), { timeout: 15_000 });
+  return { page, email };
+};
+
+const slug = `smoke-${run}`;
+let alice;
+let bob;
+let projectUrl = "";
+
+await check("two people sign up", async () => {
+  alice = await signUp("alice");
+  bob = await signUp("bob");
+});
+
+await check("alice creates a workspace and adds bob", async () => {
+  const a = alice.page;
+  await a.goto(`${base}/create-workspace`);
+  await a.fill("#workspaceName", "Smoke");
+  await a.fill("#workspaceUrl", slug);
+  await a.click("text=Select a range");
+  await a.click("text=Just myself");
+  await a.click("button:has-text('Create workspace')");
+  await a.waitForURL((url) => url.pathname.includes(slug), { timeout: 20_000 });
+  const added = await a.request.post(`${base}/api/workspaces/${slug}/members`, {
+    headers: { origin: base },
+    data: { email: bob.email, role: 15 },
+  });
+  if (!added.ok()) throw new Error(`adding bob: ${added.status()}`);
+});
+
+await check("alice creates a project", async () => {
+  const a = alice.page;
+  await a.goto(`${base}/${slug}/projects/`);
+  await a.click("button:has-text('Add Project')");
+  await a.fill("input[name=name]", "Launch");
+  await a.fill("input[name=identifier]", "LCH");
+  await a.click("button:has-text('Create project')");
+  await a.getByText("Open project", { exact: true }).click();
+  await a.waitForURL((url) => url.pathname.includes("/issues"), { timeout: 15_000 });
+  projectUrl = a.url();
+});
+
+await check("alice adds bob to the project", async () => {
+  const a = alice.page;
+  const projectId = projectUrl.split("/projects/")[1].split("/")[0];
+  await a.goto(`${base}/${slug}/settings/projects/${projectId}/members`);
+  await a.click("button:has-text('Add member')");
+  await a.getByText("Select co-worker").first().click();
+  await a.getByText(/bob-/).first().click();
+  await a
+    .getByRole("button", { name: /Add member/ })
+    .last()
+    .click();
+  await a.getByText(bob.email).waitFor({ timeout: 10_000 });
+});
+
+await check("bob sees alice's new work item live", async () => {
+  await bob.page.goto(projectUrl);
+  await bob.page.getByText("Add work item").first().waitFor({ timeout: 20_000 });
+  await alice.page.goto(projectUrl);
+  await alice.page.getByText("New work item", { exact: true }).first().click();
+  await alice.page.fill("input[name=name], textarea[name=name]", "Book the venue");
+  const started = Date.now();
+  await alice.page.click("button[type=submit]:has-text('Save')");
+  await bob.page.getByText("Book the venue").first().waitFor({ timeout: 5_000 });
+  console.log(`      after ${Date.now() - started} ms`);
+});
+
+await check("alice sees bob's priority change live", async () => {
+  await bob.page.getByText("Book the venue").first().click();
+  await bob.page.getByText("None", { exact: true }).last().click();
+  await bob.page.getByText("Urgent", { exact: true }).last().click();
+  await alice.page.getByText("Book the venue").first().click();
+  await alice.page.getByText("Urgent", { exact: true }).first().waitFor({ timeout: 5_000 });
+});
+
+await check("a comment bob writes offline reaches alice after he reconnects", async () => {
+  await bob.page.context().setOffline(true);
+  await bob.page.locator(".ProseMirror").last().click();
+  await bob.page.keyboard.type("Written while offline");
+  await bob.page.getByRole("button", { name: "Comment", exact: true }).click();
+  await bob.page.waitForTimeout(1_000);
+  await bob.page.context().setOffline(false);
+  await alice.page.getByText("Written while offline").first().waitFor({ timeout: 15_000 });
+});
+
+await check("everything is still there after a reload", async () => {
+  await alice.page.reload();
+  await alice.page.getByText("Book the venue").first().waitFor({ timeout: 15_000 });
+});
+
+await browser.close();
+console.log(failures.length === 0 ? "\nall passed" : `\n${failures.length} failed`);
+process.exit(failures.length === 0 ? 0 : 1);

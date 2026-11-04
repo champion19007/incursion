@@ -1,0 +1,122 @@
+/**
+ * Copyright (c) 2023-present Plane Software, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+/// <reference lib="webworker" />
+// The workspace's synced copy (edge backend): SQLite (WASM) persisted in the Origin Private
+// File System through the "opfs-sahpool" VFS, kept in sync by @plane/edge-sync's SyncClient
+// over the workspace WebSocket. Only one tab can hold the OPFS pool; other tabs keep their
+// copy in memory and load it from a snapshot.
+import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
+import { fromSqliteWasm, SyncClient, type TOo1Database, type TSnapshot } from "@plane/edge-sync";
+import { LocalCopy } from "./local-copy";
+
+type TRequest = { id: number; slug: string; method: string; args: unknown[] };
+
+const scope = self as unknown as DedicatedWorkerGlobalScope;
+const clientId = `tab-${crypto.randomUUID()}`;
+let sqlite3: Awaited<ReturnType<typeof sqlite3InitModule>> | undefined;
+let pool: { OpfsSAHPoolDb: new (file: string) => unknown; wipeFiles(): Promise<void> } | null | undefined;
+let active: { slug: string; copy: LocalCopy } | undefined;
+
+const ensurePool = async () => {
+  sqlite3 ??= await sqlite3InitModule();
+  if (pool === undefined) {
+    try {
+      pool = await sqlite3.installOpfsSAHPoolVfs({ name: "qwertyqas-edge", preserveOnInitFailure: true });
+    } catch {
+      // Another tab holds the pool, or OPFS is unavailable (private window): memory only.
+      pool = null;
+    }
+  }
+  return { sqlite3, pool };
+};
+
+const openDatabase = async (file: string): Promise<TOo1Database> => {
+  const { sqlite3: lib, pool: opfs } = await ensurePool();
+  const db = opfs ? new opfs.OpfsSAHPoolDb(file) : new lib.oo1.DB(":memory:");
+  return db as unknown as TOo1Database;
+};
+
+const fileFor = (userId: string, slug: string) => `/edge-${userId}-${slug}.sqlite3`.replace(/[^A-Za-z0-9/._-]/g, "_");
+
+let opening: Promise<void> = Promise.resolve();
+
+/** Opens are serialised so a quick workspace switch cannot interleave two of them. */
+const open = (slug: string, userId: string) => {
+  opening = opening.catch(() => undefined).then(() => openNow(slug, userId));
+  return opening;
+};
+
+const openNow = async (slug: string, userId: string) => {
+  if (active?.slug === slug) return;
+  active?.copy.close();
+  const db = await openDatabase(fileFor(userId, slug));
+  const copy = new LocalCopy();
+  const wsUrl = `${scope.location.origin.replace(/^http/, "ws")}/api/workspaces/${encodeURIComponent(slug)}/ws`;
+  const client = new SyncClient({
+    sql: fromSqliteWasm(db),
+    userId,
+    clientId,
+    openSocket: () => new WebSocket(wsUrl),
+    fetchSnapshot: async () => {
+      const response = await fetch(`/api/workspaces/${encodeURIComponent(slug)}/snapshot`, {
+        credentials: "same-origin",
+      });
+      if (!response.ok) throw new Error(`snapshot: ${response.status}`);
+      return (await response.json()) as TSnapshot;
+    },
+    onChange: (entities) => copy.handle({ type: "change", entities: [...entities] }),
+    onReject: (rejection) => copy.handle({ type: "reject", rejection }),
+    onStatus: (status) => copy.handle({ type: "status", status }),
+  });
+  copy.attach(client);
+  // A worker's postMessage takes a transfer list, not a target origin.
+  copy.subscribe((event) => scope.postMessage({ event, slug }, []));
+  active = { slug, copy };
+  client.start();
+};
+
+/** Sign-out: close the open copy and delete every stored one. */
+const wipe = async () => {
+  await opening.catch(() => undefined);
+  active?.copy.close();
+  active = undefined;
+  const { pool: opfs } = await ensurePool();
+  await opfs?.wipeFiles();
+};
+
+const call = (slug: string, method: string, args: unknown[]): Promise<unknown> => {
+  if (method === "open") return open(slug, args[0] as string);
+  if (method === "wipe") return wipe();
+  // A call for a workspace the UI has since left: refuse rather than answer from another one.
+  if (active?.slug !== slug) throw new Error("edge copy: workspace not open");
+  const copy = active.copy;
+  switch (method) {
+    case "ready":
+      return copy.ready();
+    case "query":
+      return copy.query(args[0] as string, args[1] as unknown[]);
+    case "mutate":
+      return copy.mutate(...(args as Parameters<LocalCopy["mutate"]>));
+    case "outcome":
+      return copy.outcome(args[0] as string, args[1] as number);
+    case "status":
+      return copy.status();
+    default:
+      throw new Error(`edge copy: unknown method ${method}`);
+  }
+};
+
+scope.addEventListener("message", (event: MessageEvent<TRequest>) => {
+  const { id, slug, method, args } = event.data;
+  void (async () => {
+    try {
+      scope.postMessage({ id, result: await call(slug, method, args) }, []);
+    } catch (error) {
+      scope.postMessage({ id, error: error instanceof Error ? error.message : String(error) }, []);
+    }
+  })();
+});

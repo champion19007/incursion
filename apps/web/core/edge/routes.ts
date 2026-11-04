@@ -1,0 +1,509 @@
+/**
+ * Copyright (c) 2023-present Plane Software, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+// The API endpoints the existing UI calls, answered in the browser for the edge backend:
+// reads from the workspace's synced copy, writes as sync operations, account data from the
+// edge API. Endpoints for features not on edge yet are not listed; the adapter answers them
+// with "not available yet".
+
+import type { TRow } from "@plane/edge-sync";
+import { queryWorkItems } from "./issue-query";
+import type { ILocalCopy } from "./local-copy";
+import {
+  LABEL_FIELDS,
+  PROJECT_FIELDS,
+  STATE_FIELDS,
+  WORK_ITEM_FIELDS,
+  iso,
+  toComment,
+  toFields,
+  toLabel,
+  toProject,
+  toState,
+  toWorkItem,
+} from "./mappers";
+import { notFound, notSupported, one, route, rows, write, type TEdgeContext } from "./router";
+import { EdgeHttpError, type TEdgeUser, type TEdgeWorkspace } from "./session";
+
+// ---------------------------------------------------------------- helpers
+
+const bodyOf = (body: unknown): Record<string, unknown> =>
+  body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+
+/** A value the UI sends by default for a feature edge lacks; ignored rather than refused. */
+const isEmpty = (value: unknown) =>
+  value === null ||
+  value === undefined ||
+  value === "" ||
+  value === false ||
+  (Array.isArray(value) && value.length === 0) ||
+  (typeof value === "object" && !Array.isArray(value) && Object.keys(value as object).length === 0);
+
+/**
+ * The fields to write. Unsupported keys with empty values are ignored; if every non-empty key
+ * is unsupported the request is refused, so the UI rolls back instead of showing a change
+ * that was never saved.
+ */
+const fieldsFor = (body: unknown, keys: Record<string, string>, ignored: string[] = []) => {
+  const input = bodyOf(body);
+  const { fields, unsupported } = toFields(input, keys, ignored);
+  const meaningful = unsupported.filter((key) => !isEmpty(input[key]));
+  if (Object.keys(fields).length === 0 && meaningful.length > 0) {
+    notSupported(`Not available yet: ${meaningful.join(", ")}`);
+  }
+  return fields;
+};
+
+const workspaceFor = async (context: TEdgeContext, slug: string): Promise<TEdgeWorkspace> =>
+  (await context.api.workspaces()).find((workspace) => workspace.slug === slug) ?? notFound("workspace");
+
+type TScope = { copy: ILocalCopy; me: TEdgeUser; workspace: TEdgeWorkspace };
+
+const scope = async (context: TEdgeContext, slug: string): Promise<TScope> => {
+  const [me, workspace] = await Promise.all([context.api.me(), workspaceFor(context, slug)]);
+  return { copy: await context.copy(slug), me, workspace };
+};
+
+// ---------------------------------------------------------------- projects
+
+const projectViews = async ({ copy, me, workspace }: TScope, projectId?: string) => {
+  const projects = projectId
+    ? await rows(copy, "SELECT * FROM projects WHERE id = ?", projectId)
+    : await rows(copy, "SELECT * FROM projects ORDER BY created_at, id");
+  const members = await rows(copy, "SELECT project_id, user_id, role FROM project_members");
+  const defaults = await rows(copy, "SELECT project_id, id FROM states WHERE is_default = 1");
+  const sequences = await rows(copy, "SELECT project_id, max(sequence_id) AS n FROM work_items GROUP BY project_id");
+  return projects.map((project) => {
+    const id = String(project.id);
+    const mine = members.find((m) => m.project_id === id && m.user_id === me.id);
+    return toProject(project, {
+      workspaceId: workspace.id,
+      // The project's content syncs to members only, so the role is the real membership.
+      memberRole: mine ? Number(mine.role) : null,
+      memberIds: members.filter((m) => m.project_id === id).map((m) => String(m.user_id)),
+      defaultStateId: (defaults.find((d) => d.project_id === id)?.id as string | undefined) ?? null,
+      nextSequence: Number(sequences.find((s) => s.project_id === id)?.n ?? 0) + 1,
+    });
+  });
+};
+
+const projectView = async (s: TScope, projectId: string) =>
+  (await projectViews(s, projectId))[0] ?? notFound("project");
+
+route("GET", "/api/workspaces/:slug/projects", async (_r, context, { slug }) =>
+  projectViews(await scope(context, slug!))
+);
+route("GET", "/api/workspaces/:slug/projects/details", async (_r, context, { slug }) =>
+  projectViews(await scope(context, slug!))
+);
+route("GET", "/api/workspaces/:slug/projects/:projectId", async (_r, context, { slug, projectId }) =>
+  projectView(await scope(context, slug!), projectId!)
+);
+
+route("POST", "/api/workspaces/:slug/projects", async (request, context, { slug }) => {
+  const s = await scope(context, slug!);
+  const fields = fieldsFor(request.body, PROJECT_FIELDS);
+  if (typeof fields.identifier === "string") fields.identifier = fields.identifier.toUpperCase();
+  const id = context.newId();
+  try {
+    // The server adds the creator as admin and the default states; wait for them.
+    await write(context, s.copy, "project", "create", id, fields, Math.max(context.writeWaitMs, 10_000));
+  } catch (error) {
+    // The form shows its own message for a taken identifier, keyed like Django's error.
+    if (error instanceof EdgeHttpError && error.data.error === "name_taken") {
+      throw new EdgeHttpError(409, { identifier: ["PROJECT_IDENTIFIER_ALREADY_EXIST"] });
+    }
+    throw error;
+  }
+  return projectView(s, id);
+});
+
+route("PATCH", "/api/workspaces/:slug/projects/:projectId", async (request, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  const fields = fieldsFor(request.body, PROJECT_FIELDS);
+  if (typeof fields.identifier === "string") fields.identifier = fields.identifier.toUpperCase();
+  if (Object.keys(fields).length > 0) await write(context, s.copy, "project", "update", projectId!, fields);
+  return projectView(s, projectId!);
+});
+
+route("DELETE", "/api/workspaces/:slug/projects/:projectId", async (_r, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  await write(context, s.copy, "project", "delete", projectId!);
+  return null;
+});
+
+route("GET", "/api/workspaces/:slug/project-identifiers", async (request, context, { slug }) => {
+  const s = await scope(context, slug!);
+  const name = String(request.params.name ?? "").toUpperCase();
+  const taken = await rows(s.copy, "SELECT identifier FROM projects WHERE identifier = ?", name);
+  return { exists: taken.length, identifiers: taken.map((row) => row.identifier) };
+});
+
+route("GET", "/api/users/me/workspaces/:slug/project-roles", async (_r, context, { slug }) => {
+  const s = await scope(context, slug!);
+  const roles: Record<string, number> = {};
+  for (const project of await projectViews(s))
+    if (project.member_role !== null) roles[project.id] = project.member_role;
+  return roles;
+});
+
+// Per-user view settings: edge does not store them, so they live in this browser.
+const PROPS_DEFAULT = { filters: {}, rich_filters: {}, display_filters: {}, display_properties: {} };
+const propsRoutes = (path: string, key: (params: Record<string, string>) => string) => {
+  route("GET", path, (_r, context, params) => ({ ...PROPS_DEFAULT, ...context.prefs.get<object>(key(params)) }));
+  route("PATCH", path, (request, context, params) => {
+    const next = { ...PROPS_DEFAULT, ...context.prefs.get<object>(key(params)), ...bodyOf(request.body) };
+    context.prefs.set(key(params), next);
+    return next;
+  });
+};
+propsRoutes("/api/workspaces/:slug/projects/:projectId/user-properties", (p) => `props:${p.slug}:${p.projectId}`);
+propsRoutes("/api/workspaces/:slug/user-properties", (p) => `props:${p.slug}`);
+
+// ---------------------------------------------------------------- project members
+
+const toMembership = (row: TRow) => ({
+  id: String(row.id),
+  member: String(row.user_id),
+  role: Number(row.role),
+  original_role: Number(row.role),
+  created_at: iso(row.created_at),
+});
+
+route("GET", "/api/workspaces/:slug/projects/:projectId/members", async (_r, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  return (await rows(s.copy, "SELECT * FROM project_members WHERE project_id = ?", projectId!)).map(toMembership);
+});
+
+route(
+  "GET",
+  "/api/workspaces/:slug/projects/:projectId/project-members/me",
+  async (_r, context, { slug, projectId }) => {
+    const s = await scope(context, slug!);
+    const row = await one(
+      s.copy,
+      "SELECT * FROM project_members WHERE project_id = ? AND user_id = ?",
+      projectId!,
+      s.me.id
+    );
+    return row ? toMembership(row) : notFound("project_member");
+  }
+);
+
+route("POST", "/api/workspaces/:slug/projects/:projectId/members", async (request, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  const members = bodyOf(request.body).members;
+  const added = [];
+  for (const entry of Array.isArray(members) ? (members as { member_id?: string; role?: number }[]) : []) {
+    const id = context.newId();
+    // oxlint-disable-next-line no-await-in-loop -- each membership is its own checked operation
+    await write(context, s.copy, "project_member", "create", id, {
+      project_id: projectId,
+      user_id: entry.member_id,
+      role: Number(entry.role),
+    });
+    // oxlint-disable-next-line no-await-in-loop -- read back what was just written
+    const row = await one(s.copy, "SELECT * FROM project_members WHERE id = ?", id);
+    if (row) added.push(toMembership(row));
+  }
+  return added;
+});
+
+route("PATCH", "/api/workspaces/:slug/projects/:projectId/members/:memberId", async (request, context, params) => {
+  const s = await scope(context, params.slug!);
+  const role = Number(bodyOf(request.body).role);
+  await write(context, s.copy, "project_member", "update", params.memberId!, { role });
+  const row = await one(s.copy, "SELECT * FROM project_members WHERE id = ?", params.memberId!);
+  return row ? toMembership(row) : notFound("project_member");
+});
+
+route("DELETE", "/api/workspaces/:slug/projects/:projectId/members/:memberId", async (_r, context, params) => {
+  const s = await scope(context, params.slug!);
+  await write(context, s.copy, "project_member", "delete", params.memberId!);
+  return null;
+});
+
+route("POST", "/api/workspaces/:slug/projects/:projectId/members/leave", async (_r, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  const row = await one(
+    s.copy,
+    "SELECT id FROM project_members WHERE project_id = ? AND user_id = ?",
+    projectId!,
+    s.me.id
+  );
+  if (!row) notFound("project_member");
+  await write(context, s.copy, "project_member", "delete", String(row!.id));
+  return null;
+});
+
+// ---------------------------------------------------------------- states
+
+const statesOf = async (s: TScope, projectId?: string) =>
+  (projectId
+    ? await rows(s.copy, "SELECT * FROM states WHERE project_id = ? ORDER BY sort_order", projectId)
+    : await rows(s.copy, "SELECT * FROM states ORDER BY project_id, sort_order")
+  ).map((row) => toState(row, { workspaceId: s.workspace.id }));
+
+const stateView = async (s: TScope, stateId: string) => {
+  const row = await one(s.copy, "SELECT * FROM states WHERE id = ?", stateId);
+  return row ? toState(row, { workspaceId: s.workspace.id }) : notFound("state");
+};
+
+route("GET", "/api/workspaces/:slug/states", async (_r, context, { slug }) => statesOf(await scope(context, slug!)));
+route("GET", "/api/workspaces/:slug/projects/:projectId/states", async (_r, context, { slug, projectId }) =>
+  statesOf(await scope(context, slug!), projectId)
+);
+route("GET", "/api/workspaces/:slug/projects/:projectId/states/:stateId", async (_r, context, { slug, stateId }) =>
+  stateView(await scope(context, slug!), stateId!)
+);
+
+route("POST", "/api/workspaces/:slug/projects/:projectId/states", async (request, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  const id = context.newId();
+  await write(context, s.copy, "state", "create", id, {
+    ...fieldsFor(request.body, STATE_FIELDS, ["description"]),
+    project_id: projectId,
+  });
+  return stateView(s, id);
+});
+
+const updateState = async (request: { body: unknown }, context: TEdgeContext, slug: string, stateId: string) => {
+  const s = await scope(context, slug);
+  const fields = fieldsFor(request.body, STATE_FIELDS, ["description", "project_id", "workspace_id", "id"]);
+  if (Object.keys(fields).length > 0) await write(context, s.copy, "state", "update", stateId, fields);
+  return stateView(s, stateId);
+};
+route("PATCH", "/api/workspaces/:slug/projects/:projectId/states/:stateId", (request, context, params) =>
+  updateState(request, context, params.slug!, params.stateId!)
+);
+route("PUT", "/api/workspaces/:slug/projects/:projectId/states/:stateId", (request, context, params) =>
+  updateState(request, context, params.slug!, params.stateId!)
+);
+route("POST", "/api/workspaces/:slug/projects/:projectId/states/:stateId/mark-default", async (_r, context, params) => {
+  const s = await scope(context, params.slug!);
+  await write(context, s.copy, "state", "update", params.stateId!, { is_default: true });
+  return stateView(s, params.stateId!);
+});
+route("DELETE", "/api/workspaces/:slug/projects/:projectId/states/:stateId", async (_r, context, params) => {
+  const s = await scope(context, params.slug!);
+  await write(context, s.copy, "state", "delete", params.stateId!);
+  return null;
+});
+
+// ---------------------------------------------------------------- labels
+
+const labelsOf = async (s: TScope, projectId?: string) =>
+  (projectId
+    ? await rows(s.copy, "SELECT * FROM labels WHERE project_id = ? ORDER BY sort_order", projectId)
+    : await rows(s.copy, "SELECT * FROM labels ORDER BY project_id, sort_order")
+  ).map((row) => toLabel(row, { workspaceId: s.workspace.id }));
+
+const labelView = async (s: TScope, labelId: string) => {
+  const row = await one(s.copy, "SELECT * FROM labels WHERE id = ?", labelId);
+  return row ? toLabel(row, { workspaceId: s.workspace.id }) : notFound("label");
+};
+
+route("GET", "/api/workspaces/:slug/labels", async (_r, context, { slug }) => labelsOf(await scope(context, slug!)));
+route("GET", "/api/workspaces/:slug/projects/:projectId/issue-labels", async (_r, context, { slug, projectId }) =>
+  labelsOf(await scope(context, slug!), projectId)
+);
+route(
+  "POST",
+  "/api/workspaces/:slug/projects/:projectId/issue-labels",
+  async (request, context, { slug, projectId }) => {
+    const s = await scope(context, slug!);
+    const id = context.newId();
+    await write(context, s.copy, "label", "create", id, {
+      ...fieldsFor(request.body, LABEL_FIELDS, ["parent"]),
+      project_id: projectId,
+    });
+    return labelView(s, id);
+  }
+);
+route("PATCH", "/api/workspaces/:slug/projects/:projectId/issue-labels/:labelId", async (request, context, params) => {
+  const s = await scope(context, params.slug!);
+  const fields = fieldsFor(request.body, LABEL_FIELDS, ["parent", "project_id", "workspace_id", "id"]);
+  if (Object.keys(fields).length > 0) await write(context, s.copy, "label", "update", params.labelId!, fields);
+  return labelView(s, params.labelId!);
+});
+route("DELETE", "/api/workspaces/:slug/projects/:projectId/issue-labels/:labelId", async (_r, context, params) => {
+  const s = await scope(context, params.slug!);
+  await write(context, s.copy, "label", "delete", params.labelId!);
+  return null;
+});
+
+// ---------------------------------------------------------------- work items
+
+const WORK_ITEM_SELECT = `
+  SELECT w.*, s.state_group AS state_group,
+    (SELECT count(*) FROM work_items c WHERE c.parent_id = w.id) AS sub_count
+  FROM work_items w LEFT JOIN states s ON s.id = w.state_id`;
+
+const toItem = (row: TRow) =>
+  toWorkItem(row, { subIssuesCount: Number(row.sub_count ?? 0), stateGroup: (row.state_group as string) ?? null });
+
+const workItemsOf = async (copy: ILocalCopy, projectId: string) =>
+  (await rows(copy, `${WORK_ITEM_SELECT} WHERE w.project_id = ?`, projectId)).map(toItem);
+
+const workItemView = async (copy: ILocalCopy, itemId: string) => {
+  const row = await one(copy, `${WORK_ITEM_SELECT} WHERE w.id = ?`, itemId);
+  if (!row) return notFound("work_item");
+  return {
+    ...toItem(row),
+    is_subscribed: false,
+    issue_reactions: [],
+    issue_attachments: [],
+    issue_link: [],
+    issue_relation: [],
+    issue_related: [],
+  };
+};
+
+// Keys the UI sends on create/update that edge derives itself or does not have yet.
+const WORK_ITEM_IGNORED = ["id", "project_id", "workspace", "sequence_id", "tempId", "sourceIssueId", "type_id"];
+
+route("GET", "/api/workspaces/:slug/projects/:projectId/issues", async (request, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  return queryWorkItems(await workItemsOf(s.copy, projectId!), request.params);
+});
+
+route("GET", "/api/workspaces/:slug/projects/:projectId/issues/list", async (request, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  const wanted = new Set(
+    String(request.params.issues ?? "")
+      .split(",")
+      .filter(Boolean)
+  );
+  return (await workItemsOf(s.copy, projectId!)).filter((item) => wanted.size === 0 || wanted.has(item.id));
+});
+
+route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId", async (_r, context, { slug, issueId }) =>
+  workItemView((await scope(context, slug!)).copy, issueId!)
+);
+
+route("POST", "/api/workspaces/:slug/projects/:projectId/issues", async (request, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  const fields = fieldsFor(request.body, WORK_ITEM_FIELDS, [
+    ...WORK_ITEM_IGNORED,
+    "cycle_id",
+    "module_ids",
+    "estimate_point",
+  ]);
+  const id = context.newId();
+  await write(context, s.copy, "work_item", "create", id, { ...fields, project_id: projectId });
+  return workItemView(s.copy, id);
+});
+
+route("PATCH", "/api/workspaces/:slug/projects/:projectId/issues/:issueId", async (request, context, params) => {
+  const s = await scope(context, params.slug!);
+  const fields = fieldsFor(request.body, WORK_ITEM_FIELDS, WORK_ITEM_IGNORED);
+  if (Object.keys(fields).length > 0) await write(context, s.copy, "work_item", "update", params.issueId!, fields);
+  return workItemView(s.copy, params.issueId!);
+});
+
+route("DELETE", "/api/workspaces/:slug/projects/:projectId/issues/:issueId", async (_r, context, params) => {
+  const s = await scope(context, params.slug!);
+  await write(context, s.copy, "work_item", "delete", params.issueId!);
+  return null;
+});
+
+// Work-item history: comments come from the copy; the activity log is not on edge yet.
+route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId/history", async (request, context, params) => {
+  if (request.params.activity_type !== "issue-comment") return [];
+  const s = await scope(context, params.slug!);
+  const members = await context.api.members(params.slug!).catch(() => []);
+  const comments = await rows(
+    s.copy,
+    "SELECT * FROM comments WHERE work_item_id = ? ORDER BY created_at, id",
+    params.issueId!
+  );
+  return comments.map((row) => {
+    const member = members.find((m) => m.userId === row.created_by);
+    return toComment(row, {
+      workspaceId: s.workspace.id,
+      actor: member ? { id: member.userId, display_name: member.displayName } : undefined,
+    });
+  });
+});
+
+const commentView = async (s: TScope, context: TEdgeContext, slug: string, commentId: string) => {
+  const row = await one(s.copy, "SELECT * FROM comments WHERE id = ?", commentId);
+  if (!row) return notFound("comment");
+  const members = await context.api.members(slug).catch(() => []);
+  const member = members.find((m) => m.userId === row.created_by);
+  return toComment(row, {
+    workspaceId: s.workspace.id,
+    actor: member ? { id: member.userId, display_name: member.displayName } : undefined,
+  });
+};
+
+route(
+  "POST",
+  "/api/workspaces/:slug/projects/:projectId/issues/:issueId/comments",
+  async (request, context, params) => {
+    const s = await scope(context, params.slug!);
+    const html = bodyOf(request.body).comment_html;
+    if (typeof html !== "string" || !html.trim()) throw new EdgeHttpError(400, { error: "comment_required" });
+    const id = context.newId();
+    await write(context, s.copy, "comment", "create", id, { work_item_id: params.issueId, body_html: html });
+    return commentView(s, context, params.slug!, id);
+  }
+);
+
+route(
+  "PATCH",
+  "/api/workspaces/:slug/projects/:projectId/issues/:issueId/comments/:commentId",
+  async (request, context, params) => {
+    const s = await scope(context, params.slug!);
+    const html = bodyOf(request.body).comment_html;
+    if (typeof html === "string")
+      await write(context, s.copy, "comment", "update", params.commentId!, { body_html: html });
+    return commentView(s, context, params.slug!, params.commentId!);
+  }
+);
+
+route(
+  "DELETE",
+  "/api/workspaces/:slug/projects/:projectId/issues/:issueId/comments/:commentId",
+  async (_r, context, params) => {
+    const s = await scope(context, params.slug!);
+    await write(context, s.copy, "comment", "delete", params.commentId!);
+    return null;
+  }
+);
+
+// Sub-items: edge has parent links, so these are real.
+route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId/sub-issues", async (_r, context, params) => {
+  const s = await scope(context, params.slug!);
+  const children = (await rows(s.copy, `${WORK_ITEM_SELECT} WHERE w.parent_id = ?`, params.issueId!)).map(toItem);
+  const distribution: Record<string, string[]> = {
+    backlog: [],
+    unstarted: [],
+    started: [],
+    completed: [],
+    cancelled: [],
+  };
+  for (const child of children) if (child.state__group) (distribution[child.state__group] ??= []).push(child.id);
+  return { sub_issues: children, state_distribution: distribution };
+});
+
+// Relations and description history are not on edge yet: empty, so the panel still opens.
+route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId/issue-relation", () => ({
+  blocking: [],
+  blocked_by: [],
+  duplicate: [],
+  relates_to: [],
+}));
+route("GET", "/api/workspaces/:slug/projects/:projectId/work-items/:issueId/description-versions", () => ({
+  cursor: "",
+  next_cursor: null,
+  next_page_results: false,
+  page_count: 0,
+  prev_cursor: null,
+  prev_page_results: false,
+  results: [],
+  total_pages: 0,
+}));

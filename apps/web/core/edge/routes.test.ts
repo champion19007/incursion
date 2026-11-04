@@ -1,0 +1,294 @@
+/**
+ * Copyright (c) 2023-present Plane Software, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+import { describe, expect, it } from "vitest";
+import { createEdgeAdapter, handleEdgeRequest, toEdgeRequest } from "./adapter";
+import type { TEdgeContext } from "./router";
+import { createTestEdge } from "./test-utils";
+
+const call = async (context: TEdgeContext, method: string, url: string, body?: unknown) => {
+  const [status, data] = await handleEdgeRequest(
+    toEdgeRequest({ method, url, data: body === undefined ? undefined : JSON.stringify(body), params: undefined }),
+    context
+  );
+  return { status, data: data as Record<string, unknown> & unknown[] };
+};
+
+const P = "/api/workspaces/acme/projects";
+
+const withProject = async () => {
+  const edge = await createTestEdge();
+  const created = await call(edge.context, "POST", `${P}/`, {
+    name: "Launch",
+    identifier: "lch",
+    logo_props: { in_use: "emoji" },
+  });
+  return { ...edge, projectId: String(created.data.id), created };
+};
+
+describe("edge routes: projects", () => {
+  it("creates a project and waits for the server's membership and default state", async () => {
+    const { created, projectId } = await withProject();
+    expect(created.status).toBe(201);
+    expect(created.data).toMatchObject({ name: "Launch", identifier: "LCH", member_role: 20, workspace: "ws-1" });
+    expect(created.data.default_state).toEqual(expect.any(String));
+    expect(projectId).toMatch(/^00000000-/);
+  });
+
+  it("lists projects, details and the user's project roles", async () => {
+    const { context, projectId } = await withProject();
+    expect((await call(context, "GET", `${P}/`)).data).toHaveLength(1);
+    expect((await call(context, "GET", `${P}/${projectId}/`)).data).toMatchObject({
+      id: projectId,
+      members: ["user-alice"],
+    });
+    expect((await call(context, "GET", "/api/users/me/workspaces/acme/project-roles/")).data).toEqual({
+      [projectId]: 20,
+    });
+  });
+
+  it("reports a taken identifier the way the create form expects", async () => {
+    const { context, server } = await withProject();
+    server.refuseNext = { status: 409, code: "name_taken" };
+    const response = await call(context, "POST", `${P}/`, { name: "Other", identifier: "LCH" });
+    expect(response).toEqual({ status: 409, data: { identifier: ["PROJECT_IDENTIFIER_ALREADY_EXIST"] } });
+  });
+
+  it("refuses an update that only touches features edge does not have", async () => {
+    const { context, projectId } = await withProject();
+    const response = await call(context, "PATCH", `${P}/${projectId}/`, { cycle_view: true });
+    expect(response.status).toBe(400);
+    expect(response.data.error).toBe("not_available_yet");
+  });
+
+  it("keeps per-user view settings in this browser", async () => {
+    const { context, projectId } = await withProject();
+    await call(context, "PATCH", `${P}/${projectId}/user-properties/`, { display_filters: { group_by: "state" } });
+    const props = await call(context, "GET", `${P}/${projectId}/user-properties/`);
+    expect(props.data).toMatchObject({ display_filters: { group_by: "state" }, rich_filters: {} });
+  });
+});
+
+describe("edge routes: work items", () => {
+  it("creates with the default state when the form sends none, and the server numbers it", async () => {
+    const { context, projectId, created } = await withProject();
+    const response = await call(context, "POST", `${P}/${projectId}/issues/`, {
+      name: "Write the plan",
+      state_id: "",
+      parent_id: null,
+      cycle_id: null,
+      module_ids: null,
+      label_ids: [],
+    });
+    expect(response.status).toBe(201);
+    expect(response.data).toMatchObject({
+      name: "Write the plan",
+      sequence_id: 1,
+      state_id: created.data.default_state,
+    });
+  });
+
+  it("answers the list grouped the way the UI asks", async () => {
+    const { context, projectId } = await withProject();
+    await call(context, "POST", `${P}/${projectId}/issues/`, { name: "A", priority: "high" });
+    await call(context, "POST", `${P}/${projectId}/issues/`, { name: "B", priority: "low" });
+    const list = await call(
+      context,
+      "GET",
+      `${P}/${projectId}/issues/?group_by=priority&order_by=-priority&per_page=50`
+    );
+    const results = list.data.results as unknown as Record<string, { results: { name: string }[] }>;
+    expect(new Set(Object.keys(results))).toEqual(new Set(["high", "low"]));
+    expect(results.high?.results.map((item) => item.name)).toEqual(["A"]);
+    expect(list.data.total_count).toBe(2);
+  });
+
+  it("applies supported fields of an update and ignores empty unsupported ones", async () => {
+    const { context, projectId } = await withProject();
+    const item = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "A" });
+    const patched = await call(context, "PATCH", `${P}/${projectId}/issues/${String(item.data.id)}/`, {
+      priority: "urgent",
+      module_ids: [],
+    });
+    expect(patched.status).toBe(200);
+    expect(patched.data.priority).toBe("urgent");
+  });
+
+  it("passes the server's refusal to the UI and rolls the change back", async () => {
+    const { context, projectId, server } = await withProject();
+    const item = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "A" });
+    server.refuseNext = { status: 403, code: "member_required" };
+    const refused = await call(context, "PATCH", `${P}/${projectId}/issues/${String(item.data.id)}/`, { name: "B" });
+    expect(refused).toMatchObject({ status: 403, data: { error: "member_required" } });
+    expect((await call(context, "GET", `${P}/${projectId}/issues/${String(item.data.id)}/`)).data.name).toBe("A");
+  });
+
+  it("answers at once while offline, with the edit queued", async () => {
+    const { context, projectId, client } = await withProject();
+    client.stop();
+    const item = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "Offline" });
+    expect(item.status).toBe(201);
+    expect(item.data.name).toBe("Offline");
+    expect(client.pending).toHaveLength(1);
+  });
+
+  it("lists sub-items with their state groups", async () => {
+    const { context, projectId } = await withProject();
+    const parent = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "Parent" });
+    await call(context, "POST", `${P}/${projectId}/issues/`, { name: "Child", parent_id: parent.data.id });
+    const sub = await call(context, "GET", `${P}/${projectId}/issues/${String(parent.data.id)}/sub-issues/`);
+    expect((sub.data.sub_issues as unknown as { name: string }[]).map((item) => item.name)).toEqual(["Child"]);
+    expect((sub.data.state_distribution as unknown as Record<string, string[]>).backlog).toHaveLength(1);
+  });
+});
+
+describe("edge routes: comments", () => {
+  it("creates, lists with the author's name, edits and deletes comments", async () => {
+    const { context, projectId } = await withProject();
+    const item = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "A" });
+    const base = `${P}/${projectId}/issues/${String(item.data.id)}`;
+    const comment = await call(context, "POST", `${base}/comments/`, { comment_html: "<p>Hello</p>" });
+    expect(comment.data).toMatchObject({
+      comment_html: "<p>Hello</p>",
+      comment_stripped: "Hello",
+      actor: "user-alice",
+    });
+
+    const list = await call(context, "GET", `${base}/history/?activity_type=issue-comment`);
+    expect(list.data).toEqual([
+      expect.objectContaining({
+        id: comment.data.id,
+        actor_detail: expect.objectContaining({ display_name: "Alice" }),
+      }),
+    ]);
+    expect((await call(context, "GET", `${base}/history/?activity_type=issue-property`)).data).toEqual([]);
+
+    await call(context, "PATCH", `${base}/comments/${String(comment.data.id)}/`, { comment_html: "<p>Edited</p>" });
+    expect((await call(context, "GET", `${base}/history/?activity_type=issue-comment`)).data[0]).toMatchObject({
+      comment_html: "<p>Edited</p>",
+    });
+    await call(context, "DELETE", `${base}/comments/${String(comment.data.id)}/`);
+    expect((await call(context, "GET", `${base}/history/?activity_type=issue-comment`)).data).toEqual([]);
+  });
+
+  it("refuses an empty comment", async () => {
+    const { context, projectId } = await withProject();
+    const item = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "A" });
+    const response = await call(context, "POST", `${P}/${projectId}/issues/${String(item.data.id)}/comments/`, {
+      comment_html: " ",
+    });
+    expect(response.status).toBe(400);
+  });
+});
+
+describe("edge routes: states, labels and members", () => {
+  it("creates and edits states and labels with the UI's field names", async () => {
+    const { context, projectId } = await withProject();
+    const state = await call(context, "POST", `${P}/${projectId}/states/`, {
+      name: "Doing",
+      color: "#00ff00",
+      group: "started",
+      description: "",
+    });
+    expect(state.data).toMatchObject({ name: "Doing", group: "started", default: false });
+    const label = await call(context, "POST", `${P}/${projectId}/issue-labels/`, {
+      name: "Bug",
+      color: "#ff0000",
+      parent: null,
+    });
+    expect(label.data).toMatchObject({ name: "Bug", parent: null });
+    const renamed = await call(context, "PATCH", `${P}/${projectId}/issue-labels/${String(label.data.id)}/`, {
+      name: "Defect",
+    });
+    expect(renamed.data.name).toBe("Defect");
+    expect((await call(context, "GET", "/api/workspaces/acme/labels/")).data).toHaveLength(1);
+  });
+
+  it("lists project members and adds new ones", async () => {
+    const { context, projectId } = await withProject();
+    const added = await call(context, "POST", `${P}/${projectId}/members/`, {
+      members: [{ member_id: "user-bob", role: 15 }],
+    });
+    expect(added.data).toEqual([expect.objectContaining({ member: "user-bob", role: 15 })]);
+    const members = await call(context, "GET", `${P}/${projectId}/members/`);
+    expect(new Set((members.data as unknown as { member: string }[]).map((m) => m.member))).toEqual(
+      new Set(["user-alice", "user-bob"])
+    );
+  });
+});
+
+describe("edge routes: account", () => {
+  it("answers who is signed in, with a per-browser profile", async () => {
+    const { context } = await createTestEdge();
+    expect((await call(context, "GET", "/api/users/me/")).data).toMatchObject({
+      id: "user-alice",
+      email: "alice@example.com",
+    });
+    await call(context, "PATCH", "/api/users/me/profile/", { theme: { theme: "dark" } });
+    expect((await call(context, "GET", "/api/users/me/profile/")).data).toMatchObject({
+      is_onboarded: true,
+      theme: { theme: "dark" },
+    });
+    expect((await call(context, "GET", "/api/users/me/settings/")).data).toMatchObject({
+      workspace: { last_workspace_slug: "acme" },
+    });
+  });
+
+  it("follows the page for the email check instead of revealing whether an account exists", async () => {
+    const { context, path } = await createTestEdge();
+    expect((await call(context, "POST", "/auth/email-check/", { email: "x@example.com" })).data.existing).toBe(true);
+    path.value = "/sign-up";
+    expect((await call(context, "POST", "/auth/email-check/", { email: "x@example.com" })).data.existing).toBe(false);
+  });
+
+  it("adds invited people who have an account and reports the rest", async () => {
+    const { context, members } = await createTestEdge();
+    const ok = await call(context, "POST", "/api/workspaces/acme/invitations/", {
+      emails: [{ email: "bob@example.com", role: 15 }],
+    });
+    expect(ok.status).toBe(201);
+    expect(members.map((m) => m.email)).toContain("bob@example.com");
+    const failed = await call(context, "POST", "/api/workspaces/acme/invitations/", {
+      emails: [{ email: "new@elsewhere.org", role: 15 }],
+    });
+    expect(failed.status).toBe(400);
+    expect(String(failed.data.error)).toContain("no account yet");
+  });
+
+  it("answers features that are not on edge yet with 404 not_available_yet", async () => {
+    const { context } = await createTestEdge();
+    expect(await call(context, "GET", "/api/workspaces/acme/cycles/")).toEqual({
+      status: 404,
+      data: { error: "not_available_yet", detail: "This feature is not available yet." },
+    });
+  });
+});
+
+describe("edge adapter", () => {
+  it("rejects errors like axios, but resolves every status when validateStatus is null", async () => {
+    const { context } = await createTestEdge();
+    const adapter = createEdgeAdapter(context);
+    const config = { url: "/api/workspaces/acme/cycles/", method: "get", headers: {} } as never;
+    await expect(
+      adapter({ ...(config as object), validateStatus: (s: number) => s < 300 } as never)
+    ).rejects.toMatchObject({
+      response: { status: 404 },
+    });
+    await expect(adapter({ ...(config as object), validateStatus: null } as never)).resolves.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it("reads query parameters from the URL and from axios params", () => {
+    const request = toEdgeRequest({
+      method: "get",
+      url: "/api/x/?a=1",
+      params: { b: ["2", "3"], c: undefined },
+      data: undefined,
+    });
+    expect(request).toEqual({ method: "GET", path: "/api/x", params: { a: "1", b: "2,3" }, body: undefined });
+  });
+});

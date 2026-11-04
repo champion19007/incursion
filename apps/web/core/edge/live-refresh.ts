@@ -1,0 +1,87 @@
+/**
+ * Copyright (c) 2023-present Plane Software, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+// Keeps the screen current on the edge backend. When the synced copy changes (someone else's
+// edit, the server's answer to ours, a reconnect), the stores showing that data reload it;
+// the reload is answered locally, so it is cheap. Edits the server refused after the UI had
+// stopped waiting are reported here.
+
+import { runInAction } from "mobx";
+import { set } from "lodash-es";
+import type { TEntity, TRejection } from "@plane/edge-sync";
+import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import type { RootStore } from "@/store/root.store";
+import { edgeContext, onEdgeEvent } from "./index";
+
+const DEBOUNCE_MS = 150;
+
+/** Which reloads a set of changed entities needs; exported for tests. */
+export const refreshPlan = (entities: Iterable<TEntity>) => {
+  const changed = new Set(entities);
+  return {
+    projects: changed.has("project") || changed.has("project_member"),
+    members: changed.has("project_member"),
+    states: changed.has("state"),
+    labels: changed.has("label"),
+    workItems: changed.has("work_item") || changed.has("state") || changed.has("label"),
+    comments: changed.has("comment"),
+  };
+};
+
+const quietly = (promise: Promise<unknown> | undefined) => void promise?.catch(() => undefined);
+
+const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
+  const { workspaceSlug, projectId } = store.router;
+  if (workspaceSlug !== slug) return;
+  // The open work item: its own page, or the side panel ("peek") over a list.
+  const issueId = store.router.issueId ?? store.issue.issueDetail.peekIssue?.issueId;
+  const plan = refreshPlan(entities);
+  if (plan.projects) {
+    quietly(store.projectRoot.project.fetchProjects(slug));
+    quietly(store.user.permission.fetchUserProjectPermissions(slug));
+  }
+  if (!projectId) return;
+  if (plan.members) quietly(store.memberRoot.project.fetchProjectMembers(slug, projectId));
+  if (plan.states) quietly(store.state.fetchProjectStates(slug, projectId));
+  if (plan.labels) quietly(store.label.fetchProjectLabels(slug, projectId));
+  if (plan.workItems) {
+    quietly(store.issue.projectIssues.fetchIssuesWithExistingPagination(slug, projectId, "mutation"));
+    if (issueId) quietly(store.issue.issueDetail.fetchIssue(slug, projectId, issueId));
+  }
+  if (plan.comments && issueId) {
+    // Reload the whole thread so edits and deletions show, not only new comments.
+    runInAction(() => set(store.issue.issueDetail.comment.comments, issueId, []));
+    quietly(store.issue.issueDetail.fetchComments(slug, projectId, issueId, "mutate"));
+  }
+};
+
+/** Refusals the UI was still waiting for were already shown as request errors. */
+const reportLateRejection = (rejection: TRejection) => {
+  if (Date.now() - rejection.op.ts < edgeContext.writeWaitMs) return;
+  setToast({
+    type: TOAST_TYPE.ERROR,
+    title: "A change was not saved",
+    message: `The server refused an offline change (${rejection.code}). It has been undone.`,
+  });
+};
+
+export const startEdgeLiveRefresh = (store: RootStore) => {
+  let pending: { slug: string; entities: Set<TEntity> } | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return onEdgeEvent((slug, event) => {
+    if (event.type === "reject") reportLateRejection(event.rejection);
+    if (event.type !== "change") return;
+    if (pending && pending.slug !== slug) pending = undefined;
+    pending ??= { slug, entities: new Set() };
+    for (const entity of event.entities) pending.entities.add(entity);
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const batch = pending;
+      pending = undefined;
+      if (batch) refresh(store, batch.slug, batch.entities);
+    }, DEBOUNCE_MS);
+  });
+};

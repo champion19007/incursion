@@ -27,6 +27,7 @@
     "@fontsource/material-symbols-rounded": "catalog:",
     "@headlessui/react": "catalog:",
     "@plane/constants": "workspace:*",
+    "@plane/edge-sync": "workspace:*",
     "@plane/editor": "workspace:*",
     "@plane/hooks": "workspace:*",
     "@plane/i18n": "workspace:*",

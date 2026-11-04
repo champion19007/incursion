@@ -1,0 +1,246 @@
+/**
+ * Copyright (c) 2023-present Plane Software, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+// Test helpers: a SyncClient on in-memory SQLite talking to a scripted server that commits
+// operations the way the edge Worker does (server fields, numbering, project defaults), so the
+// routes run end to end without a browser or a Worker.
+import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
+import {
+  fromSqliteWasm,
+  SyncClient,
+  type TCommittedOp,
+  type TOo1Database,
+  type TOperation,
+  type TRow,
+  type TSocketLike,
+} from "@plane/edge-sync";
+import { LocalCopy } from "./local-copy";
+import type { TEdgeContext } from "./router";
+import {
+  createMemoryPrefs,
+  EdgeHttpError,
+  type IEdgeApi,
+  type TEdgeMember,
+  type TEdgeUser,
+  type TEdgeWorkspace,
+} from "./session";
+
+let sqlite3: Awaited<ReturnType<typeof sqlite3InitModule>> | undefined;
+
+type TListener = (event: { data?: unknown }) => void;
+
+class ScriptedSocket implements TSocketLike {
+  private readonly listeners = new Map<string, TListener[]>();
+  constructor(private readonly server: FakeServer) {}
+  addEventListener(type: string, listener: TListener) {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
+  }
+  send(data: string) {
+    this.server.handle(this, JSON.parse(data) as Record<string, unknown>);
+  }
+  close() {
+    this.emit("close", {});
+  }
+  emit(type: string, event: { data?: unknown }) {
+    for (const listener of this.listeners.get(type) ?? []) listener(event);
+  }
+  receive(message: unknown) {
+    this.emit("message", { data: JSON.stringify(message) });
+  }
+}
+
+const storage = (fields: Record<string, unknown>) => {
+  const out: TRow = {};
+  for (const [key, value] of Object.entries(fields)) {
+    out[key] = Array.isArray(value) ? JSON.stringify(value) : typeof value === "boolean" ? (value ? 1 : 0) : value;
+  }
+  return out;
+};
+
+/** Commits operations like the edge Worker (no permission rules; tests script refusals). */
+export class FakeServer {
+  seq = 0;
+  /** The next operation is refused with this status and code. */
+  refuseNext: { status: number; code: string } | undefined;
+  private readonly sequences = new Map<string, number>();
+  private readonly defaultState = new Map<string, string>();
+  private readonly workItemProject = new Map<string, string>();
+
+  constructor(private readonly actorId: string) {}
+
+  handle(socket: ScriptedSocket, message: Record<string, unknown>) {
+    if (message.type === "hello") {
+      queueMicrotask(() => socket.receive({ type: "welcome", seq: this.seq, catchUp: "none" }));
+      return;
+    }
+    if (message.type !== "ops") return;
+    for (const op of message.ops as TOperation[]) {
+      const refusal = this.refuseNext;
+      this.refuseNext = undefined;
+      queueMicrotask(() =>
+        socket.receive(
+          refusal ? { type: "reject", opId: op.id, ...refusal } : { type: "ack", opId: op.id, ops: this.commit(op) }
+        )
+      );
+    }
+  }
+
+  private committed(
+    op: Pick<TOperation, "id" | "type" | "entity" | "entityId" | "fields">,
+    projectId: string | null
+  ): TCommittedOp {
+    return {
+      ...op,
+      clientId: "client",
+      ts: Date.now(),
+      seq: ++this.seq,
+      actorId: this.actorId,
+      serverTs: Date.now(),
+      projectId,
+    };
+  }
+
+  private commit(op: TOperation): TCommittedOp[] {
+    const now = Math.floor(Date.now() / 1000);
+    const stamp =
+      op.type === "create" ? { created_by: this.actorId, created_at: now, updated_at: now } : { updated_at: now };
+    const fields: TRow = { ...storage(op.fields), ...stamp };
+    if (op.type === "create" && op.entity === "project") {
+      const stateId = crypto.randomUUID();
+      this.defaultState.set(op.entityId, stateId);
+      const projectFields = { description: "", network: 2, guest_view_all_features: 0, ...fields };
+      return [
+        this.committed({ ...op, fields: projectFields }, op.entityId),
+        this.committed(
+          {
+            id: crypto.randomUUID(),
+            type: "create",
+            entity: "project_member",
+            entityId: crypto.randomUUID(),
+            fields: { project_id: op.entityId, user_id: this.actorId, role: 20, ...stamp },
+          },
+          op.entityId
+        ),
+        this.committed(
+          {
+            id: crypto.randomUUID(),
+            type: "create",
+            entity: "state",
+            entityId: stateId,
+            fields: {
+              project_id: op.entityId,
+              name: "Backlog",
+              color: "#a3a3a3",
+              state_group: "backlog",
+              sort_order: 15000,
+              is_default: 1,
+              ...stamp,
+            },
+          },
+          op.entityId
+        ),
+      ];
+    }
+    if (op.type === "create" && op.entity === "work_item") {
+      const projectId = String(fields.project_id);
+      const sequence = (this.sequences.get(projectId) ?? 0) + 1;
+      this.sequences.set(projectId, sequence);
+      this.workItemProject.set(op.entityId, projectId);
+      const full = {
+        description_html: "",
+        priority: "none",
+        assignee_ids: "[]",
+        label_ids: "[]",
+        parent_id: null,
+        start_date: null,
+        target_date: null,
+        sort_order: 65535 * sequence,
+        ...fields,
+        state_id: fields.state_id ?? this.defaultState.get(projectId),
+        sequence_id: sequence,
+      };
+      return [this.committed({ ...op, fields: full }, projectId)];
+    }
+    if (op.type === "create" && op.entity === "comment") {
+      const projectId = this.workItemProject.get(String(fields.work_item_id)) ?? null;
+      return [this.committed({ ...op, fields: { ...fields, project_id: projectId } }, projectId)];
+    }
+    if (op.type === "create" && (op.entity === "state" || op.entity === "label")) {
+      const full = { sort_order: 30000, ...(op.entity === "state" ? { is_default: 0 } : {}), ...fields };
+      return [this.committed({ ...op, fields: full }, String(fields.project_id))];
+    }
+    return [this.committed({ ...op, fields }, null)];
+  }
+}
+
+export type TTestEdge = {
+  context: TEdgeContext;
+  copy: LocalCopy;
+  client: SyncClient;
+  server: FakeServer;
+  me: TEdgeUser;
+  workspace: TEdgeWorkspace;
+  members: TEdgeMember[];
+  path: { value: string };
+};
+
+/** A ready local copy for one workspace and a context for calling routes. */
+export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Promise<TTestEdge> => {
+  sqlite3 ??= await sqlite3InitModule();
+  const me: TEdgeUser = {
+    id: "user-alice",
+    email: "alice@example.com",
+    displayName: "Alice",
+    isInstanceAdmin: false,
+    hasPassword: true,
+  };
+  const workspace: TEdgeWorkspace = { id: "ws-1", slug: "acme", name: "Acme", role: 20 };
+  const members: TEdgeMember[] = [{ userId: me.id, displayName: "Alice", role: 20, email: me.email }];
+  const server = new FakeServer(me.id);
+  const copy = new LocalCopy();
+  const client = new SyncClient({
+    sql: fromSqliteWasm(new sqlite3.oo1.DB(":memory:") as unknown as TOo1Database),
+    userId: me.id,
+    clientId: "client-test-0001",
+    openSocket: () => {
+      const socket = new ScriptedSocket(server);
+      queueMicrotask(() => socket.emit("open", {}));
+      return socket;
+    },
+    fetchSnapshot: () => Promise.reject(new Error("no snapshots in tests")),
+    onChange: (entities) => copy.handle({ type: "change", entities: [...entities] }),
+    onReject: (rejection) => copy.handle({ type: "reject", rejection }),
+    onStatus: (status) => copy.handle({ type: "status", status }),
+  });
+  copy.attach(client);
+  client.start();
+  await copy.ready();
+
+  const api: IEdgeApi = {
+    me: () => Promise.resolve(me),
+    workspaces: () => Promise.resolve([workspace]),
+    createWorkspace: (slug, name) => Promise.resolve({ id: "ws-new", slug, name, role: 20 }),
+    members: () => Promise.resolve(members),
+    addMember: (_slug, email, role) => {
+      if (!email.endsWith("@example.com")) return Promise.reject(new EdgeHttpError(404, { error: "user_not_found" }));
+      const member = { userId: `user-${email}`, displayName: email, role, email };
+      members.push(member);
+      return Promise.resolve(member);
+    },
+    invalidate: () => undefined,
+  };
+  const path = { value: "/" };
+  let next = 0;
+  const context: TEdgeContext = {
+    api,
+    prefs: createMemoryPrefs(),
+    copy: () => Promise.resolve(copy),
+    newId: () => `00000000-0000-4000-8000-${String(++next).padStart(12, "0")}`,
+    writeWaitMs: options.writeWaitMs ?? 1000,
+    currentPath: () => path.value,
+  };
+  return { context, copy, client, server, me, workspace, members, path };
+};

@@ -159,7 +159,8 @@ describe("sync client against the real Worker", () => {
       () => a.client.query("SELECT name FROM work_items WHERE id = ?", itemId)[0]?.name === "Write the plan, v2",
       3000
     );
-    expect(b.client.pending).toEqual([]);
+    // Alice can hear about the edit before Bob's own confirmation arrives.
+    await waitFor(() => b.client.pending.length === 0, 2000);
 
     // The server refuses what the rules forbid, and the client rolls it back.
     const before = b.client.query("SELECT name FROM projects")[0]?.name;

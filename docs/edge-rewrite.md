@@ -80,6 +80,17 @@ Code: `apps/edge`. Run it with `pnpm --filter=edge dev`, which needs `apps/edge/
 
 - **Local server:** `pnpm --filter=edge smoke` drives two separate clients against
   `wrangler dev`. Join was seen in 13 ms and leave in 2 ms; the magic-link email was printed to the console.
+- **Deploy configs:** `wrangler deploy --dry-run` passes for `--env preview` and
+  `--env production`. The Worker bundle is 62.57 KiB (16 KiB gzipped), with the bindings
+  AUTH, WORKSPACE, FILES and ASSETS.
+- **Web app served by the Worker:** `wrangler dev --env preview` serves the real
+  `apps/web` build:
+  - `/` and deep links such as `/my-workspace/projects/abc/issues` return the app shell (SPA fallback).
+  - JS, CSS and image assets come back with their correct types.
+  - `/api/*` reaches the Worker, with `no-store` and `nosniff` headers.
+- **Free-plan static limits:** the build has 1,995 files (limit 20,000), and the largest is
+  2 MiB (limit 25 MiB). `react-router build` does not empty `apps/web/build`, so old hashed
+  files pile up across builds; clear that folder before a real deploy.
 
 ### Not done yet
 

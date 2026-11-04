@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { signOutIssueCache } from "@/local-cache/registry";
 import { enableStaticRendering } from "mobx-react";
 // plane imports
 import { FALLBACK_LANGUAGE, setLanguage } from "@plane/i18n";
@@ -138,6 +139,8 @@ export class CoreRootStore {
   }
 
   resetOnSignOut() {
+    // Delete every cached work item, view and sync state in this browser (all workspaces).
+    void signOutIssueCache();
     // handling the system theme when user logged out from the app
     localStorage.setItem("theme", "system");
     void setLanguage(FALLBACK_LANGUAGE);

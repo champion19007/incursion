@@ -55,6 +55,9 @@ jobs:
       - name: Run checks
         run: pnpm turbo run check --continue
 
+      - name: Unit tests (web)
+        run: pnpm turbo run test --filter=web
+
   # Production builds of the three static front ends deployed to Vercel.
   build:
     name: build (web, admin, space)

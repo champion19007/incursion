@@ -16,6 +16,8 @@ import type {
 } from "@plane/types";
 // helpers
 // base class
+import type { ProjectIssueCacheSession } from "@/local-cache/project-session";
+import { openProjectCacheSession } from "@/local-cache/registry";
 import type { IBaseIssuesStore } from "../helpers/base-issues.store";
 import { BaseIssuesStore } from "../helpers/base-issues.store";
 // services
@@ -63,6 +65,11 @@ export class ProjectIssues extends BaseIssuesStore implements IProjectIssues {
   // filter store
   issueFilterStore: IProjectIssuesFilter;
 
+  // Browser cache (null when unavailable: the store then behaves exactly as before)
+  private cacheSession: ProjectIssueCacheSession | null = null;
+  // Increments on every list load so late results of an older load are ignored
+  private loadToken = 0;
+
   constructor(_rootStore: IIssueRootStore, issueFilterStore: IProjectIssuesFilter) {
     super(_rootStore, issueFilterStore);
     makeObservable(this, {
@@ -83,7 +90,7 @@ export class ProjectIssues extends BaseIssuesStore implements IProjectIssues {
    * @param projectId
    */
   fetchParentStats = async (workspaceSlug: string, projectId?: string) => {
-    projectId && this.rootIssueStore.rootStore.projectRoot.project.fetchProjectDetails(workspaceSlug, projectId);
+    if (projectId) void this.rootIssueStore.rootStore.projectRoot.project.fetchProjectDetails(workspaceSlug, projectId);
   };
 
   /** */
@@ -104,28 +111,113 @@ export class ProjectIssues extends BaseIssuesStore implements IProjectIssues {
     options: IssuePaginationOptions,
     isExistingPaginationOptions: boolean = false
   ) => {
+    const token = ++this.loadToken;
+    const isCurrentLoad = () => token === this.loadToken;
+    const params = this.issueFilterStore?.getFilterParams(options, projectId, undefined, undefined, undefined);
     try {
-      // set loader and clear store
-      runInAction(() => {
-        this.setLoader(loadType);
-        this.clear(!isExistingPaginationOptions); // clear while fetching from server.
-      });
+      const session = await this.openCacheSession(workspaceSlug, projectId);
+      if (!isCurrentLoad()) return undefined;
 
-      // get params from pagination options
-      const params = this.issueFilterStore?.getFilterParams(options, projectId, undefined, undefined, undefined);
-      // call the fetch issues API with the params
+      // 1. Render the cached snapshot of this view immediately, before any request.
+      const cached = session ? await session.readView(params).catch(() => undefined) : undefined;
+      if (!isCurrentLoad()) return undefined;
+      if (cached) {
+        this.onfetchIssues(cached.response, options, workspaceSlug, projectId, undefined, !isExistingPaginationOptions);
+
+        // 2. Fetch only what changed (plus every deleted/archived id) and apply it.
+        const result = await session?.sync({ includeAllDeleted: true });
+        if (!isCurrentLoad()) return cached.response;
+        if (result) this.applyCacheSync(result);
+        if (result && !result.hasChanges && !cached.stale) {
+          this.startCachePolling(workspaceSlug, projectId);
+          return cached.response;
+        }
+        // Something changed: regroup from the server below without blanking the screen.
+      } else {
+        runInAction(() => {
+          this.setLoader(loadType);
+          this.clear(!isExistingPaginationOptions); // clear while fetching from server.
+        });
+      }
+
       const response = await this.issueService.getIssues(workspaceSlug, projectId, params, {
         signal: this.controller.signal,
       });
+      if (!isCurrentLoad()) return response;
 
-      // after fetching issues, call the base method to process the response further
       this.onfetchIssues(response, options, workspaceSlug, projectId, undefined, !isExistingPaginationOptions);
+      if (session) {
+        // First visit establishes the sync watermark; the snapshot is written after it so
+        // that it is not immediately considered stale.
+        void (async () => {
+          if (!cached) await session.sync({ includeAllDeleted: true });
+          await session.writeView(params, response);
+        })().catch(() => undefined);
+        this.startCachePolling(workspaceSlug, projectId);
+      }
       return response;
     } catch (error) {
-      // set loader to undefined if errored out
       this.setLoader(undefined);
       throw error;
     }
+  };
+
+  private openCacheSession = async (workspaceSlug: string, projectId: string) => {
+    const session = await openProjectCacheSession(
+      this.rootIssueStore.rootStore.user.data?.id,
+      workspaceSlug,
+      projectId
+    ).catch(() => null);
+    if (this.cacheSession && this.cacheSession !== session) this.cacheSession.stopPolling();
+    this.cacheSession = session;
+    return session;
+  };
+
+  /** Applies a sync result to the store: changed rows into the issue map, removed ids out of the lists. */
+  private applyCacheSync = (result: { changed: Partial<TIssue>[]; removedIds: string[]; accessLost: boolean }) => {
+    if (result.accessLost) {
+      this.clear();
+      return;
+    }
+    if (result.changed.length) this.rootIssueStore.issues.addIssue(result.changed as TIssue[]);
+    if (result.removedIds.length)
+      runInAction(() => {
+        result.removedIds.forEach((issueId) => this.removeIssueFromList(issueId));
+      });
+  };
+
+  /** Re-sync on focus and every 60 s while visible; regroup from the server only when something changed. */
+  private startCachePolling = (workspaceSlug: string, projectId: string) => {
+    const session = this.cacheSession;
+    if (!session?.matches(workspaceSlug, projectId)) return;
+    session.startPolling(async () => {
+      if (this.router.workspaceSlug !== workspaceSlug || this.router.projectId !== projectId) {
+        session.stopPolling();
+        return;
+      }
+      const result = await session.sync();
+      if (!result || this.cacheSession !== session) return;
+      this.applyCacheSync(result);
+      if (result.hasChanges && !result.accessLost && this.paginationOptions) {
+        await this.refreshViewFromServer(workspaceSlug, projectId, session);
+      }
+    });
+  };
+
+  /** Refetches the current view (first page) so grouping and order reflect the synced changes. */
+  private refreshViewFromServer = async (
+    workspaceSlug: string,
+    projectId: string,
+    session: ProjectIssueCacheSession
+  ) => {
+    const options = this.paginationOptions;
+    if (!options) return;
+    const token = ++this.loadToken;
+    const params = this.issueFilterStore?.getFilterParams(options, projectId, undefined, undefined, undefined);
+    const response = await this.issueService.getIssues(workspaceSlug, projectId, params);
+    if (token !== this.loadToken) return;
+    this.onfetchIssues(response, options, workspaceSlug, projectId, undefined, false);
+    await session.writeView(params, response);
   };
 
   /**

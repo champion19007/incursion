@@ -38,6 +38,9 @@ const unwrap = <T>(result: TResult<T>): T => {
 
 const allowSignup = (env: Env) => env.ALLOW_SIGNUP === "1";
 
+/** Set by Cloudflare on every request; clients cannot override it. Absent only in local tools. */
+const clientIp = (request: Request) => request.headers.get("cf-connecting-ip") ?? "unknown";
+
 const signedIn = async (env: Env, result: { user: TUser; session: TSession }, status = 200) => {
   const token = await signSessionToken(
     { sid: result.session.id, uid: result.user.id, exp: result.session.expiresAt },
@@ -90,10 +93,11 @@ route("GET", "/api/source", (_request, env) =>
 
 route("POST", "/api/auth/signup", async (request, env) => {
   const body = await readJson<{ email?: unknown; password?: unknown; displayName?: unknown }>(request);
-  const input: { email: string; password: string; allowSignup: boolean; displayName?: string } = {
+  const input: { email: string; password: string; allowSignup: boolean; clientIp: string; displayName?: string } = {
     email: normaliseEmail(body.email),
     password: typeof body.password === "string" ? body.password : "",
     allowSignup: allowSignup(env),
+    clientIp: clientIp(request),
   };
   if (typeof body.displayName === "string") input.displayName = body.displayName;
   return signedIn(env, unwrap(await authStub(env).signup(input)), 201);
@@ -103,7 +107,10 @@ route("POST", "/api/auth/login", async (request, env) => {
   const body = await readJson<{ email?: unknown; password?: unknown }>(request);
   const password = typeof body.password === "string" ? body.password : "";
   if (!password) throw new HttpError(400, "password_required");
-  return signedIn(env, unwrap(await authStub(env).login({ email: normaliseEmail(body.email), password })));
+  return signedIn(
+    env,
+    unwrap(await authStub(env).login({ email: normaliseEmail(body.email), password, clientIp: clientIp(request) }))
+  );
 });
 
 route("POST", "/api/auth/magic-link", async (request, env) => {
@@ -113,6 +120,7 @@ route("POST", "/api/auth/magic-link", async (request, env) => {
       email: normaliseEmail(body.email),
       appOrigin: env.APP_ORIGIN,
       allowSignup: allowSignup(env),
+      clientIp: clientIp(request),
     })
   );
   return json({ sent: true }, { status: 202 });

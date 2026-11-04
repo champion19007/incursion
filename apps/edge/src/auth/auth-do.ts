@@ -20,6 +20,21 @@ export const LOGIN_LOCK_SECONDS = 15 * 60;
 /** A magic-link session may set a password without the current one for this long. */
 export const FRESH_SESSION_SECONDS = 15 * 60;
 
+/**
+ * Per-client-IP limits, checked before any password hashing so that spraying many addresses
+ * cannot tie up this single global object. Fixed windows: simple, and precise enough for abuse.
+ */
+export const IP_LIMITS = {
+  login: { limit: 30, windowSeconds: 15 * 60 },
+  signup: { limit: 10, windowSeconds: 60 * 60 },
+  magicLink: { limit: 10, windowSeconds: 15 * 60 },
+} as const;
+/** Default daily cap on outgoing email (Resend's free tier allows 100 a day). */
+export const DEFAULT_MAIL_DAILY_LIMIT = 90;
+export const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/** Revoked sessions are kept this long for audit before cleanup. */
+const REVOKED_SESSION_RETENTION_SECONDS = 7 * 24 * 60 * 60;
+
 export type TUser = { id: string; email: string; displayName: string; isInstanceAdmin: boolean; hasPassword: boolean };
 export type TSession = {
   id: string;
@@ -66,6 +81,67 @@ export class AuthDO extends DurableObject<Env> {
     this.sql = ctx.storage.sql;
     migrate(ctx.storage, AUTH_MIGRATIONS);
     this.mailer = createMailer(env.MAIL_MODE, (mail) => this.capture(mail));
+    // Housekeeping runs once a day; schedule it the first time the object wakes.
+    void ctx.blockConcurrencyWhile(async () => {
+      if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(Date.now() + CLEANUP_INTERVAL_MS);
+    });
+  }
+
+  /** Daily cleanup: expired or long-revoked sessions, stale lock-out rows, old counters. */
+  override async alarm() {
+    this.cleanup();
+    await this.ctx.storage.setAlarm(Date.now() + CLEANUP_INTERVAL_MS);
+  }
+
+  cleanup(nowSeconds = now()) {
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec(
+        "DELETE FROM sessions WHERE expires_at < ? OR revoked_at < ?",
+        nowSeconds,
+        nowSeconds - REVOKED_SESSION_RETENTION_SECONDS
+      );
+      this.sql.exec(
+        "DELETE FROM login_failures WHERE locked_until < ? AND window_start < ?",
+        nowSeconds,
+        nowSeconds - LOGIN_LOCK_SECONDS
+      );
+      this.sql.exec("DELETE FROM magic_links WHERE expires_at < ?", nowSeconds);
+      // The longest window is one day.
+      this.sql.exec("DELETE FROM rate_limits WHERE window_start < ?", nowSeconds - 24 * 60 * 60);
+    });
+  }
+
+  /**
+   * Counts one event against `key` in a fixed window. Returns false once the limit is reached
+   * (the rejected attempt is not counted).
+   */
+  private allow(key: string, limit: number, windowSeconds: number): boolean {
+    const t = now();
+    const row = this.sql
+      .exec<{ window_start: number; count: number }>("SELECT window_start, count FROM rate_limits WHERE key = ?", key)
+      .toArray()[0];
+    if (row && t - row.window_start < windowSeconds) {
+      if (row.count >= limit) return false;
+      this.sql.exec("UPDATE rate_limits SET count = count + 1 WHERE key = ?", key);
+      return true;
+    }
+    this.sql.exec(
+      `INSERT INTO rate_limits (key, window_start, count) VALUES (?, ?, 1)
+       ON CONFLICT(key) DO UPDATE SET window_start = excluded.window_start, count = 1`,
+      key,
+      t
+    );
+    return true;
+  }
+
+  private allowIp(kind: keyof typeof IP_LIMITS, clientIp: string | undefined) {
+    const { limit, windowSeconds } = IP_LIMITS[kind];
+    return this.allow(`ip:${kind}:${clientIp || "unknown"}`, limit, windowSeconds);
+  }
+
+  private get mailDailyLimit() {
+    const configured = Number(this.env.MAIL_DAILY_LIMIT);
+    return Number.isInteger(configured) && configured > 0 ? configured : DEFAULT_MAIL_DAILY_LIMIT;
   }
 
   private get iterations() {
@@ -140,8 +216,10 @@ export class AuthDO extends DurableObject<Env> {
     password: string;
     displayName?: string;
     allowSignup: boolean;
+    clientIp?: string;
   }): Promise<TResult<{ user: TUser; session: TSession }>> {
     if (!input.allowSignup) return fail(403, "signup_disabled");
+    if (!this.allowIp("signup", input.clientIp)) return fail(429, "rate_limited");
     if (!isAcceptablePassword(input.password)) return fail(400, "weak_password");
     if (this.userByEmail(input.email)) return fail(409, "email_taken");
     const hash = await hashPassword(input.password, this.iterations);
@@ -152,7 +230,13 @@ export class AuthDO extends DurableObject<Env> {
     return ok({ user: toUser(row), session: this.createSession(row.id, "password") });
   }
 
-  async login(input: { email: string; password: string }): Promise<TResult<{ user: TUser; session: TSession }>> {
+  async login(input: {
+    email: string;
+    password: string;
+    clientIp?: string;
+  }): Promise<TResult<{ user: TUser; session: TSession }>> {
+    // Before any hashing: a spray across many addresses must not cost CPU here.
+    if (!this.allowIp("login", input.clientIp)) return fail(429, "rate_limited");
     const t = now();
     const failures = this.sql
       .exec<{ failures: number; window_start: number; locked_until: number }>(
@@ -236,7 +320,13 @@ export class AuthDO extends DurableObject<Env> {
    * Sends a sign-in link. Always reports success for unknown addresses (no account enumeration);
    * creates the account on first use only when sign-up is allowed.
    */
-  async requestMagicLink(input: { email: string; appOrigin: string; allowSignup: boolean }): Promise<TResult<null>> {
+  async requestMagicLink(input: {
+    email: string;
+    appOrigin: string;
+    allowSignup: boolean;
+    clientIp?: string;
+  }): Promise<TResult<null>> {
+    if (!this.allowIp("magicLink", input.clientIp)) return fail(429, "rate_limited");
     const t = now();
     const recent = this.sql
       .exec<{ n: number }>(
@@ -249,6 +339,10 @@ export class AuthDO extends DurableObject<Env> {
 
     const exists = Boolean(this.userByEmail(input.email));
     if (!exists && !input.allowSignup) return ok(null);
+
+    // Protect the email provider's daily quota (and the sending domain's reputation).
+    const day = new Date(t * 1000).toISOString().slice(0, 10);
+    if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) return fail(503, "email_quota_exhausted");
 
     const token = randomToken(32);
     this.sql.exec(

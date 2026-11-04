@@ -92,6 +92,16 @@ Code: `apps/edge`. Run it with `pnpm --filter=edge dev`, which needs `apps/edge/
   2 MiB (limit 25 MiB). `react-router build` does not empty `apps/web/build`, so old hashed
   files pile up across builds; clear that folder before a real deploy.
 
+- **Abuse limits and cleanup (added after review):**
+  - Per-IP limits on login, sign-up and magic links.
+  - A daily email cap.
+  - A daily AuthDO cleanup alarm.
+  - AuthDO schema version 2.
+
+  See [architecture-review.md](architecture-review.md). There are 76 edge tests.
+
+- **OpenProject gap audit:** [openproject-gap-matrix.md](openproject-gap-matrix.md)
+
 ### Not done yet
 
 - **Preview deploy.** This needs a Cloudflare account and API token (see below); the sandbox

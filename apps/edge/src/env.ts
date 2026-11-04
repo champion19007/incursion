@@ -24,6 +24,8 @@ export interface Env {
   ALLOW_SIGNUP?: string;
   /** "console" logs magic links (local dev), "capture" keeps them for tests. */
   MAIL_MODE?: string;
+  /** Maximum emails sent per UTC day (default 90; Resend's free tier allows 100). */
+  MAIL_DAILY_LIMIT?: string;
   /** PBKDF2 iterations for new password hashes. */
   PASSWORD_ITERATIONS?: string;
 

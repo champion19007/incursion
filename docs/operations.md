@@ -112,3 +112,15 @@ once every required check passes.
   Ask the owner before installing it.
 - **Major updates** never merge automatically. Read the changelog, run the tests, and merge
   by hand.
+
+## Users can't sign in by email (`email_quota_exhausted` or `rate_limited`)
+
+- **`email_quota_exhausted`:** today's email cap (`MAIL_DAILY_LIMIT`, default 90) is used up.
+  The counter resets at 00:00 UTC.
+  1. Check Resend's dashboard for unusual volume, which would suggest abuse.
+  2. If the volume is genuine, raise `MAIL_DAILY_LIMIT` in `wrangler.jsonc` and deploy. Stay
+     under Resend's 100 a day on the free tier; going above it is a paid plan, so ask the owner.
+- **`rate_limited`:** one IP made too many logins, sign-ups or magic-link requests. The limits
+  are in `IP_LIMITS` in `apps/edge/src/auth/auth-do.ts` and reset within 15 to 60 minutes.
+  Several people behind one office IP can hit them; if that's real use, raise the limit in
+  code, with a test.

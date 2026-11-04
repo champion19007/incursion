@@ -74,4 +74,17 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 2,
+    name: "fixed-window rate-limit counters (per client IP, daily email cap)",
+    up: (sql) => {
+      sql.exec(`
+        CREATE TABLE rate_limits (
+          key TEXT PRIMARY KEY,
+          window_start INTEGER NOT NULL,
+          count INTEGER NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];

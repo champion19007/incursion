@@ -25,6 +25,9 @@ export const call = (path: string, options: TCallOptions = {}) => {
   if (options.cookie) headers.set("cookie", options.cookie);
   const origin = options.origin === undefined ? ORIGIN : options.origin;
   if (origin !== null) headers.set("origin", origin);
+  // Cloudflare sets this on every real request. A fresh value per call keeps tests independent of
+  // the per-IP rate limits; abuse.test.ts passes a fixed one to exercise them.
+  if (!headers.has("cf-connecting-ip")) headers.set("cf-connecting-ip", `test-${crypto.randomUUID()}`);
   const init: RequestInit = { method: options.method ?? (options.body === undefined ? "GET" : "POST"), headers };
   if (options.body !== undefined) init.body = JSON.stringify(options.body);
   return exports.default.fetch(new Request(`${ORIGIN}${path}`, init));

@@ -70,4 +70,6 @@ Prereq (once): `./setup.sh` — generates `apps/api/.env` from `.env.example`.
 - Subset: `docker compose -f docker-compose-test.yml run --rm api-tests pytest -m unit`
 - Teardown: `docker compose -f docker-compose-test.yml down -v`
 
+CI runs the same suite without Docker on every pull request that touches `apps/api` (job `test-api` in `.github/workflows/pull-request-build-lint-api.yml`, using Postgres and Valkey service containers).
+
 See `apps/api/tests/RUNNING_TESTS.md` for the full walkthrough and troubleshooting; see `apps/api/tests/TESTING_GUIDE.md` for test conventions and fixtures.

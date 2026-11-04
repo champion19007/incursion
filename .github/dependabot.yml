@@ -3,6 +3,16 @@
 # Updates merge only when every required check passes: see
 # .github/workflows/dependabot-automerge.yml.
 #
+# pnpm support (checked 2026-11-04):
+# - pnpm 11 is supported: dependabot-core #14794 was closed on 2026-09-15, with the pnpm
+#   11.25 bump in #16169.
+# - Catalog updates in pnpm-workspace.yaml are supported, but these issues are still open:
+#   #12244 (wrong lockfile specifier for catalog versions), #14339 and #16311 (lockfile
+#   that fails a frozen install).
+# - If a Dependabot PR hits one of those bugs, `pnpm install --frozen-lockfile` fails in CI
+#   and the PR is never merged. Close it. If it keeps happening, the fallback is Renovate,
+#   a third-party app, which needs the owner's approval first.
+#
 # pip (apps/api, Django) is deliberately absent: that stack is frozen until it is shut down.
 # Enable "Dependabot security updates" in the repository settings to still receive its
 # security fixes.

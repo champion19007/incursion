@@ -9,8 +9,10 @@ import { authStub, workspaceStub } from "../src/auth/stub";
 import { migrate, readSchemaVersion, type TMigration } from "../src/sql";
 import { WORKSPACE_MIGRATIONS, WORKSPACE_SCHEMA_VERSION } from "../src/workspace/schema";
 
+// A hypothetical next migration, one past the real latest version.
+const NEXT = WORKSPACE_SCHEMA_VERSION + 1;
 const v2: TMigration = {
-  version: 2,
+  version: NEXT,
   name: "example column",
   up: (sql) => sql.exec("ALTER TABLE members ADD COLUMN nickname TEXT"),
 };
@@ -30,10 +32,10 @@ describe("schema versions and migrations", () => {
   it("applies new migrations once, in order", async () => {
     const stub = workspaceStub(env, crypto.randomUUID());
     await runInDurableObject(stub, (_instance, state) => {
-      expect(migrate(state.storage, [...WORKSPACE_MIGRATIONS, v2])).toBe(2);
-      expect(readSchemaVersion(state.storage.sql)).toBe(2);
+      expect(migrate(state.storage, [...WORKSPACE_MIGRATIONS, v2])).toBe(NEXT);
+      expect(readSchemaVersion(state.storage.sql)).toBe(NEXT);
       // Running again is a no-op (ALTER TABLE would fail if it ran twice).
-      expect(migrate(state.storage, [...WORKSPACE_MIGRATIONS, v2])).toBe(2);
+      expect(migrate(state.storage, [...WORKSPACE_MIGRATIONS, v2])).toBe(NEXT);
       const columns = state.storage.sql.exec<{ name: string }>("PRAGMA table_info(members)").toArray();
       expect(columns.map((c) => c.name)).toContain("nickname");
     });
@@ -42,7 +44,7 @@ describe("schema versions and migrations", () => {
   it("rolls back a failed migration and keeps the old version", async () => {
     const stub = workspaceStub(env, crypto.randomUUID());
     const broken: TMigration = {
-      version: 2,
+      version: NEXT,
       name: "broken",
       up: (sql) => {
         sql.exec("CREATE TABLE half_done (id INTEGER)");
@@ -51,7 +53,7 @@ describe("schema versions and migrations", () => {
     };
     await runInDurableObject(stub, (_instance, state) => {
       expect(() => migrate(state.storage, [...WORKSPACE_MIGRATIONS, broken])).toThrow();
-      expect(readSchemaVersion(state.storage.sql)).toBe(1);
+      expect(readSchemaVersion(state.storage.sql)).toBe(WORKSPACE_SCHEMA_VERSION);
       const tables = state.storage.sql.exec("SELECT name FROM sqlite_master WHERE name = 'half_done'").toArray();
       expect(tables).toEqual([]);
     });

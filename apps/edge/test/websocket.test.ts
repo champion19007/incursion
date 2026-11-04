@@ -23,9 +23,10 @@ describe("workspace WebSocket", () => {
     client!.send(hello("alice-tab-1"));
     const welcome = await client!.next((m) => m.type === "welcome");
     expect(welcome).toMatchObject({
-      protocol: 1,
-      schemaVersion: 1,
+      protocol: 2,
+      schemaVersion: 2,
       seq: 0,
+      catchUp: "none",
       userId: alice.id,
       role: ROLE.ADMIN,
       presence: [{ userId: alice.id, clientId: "alice-tab-1" }],

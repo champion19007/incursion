@@ -21,11 +21,19 @@ import {
 } from "./permissions";
 import { parseClientMessage, PING, PONG, PROTOCOL_VERSION, type TPresence, type TServerMessage } from "./protocol";
 import { WORKSPACE_MIGRATIONS } from "./schema";
+import { SyncEngine, type TCommitted } from "./sync/engine";
+import { snapshotFor, type TRow } from "./sync/model";
+import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
 
 /** Header the routing Worker sets after authenticating the user. Clients cannot reach the DO directly. */
 export const USER_HEADER = "x-qq-user-id";
 export const MAX_SOCKETS_PER_USER = 20;
 const INDEX_RETRY_MS = 30_000;
+const DAILY_MS = 24 * 60 * 60 * 1000;
+/** Keep each outgoing ops message well under the 1 MiB WebSocket frame limit. */
+const MAX_OPS_MESSAGE_CHARS = 512 * 1024;
+
+export type TSnapshot = { schemaVersion: number; seq: number; entities: Record<TEntity, TRow[]> };
 
 export type TMemberUser = { id: string; email: string; displayName: string };
 export type TMemberView = { userId: string; displayName: string; email?: string; role: TRole };
@@ -38,13 +46,19 @@ const denied = (d: TDenied) => fail(d.status, d.code);
 export class WorkspaceDO extends DurableObject<Env> {
   private readonly sql: SqlStorage;
   private readonly schemaVersion: number;
+  private readonly sync: SyncEngine;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.schemaVersion = migrate(ctx.storage, WORKSPACE_MIGRATIONS);
+    this.sync = new SyncEngine(ctx.storage);
     // Heartbeats are answered by the runtime and do not wake (or bill) the object.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
+    // Daily housekeeping (operation-log compaction, member-index refresh).
+    void ctx.blockConcurrencyWhile(async () => {
+      if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(Date.now() + DAILY_MS);
+    });
   }
 
   // ---------------------------------------------------------------- reads
@@ -159,6 +173,7 @@ export class WorkspaceDO extends DurableObject<Env> {
   async removeMember(actorId: string, targetId: string): Promise<TResult<null>> {
     const check = canRemoveMember(actorId, this.roleOf(actorId), targetId, this.roleOf(targetId));
     if (check) return denied(check);
+    this.removeFromProjects(actorId, targetId);
     this.sql.exec("DELETE FROM members WHERE user_id = ?", targetId);
     this.disconnectUser(targetId, "removed");
     await this.pushMemberIndex();
@@ -168,10 +183,43 @@ export class WorkspaceDO extends DurableObject<Env> {
   async leave(actorId: string): Promise<TResult<null>> {
     const check = canLeave(this.roleOf(actorId), this.adminCount());
     if (check) return denied(check);
+    this.removeFromProjects(actorId, actorId);
     this.sql.exec("DELETE FROM members WHERE user_id = ?", actorId);
     this.disconnectUser(actorId, "left");
     await this.pushMemberIndex();
     return ok(null);
+  }
+
+  /** Every row the user may see and the seq it reflects, for a full (re)load. */
+  async snapshot(actorId: string): Promise<TResult<TSnapshot>> {
+    const check = canViewWorkspace(this.roleOf(actorId));
+    if (check) return denied(check);
+    // No await between these reads: the seq matches the rows exactly.
+    return ok({
+      schemaVersion: this.schemaVersion,
+      seq: this.sync.currentSeq(),
+      entities: snapshotFor(this.sql, actorId),
+    });
+  }
+
+  /** Commits operations from a user (WebSocket path; also called directly by tests). */
+  submit(actorId: string, op: TOperation, sender?: WebSocket) {
+    const result = this.sync.commit(actorId, op);
+    if (result.kind === "committed") {
+      this.deliver(result.ops, sender);
+      for (const userId of result.resync) this.sendToUser(userId, { type: "resync", seq: this.sync.currentSeq() });
+    }
+    return result;
+  }
+
+  private removeFromProjects(actorId: string, userId: string) {
+    const memberships = this.sql
+      .exec<{ id: string; project_id: string }>("SELECT id, project_id FROM project_members WHERE user_id = ?", userId)
+      .toArray();
+    const committed = memberships.map((m) =>
+      this.sync.commitSystem(actorId, "project_member", "delete", m.id, {}, m.project_id)
+    );
+    this.deliver(committed);
   }
 
   async checkUpload(actorId: string): Promise<TResult<TWorkspaceRef>> {
@@ -202,8 +250,10 @@ export class WorkspaceDO extends DurableObject<Env> {
     await authStub(this.env).replaceWorkspaceMembers(workspace.id, members);
   }
 
-  /** Throws on failure so the runtime retries the alarm with backoff. */
+  /** Daily housekeeping. Throws if the index sync fails, so the runtime retries with backoff. */
   override async alarm() {
+    this.sync.compact();
+    await this.ctx.storage.setAlarm(Date.now() + DAILY_MS);
     await this.syncIndexNow();
   }
 
@@ -242,18 +292,42 @@ export class WorkspaceDO extends DurableObject<Env> {
       case "ping":
         this.send(ws, { type: "pong" });
         return;
+      case "ops": {
+        if (attachment.clientId === null) {
+          this.send(ws, { type: "error", code: "hello_required" });
+          return;
+        }
+        for (const op of message.ops) {
+          // The socket's own clientId wins: a client cannot speak for another device.
+          const result = this.submit(attachment.userId, { ...op, clientId: attachment.clientId }, ws);
+          if (result.kind === "committed") {
+            this.send(ws, { type: "ack", opId: op.id, ops: result.ops.map((c) => c.op) });
+          } else if (result.kind === "duplicate") {
+            this.send(ws, { type: "ack", opId: op.id, ops: [], duplicateOfSeq: result.seq });
+          } else {
+            const reply: TServerMessage = { type: "reject", opId: op.id, status: result.status, code: result.code };
+            if (result.field) reply.field = result.field;
+            this.send(ws, reply);
+          }
+        }
+        return;
+      }
       case "hello": {
         const firstHello = attachment.clientId === null;
         ws.serializeAttachment({ ...attachment, clientId: message.clientId } satisfies TSocketAttachment);
+        const seq = this.sync.currentSeq();
+        const catchUp = this.catchUpMode(message.lastSeq, seq);
         this.send(ws, {
           type: "welcome",
           protocol: PROTOCOL_VERSION,
           schemaVersion: this.schemaVersion,
-          seq: 0,
+          seq,
+          catchUp,
           userId: attachment.userId,
           role,
           presence: this.presence(),
         });
+        if (catchUp === "ops") this.replay(ws, attachment.userId, message.lastSeq ?? 0, seq);
         if (firstHello) {
           this.broadcast(
             { type: "presence", event: "join", userId: attachment.userId, clientId: message.clientId },
@@ -286,6 +360,52 @@ export class WorkspaceDO extends DurableObject<Env> {
         ws
       );
     }
+  }
+
+  private catchUpMode(lastSeq: number | undefined, seq: number): "none" | "ops" | "snapshot" {
+    if (!lastSeq) return seq === 0 ? "none" : "snapshot";
+    if (lastSeq === seq) return "none";
+    // Ahead of the server (restored database) or behind the retained log: reload everything.
+    if (lastSeq > seq || this.sync.oldestSeq() > lastSeq + 1) return "snapshot";
+    return "ops";
+  }
+
+  private replay(ws: WebSocket, userId: string, fromSeq: number, toSeq: number) {
+    let after = fromSeq;
+    while (after < toSeq) {
+      const ops = this.sync.opsSince(userId, after, CATCH_UP_CHUNK);
+      this.sendOps(ws, ops);
+      after = this.sync.lastSeqOfPage(after, CATCH_UP_CHUNK);
+    }
+    this.send(ws, { type: "caught_up", seq: toSeq });
+  }
+
+  /** Sends committed operations to every connected socket allowed to see them, except the sender. */
+  private deliver(committed: TCommitted[], sender?: WebSocket) {
+    if (committed.length === 0) return;
+    for (const socket of this.ctx.getWebSockets()) {
+      if (socket === sender) continue;
+      const attachment = socket.deserializeAttachment() as TSocketAttachment | null;
+      if (!attachment?.clientId) continue;
+      const visible = committed.filter((c) => c.audience.has(attachment.userId)).map((c) => c.op);
+      this.sendOps(socket, visible);
+    }
+  }
+
+  private sendOps(ws: WebSocket, ops: TCommittedOp[]) {
+    let batch: TCommittedOp[] = [];
+    let size = 0;
+    for (const op of ops) {
+      const length = JSON.stringify(op).length;
+      if (batch.length > 0 && size + length > MAX_OPS_MESSAGE_CHARS) {
+        this.send(ws, { type: "ops", ops: batch });
+        batch = [];
+        size = 0;
+      }
+      batch.push(op);
+      size += length;
+    }
+    if (batch.length > 0) this.send(ws, { type: "ops", ops: batch });
   }
 
   private presence(): TPresence[] {

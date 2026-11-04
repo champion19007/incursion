@@ -74,3 +74,107 @@ export const canUploadFile = (actorRole: TRole | null): TDenied | null => {
   if (actorRole < ROLE.MEMBER) return deny(403, "guest_read_only");
   return null;
 };
+
+// ---------------------------------------------------------------- projects (Django: app/views/project, state,
+// issue, label, comment). `ws` is the actor's workspace role, `pr` their project role (null: not a member).
+
+/** project/base.py create: workspace admins and members. */
+export const canCreateProject = (ws: TRole | null): TDenied | null => {
+  if (ws === null) return deny(403, "not_a_member");
+  if (ws < ROLE.MEMBER) return deny(403, "member_required");
+  return null;
+};
+
+/** project/base.py partial_update and destroy: workspace admin or project admin. */
+export const canEditProject = (ws: TRole | null, pr: TRole | null): TDenied | null =>
+  ws === ROLE.ADMIN || pr === ROLE.ADMIN ? null : deny(403, "project_admin_required");
+
+/** Projects are listed to every workspace member when public (network 2), else to their members. */
+export const canSeeProject = (ws: TRole | null, pr: TRole | null, network: number) =>
+  ws !== null && (pr !== null || network === 2);
+
+/** Anything inside a project (members, states, labels) is visible to its members. */
+export const canSeeProjectContent = (pr: TRole | null) => pr !== null;
+
+/** project/member.py create: project admin. The new role may not exceed the person's workspace role. */
+export const canAddProjectMember = (pr: TRole | null, targetWs: TRole | null, role: TRole): TDenied | null => {
+  if (pr !== ROLE.ADMIN) return deny(403, "project_admin_required");
+  if (targetWs === null) return deny(400, "not_a_workspace_member");
+  if (role > targetWs) return deny(400, "role_above_workspace_role");
+  return null;
+};
+
+/** project/member.py partial_update: admins change roles, not their own (workspace admins may), capped as above. */
+export const canChangeProjectRole = (
+  actorId: string,
+  ws: TRole | null,
+  pr: TRole | null,
+  targetId: string,
+  targetWs: TRole | null,
+  role: TRole
+): TDenied | null => {
+  const workspaceAdmin = ws === ROLE.ADMIN;
+  if (actorId === targetId && !workspaceAdmin) return deny(400, "cannot_change_own_role");
+  if (pr !== ROLE.ADMIN && !workspaceAdmin) return deny(403, "project_admin_required");
+  if (targetWs === null || role > targetWs) return deny(400, "role_above_workspace_role");
+  return null;
+};
+
+/** project/member.py destroy: project admin removes others; anyone may leave; never the last admin. */
+export const canRemoveProjectMember = (
+  actorId: string,
+  pr: TRole | null,
+  targetId: string,
+  targetPr: TRole | null,
+  projectAdmins: number
+): TDenied | null => {
+  if (actorId !== targetId && pr !== ROLE.ADMIN) return deny(403, "project_admin_required");
+  if (targetPr === ROLE.ADMIN && projectAdmins <= 1) return deny(400, "last_project_admin");
+  return null;
+};
+
+/**
+ * state/base.py create/destroy: project admin. Django lets any role (even guests) *update* states,
+ * which looks unintended; edge requires a project admin for updates too (see docs/edge-rewrite.md).
+ */
+export const canManageStates = (pr: TRole | null): TDenied | null =>
+  pr === ROLE.ADMIN ? null : deny(403, "project_admin_required");
+
+/** issue/label.py: project admin only. */
+export const canManageLabels = (pr: TRole | null): TDenied | null =>
+  pr === ROLE.ADMIN ? null : deny(403, "project_admin_required");
+
+/** issue/base.py list/retrieve: guests see only their own work items unless the project allows more. */
+export const canSeeWorkItem = (pr: TRole | null, guestViewAll: boolean, isCreator: boolean) =>
+  pr !== null && (pr > ROLE.GUEST || guestViewAll || isCreator);
+
+/** issue/base.py create: admins and members. */
+export const canCreateWorkItem = (pr: TRole | null): TDenied | null => {
+  if (pr === null) return deny(403, "not_a_project_member");
+  if (pr < ROLE.MEMBER) return deny(403, "member_required");
+  return null;
+};
+
+/** issue/base.py partial_update: admins, members, or the creator. */
+export const canUpdateWorkItem = (pr: TRole | null, isCreator: boolean): TDenied | null => {
+  if (pr === null) return deny(403, "not_a_project_member");
+  return pr >= ROLE.MEMBER || isCreator ? null : deny(403, "member_required");
+};
+
+/** issue/base.py destroy: admins or the creator. */
+export const canDeleteWorkItem = (pr: TRole | null, isCreator: boolean): TDenied | null => {
+  if (pr === null) return deny(403, "not_a_project_member");
+  return pr === ROLE.ADMIN || isCreator ? null : deny(403, "admin_or_creator_required");
+};
+
+/** issue/comment.py create: any project role, on a work item the actor can see. */
+export const canComment = (pr: TRole | null, canSeeItem: boolean): TDenied | null => {
+  if (pr === null) return deny(403, "not_a_project_member");
+  return canSeeItem ? null : deny(403, "cannot_see_work_item");
+};
+
+/** issue/comment.py partial_update/destroy: project admin or the comment's author. */
+export const canEditComment = (pr: TRole | null, isAuthor: boolean): TDenied | null => {
+  if (pr === null) return deny(403, "not_a_project_member");
+  return pr === ROLE.ADMIN || isAuthor ? null : deny(403, "admin_or_author_required");
+};

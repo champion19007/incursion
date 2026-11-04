@@ -263,6 +263,14 @@ route("GET", "/api/workspaces/:slug/files/download-url", async (request, env, pa
   return json(await presignDownload(env, { workspaceId: workspace.id, key: url.searchParams.get("key") }));
 });
 
+// Full reload of everything the user may see, with the seq it reflects. Changes go through the
+// WebSocket operation stream only; this route is read-only.
+route("GET", "/api/workspaces/:slug/snapshot", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.snapshot(user.id)));
+});
+
 route("GET", "/api/workspaces/:slug/ws", async (request, env, params) => {
   if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") throw new HttpError(426, "websocket_required");
   const { user } = await authenticate(request, env);

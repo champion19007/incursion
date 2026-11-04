@@ -1,0 +1,243 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+
+// Commits operations inside a workspace Durable Object: validate, check permissions, apply, number
+// (seq) and log, all in one transaction, then report who may see each committed operation.
+
+import {
+  applyCommitted,
+  audienceOf,
+  mayReplay,
+  prepare,
+  projectCreationRows,
+  Rejection,
+  type TPrepared,
+  type TSqlLike,
+} from "./model";
+import type { TCommittedOp, TEntity, TOperation, TOpType } from "./types";
+import { InvalidField } from "./validate";
+
+/** Logged operations are kept this long; clients further behind reload a snapshot. */
+export const OPLOG_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+const SERVER_CLIENT_ID = "server";
+
+export type TCommitted = { op: TCommittedOp; audience: Set<string> };
+
+export type TCommitResult =
+  | { kind: "committed"; ops: TCommitted[]; resync: string[] }
+  | { kind: "duplicate"; seq: number }
+  | { kind: "rejected"; status: number; code: string; field?: string };
+
+type TLogRow = {
+  seq: number;
+  op_id: string;
+  client_id: string;
+  actor_id: string;
+  type: TOpType;
+  entity: TEntity;
+  entity_id: string;
+  project_id: string | null;
+  owner_id: string | null;
+  fields: string;
+  client_ts: number;
+  server_ts: number;
+};
+
+const toCommitted = (row: TLogRow): TCommittedOp => ({
+  id: row.op_id,
+  clientId: row.client_id,
+  type: row.type,
+  entity: row.entity,
+  entityId: row.entity_id,
+  fields: JSON.parse(row.fields) as Record<string, unknown>,
+  ts: row.client_ts,
+  seq: row.seq,
+  actorId: row.actor_id,
+  serverTs: row.server_ts,
+  projectId: row.project_id,
+});
+
+export class SyncEngine {
+  constructor(
+    private readonly storage: DurableObjectStorage,
+    private readonly sql: TSqlLike = storage.sql
+  ) {}
+
+  currentSeq(): number {
+    return Number(this.sql.exec("SELECT coalesce(max(seq), 0) AS s FROM oplog").toArray()[0]?.s ?? 0);
+  }
+
+  /** Lowest seq still in the log (0 when empty). */
+  oldestSeq(): number {
+    return Number(this.sql.exec("SELECT coalesce(min(seq), 0) AS s FROM oplog").toArray()[0]?.s ?? 0);
+  }
+
+  commit(actorId: string, op: TOperation): TCommitResult {
+    const duplicate = this.sql.exec("SELECT seq FROM oplog WHERE op_id = ?", op.id).toArray()[0];
+    if (duplicate) return { kind: "duplicate", seq: Number(duplicate.seq) };
+
+    const nowMs = Date.now();
+    let prepared: TPrepared;
+    try {
+      prepared = prepare(this.sql, actorId, op, Math.floor(nowMs / 1000));
+    } catch (error) {
+      return this.rejection(error);
+    }
+    // Who could see it before the change (for updates and deletes), unioned with after.
+    const before =
+      op.type === "create" ? new Set<string>() : audienceOf(this.sql, op.entity, prepared.projectId, prepared.ownerId);
+
+    const logged: TLogRow[] = [];
+    try {
+      this.storage.transactionSync(() => {
+        logged.push(
+          this.logAndApply(
+            actorId,
+            op.id,
+            op.clientId,
+            op.type,
+            op.entity,
+            op.entityId,
+            prepared.fields,
+            prepared.projectId,
+            prepared.ownerId,
+            op.ts,
+            nowMs
+          )
+        );
+        if (op.entity === "project" && op.type === "create") {
+          for (const row of projectCreationRows(op.entityId, actorId, Math.floor(nowMs / 1000))) {
+            logged.push(
+              this.logAndApply(
+                actorId,
+                crypto.randomUUID(),
+                SERVER_CLIENT_ID,
+                "create",
+                row.entity,
+                crypto.randomUUID(),
+                row.fields,
+                op.entityId,
+                null,
+                op.ts,
+                nowMs
+              )
+            );
+          }
+        }
+      });
+    } catch (error) {
+      if (error instanceof Error && /UNIQUE constraint failed/.test(error.message)) {
+        return { kind: "rejected", status: 409, code: "name_taken" };
+      }
+      throw error;
+    }
+
+    const ops = logged.map((row) => {
+      const audience = audienceOf(this.sql, row.entity, row.project_id, row.owner_id);
+      if (row.op_id === op.id) for (const userId of before) audience.add(userId);
+      return { op: toCommitted(row), audience };
+    });
+    return { kind: "committed", ops, resync: prepared.resync };
+  }
+
+  /**
+   * Operations the server makes on its own behalf (for example removing a departing workspace
+   * member from every project). They skip permission checks but are logged and broadcast normally.
+   */
+  commitSystem(
+    actorId: string,
+    entity: TEntity,
+    type: TOpType,
+    entityId: string,
+    fields: Record<string, unknown>,
+    projectId: string | null
+  ): TCommitted {
+    const nowMs = Date.now();
+    const before = type === "create" ? new Set<string>() : audienceOf(this.sql, entity, projectId, null);
+    let row!: TLogRow;
+    this.storage.transactionSync(() => {
+      row = this.logAndApply(
+        actorId,
+        crypto.randomUUID(),
+        SERVER_CLIENT_ID,
+        type,
+        entity,
+        entityId,
+        fields,
+        projectId,
+        null,
+        nowMs,
+        nowMs
+      );
+    });
+    const audience = audienceOf(this.sql, entity, projectId, null);
+    for (const userId of before) audience.add(userId);
+    return { op: toCommitted(row), audience };
+  }
+
+  private logAndApply(
+    actorId: string,
+    opId: string,
+    clientId: string,
+    type: TOpType,
+    entity: TEntity,
+    entityId: string,
+    fields: Record<string, unknown>,
+    projectId: string | null,
+    ownerId: string | null,
+    clientTs: number,
+    serverTs: number
+  ): TLogRow {
+    applyCommitted(this.sql, { type, entity, entityId, fields });
+    const row = this.sql
+      .exec(
+        `INSERT INTO oplog (op_id, client_id, actor_id, type, entity, entity_id, project_id, owner_id, fields, client_ts, server_ts)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+        opId,
+        clientId,
+        actorId,
+        type,
+        entity,
+        entityId,
+        projectId,
+        ownerId,
+        JSON.stringify(fields),
+        Math.trunc(clientTs),
+        serverTs
+      )
+      .toArray()[0] as unknown as TLogRow;
+    return row;
+  }
+
+  private rejection(error: unknown): TCommitResult {
+    if (error instanceof Rejection) return { kind: "rejected", status: error.status, code: error.code };
+    if (error instanceof InvalidField)
+      return { kind: "rejected", status: 400, code: "invalid_field", field: error.field };
+    throw error;
+  }
+
+  /** Logged operations after `afterSeq` that the user may see, oldest first. */
+  opsSince(userId: string, afterSeq: number, limit: number): TCommittedOp[] {
+    const rows = this.sql
+      .exec("SELECT * FROM oplog WHERE seq > ? ORDER BY seq LIMIT ?", afterSeq, limit)
+      .toArray() as unknown as TLogRow[];
+    return rows.filter((row) => mayReplay(this.sql, userId, row.entity, row.project_id, row.owner_id)).map(toCommitted);
+  }
+
+  /** Lowest seq in a page of opsSince (to keep paging even when every row was filtered out). */
+  lastSeqOfPage(afterSeq: number, limit: number): number {
+    const row = this.sql
+      .exec("SELECT max(seq) AS s FROM (SELECT seq FROM oplog WHERE seq > ? ORDER BY seq LIMIT ?)", afterSeq, limit)
+      .toArray()[0];
+    return Number(row?.s ?? afterSeq);
+  }
+
+  /** Drops logged operations older than the retention window. Clients that far behind resync. */
+  compact(nowMs = Date.now()) {
+    // Always keep the newest entry so seq numbering never restarts.
+    this.sql.exec(
+      "DELETE FROM oplog WHERE server_ts < ? AND seq < (SELECT max(seq) FROM oplog)",
+      nowMs - OPLOG_RETENTION_MS
+    );
+  }
+}

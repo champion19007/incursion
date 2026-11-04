@@ -1,0 +1,561 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+
+// The workspace data model behind the sync engine:
+// - prepare*(): validate a client operation and check permissions (server only)
+// - applyCommitted(): write a committed operation, with deterministic cascades. It only uses plain
+//   SQL, so a browser copy of the database can apply the same operations the same way.
+// Fields in committed operations use the storage form: snake_case columns, flags as 0/1 and id lists
+// as JSON text.
+
+import {
+  canAddProjectMember,
+  canChangeProjectRole,
+  canComment,
+  canCreateProject,
+  canCreateWorkItem,
+  canDeleteWorkItem,
+  canEditComment,
+  canEditProject,
+  canManageLabels,
+  canManageStates,
+  canRemoveProjectMember,
+  canSeeProject,
+  canSeeProjectContent,
+  canSeeWorkItem,
+  canUpdateWorkItem,
+  isRole,
+  ROLE,
+  type TDenied,
+  type TRole,
+} from "../permissions";
+import type { TCommittedOp, TEntity, TOperation } from "./types";
+import {
+  color,
+  date,
+  finite,
+  flag,
+  html,
+  id,
+  identifier,
+  idList,
+  InvalidField,
+  nullable,
+  oneOf,
+  text,
+  type TParser,
+} from "./validate";
+
+/** The subset of SqlStorage used here; a browser SQLite wrapper can provide the same shape. */
+export interface TSqlLike {
+  exec(query: string, ...bindings: unknown[]): { toArray(): Record<string, unknown>[] };
+}
+
+export type TRow = Record<string, unknown>;
+
+export class Rejection extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message = code
+  ) {
+    super(message);
+  }
+}
+
+const reject = (denied: TDenied | null) => {
+  if (denied) throw new Rejection(denied.status, denied.code);
+};
+
+export const TABLE: Record<TEntity, string> = {
+  project: "projects",
+  project_member: "project_members",
+  state: "states",
+  label: "labels",
+  work_item: "work_items",
+  comment: "comments",
+};
+
+const PRIORITIES = ["urgent", "high", "medium", "low", "none"] as const;
+const STATE_GROUPS = ["backlog", "unstarted", "started", "completed", "cancelled"] as const;
+
+/** Client-writable fields per entity. `createOnly` fields cannot change afterwards. */
+type TFieldSpec = { parse: TParser; required?: boolean; createOnly?: boolean };
+const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
+  project: {
+    name: { parse: text(1, 255), required: true },
+    identifier: { parse: identifier, required: true },
+    description: { parse: text(0, 10_000) },
+    network: { parse: oneOf(0, 2) },
+    guest_view_all_features: { parse: flag },
+  },
+  project_member: {
+    project_id: { parse: id, required: true, createOnly: true },
+    user_id: { parse: id, required: true, createOnly: true },
+    role: { parse: oneOf(ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST), required: true },
+  },
+  state: {
+    project_id: { parse: id, required: true, createOnly: true },
+    name: { parse: text(1, 255), required: true },
+    color: { parse: color, required: true },
+    state_group: { parse: oneOf(...STATE_GROUPS), required: true },
+    sort_order: { parse: finite },
+    is_default: { parse: flag },
+  },
+  label: {
+    project_id: { parse: id, required: true, createOnly: true },
+    name: { parse: text(1, 255), required: true },
+    color: { parse: color, required: true },
+    sort_order: { parse: finite },
+  },
+  work_item: {
+    project_id: { parse: id, required: true, createOnly: true },
+    name: { parse: text(1, 255), required: true },
+    description_html: { parse: html(100_000) },
+    state_id: { parse: id },
+    priority: { parse: oneOf(...PRIORITIES) },
+    assignee_ids: { parse: idList(20) },
+    label_ids: { parse: idList(50) },
+    parent_id: { parse: nullable(id) },
+    start_date: { parse: nullable(date) },
+    target_date: { parse: nullable(date) },
+    sort_order: { parse: finite },
+  },
+  comment: {
+    work_item_id: { parse: id, required: true, createOnly: true },
+    body_html: { parse: html(100_000), required: true },
+  },
+};
+
+// ---------------------------------------------------------------- reads
+
+const one = (sql: TSqlLike, query: string, ...bindings: unknown[]): TRow | undefined =>
+  sql.exec(query, ...bindings).toArray()[0];
+
+export const rowOf = (sql: TSqlLike, entity: TEntity, entityId: string) =>
+  one(sql, `SELECT * FROM ${TABLE[entity]} WHERE id = ?`, entityId);
+
+export const workspaceRole = (sql: TSqlLike, userId: string): TRole | null => {
+  const role = one(sql, "SELECT role FROM members WHERE user_id = ?", userId)?.role;
+  return isRole(role) ? role : null;
+};
+
+export const projectRole = (sql: TSqlLike, userId: string, projectId: string): TRole | null => {
+  const role = one(
+    sql,
+    "SELECT role FROM project_members WHERE project_id = ? AND user_id = ?",
+    projectId,
+    userId
+  )?.role;
+  return isRole(role) ? role : null;
+};
+
+const projectAdmins = (sql: TSqlLike, projectId: string) =>
+  Number(
+    one(sql, "SELECT count(*) AS n FROM project_members WHERE project_id = ? AND role = ?", projectId, ROLE.ADMIN)?.n
+  );
+
+const requireRow = (sql: TSqlLike, entity: TEntity, entityId: string) => {
+  const row = rowOf(sql, entity, entityId);
+  if (!row) throw new Rejection(404, `${entity}_not_found`);
+  return row;
+};
+
+// ---------------------------------------------------------------- prepare (server)
+
+export type TPrepared = {
+  /** Fields to commit, in storage form, including server-assigned ones. */
+  fields: TRow;
+  projectId: string | null;
+  ownerId: string | null;
+  /** Users whose visible data changes shape and who must reload a snapshot. */
+  resync: string[];
+};
+
+const parseFields = (entity: TEntity, type: "create" | "update", raw: Record<string, unknown>) => {
+  const spec = FIELDS[entity];
+  const out: TRow = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const field = spec[key];
+    if (!field) throw new InvalidField(key, "is not a writable field");
+    if (type === "update" && field.createOnly) throw new InvalidField(key, "cannot be changed");
+    out[key] = field.parse(value, key);
+  }
+  if (type === "create") {
+    for (const [key, field] of Object.entries(spec)) {
+      if (field.required && !(key in out)) throw new InvalidField(key, "is required");
+    }
+  } else if (Object.keys(out).length === 0) {
+    throw new InvalidField("fields", "nothing to change");
+  }
+  return out;
+};
+
+const nextSortOrder = (sql: TSqlLike, table: string, projectId: string) =>
+  Number(one(sql, `SELECT coalesce(max(sort_order), 0) AS m FROM ${table} WHERE project_id = ?`, projectId)?.m) +
+  65_535;
+
+/** Checks that referenced rows exist in the same project. */
+const checkWorkItemRefs = (sql: TSqlLike, projectId: string, itemId: string, fields: TRow) => {
+  if (
+    typeof fields.state_id === "string" &&
+    !one(sql, "SELECT 1 FROM states WHERE id = ? AND project_id = ?", fields.state_id, projectId)
+  ) {
+    throw new InvalidField("state_id", "must be a state of this project");
+  }
+  for (const labelId of JSON.parse(String(fields.label_ids ?? "[]")) as string[]) {
+    if (!one(sql, "SELECT 1 FROM labels WHERE id = ? AND project_id = ?", labelId, projectId)) {
+      throw new InvalidField("label_ids", "must be labels of this project");
+    }
+  }
+  for (const userId of JSON.parse(String(fields.assignee_ids ?? "[]")) as string[]) {
+    if (projectRole(sql, userId, projectId) === null) throw new InvalidField("assignee_ids", "must be project members");
+  }
+  if (typeof fields.parent_id === "string") {
+    if (fields.parent_id === itemId) throw new InvalidField("parent_id", "cannot be the item itself");
+    // Walk up from the new parent: reaching this item would create a loop.
+    let cursor: unknown = fields.parent_id;
+    for (let depth = 0; typeof cursor === "string"; depth++) {
+      const parent = one(sql, "SELECT id, project_id, parent_id FROM work_items WHERE id = ?", cursor);
+      if (!parent || parent.project_id !== projectId)
+        throw new InvalidField("parent_id", "must be a work item of this project");
+      if (parent.parent_id === itemId || depth > 100) throw new InvalidField("parent_id", "would create a loop");
+      cursor = parent.parent_id;
+    }
+  }
+};
+
+const checkDates = (start: unknown, target: unknown) => {
+  if (typeof start === "string" && typeof target === "string" && start > target) {
+    throw new InvalidField("target_date", "must not be before start_date");
+  }
+};
+
+export const prepare = (sql: TSqlLike, actorId: string, op: TOperation, nowSeconds: number): TPrepared => {
+  const ws = workspaceRole(sql, actorId);
+  if (ws === null) throw new Rejection(403, "not_a_member");
+  const existing = op.type === "create" ? undefined : requireRow(sql, op.entity, op.entityId);
+  if (op.type === "create" && rowOf(sql, op.entity, op.entityId)) throw new Rejection(409, "already_exists");
+  const fields = op.type === "delete" ? {} : parseFields(op.entity, op.type, op.fields);
+  const stamp =
+    op.type === "create"
+      ? { created_by: actorId, created_at: nowSeconds, updated_at: nowSeconds }
+      : { updated_at: nowSeconds };
+  const resync: string[] = [];
+
+  switch (op.entity) {
+    case "project": {
+      if (op.type === "create") reject(canCreateProject(ws));
+      else reject(canEditProject(ws, projectRole(sql, actorId, op.entityId)));
+      if (
+        typeof fields.identifier === "string" &&
+        one(sql, "SELECT 1 FROM projects WHERE identifier = ? AND id <> ?", fields.identifier, op.entityId)
+      ) {
+        throw new Rejection(409, "identifier_taken");
+      }
+      if (op.type === "update" && ("network" in fields || "guest_view_all_features" in fields)) {
+        // Who can see what changed: everyone in the workspace reloads.
+        for (const row of sql.exec("SELECT user_id FROM members").toArray()) resync.push(String(row.user_id));
+      }
+      return {
+        fields: op.type === "delete" ? {} : { ...fields, ...stamp },
+        projectId: op.entityId,
+        ownerId: null,
+        resync,
+      };
+    }
+
+    case "project_member": {
+      const projectId = String(existing?.project_id ?? fields.project_id);
+      if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");
+      const pr = projectRole(sql, actorId, projectId);
+      const targetId = String(existing?.user_id ?? fields.user_id);
+      const targetWs = workspaceRole(sql, targetId);
+      if (op.type === "create") {
+        reject(canAddProjectMember(pr, targetWs, fields.role as TRole));
+        if (projectRole(sql, targetId, projectId) !== null) throw new Rejection(409, "already_a_member");
+      } else if (op.type === "update") {
+        reject(canChangeProjectRole(actorId, ws, pr, targetId, targetWs, fields.role as TRole));
+        if (existing?.role === ROLE.ADMIN && fields.role !== ROLE.ADMIN && projectAdmins(sql, projectId) <= 1) {
+          throw new Rejection(400, "last_project_admin");
+        }
+      } else {
+        reject(
+          canRemoveProjectMember(
+            actorId,
+            pr,
+            targetId,
+            projectRole(sql, targetId, projectId),
+            projectAdmins(sql, projectId)
+          )
+        );
+      }
+      // The member's visible data appears, changes shape or disappears.
+      if (op.type !== "delete") resync.push(targetId);
+      return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId: null, resync };
+    }
+
+    case "state": {
+      const projectId = String(existing?.project_id ?? fields.project_id);
+      if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");
+      reject(canManageStates(projectRole(sql, actorId, projectId)));
+      if (op.type === "create" && fields.sort_order === undefined)
+        fields.sort_order = nextSortOrder(sql, "states", projectId);
+      if (op.type === "update" && fields.is_default === 0 && existing?.is_default === 1) {
+        throw new InvalidField("is_default", "choose another default state instead");
+      }
+      if (op.type === "delete") {
+        if (existing?.is_default === 1) throw new Rejection(400, "default_state");
+        if (one(sql, "SELECT 1 FROM work_items WHERE state_id = ? LIMIT 1", op.entityId))
+          throw new Rejection(400, "state_in_use");
+      }
+      return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId: null, resync };
+    }
+
+    case "label": {
+      const projectId = String(existing?.project_id ?? fields.project_id);
+      if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");
+      reject(canManageLabels(projectRole(sql, actorId, projectId)));
+      if (op.type === "create" && fields.sort_order === undefined)
+        fields.sort_order = nextSortOrder(sql, "labels", projectId);
+      return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId: null, resync };
+    }
+
+    case "work_item": {
+      const projectId = String(existing?.project_id ?? fields.project_id);
+      const project = rowOf(sql, "project", projectId);
+      if (!project) throw new Rejection(404, "project_not_found");
+      const pr = projectRole(sql, actorId, projectId);
+      const ownerId = String(existing?.created_by ?? actorId);
+      const isCreator = ownerId === actorId;
+      if (op.type === "create") {
+        reject(canCreateWorkItem(pr));
+        fields.state_id ??= one(sql, "SELECT id FROM states WHERE project_id = ? AND is_default = 1", projectId)?.id;
+        if (fields.state_id === undefined) throw new Rejection(400, "project_has_no_default_state");
+        fields.priority ??= "none";
+        fields.sort_order ??= nextSortOrder(sql, "work_items", projectId);
+        fields.sequence_id =
+          Number(
+            one(sql, "SELECT coalesce(max(sequence_id), 0) AS m FROM work_items WHERE project_id = ?", projectId)?.m
+          ) + 1;
+      } else {
+        // A guest who cannot see an item cannot touch it, whatever the role rules say.
+        if (!canSeeWorkItem(pr, project.guest_view_all_features === 1, isCreator))
+          throw new Rejection(404, "work_item_not_found");
+        reject(op.type === "update" ? canUpdateWorkItem(pr, isCreator) : canDeleteWorkItem(pr, isCreator));
+      }
+      if (op.type !== "delete") {
+        checkWorkItemRefs(sql, projectId, op.entityId, fields);
+        checkDates(fields.start_date ?? existing?.start_date, fields.target_date ?? existing?.target_date);
+      }
+      return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId, resync };
+    }
+
+    case "comment": {
+      const workItemId = String(existing?.work_item_id ?? fields.work_item_id);
+      const item = rowOf(sql, "work_item", workItemId);
+      if (!item) throw new Rejection(404, "work_item_not_found");
+      const projectId = String(item.project_id);
+      const project = rowOf(sql, "project", projectId);
+      const pr = projectRole(sql, actorId, projectId);
+      const canSeeItem = canSeeWorkItem(pr, project?.guest_view_all_features === 1, item.created_by === actorId);
+      if (op.type === "create") {
+        reject(canComment(pr, canSeeItem));
+        fields.project_id = projectId;
+      } else {
+        if (!canSeeItem) throw new Rejection(404, "comment_not_found");
+        reject(canEditComment(pr, existing?.created_by === actorId));
+      }
+      return {
+        fields: op.type === "delete" ? {} : { ...fields, ...stamp },
+        projectId,
+        ownerId: String(item.created_by),
+        resync,
+      };
+    }
+  }
+};
+
+/** Rows the server adds when a project is created: the creator as admin and the default states. */
+export const projectCreationRows = (projectId: string, actorId: string, nowSeconds: number) => {
+  const stamp = { created_by: actorId, created_at: nowSeconds, updated_at: nowSeconds };
+  const states = [
+    ["Backlog", "#a3a3a3", "backlog", 1],
+    ["Todo", "#3f76ff", "unstarted", 0],
+    ["In Progress", "#f59e0b", "started", 0],
+    ["Done", "#16a34a", "completed", 0],
+    ["Cancelled", "#ef4444", "cancelled", 0],
+  ] as const;
+  return [
+    {
+      entity: "project_member" as const,
+      fields: { project_id: projectId, user_id: actorId, role: ROLE.ADMIN, ...stamp },
+    },
+    ...states.map(([name, colour, group, isDefault], index) => ({
+      entity: "state" as const,
+      fields: {
+        project_id: projectId,
+        name,
+        color: colour,
+        state_group: group,
+        sort_order: (index + 1) * 65_535,
+        is_default: isDefault,
+        ...stamp,
+      },
+    })),
+  ];
+};
+
+// ---------------------------------------------------------------- apply (server and client)
+
+/**
+ * Writes a committed operation. Cascades are deterministic so every copy reaches the same state:
+ * - deleting a project deletes everything in it;
+ * - deleting a work item deletes its comments and detaches its children;
+ * - deleting a label removes it from work items;
+ * - making a state the default clears the previous default.
+ */
+export const applyCommitted = (sql: TSqlLike, op: Pick<TCommittedOp, "type" | "entity" | "entityId" | "fields">) => {
+  const table = TABLE[op.entity];
+  const fields = op.fields as TRow;
+  if (op.type === "create") {
+    const columns = ["id", ...Object.keys(fields)];
+    sql.exec(
+      `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
+      op.entityId,
+      ...Object.values(fields)
+    );
+  } else if (op.type === "update") {
+    const columns = Object.keys(fields);
+    sql.exec(
+      `UPDATE ${table} SET ${columns.map((c) => `${c} = ?`).join(", ")} WHERE id = ?`,
+      ...Object.values(fields),
+      op.entityId
+    );
+  } else {
+    cascadeDelete(sql, op.entity, op.entityId);
+    sql.exec(`DELETE FROM ${table} WHERE id = ?`, op.entityId);
+  }
+  if (op.entity === "state" && fields.is_default === 1) {
+    const projectId = one(sql, "SELECT project_id FROM states WHERE id = ?", op.entityId)?.project_id;
+    sql.exec("UPDATE states SET is_default = 0 WHERE project_id = ? AND id <> ?", projectId, op.entityId);
+  }
+};
+
+const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string) => {
+  switch (entity) {
+    case "project":
+      for (const child of ["comments", "work_items", "labels", "states", "project_members"]) {
+        sql.exec(`DELETE FROM ${child} WHERE project_id = ?`, entityId);
+      }
+      return;
+    case "work_item":
+      sql.exec("DELETE FROM comments WHERE work_item_id = ?", entityId);
+      sql.exec("UPDATE work_items SET parent_id = NULL WHERE parent_id = ?", entityId);
+      return;
+    case "label":
+      sql.exec(
+        `UPDATE work_items SET label_ids = (
+           SELECT coalesce(json_group_array(value), '[]') FROM json_each(work_items.label_ids) WHERE value <> ?
+         ) WHERE EXISTS (SELECT 1 FROM json_each(work_items.label_ids) WHERE value = ?)`,
+        entityId,
+        entityId
+      );
+      return;
+    default:
+      return;
+  }
+};
+
+// ---------------------------------------------------------------- visibility (server)
+
+/** Workspace members who may see this committed operation, given the current rows. */
+export const audienceOf = (
+  sql: TSqlLike,
+  entity: TEntity,
+  projectId: string | null,
+  ownerId: string | null
+): Set<string> => {
+  const users = new Set<string>();
+  if (!projectId) return users;
+  const project = rowOf(sql, "project", projectId);
+  if (!project) return users;
+  const network = Number(project.network);
+  const guestViewAll = project.guest_view_all_features === 1;
+  if (entity === "project") {
+    for (const row of sql.exec("SELECT user_id, role FROM members").toArray()) {
+      const userId = String(row.user_id);
+      if (canSeeProject(row.role as TRole, projectRole(sql, userId, projectId), network)) users.add(userId);
+    }
+    return users;
+  }
+  for (const row of sql.exec("SELECT user_id, role FROM project_members WHERE project_id = ?", projectId).toArray()) {
+    const userId = String(row.user_id);
+    const pr = row.role as TRole;
+    const visible =
+      entity === "work_item" || entity === "comment"
+        ? canSeeWorkItem(pr, guestViewAll, ownerId === userId)
+        : canSeeProjectContent(pr);
+    if (visible) users.add(userId);
+  }
+  return users;
+};
+
+/** Every row the user may see, for a full snapshot. */
+export const snapshotFor = (sql: TSqlLike, userId: string) => {
+  const ws = workspaceRole(sql, userId);
+  const out: Record<TEntity, TRow[]> = {
+    project: [],
+    project_member: [],
+    state: [],
+    label: [],
+    work_item: [],
+    comment: [],
+  };
+  if (ws === null) return out;
+  for (const project of sql.exec("SELECT * FROM projects ORDER BY created_at").toArray()) {
+    const projectId = String(project.id);
+    const pr = projectRole(sql, userId, projectId);
+    if (!canSeeProject(ws, pr, Number(project.network))) continue;
+    out.project.push(project);
+    if (!canSeeProjectContent(pr)) continue;
+    out.project_member.push(...sql.exec("SELECT * FROM project_members WHERE project_id = ?", projectId).toArray());
+    out.state.push(...sql.exec("SELECT * FROM states WHERE project_id = ?", projectId).toArray());
+    out.label.push(...sql.exec("SELECT * FROM labels WHERE project_id = ?", projectId).toArray());
+    const guestViewAll = project.guest_view_all_features === 1;
+    const items = sql
+      .exec("SELECT * FROM work_items WHERE project_id = ?", projectId)
+      .toArray()
+      .filter((item) => canSeeWorkItem(pr, guestViewAll, item.created_by === userId));
+    out.work_item.push(...items);
+    const visibleItems = new Set(items.map((item) => item.id));
+    out.comment.push(
+      ...sql
+        .exec("SELECT * FROM comments WHERE project_id = ?", projectId)
+        .toArray()
+        .filter((comment) => visibleItems.has(comment.work_item_id))
+    );
+  }
+  return out;
+};
+
+/** Whether an old logged operation may be replayed to the user during catch-up. */
+export const mayReplay = (
+  sql: TSqlLike,
+  userId: string,
+  entity: TEntity,
+  projectId: string | null,
+  ownerId: string | null
+) => {
+  if (!projectId) return false;
+  const pr = projectRole(sql, userId, projectId);
+  const project = rowOf(sql, "project", projectId);
+  if (entity === "project") {
+    // A deleted project's final delete must still reach former viewers; they drop it locally.
+    return project ? canSeeProject(workspaceRole(sql, userId), pr, Number(project.network)) : true;
+  }
+  if (!project || pr === null) return false;
+  if (entity === "work_item" || entity === "comment")
+    return canSeeWorkItem(pr, project.guest_view_all_features === 1, ownerId === userId);
+  return true;
+};

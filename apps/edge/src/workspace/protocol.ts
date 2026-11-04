@@ -2,15 +2,21 @@
 // Copyright (c) 2026-present Qwertyqas contributors
 
 // WebSocket messages between a browser and its workspace Durable Object (JSON text frames).
-// Phase 2 adds operation messages ({id, clientId, type, entity, entityId, fields, ts}).
+// The operation format itself is in sync/types.ts; docs/edge-rewrite.md describes the protocol.
 
-export const PROTOCOL_VERSION = 1;
+import { ENTITIES, MAX_OPS_PER_BATCH, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
+import { isId } from "./sync/validate";
+
+export const PROTOCOL_VERSION = 2;
 export const MAX_MESSAGE_BYTES = 256 * 1024;
 /** Sent by the client; answered by the runtime without waking the Durable Object. */
 export const PING = '{"type":"ping"}';
 export const PONG = '{"type":"pong"}';
 
-export type TClientMessage = { type: "hello"; clientId: string; lastSeq?: number } | { type: "ping" };
+export type TClientMessage =
+  | { type: "hello"; clientId: string; lastSeq?: number }
+  | { type: "ping" }
+  | { type: "ops"; ops: TOperation[] };
 
 export type TPresence = { userId: string; clientId: string };
 
@@ -19,17 +25,60 @@ export type TServerMessage =
       type: "welcome";
       protocol: number;
       schemaVersion: number;
+      /** The server's current seq. */
       seq: number;
+      /** How the client catches up: replayed "ops" messages then "caught_up", or a "snapshot" reload. */
+      catchUp: "none" | "ops" | "snapshot";
       userId: string;
       role: number;
       presence: TPresence[];
     }
   | { type: "presence"; event: "join" | "leave"; userId: string; clientId: string }
   | { type: "role"; role: number }
+  /** Committed operations: catch-up pages and live changes made by others. */
+  | { type: "ops"; ops: TCommittedOp[] }
+  | { type: "caught_up"; seq: number }
+  /** The sender's operation was committed (or was a duplicate); ops carries it plus any derived ones. */
+  | { type: "ack"; opId: string; ops: TCommittedOp[]; duplicateOfSeq?: number }
+  | { type: "reject"; opId: string; status: number; code: string; field?: string }
+  /** The client's visible data changed shape: reload the snapshot (GET .../snapshot). */
+  | { type: "resync"; seq: number }
   | { type: "error"; code: string }
   | { type: "pong" };
 
 const CLIENT_ID = /^[A-Za-z0-9_-]{8,64}$/;
+const OP_TYPES = new Set(["create", "update", "delete"]);
+const MAX_FIELDS_BYTES = 200 * 1024;
+
+const parseOp = (value: unknown): TOperation | null => {
+  if (!value || typeof value !== "object") return null;
+  const op = value as Record<string, unknown>;
+  const fields = op.fields;
+  if (
+    !isId(op.id) ||
+    typeof op.clientId !== "string" ||
+    !OP_TYPES.has(op.type as string) ||
+    !ENTITIES.includes(op.entity as TEntity) ||
+    !isId(op.entityId) ||
+    !fields ||
+    typeof fields !== "object" ||
+    Array.isArray(fields) ||
+    typeof op.ts !== "number" ||
+    !Number.isFinite(op.ts) ||
+    JSON.stringify(fields).length > MAX_FIELDS_BYTES
+  ) {
+    return null;
+  }
+  return {
+    id: op.id,
+    clientId: op.clientId,
+    type: op.type as TOperation["type"],
+    entity: op.entity as TEntity,
+    entityId: op.entityId,
+    fields: fields as Record<string, unknown>,
+    ts: op.ts,
+  };
+};
 
 /** Parses and validates a client frame. Never trust its contents beyond this shape check. */
 export const parseClientMessage = (raw: string | ArrayBuffer): TClientMessage | null => {
@@ -48,6 +97,15 @@ export const parseClientMessage = (raw: string | ArrayBuffer): TClientMessage | 
     return typeof lastSeq === "number" && Number.isInteger(lastSeq) && lastSeq >= 0
       ? { type: "hello", clientId: message.clientId, lastSeq }
       : { type: "hello", clientId: message.clientId };
+  }
+  if (
+    message.type === "ops" &&
+    Array.isArray(message.ops) &&
+    message.ops.length > 0 &&
+    message.ops.length <= MAX_OPS_PER_BATCH
+  ) {
+    const ops = message.ops.map(parseOp);
+    return ops.every((op) => op !== null) ? { type: "ops", ops: ops as TOperation[] } : null;
   }
   return null;
 };

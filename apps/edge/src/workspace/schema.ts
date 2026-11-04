@@ -34,6 +34,114 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 2,
+    name: "core entities and the operation log (sync engine)",
+    up: (sql) => {
+      sql.exec(`
+        -- Every accepted operation, in server order. seq is the sync cursor clients keep.
+        CREATE TABLE oplog (
+          seq INTEGER PRIMARY KEY AUTOINCREMENT,
+          op_id TEXT NOT NULL UNIQUE,
+          client_id TEXT NOT NULL,
+          actor_id TEXT NOT NULL,
+          type TEXT NOT NULL CHECK (type IN ('create', 'update', 'delete')),
+          entity TEXT NOT NULL,
+          entity_id TEXT NOT NULL,
+          project_id TEXT,
+          -- For work items and comments: the work item's creator, so restricted guests can be
+          -- served catch-up without re-reading rows that may since have been deleted.
+          owner_id TEXT,
+          fields TEXT NOT NULL,
+          client_ts INTEGER NOT NULL,
+          server_ts INTEGER NOT NULL
+        ) STRICT;
+
+        CREATE TABLE projects (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          identifier TEXT NOT NULL UNIQUE,
+          description TEXT NOT NULL DEFAULT '',
+          network INTEGER NOT NULL DEFAULT 2 CHECK (network IN (0, 2)),
+          guest_view_all_features INTEGER NOT NULL DEFAULT 0,
+          archived_at INTEGER,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+
+        CREATE TABLE project_members (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          user_id TEXT NOT NULL,
+          role INTEGER NOT NULL CHECK (role IN (5, 15, 20)),
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          UNIQUE (project_id, user_id)
+        ) STRICT;
+        CREATE INDEX project_members_user ON project_members(user_id);
+
+        CREATE TABLE states (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          color TEXT NOT NULL,
+          state_group TEXT NOT NULL CHECK (state_group IN ('backlog', 'unstarted', 'started', 'completed', 'cancelled')),
+          sort_order REAL NOT NULL,
+          is_default INTEGER NOT NULL DEFAULT 0,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          UNIQUE (project_id, name)
+        ) STRICT;
+
+        CREATE TABLE labels (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          color TEXT NOT NULL,
+          sort_order REAL NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          UNIQUE (project_id, name)
+        ) STRICT;
+
+        CREATE TABLE work_items (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          sequence_id INTEGER NOT NULL,
+          name TEXT NOT NULL,
+          description_html TEXT NOT NULL DEFAULT '',
+          state_id TEXT NOT NULL REFERENCES states(id),
+          priority TEXT NOT NULL CHECK (priority IN ('urgent', 'high', 'medium', 'low', 'none')),
+          assignee_ids TEXT NOT NULL DEFAULT '[]',
+          label_ids TEXT NOT NULL DEFAULT '[]',
+          parent_id TEXT,
+          start_date TEXT,
+          target_date TEXT,
+          sort_order REAL NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          UNIQUE (project_id, sequence_id)
+        ) STRICT;
+        CREATE INDEX work_items_project ON work_items(project_id);
+
+        CREATE TABLE comments (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          work_item_id TEXT NOT NULL REFERENCES work_items(id) ON DELETE CASCADE,
+          body_html TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX comments_work_item ON comments(work_item_id);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

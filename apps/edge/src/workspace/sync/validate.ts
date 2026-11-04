@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+
+// Small field validators. Each returns the normalised value or throws InvalidField.
+
+export class InvalidField extends Error {
+  constructor(
+    readonly field: string,
+    readonly reason: string
+  ) {
+    super(`${field}: ${reason}`);
+  }
+}
+
+export type TParser = (value: unknown, field: string) => unknown;
+
+export const text =
+  (min: number, max: number): TParser =>
+  (value, field) => {
+    if (typeof value !== "string") throw new InvalidField(field, "must be text");
+    const trimmed = value.trim();
+    if (trimmed.length < min || trimmed.length > max) throw new InvalidField(field, `must be ${min}-${max} characters`);
+    return trimmed;
+  };
+
+/** Rich text from the editor. Stored as given (size-limited); the editor schema sanitises on render. */
+export const html =
+  (max: number): TParser =>
+  (value, field) => {
+    if (typeof value !== "string") throw new InvalidField(field, "must be text");
+    if (value.length > max) throw new InvalidField(field, `must be at most ${max} characters`);
+    return value;
+  };
+
+export const color: TParser = (value, field) => {
+  if (typeof value !== "string" || !/^#[0-9a-fA-F]{6}$/.test(value)) throw new InvalidField(field, "must be #rrggbb");
+  return value.toLowerCase();
+};
+
+export const oneOf =
+  <T extends string | number>(...allowed: T[]): TParser =>
+  (value, field) => {
+    if (!allowed.includes(value as T)) throw new InvalidField(field, `must be one of ${allowed.join(", ")}`);
+    return value;
+  };
+
+/** Booleans are stored as 0/1 (SQLite has no boolean type). */
+export const flag: TParser = (value, field) => {
+  if (value === true || value === 1) return 1;
+  if (value === false || value === 0) return 0;
+  throw new InvalidField(field, "must be true or false");
+};
+
+export const finite: TParser = (value, field) => {
+  if (typeof value !== "number" || !Number.isFinite(value)) throw new InvalidField(field, "must be a number");
+  return value;
+};
+
+const ID = /^[0-9a-zA-Z_-]{8,64}$/;
+export const isId = (value: unknown): value is string => typeof value === "string" && ID.test(value);
+
+export const id: TParser = (value, field) => {
+  if (!isId(value)) throw new InvalidField(field, "must be an id");
+  return value;
+};
+
+export const nullable =
+  (parser: TParser): TParser =>
+  (value, field) =>
+    value === null ? null : parser(value, field);
+
+export const date: TParser = (value, field) => {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) {
+    throw new InvalidField(field, "must be YYYY-MM-DD");
+  }
+  return value;
+};
+
+/** A list of ids, de-duplicated and stored as JSON text. */
+export const idList =
+  (max: number): TParser =>
+  (value, field) => {
+    if (!Array.isArray(value) || value.length > max || !value.every(isId)) {
+      throw new InvalidField(field, `must be a list of at most ${max} ids`);
+    }
+    return JSON.stringify([...new Set(value as string[])]);
+  };
+
+export const identifier: TParser = (value, field) => {
+  if (typeof value !== "string" || !/^[A-Z][A-Z0-9]{0,11}$/.test(value)) {
+    throw new InvalidField(field, "must be 1-12 capital letters or digits, starting with a letter");
+  }
+  return value;
+};

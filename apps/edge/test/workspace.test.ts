@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { ROLE } from "../src/workspace/permissions";
+import { WORKSPACE_SCHEMA_VERSION } from "../src/workspace/schema";
 import { addMember, call, callJson, createWorkspace, signup } from "./helpers";
 
 const { ADMIN, MEMBER, GUEST } = ROLE;
@@ -40,7 +41,7 @@ describe("workspaces", () => {
     const owner = await signup();
     const workspace = await createWorkspace(owner);
     const { body } = await callJson(`/api/workspaces/${workspace.slug}`, { token: owner.token });
-    expect(body).toMatchObject({ role: ADMIN, schemaVersion: 1 });
+    expect(body).toMatchObject({ role: ADMIN, schemaVersion: WORKSPACE_SCHEMA_VERSION });
   });
 
   it("rejects taken and invalid slugs", async () => {

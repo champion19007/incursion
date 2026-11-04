@@ -156,6 +156,80 @@ Code: `apps/edge`. Run it with `pnpm --filter=edge dev`, which needs `apps/edge/
 - **R2:** 10 GB, with 1M writes and 10M reads per month. Signed URLs mean file bytes never cost
   Worker CPU.
 
+## Phase 2: sync engine (in progress)
+
+### Done: the server side
+
+The engine is in `apps/edge/src/workspace/sync/`; the wire messages are in `protocol.ts`.
+
+- **Operation** (`sync/types.ts`): `{id, clientId, type, entity, entityId, fields, ts}`.
+  - `id` is a client UUID and the idempotency key: resending the same id is acknowledged with
+    `duplicateOfSeq` and never applied twice.
+  - The server overwrites `clientId` with the socket's own.
+  - `ts` is informational only; server order decides.
+- **Commit** (`sync/engine.ts`), in one transaction inside the workspace Durable Object:
+  1. Validate the fields against an allowlist.
+  2. Check permissions, in the object.
+  3. Apply the change, with cascades.
+  4. Append it to `oplog` with a new `seq`.
+  5. Send the sender an `ack` carrying the committed operation, with server-assigned fields such
+     as `sequence_id` and `created_by`.
+  6. Send the operation to every other connected user allowed to see it.
+  7. On failure, send a `reject` with `status`, `code` and `field`, to the sender only.
+- **Conflicts:** last write wins per field, in server order. An update carries only the fields that
+  changed, so concurrent edits to different fields both survive.
+- **Catch-up:** the client sends `hello {clientId, lastSeq}` and the welcome says how it catches up:
+  - `none`: it is up to date.
+  - `ops`: the missed operations follow, filtered by visibility and paged, then `caught_up`.
+  - `snapshot`: it is a fresh client, or behind the retained log, or ahead of the server. It then
+    calls `GET /api/workspaces/:slug/snapshot` for `{schemaVersion, seq, entities}`.
+- **Resync:** users whose visible data changes shape receive `resync`. For example, someone just
+  added to a project, or everyone after a project's visibility settings change.
+- **Log retention:** the log is compacted daily to 30 days by the workspace's alarm. Clients further
+  behind reload a snapshot.
+- **Entities (workspace schema version 2):** `project`, `project_member`, `state`, `label`,
+  `work_item`, `comment`.
+  - Committed fields use the storage form: snake_case columns, flags as 0/1, id lists as JSON text.
+- **Cascades:** `applyCommitted()` makes these deterministic, so a browser copy can apply the same
+  operations the same way:
+  - A deleted project takes everything in it.
+  - A deleted work item takes its comments and detaches its children.
+  - A deleted label is removed from work items.
+  - A new default state clears the old one.
+- **Project creation:** creating a project also commits, as separate numbered operations, the creator
+  as project admin and five default states.
+- **Workspace removal:** removing someone from the workspace removes them from every project, through
+  logged operations, so their clients drop the data.
+- **Permissions:** Django's rules, one test each (`test/sync-permissions.test.ts`):
+  - Projects: workspace admins and members create; project or workspace admins edit and delete.
+  - Project members:
+    - Project admins add and remove; roles are capped at the person's workspace role.
+    - Nobody changes their own role unless they are a workspace admin.
+    - The last admin can't be removed or demoted.
+  - Labels: project admins only.
+  - Work items: admins and members create; members or the creator update; admins or the creator
+    delete. Guests see only their own unless `guest_view_all_features` is set.
+  - Comments: any role, on visible items; the author or an admin edits or deletes.
+  - **One deliberate difference:** Django lets _any_ role, guests included, update a state. Edge
+    requires a project admin, like state create and delete. This looks like a Django oversight;
+    tell me if you want Django's behaviour.
+- **Snapshot source (a deviation from the plan):** snapshots come straight from the workspace
+  Durable Object's SQLite over HTTP, not from R2. That is simpler, and fine at current sizes. Move
+  them to R2 when a snapshot is large enough to matter.
+- **Tests:** `test/sync.test.ts` (14) and `test/sync-permissions.test.ts` (22). Two clients see each
+  other's changes in under a second, and offline edits apply on reconnect. 112 edge tests in total.
+
+**The operation format is frozen once Phase 2 is finished.** After that, changing it needs your
+approval. New entities and new optional fields can be added compatibly.
+
+### Still to do in Phase 2
+
+1. The client sync library: the browser's OPFS SQLite copy, applying changes optimistically, then
+   reconciling with acks and rejects, and replaying pending operations after reconnecting.
+2. Wiring the web UI to the local copy for projects, states, labels, work items and comments.
+3. The safety nets (rule 4), before any real data lives in edge: nightly export, restore test,
+   alerts.
+
 ## Standing rules
 
 `AGENTS.md`, under "Standing priorities", applies to all work: lowest running cost, lowest

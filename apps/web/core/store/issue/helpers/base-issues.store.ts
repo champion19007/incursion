@@ -5,7 +5,7 @@
  */
 
 import { isEqual, concat, get, indexOf, isEmpty, orderBy, pull, set, uniq, update, clone } from "lodash-es";
-import { action, computed, makeObservable, observable, runInAction } from "mobx";
+import { action, computed, makeObservable, observable, runInAction, toJS } from "mobx";
 import { computedFn } from "mobx-utils";
 // plane constants
 import { ALL_ISSUES, ISSUE_PRIORITIES } from "@plane/constants";
@@ -31,6 +31,7 @@ import { EIssueServiceType, EIssueLayoutTypes } from "@plane/types";
 import { convertToISODateString } from "@plane/utils";
 // plane web imports
 // services
+import { recordIssueCacheWrite } from "@/local-cache/registry";
 import { CycleService } from "@/services/cycle.service";
 import { IssueArchiveService, IssueService } from "@/services/issue";
 import { ModuleService } from "@/services/module.service";
@@ -194,6 +195,8 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
   issueFilterStore;
   // API Abort controller
   controller: AbortController;
+  // Only project work items (not epics) are mirrored in the browser cache
+  private writesToIssueCache: boolean;
 
   constructor(
     _rootStore: IIssueRootStore,
@@ -251,6 +254,7 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
     this.issueFilterStore = issueFilterStore;
 
     this.isArchived = isArchived;
+    this.writesToIssueCache = serviceType === EIssueServiceType.ISSUES;
 
     this.issueService = new IssueService(serviceType);
     this.issueArchiveService = new IssueArchiveService();
@@ -535,6 +539,7 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
 
     // add Issue to Store
     this.addIssue(response, shouldUpdateList);
+    this.recordCacheWrite(workspaceSlug, projectId, [response.id]);
 
     // If shouldUpdateList is true, call fetchParentStats
     // oxlint-disable-next-line no-unused-expressions
@@ -577,6 +582,7 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
 
       // call API to update the issue
       await this.issueService.patchIssue(workspaceSlug, projectId, issueId, data);
+      this.recordCacheWrite(workspaceSlug, projectId, [issueId]);
 
       // call fetch Parent Stats
       this.fetchParentStats(workspaceSlug, projectId);
@@ -602,6 +608,7 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
 
     // Male API call
     await this.issueService.deleteIssue(workspaceSlug, projectId, issueId);
+    this.recordCacheWrite(workspaceSlug, projectId, [], [issueId]);
     // Remove from Respective issue Id list
     runInAction(() => {
       this.removeIssueFromList(issueId);
@@ -624,6 +631,7 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
     this.updateParentStats(issueBeforeArchive, undefined);
     // Male API call
     const response = await this.issueArchiveService.archiveIssue(workspaceSlug, projectId, issueId);
+    this.recordCacheWrite(workspaceSlug, projectId, [], [issueId]);
     // call fetch Parent stats
     this.fetchParentStats(workspaceSlug, projectId);
     runInAction(() => {
@@ -678,6 +686,7 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
   async removeBulkIssues(workspaceSlug: string, projectId: string, issueIds: string[]) {
     // Make API call to bulk delete issues
     const response = await this.issueService.bulkDeleteIssues(workspaceSlug, projectId, { issue_ids: issueIds });
+    this.recordCacheWrite(workspaceSlug, projectId, [], issueIds);
     // call fetch parent stats
     this.fetchParentStats(workspaceSlug, projectId);
     // Remove issues from the store
@@ -698,6 +707,7 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
    */
   bulkArchiveIssues = async (workspaceSlug: string, projectId: string, issueIds: string[]) => {
     const response = await this.issueService.bulkArchiveIssues(workspaceSlug, projectId, { issue_ids: issueIds });
+    this.recordCacheWrite(workspaceSlug, projectId, [], issueIds);
 
     runInAction(() => {
       issueIds.forEach((issueId) => {
@@ -751,6 +761,7 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
         this.updateIssueList(issueDetails, issueBeforeUpdate);
       });
     });
+    this.recordCacheWrite(workspaceSlug, projectId, issueIds);
   };
 
   async updateIssueDates(
@@ -1145,6 +1156,19 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
    * @param issue
    * @param shouldUpdateList indicates if the issue Id to be added to the list
    */
+  /**
+   * Write-through to the browser cache after a successful API write (no-op when the cache
+   * is unavailable). Rows are copied out of MobX so they can be sent to the cache worker.
+   */
+  recordCacheWrite(workspaceSlug: string, projectId: string, issueIds: string[], removedIds: string[] = []) {
+    if (!this.writesToIssueCache) return;
+    const issues = issueIds
+      .map((issueId) => this.rootIssueStore.issues.getIssueById(issueId))
+      .filter((issue): issue is TIssue => !!issue)
+      .map((issue) => toJS(issue));
+    recordIssueCacheWrite(this.rootIssueStore.rootStore.user.data?.id, workspaceSlug, projectId, issues, removedIds);
+  }
+
   addIssue(issue: TIssue, shouldUpdateList = true) {
     runInAction(() => {
       this.rootIssueStore.issues.addIssue([issue]);

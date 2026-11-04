@@ -1,0 +1,32 @@
+# Dependency updates (AGENTS.md rule 2). Monthly and grouped to keep CI minutes and review
+# work low; security updates arrive separately as soon as GitHub publishes them.
+# Updates merge only when every required check passes: see
+# .github/workflows/dependabot-automerge.yml.
+#
+# pip (apps/api, Django) is deliberately absent: that stack is frozen until it is shut down.
+# Enable "Dependabot security updates" in the repository settings to still receive its
+# security fixes.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    # Matches the repository rule that a new version is at least two weeks old.
+    cooldown:
+      default-days: 14
+    open-pull-requests-limit: 3
+    versioning-strategy: increase
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14
+    groups:
+      actions:
+        patterns: ["*"]

@@ -1,0 +1,49 @@
+name: Dependabot auto-merge
+
+# Turns on GitHub auto-merge for Dependabot minor and patch updates. GitHub then merges
+# the pull request only after every *required* status check has passed. Major updates
+# stay manual.
+#
+# Safety: auto-merge with no required checks would merge immediately, so this job does
+# nothing unless `main` has required status checks (branch protection or a ruleset).
+
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read update metadata
+        id: meta
+        # dependabot/fetch-metadata v3.1.0, pinned by commit.
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Require protected checks on main
+        id: guard
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          classic=$(gh api "repos/$REPO/branches/main" --jq '.protection.required_status_checks.contexts | length' 2>/dev/null || echo 0)
+          rules=$(gh api "repos/$REPO/rules/branches/main" --jq '[.[] | select(.type == "required_status_checks")] | length' 2>/dev/null || echo 0)
+          if [ "${classic:-0}" -gt 0 ] || [ "${rules:-0}" -gt 0 ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::main has no required status checks; not enabling auto-merge (see docs/operations.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Enable auto-merge (minor and patch only)
+        if: steps.guard.outputs.ok == 'true' && steps.meta.outputs.update-type != 'version-update:semver-major'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"

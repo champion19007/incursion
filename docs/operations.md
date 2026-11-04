@@ -97,3 +97,18 @@ Daily limits reset at 00:00 UTC.
 2. Treat it as urgent: until it is fixed, a real restore may also fail.
 3. Rerun the export for that workspace, then the restore test. If it still fails, the export
    or restore code has a bug. Fix it with a test that reproduces it.
+
+## Dependency update pull requests
+
+Dependabot opens grouped pull requests monthly. Minor and patch updates merge automatically
+once every required check passes.
+
+- **One is red:** open the failing check.
+  - If `pnpm install --frozen-lockfile` failed on a catalog package, it's a known Dependabot
+    bug (listed in `.github/dependabot.yml`): close the pull request.
+  - Otherwise, the update breaks something. Pin the old version in the catalog, or fix the
+    code with a test, in a normal pull request.
+- **Catalog failures keep recurring:** the fallback is Renovate, a third-party GitHub app.
+  Ask the owner before installing it.
+- **Major updates** never merge automatically. Read the changelog, run the tests, and merge
+  by hand.

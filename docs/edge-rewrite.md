@@ -151,15 +151,15 @@ Code: `apps/edge`. Run it with `pnpm --filter=edge dev`, which needs `apps/edge/
 `AGENTS.md`, under "Standing priorities", applies to all work: lowest running cost, lowest
 maintenance, Cloudflare only in the end. How the edge rewrite meets each rule:
 
-| Rule                                     | State                                                                                                                                                               |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Cloudflare only; VM temporary         | The VM shutdown checklist is below. Django is frozen.                                                                                                               |
-| 2. Minimal pinned dependencies           | See the table below. Dependabot, with guarded auto-merge, is on branch `claude/standing-rules`.                                                                     |
-| 3. Automatic forwards-only migrations    | Done. `migrate()` runs in each Durable Object's constructor. Tested in `test/migrations.test.ts`: applies once, rolls back a failed step, refuses a newer database. |
-| 4. Safety nets                           | Designed below; to be built in Phase 2, before any real data.                                                                                                       |
-| 5. Tests in CI on every pull request     | Done for edge (`check` job, `pnpm --filter=edge test`). The Django suite does **not** run in CI.                                                                    |
-| 6. Readable code over micro-optimisation | Followed. For example, the password hash stays in the Django format rather than using a faster custom one.                                                          |
-| 7. Runbook                               | `docs/operations.md`                                                                                                                                                |
+| Rule                                     | State                                                                                                                                                                                                                         |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Cloudflare only; VM temporary         | The VM shutdown checklist is below. Django is frozen.                                                                                                                                                                         |
+| 2. Minimal pinned dependencies           | See the table below. Dependabot, with guarded auto-merge, is on branch `claude/standing-rules`. pnpm 11 support was checked (see `.github/dependabot.yml`); known catalog bugs fail safely in CI.                             |
+| 3. Automatic forwards-only migrations    | Done. `migrate()` runs in each Durable Object's constructor. Tested in `test/migrations.test.ts`: applies once, rolls back a failed step, refuses a newer database.                                                           |
+| 4. Safety nets                           | Designed below; to be built in Phase 2, before any real data.                                                                                                                                                                 |
+| 5. Tests in CI on every pull request     | Done. Edge: the `check` job runs `pnpm --filter=edge test`. Django: the `test-api` job runs the full pytest suite on pull requests touching `apps/api` (819 tests pass locally with its environment). Web: once PR #3 merges. |
+| 6. Readable code over micro-optimisation | Followed. For example, the password hash stays in the Django format rather than using a faster custom one.                                                                                                                    |
+| 7. Runbook                               | `docs/operations.md`                                                                                                                                                                                                          |
 
 ### Dependencies (rule 2)
 

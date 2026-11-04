@@ -1,0 +1,46 @@
+# Public entry point for the Railway backend (one service, public domain).
+# Railway's edge terminates TLS and forwards plain HTTP to $PORT.
+# Upstreams use Railway private networking: <service-name>.railway.internal:<port>.
+{
+	admin off
+	auto_https off
+	servers {
+		client_ip_headers X-Forwarded-For X-Real-IP
+		trusted_proxies static private_ranges
+	}
+}
+
+:{$PORT:8080} {
+	request_body {
+		max_size {$FILE_SIZE_LIMIT:5242880}
+	}
+
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# Live editor websocket (wss://<live host>/live/collaboration) and its HTTP routes.
+	handle /live/* {
+		reverse_proxy {$LIVE_UPSTREAM:live.railway.internal:3000} {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	redir /spaces /spaces/ permanent
+	handle /spaces/* {
+		reverse_proxy {$SPACE_UPSTREAM:space.railway.internal:3000} {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@django path /api/* /auth/* /static/*
+	handle @django {
+		reverse_proxy {$API_UPSTREAM:api.railway.internal:8000} {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	handle {
+		respond 404
+	}
+}

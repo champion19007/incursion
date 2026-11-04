@@ -11,21 +11,10 @@ parallel.
 
 ## 0. Repository setup
 
-1. **Trim the GitHub Actions inherited from Plane** (`.github/workflows/`).
-   - `codeql.yml` and `react-doctor.yml` run on every push; CodeQL needs GitHub
-     Advanced Security on private repositories.
-   - `check-version`, `copyright-check` and `i18n-sync-check` run on every pull
-     request. New files lack Plane's copyright header, so `copyright-check` fails.
-   - Keep `pull-request-build-lint-api.yml` and `pull-request-build-lint-web-apps.yml`;
-     remove or adapt the rest. Done when a trivial pull request shows only green checks.
-2. **Normalise line endings.** Add `.gitattributes` with `* text=auto eol=lf` and
-   renormalise. Windows checkouts with `core.autocrlf=true` currently produce CRLF
-   files that `pnpm check:format` rejects.
-3. **Give each package its own TypeScript build cache.**
-   `packages/typescript-config/base.json` sets
-   `tsBuildInfoFile: ".turbo/tsconfig.tsbuildinfo"`, which resolves to one shared file
-   for every package. A stale shared cache once reported a false ProseMirror type
-   error. Done when each package writes its own `.tsbuildinfo`.
+Done on 2026-11-03: inherited Plane workflows removed (only the API and web-app
+build/lint workflows remain, triggered on `main`); `.gitattributes` enforces LF; each
+package writes its own `.turbo/tsconfig.tsbuildinfo` via `${configDir}` in
+`packages/typescript-config/base.json`.
 
 ## 1. Finish in-progress features
 
@@ -81,9 +70,11 @@ parallel.
 
 13. **Dependency advisories.** `pnpm audit --prod` reports 0 critical/high and
     9 moderate plus 4 low entries; review reachability and upgrade where practical.
-14. **Production settings.** Real domain and TLS; HTTPS-only `CORS_ALLOWED_ORIGINS`
-    (enables HSTS and secure cookies in `plane/settings/production.py`);
-    `DEBUG=0`; decide on `SECURE_SSL_REDIRECT` and `SECURE_HSTS_INCLUDE_SUBDOMAINS`.
+14. **Production settings.** Code side done: `REQUIRE_SECURE_SETTINGS=1` makes the API refuse
+    to start without a strong `SECRET_KEY`, `DEBUG=0`, HTTPS-only `CORS_ALLOWED_ORIGINS`
+    (Secure cookies + HSTS), explicit `ALLOWED_HOSTS` and HTTPS base URLs; the live server
+    checks websocket `Origin`. Still open: real domain and TLS, and setting the variables
+    listed in [deploy/README.md](deploy/README.md) on the chosen host.
 15. **Integration secrets.** Webhook secrets and Slack URLs are stored unencrypted in
     the database. Decide on encryption at rest and rotation.
 16. **Operations.** Backups with a tested restore, monitoring and alerting, rate-limit
@@ -99,9 +90,8 @@ parallel.
 19. **Native-speaker review** of the 18 non-English `agile.json` files.
 20. **Update the reviews.** Record commit commands and custom priorities in
     TAIGA_PARITY_REVIEW.md and dev/SECURITY_ARCHITECTURE_REVIEW.md.
-21. **Upstream lint leftovers.** Unused imports in
-    `apps/api/plane/app/views/issue/sub_issue.py` and
-    `apps/api/plane/app/views/project/invite.py`; left as-is to stay close to Plane.
+21. ~~**Upstream lint leftovers.**~~ Done: the three unused imports were removed so
+    the API lint workflow passes.
 
 ## Commands and gotchas
 

@@ -127,7 +127,7 @@ for v in SECRET_KEY LIVE_SERVER_SECRET_KEY POSTGRES_PASSWORD; do
   sed -i "s|^$v=.*|$v=$(openssl rand -hex 32)|" .env
 done
 nano .env   # domains, CERT_EMAIL, storage endpoint/bucket/keys
-grep -n CHANGE_ME .env   # must print nothing
+grep -nE '^[A-Z0-9_]+=.*CHANGE_ME' .env   # must print nothing
 ```
 
 `REQUIRE_SECURE_SETTINGS=1` stays on: the API refuses to start if `SECRET_KEY` is weak,

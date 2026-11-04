@@ -40,3 +40,65 @@ jobs:
         run: ruff check apps/api
       - name: Compile apps/api
         run: python -m compileall -q apps/api/plane
+
+  # The full Django/pytest suite (AGENTS.md rule 5). Runs only when apps/api changes (see the
+  # path filters above); Django is frozen, so this is mostly the Phase 7 migration tool.
+  # Postgres and Valkey run as service containers: no Docker build, no RabbitMQ or MinIO
+  # (Celery uses Valkey via AMQP_URL, as in deploy/vm; the suite does not reach object storage).
+  test-api:
+    name: Test API (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    services:
+      postgres:
+        image: postgres:15.7-alpine
+        env:
+          POSTGRES_USER: plane
+          POSTGRES_PASSWORD: plane
+          POSTGRES_DB: plane
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U plane -d plane"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      valkey:
+        image: valkey/valkey:7.2.11-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      # pytest.ini selects plane.settings.test; these are throwaway values for CI only.
+      DATABASE_URL: postgresql://plane:plane@localhost:5432/plane
+      REDIS_URL: redis://localhost:6379/
+      AMQP_URL: redis://localhost:6379/1
+      SECRET_KEY: ci-only-not-a-secret
+      LIVE_SERVER_SECRET_KEY: ci-only-not-a-secret
+      DEBUG: "1"
+      WEB_URL: http://localhost:3000
+      USE_MINIO: "0"
+      # Same placeholder as docker-compose-test.yml: magic-link views check that email is
+      # configured before the (mocked) send.
+      EMAIL_HOST: test-smtp.invalid
+      # The suite makes more than the default 60 API-key calls a minute with one key; no test
+      # checks this limit. Without it, 5 project-list tests get HTTP 429.
+      API_KEY_RATE_LIMIT: 100000/minute
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v6
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12.x"
+          cache: pip
+          cache-dependency-path: apps/api/requirements/*.txt
+      - name: Install libpq headers (psycopg-c builds from source)
+        run: sudo apt-get install -y --no-install-recommends libpq-dev
+      - name: Install test requirements
+        run: python -m pip install -r requirements/test.txt
+      - name: Run pytest
+        run: |
+          mkdir -p plane/static-assets/collected-static
+          python -m pytest -q -p no:cacheprovider

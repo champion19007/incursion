@@ -1,0 +1,189 @@
+name: VM stack
+
+# Brings deploy/vm up on a fresh runner (the same docker compose path as a new server) and
+# checks it end to end; separately builds every image for linux/amd64 and linux/arm64.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "deploy/vm/**"
+      - "apps/api/**"
+      - "apps/live/**"
+      - "apps/space/**"
+      - "apps/proxy/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/vm-stack.yml"
+  push:
+    branches: [main]
+    paths:
+      - "deploy/vm/**"
+      - ".github/workflows/vm-stack.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: compose up + end-to-end smoke (amd64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: deploy/vm
+    env:
+      COMPOSE: docker compose -f docker-compose.yml -f ci/docker-compose.ci.yml
+      APP_ORIGIN: https://app.ci.test
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Start S3 mock and host names
+        run: |
+          python -m pip install --quiet "moto[server]==5.2.5" "requests==2.33.0"
+          nohup moto_server -H 0.0.0.0 -p 5000 > /tmp/moto.log 2>&1 &
+          echo "127.0.0.1 api.localhost live.localhost s3mock" | sudo tee -a /etc/hosts
+
+      - name: Write .env from .env.example (throwaway secrets generated here)
+        run: |
+          cp .env.example .env
+          set_env() { sed -i "s|^$1=.*|$1=$2|" .env; }
+          set_env API_DOMAIN api.localhost
+          set_env LIVE_DOMAIN live.localhost
+          set_env CERT_EMAIL ci@example.com
+          set_env SECRET_KEY "$(openssl rand -hex 32)"
+          set_env LIVE_SERVER_SECRET_KEY "$(openssl rand -hex 32)"
+          set_env POSTGRES_PASSWORD "$(openssl rand -hex 16)"
+          set_env CORS_ALLOWED_ORIGINS "$APP_ORIGIN"
+          set_env ALLOWED_HOSTS api.localhost,live.localhost,api
+          for v in WEB_URL APP_BASE_URL ADMIN_BASE_URL SPACE_BASE_URL; do set_env "$v" "$APP_ORIGIN"; done
+          sed -i '/^COOKIE_DOMAIN=/d' .env
+          set_env AWS_S3_ENDPOINT_URL http://s3mock:5000
+          set_env AWS_S3_BUCKET_NAME uploads
+          set_env AWS_REGION us-east-1
+          set_env AWS_ACCESS_KEY_ID test
+          set_env AWS_SECRET_ACCESS_KEY test
+          ! grep -n CHANGE_ME .env
+
+      - name: Build images
+        run: $COMPOSE build
+
+      - name: docker compose up
+        run: $COMPOSE up -d
+
+      - name: Wait for the API behind Caddy (internal TLS for *.localhost)
+        run: |
+          for i in $(seq 1 90); do
+            if curl -ksf https://api.localhost/api/instances/ > /dev/null; then echo "API up after ~$((i*5))s"; exit 0; fi
+            sleep 5
+          done
+          $COMPOSE ps; exit 1
+
+      - name: Only the proxy publishes ports
+        run: |
+          $COMPOSE ps --format json | python3 -c '
+          import json, sys
+          rows = [json.loads(line) for line in sys.stdin if line.strip()]
+          published = {r["Service"]: sorted({p["PublishedPort"] for p in r.get("Publishers") or [] if p.get("PublishedPort")}) for r in rows}
+          print(published)
+          offenders = {s: p for s, p in published.items() if p and s != "proxy"}
+          assert not offenders, f"services other than proxy publish ports: {offenders}"
+          assert published.get("proxy") == [80, 443], published.get("proxy")
+          '
+
+      - name: Live, space and websocket routing
+        run: |
+          curl -ksf https://live.localhost/live/health
+          curl -ksf -o /dev/null https://api.localhost/spaces/
+          ws() { curl -ks --http1.1 -i -N --max-time 5 -H "Connection: Upgrade" -H "Upgrade: websocket" \
+                   -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
+                   -H "Origin: $1" https://live.localhost/live/collaboration || true; }
+          ws "$APP_ORIGIN" | grep -q "101 Switching Protocols"
+          echo "websocket upgrade reaches the live server through Caddy"
+
+      - name: Sign in, work item, time entry, upload
+        env:
+          SMOKE_INSECURE: "1"
+        run: python ci/smoke_stack.py https://api.localhost --origin "$APP_ORIGIN"
+
+      - name: A Celery beat job runs in the worker (Valkey broker)
+        run: |
+          for i in $(seq 1 40); do
+            if $COMPOSE logs worker | grep -q "Scheduler: Sending due task"; then
+              $COMPOSE logs worker | grep -E "transport|Sending due task" | head -5; exit 0
+            fi
+            sleep 10
+          done
+          $COMPOSE logs --tail=100 worker; exit 1
+
+      - name: Backup to object storage
+        run: |
+          $COMPOSE run --rm backup backup
+          $COMPOSE run --rm backup restore list | tee /tmp/dumps
+          grep -q '\.dump$' /tmp/dumps
+
+      - name: Restore and verify
+        run: |
+          psql() { $COMPOSE exec -T postgres psql -U plane -d plane -tAc "$1"; }
+          before="$(psql "select count(*) from issues")"
+          psql "update users set first_name = 'CHANGED-AFTER-BACKUP'"
+          $COMPOSE stop api worker live
+          $COMPOSE run --rm backup restore latest --yes
+          $COMPOSE up -d api worker live
+          test "$(psql "select count(*) from users where first_name = 'CHANGED-AFTER-BACKUP'")" = 0
+          test "$(psql "select count(*) from issues")" = "$before"
+          for i in $(seq 1 30); do curl -ksf https://api.localhost/api/instances/ > /dev/null && exit 0; sleep 5; done; exit 1
+
+      - name: Memory use
+        if: always()
+        run: docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}'
+
+      - name: Logs on failure
+        if: failure()
+        run: $COMPOSE logs --tail=150
+
+  multiarch:
+    name: build ${{ matrix.image }} (amd64 + arm64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: api
+            context: apps/api
+            file: apps/api/Dockerfile.api
+          - image: live
+            context: .
+            file: apps/live/Dockerfile.live
+          - image: space
+            context: .
+            file: apps/space/Dockerfile.space
+          - image: proxy
+            context: apps/proxy
+            file: apps/proxy/Dockerfile.ce
+          - image: backup
+            context: deploy/vm/backup
+            file: deploy/vm/backup/Dockerfile
+    steps:
+      - uses: actions/checkout@v6
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Build linux/amd64 and linux/arm64 (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          platforms: linux/amd64,linux/arm64
+          push: false
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}

@@ -1,0 +1,49 @@
+# Caddy config for the single-VM stack (mounted over the apps/proxy image's default file).
+# The web front end is on Vercel; this proxy only serves the backend hostnames.
+# Caddy obtains and renews Let's Encrypt certificates for both names automatically,
+# so ports 80 and 443 must reach this server and the DNS records must point at it.
+{
+	email {$CERT_EMAIL}
+}
+
+(backend_limits) {
+	request_body {
+		max_size {$FILE_SIZE_LIMIT:5242880}
+	}
+}
+
+# api.<domain>: target of the Vercel rewrites for /api, /auth and /spaces.
+{$API_DOMAIN} {
+	import backend_limits
+
+	@django path /api/* /auth/* /static/*
+	handle @django {
+		reverse_proxy api:8000
+	}
+
+	redir /spaces /spaces/ permanent
+	handle /spaces/* {
+		reverse_proxy space:3000
+	}
+
+	handle /live/* {
+		reverse_proxy live:3000
+	}
+
+	handle {
+		respond 404
+	}
+}
+
+# live.<domain>: the editor's websocket (wss://live.<domain>/live/collaboration).
+{$LIVE_DOMAIN} {
+	import backend_limits
+
+	handle /live/* {
+		reverse_proxy live:3000
+	}
+
+	handle {
+		respond 404
+	}
+}

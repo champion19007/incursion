@@ -3,6 +3,17 @@
 
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "../env";
+import { defaultDeps, sendAlert } from "../ops/alerts";
+import {
+  authBackupKey,
+  exportDatabase,
+  loadBackup,
+  readMeta,
+  restoreDatabase,
+  storeBackup,
+  utcDay,
+  writeMeta,
+} from "../ops/backup";
 import { fail, migrate, ok, type TResult } from "../sql";
 import { createMailer, MailNotConfiguredError, type TMail, type TMailer } from "./mailer";
 import { DEFAULT_PBKDF2_ITERATIONS, hashPassword, isAcceptablePassword, needsRehash, verifyPassword } from "./password";
@@ -75,12 +86,13 @@ const displayNameFromEmail = (email: string) => email.split("@")[0]!.slice(0, 64
 export class AuthDO extends DurableObject<Env> {
   private readonly sql: SqlStorage;
   private readonly mailer: TMailer;
+  private readonly schemaVersion: number;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
-    migrate(ctx.storage, AUTH_MIGRATIONS);
-    this.mailer = createMailer(env.MAIL_MODE, (mail) => this.capture(mail));
+    this.schemaVersion = migrate(ctx.storage, AUTH_MIGRATIONS);
+    this.mailer = createMailer(env, (mail) => this.capture(mail));
     // Housekeeping runs once a day; schedule it the first time the object wakes.
     void ctx.blockConcurrencyWhile(async () => {
       if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(Date.now() + CLEANUP_INTERVAL_MS);
@@ -91,6 +103,55 @@ export class AuthDO extends DurableObject<Env> {
   override async alarm() {
     this.cleanup();
     await this.ctx.storage.setAlarm(Date.now() + CLEANUP_INTERVAL_MS);
+    await this.dailyBackup();
+  }
+
+  // ---------------------------------------------------------------- backups (rule 4)
+
+  private async dailyBackup() {
+    const day = utcDay(new Date());
+    if (readMeta(this.sql, "last_backup_day") === day) return;
+    try {
+      await this.writeBackup(day);
+    } catch (error) {
+      console.error("auth backup failed", error);
+      await sendAlert(
+        this.env,
+        "export-failed-auth",
+        "Nightly export failed",
+        `The daily export of the account database (users, sessions, workspace list) failed: ${String(error)}. It is retried tomorrow.`,
+        defaultDeps()
+      ).catch((alertError) => console.error("alert failed", alertError));
+    }
+  }
+
+  /** Exports users, sessions and the workspace registry to backups/auth/<day>.json.gz. */
+  async writeBackup(day = utcDay(new Date())) {
+    const backup = exportDatabase(this.sql, { kind: "auth", id: "global", schemaVersion: this.schemaVersion });
+    const written = await storeBackup(this.env.FILES, authBackupKey(day), backup);
+    writeMeta(this.sql, "last_backup_day", day);
+    return written;
+  }
+
+  /**
+   * Restores the account database from an export. Every session is then ended: sessions in
+   * the export may have been revoked since, so everyone signs in again.
+   */
+  async restoreBackup(
+    key: string
+  ): Promise<TResult<{ expected: Record<string, number>; actual: Record<string, number> }>> {
+    const backup = await loadBackup(this.env.FILES, key);
+    if (!backup) return fail(404, "backup_not_found");
+    if (backup.kind !== "auth") return fail(400, "not_an_auth_backup");
+    if (backup.schemaVersion > this.schemaVersion) return fail(409, "backup_newer_than_code");
+    const actual = restoreDatabase(this.ctx.storage, backup);
+    this.sql.exec("DELETE FROM sessions");
+    return ok({ expected: backup.counts, actual });
+  }
+
+  /** Every workspace (id and slug), for the restore test. */
+  async listAllWorkspaces(): Promise<{ id: string; slug: string }[]> {
+    return this.sql.exec<{ id: string; slug: string }>("SELECT id, slug FROM workspaces ORDER BY id").toArray();
   }
 
   cleanup(nowSeconds = now()) {

@@ -24,6 +24,10 @@ import {
   SESSION_COOKIE,
   sessionCookie,
 } from "./http";
+import { defaultDeps, sendAlert } from "./ops/alerts";
+import { authBackupKey, workspaceBackupKey } from "./ops/backup";
+import { runRestoreTest } from "./ops/restore-test";
+import { runScheduled } from "./ops/scheduled";
 import { presignDownload, presignUpload } from "./r2";
 import type { TResult } from "./sql";
 import { USER_HEADER } from "./workspace/workspace-do";
@@ -280,6 +284,93 @@ route("GET", "/api/workspaces/:slug/ws", async (request, env, params) => {
   return stub.fetch(new Request("https://workspace.internal/ws", { headers }));
 });
 
+// ---------------------------------------------------------------- operations (instance admins)
+// Backups, restores and alert tests for the runbook (docs/operations.md). Scripts call these
+// with the session token from /api/auth/login as a bearer token.
+
+const requireInstanceAdmin = async (request: Request, env: Env) => {
+  const { user } = await authenticate(request, env);
+  if (!user.isInstanceAdmin) throw new HttpError(403, "instance_admin_required");
+  return user;
+};
+
+const backupDay = async (request: Request) => {
+  const { date } = await readJson<{ date?: unknown }>(request);
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new HttpError(400, "date_required");
+  return date;
+};
+
+route("POST", "/api/admin/workspaces/:slug/backup", async (request, env, params) => {
+  await requireInstanceAdmin(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.writeBackup()));
+});
+
+route("GET", "/api/admin/workspaces/:slug/backups", async (request, env, params) => {
+  await requireInstanceAdmin(request, env);
+  const { workspace } = await resolveWorkspace(env, params.slug!);
+  const listed = await env.FILES.list({ prefix: `backups/workspaces/${workspace.id}/` });
+  const backups = listed.objects
+    .map((o) => ({ date: o.key.split("/").at(-1)!.replace(".json.gz", ""), bytes: o.size, uploaded: o.uploaded }))
+    .toSorted((a, b) => b.date.localeCompare(a.date));
+  return json({ workspaceId: workspace.id, backups });
+});
+
+route("POST", "/api/admin/workspaces/:slug/restore", async (request, env, params) => {
+  await requireInstanceAdmin(request, env);
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
+  const key = workspaceBackupKey(workspace.id, await backupDay(request));
+  return json({ key, ...unwrap(await stub.restoreBackup(key, "replace")) });
+});
+
+route("POST", "/api/admin/auth/backup", async (request, env) => {
+  await requireInstanceAdmin(request, env);
+  return json(await authStub(env).writeBackup());
+});
+
+route("POST", "/api/admin/auth/restore", async (request, env) => {
+  await requireInstanceAdmin(request, env);
+  const key = authBackupKey(await backupDay(request));
+  return json({ key, ...unwrap(await authStub(env).restoreBackup(key)) });
+});
+
+route("POST", "/api/admin/restore-test", async (request, env) => {
+  await requireInstanceAdmin(request, env);
+  return json(await runRestoreTest(env, defaultDeps()));
+});
+
+route("POST", "/api/admin/alerts/test", async (request, env) => {
+  const user = await requireInstanceAdmin(request, env);
+  const result = await sendAlert(
+    env,
+    `test-${Date.now()}`,
+    "Test alert",
+    `A test alert requested by ${user.email}. Alerts reach this address.`,
+    defaultDeps()
+  );
+  return json({ result });
+});
+
+route("GET", "/api/admin/safety-nets", async (request, env) => {
+  await requireInstanceAdmin(request, env);
+  const tests = await env.FILES.list({ prefix: "backups/restore-tests/" });
+  const latest = tests.objects.toSorted((a, b) => b.key.localeCompare(a.key))[0];
+  const auth = await env.FILES.list({ prefix: "backups/auth/" });
+  return json({
+    configured: {
+      email: env.MAIL_MODE === "resend" && Boolean(env.RESEND_API_KEY && env.MAIL_FROM),
+      alertRecipient: Boolean(env.ALERT_EMAIL_TO),
+      analytics: Boolean(env.CF_ACCOUNT_ID && env.CF_ANALYTICS_TOKEN),
+    },
+    latestAuthExport:
+      auth.objects
+        .map((o) => o.key)
+        .toSorted()
+        .at(-1) ?? null,
+    latestRestoreTest: latest ? await (await env.FILES.get(latest.key))?.json() : null,
+  });
+});
+
 // ---------------------------------------------------------------- entry point
 
 const STATE_CHANGING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -320,5 +411,10 @@ export default {
     } catch (error) {
       return withSecurityHeaders(errorResponse(error));
     }
+  },
+
+  // Hourly: usage and error checks; the restore test at 03:xx UTC (see src/ops/scheduled.ts).
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(runScheduled(env, { ...defaultDeps(), now: () => new Date(controller.scheduledTime) }));
   },
 } satisfies ExportedHandler<Env>;

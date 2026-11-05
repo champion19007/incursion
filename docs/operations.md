@@ -10,6 +10,48 @@ phase builds them. Remove the marker in the pull request that builds each one.
 Commands run from the repository root and need `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID` set.
 
+## First-time setup (each environment)
+
+Do these once, before any real data. `<env>` is `preview` or `production`; the bucket is
+`qwertyqas-files-preview` or `qwertyqas-files`.
+
+1. **Backups expire after 14 days:**
+   `pnpm --filter=edge exec wrangler r2 bucket lifecycle add <bucket> backups-14d backups/ --expire-days 14`
+2. **Email (Resend):** verify your sending domain in Resend, then:
+   - `wrangler secret put RESEND_API_KEY --env <env>`;
+   - set the vars `MAIL_MODE = "resend"` and `MAIL_FROM = "Qwertyqas <noreply@your-domain>"` in
+     `apps/edge/wrangler.jsonc` for that environment.
+3. **Alert recipient:** `wrangler secret put ALERT_EMAIL_TO --env <env>`.
+4. **Usage and error checks:**
+   - Create an API token with only **Account Analytics: Read**.
+   - Run `wrangler secret put CF_ANALYTICS_TOKEN --env <env>`.
+   - Set the var `CF_ACCOUNT_ID` in `wrangler.jsonc`.
+5. Deploy (below). Then sign in as the instance admin (the first account created) and check the
+   setup:
+   - `curl -H "authorization: Bearer $TOKEN" https://<host>/api/admin/safety-nets` must show
+     `email`, `alertRecipient` and `analytics` all `true`.
+   - Get `$TOKEN` from `POST /api/auth/login`, under "Admin calls" below.
+   - Send a test alert (below) and check it arrives.
+6. The next day, check that the usage check works: the Worker logs (dashboard, Workers,
+   `qwertyqas-edge`, Logs) show one `[scheduled]` line an hour, with no `failures`.
+   - If a check reports an unknown field, Cloudflare renamed an analytics field.
+   - Find the new name in the GraphQL API Explorer (graphql.cloudflare.com/explorer).
+   - Fix it in `apps/edge/src/ops/alerts.ts`, with its test.
+
+## Admin calls
+
+The operations below are API calls by an instance admin. They work the same on preview and
+production:
+
+```bash
+HOST=https://<host>
+TOKEN=$(curl -s -H "origin: $HOST" -H "content-type: application/json" \
+  -d '{"email":"<admin email>","password":"<password>"}' $HOST/api/auth/login | jq -r .token)
+admin() { curl -s -H "origin: $HOST" -H "authorization: Bearer $TOKEN" -H "content-type: application/json" "$@"; }
+```
+
+The `origin` header is required on every call that changes something.
+
 ## Deploy
 
 1. `pnpm install --frozen-lockfile`
@@ -42,16 +84,41 @@ the new code.
      would fail every request. Fix forward with a new release instead.
 3. Run the smoke test against production.
 
-## Restore a workspace **(not built yet: Phase 2)**
+## Backups and restore
 
-1. Find the export: `backups/workspaces/<workspace-id>/<date>.json.gz` in the R2 bucket.
-   The workspace ID is on the workspace's settings page.
-2. Run the restore command with that ID and date. It replaces the workspace's data, so
-   connected clients reload and catch up.
-3. Check the row counts it prints against the export's manifest.
+Each workspace exports itself once a day, when its daily alarm runs, to
+`backups/workspaces/<workspace-id>/<YYYY-MM-DD>.json.gz` in the R2 bucket. The account database
+(users, sessions, the workspace list) exports to `backups/auth/<YYYY-MM-DD>.json.gz` the same way.
+Exports are kept 14 days.
 
-To restore the AuthDO (users and sessions), use `backups/auth/<date>.json.gz` the same way.
-Everyone will need to sign in again.
+Exports contain password hashes. Never make the bucket public, and never copy an export
+anywhere else.
+
+**Export now** (for example, before a risky change):
+`admin -d '{}' $HOST/api/admin/workspaces/<slug>/backup`. For the account database:
+`admin -d '{}' $HOST/api/admin/auth/backup`.
+
+### Restore a workspace
+
+1. Pick the date. `admin $HOST/api/admin/workspaces/<slug>/backups` lists the exports, newest
+   first.
+2. `admin -d '{"date":"YYYY-MM-DD"}' $HOST/api/admin/workspaces/<slug>/restore`
+   - It replaces all of the workspace's data with the export, in one transaction.
+   - Every connected browser reloads its copy. Browsers that saw changes made after the export
+     also reload when they next connect.
+   - Edits a browser made offline after the export are still sent. The server checks them
+     against the restored data as usual.
+3. The response has `expected` (from the export) and `actual` (after the restore) row counts.
+   They must be equal.
+
+### Restore the account database
+
+`admin -d '{"date":"YYYY-MM-DD"}' $HOST/api/admin/auth/restore`.
+
+- It restores users and the workspace list, and ends every session, so everyone signs in again.
+- Accounts created after the export are gone. Their owners sign up again and are added back to
+  their workspaces.
+- Do this only if the account database itself is damaged.
 
 ## Rotate secrets
 
@@ -62,15 +129,24 @@ Never paste a value into a file or a chat.
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | `SESSION_SECRET`                           | Generate one with `openssl rand -base64 48 \| pnpm --filter=edge exec wrangler secret put SESSION_SECRET --env production` | Everyone is signed out at once. Single-key by choice (simpler; rule 6). |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Create a new R2 API token, set both secrets, check that an upload works, then delete the old token                         | None for users                                                          |
-| `RESEND_API_KEY` **(not built yet)**       | Create a new key in Resend, set it, send a test alert, delete the old key                                                  | None                                                                    |
-| `CF_ANALYTICS_TOKEN` **(not built yet)**   | Create a new read-only Account Analytics token, set it, wait for the next hourly check, delete the old token               | None                                                                    |
+| `RESEND_API_KEY`                           | Create a new key in Resend, set it, send a test alert (`admin -d '{}' $HOST/api/admin/alerts/test`), delete the old key    | None                                                                    |
+| `CF_ANALYTICS_TOKEN`                       | Create a new read-only Account Analytics token, set it, wait for the next hourly check, delete the old token               | None                                                                    |
 | `CLOUDFLARE_API_TOKEN` (deploys)           | Create a new token, replace it wherever deploys run, delete the old one                                                    | None                                                                    |
 
 Rotate immediately if a secret may have leaked. Otherwise, once a year.
 
-## Alerts **(not built yet: Phase 2)**
+## Alerts
 
 Each alert is one email from Resend to `ALERT_EMAIL_TO`.
+
+- The checks run hourly, from one Cron Trigger at minute 7.
+- The same alert is sent at most once a UTC day, and at most 10 alerts go out a day. Sign-in
+  links share the email quota: Resend's free plan allows 100 a day.
+- Sent alerts are listed under `backups/alerts/<date>/` in R2.
+- Without `ALERT_EMAIL_TO`, alerts appear only in the Worker logs, as `[alert]`.
+
+**Test:** `admin -d '{}' $HOST/api/admin/alerts/test` returns `{"result":"sent"}`, and the email
+arrives. A result of `not_configured` means `ALERT_EMAIL_TO` is missing.
 
 ### Usage above 70% of a free-plan limit
 
@@ -95,13 +171,32 @@ Daily limits reset at 00:00 UTC.
 2. If a release in the last few hours caused it, roll back (above).
 3. Otherwise, fix forward. Add a test that reproduces the error in the same pull request.
 
-### Restore test failed, or nightly export missing
+### Restore test failed, or nightly export failed
 
-1. Open the result in `backups/restore-tests/<date>.json` in R2. It names the workspace and
-   the tables whose counts differ.
+The restore test runs daily at 03:07 UTC on one random workspace. It also checks:
+
+- that the account database was exported in the last 26 hours;
+- that exports older than 14 days are gone, which means the lifecycle rule works.
+
+1. Open the result in `backups/restore-tests/<date>.json` in R2:
+   `pnpm --filter=edge exec wrangler r2 object get <bucket>/backups/restore-tests/<date>.json --pipe`.
+   It names the workspace and each problem.
 2. Treat it as urgent: until it is fixed, a real restore may also fail.
-3. Rerun the export for that workspace, then the restore test. If it still fails, the export
-   or restore code has a bug. Fix it with a test that reproduces it.
+3. By problem:
+   - **No recent export:** run "Export now" for that workspace and read the error it returns.
+   - **Old exports still exist:** the lifecycle rule is missing. Add it (First-time setup,
+     step 1).
+   - **Row counts differ:** the export or restore code has a bug. Fix it with a test that
+     reproduces it.
+4. Rerun the test: `admin -d '{}' $HOST/api/admin/restore-test`.
+
+### Usage check is failing
+
+One or more usage checks could not run, so those limits are not watched. The email lists them.
+
+- `unknown field`: see First-time setup, step 6.
+- `responded 403` or `no account`: the token or `CF_ACCOUNT_ID` is wrong. Create a new token
+  (Rotate secrets).
 
 ## Dependency update pull requests
 

@@ -327,10 +327,12 @@ change, until their phase:
   These follow the Taiga/OpenProject plan in phase 4.
 - Project feature switches (cycles, modules and so on) are off and cannot be turned on.
 
-### Still to do in Phase 2
+### Phase 2 status
 
-1. The safety nets (rule 4), before any real data lives in edge: nightly export, restore test,
-   alerts.
+Built: the sync engine, the client library, the web app on the local copy, and the safety nets.
+Before real data goes on edge, the safety nets need their one-time setup on the real account
+(`docs/operations.md`, "First-time setup"): the lifecycle rule, Resend, the alert address and
+the analytics token. That needs the Cloudflare and Resend credentials.
 
 ## Standing rules
 
@@ -342,7 +344,7 @@ maintenance, Cloudflare only in the end. How the edge rewrite meets each rule:
 | 1. Cloudflare only; VM temporary         | The VM shutdown checklist is below. Django is frozen.                                                                                                                                                                                                                   |
 | 2. Minimal pinned dependencies           | See the table below. Dependabot, with guarded auto-merge, is on branch `claude/standing-rules`. pnpm 11 support was checked (see `.github/dependabot.yml`); known catalog bugs fail safely in CI.                                                                       |
 | 3. Automatic forwards-only migrations    | Done. `migrate()` runs in each Durable Object's constructor. Tested in `test/migrations.test.ts`: applies once, rolls back a failed step, refuses a newer database.                                                                                                     |
-| 4. Safety nets                           | Designed below; to be built in Phase 2, before any real data.                                                                                                                                                                                                           |
+| 4. Safety nets                           | Built (below). Each needs its one-time setup on the real account before real data.                                                                                                                                                                                      |
 | 5. Tests in CI on every pull request     | Done. Edge: the `check` job runs `pnpm --filter=edge test` and `pnpm --filter=@plane/edge-sync test`. Django: the `test-api` job runs the full pytest suite on pull requests touching `apps/api` (819 tests pass locally with its environment). Web: once PR #3 merges. |
 | 6. Readable code over micro-optimisation | Followed. For example, the password hash stays in the Django format rather than using a faster custom one.                                                                                                                                                              |
 | 7. Runbook                               | `docs/operations.md`                                                                                                                                                                                                                                                    |
@@ -365,37 +367,82 @@ the browser worker will use the same one.
 new versions are pinned exactly. Older catalog entries still use `^` ranges; they will be pinned
 as Dependabot touches them.
 
-### Safety nets (rule 4): design, built in Phase 2
+### Safety nets (rule 4): built in Phase 2
 
-All three run from Cron Triggers on the same Worker. There is no extra service, and Resend is
-the only outside account.
+All of it runs on the same Worker and its Durable Objects. Resend is the only outside account.
+The code is in `apps/edge/src/ops/`; the runbook is `docs/operations.md`.
 
-1. **Nightly export, kept 14 days.**
-   - At 02:30 UTC the Worker lists workspaces from the AuthDO.
-   - It asks each workspace Durable Object to write its own export, a gzip of every table, to
-     `backups/workspaces/<id>/<date>.json.gz` in R2.
-   - The AuthDO, which holds users, sessions and the workspace registry, exports to
-     `backups/auth/<date>.json.gz` the same way.
-   - Large workspaces write in chunks, continued by alarms, so no single call is CPU-heavy.
-   - Fourteen-day retention is an **R2 lifecycle rule** on `backups/`. That's a platform
-     feature, so there's no deletion code.
-2. **Restore test.**
-   - At 03:30 UTC, the Worker picks one random workspace with a fresh export.
-   - It restores the export into a scratch Durable Object named `restore-test-<date>`.
-   - It compares row counts per table with the counts in the export's manifest, then wipes
-     the scratch object.
-   - Results go to `backups/restore-tests/` in R2, and a failure sends an alert.
-3. **Alerts by email (Resend).** Hourly, the Worker queries Cloudflare's GraphQL Analytics
-   API. It needs an Account Analytics read-only token.
-   - **Usage:** it compares today's totals against each free-plan limit: Worker requests,
-     Durable Object requests and GB-seconds, Durable Object storage, R2 storage and operations.
-     Anything over 70% sends one email per limit per day.
-   - **Error spike:** errors in the last hour compared with the last 24 hours. It alerts when
-     there are at least 20 errors **and** the error rate is over 5% of requests, or the rate
-     is three times the daily average.
-   - New secrets: `RESEND_API_KEY`, `ALERT_EMAIL_TO`, `CF_ANALYTICS_TOKEN`.
-
-Each alert's response is in `docs/operations.md`.
+1. **Daily export, kept 14 days.**
+   - Each workspace Durable Object exports itself once a day, on the daily alarm it already
+     had (log compaction):
+     - the output is every table as gzipped JSON with row counts, at
+       `backups/workspaces/<id>/<YYYY-MM-DD>.json.gz` in R2;
+     - the account database (AuthDO) does the same, to `backups/auth/<YYYY-MM-DD>.json.gz`.
+   - **Change from the design:** the design had the Worker's cron call every workspace each
+     night. On the free plan a cron invocation may make only 50 subrequests, so that would stop
+     working past about 45 workspaces. With each object exporting itself there is no fan-out,
+     no limit and no batching code.
+   - A failed export sends an alert and retries the next day.
+   - Retention is an R2 lifecycle rule on `backups/` (one command, in the runbook). The restore
+     test notices if the rule is missing.
+   - Exports are taken in one call; that is fine while a workspace's data is well under the
+     Durable Object memory limit (128 MB). Chunking can come if a workspace ever gets close.
+   - Exports contain password hashes (the account database). The bucket stays private, and the
+     app's signed download links are limited to each workspace's own files.
+2. **Restore.**
+   - Admin calls restore a workspace, or the account database, from a chosen day's export, in
+     one transaction:
+     - `POST /api/admin/workspaces/:slug/restore` and `POST /api/admin/auth/restore`;
+     - `GET /api/admin/workspaces/:slug/backups` lists the exports.
+   - Older exports restore into a newer schema: rows go in by column name, new columns take
+     their defaults, new tables start empty.
+   - **Clients after a restore:**
+     - Connected clients get `resync`.
+     - Numbering continues above the highest operation number ever used. The rolled-back range
+       is recorded, so a client that saw any rolled-back operation reloads a snapshot instead
+       of catching up. Without this it would keep data that no longer exists.
+   - **Account database:** restoring it ends every session. A session revoked after the export
+     must not come back.
+3. **Restore test**, daily at 03:07 UTC from the hourly cron:
+   - It restores one random workspace's newest export into a scratch Durable Object, compares
+     row counts, and wipes the scratch object.
+   - It also checks that the account database was exported in the last 26 hours, and that
+     exports older than 14 days are gone.
+   - The result goes to `backups/restore-tests/<day>.json`; any problem sends an alert.
+   - A scratch object can never export into the real workspace's folder: an object exports only
+     if it is that workspace's own object. A scratch object left behind deletes itself on its
+     first alarm, and a real workspace can never be wiped.
+4. **Alerts by email (Resend)**, from one hourly Cron Trigger. One trigger per Worker, because
+   the free plan allows five per account, and preview and production would otherwise need six.
+   - **Usage:** today's (or this month's) totals from the GraphQL Analytics API against each
+     free-plan allowance: Worker requests; Durable Object requests, duration, rows read, rows
+     written and storage; R2 storage and class A and B operations. Anything over 70% sends an
+     email.
+     - Each metric is its own query, so an analytics field Cloudflare renames breaks only that
+       check. That check then reports itself in a "usage check is failing" alert.
+     - The field names come from Cloudflare's documentation. A few (Durable Object duration and
+       rows) could not be checked without an account; the runbook's first-time setup says how
+       to confirm them.
+   - **Error spike:** at least 20 errors in the last hour, and an error rate over 5%, or over
+     three times the last 24 hours' rate.
+   - Each alert is sent at most once a UTC day, and at most 10 alerts a day. This leaves
+     Resend's 100-a-day free quota to sign-in links (capped at 90).
+   - The mailer gained a `resend` mode (`MAIL_MODE=resend`), which also sends sign-in links.
+   - Settings: the secrets `RESEND_API_KEY`, `ALERT_EMAIL_TO` and `CF_ANALYTICS_TOKEN`, and the
+     vars `MAIL_FROM` and `CF_ACCOUNT_ID`. Without them each piece logs instead of sending, and
+     `GET /api/admin/safety-nets` shows what is configured.
+5. **Tests:** `test/safety-nets.test.ts` (18) covers:
+   - export and restore round trips; reloading clients that saw rolled-back operations;
+     refusals; restoring an older export;
+   - the daily alarm; scratch copies;
+   - account database restore;
+   - the restore test, including a missing export and a missing lifecycle rule; the hourly
+     schedule;
+   - alert de-duplication, the daily cap and retries; usage thresholds; failing checks; error
+     spikes;
+   - Resend delivery; the export format.
+   - Checked as well against `wrangler dev`, the real local runtime: export, the restore test,
+     restore in place, the status call and the cron.
 
 ## Shutting down the VM stack (rule 1)
 

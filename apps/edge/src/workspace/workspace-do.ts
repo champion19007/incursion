@@ -5,6 +5,17 @@ import { DurableObject } from "cloudflare:workers";
 import { authStub } from "../auth/stub";
 import type { TWorkspaceRef } from "../auth/auth-do";
 import type { Env } from "../env";
+import { sendAlert, defaultDeps } from "../ops/alerts";
+import {
+  exportDatabase,
+  loadBackup,
+  readMeta,
+  restoreDatabase,
+  storeBackup,
+  utcDay,
+  workspaceBackupKey,
+  writeMeta,
+} from "../ops/backup";
 import { fail, migrate, ok, type TResult } from "../sql";
 import {
   canAddMember,
@@ -39,6 +50,13 @@ export type TMemberUser = { id: string; email: string; displayName: string };
 export type TMemberView = { userId: string; displayName: string; email?: string; role: TRole };
 
 type TSocketAttachment = { userId: string; clientId: string | null };
+
+export type TBackupWritten = { key: string; bytes: number; counts: Record<string, number> };
+export type TRestored = { expected: Record<string, number>; actual: Record<string, number>; schemaVersion: number };
+
+const LAST_BACKUP_DAY = "last_backup_day";
+/** Operation numbers that a restore rolled back: [after, upTo] pairs, as JSON. */
+const RESTORED_RANGES = "restored_seq_ranges";
 
 const now = () => Math.floor(Date.now() / 1000);
 const denied = (d: TDenied) => fail(d.status, d.code);
@@ -252,9 +270,108 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   /** Daily housekeeping. Throws if the index sync fails, so the runtime retries with backoff. */
   override async alarm() {
+    const workspace = this.workspace();
+    // A restore-test copy that was not wiped (the test stopped half-way): remove it.
+    if (workspace && !this.isWorkspaceObject(workspace.id)) {
+      await this.wipe();
+      return;
+    }
     this.sync.compact();
     await this.ctx.storage.setAlarm(Date.now() + DAILY_MS);
+    await this.dailyBackup();
     await this.syncIndexNow();
+  }
+
+  // ---------------------------------------------------------------- backups (rule 4)
+
+  /** False for a scratch copy holding another workspace's data (the restore test). */
+  private isWorkspaceObject(workspaceId: string) {
+    return this.ctx.id.equals(this.env.WORKSPACE.idFromName(workspaceId));
+  }
+
+  private async dailyBackup() {
+    const workspace = this.workspace();
+    const day = utcDay(new Date());
+    if (!workspace || readMeta(this.sql, LAST_BACKUP_DAY) === day) return;
+    try {
+      const result = await this.writeBackup(day);
+      if (!result.ok) throw new Error(result.code);
+    } catch (error) {
+      console.error("daily backup failed", workspace.id, error);
+      await sendAlert(
+        this.env,
+        `export-failed-${workspace.id}`,
+        "Nightly export failed",
+        `The daily export of workspace ${workspace.slug} (${workspace.id}) failed: ${String(error)}. It is retried tomorrow.`,
+        defaultDeps()
+      ).catch((alertError) => console.error("alert failed", alertError));
+    }
+  }
+
+  /** Exports every table to R2 as backups/workspaces/<id>/<day>.json.gz. */
+  async writeBackup(day = utcDay(new Date())): Promise<TResult<TBackupWritten>> {
+    const workspace = this.workspace();
+    if (!workspace) return fail(404, "workspace_not_found");
+    if (!this.isWorkspaceObject(workspace.id)) return fail(409, "not_the_workspace_object");
+    const backup = exportDatabase(this.sql, { kind: "workspace", id: workspace.id, schemaVersion: this.schemaVersion });
+    const written = await storeBackup(this.env.FILES, workspaceBackupKey(workspace.id, day), backup);
+    writeMeta(this.sql, LAST_BACKUP_DAY, day);
+    return ok(written);
+  }
+
+  /**
+   * Restores an export. "replace" restores this workspace's own export in place and makes
+   * every client reload; "scratch" loads any workspace's export into an empty object (the
+   * restore test), which never exports and is wiped afterwards.
+   */
+  async restoreBackup(key: string, mode: "replace" | "scratch"): Promise<TResult<TRestored>> {
+    const backup = await loadBackup(this.env.FILES, key);
+    if (!backup) return fail(404, "backup_not_found");
+    if (backup.kind !== "workspace") return fail(400, "not_a_workspace_backup");
+    if (backup.schemaVersion > this.schemaVersion) return fail(409, "backup_newer_than_code");
+    const current = this.workspace();
+    if (mode === "replace" && (!current || current.id !== backup.id || !this.isWorkspaceObject(current.id))) {
+      return fail(409, "backup_is_for_another_workspace");
+    }
+    if (mode === "scratch" && current && this.isWorkspaceObject(current.id)) return fail(409, "not_a_scratch_object");
+
+    const highestEver = this.highestSeqEver();
+    const actual = restoreDatabase(this.ctx.storage, backup);
+    const restoredTo = this.sync.currentSeq();
+    // Operations after restoredTo were rolled back. Numbering continues above highestEver, so a
+    // client that saw any of them must reload rather than catch up.
+    if (highestEver > restoredTo) {
+      writeMeta(this.sql, RESTORED_RANGES, JSON.stringify([...this.restoredRanges(), [restoredTo, highestEver]]));
+    }
+    if (mode === "replace") {
+      for (const socket of this.ctx.getWebSockets()) this.send(socket, { type: "resync", seq: restoredTo });
+      await this.pushMemberIndex();
+    }
+    return ok({ expected: backup.counts, actual, schemaVersion: backup.schemaVersion });
+  }
+
+  /** Deletes a scratch copy completely. Refuses on a real workspace. */
+  async wipe(): Promise<TResult<null>> {
+    const workspace = this.workspace();
+    if (workspace && this.isWorkspaceObject(workspace.id)) return fail(409, "refusing_to_wipe_a_workspace");
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+    return ok(null);
+  }
+
+  /** The highest operation number ever assigned, including ones a restore rolled back. */
+  private highestSeqEver(): number {
+    const row = this.sql.exec<{ seq: number }>("SELECT seq FROM sqlite_sequence WHERE name = 'oplog'").toArray()[0];
+    return Math.max(Number(row?.seq ?? 0), this.sync.currentSeq());
+  }
+
+  private restoredRanges(): [number, number][] {
+    try {
+      const parsed: unknown = JSON.parse(readMeta(this.sql, RESTORED_RANGES) ?? "[]");
+      return Array.isArray(parsed) ? (parsed as [number, number][]) : [];
+    } catch {
+      return [];
+    }
   }
 
   // ---------------------------------------------------------------- WebSockets (hibernation API)
@@ -367,6 +484,8 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (lastSeq === seq) return "none";
     // Ahead of the server (restored database) or behind the retained log: reload everything.
     if (lastSeq > seq || this.sync.oldestSeq() > lastSeq + 1) return "snapshot";
+    // The client saw operations a restore rolled back.
+    if (this.restoredRanges().some(([after, upTo]) => lastSeq > after && lastSeq <= upTo)) return "snapshot";
     return "ops";
   }
 

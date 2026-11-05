@@ -22,8 +22,18 @@ export interface Env {
   SESSION_SECRET: string;
   /** "1" allows self sign-up. */
   ALLOW_SIGNUP?: string;
-  /** "console" logs magic links (local dev), "capture" keeps them for tests. */
+  /** "resend" sends email, "console" logs it (local dev), "capture" keeps it for tests. */
   MAIL_MODE?: string;
+  /** Resend API key (secret). Needed when MAIL_MODE is "resend". */
+  RESEND_API_KEY?: string;
+  /** Sender address on a domain verified in Resend, e.g. "Qwertyqas <noreply@example.com>". */
+  MAIL_FROM?: string;
+  /** Where operator alerts go (secret, so the address is not in the repository). */
+  ALERT_EMAIL_TO?: string;
+  /** Cloudflare account id, for the usage and error checks. */
+  CF_ACCOUNT_ID?: string;
+  /** Read-only "Account Analytics" API token (secret), for the usage and error checks. */
+  CF_ANALYTICS_TOKEN?: string;
   /** Maximum emails sent per UTC day (default 90; Resend's free tier allows 100). */
   MAIL_DAILY_LIMIT?: string;
   /** PBKDF2 iterations for new password hashes. */

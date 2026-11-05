@@ -25,6 +25,10 @@
     "run_worker_first": ["/api/*"],
   },
 
+  // One hourly trigger: usage and error alerts every hour, the restore test at 03:xx UTC.
+  // (Exports need none: each Durable Object exports itself on its daily alarm.)
+  "triggers": { "crons": ["7 * * * *"] },
+
   "durable_objects": {
     "bindings": [
       { "name": "AUTH", "class_name": "AuthDO" },
@@ -59,6 +63,7 @@
           { "name": "WORKSPACE", "class_name": "WorkspaceDO" },
         ],
       },
+      "triggers": { "crons": ["7 * * * *"] },
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "qwertyqas-files-preview" }],
       "vars": {
         // Replace <account-subdomain> with your workers.dev subdomain.
@@ -84,6 +89,7 @@
           { "name": "WORKSPACE", "class_name": "WorkspaceDO" },
         ],
       },
+      "triggers": { "crons": ["7 * * * *"] },
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "qwertyqas-files" }],
       "vars": {
         "APP_ORIGIN": "https://app.example.com",

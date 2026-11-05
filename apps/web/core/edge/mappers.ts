@@ -56,8 +56,7 @@ export const toProject = (
   // Features not on edge yet are switched off, which hides them in the project's navigation.
   cycle_view: row.cycle_view === undefined ? true : Boolean(row.cycle_view),
   module_view: row.module_view === undefined ? true : Boolean(row.module_view),
-  // Saved views come in the next step of phase 3.
-  issue_views_view: false,
+  issue_views_view: row.issue_views_view === undefined ? true : Boolean(row.issue_views_view),
   page_view: false,
   inbox_view: false,
   is_time_tracking_enabled: false,
@@ -223,6 +222,49 @@ export const toModule = (row: TRow, context: TMapContext & { progress: TProgress
   ...NO_ESTIMATES,
 });
 
+const jsonObjectOf = (value: unknown): Record<string, unknown> => {
+  try {
+    const parsed: unknown = JSON.parse(String(value ?? "{}"));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+};
+
+export const toView = (row: TRow, context: TMapContext) => ({
+  id: String(row.id),
+  name: String(row.name),
+  description: String(row.description ?? ""),
+  access: Number(row.access ?? 1),
+  project: String(row.project_id),
+  project_id: String(row.project_id),
+  workspace: context.workspaceId,
+  rich_filters: jsonObjectOf(row.rich_filters),
+  display_filters: jsonObjectOf(row.display_filters),
+  display_properties: jsonObjectOf(row.display_properties),
+  query: {},
+  query_data: {},
+  sort_order: Number(row.sort_order),
+  logo_props: undefined,
+  is_locked: false,
+  is_favorite: false,
+  owned_by: String(row.created_by),
+  created_by: String(row.created_by),
+  updated_by: String(row.created_by),
+  created_at: iso(row.created_at),
+  updated_at: iso(row.updated_at),
+});
+
+export const VIEW_FIELDS = {
+  name: "name",
+  description: "description",
+  access: "access",
+  rich_filters: "rich_filters",
+  display_filters: "display_filters",
+  display_properties: "display_properties",
+  sort_order: "sort_order",
+};
+
 const stripHtml = (html: string) =>
   html
     .replace(/<[^>]*>/g, " ")
@@ -293,6 +335,7 @@ export const PROJECT_FIELDS = {
   guest_view_all_features: "guest_view_all_features",
   cycle_view: "cycle_view",
   module_view: "module_view",
+  issue_views_view: "issue_views_view",
 };
 export const STATE_FIELDS = {
   name: "name",

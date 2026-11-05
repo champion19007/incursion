@@ -189,3 +189,16 @@ export const canManagePlanning = (pr: TRole | null): TDenied | null =>
 
 export const canDeletePlanning = (pr: TRole | null, isCreator: boolean): TDenied | null =>
   pr !== null && (pr === ROLE.ADMIN || isCreator) ? null : deny(403, "project_admin_or_creator_required");
+
+// ---------------------------------------------------------------- saved views
+// view/base.py: any project member saves views; only the creator edits one; a project admin or
+// the creator deletes it. Public views are seen by project members (guests only with "view
+// all"); private views only by their owner.
+
+export const canCreateView = (pr: TRole | null): TDenied | null =>
+  pr === null ? deny(403, "project_member_required") : null;
+
+export const canEditView = (isCreator: boolean): TDenied | null => (isCreator ? null : deny(403, "creator_required"));
+
+export const canSeeView = (pr: TRole | null, guestViewAll: boolean, isPublic: boolean, isOwner: boolean) =>
+  pr !== null && (isOwner || (isPublic && (pr !== ROLE.GUEST || guestViewAll)));

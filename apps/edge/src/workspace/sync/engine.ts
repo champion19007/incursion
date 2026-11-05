@@ -85,7 +85,9 @@ export class SyncEngine {
     }
     // Who could see it before the change (for updates and deletes), unioned with after.
     const before =
-      op.type === "create" ? new Set<string>() : audienceOf(this.sql, op.entity, prepared.projectId, prepared.ownerId);
+      op.type === "create"
+        ? new Set<string>()
+        : audienceOf(this.sql, op.entity, prepared.projectId, prepared.ownerId, op.entityId);
 
     const logged: TLogRow[] = [];
     try {
@@ -133,7 +135,7 @@ export class SyncEngine {
     }
 
     const ops = logged.map((row) => {
-      const audience = audienceOf(this.sql, row.entity, row.project_id, row.owner_id);
+      const audience = audienceOf(this.sql, row.entity, row.project_id, row.owner_id, row.entity_id);
       if (row.op_id === op.id) for (const userId of before) audience.add(userId);
       return { op: toCommitted(row), audience };
     });
@@ -153,7 +155,7 @@ export class SyncEngine {
     projectId: string | null
   ): TCommitted {
     const nowMs = Date.now();
-    const before = type === "create" ? new Set<string>() : audienceOf(this.sql, entity, projectId, null);
+    const before = type === "create" ? new Set<string>() : audienceOf(this.sql, entity, projectId, null, entityId);
     let row!: TLogRow;
     this.storage.transactionSync(() => {
       row = this.logAndApply(
@@ -170,7 +172,7 @@ export class SyncEngine {
         nowMs
       );
     });
-    const audience = audienceOf(this.sql, entity, projectId, null);
+    const audience = audienceOf(this.sql, entity, projectId, null, entityId);
     for (const userId of before) audience.add(userId);
     return { op: toCommitted(row), audience };
   }
@@ -221,7 +223,9 @@ export class SyncEngine {
     const rows = this.sql
       .exec("SELECT * FROM oplog WHERE seq > ? ORDER BY seq LIMIT ?", afterSeq, limit)
       .toArray() as unknown as TLogRow[];
-    return rows.filter((row) => mayReplay(this.sql, userId, row.entity, row.project_id, row.owner_id)).map(toCommitted);
+    return rows
+      .filter((row) => mayReplay(this.sql, userId, row.entity, row.project_id, row.owner_id, row.entity_id))
+      .map(toCommitted);
   }
 
   /** Lowest seq in a page of opsSince (to keep paging even when every row was filtered out). */

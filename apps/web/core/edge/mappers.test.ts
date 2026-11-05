@@ -90,6 +90,7 @@ describe("live refresh", () => {
       comments: true,
       cycles: false,
       modules: false,
+      views: false,
     });
     expect(refreshPlan(["project_member"])).toMatchObject({ projects: true, members: true, workItems: false });
     // A renamed state or label shows on the work items that use it.

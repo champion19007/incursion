@@ -21,11 +21,13 @@ export const TABLE: Record<TEntity, string> = {
   comment: "comments",
   cycle: "cycles",
   module: "modules",
+  view: "views",
 };
 
 /** Table names, children first: the order to delete in. */
 export const TABLES_CHILDREN_FIRST = [
   "comments",
+  "views",
   "work_items",
   "cycles",
   "modules",

@@ -36,6 +36,7 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
     // Progress counts change with the work items in them.
     cycles: changed.has("cycle") || changed.has("work_item"),
     modules: changed.has("module") || changed.has("work_item"),
+    views: changed.has("view"),
   };
 };
 
@@ -58,6 +59,7 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
   const { cycleId, moduleId } = store.router;
   if (plan.cycles) quietly(store.cycle.fetchAllCycles(slug, projectId));
   if (plan.modules) quietly(store.module.fetchModules(slug, projectId));
+  if (plan.views) quietly(store.projectView.fetchViews(slug, projectId));
   if (plan.workItems) {
     quietly(store.issue.projectIssues.fetchIssuesWithExistingPagination(slug, projectId, "mutation"));
     if (cycleId)

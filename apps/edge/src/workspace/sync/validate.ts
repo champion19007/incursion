@@ -92,3 +92,13 @@ export const identifier: TParser = (value, field) => {
   }
   return value;
 };
+
+/** A JSON object (view filters and display settings), stored as JSON text. */
+export const jsonObject =
+  (maxChars: number): TParser =>
+  (value, field) => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new InvalidField(field, "must be an object");
+    const json = JSON.stringify(value);
+    if (json.length > maxChars) throw new InvalidField(field, `must be at most ${maxChars} characters`);
+    return json;
+  };

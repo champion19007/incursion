@@ -61,6 +61,7 @@ const toStorage = (fields: Record<string, unknown>): TRow => {
   const out: TRow = {};
   for (const [key, value] of Object.entries(fields)) {
     if (Array.isArray(value)) out[key] = JSON.stringify([...new Set(value)]);
+    else if (value && typeof value === "object") out[key] = JSON.stringify(value);
     else if (typeof value === "boolean") out[key] = value ? 1 : 0;
     else out[key] = value;
   }
@@ -412,6 +413,16 @@ export class SyncClient {
       }
       case "cycle":
         return { description: "", sort_order: nextSort("cycles"), ...stamp };
+      case "view":
+        return {
+          description: "",
+          access: 1,
+          rich_filters: "{}",
+          display_filters: "{}",
+          display_properties: "{}",
+          sort_order: nextSort("views"),
+          ...stamp,
+        };
       case "module":
         return { description: "", status: "backlog", member_ids: "[]", sort_order: nextSort("modules"), ...stamp };
       case "comment": {

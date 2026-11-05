@@ -55,7 +55,14 @@ class ScriptedSocket implements TSocketLike {
 const storage = (fields: Record<string, unknown>) => {
   const out: TRow = {};
   for (const [key, value] of Object.entries(fields)) {
-    out[key] = Array.isArray(value) ? JSON.stringify(value) : typeof value === "boolean" ? (value ? 1 : 0) : value;
+    out[key] =
+      Array.isArray(value) || (value && typeof value === "object")
+        ? JSON.stringify(value)
+        : typeof value === "boolean"
+          ? value
+            ? 1
+            : 0
+          : value;
   }
   return out;
 };
@@ -177,6 +184,18 @@ export class FakeServer {
         sort_order: 30000,
         description: "",
         ...(op.entity === "module" ? { status: "backlog", member_ids: "[]" } : {}),
+        ...fields,
+      };
+      return [this.committed({ ...op, fields: full }, String(fields.project_id))];
+    }
+    if (op.type === "create" && op.entity === "view") {
+      const full = {
+        sort_order: 30000,
+        description: "",
+        access: 1,
+        rich_filters: "{}",
+        display_filters: "{}",
+        display_properties: "{}",
         ...fields,
       };
       return [this.committed({ ...op, fields: full }, String(fields.project_id))];

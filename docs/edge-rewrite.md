@@ -377,6 +377,26 @@ format allows (Phase 2, "frozen").
 - **Checked in the browser:** create a cycle, put a work item in it from its side panel, open
   the cycle page, and create a module.
 
+### Done: saved views
+
+- **Schema (workspace version 4):** `views` holds a project's saved filters and display settings
+  (JSON objects), with `access` 0 (private) or 1 (public). The client tables are at version 3.
+- **Rules from Django** (`view/base.py`), in `apps/edge/test/views.test.ts`:
+  - Any project member saves a view. Only the creator edits it. A project admin or the creator
+    deletes it.
+  - A public view is seen by project members; guests see it only with "view all".
+  - A private view is seen only by its owner, project admins included. Others cannot touch it
+    (it does not exist for them).
+- **Sync:** visibility follows the view's own `access`. A private view's changes are never sent
+  to others, and switching access makes the project's members reload so it appears or
+  disappears.
+- **Web app** (`apps/web/core/edge/view-routes.ts`):
+  - list, open, create, edit and delete views;
+  - a view's work items apply its saved filters, then any the page adds;
+  - the project's Views switch now works.
+- **Not yet:** workspace-wide views (across projects) and view favourites.
+- **Checked in the browser:** save a view through its dialog and open it.
+
 ## Standing rules
 
 `AGENTS.md`, under "Standing priorities", applies to all work: lowest running cost, lowest

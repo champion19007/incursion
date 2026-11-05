@@ -194,6 +194,30 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 4,
+    name: "saved views",
+    up: (sql) => {
+      sql.exec(`
+        CREATE TABLE views (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          -- 0 private (owner only), 1 public (project members).
+          access INTEGER NOT NULL DEFAULT 1 CHECK (access IN (0, 1)),
+          rich_filters TEXT NOT NULL DEFAULT '{}',
+          display_filters TEXT NOT NULL DEFAULT '{}',
+          display_properties TEXT NOT NULL DEFAULT '{}',
+          sort_order REAL NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX views_project ON views(project_id);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

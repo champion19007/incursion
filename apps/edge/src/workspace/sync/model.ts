@@ -9,6 +9,9 @@
 // as JSON text.
 
 import {
+  canCreateView,
+  canEditView,
+  canSeeView,
   canDeletePlanning,
   canManagePlanning,
   canAddProjectMember,
@@ -46,6 +49,7 @@ import {
   identifier,
   idList,
   InvalidField,
+  jsonObject,
   nullable,
   oneOf,
   text,
@@ -138,6 +142,16 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     target_date: { parse: nullable(date) },
     sort_order: { parse: finite },
     archived_at: { parse: nullable(finite) },
+  },
+  view: {
+    project_id: { parse: id, required: true, createOnly: true },
+    name: { parse: text(1, 255), required: true },
+    description: { parse: text(0, 10_000) },
+    access: { parse: oneOf(0, 1) },
+    rich_filters: { parse: jsonObject(20_000) },
+    display_filters: { parse: jsonObject(20_000) },
+    display_properties: { parse: jsonObject(20_000) },
+    sort_order: { parse: finite },
   },
   comment: {
     work_item_id: { parse: id, required: true, createOnly: true },
@@ -429,6 +443,31 @@ export const prepare = (sql: TSqlLike, actorId: string, op: TOperation, nowSecon
       return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId: null, resync };
     }
 
+    case "view": {
+      const projectId = String(existing?.project_id ?? fields.project_id);
+      if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");
+      const pr = projectRole(sql, actorId, projectId);
+      const ownerId = String(existing?.created_by ?? actorId);
+      const isCreator = ownerId === actorId;
+      if (op.type === "create") reject(canCreateView(pr));
+      else {
+        const project = rowOf(sql, "project", projectId);
+        // A view someone cannot see does not exist for them.
+        if (!canSeeView(pr, project?.guest_view_all_features === 1, existing?.access === 1, isCreator))
+          throw new Rejection(404, "view_not_found");
+        reject(op.type === "update" ? canEditView(isCreator) : canDeletePlanning(pr, isCreator));
+      }
+      if (op.type === "create" && fields.sort_order === undefined)
+        fields.sort_order = nextSortOrder(sql, "views", projectId);
+      if (op.type === "update" && "access" in fields && fields.access !== existing?.access) {
+        // Public to private or back: the view appears or disappears for others.
+        for (const row of sql.exec("SELECT user_id FROM project_members WHERE project_id = ?", projectId).toArray()) {
+          if (row.user_id !== actorId) resync.push(String(row.user_id));
+        }
+      }
+      return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId, resync };
+    }
+
     case "comment": {
       const workItemId = String(existing?.work_item_id ?? fields.work_item_id);
       const item = rowOf(sql, "work_item", workItemId);
@@ -491,7 +530,8 @@ export const audienceOf = (
   sql: TSqlLike,
   entity: TEntity,
   projectId: string | null,
-  ownerId: string | null
+  ownerId: string | null,
+  entityId?: string
 ): Set<string> => {
   const users = new Set<string>();
   if (!projectId) return users;
@@ -506,13 +546,17 @@ export const audienceOf = (
     }
     return users;
   }
+  // A deleted view's row is gone: the "before" audience (taken while it existed) covers it.
+  const view = entity === "view" && entityId ? rowOf(sql, "view", entityId) : undefined;
   for (const row of sql.exec("SELECT user_id, role FROM project_members WHERE project_id = ?", projectId).toArray()) {
     const userId = String(row.user_id);
     const pr = row.role as TRole;
     const visible =
       entity === "work_item" || entity === "comment"
         ? canSeeWorkItem(pr, guestViewAll, ownerId === userId)
-        : canSeeProjectContent(pr);
+        : entity === "view"
+          ? canSeeView(pr, guestViewAll, view?.access === 1, ownerId === userId)
+          : canSeeProjectContent(pr);
     if (visible) users.add(userId);
   }
   return users;
@@ -530,6 +574,7 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
     comment: [],
     cycle: [],
     module: [],
+    view: [],
   };
   if (ws === null) return out;
   for (const project of sql.exec("SELECT * FROM projects ORDER BY created_at").toArray()) {
@@ -543,6 +588,14 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
     out.label.push(...sql.exec("SELECT * FROM labels WHERE project_id = ?", projectId).toArray());
     out.cycle.push(...sql.exec("SELECT * FROM cycles WHERE project_id = ?", projectId).toArray());
     out.module.push(...sql.exec("SELECT * FROM modules WHERE project_id = ?", projectId).toArray());
+    out.view.push(
+      ...sql
+        .exec("SELECT * FROM views WHERE project_id = ?", projectId)
+        .toArray()
+        .filter((view) =>
+          canSeeView(pr, project.guest_view_all_features === 1, view.access === 1, view.created_by === userId)
+        )
+    );
     const guestViewAll = project.guest_view_all_features === 1;
     const items = sql
       .exec("SELECT * FROM work_items WHERE project_id = ?", projectId)
@@ -566,7 +619,8 @@ export const mayReplay = (
   userId: string,
   entity: TEntity,
   projectId: string | null,
-  ownerId: string | null
+  ownerId: string | null,
+  entityId?: string
 ) => {
   if (!projectId) return false;
   const pr = projectRole(sql, userId, projectId);
@@ -578,5 +632,11 @@ export const mayReplay = (
   if (!project || pr === null) return false;
   if (entity === "work_item" || entity === "comment")
     return canSeeWorkItem(pr, project.guest_view_all_features === 1, ownerId === userId);
+  if (entity === "view") {
+    const view = entityId ? rowOf(sql, "view", entityId) : undefined;
+    // Gone since: replaying its operations reveals nothing and lets the copy drop it.
+    if (!view) return true;
+    return canSeeView(pr, project.guest_view_all_features === 1, view.access === 1, ownerId === userId);
+  }
   return true;
 };

@@ -5,6 +5,7 @@
  */
 
 import type { SyncClient, TEntity, TOperation, TOpType, TRejection, TRow, TSyncStatus } from "@plane/edge-sync";
+import { rebuildSearchIndex, searchIndex, type TSearchHit, type TSearchKind } from "./search-index";
 
 /** Events from a workspace's local copy. */
 export type TLocalEvent =
@@ -19,6 +20,8 @@ export type TOutcome = { state: "committed" } | { state: "rejected"; rejection: 
  * One workspace's synced copy, as the UI sees it: reads come from local SQLite, writes are
  * sync operations. Implemented in-process (tests, the worker itself) and by a worker proxy.
  */
+export type TSearchOptions = { kinds?: TSearchKind[]; projectId?: string; limit?: number };
+
 export interface ILocalCopy {
   /** Resolves once the copy holds data: it synced before, or it has just caught up. */
   ready(): Promise<void>;
@@ -27,6 +30,8 @@ export interface ILocalCopy {
   /** Waits up to `timeoutMs` for the server to accept or refuse an edit. */
   outcome(opId: string, timeoutMs: number): Promise<TOutcome>;
   status(): Promise<TSyncStatus>;
+  /** Full-text search over the copy (rebuilds the index first if the copy changed). */
+  search(text: string, options?: TSearchOptions): Promise<TSearchHit[]>;
   subscribe(listener: (event: TLocalEvent) => void): () => void;
   close(): void;
 }
@@ -42,6 +47,8 @@ export class LocalCopy implements ILocalCopy {
   private readonly rejected = new Map<string, TRejection>();
   private readonly waiters = new Set<() => void>();
   private isReady = false;
+  /** The search index is out of date (data changed since it was built). */
+  private searchStale = true;
   private readyWaiters: (() => void)[] = [];
   private client: SyncClient | undefined;
 
@@ -52,6 +59,7 @@ export class LocalCopy implements ILocalCopy {
 
   /** Feed the SyncClient's callbacks here. */
   handle(event: TLocalEvent) {
+    if (event.type === "change") this.searchStale = true;
     if (event.type === "status" && event.status === "live") this.markReady();
     if (event.type === "reject") this.rejected.set(event.rejection.op.id, event.rejection);
     for (const wake of this.waiters) wake();
@@ -100,6 +108,16 @@ export class LocalCopy implements ILocalCopy {
 
   status(): Promise<TSyncStatus> {
     return Promise.resolve(this.requireClient().connectionStatus);
+  }
+
+  search(text: string, options: TSearchOptions = {}): Promise<TSearchHit[]> {
+    const client = this.requireClient();
+    const run = (sql: string, ...bindings: unknown[]) => client.query(sql, ...bindings);
+    if (this.searchStale) {
+      rebuildSearchIndex(run);
+      this.searchStale = false;
+    }
+    return Promise.resolve(searchIndex(run, text, options));
   }
 
   subscribe(listener: (event: TLocalEvent) => void) {

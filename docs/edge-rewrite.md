@@ -397,6 +397,29 @@ format allows (Phase 2, "frozen").
 - **Not yet:** workspace-wide views (across projects) and view favourites.
 - **Checked in the browser:** save a view through its dialog and open it.
 
+### Done: search
+
+Full-text search runs in the browser, with SQLite FTS5 over the synced copy
+(`apps/web/core/edge/search-index.ts`).
+
+- **No permission logic:** the copy holds only what the user may see, so results cannot leak.
+- **No server cost:** it uses no requests, and works offline.
+- **The index:** derived data, never synced. It is rebuilt from the copy before a search when
+  the copy changed since the last one, so typing in the search box does not rebuild it again.
+- **What is indexed:**
+  - work items (identifier such as `LCH-12`, title, and description text);
+  - projects, cycles, modules and views (name and description).
+- **Matching:**
+  - Every word must match, as a prefix ("lau pl" finds "Launch plan"). Accents are ignored.
+    Title matches rank first.
+  - What the user types is always quoted, so it is never read as FTS syntax.
+- **Web app:**
+  - the command palette and workspace search;
+  - the work-item pickers (parent, sub-items, adding to a cycle or module), which exclude
+    items as Django's `search/issue.py` does. An empty search lists recent work items.
+- **Not indexed yet:** comments, and pages (phase 5).
+- **Checked in the browser:** the command palette finds a work item by a word in its title.
+
 ## Standing rules
 
 `AGENTS.md`, under "Standing priorities", applies to all work: lowest running cost, lowest

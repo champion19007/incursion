@@ -1,0 +1,155 @@
+/**
+ * Copyright (c) 2023-present Plane Software, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+// Search on the edge backend (phase 3): FTS5 over the browser's copy (search-index.ts).
+
+import type { TRow } from "@plane/edge-sync";
+import type { ILocalCopy } from "./local-copy";
+import { route, rows } from "./router";
+import { scope } from "./routes";
+import type { TSearchHit } from "./search-index";
+
+const byId = async (copy: ILocalCopy, table: string, ids: string[]) => {
+  if (ids.length === 0) return new Map<string, TRow>();
+  const found = await rows(copy, `SELECT * FROM ${table} WHERE id IN (${ids.map(() => "?").join(", ")})`, ...ids);
+  return new Map(found.map((row) => [String(row.id), row]));
+};
+
+const moduleIdsOf = (row: TRow): string[] => {
+  try {
+    return JSON.parse(String(row.module_ids ?? "[]")) as string[];
+  } catch {
+    return [];
+  }
+};
+
+const idsOf = (hits: TSearchHit[], kind: TSearchHit["kind"]) =>
+  hits.filter((hit) => hit.kind === kind).map((hit) => hit.id);
+
+/** The command palette and global search: projects, work items, cycles, modules and views. */
+route("GET", "/api/workspaces/:slug/search", async (request, context, { slug }) => {
+  const s = await scope(context, slug!);
+  const text = String(request.params.search ?? "");
+  const inProject = request.params.workspace_search === "false" ? request.params.project_id : undefined;
+  const hits = await s.copy.search(text, { limit: 100, ...(inProject ? { projectId: inProject } : {}) });
+
+  const projects = await byId(s.copy, "projects", [
+    ...new Set(hits.map((hit) => hit.project_id).filter((id): id is string => !!id)),
+  ]);
+  const identifier = (projectId: string | null) => String(projects.get(String(projectId))?.identifier ?? "");
+  const items = await byId(s.copy, "work_items", idsOf(hits, "work_item"));
+  const named = async (kind: "cycle" | "module" | "view", table: string) => {
+    const found = await byId(s.copy, table, idsOf(hits, kind));
+    return idsOf(hits, kind)
+      .map((id) => found.get(id))
+      .filter((row): row is TRow => !!row)
+      .map((row) => ({
+        id: String(row.id),
+        name: String(row.name),
+        project_id: String(row.project_id),
+        project__identifier: identifier(String(row.project_id)),
+        workspace__slug: slug,
+      }));
+  };
+  return {
+    results: {
+      workspace: [],
+      project: idsOf(hits, "project")
+        .map((id) => projects.get(id))
+        .filter((row): row is TRow => !!row)
+        .map((row) => ({
+          id: String(row.id),
+          name: String(row.name),
+          identifier: String(row.identifier),
+          workspace__slug: slug,
+        })),
+      issue: idsOf(hits, "work_item")
+        .map((id) => items.get(id))
+        .filter((row): row is TRow => !!row)
+        .map((row) => ({
+          id: String(row.id),
+          name: String(row.name),
+          project_id: String(row.project_id),
+          project__identifier: identifier(String(row.project_id)),
+          sequence_id: Number(row.sequence_id),
+          workspace__slug: slug,
+          type_id: null,
+        })),
+      cycle: await named("cycle", "cycles"),
+      module: await named("module", "modules"),
+      issue_view: await named("view", "views"),
+      page: [],
+    },
+  };
+});
+
+/**
+ * Work items to pick from (parent, sub-item, cycle or module pickers), with Django's exclusions
+ * (search/issue.py). An empty search lists recent work items.
+ */
+route(
+  "GET",
+  "/api/workspaces/:slug/projects/:projectId/search-issues",
+  async (request, context, { slug, projectId }) => {
+    const s = await scope(context, slug!);
+    const p = request.params;
+    const text = String(p.search ?? "");
+    const scopeProject = p.workspace_search === "true" ? undefined : projectId;
+    const hits = text.trim()
+      ? (
+          await s.copy.search(text, {
+            kinds: ["work_item"],
+            limit: 100,
+            ...(scopeProject ? { projectId: scopeProject } : {}),
+          })
+        ).map((hit) => hit.id)
+      : null;
+    const candidates = hits
+      ? [...(await byId(s.copy, "work_items", hits)).values()]
+      : await rows(
+          s.copy,
+          `SELECT * FROM work_items ${scopeProject ? "WHERE project_id = ?" : ""} ORDER BY updated_at DESC LIMIT 100`,
+          ...(scopeProject ? [scopeProject] : [])
+        );
+
+    const issueId = p.issue_id;
+    const issue = issueId ? (await byId(s.copy, "work_items", [issueId])).get(issueId) : undefined;
+    const keep = candidates.filter((row) => {
+      if (p.parent === "true" && issue) {
+        // Not itself, not its current parent, not its own children.
+        if (row.id === issue.id || row.id === issue.parent_id || row.parent_id === issue.id) return false;
+      }
+      if (p.sub_issue === "true" && issue) {
+        if (row.id === issue.id || row.parent_id !== null || row.id === issue.parent_id) return false;
+      }
+      if (p.cycle === "true" && row.cycle_id) return false;
+      if (p.module && moduleIdsOf(row).includes(p.module)) return false;
+      if (p.target_date === "none" && row.target_date) return false;
+      return true;
+    });
+
+    const projects = await byId(s.copy, "projects", [...new Set(keep.map((row) => String(row.project_id)))]);
+    const states = await byId(s.copy, "states", [...new Set(keep.map((row) => String(row.state_id)))]);
+    return keep.map((row) => {
+      const project = projects.get(String(row.project_id));
+      const state = states.get(String(row.state_id));
+      return {
+        id: String(row.id),
+        name: String(row.name),
+        project_id: String(row.project_id),
+        project__identifier: String(project?.identifier ?? ""),
+        project__name: String(project?.name ?? ""),
+        sequence_id: Number(row.sequence_id),
+        start_date: (row.start_date as string | null) ?? null,
+        state__color: String(state?.color ?? ""),
+        state__group: String(state?.state_group ?? "backlog"),
+        state__name: String(state?.name ?? ""),
+        workspace__slug: slug,
+        type_id: null,
+      };
+    });
+  }
+);

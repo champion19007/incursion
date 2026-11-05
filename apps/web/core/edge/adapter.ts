@@ -23,6 +23,8 @@ import "./routes";
 import "./planning-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./view-routes";
+// oxlint-disable-next-line import/no-unassigned-import
+import "./search-routes";
 import { match, type TEdgeContext, type TEdgeRequest } from "./router";
 import { EdgeHttpError } from "./session";
 

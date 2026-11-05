@@ -57,6 +57,7 @@ export const workerCopy = (slug: string, userId: string): ILocalCopy => {
     mutate: (entity, type, entityId, fields = {}) => after("mutate", [entity, type, entityId, fields]),
     outcome: (opId, timeoutMs) => after<TOutcome>("outcome", [opId, timeoutMs]),
     status: () => after<TSyncStatus>("status"),
+    search: (text, options = {}) => after("search", [text, options]),
     subscribe: (listener) => {
       const set = listeners.get(slug) ?? new Set();
       set.add(listener);

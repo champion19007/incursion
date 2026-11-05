@@ -105,6 +105,8 @@ const call = (slug: string, method: string, args: unknown[]): Promise<unknown> =
       return copy.outcome(args[0] as string, args[1] as number);
     case "status":
       return copy.status();
+    case "search":
+      return copy.search(args[0] as string, args[1] as Parameters<LocalCopy["search"]>[1]);
     default:
       throw new Error(`edge copy: unknown method ${method}`);
   }

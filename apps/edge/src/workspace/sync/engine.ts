@@ -11,10 +11,12 @@ import {
   prepare,
   projectCreationRows,
   Rejection,
+  rowOf,
   type TPrepared,
   type TSqlLike,
 } from "./model";
 import type { TCommittedOp, TEntity, TOperation, TOpType } from "./types";
+import { notificationRows } from "./notifications";
 import { InvalidField } from "./validate";
 
 /** Logged operations are kept this long; clients further behind reload a snapshot. */
@@ -92,6 +94,7 @@ export class SyncEngine {
     const logged: TLogRow[] = [];
     try {
       this.storage.transactionSync(() => {
+        const rowBefore = op.type === "create" ? undefined : rowOf(this.sql, op.entity, op.entityId);
         logged.push(
           this.logAndApply(
             actorId,
@@ -107,6 +110,30 @@ export class SyncEngine {
             nowMs
           )
         );
+        for (const note of notificationRows(
+          this.sql,
+          actorId,
+          op,
+          prepared.fields,
+          rowBefore,
+          Math.floor(nowMs / 1000)
+        )) {
+          logged.push(
+            this.logAndApply(
+              actorId,
+              crypto.randomUUID(),
+              SERVER_CLIENT_ID,
+              "create",
+              "notification",
+              crypto.randomUUID(),
+              note.fields,
+              note.projectId,
+              note.receiverId,
+              op.ts,
+              nowMs
+            )
+          );
+        }
         if (op.entity === "project" && op.type === "create") {
           for (const row of projectCreationRows(op.entityId, actorId, Math.floor(nowMs / 1000))) {
             logged.push(

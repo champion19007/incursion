@@ -218,6 +218,35 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 5,
+    name: "in-app notifications",
+    up: (sql) => {
+      sql.exec(`
+        -- One row per person told about a change. Created by the server only; the receiver
+        -- marks it read or archived. field/verb/new_value/old_value follow Plane's activity.
+        CREATE TABLE notifications (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          receiver_id TEXT NOT NULL,
+          work_item_id TEXT NOT NULL,
+          field TEXT NOT NULL,
+          verb TEXT NOT NULL,
+          actor_id TEXT NOT NULL,
+          new_value TEXT,
+          old_value TEXT,
+          comment_id TEXT,
+          read_at INTEGER,
+          archived_at INTEGER,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX notifications_receiver ON notifications(receiver_id);
+        CREATE INDEX notifications_work_item ON notifications(work_item_id);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

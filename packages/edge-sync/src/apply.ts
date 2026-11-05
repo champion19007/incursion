@@ -22,10 +22,12 @@ export const TABLE: Record<TEntity, string> = {
   cycle: "cycles",
   module: "modules",
   view: "views",
+  notification: "notifications",
 };
 
 /** Table names, children first: the order to delete in. */
 export const TABLES_CHILDREN_FIRST = [
+  "notifications",
   "comments",
   "views",
   "work_items",
@@ -40,7 +42,7 @@ export const TABLES_CHILDREN_FIRST = [
 /**
  * Writes a committed operation into tables named `${prefix}${table}`. Cascades are deterministic:
  * - deleting a project deletes everything in it;
- * - deleting a work item deletes its comments and detaches its children;
+ * - deleting a work item deletes its comments and notifications and detaches its children;
  * - deleting a label or a module removes it from work items;
  * - deleting a cycle takes its work items out of it;
  * - making a state the default clears the previous default.
@@ -90,6 +92,7 @@ const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string, t: (nam
       return;
     case "work_item":
       sql.exec(`DELETE FROM ${t("comments")} WHERE work_item_id = ?`, entityId);
+      sql.exec(`DELETE FROM ${t("notifications")} WHERE work_item_id = ?`, entityId);
       sql.exec(`UPDATE ${t("work_items")} SET parent_id = NULL WHERE parent_id = ?`, entityId);
       return;
     case "label":

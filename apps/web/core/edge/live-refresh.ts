@@ -12,6 +12,7 @@
 import { runInAction } from "mobx";
 import { set } from "lodash-es";
 import type { TEntity, TRejection } from "@plane/edge-sync";
+import { ENotificationLoader, ENotificationQueryParamType } from "@plane/constants";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { RootStore } from "@/store/root.store";
 import { edgeContext, onEdgeEvent } from "./index";
@@ -37,6 +38,7 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
     cycles: changed.has("cycle") || changed.has("work_item"),
     modules: changed.has("module") || changed.has("work_item"),
     views: changed.has("view"),
+    notifications: changed.has("notification"),
   };
 };
 
@@ -48,6 +50,16 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
   // The open work item: its own page, or the side panel ("peek") over a list.
   const issueId = store.router.issueId ?? store.issue.issueDetail.peekIssue?.issueId;
   const plan = refreshPlan(entities);
+  if (plan.notifications) {
+    quietly(store.workspaceNotification.getUnreadNotificationsCount(slug));
+    quietly(
+      store.workspaceNotification.getNotifications(
+        slug,
+        ENotificationLoader.MUTATION_LOADER,
+        ENotificationQueryParamType.CURRENT
+      )
+    );
+  }
   if (plan.projects) {
     quietly(store.projectRoot.project.fetchProjects(slug));
     quietly(store.user.permission.fetchUserProjectPermissions(slug));

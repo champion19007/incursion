@@ -153,6 +153,11 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     display_properties: { parse: jsonObject(20_000) },
     sort_order: { parse: finite },
   },
+  // The server creates notifications; the receiver only marks them read or archived.
+  notification: {
+    read_at: { parse: nullable(finite) },
+    archived_at: { parse: nullable(finite) },
+  },
   comment: {
     work_item_id: { parse: id, required: true, createOnly: true },
     body_html: { parse: html(100_000), required: true },
@@ -468,6 +473,21 @@ export const prepare = (sql: TSqlLike, actorId: string, op: TOperation, nowSecon
       return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId, resync };
     }
 
+    case "notification": {
+      if (op.type === "create") throw new Rejection(403, "server_only");
+      // Someone else's notification does not exist for this user.
+      if (existing?.receiver_id !== actorId) throw new Rejection(404, "notification_not_found");
+      for (const key of ["read_at", "archived_at"] as const) {
+        if (fields[key] !== undefined && fields[key] !== null) fields[key] = nowSeconds;
+      }
+      return {
+        fields: op.type === "delete" ? {} : { ...fields, ...stamp },
+        projectId: String(existing.project_id),
+        ownerId: actorId,
+        resync,
+      };
+    }
+
     case "comment": {
       const workItemId = String(existing?.work_item_id ?? fields.work_item_id);
       const item = rowOf(sql, "work_item", workItemId);
@@ -546,6 +566,8 @@ export const audienceOf = (
     }
     return users;
   }
+  // Only the receiver hears about their notifications.
+  if (entity === "notification") return ownerId ? new Set([ownerId]) : users;
   // A deleted view's row is gone: the "before" audience (taken while it existed) covers it.
   const view = entity === "view" && entityId ? rowOf(sql, "view", entityId) : undefined;
   for (const row of sql.exec("SELECT user_id, role FROM project_members WHERE project_id = ?", projectId).toArray()) {
@@ -575,6 +597,7 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
     cycle: [],
     module: [],
     view: [],
+    notification: [],
   };
   if (ws === null) return out;
   for (const project of sql.exec("SELECT * FROM projects ORDER BY created_at").toArray()) {
@@ -588,6 +611,9 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
     out.label.push(...sql.exec("SELECT * FROM labels WHERE project_id = ?", projectId).toArray());
     out.cycle.push(...sql.exec("SELECT * FROM cycles WHERE project_id = ?", projectId).toArray());
     out.module.push(...sql.exec("SELECT * FROM modules WHERE project_id = ?", projectId).toArray());
+    out.notification.push(
+      ...sql.exec("SELECT * FROM notifications WHERE project_id = ? AND receiver_id = ?", projectId, userId).toArray()
+    );
     out.view.push(
       ...sql
         .exec("SELECT * FROM views WHERE project_id = ?", projectId)
@@ -623,6 +649,7 @@ export const mayReplay = (
   entityId?: string
 ) => {
   if (!projectId) return false;
+  if (entity === "notification") return ownerId === userId;
   const pr = projectRole(sql, userId, projectId);
   const project = rowOf(sql, "project", projectId);
   if (entity === "project") {

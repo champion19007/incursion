@@ -241,10 +241,6 @@ route("GET", "/api/workspaces/:slug/workspace-members/me", async (_r, context, {
 // ---------------------------------------------------------------- features not on edge yet
 // Answered empty so the screens around them work; each gains real data in its phase.
 
-route("GET", "/api/workspaces/:slug/users/notifications/unread", () => ({
-  total_unread_notifications_count: 0,
-  mention_unread_notifications_count: 0,
-}));
 route("GET", "/api/workspaces/:slug/user-favorites", () => []);
 route("GET", "/api/workspaces/:slug/home-preferences", () => []);
 route("GET", "/api/workspaces/:slug/recent-visits", () => []);

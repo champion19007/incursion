@@ -319,8 +319,8 @@ comes from changes. The code is in `apps/web/core/edge/`.
 change, until their phase:
 
 - From later phases: pages, intake, estimates, favourites, attachments and covers, activity
-  history, relations, archiving of work items, work-item types, analytics. (Cycles, modules,
-  saved views, search and notifications: phase 3, below.)
+  history, relations, archiving of work items, work-item types, analytics, mentions. (Cycles,
+  modules, saved views, search and in-app notifications came in phase 3, below.)
 - Project icons: every project shows the same one.
 - Changing your display name.
 - This fork's own additions: time tracking, goals, agile planning, boards, budget, portfolio.
@@ -334,7 +334,7 @@ Before real data goes on edge, the safety nets need their one-time setup on the 
 (`docs/operations.md`, "First-time setup"): the lifecycle rule, Resend, the alert address and
 the analytics token. That needs the Cloudflare and Resend credentials.
 
-## Phase 3: planning, views, search, notifications (in progress)
+## Phase 3: planning, views, search, notifications (done)
 
 The operation format is unchanged. Phase 3 adds entity types and optional fields, which the
 format allows (Phase 2, "frozen").
@@ -419,6 +419,45 @@ Full-text search runs in the browser, with SQLite FTS5 over the synced copy
     items as Django's `search/issue.py` does. An empty search lists recent work items.
 - **Not indexed yet:** comments, and pages (phase 5).
 - **Checked in the browser:** the command palette finds a work item by a word in its title.
+
+### Done: notifications
+
+- **Schema (workspace version 5):** `notifications`, one row per person told about a change.
+  The client tables are at version 4.
+- **When** (`apps/edge/src/workspace/sync/notifications.ts`): the server creates them in the same
+  transaction as the change, like Plane's in-app activity notifications.
+  - Someone is assigned: the new assignee is told.
+  - The state changes: the item's followers are told.
+  - A comment is added: the item's followers are told.
+  - Followers are the creator, the assignees and earlier commenters.
+  - The person making the change is never told. Nobody is told about an item they may not see:
+    for example a guest assignee without "view all".
+- **Rules**, in `apps/edge/test/notifications.test.ts`:
+  - Clients cannot create notifications.
+  - Only the receiver marks theirs read or unread, archives it, or deletes it. Anyone else's do
+    not exist for them.
+  - Deleting a work item removes its notifications.
+- **Sync:** each notification goes only to its receiver, live and in catch-up.
+- **Web app** (`apps/web/core/edge/notification-routes.ts`):
+  - the inbox, with Django's filters (archived; read; assigned, created and subscribed);
+  - the unread count;
+  - read, unread, archive and mark all read;
+  - live updates to the inbox and its badge.
+- **Not yet:**
+  - mentions, snoozing, and explicit subscribe or unsubscribe (following is implicit);
+  - email notifications (phase 6);
+  - removing old notifications automatically (with the alarms in phase 6). Until then people
+    archive them.
+- **Checked in the browser:** Alice assigns Bob, and Bob's inbox shows it at once, with the unread
+  badge.
+
+### Phase 3 summary
+
+- **Built:** cycles, modules, saved views, full-text search and in-app notifications, through
+  the sync engine and with Django's rules. The operation format is unchanged.
+- **Tests:** edge 158, web 75, edge-sync 16; all run in CI.
+- **Phase 4** (agile features) can start after review. The Taiga and OpenProject lists still
+  need your priority order.
 
 ## Standing rules
 

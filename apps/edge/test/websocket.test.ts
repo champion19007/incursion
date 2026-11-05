@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Qwertyqas contributors
 
+import { WORKSPACE_SCHEMA_VERSION } from "../src/workspace/schema";
 import { describe, expect, it } from "vitest";
 import { ROLE } from "../src/workspace/permissions";
 import { addMember, call, connect, createWorkspace, signup } from "./helpers";
@@ -24,7 +25,7 @@ describe("workspace WebSocket", () => {
     const welcome = await client!.next((m) => m.type === "welcome");
     expect(welcome).toMatchObject({
       protocol: 2,
-      schemaVersion: 2,
+      schemaVersion: WORKSPACE_SCHEMA_VERSION,
       seq: 0,
       catchUp: "none",
       userId: alice.id,

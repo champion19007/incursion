@@ -5,7 +5,16 @@
 // After Phase 2 it is frozen: changing it needs the owner's approval (docs/edge-rewrite.md,
 // "Phase 2: sync engine"). Add entities and optional fields compatibly instead.
 
-export const ENTITIES = ["project", "project_member", "state", "label", "work_item", "comment"] as const;
+export const ENTITIES = [
+  "project",
+  "project_member",
+  "state",
+  "label",
+  "work_item",
+  "comment",
+  "cycle",
+  "module",
+] as const;
 export type TEntity = (typeof ENTITIES)[number];
 export type TOpType = "create" | "update" | "delete";
 
@@ -37,7 +46,7 @@ export type TCommittedOp = TOperation & {
 export type TRow = Record<string, unknown>;
 
 /** A full reload: every row the user may see and the seq it reflects. */
-export type TSnapshot = { schemaVersion: number; seq: number; entities: Record<TEntity, TRow[]> };
+export type TSnapshot = { schemaVersion: number; seq: number; entities: Partial<Record<TEntity, TRow[]>> };
 
 export const MAX_OPS_PER_BATCH = 100;
 /** Catch-up messages carry at most this many ops each. */

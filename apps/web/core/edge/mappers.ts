@@ -54,8 +54,9 @@ export const toProject = (
   is_member: context.memberRole !== null,
   members: context.memberIds,
   // Features not on edge yet are switched off, which hides them in the project's navigation.
-  cycle_view: false,
-  module_view: false,
+  cycle_view: row.cycle_view === undefined ? true : Boolean(row.cycle_view),
+  module_view: row.module_view === undefined ? true : Boolean(row.module_view),
+  // Saved views come in the next step of phase 3.
   issue_views_view: false,
   page_view: false,
   inbox_view: false,
@@ -114,8 +115,8 @@ export const toWorkItem = (row: TRow, extra: { subIssuesCount?: number; stateGro
   link_count: 0,
   project_id: String(row.project_id),
   parent_id: row.parent_id === null || row.parent_id === undefined ? null : String(row.parent_id),
-  cycle_id: null,
-  module_ids: [],
+  cycle_id: row.cycle_id === null || row.cycle_id === undefined ? null : String(row.cycle_id),
+  module_ids: ids(row.module_ids),
   type_id: null,
   created_at: iso(row.created_at),
   updated_at: iso(row.updated_at),
@@ -129,6 +130,98 @@ export const toWorkItem = (row: TRow, extra: { subIssuesCount?: number; stateGro
 });
 
 export type TWorkItem = ReturnType<typeof toWorkItem>;
+
+/** Work-item counts by state group, as the cycle and module screens show them. */
+export type TProgress = {
+  total_issues: number;
+  completed_issues: number;
+  cancelled_issues: number;
+  started_issues: number;
+  unstarted_issues: number;
+  backlog_issues: number;
+};
+
+export const emptyProgress = (): TProgress => ({
+  total_issues: 0,
+  completed_issues: 0,
+  cancelled_issues: 0,
+  started_issues: 0,
+  unstarted_issues: 0,
+  backlog_issues: 0,
+});
+
+const NO_ESTIMATES = {
+  total_estimate_points: 0,
+  completed_estimate_points: 0,
+  backlog_estimate_points: 0,
+  started_estimate_points: 0,
+  unstarted_estimate_points: 0,
+  cancelled_estimate_points: 0,
+};
+
+/** "Current", "upcoming", "completed" or "draft", from the dates (UTC days). */
+export const cycleStatus = (start: unknown, end: unknown, today: string) => {
+  if (typeof start !== "string" || typeof end !== "string") return "draft";
+  if (end < today) return "completed";
+  if (start > today) return "upcoming";
+  return "current";
+};
+
+const dateOnly = (value: unknown) => (typeof value === "string" ? value.slice(0, 10) : null);
+
+export const toCycle = (row: TRow, context: TMapContext & { progress: TProgress; today: string }) => ({
+  id: String(row.id),
+  name: String(row.name),
+  description: String(row.description ?? ""),
+  project_id: String(row.project_id),
+  workspace_id: context.workspaceId,
+  start_date: dateOnly(row.start_date),
+  end_date: dateOnly(row.end_date),
+  status: cycleStatus(row.start_date, row.end_date, context.today),
+  sort_order: Number(row.sort_order),
+  archived_at: isoOrNull(row.archived_at),
+  created_at: iso(row.created_at),
+  updated_at: iso(row.updated_at),
+  created_by: String(row.created_by),
+  updated_by: String(row.created_by),
+  owned_by_id: String(row.created_by),
+  is_favorite: false,
+  view_props: { filters: {} },
+  assignee_ids: [],
+  progress: [],
+  progress_snapshot: undefined,
+  sub_issues: 0,
+  version: 1,
+  ...context.progress,
+  ...NO_ESTIMATES,
+});
+
+export const toModule = (row: TRow, context: TMapContext & { progress: TProgress }) => ({
+  id: String(row.id),
+  name: String(row.name),
+  description: String(row.description ?? ""),
+  description_text: null,
+  description_html: null,
+  project_id: String(row.project_id),
+  workspace_id: context.workspaceId,
+  status: String(row.status ?? "backlog"),
+  lead_id: row.lead_id === null || row.lead_id === undefined ? null : String(row.lead_id),
+  member_ids: ids(row.member_ids),
+  start_date: dateOnly(row.start_date),
+  target_date: dateOnly(row.target_date),
+  sort_order: Number(row.sort_order),
+  archived_at: isoOrNull(row.archived_at),
+  created_at: iso(row.created_at),
+  updated_at: iso(row.updated_at),
+  created_by: String(row.created_by),
+  updated_by: String(row.created_by),
+  is_favorite: false,
+  link_module: [],
+  view_props: { filters: {} },
+  sub_issues: 0,
+  ...context.progress,
+  ...NO_ESTIMATES,
+});
 
 const stripHtml = (html: string) =>
   html
@@ -198,6 +291,8 @@ export const PROJECT_FIELDS = {
   description: "description",
   network: "network",
   guest_view_all_features: "guest_view_all_features",
+  cycle_view: "cycle_view",
+  module_view: "module_view",
 };
 export const STATE_FIELDS = {
   name: "name",
@@ -215,6 +310,25 @@ export const WORK_ITEM_FIELDS = {
   assignee_ids: "assignee_ids",
   label_ids: "label_ids",
   parent_id: "parent_id",
+  start_date: "start_date",
+  target_date: "target_date",
+  sort_order: "sort_order",
+  cycle_id: "cycle_id",
+  module_ids: "module_ids",
+};
+export const CYCLE_FIELDS = {
+  name: "name",
+  description: "description",
+  start_date: "start_date",
+  end_date: "end_date",
+  sort_order: "sort_order",
+};
+export const MODULE_FIELDS = {
+  name: "name",
+  description: "description",
+  status: "status",
+  lead_id: "lead_id",
+  member_ids: "member_ids",
   start_date: "start_date",
   target_date: "target_date",
   sort_order: "sort_order",

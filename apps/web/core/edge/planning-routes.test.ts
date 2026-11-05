@@ -1,0 +1,139 @@
+/**
+ * Copyright (c) 2023-present Plane Software, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+import { describe, expect, it } from "vitest";
+import { handleEdgeRequest, toEdgeRequest } from "./adapter";
+import { cycleStatus } from "./mappers";
+import type { TEdgeContext } from "./router";
+import { createTestEdge } from "./test-utils";
+
+const call = async (context: TEdgeContext, method: string, url: string, body?: unknown) => {
+  const [status, data] = await handleEdgeRequest(
+    toEdgeRequest({ method, url, data: body === undefined ? undefined : JSON.stringify(body), params: undefined }),
+    context
+  );
+  return { status, data: data as Record<string, unknown> & unknown[] };
+};
+
+const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+
+const setup = async () => {
+  const edge = await createTestEdge();
+  const P = "/api/workspaces/acme/projects";
+  const project = await call(edge.context, "POST", `${P}/`, { name: "Launch", identifier: "LCH" });
+  const base = `${P}/${String(project.data.id)}`;
+  const item = async (name: string) => String((await call(edge.context, "POST", `${base}/issues/`, { name })).data.id);
+  return { ...edge, base, item };
+};
+
+describe("cycles on edge", () => {
+  it("creates a cycle and reports its status and progress", async () => {
+    const { context, base, item } = await setup();
+    const cycle = await call(context, "POST", `${base}/cycles/`, {
+      name: "Sprint 1",
+      start_date: `${day(-1)}T00:00:00Z`,
+      end_date: day(7),
+      logo_props: {},
+    });
+    expect(cycle.status).toBe(201);
+    expect(cycle.data).toMatchObject({ name: "Sprint 1", status: "current", start_date: day(-1), total_issues: 0 });
+    const cycleId = String(cycle.data.id);
+
+    const a = await item("A");
+    const b = await item("B");
+    expect((await call(context, "POST", `${base}/cycles/${cycleId}/cycle-issues/`, { issues: [a, b] })).status).toBe(
+      201
+    );
+    const list = await call(context, "GET", `${base}/cycles/${cycleId}/cycle-issues/?per_page=50`);
+    expect(list.data.total_count).toBe(2);
+    expect((await call(context, "GET", `${base}/cycles/${cycleId}/`)).data).toMatchObject({
+      total_issues: 2,
+      backlog_issues: 2,
+    });
+
+    await call(context, "DELETE", `${base}/cycles/${cycleId}/cycle-issues/${a}/`);
+    expect((await call(context, "GET", `${base}/cycles/${cycleId}/progress/`)).data).toMatchObject({ total_issues: 1 });
+  });
+
+  it("transfers unfinished work items to another cycle", async () => {
+    const { context, base, item } = await setup();
+    const from = String((await call(context, "POST", `${base}/cycles/`, { name: "One" })).data.id);
+    const to = String((await call(context, "POST", `${base}/cycles/`, { name: "Two" })).data.id);
+    const a = await item("A");
+    await call(context, "POST", `${base}/cycles/${from}/cycle-issues/`, { issues: [a] });
+    await call(context, "POST", `${base}/cycles/${from}/transfer-issues/`, { new_cycle_id: to });
+    expect((await call(context, "GET", `${base}/issues/${a}/`)).data.cycle_id).toBe(to);
+  });
+
+  it("archives and lists archived cycles", async () => {
+    const { context, base } = await setup();
+    const id = String((await call(context, "POST", `${base}/cycles/`, { name: "Old" })).data.id);
+    await call(context, "POST", `${base}/cycles/${id}/archive/`);
+    expect(await call(context, "GET", `${base}/cycles/`)).toMatchObject({ data: [] });
+    expect((await call(context, "GET", `${base}/archived-cycles/`)).data).toHaveLength(1);
+    await call(context, "DELETE", `${base}/cycles/${id}/archive/`);
+    expect((await call(context, "GET", `${base}/cycles/`)).data).toHaveLength(1);
+  });
+
+  it("checks the order of the dates", async () => {
+    const { context, base } = await setup();
+    expect(
+      (await call(context, "POST", `${base}/cycles/date-check/`, { start_date: day(5), end_date: day(1) })).data
+    ).toEqual({ status: false });
+    expect(
+      (await call(context, "POST", `${base}/cycles/date-check/`, { start_date: day(1), end_date: day(5) })).data
+    ).toEqual({ status: true });
+  });
+
+  it("names the cycle status from its dates", () => {
+    expect(cycleStatus(null, null, "2026-11-05")).toBe("draft");
+    expect(cycleStatus("2026-11-01", "2026-11-04", "2026-11-05")).toBe("completed");
+    expect(cycleStatus("2026-11-06", "2026-11-10", "2026-11-05")).toBe("upcoming");
+    expect(cycleStatus("2026-11-05", "2026-11-05", "2026-11-05")).toBe("current");
+  });
+});
+
+describe("modules on edge", () => {
+  it("adds work items to modules from either side and counts them", async () => {
+    const { context, base, item } = await setup();
+    const m1 = String(
+      (await call(context, "POST", `${base}/modules/`, { name: "Payments", status: "planned", member_ids: [] })).data.id
+    );
+    const m2 = String((await call(context, "POST", `${base}/modules/`, { name: "Search" })).data.id);
+    const a = await item("A");
+    const b = await item("B");
+    await call(context, "POST", `${base}/modules/${m1}/issues/`, { issues: [a, b] });
+    await call(context, "POST", `${base}/issues/${a}/modules/`, { modules: [m2], removed_modules: [m1] });
+    expect((await call(context, "GET", `${base}/issues/${a}/`)).data.module_ids).toEqual([m2]);
+    expect((await call(context, "GET", `${base}/modules/${m1}/`)).data).toMatchObject({
+      status: "planned",
+      total_issues: 1,
+    });
+    const list = await call(context, "GET", `${base}/modules/${m2}/issues/?group_by=issue_module__module_id`);
+    expect(Object.keys(list.data.results as object)).toEqual([m2]);
+    await call(context, "DELETE", `${base}/modules/${m1}/issues/${b}/`);
+    expect((await call(context, "GET", `${base}/modules/${m1}/`)).data.total_issues).toBe(0);
+  });
+
+  it("deleting a module takes it off its work items", async () => {
+    const { context, base, item } = await setup();
+    const m = String((await call(context, "POST", `${base}/modules/`, { name: "Gone" })).data.id);
+    const a = await item("A");
+    await call(context, "POST", `${base}/modules/${m}/issues/`, { issues: [a] });
+    await call(context, "DELETE", `${base}/modules/${m}/`);
+    expect((await call(context, "GET", `${base}/issues/${a}/`)).data.module_ids).toEqual([]);
+  });
+
+  it("filters the project list by cycle and module", async () => {
+    const { context, base, item } = await setup();
+    const c = String((await call(context, "POST", `${base}/cycles/`, { name: "C" })).data.id);
+    const a = await item("A");
+    await item("B");
+    await call(context, "POST", `${base}/cycles/${c}/cycle-issues/`, { issues: [a] });
+    const filters = encodeURIComponent(JSON.stringify({ cycle_id__in: c }));
+    expect((await call(context, "GET", `${base}/issues/?filters=${filters}`)).data.total_count).toBe(1);
+  });
+});

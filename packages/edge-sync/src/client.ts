@@ -80,6 +80,8 @@ export class SyncClient {
   private heartbeat: ReturnType<typeof setInterval> | null = null;
   /** Serialises message handling, including async snapshot loads. */
   private queue: Promise<void> = Promise.resolve();
+  /** Column names per table, read once. */
+  private readonly columns = new Map<string, Set<string>>();
 
   constructor(options: TSyncClientOptions) {
     this.options = options;
@@ -283,7 +285,8 @@ export class SyncClient {
     this.transaction(() => {
       for (const table of TABLES_CHILDREN_FIRST) this.sql.exec(`DELETE FROM s_${table}`);
       for (const entity of ENTITIES) {
-        for (const row of snapshot.entities[entity] ?? []) {
+        for (const raw of snapshot.entities[entity] ?? []) {
+          const row = this.knownFields(entity, raw);
           const columns = Object.keys(row);
           this.sql.exec(
             `INSERT INTO s_${TABLE[entity]} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
@@ -299,14 +302,38 @@ export class SyncClient {
 
   // ---------------------------------------------------------------- local state
 
+  /**
+   * The fields this version of the client stores. A newer server may send entities or fields
+   * this copy has no table or column for; they are skipped (the copy reloads when the app
+   * updates, because its schema version changes).
+   */
+  private knownFields(entity: TEntity, fields: TRow): TRow {
+    const table = TABLE[entity];
+    let columns = this.columns.get(table);
+    if (!columns) {
+      columns = new Set(
+        this.sql
+          .exec(`PRAGMA table_info(s_${table})`)
+          .toArray()
+          .map((row) => String(row.name))
+      );
+      this.columns.set(table, columns);
+    }
+    return Object.fromEntries(Object.entries(fields).filter(([key]) => columns.has(key)));
+  }
+
   private applyServerOps(ops: TCommittedOp[], forceRebuild = false) {
+    const known = new Set<string>(ENTITIES);
     const fresh = ops.filter((op) => op.seq > this.lastSeq);
+    // The ops were parsed from this message; trimming their fields in place is safe.
+    for (const op of fresh) if (known.has(op.entity)) op.fields = this.knownFields(op.entity, op.fields);
     if (fresh.length === 0 && !forceRebuild) return;
     const changed = new Set<TEntity>();
     this.transaction(() => {
       const hasPending = this.pending.length > 0;
       let rebuild = forceRebuild || hasPending;
       for (const op of fresh) {
+        if (!known.has(op.entity)) continue;
         applyCommitted(this.sql, op, "s_");
         changed.add(op.entity);
         if (!rebuild) {
@@ -383,6 +410,10 @@ export class SyncClient {
           ...stamp,
         };
       }
+      case "cycle":
+        return { description: "", sort_order: nextSort("cycles"), ...stamp };
+      case "module":
+        return { description: "", status: "backlog", member_ids: "[]", sort_order: nextSort("modules"), ...stamp };
       case "comment": {
         const projectId = this.sql
           .exec("SELECT project_id FROM work_items WHERE id = ?", fields.work_item_id)

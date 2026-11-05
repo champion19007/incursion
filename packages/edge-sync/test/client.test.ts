@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SyncClient, type TRejection, type TSyncClientOptions, type TSyncStatus } from "../src/client";
 import type { TSqlLike } from "../src/apply";
-import type { TSnapshot } from "../src/types";
+import type { TCommittedOp, TSnapshot } from "../src/types";
 import { committed, FakeSocket, memoryDb, projectFixture, workItemFields } from "./fakes";
 
 const PROJECT = "project-0000-0001";
@@ -210,6 +210,27 @@ describe("sync client", () => {
     });
     await t.client.whenIdle();
     expect(t.client.query("SELECT name, priority FROM work_items")).toEqual([{ name: "My name", priority: "high" }]);
+  });
+
+  it("skips entities and fields from a newer server instead of failing", async () => {
+    const t = await setup();
+    const socket = await goLive(t);
+    await seed(t, socket);
+    const future = committed(
+      "work_item",
+      "create",
+      "item-000000-0042",
+      workItemFields(PROJECT, STATE, { story_points: 5 })
+    );
+    const unknownEntity = {
+      ...committed("project", "create", "x", {}),
+      entity: "sprint_board",
+    } as unknown as TCommittedOp;
+    socket.receive({ type: "ops", ops: [unknownEntity, future] });
+    await t.client.whenIdle();
+    expect(t.client.query("SELECT id FROM work_items")).toEqual([{ id: "item-000000-0042" }]);
+    // Skipped operations still count: the copy does not ask for them again.
+    expect(t.client.lastSeq).toBe(Math.max(future.seq, unknownEntity.seq));
   });
 
   it("ignores operations it has already applied", async () => {

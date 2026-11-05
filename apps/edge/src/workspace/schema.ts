@@ -142,6 +142,58 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 3,
+    name: "cycles and modules; project feature switches",
+    up: (sql) => {
+      sql.exec(`
+        -- Feature switches per project, on by default as in Plane.
+        ALTER TABLE projects ADD COLUMN cycle_view INTEGER NOT NULL DEFAULT 1;
+        ALTER TABLE projects ADD COLUMN module_view INTEGER NOT NULL DEFAULT 1;
+        ALTER TABLE projects ADD COLUMN issue_views_view INTEGER NOT NULL DEFAULT 1;
+
+        -- A work item is in at most one cycle and any number of modules. The references are
+        -- kept by the sync engine (applyCommitted), like label_ids.
+        ALTER TABLE work_items ADD COLUMN cycle_id TEXT;
+        ALTER TABLE work_items ADD COLUMN module_ids TEXT NOT NULL DEFAULT '[]';
+        CREATE INDEX work_items_cycle ON work_items(cycle_id);
+
+        CREATE TABLE cycles (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          start_date TEXT,
+          end_date TEXT,
+          sort_order REAL NOT NULL,
+          archived_at INTEGER,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX cycles_project ON cycles(project_id);
+
+        CREATE TABLE modules (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL DEFAULT 'backlog'
+            CHECK (status IN ('backlog', 'planned', 'in-progress', 'paused', 'completed', 'cancelled')),
+          lead_id TEXT,
+          member_ids TEXT NOT NULL DEFAULT '[]',
+          start_date TEXT,
+          target_date TEXT,
+          sort_order REAL NOT NULL,
+          archived_at INTEGER,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX modules_project ON modules(project_id);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

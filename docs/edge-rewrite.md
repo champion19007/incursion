@@ -156,7 +156,7 @@ Code: `apps/edge`. Run it with `pnpm --filter=edge dev`, which needs `apps/edge/
 - **R2:** 10 GB, with 1M writes and 10M reads per month. Signed URLs mean file bytes never cost
   Worker CPU.
 
-## Phase 2: sync engine (in progress)
+## Phase 2: sync engine (done)
 
 ### Done: the server side
 
@@ -318,9 +318,9 @@ comes from changes. The code is in `apps/web/core/edge/`.
 **Not on edge yet.** These are visible in the UI but answer `not_available_yet` or ignore the
 change, until their phase:
 
-- From later phases: cycles, modules, views, pages, intake, estimates, notifications,
-  favourites, attachments and covers, activity history, relations, archiving, work-item types,
-  analytics.
+- From later phases: pages, intake, estimates, favourites, attachments and covers, activity
+  history, relations, archiving of work items, work-item types, analytics. (Cycles, modules,
+  saved views, search and notifications: phase 3, below.)
 - Project icons: every project shows the same one.
 - Changing your display name.
 - This fork's own additions: time tracking, goals, agile planning, boards, budget, portfolio.
@@ -333,6 +333,49 @@ Built: the sync engine, the client library, the web app on the local copy, and t
 Before real data goes on edge, the safety nets need their one-time setup on the real account
 (`docs/operations.md`, "First-time setup"): the lifecycle rule, Resend, the alert address and
 the analytics token. That needs the Cloudflare and Resend credentials.
+
+## Phase 3: planning, views, search, notifications (in progress)
+
+The operation format is unchanged. Phase 3 adds entity types and optional fields, which the
+format allows (Phase 2, "frozen").
+
+- A browser copy skips entity types and fields it does not know, so an older open tab keeps
+  working against a newer server. When it updates, its schema version changes and it reloads.
+- The client-side tables are at version 2.
+
+### Done: cycles and modules
+
+- **Schema (workspace version 3):**
+  - new `cycles` and `modules` tables;
+  - work items gain `cycle_id` (at most one cycle) and `module_ids` (any number, a JSON list
+    like labels);
+  - projects gain the feature switches `cycle_view`, `module_view` and `issue_views_view`, on by
+    default.
+- **Rules from Django**, one test each in `apps/edge/test/planning.test.ts`:
+  - Every project member sees cycles and modules, guests included.
+  - Project admins and members create and change them. Project admins or the creator delete
+    them.
+  - Moving work items in or out needs admin or member, even for a guest editing their own item.
+  - A completed cycle (end date passed, UTC) takes no new work items; work can still leave it.
+    An archived cycle takes none either.
+  - Only completed cycles, and completed or cancelled modules, can be archived. The server
+    records the time.
+  - Leads and module members must be project members. Cycles and modules must belong to the
+    work item's project.
+  - Only project admins change the feature switches.
+- **Cascades:** deleting a cycle takes its work items out of it; deleting a module removes it
+  from its work items.
+- **Web app** (`apps/web/core/edge/planning-routes.ts`):
+  - cycle and module lists, details and archives, each with progress by state group;
+  - their work-item lists, with the usual filters and grouping;
+  - adding and removing work items from either side, and moving unfinished items to another
+    cycle;
+  - per-user display settings;
+  - the project's work-item list can filter and group by cycle and module.
+- **Not yet:** estimates (all counts are by work item), burn-down charts, favourites, module
+  links, and overlap checks between cycle dates (only the order of the two dates is checked).
+- **Checked in the browser:** create a cycle, put a work item in it from its side panel, open
+  the cycle page, and create a module.
 
 ## Standing rules
 

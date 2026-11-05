@@ -44,7 +44,12 @@ const valuesOf = (item: TWorkItem, property: string): string[] => {
       return [item.created_at.slice(0, 10)];
     case "updated_at":
       return [item.updated_at.slice(0, 10)];
-    // Not on edge yet: cycles, modules, mentions, subscribers. No item has a value.
+    case "cycle_id":
+      return item.cycle_id ? [item.cycle_id] : [];
+    case "module_id":
+    case "issue_module__module_id":
+      return item.module_ids;
+    // Not on edge yet: mentions, subscribers. No item has a value.
     default:
       return [];
   }

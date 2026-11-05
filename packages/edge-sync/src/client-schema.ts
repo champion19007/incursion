@@ -7,17 +7,18 @@
 // Columns match the server's tables (checked by a test in apps/edge). There are no foreign keys:
 // cascades are applied explicitly by applyCommitted(), as on the server.
 
-import type { TSqlLike } from "./apply";
+import { TABLE, type TSqlLike } from "./apply";
 
 /** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
-export const CLIENT_SCHEMA_VERSION = 1;
+export const CLIENT_SCHEMA_VERSION = 2;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
   CREATE TABLE IF NOT EXISTS ${p}projects (
     id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, identifier TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
     network INTEGER NOT NULL DEFAULT 2, guest_view_all_features INTEGER NOT NULL DEFAULT 0, archived_at INTEGER,
-    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+    cycle_view INTEGER NOT NULL DEFAULT 1, module_view INTEGER NOT NULL DEFAULT 1, issue_views_view INTEGER NOT NULL DEFAULT 1
   );
   CREATE TABLE IF NOT EXISTS ${p}project_members (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, user_id TEXT NOT NULL, role INTEGER NOT NULL,
@@ -37,9 +38,21 @@ export const clientEntityTables = (p: string) => `
     description_html TEXT NOT NULL DEFAULT '', state_id TEXT NOT NULL, priority TEXT NOT NULL,
     assignee_ids TEXT NOT NULL DEFAULT '[]', label_ids TEXT NOT NULL DEFAULT '[]', parent_id TEXT,
     start_date TEXT, target_date TEXT, sort_order REAL NOT NULL,
-    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+    cycle_id TEXT, module_ids TEXT NOT NULL DEFAULT '[]'
   );
   CREATE INDEX IF NOT EXISTS ${p}work_items_project ON ${p}work_items(project_id);
+  CREATE TABLE IF NOT EXISTS ${p}cycles (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+    start_date TEXT, end_date TEXT, sort_order REAL NOT NULL, archived_at INTEGER,
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}modules (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'backlog', lead_id TEXT, member_ids TEXT NOT NULL DEFAULT '[]',
+    start_date TEXT, target_date TEXT, sort_order REAL NOT NULL, archived_at INTEGER,
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS ${p}comments (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, body_html TEXT NOT NULL,
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
@@ -52,7 +65,7 @@ export const ensureClientSchema = (sql: TSqlLike): boolean => {
   const stored = Number(sql.exec("SELECT value FROM sync_meta WHERE key = 'schema'").toArray()[0]?.value ?? 0);
   const reset = stored !== CLIENT_SCHEMA_VERSION;
   if (reset) {
-    for (const table of ["projects", "project_members", "states", "labels", "work_items", "comments"]) {
+    for (const table of Object.values(TABLE)) {
       sql.exec(`DROP TABLE IF EXISTS ${table}`);
       sql.exec(`DROP TABLE IF EXISTS s_${table}`);
     }

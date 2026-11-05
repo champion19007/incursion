@@ -37,11 +37,11 @@ describe("edge mappers", () => {
 
   it("maps request bodies to sync fields and names what edge cannot store", () => {
     const { fields, unsupported } = toFields(
-      { name: "A", state_id: "", parent_id: "", cycle_id: "c1", label_ids: ["x"] },
+      { name: "A", state_id: "", parent_id: "", estimate_point: "e1", label_ids: ["x"] },
       WORK_ITEM_FIELDS
     );
     expect(fields).toEqual({ name: "A", parent_id: null, label_ids: ["x"] });
-    expect(unsupported).toEqual(["cycle_id"]);
+    expect(unsupported).toEqual(["estimate_point"]);
   });
 
   it("marks a comment as edited only when it changed after creation", () => {
@@ -88,6 +88,8 @@ describe("live refresh", () => {
       labels: false,
       workItems: false,
       comments: true,
+      cycles: false,
+      modules: false,
     });
     expect(refreshPlan(["project_member"])).toMatchObject({ projects: true, members: true, workItems: false });
     // A renamed state or label shows on the work items that use it.

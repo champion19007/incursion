@@ -19,16 +19,28 @@ export const TABLE: Record<TEntity, string> = {
   label: "labels",
   work_item: "work_items",
   comment: "comments",
+  cycle: "cycles",
+  module: "modules",
 };
 
 /** Table names, children first: the order to delete in. */
-export const TABLES_CHILDREN_FIRST = ["comments", "work_items", "labels", "states", "project_members", "projects"];
+export const TABLES_CHILDREN_FIRST = [
+  "comments",
+  "work_items",
+  "cycles",
+  "modules",
+  "labels",
+  "states",
+  "project_members",
+  "projects",
+];
 
 /**
  * Writes a committed operation into tables named `${prefix}${table}`. Cascades are deterministic:
  * - deleting a project deletes everything in it;
  * - deleting a work item deletes its comments and detaches its children;
- * - deleting a label removes it from work items;
+ * - deleting a label or a module removes it from work items;
+ * - deleting a cycle takes its work items out of it;
  * - making a state the default clears the previous default.
  */
 export const applyCommitted = (
@@ -79,15 +91,26 @@ const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string, t: (nam
       sql.exec(`UPDATE ${t("work_items")} SET parent_id = NULL WHERE parent_id = ?`, entityId);
       return;
     case "label":
-      sql.exec(
-        `UPDATE ${t("work_items")} SET label_ids = (
-           SELECT coalesce(json_group_array(value), '[]') FROM json_each(${t("work_items")}.label_ids) WHERE value <> ?
-         ) WHERE EXISTS (SELECT 1 FROM json_each(${t("work_items")}.label_ids) WHERE value = ?)`,
-        entityId,
-        entityId
-      );
+      removeFromList(sql, t("work_items"), "label_ids", entityId);
+      return;
+    case "module":
+      removeFromList(sql, t("work_items"), "module_ids", entityId);
+      return;
+    case "cycle":
+      sql.exec(`UPDATE ${t("work_items")} SET cycle_id = NULL WHERE cycle_id = ?`, entityId);
       return;
     default:
       return;
   }
+};
+
+/** Removes an id from a JSON id-list column wherever it appears. */
+const removeFromList = (sql: TSqlLike, table: string, column: string, id: string) => {
+  sql.exec(
+    `UPDATE ${table} SET ${column} = (
+       SELECT coalesce(json_group_array(value), '[]') FROM json_each(${table}.${column}) WHERE value <> ?
+     ) WHERE EXISTS (SELECT 1 FROM json_each(${table}.${column}) WHERE value = ?)`,
+    id,
+    id
+  );
 };

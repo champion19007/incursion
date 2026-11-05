@@ -26,8 +26,16 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
     members: changed.has("project_member"),
     states: changed.has("state"),
     labels: changed.has("label"),
-    workItems: changed.has("work_item") || changed.has("state") || changed.has("label"),
+    workItems:
+      changed.has("work_item") ||
+      changed.has("state") ||
+      changed.has("label") ||
+      changed.has("cycle") ||
+      changed.has("module"),
     comments: changed.has("comment"),
+    // Progress counts change with the work items in them.
+    cycles: changed.has("cycle") || changed.has("work_item"),
+    modules: changed.has("module") || changed.has("work_item"),
   };
 };
 
@@ -47,8 +55,15 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
   if (plan.members) quietly(store.memberRoot.project.fetchProjectMembers(slug, projectId));
   if (plan.states) quietly(store.state.fetchProjectStates(slug, projectId));
   if (plan.labels) quietly(store.label.fetchProjectLabels(slug, projectId));
+  const { cycleId, moduleId } = store.router;
+  if (plan.cycles) quietly(store.cycle.fetchAllCycles(slug, projectId));
+  if (plan.modules) quietly(store.module.fetchModules(slug, projectId));
   if (plan.workItems) {
     quietly(store.issue.projectIssues.fetchIssuesWithExistingPagination(slug, projectId, "mutation"));
+    if (cycleId)
+      quietly(store.issue.cycleIssues.fetchIssuesWithExistingPagination(slug, projectId, "mutation", cycleId));
+    if (moduleId)
+      quietly(store.issue.moduleIssues.fetchIssuesWithExistingPagination(slug, projectId, "mutation", moduleId));
     if (issueId) quietly(store.issue.issueDetail.fetchIssue(slug, projectId, issueId));
   }
   if (plan.comments && issueId) {

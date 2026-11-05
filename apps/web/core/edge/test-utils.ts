@@ -172,6 +172,15 @@ export class FakeServer {
       const full = { sort_order: 30000, ...(op.entity === "state" ? { is_default: 0 } : {}), ...fields };
       return [this.committed({ ...op, fields: full }, String(fields.project_id))];
     }
+    if (op.type === "create" && (op.entity === "cycle" || op.entity === "module")) {
+      const full = {
+        sort_order: 30000,
+        description: "",
+        ...(op.entity === "module" ? { status: "backlog", member_ids: "[]" } : {}),
+        ...fields,
+      };
+      return [this.committed({ ...op, fields: full }, String(fields.project_id))];
+    }
     return [this.committed({ ...op, fields }, null)];
   }
 }

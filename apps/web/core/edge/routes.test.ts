@@ -59,7 +59,7 @@ describe("edge routes: projects", () => {
 
   it("refuses an update that only touches features edge does not have", async () => {
     const { context, projectId } = await withProject();
-    const response = await call(context, "PATCH", `${P}/${projectId}/`, { cycle_view: true });
+    const response = await call(context, "PATCH", `${P}/${projectId}/`, { estimate: "estimate-1" });
     expect(response.status).toBe(400);
     expect(response.data.error).toBe("not_available_yet");
   });
@@ -260,7 +260,7 @@ describe("edge routes: account", () => {
 
   it("answers features that are not on edge yet with 404 not_available_yet", async () => {
     const { context } = await createTestEdge();
-    expect(await call(context, "GET", "/api/workspaces/acme/cycles/")).toEqual({
+    expect(await call(context, "GET", "/api/workspaces/acme/pages/")).toEqual({
       status: 404,
       data: { error: "not_available_yet", detail: "This feature is not available yet." },
     });
@@ -271,7 +271,7 @@ describe("edge adapter", () => {
   it("rejects errors like axios, but resolves every status when validateStatus is null", async () => {
     const { context } = await createTestEdge();
     const adapter = createEdgeAdapter(context);
-    const config = { url: "/api/workspaces/acme/cycles/", method: "get", headers: {} } as never;
+    const config = { url: "/api/workspaces/acme/pages/", method: "get", headers: {} } as never;
     await expect(
       adapter({ ...(config as object), validateStatus: (s: number) => s < 300 } as never)
     ).rejects.toMatchObject({

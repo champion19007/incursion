@@ -178,3 +178,14 @@ export const canEditComment = (pr: TRole | null, isAuthor: boolean): TDenied | n
   if (pr === null) return deny(403, "not_a_project_member");
   return pr === ROLE.ADMIN || isAuthor ? null : deny(403, "admin_or_author_required");
 };
+
+// ---------------------------------------------------------------- cycles and modules
+// cycle/base.py, module/base.py, cycle/issue.py, module/issue.py: every project member sees
+// them; admins and members create and change them and move work items in and out; project
+// admins or the creator delete them.
+
+export const canManagePlanning = (pr: TRole | null): TDenied | null =>
+  pr === ROLE.ADMIN || pr === ROLE.MEMBER ? null : deny(403, "member_required");
+
+export const canDeletePlanning = (pr: TRole | null, isCreator: boolean): TDenied | null =>
+  pr !== null && (pr === ROLE.ADMIN || isCreator) ? null : deny(403, "project_admin_or_creator_required");

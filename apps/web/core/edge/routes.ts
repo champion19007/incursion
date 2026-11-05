@@ -30,7 +30,7 @@ import { EdgeHttpError, type TEdgeUser, type TEdgeWorkspace } from "./session";
 
 // ---------------------------------------------------------------- helpers
 
-const bodyOf = (body: unknown): Record<string, unknown> =>
+export const bodyOf = (body: unknown): Record<string, unknown> =>
   body && typeof body === "object" ? (body as Record<string, unknown>) : {};
 
 /** A value the UI sends by default for a feature edge lacks; ignored rather than refused. */
@@ -47,7 +47,7 @@ const isEmpty = (value: unknown) =>
  * is unsupported the request is refused, so the UI rolls back instead of showing a change
  * that was never saved.
  */
-const fieldsFor = (body: unknown, keys: Record<string, string>, ignored: string[] = []) => {
+export const fieldsFor = (body: unknown, keys: Record<string, string>, ignored: string[] = []) => {
   const input = bodyOf(body);
   const { fields, unsupported } = toFields(input, keys, ignored);
   const meaningful = unsupported.filter((key) => !isEmpty(input[key]));
@@ -60,9 +60,9 @@ const fieldsFor = (body: unknown, keys: Record<string, string>, ignored: string[
 const workspaceFor = async (context: TEdgeContext, slug: string): Promise<TEdgeWorkspace> =>
   (await context.api.workspaces()).find((workspace) => workspace.slug === slug) ?? notFound("workspace");
 
-type TScope = { copy: ILocalCopy; me: TEdgeUser; workspace: TEdgeWorkspace };
+export type TScope = { copy: ILocalCopy; me: TEdgeUser; workspace: TEdgeWorkspace };
 
-const scope = async (context: TEdgeContext, slug: string): Promise<TScope> => {
+export const scope = async (context: TEdgeContext, slug: string): Promise<TScope> => {
   const [me, workspace] = await Promise.all([context.api.me(), workspaceFor(context, slug)]);
   return { copy: await context.copy(slug), me, workspace };
 };
@@ -337,15 +337,15 @@ route("DELETE", "/api/workspaces/:slug/projects/:projectId/issue-labels/:labelId
 
 // ---------------------------------------------------------------- work items
 
-const WORK_ITEM_SELECT = `
+export const WORK_ITEM_SELECT = `
   SELECT w.*, s.state_group AS state_group,
     (SELECT count(*) FROM work_items c WHERE c.parent_id = w.id) AS sub_count
   FROM work_items w LEFT JOIN states s ON s.id = w.state_id`;
 
-const toItem = (row: TRow) =>
+export const toItem = (row: TRow) =>
   toWorkItem(row, { subIssuesCount: Number(row.sub_count ?? 0), stateGroup: (row.state_group as string) ?? null });
 
-const workItemsOf = async (copy: ILocalCopy, projectId: string) =>
+export const workItemsOf = async (copy: ILocalCopy, projectId: string) =>
   (await rows(copy, `${WORK_ITEM_SELECT} WHERE w.project_id = ?`, projectId)).map(toItem);
 
 const workItemView = async (copy: ILocalCopy, itemId: string) => {
@@ -386,12 +386,10 @@ route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId", async 
 
 route("POST", "/api/workspaces/:slug/projects/:projectId/issues", async (request, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
-  const fields = fieldsFor(request.body, WORK_ITEM_FIELDS, [
-    ...WORK_ITEM_IGNORED,
-    "cycle_id",
-    "module_ids",
-    "estimate_point",
-  ]);
+  const fields = fieldsFor(request.body, WORK_ITEM_FIELDS, [...WORK_ITEM_IGNORED, "estimate_point"]);
+  // The create form sends these empty when the item goes in no cycle or module.
+  if (fields.cycle_id === null) delete fields.cycle_id;
+  if (fields.module_ids === null) delete fields.module_ids;
   const id = context.newId();
   await write(context, s.copy, "work_item", "create", id, { ...fields, project_id: projectId });
   return workItemView(s.copy, id);

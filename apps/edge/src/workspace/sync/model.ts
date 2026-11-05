@@ -9,6 +9,8 @@
 // as JSON text.
 
 import {
+  canDeletePlanning,
+  canManagePlanning,
   canAddProjectMember,
   canChangeProjectRole,
   canComment,
@@ -66,6 +68,7 @@ const reject = (denied: TDenied | null) => {
 
 const PRIORITIES = ["urgent", "high", "medium", "low", "none"] as const;
 const STATE_GROUPS = ["backlog", "unstarted", "started", "completed", "cancelled"] as const;
+const MODULE_STATUSES = ["backlog", "planned", "in-progress", "paused", "completed", "cancelled"] as const;
 
 /** Client-writable fields per entity. `createOnly` fields cannot change afterwards. */
 type TFieldSpec = { parse: TParser; required?: boolean; createOnly?: boolean };
@@ -76,6 +79,9 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     description: { parse: text(0, 10_000) },
     network: { parse: oneOf(0, 2) },
     guest_view_all_features: { parse: flag },
+    cycle_view: { parse: flag },
+    module_view: { parse: flag },
+    issue_views_view: { parse: flag },
   },
   project_member: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -108,6 +114,30 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     start_date: { parse: nullable(date) },
     target_date: { parse: nullable(date) },
     sort_order: { parse: finite },
+    cycle_id: { parse: nullable(id) },
+    module_ids: { parse: idList(50) },
+  },
+  cycle: {
+    project_id: { parse: id, required: true, createOnly: true },
+    name: { parse: text(1, 255), required: true },
+    description: { parse: text(0, 10_000) },
+    start_date: { parse: nullable(date) },
+    end_date: { parse: nullable(date) },
+    sort_order: { parse: finite },
+    // Any non-null value archives; the server records the time.
+    archived_at: { parse: nullable(finite) },
+  },
+  module: {
+    project_id: { parse: id, required: true, createOnly: true },
+    name: { parse: text(1, 255), required: true },
+    description: { parse: text(0, 10_000) },
+    status: { parse: oneOf(...MODULE_STATUSES) },
+    lead_id: { parse: nullable(id) },
+    member_ids: { parse: idList(100) },
+    start_date: { parse: nullable(date) },
+    target_date: { parse: nullable(date) },
+    sort_order: { parse: finite },
+    archived_at: { parse: nullable(finite) },
   },
   comment: {
     work_item_id: { parse: id, required: true, createOnly: true },
@@ -184,7 +214,7 @@ const nextSortOrder = (sql: TSqlLike, table: string, projectId: string) =>
   65_535;
 
 /** Checks that referenced rows exist in the same project. */
-const checkWorkItemRefs = (sql: TSqlLike, projectId: string, itemId: string, fields: TRow) => {
+const checkWorkItemRefs = (sql: TSqlLike, projectId: string, itemId: string, fields: TRow, today: string) => {
   if (
     typeof fields.state_id === "string" &&
     !one(sql, "SELECT 1 FROM states WHERE id = ? AND project_id = ?", fields.state_id, projectId)
@@ -198,6 +228,18 @@ const checkWorkItemRefs = (sql: TSqlLike, projectId: string, itemId: string, fie
   }
   for (const userId of JSON.parse(String(fields.assignee_ids ?? "[]")) as string[]) {
     if (projectRole(sql, userId, projectId) === null) throw new InvalidField("assignee_ids", "must be project members");
+  }
+  if (typeof fields.cycle_id === "string") {
+    const cycle = one(sql, "SELECT project_id, end_date, archived_at FROM cycles WHERE id = ?", fields.cycle_id);
+    if (!cycle || cycle.project_id !== projectId) throw new InvalidField("cycle_id", "must be a cycle of this project");
+    // cycle/issue.py: a completed cycle takes no new work items.
+    if (isCompleted(cycle.end_date, today)) throw new Rejection(400, "cycle_completed");
+    if (cycle.archived_at !== null) throw new Rejection(400, "cycle_archived");
+  }
+  for (const moduleId of JSON.parse(String(fields.module_ids ?? "[]")) as string[]) {
+    if (!one(sql, "SELECT 1 FROM modules WHERE id = ? AND project_id = ?", moduleId, projectId)) {
+      throw new InvalidField("module_ids", "must be modules of this project");
+    }
   }
   if (typeof fields.parent_id === "string") {
     if (fields.parent_id === itemId) throw new InvalidField("parent_id", "cannot be the item itself");
@@ -213,9 +255,24 @@ const checkWorkItemRefs = (sql: TSqlLike, projectId: string, itemId: string, fie
   }
 };
 
-const checkDates = (start: unknown, target: unknown) => {
+const checkDates = (start: unknown, target: unknown, field = "target_date") => {
   if (typeof start === "string" && typeof target === "string" && start > target) {
-    throw new InvalidField("target_date", "must not be before start_date");
+    throw new InvalidField(field, "must not be before start_date");
+  }
+};
+
+const utcDate = (seconds: number) => new Date(seconds * 1000).toISOString().slice(0, 10);
+
+/** A cycle is completed once its end date has passed (UTC). */
+const isCompleted = (endDate: unknown, today: string) => typeof endDate === "string" && endDate < today;
+
+/** Project members only: leads and module members. */
+const checkMembers = (sql: TSqlLike, projectId: string, fields: TRow) => {
+  if (typeof fields.lead_id === "string" && projectRole(sql, fields.lead_id, projectId) === null) {
+    throw new InvalidField("lead_id", "must be a project member");
+  }
+  for (const userId of JSON.parse(String(fields.member_ids ?? "[]")) as string[]) {
+    if (projectRole(sql, userId, projectId) === null) throw new InvalidField("member_ids", "must be project members");
   }
 };
 
@@ -332,11 +389,44 @@ export const prepare = (sql: TSqlLike, actorId: string, op: TOperation, nowSecon
           throw new Rejection(404, "work_item_not_found");
         reject(op.type === "update" ? canUpdateWorkItem(pr, isCreator) : canDeleteWorkItem(pr, isCreator));
       }
+      // cycle/issue.py, module/issue.py: moving work in or out of cycles and modules needs
+      // admin or member, even for a guest editing their own item.
+      if ("cycle_id" in fields || "module_ids" in fields) reject(canManagePlanning(pr));
       if (op.type !== "delete") {
-        checkWorkItemRefs(sql, projectId, op.entityId, fields);
+        checkWorkItemRefs(sql, projectId, op.entityId, fields, utcDate(nowSeconds));
         checkDates(fields.start_date ?? existing?.start_date, fields.target_date ?? existing?.target_date);
       }
       return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId, resync };
+    }
+
+    case "cycle":
+    case "module": {
+      const projectId = String(existing?.project_id ?? fields.project_id);
+      if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");
+      const pr = projectRole(sql, actorId, projectId);
+      const table = op.entity === "cycle" ? "cycles" : "modules";
+      if (op.type === "delete") reject(canDeletePlanning(pr, existing?.created_by === actorId));
+      else reject(canManagePlanning(pr));
+      if (op.type === "create" && fields.sort_order === undefined)
+        fields.sort_order = nextSortOrder(sql, table, projectId);
+      if (op.type !== "delete") {
+        const merged = { ...existing, ...fields };
+        if (op.entity === "cycle") checkDates(merged.start_date, merged.end_date, "end_date");
+        else {
+          checkDates(merged.start_date, merged.target_date);
+          checkMembers(sql, projectId, fields);
+        }
+        if (fields.archived_at !== undefined && fields.archived_at !== null) {
+          // Only finished work is archived: cycle/archive.py, module/archive.py.
+          const finished =
+            op.entity === "cycle"
+              ? isCompleted(merged.end_date, utcDate(nowSeconds))
+              : merged.status === "completed" || merged.status === "cancelled";
+          if (!finished) throw new Rejection(400, `${op.entity}_not_finished`);
+          fields.archived_at = nowSeconds;
+        }
+      }
+      return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId: null, resync };
     }
 
     case "comment": {
@@ -438,6 +528,8 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
     label: [],
     work_item: [],
     comment: [],
+    cycle: [],
+    module: [],
   };
   if (ws === null) return out;
   for (const project of sql.exec("SELECT * FROM projects ORDER BY created_at").toArray()) {
@@ -449,6 +541,8 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
     out.project_member.push(...sql.exec("SELECT * FROM project_members WHERE project_id = ?", projectId).toArray());
     out.state.push(...sql.exec("SELECT * FROM states WHERE project_id = ?", projectId).toArray());
     out.label.push(...sql.exec("SELECT * FROM labels WHERE project_id = ?", projectId).toArray());
+    out.cycle.push(...sql.exec("SELECT * FROM cycles WHERE project_id = ?", projectId).toArray());
+    out.module.push(...sql.exec("SELECT * FROM modules WHERE project_id = ?", projectId).toArray());
     const guestViewAll = project.guest_view_all_features === 1;
     const items = sql
       .exec("SELECT * FROM work_items WHERE project_id = ?", projectId)

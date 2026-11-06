@@ -110,6 +110,23 @@ export class SyncEngine {
             nowMs
           )
         );
+        for (const followUp of prepared.followUps ?? []) {
+          logged.push(
+            this.logAndApply(
+              actorId,
+              crypto.randomUUID(),
+              SERVER_CLIENT_ID,
+              "update",
+              followUp.entity,
+              followUp.entityId,
+              followUp.fields,
+              prepared.projectId,
+              null,
+              op.ts,
+              nowMs
+            )
+          );
+        }
         for (const note of notificationRows(
           this.sql,
           actorId,

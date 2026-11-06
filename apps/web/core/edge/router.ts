@@ -77,6 +77,28 @@ export const one = async (copy: ILocalCopy, sql: string, ...bindings: unknown[])
  * refusal (permissions, validation, a taken name) reaches the UI as an error, as the API did.
  * Offline, the edit stays queued and the UI gets the optimistic result.
  */
+/**
+ * write() for the fork's feature screens, which show Django's messages: a refusal with a known
+ * code becomes {detail: message}, and a refused field becomes {field: [message]}.
+ */
+export const writeExplained = async (
+  messages: { codes: Record<string, string>; fields?: Record<string, string> },
+  ...args: Parameters<typeof write>
+) => {
+  try {
+    await write(...args);
+  } catch (error) {
+    if (!(error instanceof EdgeHttpError) || typeof error.data.error !== "string") throw error;
+    const code = error.data.error;
+    const field = typeof error.data.field === "string" ? error.data.field : undefined;
+    if (code === "invalid_field" && field) {
+      throw new EdgeHttpError(400, { [field]: [messages.fields?.[field] ?? "This value is not valid."] });
+    }
+    if (messages.codes[code]) throw new EdgeHttpError(error.status, { detail: messages.codes[code] });
+    throw error;
+  }
+};
+
 export const write = async (
   context: TEdgeContext,
   copy: ILocalCopy,

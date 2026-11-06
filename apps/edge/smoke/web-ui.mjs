@@ -153,6 +153,27 @@ await check("bob logs time; alice, the project admin, sees it live in the projec
   await alice.page.getByText("View only").first().waitFor({ timeout: 5_000 });
 });
 
+await check("alice's new goal shows live for bob; bob's idea becomes a work item in that goal", async () => {
+  const planning = `${projectUrl.split("/issues")[0]}/planning`;
+  await bob.page.goto(planning);
+  await bob.page.getByRole("button", { name: "New goal" }).waitFor({ timeout: 15_000 });
+  await alice.page.goto(planning);
+  await alice.page.getByRole("button", { name: "New goal" }).click();
+  await alice.page.getByLabel("Goal title").fill("Launch publicly");
+  await alice.page.getByRole("button", { name: "Save goal" }).click();
+  await bob.page.getByText("Launch publicly").first().waitFor({ timeout: 10_000 });
+
+  await bob.page.getByRole("button", { name: "Idea board" }).click();
+  await bob.page.getByRole("button", { name: "New idea" }).click();
+  await bob.page.getByLabel("Idea title").fill("Referral scheme");
+  await bob.page.getByLabel("Linked goal").selectOption({ label: "Launch publicly" });
+  await bob.page.getByRole("button", { name: "Save idea" }).click();
+  await bob.page.getByRole("button", { name: "Create work item" }).click();
+  await bob.page.getByText("Work item LCH-2 created").waitFor({ timeout: 10_000 });
+  // The server added the new work item to Alice's goal, which Bob may not edit himself.
+  await alice.page.getByText("Referral scheme").first().waitFor({ timeout: 10_000 });
+});
+
 await browser.close();
 console.log(failures.length === 0 ? "\nall passed" : `\n${failures.length} failed`);
 process.exit(failures.length === 0 ? 0 : 1);

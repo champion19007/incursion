@@ -93,7 +93,9 @@ describe("live refresh", () => {
       views: false,
       notifications: false,
       timeEntries: false,
+      goals: false,
     });
+    expect(refreshPlan(["goal_metric"])).toMatchObject({ goals: true, timeEntries: false });
     expect(refreshPlan(["time_entry"])).toMatchObject({ timeEntries: true, workItems: false });
     expect(refreshPlan(["project_member"])).toMatchObject({ projects: true, members: true, workItems: false });
     // A renamed state or label shows on the work items that use it.

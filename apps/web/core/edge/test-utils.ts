@@ -71,10 +71,11 @@ const storage = (fields: Record<string, unknown>) => {
 export class FakeServer {
   seq = 0;
   /** The next operation is refused with this status and code. */
-  refuseNext: { status: number; code: string } | undefined;
+  refuseNext: { status: number; code: string; field?: string } | undefined;
   private readonly sequences = new Map<string, number>();
   private readonly defaultState = new Map<string, string>();
   private readonly workItemProject = new Map<string, string>();
+  private readonly goalProject = new Map<string, string>();
 
   constructor(private readonly actorId: string) {}
 
@@ -178,6 +179,19 @@ export class FakeServer {
     if (op.type === "create" && op.entity === "time_entry") {
       const projectId = this.workItemProject.get(String(fields.work_item_id)) ?? null;
       const full = { note: "", ...fields, project_id: projectId, user_id: this.actorId };
+      return [this.committed({ ...op, fields: full }, projectId)];
+    }
+    if (op.type === "create" && (op.entity === "goal" || op.entity === "idea")) {
+      if (op.entity === "goal") this.goalProject.set(op.entityId, String(fields.project_id));
+      const full =
+        op.entity === "goal"
+          ? { description: "", status: "planned", target_date: null, work_item_ids: "[]", ...fields }
+          : { description: "", status: "inbox", goal_id: null, work_item_id: null, ...fields };
+      return [this.committed({ ...op, fields: full }, String(fields.project_id))];
+    }
+    if (op.type === "create" && op.entity === "goal_metric") {
+      const projectId = this.goalProject.get(String(fields.goal_id)) ?? null;
+      const full = { unit: "", start_value: "0.0000", current_value: "0.0000", ...fields, project_id: projectId };
       return [this.committed({ ...op, fields: full }, projectId)];
     }
     if (op.type === "create" && (op.entity === "state" || op.entity === "label")) {

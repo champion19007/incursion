@@ -217,3 +217,18 @@ export const canSeeTimeEntry = (pr: TRole | null, isOwner: boolean) =>
   pr === ROLE.ADMIN || (pr === ROLE.MEMBER && isOwner);
 
 export const canEditTimeEntry = (isOwner: boolean): TDenied | null => (isOwner ? null : deny(403, "own_entries_only"));
+
+// ---------------------------------------------------------------- goals, key results and ideas
+// planning.py, goal_metric.py: project admins and members see and add goals and ideas; guests
+// do not use them. The creator or a project admin changes or deletes one. A goal's key results
+// follow the goal's rule.
+
+export const canSeeGoalsAndIdeas = (pr: TRole | null) => pr === ROLE.ADMIN || pr === ROLE.MEMBER;
+
+export const canAddGoalOrIdea = (pr: TRole | null): TDenied | null => {
+  if (pr === null) return deny(403, "not_a_project_member");
+  return canSeeGoalsAndIdeas(pr) ? null : deny(403, "member_required");
+};
+
+export const canEditGoalOrIdea = (pr: TRole | null, isCreator: boolean): TDenied | null =>
+  pr === ROLE.ADMIN || isCreator ? null : deny(403, "admin_or_creator_required");

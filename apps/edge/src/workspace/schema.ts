@@ -271,6 +271,59 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 7,
+    name: "goals, key results and ideas",
+    up: (sql) => {
+      sql.exec(`
+        -- Django: project_goals; the goal's work items are a JSON id list, like a work item's labels.
+        CREATE TABLE goals (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          title TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'active', 'achieved', 'archived')),
+          target_date TEXT,
+          work_item_ids TEXT NOT NULL DEFAULT '[]',
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX goals_project ON goals(project_id);
+
+        -- Django: project_goal_metrics. Values are exact decimals kept as text ("12.5000").
+        CREATE TABLE goal_metrics (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          goal_id TEXT NOT NULL,
+          name TEXT NOT NULL,
+          unit TEXT NOT NULL DEFAULT '',
+          start_value TEXT NOT NULL,
+          target_value TEXT NOT NULL,
+          current_value TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX goal_metrics_goal ON goal_metrics(goal_id);
+
+        -- Django: project_ideas. work_item_id is set when the idea becomes a work item.
+        CREATE TABLE ideas (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          title TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL DEFAULT 'inbox' CHECK (status IN ('inbox', 'exploring', 'accepted', 'archived')),
+          goal_id TEXT,
+          work_item_id TEXT,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX ideas_project ON ideas(project_id);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

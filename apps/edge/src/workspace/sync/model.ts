@@ -9,6 +9,9 @@
 // as JSON text.
 
 import {
+  canAddGoalOrIdea,
+  canEditGoalOrIdea,
+  canSeeGoalsAndIdeas,
   canEditTimeEntry,
   canLogTime,
   canSeeTimeEntry,
@@ -45,6 +48,7 @@ export type { TRow };
 import {
   color,
   date,
+  decimal,
   finite,
   flag,
   html,
@@ -77,6 +81,11 @@ const reject = (denied: TDenied | null) => {
 const PRIORITIES = ["urgent", "high", "medium", "low", "none"] as const;
 const STATE_GROUPS = ["backlog", "unstarted", "started", "completed", "cancelled"] as const;
 const MODULE_STATUSES = ["backlog", "planned", "in-progress", "paused", "completed", "cancelled"] as const;
+const GOAL_STATUSES = ["planned", "active", "achieved", "archived"] as const;
+const IDEA_STATUSES = ["inbox", "exploring", "accepted", "archived"] as const;
+const MAX_KEY_RESULTS = 20;
+/** Key-result values: Django's DecimalField(18, 4) limited to plus or minus a trillion. */
+const metricValue = decimal(4, 1e12);
 
 /** Client-writable fields per entity. `createOnly` fields cannot change afterwards. */
 type TFieldSpec = { parse: TParser; required?: boolean; createOnly?: boolean };
@@ -174,6 +183,31 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     duration_minutes: { parse: integer(1, 1440), required: true },
     note: { parse: text(0, 2000) },
   },
+  goal: {
+    project_id: { parse: id, required: true, createOnly: true },
+    title: { parse: text(1, 255), required: true },
+    description: { parse: text(0, 10_000) },
+    status: { parse: oneOf(...GOAL_STATUSES) },
+    target_date: { parse: nullable(date) },
+    work_item_ids: { parse: idList(200) },
+  },
+  goal_metric: {
+    goal_id: { parse: id, required: true, createOnly: true },
+    name: { parse: text(1, 255), required: true },
+    unit: { parse: text(0, 40) },
+    start_value: { parse: metricValue },
+    target_value: { parse: metricValue, required: true },
+    current_value: { parse: metricValue },
+  },
+  idea: {
+    project_id: { parse: id, required: true, createOnly: true },
+    title: { parse: text(1, 255), required: true },
+    description: { parse: text(0, 10_000) },
+    status: { parse: oneOf(...IDEA_STATUSES) },
+    goal_id: { parse: nullable(id) },
+    // Set once, when the idea becomes a work item ("convert").
+    work_item_id: { parse: id },
+  },
 };
 
 // ---------------------------------------------------------------- reads
@@ -219,6 +253,8 @@ export type TPrepared = {
   ownerId: string | null;
   /** Users whose visible data changes shape and who must reload a snapshot. */
   resync: string[];
+  /** Updates the server makes as a consequence, committed in the same transaction. */
+  followUps?: { entity: TEntity; entityId: string; fields: TRow }[];
 };
 
 const parseFields = (entity: TEntity, type: "create" | "update", raw: Record<string, unknown>) => {
@@ -525,6 +561,73 @@ export const prepare = (sql: TSqlLike, actorId: string, op: TOperation, nowSecon
       return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId, resync };
     }
 
+    case "goal":
+    case "idea": {
+      const projectId = String(existing?.project_id ?? fields.project_id);
+      if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");
+      const pr = projectRole(sql, actorId, projectId);
+      reject(canAddGoalOrIdea(pr));
+      if (op.type !== "create") reject(canEditGoalOrIdea(pr, existing?.created_by === actorId));
+      if (op.type === "delete") return { fields: {}, projectId, ownerId: null, resync };
+      const followUps: TPrepared["followUps"] = [];
+      if (op.entity === "goal") {
+        for (const itemId of JSON.parse(String(fields.work_item_ids ?? "[]")) as string[]) {
+          if (!one(sql, "SELECT 1 FROM work_items WHERE id = ? AND project_id = ?", itemId, projectId)) {
+            throw new InvalidField("work_item_ids", "must be work items of this project");
+          }
+        }
+      } else {
+        if (
+          typeof fields.goal_id === "string" &&
+          !one(sql, "SELECT 1 FROM goals WHERE id = ? AND project_id = ?", fields.goal_id, projectId)
+        ) {
+          throw new InvalidField("goal_id", "must be a goal of this project");
+        }
+        if (fields.work_item_id !== undefined) {
+          if (typeof existing?.work_item_id === "string") throw new Rejection(409, "already_converted");
+          if (!one(sql, "SELECT 1 FROM work_items WHERE id = ? AND project_id = ?", fields.work_item_id, projectId)) {
+            throw new InvalidField("work_item_id", "must be a work item of this project");
+          }
+        }
+        // planning.py: an idea's work item joins the idea's goal, whoever owns the goal.
+        const goalId = "goal_id" in fields ? fields.goal_id : existing?.goal_id;
+        const itemId = fields.work_item_id ?? existing?.work_item_id;
+        const goal = typeof goalId === "string" && typeof itemId === "string" ? rowOf(sql, "goal", goalId) : undefined;
+        const items = JSON.parse(String(goal?.work_item_ids ?? "[]")) as string[];
+        if (goal && !items.includes(String(itemId))) {
+          followUps.push({
+            entity: "goal",
+            entityId: String(goal.id),
+            fields: { work_item_ids: JSON.stringify([...items, itemId]), updated_at: nowSeconds },
+          });
+        }
+      }
+      return { fields: { ...fields, ...stamp }, projectId, ownerId: null, resync, followUps };
+    }
+
+    case "goal_metric": {
+      const goal = rowOf(sql, "goal", String(existing?.goal_id ?? fields.goal_id));
+      if (!goal) throw new InvalidField("goal_id", "must be a goal");
+      const projectId = String(goal.project_id);
+      const pr = projectRole(sql, actorId, projectId);
+      reject(canAddGoalOrIdea(pr));
+      // goal_metric.py: key results follow their goal's rule, and an archived goal's are frozen.
+      reject(canEditGoalOrIdea(pr, goal.created_by === actorId));
+      if (goal.status === "archived") throw new Rejection(400, "goal_archived");
+      if (op.type === "delete") return { fields: {}, projectId, ownerId: null, resync };
+      if (op.type === "create") {
+        const count = Number(one(sql, "SELECT count(*) AS n FROM goal_metrics WHERE goal_id = ?", goal.id)?.n);
+        if (count >= MAX_KEY_RESULTS) throw new Rejection(400, "too_many_key_results");
+        fields.project_id = projectId;
+        fields.start_value ??= "0.0000";
+        fields.current_value ??= "0.0000";
+      }
+      if ((fields.start_value ?? existing?.start_value) === (fields.target_value ?? existing?.target_value)) {
+        throw new InvalidField("target_value", "must differ from the starting value");
+      }
+      return { fields: { ...fields, ...stamp }, projectId, ownerId: null, resync };
+    }
+
     case "comment": {
       const workItemId = String(existing?.work_item_id ?? fields.work_item_id);
       const item = rowOf(sql, "work_item", workItemId);
@@ -617,7 +720,9 @@ export const audienceOf = (
           ? canSeeView(pr, guestViewAll, view?.access === 1, ownerId === userId)
           : entity === "time_entry"
             ? canSeeTimeEntry(pr, ownerId === userId)
-            : canSeeProjectContent(pr);
+            : entity === "goal" || entity === "goal_metric" || entity === "idea"
+              ? canSeeGoalsAndIdeas(pr)
+              : canSeeProjectContent(pr);
     if (visible) users.add(userId);
   }
   return users;
@@ -638,6 +743,9 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
     view: [],
     notification: [],
     time_entry: [],
+    goal: [],
+    goal_metric: [],
+    idea: [],
   };
   if (ws === null) return out;
   for (const project of sql.exec("SELECT * FROM projects ORDER BY created_at").toArray()) {
@@ -674,6 +782,11 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
         .toArray()
         .filter((entry) => canSeeTimeEntry(pr, entry.user_id === userId))
     );
+    if (canSeeGoalsAndIdeas(pr)) {
+      out.goal.push(...sql.exec("SELECT * FROM goals WHERE project_id = ?", projectId).toArray());
+      out.goal_metric.push(...sql.exec("SELECT * FROM goal_metrics WHERE project_id = ?", projectId).toArray());
+      out.idea.push(...sql.exec("SELECT * FROM ideas WHERE project_id = ?", projectId).toArray());
+    }
     const visibleItems = new Set(items.map((item) => item.id));
     out.comment.push(
       ...sql
@@ -706,6 +819,7 @@ export const mayReplay = (
   if (entity === "work_item" || entity === "comment")
     return canSeeWorkItem(pr, project.guest_view_all_features === 1, ownerId === userId);
   if (entity === "time_entry") return canSeeTimeEntry(pr, ownerId === userId);
+  if (entity === "goal" || entity === "goal_metric" || entity === "idea") return canSeeGoalsAndIdeas(pr);
   if (entity === "view") {
     const view = entityId ? rowOf(sql, "view", entityId) : undefined;
     // Gone since: replaying its operations reveals nothing and lets the copy drop it.

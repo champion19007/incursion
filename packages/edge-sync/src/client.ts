@@ -433,6 +433,16 @@ export class SyncClient {
       }
       case "time_entry":
         return { note: "", user_id: this.options.userId, ...stamp };
+      case "goal":
+        return { description: "", status: "planned", target_date: null, work_item_ids: "[]", ...stamp };
+      case "idea":
+        return { description: "", status: "inbox", goal_id: null, work_item_id: null, ...stamp };
+      case "goal_metric": {
+        const projectId = this.sql
+          .exec("SELECT project_id FROM goals WHERE id = ?", fields.goal_id)
+          .toArray()[0]?.project_id;
+        return { project_id: projectId ?? "", unit: "", start_value: "0.0000", current_value: "0.0000", ...stamp };
+      }
       default:
         return stamp;
     }

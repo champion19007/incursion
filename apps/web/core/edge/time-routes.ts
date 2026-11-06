@@ -9,7 +9,7 @@
 // person may see: their own, and everyone's for project admins. The server checks every write.
 
 import type { TRow } from "@plane/edge-sync";
-import { one, route, rows, write, type TEdgeContext } from "./router";
+import { one, route, rows, write, writeExplained, type TEdgeContext } from "./router";
 import { bodyOf, scope, type TScope } from "./routes";
 import { EdgeHttpError } from "./session";
 
@@ -112,16 +112,7 @@ const MESSAGES: Record<string, string> = {
   time_entry_not_found: "Not found.",
 };
 
-const writeEntry = async (...args: Parameters<typeof write>) => {
-  try {
-    await write(...args);
-  } catch (error) {
-    if (error instanceof EdgeHttpError && typeof error.data.error === "string" && MESSAGES[error.data.error]) {
-      throw new EdgeHttpError(error.status, { detail: MESSAGES[error.data.error] });
-    }
-    throw error;
-  }
-};
+const writeEntry = (...args: Parameters<typeof write>) => writeExplained({ codes: MESSAGES }, ...args);
 
 const entryById = async (s: TScope, projectId: string, entryId: string) => {
   const row = await one(s.copy, `${ENTRY_SELECT} WHERE t.id = ? AND t.project_id = ?`, entryId, projectId);

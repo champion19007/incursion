@@ -65,6 +65,25 @@ export const integer =
     return value;
   };
 
+/**
+ * An exact decimal with up to `places` decimal places and at most `maxAbs` either way, stored as
+ * text with the places filled in ("12.5" becomes "12.5000"), like Django's DecimalField. Numbers
+ * are accepted too.
+ */
+export const decimal =
+  (places: number, maxAbs: number): TParser =>
+  (value, field) => {
+    const raw = typeof value === "number" && Number.isFinite(value) ? String(value) : value;
+    const match = typeof raw === "string" ? /^(-?)(\d{1,15})(?:\.(\d+))?$/.exec(raw.trim()) : null;
+    if (!match || (match[3] ?? "").length > places || Math.abs(Number(raw)) > maxAbs) {
+      throw new InvalidField(field, `must be a number up to ${maxAbs} with at most ${places} decimal places`);
+    }
+    const whole = match[2]!.replace(/^0+(?=\d)/, "");
+    const fraction = (match[3] ?? "").padEnd(places, "0");
+    const negative = match[1] === "-" && /[1-9]/.test(whole + fraction);
+    return `${negative ? "-" : ""}${whole}${places > 0 ? `.${fraction}` : ""}`;
+  };
+
 const ID = /^[0-9a-zA-Z_-]{8,64}$/;
 export const isId = (value: unknown): value is string => typeof value === "string" && ID.test(value);
 

@@ -42,13 +42,23 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
     notifications: changed.has("notification"),
     // The timesheets show work item names too.
     timeEntries: changed.has("time_entry") || changed.has("work_item"),
+    // Goals list their work items and whether each is done.
+    goals:
+      changed.has("goal") ||
+      changed.has("goal_metric") ||
+      changed.has("idea") ||
+      changed.has("work_item") ||
+      changed.has("state"),
   };
 };
 
 const quietly = (promise: Promise<unknown> | undefined) => void promise?.catch(() => undefined);
 
 /** Screens that load with SWR rather than a MobX store, by the first part of their SWR key. */
-const SWR_SCREENS = { timeEntries: ["weekly-time", "issue-time"] } as const;
+const SWR_SCREENS = {
+  timeEntries: ["weekly-time", "issue-time"],
+  goals: ["project-goals", "project-ideas", "goal-metrics", "idea-goal-options", "planning-work-items"],
+} as const;
 
 const reloadSwr = (prefixes: readonly string[]) =>
   quietly(mutate((key) => Array.isArray(key) && prefixes.includes(String(key[0]))));
@@ -60,6 +70,7 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
   const issueId = store.router.issueId ?? store.issue.issueDetail.peekIssue?.issueId;
   const plan = refreshPlan(entities);
   if (plan.timeEntries) reloadSwr(SWR_SCREENS.timeEntries);
+  if (plan.goals) reloadSwr(SWR_SCREENS.goals);
   if (plan.notifications) {
     quietly(store.workspaceNotification.getUnreadNotificationsCount(slug));
     quietly(

@@ -324,6 +324,45 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 8,
+    name: "boards and cards",
+    up: (sql) => {
+      sql.exec(`
+        -- Django: project_boards. fields: the board's card fields as a JSON list. Boards and
+        -- cards are archived, never deleted.
+        CREATE TABLE boards (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          fields TEXT NOT NULL DEFAULT '[]',
+          template TEXT NOT NULL DEFAULT 'custom',
+          is_archived INTEGER NOT NULL DEFAULT 0,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX boards_project ON boards(project_id);
+
+        -- Django: project_board_cards. properties: the card's values by field id, as JSON.
+        CREATE TABLE board_cards (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          board_id TEXT NOT NULL,
+          title TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          properties TEXT NOT NULL DEFAULT '{}',
+          work_item_id TEXT,
+          is_archived INTEGER NOT NULL DEFAULT 0,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX board_cards_board ON board_cards(board_id);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

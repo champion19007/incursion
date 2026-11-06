@@ -27,10 +27,14 @@ export const TABLE: Record<TEntity, string> = {
   goal: "goals",
   goal_metric: "goal_metrics",
   idea: "ideas",
+  board: "boards",
+  board_card: "board_cards",
 };
 
 /** Table names, children first: the order to delete in. */
 export const TABLES_CHILDREN_FIRST = [
+  "board_cards",
+  "boards",
   "ideas",
   "goal_metrics",
   "goals",
@@ -51,7 +55,7 @@ export const TABLES_CHILDREN_FIRST = [
  * Writes a committed operation into tables named `${prefix}${table}`. Cascades are deterministic:
  * - deleting a project deletes everything in it;
  * - deleting a work item deletes its comments, notifications and time entries, detaches its
- *   children, removes it from goals and unlinks ideas made into it;
+ *   children, removes it from goals and unlinks ideas and board cards made into it;
  * - deleting a goal deletes its key results and unlinks its ideas;
  * - deleting a label or a module removes it from work items;
  * - deleting a cycle takes its work items out of it;
@@ -106,6 +110,7 @@ const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string, t: (nam
       sql.exec(`DELETE FROM ${t("time_entries")} WHERE work_item_id = ?`, entityId);
       sql.exec(`UPDATE ${t("work_items")} SET parent_id = NULL WHERE parent_id = ?`, entityId);
       sql.exec(`UPDATE ${t("ideas")} SET work_item_id = NULL WHERE work_item_id = ?`, entityId);
+      sql.exec(`UPDATE ${t("board_cards")} SET work_item_id = NULL WHERE work_item_id = ?`, entityId);
       removeFromList(sql, t("goals"), "work_item_ids", entityId);
       return;
     case "goal":

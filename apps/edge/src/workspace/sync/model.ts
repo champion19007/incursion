@@ -9,9 +9,9 @@
 // as JSON text.
 
 import {
-  canAddGoalOrIdea,
-  canEditGoalOrIdea,
-  canSeeGoalsAndIdeas,
+  canAddPlanningItem,
+  canEditPlanningItem,
+  canSeePlanningTools,
   canEditTimeEntry,
   canLogTime,
   canSeeTimeEntry,
@@ -40,7 +40,8 @@ import {
   type TDenied,
   type TRole,
 } from "../permissions";
-import { applyCommitted, TABLE, type TSqlLike } from "@plane/edge-sync";
+import { applyCommitted, BOARD_TEMPLATES, TABLE, type TBoardField, type TSqlLike } from "@plane/edge-sync";
+import { boardFields, cardProperties, checkFieldsKept } from "./boards";
 import type { TEntity, TOperation, TRow } from "./types";
 
 export { applyCommitted, TABLE, type TSqlLike };
@@ -84,6 +85,8 @@ const MODULE_STATUSES = ["backlog", "planned", "in-progress", "paused", "complet
 const GOAL_STATUSES = ["planned", "active", "achieved", "archived"] as const;
 const IDEA_STATUSES = ["inbox", "exploring", "accepted", "archived"] as const;
 const MAX_KEY_RESULTS = 20;
+/** Entities only project admins and members use (see canSeePlanningTools). */
+const PLANNING_TOOLS = new Set<TEntity>(["goal", "goal_metric", "idea", "board", "board_card"]);
 /** Key-result values: Django's DecimalField(18, 4) limited to plus or minus a trillion. */
 const metricValue = decimal(4, 1e12);
 
@@ -207,6 +210,23 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     goal_id: { parse: nullable(id) },
     // Set once, when the idea becomes a work item ("convert").
     work_item_id: { parse: id },
+  },
+  board: {
+    project_id: { parse: id, required: true, createOnly: true },
+    name: { parse: text(1, 255), required: true },
+    description: { parse: text(0, 10_000) },
+    fields: { parse: boardFields },
+    template: { parse: oneOf("custom", ...Object.keys(BOARD_TEMPLATES)), createOnly: true },
+    is_archived: { parse: flag },
+  },
+  board_card: {
+    board_id: { parse: id, required: true, createOnly: true },
+    title: { parse: text(1, 255), required: true },
+    description: { parse: text(0, 10_000) },
+    // Checked against the board's fields in prepare().
+    properties: { parse: jsonObject(100_000) },
+    work_item_id: { parse: nullable(id) },
+    is_archived: { parse: flag },
   },
 };
 
@@ -566,8 +586,8 @@ export const prepare = (sql: TSqlLike, actorId: string, op: TOperation, nowSecon
       const projectId = String(existing?.project_id ?? fields.project_id);
       if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");
       const pr = projectRole(sql, actorId, projectId);
-      reject(canAddGoalOrIdea(pr));
-      if (op.type !== "create") reject(canEditGoalOrIdea(pr, existing?.created_by === actorId));
+      reject(canAddPlanningItem(pr));
+      if (op.type !== "create") reject(canEditPlanningItem(pr, existing?.created_by === actorId));
       if (op.type === "delete") return { fields: {}, projectId, ownerId: null, resync };
       const followUps: TPrepared["followUps"] = [];
       if (op.entity === "goal") {
@@ -605,14 +625,55 @@ export const prepare = (sql: TSqlLike, actorId: string, op: TOperation, nowSecon
       return { fields: { ...fields, ...stamp }, projectId, ownerId: null, resync, followUps };
     }
 
+    case "board":
+    case "board_card": {
+      const board =
+        op.entity === "board"
+          ? (existing ?? { project_id: fields.project_id, fields: "[]" })
+          : rowOf(sql, "board", String(existing?.board_id ?? fields.board_id));
+      if (!board) throw new InvalidField("board_id", "must be a board");
+      const projectId = String(board.project_id);
+      if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");
+      const pr = projectRole(sql, actorId, projectId);
+      reject(canAddPlanningItem(pr));
+      // board.py has no delete: boards and cards are archived instead.
+      if (op.type === "delete") throw new Rejection(400, "archive_instead");
+      if (op.type === "update") reject(canEditPlanningItem(pr, existing?.created_by === actorId));
+      const boardFieldList = JSON.parse(String(board.fields)) as TBoardField[];
+      if (op.entity === "board") {
+        if (op.type === "update" && typeof fields.fields === "string") {
+          checkFieldsKept(boardFieldList, JSON.parse(fields.fields) as TBoardField[]);
+        }
+        // A new board without fields takes its template's (Task board by default).
+        if (op.type === "create") {
+          fields.template ??= "kanban";
+          fields.fields ??= JSON.stringify(BOARD_TEMPLATES[String(fields.template)]?.fields ?? []);
+        }
+        return { fields: { ...fields, ...stamp }, projectId, ownerId: null, resync };
+      }
+      // Cards of an archived board are frozen.
+      if (board.is_archived === 1) throw new Rejection(400, "board_archived");
+      if (op.type === "create") fields.project_id = projectId;
+      if (typeof fields.properties === "string") {
+        fields.properties = cardProperties(boardFieldList, JSON.parse(fields.properties));
+      }
+      if (
+        typeof fields.work_item_id === "string" &&
+        !one(sql, "SELECT 1 FROM work_items WHERE id = ? AND project_id = ?", fields.work_item_id, projectId)
+      ) {
+        throw new InvalidField("work_item_id", "must be a work item of this project");
+      }
+      return { fields: { ...fields, ...stamp }, projectId, ownerId: null, resync };
+    }
+
     case "goal_metric": {
       const goal = rowOf(sql, "goal", String(existing?.goal_id ?? fields.goal_id));
       if (!goal) throw new InvalidField("goal_id", "must be a goal");
       const projectId = String(goal.project_id);
       const pr = projectRole(sql, actorId, projectId);
-      reject(canAddGoalOrIdea(pr));
+      reject(canAddPlanningItem(pr));
       // goal_metric.py: key results follow their goal's rule, and an archived goal's are frozen.
-      reject(canEditGoalOrIdea(pr, goal.created_by === actorId));
+      reject(canEditPlanningItem(pr, goal.created_by === actorId));
       if (goal.status === "archived") throw new Rejection(400, "goal_archived");
       if (op.type === "delete") return { fields: {}, projectId, ownerId: null, resync };
       if (op.type === "create") {
@@ -720,8 +781,8 @@ export const audienceOf = (
           ? canSeeView(pr, guestViewAll, view?.access === 1, ownerId === userId)
           : entity === "time_entry"
             ? canSeeTimeEntry(pr, ownerId === userId)
-            : entity === "goal" || entity === "goal_metric" || entity === "idea"
-              ? canSeeGoalsAndIdeas(pr)
+            : PLANNING_TOOLS.has(entity)
+              ? canSeePlanningTools(pr)
               : canSeeProjectContent(pr);
     if (visible) users.add(userId);
   }
@@ -746,6 +807,8 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
     goal: [],
     goal_metric: [],
     idea: [],
+    board: [],
+    board_card: [],
   };
   if (ws === null) return out;
   for (const project of sql.exec("SELECT * FROM projects ORDER BY created_at").toArray()) {
@@ -782,10 +845,12 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
         .toArray()
         .filter((entry) => canSeeTimeEntry(pr, entry.user_id === userId))
     );
-    if (canSeeGoalsAndIdeas(pr)) {
+    if (canSeePlanningTools(pr)) {
       out.goal.push(...sql.exec("SELECT * FROM goals WHERE project_id = ?", projectId).toArray());
       out.goal_metric.push(...sql.exec("SELECT * FROM goal_metrics WHERE project_id = ?", projectId).toArray());
       out.idea.push(...sql.exec("SELECT * FROM ideas WHERE project_id = ?", projectId).toArray());
+      out.board.push(...sql.exec("SELECT * FROM boards WHERE project_id = ?", projectId).toArray());
+      out.board_card.push(...sql.exec("SELECT * FROM board_cards WHERE project_id = ?", projectId).toArray());
     }
     const visibleItems = new Set(items.map((item) => item.id));
     out.comment.push(
@@ -819,7 +884,7 @@ export const mayReplay = (
   if (entity === "work_item" || entity === "comment")
     return canSeeWorkItem(pr, project.guest_view_all_features === 1, ownerId === userId);
   if (entity === "time_entry") return canSeeTimeEntry(pr, ownerId === userId);
-  if (entity === "goal" || entity === "goal_metric" || entity === "idea") return canSeeGoalsAndIdeas(pr);
+  if (PLANNING_TOOLS.has(entity)) return canSeePlanningTools(pr);
   if (entity === "view") {
     const view = entityId ? rowOf(sql, "view", entityId) : undefined;
     // Gone since: replaying its operations reveals nothing and lets the copy drop it.

@@ -20,6 +20,8 @@ export const ENTITIES = [
   "goal",
   "goal_metric",
   "idea",
+  "board",
+  "board_card",
 ] as const;
 export type TEntity = (typeof ENTITIES)[number];
 export type TOpType = "create" | "update" | "delete";

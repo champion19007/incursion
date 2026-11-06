@@ -9,6 +9,7 @@
 // routes run end to end without a browser or a Worker.
 import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
 import {
+  BOARD_TEMPLATES,
   fromSqliteWasm,
   SyncClient,
   type TCommittedOp,
@@ -76,6 +77,7 @@ export class FakeServer {
   private readonly defaultState = new Map<string, string>();
   private readonly workItemProject = new Map<string, string>();
   private readonly goalProject = new Map<string, string>();
+  private readonly boardProject = new Map<string, string>();
 
   constructor(private readonly actorId: string) {}
 
@@ -188,6 +190,23 @@ export class FakeServer {
           ? { description: "", status: "planned", target_date: null, work_item_ids: "[]", ...fields }
           : { description: "", status: "inbox", goal_id: null, work_item_id: null, ...fields };
       return [this.committed({ ...op, fields: full }, String(fields.project_id))];
+    }
+    if (op.type === "create" && op.entity === "board") {
+      this.boardProject.set(op.entityId, String(fields.project_id));
+      const template = String(fields.template ?? "kanban");
+      const full = {
+        description: "",
+        is_archived: 0,
+        fields: JSON.stringify(BOARD_TEMPLATES[template]?.fields ?? []),
+        ...fields,
+        template,
+      };
+      return [this.committed({ ...op, fields: full }, String(fields.project_id))];
+    }
+    if (op.type === "create" && op.entity === "board_card") {
+      const projectId = this.boardProject.get(String(fields.board_id)) ?? null;
+      const full = { description: "", properties: "{}", work_item_id: null, is_archived: 0, ...fields };
+      return [this.committed({ ...op, fields: { ...full, project_id: projectId } }, projectId)];
     }
     if (op.type === "create" && op.entity === "goal_metric") {
       const projectId = this.goalProject.get(String(fields.goal_id)) ?? null;

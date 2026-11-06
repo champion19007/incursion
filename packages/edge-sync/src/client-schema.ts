@@ -10,7 +10,7 @@
 import { TABLE, type TSqlLike } from "./apply";
 
 /** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
-export const CLIENT_SCHEMA_VERSION = 6;
+export const CLIENT_SCHEMA_VERSION = 7;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -83,6 +83,16 @@ export const clientEntityTables = (p: string) => `
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'inbox', goal_id TEXT, work_item_id TEXT,
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}boards (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+    fields TEXT NOT NULL DEFAULT '[]', template TEXT NOT NULL DEFAULT 'custom', is_archived INTEGER NOT NULL DEFAULT 0,
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}board_cards (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, board_id TEXT NOT NULL, title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '', properties TEXT NOT NULL DEFAULT '{}', work_item_id TEXT,
+    is_archived INTEGER NOT NULL DEFAULT 0, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
   CREATE TABLE IF NOT EXISTS ${p}comments (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, body_html TEXT NOT NULL,

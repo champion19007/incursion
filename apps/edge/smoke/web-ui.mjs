@@ -174,6 +174,22 @@ await check("alice's new goal shows live for bob; bob's idea becomes a work item
   await alice.page.getByText("Referral scheme").first().waitFor({ timeout: 10_000 });
 });
 
+await check("alice makes a board; bob adds a card live and turns it into a work item", async () => {
+  const boards = `${projectUrl.split("/issues")[0]}/boards`;
+  await alice.page.goto(boards);
+  await alice.page.getByRole("button", { name: "New board" }).click();
+  await alice.page.getByLabel("Board name").fill("Launch tasks");
+  await alice.page.getByRole("button", { name: "Create board" }).click();
+  await alice.page.waitForURL((url) => /\/boards\/[^/]+$/.test(url.pathname), { timeout: 10_000 });
+  await bob.page.goto(alice.page.url());
+  await bob.page.getByRole("button", { name: "New card" }).click();
+  await bob.page.getByLabel("Card title").fill("Order badges");
+  await bob.page.getByRole("button", { name: "Save card" }).click();
+  await alice.page.getByText("Order badges").first().waitFor({ timeout: 10_000 });
+  await bob.page.getByRole("button", { name: "Create work item" }).click();
+  await bob.page.getByRole("link", { name: /LCH-3/ }).waitFor({ timeout: 10_000 });
+});
+
 await browser.close();
 console.log(failures.length === 0 ? "\nall passed" : `\n${failures.length} failed`);
 process.exit(failures.length === 0 ? 0 : 1);

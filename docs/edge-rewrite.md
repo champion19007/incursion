@@ -323,8 +323,8 @@ change, until their phase:
   modules, saved views, search and in-app notifications came in phase 3, below.)
 - Project icons: every project shows the same one.
 - Changing your display name.
-- This fork's own additions (agile planning, boards, budget, portfolio) until their part of
-  phase 4. Time tracking, goals and ideas are done (phase 4, below).
+- This fork's own additions (agile planning, budget, portfolio) until their part of phase 4.
+  Time tracking, goals, ideas and boards are done (phase 4, below).
 - Project feature switches (cycles, modules and so on) are off and cannot be turned on.
 
 ### Phase 2 status
@@ -469,8 +469,8 @@ feature adds entity types.
 | -------------------------------------------- | ------------------- |
 | Time tracking (`time_entry.py`)              | Done                |
 | Goals, metrics and ideas (`planning.py`)     | Done                |
-| Boards and cards (`board.py`)                | Next                |
-| Budget, cost rates and expenses (`cost.py`)  | Not started         |
+| Boards and cards (`board.py`)                | Done                |
+| Budget, cost rates and expenses (`cost.py`)  | Next                |
 | Portfolio (`portfolio.py`, read-only rollup) | Not started         |
 | Agile module (`agile*.py`)                   | Survey and plan due |
 
@@ -527,6 +527,30 @@ feature adds entity types.
   Django's messages. The screens refresh live.
 - **Checked in the browser:** Alice adds a goal and Bob sees it at once. Bob adds an idea linked
   to it and makes it a work item. Alice's goal then lists that work item.
+
+### Done: boards and cards
+
+- **Schema (workspace version 8):** `boards` (their card fields as a JSON list, and the template)
+  and `board_cards` (values by field id, as JSON). The client tables are at version 7. The
+  templates live in `packages/edge-sync/src/boards.ts`, shared by the server and the web app.
+- **Rules from Django** (`board.py`), in `apps/edge/test/boards.test.ts`:
+  - Project admins and members see and add boards and cards; guests and outsiders do not see
+    them.
+  - The creator or a project admin edits a board. A card follows its own creator, not the
+    board's.
+  - Nothing is deleted: boards and cards are archived. An archived board's cards are frozen
+    until it is restored.
+  - A board has at most 20 fields with unique ids. A select field has 1 to 30 unique options;
+    other fields have none. Changing the fields keeps every existing field, its type and its
+    options (rename and add only), so card values stay valid.
+  - A card's values must fit the board's fields: text up to 2000 characters, numbers within a
+    trillion, real dates, listed options, true or false. Empty values are dropped.
+  - A new board without fields takes its template's; the template cannot change later.
+- **Web app** (`apps/web/core/edge/board-routes.ts`): templates, boards, cards with search and
+  paging, card values merged as Django does, and turning a card into a work item. Shared helpers
+  with goals are in `planning-tools.ts`.
+- **Checked in the browser:** Alice makes a board. Bob adds a card, which Alice sees at once, and
+  turns it into a work item.
 
 ## Standing rules
 

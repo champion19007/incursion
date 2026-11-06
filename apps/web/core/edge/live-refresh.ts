@@ -49,6 +49,8 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
       changed.has("idea") ||
       changed.has("work_item") ||
       changed.has("state"),
+    // Cards show their work item and whether it is done.
+    boards: changed.has("board") || changed.has("board_card") || changed.has("work_item") || changed.has("state"),
   };
 };
 
@@ -58,6 +60,7 @@ const quietly = (promise: Promise<unknown> | undefined) => void promise?.catch((
 const SWR_SCREENS = {
   timeEntries: ["weekly-time", "issue-time"],
   goals: ["project-goals", "project-ideas", "goal-metrics", "idea-goal-options", "planning-work-items"],
+  boards: ["boards", "board", "board-cards", "board-work-items"],
 } as const;
 
 const reloadSwr = (prefixes: readonly string[]) =>
@@ -71,6 +74,7 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
   const plan = refreshPlan(entities);
   if (plan.timeEntries) reloadSwr(SWR_SCREENS.timeEntries);
   if (plan.goals) reloadSwr(SWR_SCREENS.goals);
+  if (plan.boards) reloadSwr(SWR_SCREENS.boards);
   if (plan.notifications) {
     quietly(store.workspaceNotification.getUnreadNotificationsCount(slug));
     quietly(

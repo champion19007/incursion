@@ -31,6 +31,8 @@ import "./notification-routes";
 import "./time-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./goal-routes";
+// oxlint-disable-next-line import/no-unassigned-import
+import "./board-routes";
 import { match, type TEdgeContext, type TEdgeRequest } from "./router";
 import { EdgeHttpError } from "./session";
 

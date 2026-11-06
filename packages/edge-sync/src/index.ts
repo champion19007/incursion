@@ -3,6 +3,7 @@
 
 export * from "./types";
 export * from "./apply";
+export * from "./boards";
 export * from "./client-schema";
 export * from "./client";
 export * from "./sqlite-wasm";

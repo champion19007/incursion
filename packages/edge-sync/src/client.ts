@@ -437,6 +437,21 @@ export class SyncClient {
         return { description: "", status: "planned", target_date: null, work_item_ids: "[]", ...stamp };
       case "idea":
         return { description: "", status: "inbox", goal_id: null, work_item_id: null, ...stamp };
+      case "board":
+        return { description: "", fields: "[]", template: "custom", is_archived: 0, ...stamp };
+      case "board_card": {
+        const projectId = this.sql
+          .exec("SELECT project_id FROM boards WHERE id = ?", fields.board_id)
+          .toArray()[0]?.project_id;
+        return {
+          project_id: projectId ?? "",
+          description: "",
+          properties: "{}",
+          work_item_id: null,
+          is_archived: 0,
+          ...stamp,
+        };
+      }
       case "goal_metric": {
         const projectId = this.sql
           .exec("SELECT project_id FROM goals WHERE id = ?", fields.goal_id)

@@ -94,7 +94,9 @@ describe("live refresh", () => {
       notifications: false,
       timeEntries: false,
       goals: false,
+      boards: false,
     });
+    expect(refreshPlan(["board_card"])).toMatchObject({ boards: true, goals: false });
     expect(refreshPlan(["goal_metric"])).toMatchObject({ goals: true, timeEntries: false });
     expect(refreshPlan(["time_entry"])).toMatchObject({ timeEntries: true, workItems: false });
     expect(refreshPlan(["project_member"])).toMatchObject({ projects: true, members: true, workItems: false });

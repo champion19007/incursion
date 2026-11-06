@@ -9,18 +9,28 @@
 // of these; the server checks every write.
 
 import type { TRow } from "@plane/edge-sync";
+import {
+  canEdit,
+  descriptionHtml,
+  ids,
+  iso,
+  matches,
+  MEMBER_REQUIRED,
+  page,
+  planningRole,
+  workItemsById,
+  type TItems,
+} from "./planning-tools";
 import { one, route, rows, write, writeExplained } from "./router";
 import { bodyOf, scope, type TScope } from "./routes";
 import { EdgeHttpError } from "./session";
 
 const P = "/api/workspaces/:slug/projects/:projectId";
-const ADMIN = 20;
-const MEMBER = 15;
 
 const MESSAGES = {
   codes: {
-    member_required: "You must be an active workspace and project member to use this feature.",
-    not_a_project_member: "You must be an active workspace and project member to use this feature.",
+    member_required: MEMBER_REQUIRED,
+    not_a_project_member: MEMBER_REQUIRED,
     admin_or_creator_required: "Only the creator or a project administrator can change this item.",
     goal_archived: "Restore the goal before changing its key results.",
     too_many_key_results: "A goal can have up to 20 key results.",
@@ -41,56 +51,6 @@ const MESSAGES = {
 };
 
 const save = (...args: Parameters<typeof write>) => writeExplained(MESSAGES, ...args);
-
-/** planning.py get_context: project admins and members only. */
-const roleFor = async (s: TScope, projectId: string) => {
-  const membership = await one(
-    s.copy,
-    "SELECT role FROM project_members WHERE project_id = ? AND user_id = ?",
-    projectId,
-    s.me.id
-  );
-  const role = Number(membership?.role ?? 0);
-  if (role < MEMBER) throw new EdgeHttpError(403, { detail: MESSAGES.codes.member_required });
-  return role;
-};
-
-const iso = (seconds: unknown) => new Date(Number(seconds) * 1000).toISOString();
-
-const ids = (value: unknown): string[] => {
-  try {
-    const parsed: unknown = JSON.parse(String(value ?? "[]"));
-    return Array.isArray(parsed) ? parsed.map(String) : [];
-  } catch {
-    return [];
-  }
-};
-
-/** The work items goals and ideas link to, as Django's PlanningWorkItemSerializer shows them. */
-const workItemsById = async (s: TScope, projectId: string) => {
-  const found = await rows(
-    s.copy,
-    `SELECT w.id, w.name, w.sequence_id, p.identifier, st.state_group FROM work_items w
-     JOIN projects p ON p.id = w.project_id LEFT JOIN states st ON st.id = w.state_id
-     WHERE w.project_id = ? ORDER BY w.created_at DESC, w.id`,
-    projectId
-  );
-  return new Map(
-    found.map((row) => [
-      String(row.id),
-      {
-        id: String(row.id),
-        name: String(row.name),
-        identifier: `${String(row.identifier)}-${String(row.sequence_id)}`,
-        completed: row.state_group === "completed",
-      },
-    ])
-  );
-};
-
-type TItems = Awaited<ReturnType<typeof workItemsById>>;
-
-const canEdit = (row: TRow, s: TScope, role: number) => role >= ADMIN || row.created_by === s.me.id;
 
 const toGoal = (row: TRow, s: TScope, role: number, items: TItems) => ({
   id: String(row.id),
@@ -138,25 +98,6 @@ const toMetric = (row: TRow) => ({
   updated_at: iso(row.updated_at),
 });
 
-/** PlanningFilters: page (from 1), page_size (1-200, default 50) and a title search. */
-const page = <T>(list: T[], params: Record<string, string | undefined>) => {
-  const number = Number(params.page ?? 1);
-  const size = Number(params.page_size ?? 50);
-  if (!Number.isInteger(number) || number < 1) throw new EdgeHttpError(400, { page: ["Enter a valid page."] });
-  if (!Number.isInteger(size) || size < 1 || size > 200) {
-    throw new EdgeHttpError(400, { page_size: ["Choose a page size from 1 to 200."] });
-  }
-  const offset = (number - 1) * size;
-  return {
-    results: list.slice(offset, offset + size),
-    count: list.length,
-    next_page: offset + size < list.length ? number + 1 : null,
-  };
-};
-
-const matches = (text: unknown, search: string | undefined) =>
-  !search || String(text).toLocaleLowerCase().includes(search.toLocaleLowerCase());
-
 const listOf = async (s: TScope, table: "goals" | "ideas", projectId: string, search: string | undefined) =>
   (await rows(s.copy, `SELECT * FROM ${table} WHERE project_id = ? ORDER BY created_at DESC, id`, projectId)).filter(
     (row) => matches(row.title, search)
@@ -196,7 +137,7 @@ for (const [path, table, entity, fieldsOf] of [
 ] as const) {
   route("GET", `${P}/${path}`, async (request, context, { slug, projectId }) => {
     const s = await scope(context, slug!);
-    const role = await roleFor(s, projectId!);
+    const role = await planningRole(s, projectId!);
     const items = await workItemsById(s, projectId!);
     const list = await listOf(s, table, projectId!, request.params.search);
     const result = page(list, request.params);
@@ -210,7 +151,7 @@ for (const [path, table, entity, fieldsOf] of [
 
   route("POST", `${P}/${path}`, async (request, context, { slug, projectId }) => {
     const s = await scope(context, slug!);
-    const role = await roleFor(s, projectId!);
+    const role = await planningRole(s, projectId!);
     const id = context.newId();
     await save(context, s.copy, entity, "create", id, { ...fieldsOf(request.body), project_id: projectId });
     return answer(s, projectId!, table, id, role);
@@ -218,7 +159,7 @@ for (const [path, table, entity, fieldsOf] of [
 
   route("PATCH", `${P}/${path}/:id`, async (request, context, { slug, projectId, id }) => {
     const s = await scope(context, slug!);
-    const role = await roleFor(s, projectId!);
+    const role = await planningRole(s, projectId!);
     const row = await rowOf(s, table, projectId!, id!);
     if (!canEdit(row, s, role)) throw new EdgeHttpError(403, { detail: MESSAGES.codes.admin_or_creator_required });
     const fields = fieldsOf(request.body);
@@ -228,7 +169,7 @@ for (const [path, table, entity, fieldsOf] of [
 
   route("DELETE", `${P}/${path}/:id`, async (_r, context, { slug, projectId, id }) => {
     const s = await scope(context, slug!);
-    const role = await roleFor(s, projectId!);
+    const role = await planningRole(s, projectId!);
     const row = await rowOf(s, table, projectId!, id!);
     if (!canEdit(row, s, role)) throw new EdgeHttpError(403, { detail: MESSAGES.codes.admin_or_creator_required });
     await save(context, s.copy, entity, "delete", id!);
@@ -242,22 +183,15 @@ for (const [path, table, entity, fieldsOf] of [
  */
 route("POST", `${P}/ideas/:id/convert`, async (_r, context, { slug, projectId, id }) => {
   const s = await scope(context, slug!);
-  const role = await roleFor(s, projectId!);
+  const role = await planningRole(s, projectId!);
   const idea = await rowOf(s, "ideas", projectId!, id!);
   if (!canEdit(idea, s, role)) throw new EdgeHttpError(403, { detail: MESSAGES.codes.admin_or_creator_required });
   if (typeof idea.work_item_id === "string") return answer(s, projectId!, "ideas", id!, role);
   const itemId = context.newId();
-  const escaped = String(idea.description ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#x27;")
-    .replaceAll("\n", "<br>");
   await save(context, s.copy, "work_item", "create", itemId, {
     project_id: projectId,
     name: String(idea.title),
-    description_html: `<p>${escaped}</p>`,
+    description_html: descriptionHtml(idea.description),
   });
   await save(context, s.copy, "idea", "update", id!, { work_item_id: itemId, status: "accepted" });
   return answer(s, projectId!, "ideas", id!, role);
@@ -266,7 +200,7 @@ route("POST", `${P}/ideas/:id/convert`, async (_r, context, { slug, projectId, i
 /** Work items to link to a goal: newest first, by name or number. */
 route("GET", `${P}/planning/work-items`, async (request, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
-  await roleFor(s, projectId!);
+  await planningRole(s, projectId!);
   const search = request.params.search ?? "";
   const items = [...(await workItemsById(s, projectId!)).values()].filter(
     (item) => matches(item.name, search) || (/^\d+$/.test(search) && item.identifier.endsWith(`-${search}`))
@@ -296,7 +230,7 @@ const metricRow = async (s: TScope, goalId: string, metricId: string) => {
 
 route("GET", `${P}/goals/:goalId/metrics`, async (_r, context, { slug, projectId, goalId }) => {
   const s = await scope(context, slug!);
-  await roleFor(s, projectId!);
+  await planningRole(s, projectId!);
   await goalFor(s, projectId!, goalId!);
   const found = await rows(s.copy, "SELECT * FROM goal_metrics WHERE goal_id = ? ORDER BY created_at, id", goalId);
   return found.map(toMetric);
@@ -304,7 +238,7 @@ route("GET", `${P}/goals/:goalId/metrics`, async (_r, context, { slug, projectId
 
 route("POST", `${P}/goals/:goalId/metrics`, async (request, context, { slug, projectId, goalId }) => {
   const s = await scope(context, slug!);
-  await roleFor(s, projectId!);
+  await planningRole(s, projectId!);
   await goalFor(s, projectId!, goalId!);
   const id = context.newId();
   await save(context, s.copy, "goal_metric", "create", id, { ...metricFields(request.body), goal_id: goalId });
@@ -313,7 +247,7 @@ route("POST", `${P}/goals/:goalId/metrics`, async (request, context, { slug, pro
 
 route("PATCH", `${P}/goals/:goalId/metrics/:id`, async (request, context, { slug, projectId, goalId, id }) => {
   const s = await scope(context, slug!);
-  await roleFor(s, projectId!);
+  await planningRole(s, projectId!);
   await goalFor(s, projectId!, goalId!);
   await metricRow(s, goalId!, id!);
   const fields = metricFields(request.body);
@@ -323,7 +257,7 @@ route("PATCH", `${P}/goals/:goalId/metrics/:id`, async (request, context, { slug
 
 route("DELETE", `${P}/goals/:goalId/metrics/:id`, async (_r, context, { slug, projectId, goalId, id }) => {
   const s = await scope(context, slug!);
-  await roleFor(s, projectId!);
+  await planningRole(s, projectId!);
   await goalFor(s, projectId!, goalId!);
   await metricRow(s, goalId!, id!);
   await save(context, s.copy, "goal_metric", "delete", id!);

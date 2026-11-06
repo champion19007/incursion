@@ -202,3 +202,18 @@ export const canEditView = (isCreator: boolean): TDenied | null => (isCreator ? 
 
 export const canSeeView = (pr: TRole | null, guestViewAll: boolean, isPublic: boolean, isOwner: boolean) =>
   pr !== null && (isOwner || (isPublic && (pr !== ROLE.GUEST || guestViewAll)));
+
+// ---------------------------------------------------------------- time tracking
+// time_entry.py: project admins and members log time; guests do not use time tracking. People
+// see their own entries; project admins also see everyone's. Only the person who logged an
+// entry changes or deletes it, admins included ("members edit only their own time entries").
+
+export const canLogTime = (pr: TRole | null): TDenied | null => {
+  if (pr === null) return deny(403, "not_a_project_member");
+  return pr >= ROLE.MEMBER ? null : deny(403, "member_required");
+};
+
+export const canSeeTimeEntry = (pr: TRole | null, isOwner: boolean) =>
+  pr === ROLE.ADMIN || (pr === ROLE.MEMBER && isOwner);
+
+export const canEditTimeEntry = (isOwner: boolean): TDenied | null => (isOwner ? null : deny(403, "own_entries_only"));

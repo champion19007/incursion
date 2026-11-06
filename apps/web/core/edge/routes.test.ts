@@ -292,3 +292,13 @@ describe("edge adapter", () => {
     expect(request).toEqual({ method: "GET", path: "/api/x", params: { a: "1", b: "2,3" }, body: undefined });
   });
 });
+
+describe("edge routes: a work item's own page", () => {
+  it("finds the work item by project identifier and number", async () => {
+    const { context, projectId } = await withProject();
+    const item = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "Book the venue" });
+    const page = await call(context, "GET", "/api/workspaces/acme/work-items/LCH-1/");
+    expect(page.data).toMatchObject({ id: item.data.id, name: "Book the venue", project_id: projectId });
+    expect((await call(context, "GET", "/api/workspaces/acme/work-items/LCH-2/")).status).toBe(404);
+  });
+});

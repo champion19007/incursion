@@ -56,6 +56,15 @@ export const finite: TParser = (value, field) => {
   return value;
 };
 
+export const integer =
+  (min: number, max: number): TParser =>
+  (value, field) => {
+    if (!Number.isInteger(value) || (value as number) < min || (value as number) > max) {
+      throw new InvalidField(field, `must be a whole number from ${min} to ${max}`);
+    }
+    return value;
+  };
+
 const ID = /^[0-9a-zA-Z_-]{8,64}$/;
 export const isId = (value: unknown): value is string => typeof value === "string" && ID.test(value);
 

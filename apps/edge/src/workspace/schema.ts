@@ -247,6 +247,30 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 6,
+    name: "time tracking",
+    up: (sql) => {
+      sql.exec(`
+        -- Time a person spent on a work item on one day (Django: time_entries). user_id is the
+        -- person who logged it; only they change it.
+        CREATE TABLE time_entries (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          work_item_id TEXT NOT NULL,
+          user_id TEXT NOT NULL,
+          spent_on TEXT NOT NULL,
+          duration_minutes INTEGER NOT NULL CHECK (duration_minutes BETWEEN 1 AND 1440),
+          note TEXT NOT NULL DEFAULT '',
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX time_entries_project_user_day ON time_entries(project_id, user_id, spent_on);
+        CREATE INDEX time_entries_work_item ON time_entries(work_item_id);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

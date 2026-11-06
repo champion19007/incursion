@@ -139,6 +139,20 @@ await check("everything is still there after a reload", async () => {
   await alice.page.getByText("Book the venue").first().waitFor({ timeout: 15_000 });
 });
 
+await check("bob logs time; alice, the project admin, sees it live in the project timesheet", async () => {
+  const projectBase = projectUrl.split("/issues")[0];
+  await alice.page.goto(`${projectBase}/timesheets`);
+  await alice.page.getByLabel("Show").selectOption("project");
+  await bob.page.goto(`${base}/${slug}/browse/LCH-1/`);
+  await bob.page.getByRole("button", { name: "Log time" }).click();
+  await bob.page.getByLabel("Duration in minutes").fill("45");
+  await bob.page.getByRole("button", { name: "Save time" }).click();
+  await bob.page.getByText("45m logged by you this week.").waitFor({ timeout: 10_000 });
+  await alice.page.getByRole("cell", { name: "45m" }).waitFor({ timeout: 10_000 });
+  // Only the person who logged time changes it.
+  await alice.page.getByText("View only").first().waitFor({ timeout: 5_000 });
+});
+
 await browser.close();
 console.log(failures.length === 0 ? "\nall passed" : `\n${failures.length} failed`);
 process.exit(failures.length === 0 ? 0 : 1);

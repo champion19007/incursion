@@ -384,6 +384,20 @@ route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId", async 
   workItemView((await scope(context, slug!)).copy, issueId!)
 );
 
+/** The work item's own page (/browse/LCH-12) finds it by project identifier and number. */
+route("GET", "/api/workspaces/:slug/work-items/:key", async (_r, context, { slug, key }) => {
+  const s = await scope(context, slug!);
+  const [, identifier, sequence] = /^([A-Za-z][A-Za-z0-9]*)-(\d+)$/.exec(key!) ?? [];
+  const found = await one(
+    s.copy,
+    `SELECT w.id FROM work_items w JOIN projects p ON p.id = w.project_id
+     WHERE p.identifier = ? AND w.sequence_id = ?`,
+    String(identifier ?? "").toUpperCase(),
+    Number(sequence)
+  );
+  return found ? workItemView(s.copy, String(found.id)) : notFound("work_item");
+});
+
 route("POST", "/api/workspaces/:slug/projects/:projectId/issues", async (request, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
   const fields = fieldsFor(request.body, WORK_ITEM_FIELDS, [...WORK_ITEM_IGNORED, "estimate_point"]);

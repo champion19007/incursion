@@ -10,6 +10,7 @@
 // stopped waiting are reported here.
 
 import { runInAction } from "mobx";
+import { mutate } from "swr";
 import { set } from "lodash-es";
 import type { TEntity, TRejection } from "@plane/edge-sync";
 import { ENotificationLoader, ENotificationQueryParamType } from "@plane/constants";
@@ -39,10 +40,18 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
     modules: changed.has("module") || changed.has("work_item"),
     views: changed.has("view"),
     notifications: changed.has("notification"),
+    // The timesheets show work item names too.
+    timeEntries: changed.has("time_entry") || changed.has("work_item"),
   };
 };
 
 const quietly = (promise: Promise<unknown> | undefined) => void promise?.catch(() => undefined);
+
+/** Screens that load with SWR rather than a MobX store, by the first part of their SWR key. */
+const SWR_SCREENS = { timeEntries: ["weekly-time", "issue-time"] } as const;
+
+const reloadSwr = (prefixes: readonly string[]) =>
+  quietly(mutate((key) => Array.isArray(key) && prefixes.includes(String(key[0]))));
 
 const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
   const { workspaceSlug, projectId } = store.router;
@@ -50,6 +59,7 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
   // The open work item: its own page, or the side panel ("peek") over a list.
   const issueId = store.router.issueId ?? store.issue.issueDetail.peekIssue?.issueId;
   const plan = refreshPlan(entities);
+  if (plan.timeEntries) reloadSwr(SWR_SCREENS.timeEntries);
   if (plan.notifications) {
     quietly(store.workspaceNotification.getUnreadNotificationsCount(slug));
     quietly(

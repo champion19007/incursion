@@ -9,6 +9,9 @@
 // as JSON text.
 
 import {
+  canEditTimeEntry,
+  canLogTime,
+  canSeeTimeEntry,
   canCreateView,
   canEditView,
   canSeeView,
@@ -48,6 +51,7 @@ import {
   id,
   identifier,
   idList,
+  integer,
   InvalidField,
   jsonObject,
   nullable,
@@ -161,6 +165,14 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
   comment: {
     work_item_id: { parse: id, required: true, createOnly: true },
     body_html: { parse: html(100_000), required: true },
+  },
+  // Django lets the work item change on update; edge keeps it, so who may see the entry stays
+  // the same. Moving time to another item is a delete and a new entry.
+  time_entry: {
+    work_item_id: { parse: id, required: true, createOnly: true },
+    spent_on: { parse: date, required: true },
+    duration_minutes: { parse: integer(1, 1440), required: true },
+    note: { parse: text(0, 2000) },
   },
 };
 
@@ -488,6 +500,31 @@ export const prepare = (sql: TSqlLike, actorId: string, op: TOperation, nowSecon
       };
     }
 
+    case "time_entry": {
+      const workItemId = String(existing?.work_item_id ?? fields.work_item_id);
+      const item = rowOf(sql, "work_item", workItemId);
+      if (!item) throw new InvalidField("work_item_id", "must be a work item");
+      const projectId = String(item.project_id);
+      const pr = projectRole(sql, actorId, projectId);
+      const ownerId = String(existing?.user_id ?? actorId);
+      reject(canLogTime(pr));
+      if (op.type === "create") {
+        fields.project_id = projectId;
+        fields.user_id = actorId;
+      } else {
+        // An entry someone may not see does not exist for them.
+        if (!canSeeTimeEntry(pr, ownerId === actorId)) throw new Rejection(404, "time_entry_not_found");
+        reject(canEditTimeEntry(ownerId === actorId));
+      }
+      // Django checks "not in the future" in the browser's time zone, which the server cannot
+      // trust; edge allows up to today in the furthest-ahead zone (UTC+14). The web app also
+      // checks the person's own date before sending.
+      if (typeof fields.spent_on === "string" && fields.spent_on > utcDate(nowSeconds + 14 * 3600)) {
+        throw new InvalidField("spent_on", "cannot be in the future");
+      }
+      return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId, resync };
+    }
+
     case "comment": {
       const workItemId = String(existing?.work_item_id ?? fields.work_item_id);
       const item = rowOf(sql, "work_item", workItemId);
@@ -578,7 +615,9 @@ export const audienceOf = (
         ? canSeeWorkItem(pr, guestViewAll, ownerId === userId)
         : entity === "view"
           ? canSeeView(pr, guestViewAll, view?.access === 1, ownerId === userId)
-          : canSeeProjectContent(pr);
+          : entity === "time_entry"
+            ? canSeeTimeEntry(pr, ownerId === userId)
+            : canSeeProjectContent(pr);
     if (visible) users.add(userId);
   }
   return users;
@@ -598,6 +637,7 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
     module: [],
     view: [],
     notification: [],
+    time_entry: [],
   };
   if (ws === null) return out;
   for (const project of sql.exec("SELECT * FROM projects ORDER BY created_at").toArray()) {
@@ -628,6 +668,12 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
       .toArray()
       .filter((item) => canSeeWorkItem(pr, guestViewAll, item.created_by === userId));
     out.work_item.push(...items);
+    out.time_entry.push(
+      ...sql
+        .exec("SELECT * FROM time_entries WHERE project_id = ?", projectId)
+        .toArray()
+        .filter((entry) => canSeeTimeEntry(pr, entry.user_id === userId))
+    );
     const visibleItems = new Set(items.map((item) => item.id));
     out.comment.push(
       ...sql
@@ -659,6 +705,7 @@ export const mayReplay = (
   if (!project || pr === null) return false;
   if (entity === "work_item" || entity === "comment")
     return canSeeWorkItem(pr, project.guest_view_all_features === 1, ownerId === userId);
+  if (entity === "time_entry") return canSeeTimeEntry(pr, ownerId === userId);
   if (entity === "view") {
     const view = entityId ? rowOf(sql, "view", entityId) : undefined;
     // Gone since: replaying its operations reveals nothing and lets the copy drop it.

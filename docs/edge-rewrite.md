@@ -323,8 +323,8 @@ change, until their phase:
   modules, saved views, search and in-app notifications came in phase 3, below.)
 - Project icons: every project shows the same one.
 - Changing your display name.
-- This fork's own additions: time tracking, goals, agile planning, boards, budget, portfolio.
-  These follow the Taiga/OpenProject plan in phase 4.
+- This fork's own additions (goals, agile planning, boards, budget, portfolio) until their
+  part of phase 4. Time tracking is done (phase 4, below).
 - Project feature switches (cycles, modules and so on) are off and cannot be turned on.
 
 ### Phase 2 status
@@ -458,6 +458,49 @@ Full-text search runs in the browser, with SQLite FTS5 over the synced copy
 - **Tests:** edge 158, web 75, edge-sync 16; all run in CI.
 - **Phase 4** (agile features) can start after review. The Taiga and OpenProject lists still
   need your priority order.
+
+## Phase 4: agile features (in progress)
+
+First this fork's own additions move to edge, each with Django's rules. Then the Taiga and
+OpenProject features follow, in the order you choose. The operation format is unchanged: each
+feature adds entity types.
+
+| Fork feature (Django)                        | Edge                |
+| -------------------------------------------- | ------------------- |
+| Time tracking (`time_entry.py`)              | Done                |
+| Goals, metrics and ideas (`planning.py`)     | Next                |
+| Boards and cards (`board.py`)                | Not started         |
+| Budget, cost rates and expenses (`cost.py`)  | Not started         |
+| Portfolio (`portfolio.py`, read-only rollup) | Not started         |
+| Agile module (`agile*.py`)                   | Survey and plan due |
+
+### Done: time tracking
+
+- **Schema (workspace version 6):** `time_entries`, one row per person, work item and day. The
+  client tables are at version 5.
+- **Rules from Django** (`time_entry.py`), one test each in `apps/edge/test/time-tracking.test.ts`:
+  - Project admins and members log time. Guests and people outside the project do not, workspace
+    admins included.
+  - People see their own entries. Project admins see everyone's.
+  - Only the person who logged an entry edits or deletes it; project admins cannot.
+  - 1 to 1440 minutes, a note of up to 2000 characters, a work item in the project.
+  - No future dates. Django checks this in the browser's time zone, which the server cannot
+    trust, so the server allows up to today in UTC+14 and the web app checks the person's own
+    date first.
+- **Differences from Django:**
+  - An entry stays on its work item. To move time, delete it and log it on the other item.
+  - Deleting a work item deletes its time entries. (Django deletes work items softly and hides
+    their time.)
+- **Sync:** an entry goes to its owner and the project's admins. A role change makes the person
+  reload, so a member made guest loses their timesheet at once.
+- **Web app** (`apps/web/core/edge/time-routes.ts`): the weekly timesheet (mine, or the whole
+  project for admins), the work item's time section, and logging, editing and deleting, with
+  Django's messages. The screens refresh live.
+- **Fixed on the way:** a work item's own page (`/browse/LCH-12`) now opens on edge. Before, only
+  the side panel did, and the time section is only on the full page.
+- **Checked in the browser** (`apps/edge/smoke/web-ui.mjs`): Bob logs 45 minutes on the work
+  item's page. Alice, the project admin, sees it at once in the project timesheet, marked "View
+  only".
 
 ## Standing rules
 

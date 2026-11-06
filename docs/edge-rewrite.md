@@ -323,8 +323,8 @@ change, until their phase:
   modules, saved views, search and in-app notifications came in phase 3, below.)
 - Project icons: every project shows the same one.
 - Changing your display name.
-- This fork's own additions (goals, agile planning, boards, budget, portfolio) until their
-  part of phase 4. Time tracking is done (phase 4, below).
+- This fork's own additions (agile planning, boards, budget, portfolio) until their part of
+  phase 4. Time tracking, goals and ideas are done (phase 4, below).
 - Project feature switches (cycles, modules and so on) are off and cannot be turned on.
 
 ### Phase 2 status
@@ -468,8 +468,8 @@ feature adds entity types.
 | Fork feature (Django)                        | Edge                |
 | -------------------------------------------- | ------------------- |
 | Time tracking (`time_entry.py`)              | Done                |
-| Goals, metrics and ideas (`planning.py`)     | Next                |
-| Boards and cards (`board.py`)                | Not started         |
+| Goals, metrics and ideas (`planning.py`)     | Done                |
+| Boards and cards (`board.py`)                | Next                |
 | Budget, cost rates and expenses (`cost.py`)  | Not started         |
 | Portfolio (`portfolio.py`, read-only rollup) | Not started         |
 | Agile module (`agile*.py`)                   | Survey and plan due |
@@ -501,6 +501,32 @@ feature adds entity types.
 - **Checked in the browser** (`apps/edge/smoke/web-ui.mjs`): Bob logs 45 minutes on the work
   item's page. Alice, the project admin, sees it at once in the project timesheet, marked "View
   only".
+
+### Done: goals, key results and ideas
+
+- **Schema (workspace version 7):** `goals` (with their work items as a JSON id list),
+  `goal_metrics` (key results) and `ideas`. Key-result values are exact decimals kept as text,
+  like Django's `DecimalField`. The client tables are at version 6.
+- **Rules from Django** (`planning.py`, `goal_metric.py`), in `apps/edge/test/goals.test.ts`:
+  - Project admins and members see and add goals and ideas. Guests and outsiders do not see
+    them at all.
+  - The creator or a project admin changes or deletes a goal or idea.
+  - Key results follow their goal's rule. An archived goal's key results are frozen. A goal
+    has at most 20. The target must differ from the start. Values are within a trillion either
+    way, with up to 4 decimal places.
+  - Goals, ideas and linked work items must belong to the project.
+- **Converting an idea** into a work item: the work item takes the idea's title and description,
+  and the idea is accepted and linked to it, once. The server adds the work item to the idea's
+  goal in the same commit, even when someone else owns the goal, as Django does. This is the
+  first **server follow-up**: an extra update the engine commits with the operation
+  (`TPrepared.followUps` in `sync/model.ts`).
+- **Cascades:** deleting a work item removes it from goals and unlinks ideas. Deleting a goal
+  deletes its key results and unlinks its ideas.
+- **Web app** (`apps/web/core/edge/goal-routes.ts`): goals and the idea board with paging and
+  search, the work-item picker, converting, and key results with progress. Refusals show
+  Django's messages. The screens refresh live.
+- **Checked in the browser:** Alice adds a goal and Bob sees it at once. Bob adds an idea linked
+  to it and makes it a work item. Alice's goal then lists that work item.
 
 ## Standing rules
 

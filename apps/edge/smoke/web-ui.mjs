@@ -212,6 +212,12 @@ await check("alice sets a budget and bob's rate; the report prices bob's logged 
     .waitFor({ timeout: 10_000 });
 });
 
+await check("the portfolio adds up alice's project", async () => {
+  await alice.page.goto(`${base}/${slug}/portfolio`);
+  await alice.page.getByRole("link", { name: "Launch", exact: true }).first().waitFor({ timeout: 10_000 });
+  await alice.page.getByText("LCH", { exact: true }).first().waitFor({ timeout: 5_000 });
+});
+
 await browser.close();
 console.log(failures.length === 0 ? "\nall passed" : `\n${failures.length} failed`);
 process.exit(failures.length === 0 ? 0 : 1);

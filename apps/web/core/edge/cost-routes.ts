@@ -157,9 +157,9 @@ route("GET", `${P}/budget`, async (request, context, { slug, projectId }) => {
   )
     .map((row) => people.get(String(row.user_id)))
     .filter((person) => person !== undefined && person.role >= MEMBER)
-    .map((person) => ({ id: person!.userId, name: person!.displayName }))
-    .toSorted((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
-    .slice(0, 200);
+    .map((person) => ({ id: person!.userId, name: person!.displayName }));
+  contributors.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  contributors.splice(200);
   const budget = await budgetOf(s, projectId!);
   if (!budget) return { budget: null, contributors, summary: null };
 

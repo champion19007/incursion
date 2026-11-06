@@ -323,8 +323,8 @@ change, until their phase:
   modules, saved views, search and in-app notifications came in phase 3, below.)
 - Project icons: every project shows the same one.
 - Changing your display name.
-- This fork's own additions (agile planning, portfolio) until their part of phase 4. Time
-  tracking, goals, ideas, boards and costs are done (phase 4, below).
+- This fork's agile module (`agile*.py`) until its part of phase 4. Time tracking, goals, ideas,
+  boards, costs and the portfolio are done (phase 4, below).
 - Project feature switches (cycles, modules and so on) are off and cannot be turned on.
 
 ### Phase 2 status
@@ -465,14 +465,14 @@ First this fork's own additions move to edge, each with Django's rules. Then the
 OpenProject features follow, in the order you choose. The operation format is unchanged: each
 feature adds entity types.
 
-| Fork feature (Django)                        | Edge                |
-| -------------------------------------------- | ------------------- |
-| Time tracking (`time_entry.py`)              | Done                |
-| Goals, metrics and ideas (`planning.py`)     | Done                |
-| Boards and cards (`board.py`)                | Done                |
-| Budget, cost rates and expenses (`cost.py`)  | Done                |
-| Portfolio (`portfolio.py`, read-only rollup) | Next                |
-| Agile module (`agile*.py`)                   | Survey and plan due |
+| Fork feature (Django)                        | Edge                  |
+| -------------------------------------------- | --------------------- |
+| Time tracking (`time_entry.py`)              | Done                  |
+| Goals, metrics and ideas (`planning.py`)     | Done                  |
+| Boards and cards (`board.py`)                | Done                  |
+| Budget, cost rates and expenses (`cost.py`)  | Done                  |
+| Portfolio (`portfolio.py`, read-only rollup) | Done                  |
+| Agile module (`agile*.py`)                   | Next: survey and plan |
 
 ### Done: time tracking
 
@@ -572,6 +572,21 @@ feature adds entity types.
   rates and expenses, with Django's messages. The report refreshes live when anyone logs time.
 - **Checked in the browser:** Alice sets a budget and a rate of 60 an hour for Bob. The report
   shows 45.00 for the 45 minutes Bob logged.
+
+### Done: portfolio
+
+- **No new data:** the portfolio only adds things up, in the browser
+  (`apps/web/core/edge/portfolio-routes.ts`). The copy already holds what Django counts for this
+  person, with the same visibility:
+  - every work item, goal and board card in the projects they are a member or admin of;
+  - their own time, and everyone's in projects they administer (`time_scope`).
+- **Per project:** work items, completed, overdue (open and past the target date in the person's
+  time zone), goals (not archived) and achieved, open risks (risk-register cards not Closed),
+  and time.
+- **Workload:** open work items per assignee across those projects, with overdue items and
+  project counts.
+- **Rule from Django:** workspace admins and members only.
+- **Checked in the browser:** Alice's portfolio lists the Launch project.
 
 ## Standing rules
 

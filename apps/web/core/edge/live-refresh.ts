@@ -20,6 +20,17 @@ import { edgeContext, onEdgeEvent } from "./index";
 
 const DEBOUNCE_MS = 150;
 
+const PORTFOLIO_INPUTS: TEntity[] = [
+  "project",
+  "project_member",
+  "state",
+  "work_item",
+  "goal",
+  "board",
+  "board_card",
+  "time_entry",
+];
+
 /** Which reloads a set of changed entities needs; exported for tests. */
 export const refreshPlan = (entities: Iterable<TEntity>) => {
   const changed = new Set(entities);
@@ -53,6 +64,8 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
     boards: changed.has("board") || changed.has("board_card") || changed.has("work_item") || changed.has("state"),
     // Labour cost follows the time logged.
     costs: changed.has("budget") || changed.has("cost_rate") || changed.has("expense") || changed.has("time_entry"),
+    // The portfolio adds up work, goals, risks and time across projects.
+    portfolio: PORTFOLIO_INPUTS.some((entity) => changed.has(entity)),
   };
 };
 
@@ -64,6 +77,7 @@ const SWR_SCREENS = {
   goals: ["project-goals", "project-ideas", "goal-metrics", "idea-goal-options", "planning-work-items"],
   boards: ["boards", "board", "board-cards", "board-work-items"],
   costs: ["project-cost-report", "cost-rates", "project-expenses"],
+  portfolio: ["portfolio-projects", "portfolio-workload"],
 } as const;
 
 const reloadSwr = (prefixes: readonly string[]) =>
@@ -79,6 +93,7 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
   if (plan.goals) reloadSwr(SWR_SCREENS.goals);
   if (plan.boards) reloadSwr(SWR_SCREENS.boards);
   if (plan.costs) reloadSwr(SWR_SCREENS.costs);
+  if (plan.portfolio) reloadSwr(SWR_SCREENS.portfolio);
   if (plan.notifications) {
     quietly(store.workspaceNotification.getUnreadNotificationsCount(slug));
     quietly(

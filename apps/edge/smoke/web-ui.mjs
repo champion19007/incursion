@@ -190,6 +190,28 @@ await check("alice makes a board; bob adds a card live and turns it into a work 
   await bob.page.getByRole("link", { name: /LCH-3/ }).waitFor({ timeout: 10_000 });
 });
 
+await check("alice sets a budget and bob's rate; the report prices bob's logged time", async () => {
+  const a = alice.page;
+  await a.goto(`${projectUrl.split("/issues")[0]}/costs`);
+  await a.getByRole("button", { name: "Set budget" }).first().click();
+  await a.locator("input[name=currency]").fill("EUR");
+  await a.locator("input[name=planned_amount]").fill("1000");
+  await a.getByRole("button", { name: "Save budget" }).click();
+  await a.getByRole("button", { name: "Hourly rates" }).click();
+  await a.getByRole("button", { name: "Add hourly rate" }).click();
+  const bobOption = await a.locator("select[name=member_id] option", { hasText: /bob/ }).getAttribute("value");
+  await a.locator("select[name=member_id]").selectOption(bobOption);
+  await a.locator("input[name=hourly_rate]").fill("60");
+  await a.locator("input[name=effective_from]").fill("2026-01-01");
+  await a.getByRole("button", { name: "Add rate" }).click();
+  await a.getByRole("button", { name: "Cost report" }).click();
+  // Bob logged 45 minutes earlier: 45.00 at 60 an hour.
+  await a
+    .getByText(/45\.00/)
+    .first()
+    .waitFor({ timeout: 10_000 });
+});
+
 await browser.close();
 console.log(failures.length === 0 ? "\nall passed" : `\n${failures.length} failed`);
 process.exit(failures.length === 0 ? 0 : 1);

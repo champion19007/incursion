@@ -208,6 +208,13 @@ export class FakeServer {
       const full = { description: "", properties: "{}", work_item_id: null, is_archived: 0, ...fields };
       return [this.committed({ ...op, fields: { ...full, project_id: projectId } }, projectId)];
     }
+    if (op.type === "create" && (op.entity === "budget" || op.entity === "cost_rate" || op.entity === "expense")) {
+      const defaults: TRow =
+        op.entity === "budget" ? { planned_amount: "0.00" } : op.entity === "expense" ? { category: "" } : {};
+      const full = { ...defaults, ...fields };
+      if (typeof full.currency === "string") full.currency = full.currency.toUpperCase();
+      return [this.committed({ ...op, fields: full }, String(fields.project_id))];
+    }
     if (op.type === "create" && op.entity === "goal_metric") {
       const projectId = this.goalProject.get(String(fields.goal_id)) ?? null;
       const full = { unit: "", start_value: "0.0000", current_value: "0.0000", ...fields, project_id: projectId };

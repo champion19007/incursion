@@ -10,7 +10,7 @@
 import { TABLE, type TSqlLike } from "./apply";
 
 /** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
-export const CLIENT_SCHEMA_VERSION = 7;
+export const CLIENT_SCHEMA_VERSION = 8;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -93,6 +93,19 @@ export const clientEntityTables = (p: string) => `
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, board_id TEXT NOT NULL, title TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '', properties TEXT NOT NULL DEFAULT '{}', work_item_id TEXT,
     is_archived INTEGER NOT NULL DEFAULT 0, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}budgets (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, currency TEXT NOT NULL, planned_amount TEXT NOT NULL DEFAULT '0.00',
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}cost_rates (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, user_id TEXT NOT NULL, hourly_rate TEXT NOT NULL,
+    effective_from TEXT NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}expenses (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, spent_on TEXT NOT NULL, amount TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT '', description TEXT NOT NULL,
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
   CREATE TABLE IF NOT EXISTS ${p}comments (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, body_html TEXT NOT NULL,

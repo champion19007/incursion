@@ -323,8 +323,8 @@ change, until their phase:
   modules, saved views, search and in-app notifications came in phase 3, below.)
 - Project icons: every project shows the same one.
 - Changing your display name.
-- This fork's own additions (agile planning, budget, portfolio) until their part of phase 4.
-  Time tracking, goals, ideas and boards are done (phase 4, below).
+- This fork's own additions (agile planning, portfolio) until their part of phase 4. Time
+  tracking, goals, ideas, boards and costs are done (phase 4, below).
 - Project feature switches (cycles, modules and so on) are off and cannot be turned on.
 
 ### Phase 2 status
@@ -470,8 +470,8 @@ feature adds entity types.
 | Time tracking (`time_entry.py`)              | Done                |
 | Goals, metrics and ideas (`planning.py`)     | Done                |
 | Boards and cards (`board.py`)                | Done                |
-| Budget, cost rates and expenses (`cost.py`)  | Next                |
-| Portfolio (`portfolio.py`, read-only rollup) | Not started         |
+| Budget, cost rates and expenses (`cost.py`)  | Done                |
+| Portfolio (`portfolio.py`, read-only rollup) | Next                |
 | Agile module (`agile*.py`)                   | Survey and plan due |
 
 ### Done: time tracking
@@ -551,6 +551,27 @@ feature adds entity types.
   with goals are in `planning-tools.ts`.
 - **Checked in the browser:** Alice makes a board. Bob adds a card, which Alice sees at once, and
   turns it into a work item.
+
+### Done: budget, cost rates and expenses
+
+- **Schema (workspace version 9):** `budgets` (one per project), `cost_rates` and `expenses`.
+  Money is exact decimal text. The client tables are at version 8.
+- **Rules from Django** (`cost.py`), in `apps/edge/test/costs.test.ts`:
+  - Only project admins see or change any of it. Members, guests and outsiders do not see it.
+  - One budget per project, set and changed but never deleted. The currency is a three-letter
+    code. It cannot change once rates or expenses exist, as there is no exchange conversion.
+  - Rates and expenses need a budget first.
+  - A rate is for an active project member (admin or member), one per person and date. Rates
+    are added or removed, never edited: a new rate takes effect from its date.
+  - Expenses are at least 0.01, described, and not in the future (checked as for time entries).
+- **The cost report** is worked out in the browser, from the admin's copy (which holds every time
+  entry). Each entry is priced at its person's latest rate on or before that day. Sums are
+  exact, in whole 1/600000ths of the currency, and rounded half away from zero, as Django's
+  `ROUND_HALF_UP`. Entries without a rate are counted as unpriced minutes.
+- **Web app** (`apps/web/core/edge/cost-routes.ts`): the report with a date range, the budget,
+  rates and expenses, with Django's messages. The report refreshes live when anyone logs time.
+- **Checked in the browser:** Alice sets a budget and a rate of 60 an hour for Bob. The report
+  shows 45.00 for the 45 minutes Bob logged.
 
 ## Standing rules
 

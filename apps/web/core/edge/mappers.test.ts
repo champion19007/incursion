@@ -95,10 +95,11 @@ describe("live refresh", () => {
       timeEntries: false,
       goals: false,
       boards: false,
+      costs: false,
     });
     expect(refreshPlan(["board_card"])).toMatchObject({ boards: true, goals: false });
     expect(refreshPlan(["goal_metric"])).toMatchObject({ goals: true, timeEntries: false });
-    expect(refreshPlan(["time_entry"])).toMatchObject({ timeEntries: true, workItems: false });
+    expect(refreshPlan(["time_entry"])).toMatchObject({ timeEntries: true, costs: true, workItems: false });
     expect(refreshPlan(["project_member"])).toMatchObject({ projects: true, members: true, workItems: false });
     // A renamed state or label shows on the work items that use it.
     expect(refreshPlan(["state"])).toMatchObject({ states: true, workItems: true });

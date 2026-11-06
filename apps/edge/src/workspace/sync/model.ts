@@ -9,6 +9,8 @@
 // as JSON text.
 
 import {
+  canManageCosts,
+  canSeeCosts,
   canAddPlanningItem,
   canEditPlanningItem,
   canSeePlanningTools,
@@ -48,6 +50,7 @@ export { applyCommitted, TABLE, type TSqlLike };
 export type { TRow };
 import {
   color,
+  currency,
   date,
   decimal,
   finite,
@@ -87,6 +90,8 @@ const IDEA_STATUSES = ["inbox", "exploring", "accepted", "archived"] as const;
 const MAX_KEY_RESULTS = 20;
 /** Entities only project admins and members use (see canSeePlanningTools). */
 const PLANNING_TOOLS = new Set<TEntity>(["goal", "goal_metric", "idea", "board", "board_card"]);
+/** Entities only project admins see (see canSeeCosts). */
+const COSTS = new Set<TEntity>(["budget", "cost_rate", "expense"]);
 /** Key-result values: Django's DecimalField(18, 4) limited to plus or minus a trillion. */
 const metricValue = decimal(4, 1e12);
 
@@ -227,6 +232,25 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     properties: { parse: jsonObject(100_000) },
     work_item_id: { parse: nullable(id) },
     is_archived: { parse: flag },
+  },
+  budget: {
+    project_id: { parse: id, required: true, createOnly: true },
+    currency: { parse: currency, required: true },
+    planned_amount: { parse: decimal(2, 1e12, 0) },
+  },
+  // cost.py has no edits for rates: a new rate takes effect from its date.
+  cost_rate: {
+    project_id: { parse: id, required: true, createOnly: true },
+    user_id: { parse: id, required: true, createOnly: true },
+    hourly_rate: { parse: decimal(4, 1e8, 0), required: true, createOnly: true },
+    effective_from: { parse: date, required: true, createOnly: true },
+  },
+  expense: {
+    project_id: { parse: id, required: true, createOnly: true },
+    spent_on: { parse: date, required: true },
+    amount: { parse: decimal(2, 1e12, 0.01), required: true },
+    category: { parse: text(0, 80) },
+    description: { parse: text(1, 2000), required: true },
   },
 };
 
@@ -666,6 +690,61 @@ export const prepare = (sql: TSqlLike, actorId: string, op: TOperation, nowSecon
       return { fields: { ...fields, ...stamp }, projectId, ownerId: null, resync };
     }
 
+    case "budget":
+    case "cost_rate":
+    case "expense": {
+      const projectId = String(existing?.project_id ?? fields.project_id);
+      if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");
+      reject(canManageCosts(projectRole(sql, actorId, projectId)));
+      const hasBudget = one(sql, "SELECT 1 FROM budgets WHERE project_id = ?", projectId) !== undefined;
+      if (op.entity === "budget") {
+        // One budget per project, set and changed but never removed.
+        if (op.type === "delete") throw new Rejection(400, "budget_not_deletable");
+        if (op.type === "create" && hasBudget) throw new Rejection(409, "budget_exists");
+        // No exchange conversion: the currency is fixed once money is recorded in it.
+        if (
+          op.type === "update" &&
+          fields.currency !== undefined &&
+          fields.currency !== existing?.currency &&
+          (one(sql, "SELECT 1 FROM cost_rates WHERE project_id = ? LIMIT 1", projectId) ||
+            one(sql, "SELECT 1 FROM expenses WHERE project_id = ? LIMIT 1", projectId))
+        ) {
+          throw new InvalidField("currency", "cannot change while rates or expenses exist");
+        }
+      } else if (op.type === "create" && !hasBudget) {
+        throw new Rejection(400, "budget_required");
+      }
+      if (op.entity === "cost_rate" && op.type === "create") {
+        const userId = String(fields.user_id);
+        const theirProjectRole = projectRole(sql, userId, projectId);
+        const theirWorkspaceRole = workspaceRole(sql, userId);
+        if (
+          theirProjectRole === null ||
+          theirProjectRole < ROLE.MEMBER ||
+          theirWorkspaceRole === null ||
+          theirWorkspaceRole < ROLE.MEMBER
+        ) {
+          throw new InvalidField("user_id", "must be an active member of this project");
+        }
+        if (
+          one(
+            sql,
+            "SELECT 1 FROM cost_rates WHERE project_id = ? AND user_id = ? AND effective_from = ?",
+            projectId,
+            userId,
+            fields.effective_from
+          )
+        ) {
+          throw new InvalidField("effective_from", "a rate already exists for this member on that date");
+        }
+      }
+      // As for time entries, "not in the future" allows today in the furthest-ahead zone.
+      if (typeof fields.spent_on === "string" && fields.spent_on > utcDate(nowSeconds + 14 * 3600)) {
+        throw new InvalidField("spent_on", "cannot be in the future");
+      }
+      return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId: null, resync };
+    }
+
     case "goal_metric": {
       const goal = rowOf(sql, "goal", String(existing?.goal_id ?? fields.goal_id));
       if (!goal) throw new InvalidField("goal_id", "must be a goal");
@@ -783,7 +862,9 @@ export const audienceOf = (
             ? canSeeTimeEntry(pr, ownerId === userId)
             : PLANNING_TOOLS.has(entity)
               ? canSeePlanningTools(pr)
-              : canSeeProjectContent(pr);
+              : COSTS.has(entity)
+                ? canSeeCosts(pr)
+                : canSeeProjectContent(pr);
     if (visible) users.add(userId);
   }
   return users;
@@ -809,6 +890,9 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
     idea: [],
     board: [],
     board_card: [],
+    budget: [],
+    cost_rate: [],
+    expense: [],
   };
   if (ws === null) return out;
   for (const project of sql.exec("SELECT * FROM projects ORDER BY created_at").toArray()) {
@@ -852,6 +936,11 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
       out.board.push(...sql.exec("SELECT * FROM boards WHERE project_id = ?", projectId).toArray());
       out.board_card.push(...sql.exec("SELECT * FROM board_cards WHERE project_id = ?", projectId).toArray());
     }
+    if (canSeeCosts(pr)) {
+      out.budget.push(...sql.exec("SELECT * FROM budgets WHERE project_id = ?", projectId).toArray());
+      out.cost_rate.push(...sql.exec("SELECT * FROM cost_rates WHERE project_id = ?", projectId).toArray());
+      out.expense.push(...sql.exec("SELECT * FROM expenses WHERE project_id = ?", projectId).toArray());
+    }
     const visibleItems = new Set(items.map((item) => item.id));
     out.comment.push(
       ...sql
@@ -885,6 +974,7 @@ export const mayReplay = (
     return canSeeWorkItem(pr, project.guest_view_all_features === 1, ownerId === userId);
   if (entity === "time_entry") return canSeeTimeEntry(pr, ownerId === userId);
   if (PLANNING_TOOLS.has(entity)) return canSeePlanningTools(pr);
+  if (COSTS.has(entity)) return canSeeCosts(pr);
   if (entity === "view") {
     const view = entityId ? rowOf(sql, "view", entityId) : undefined;
     // Gone since: replaying its operations reveals nothing and lets the copy drop it.

@@ -22,6 +22,9 @@ export const ENTITIES = [
   "idea",
   "board",
   "board_card",
+  "budget",
+  "cost_rate",
+  "expense",
 ] as const;
 export type TEntity = (typeof ENTITIES)[number];
 export type TOpType = "create" | "update" | "delete";

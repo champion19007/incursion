@@ -71,12 +71,12 @@ export const integer =
  * are accepted too.
  */
 export const decimal =
-  (places: number, maxAbs: number): TParser =>
+  (places: number, maxAbs: number, min = -maxAbs): TParser =>
   (value, field) => {
     const raw = typeof value === "number" && Number.isFinite(value) ? String(value) : value;
     const match = typeof raw === "string" ? /^(-?)(\d{1,15})(?:\.(\d+))?$/.exec(raw.trim()) : null;
-    if (!match || (match[3] ?? "").length > places || Math.abs(Number(raw)) > maxAbs) {
-      throw new InvalidField(field, `must be a number up to ${maxAbs} with at most ${places} decimal places`);
+    if (!match || (match[3] ?? "").length > places || Math.abs(Number(raw)) > maxAbs || Number(raw) < min) {
+      throw new InvalidField(field, `must be a number from ${min} to ${maxAbs} with at most ${places} decimal places`);
     }
     const whole = match[2]!.replace(/^0+(?=\d)/, "");
     const fraction = (match[3] ?? "").padEnd(places, "0");
@@ -113,6 +113,14 @@ export const idList =
     }
     return JSON.stringify([...new Set(value as string[])]);
   };
+
+/** An ISO 4217 style currency code, stored in capitals. */
+export const currency: TParser = (value, field) => {
+  if (typeof value !== "string" || !/^[A-Za-z]{3}$/.test(value)) {
+    throw new InvalidField(field, "must be a three-letter currency code");
+  }
+  return value.toUpperCase();
+};
 
 export const identifier: TParser = (value, field) => {
   if (typeof value !== "string" || !/^[A-Z][A-Z0-9]{0,11}$/.test(value)) {

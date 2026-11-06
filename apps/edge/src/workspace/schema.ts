@@ -363,6 +363,51 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 9,
+    name: "budget, cost rates and expenses",
+    up: (sql) => {
+      sql.exec(`
+        -- Django: project_budgets, one per project. Money is exact decimal text ("1200.00").
+        CREATE TABLE budgets (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL UNIQUE REFERENCES projects(id) ON DELETE CASCADE,
+          currency TEXT NOT NULL,
+          planned_amount TEXT NOT NULL DEFAULT '0.00',
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+
+        -- Django: project_cost_rates. A person's hourly rate from a date on.
+        CREATE TABLE cost_rates (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          user_id TEXT NOT NULL,
+          hourly_rate TEXT NOT NULL,
+          effective_from TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          UNIQUE (project_id, user_id, effective_from)
+        ) STRICT;
+
+        -- Django: project_expenses.
+        CREATE TABLE expenses (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          spent_on TEXT NOT NULL,
+          amount TEXT NOT NULL,
+          category TEXT NOT NULL DEFAULT '',
+          description TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX expenses_project ON expenses(project_id, spent_on);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

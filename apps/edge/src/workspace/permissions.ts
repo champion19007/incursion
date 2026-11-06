@@ -232,3 +232,13 @@ export const canAddPlanningItem = (pr: TRole | null): TDenied | null => {
 
 export const canEditPlanningItem = (pr: TRole | null, isCreator: boolean): TDenied | null =>
   pr === ROLE.ADMIN || isCreator ? null : deny(403, "admin_or_creator_required");
+
+// ---------------------------------------------------------------- budget and costs
+// cost.py: only project admins see or change the budget, cost rates and expenses.
+
+export const canSeeCosts = (pr: TRole | null) => pr === ROLE.ADMIN;
+
+export const canManageCosts = (pr: TRole | null): TDenied | null => {
+  if (pr === null) return deny(403, "not_a_project_member");
+  return pr === ROLE.ADMIN ? null : deny(403, "project_admin_required");
+};

@@ -29,10 +29,16 @@ export const TABLE: Record<TEntity, string> = {
   idea: "ideas",
   board: "boards",
   board_card: "board_cards",
+  budget: "budgets",
+  cost_rate: "cost_rates",
+  expense: "expenses",
 };
 
 /** Table names, children first: the order to delete in. */
 export const TABLES_CHILDREN_FIRST = [
+  "expenses",
+  "cost_rates",
+  "budgets",
   "board_cards",
   "boards",
   "ideas",

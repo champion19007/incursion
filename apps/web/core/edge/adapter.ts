@@ -33,6 +33,8 @@ import "./time-routes";
 import "./goal-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./board-routes";
+// oxlint-disable-next-line import/no-unassigned-import
+import "./cost-routes";
 import { match, type TEdgeContext, type TEdgeRequest } from "./router";
 import { EdgeHttpError } from "./session";
 

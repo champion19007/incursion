@@ -437,6 +437,10 @@ export class SyncClient {
         return { description: "", status: "planned", target_date: null, work_item_ids: "[]", ...stamp };
       case "idea":
         return { description: "", status: "inbox", goal_id: null, work_item_id: null, ...stamp };
+      case "budget":
+        return { planned_amount: "0.00", ...stamp };
+      case "expense":
+        return { category: "", ...stamp };
       case "board":
         return { description: "", fields: "[]", template: "custom", is_archived: 0, ...stamp };
       case "board_card": {

@@ -588,6 +588,33 @@ feature adds entity types.
 - **Rule from Django:** workspace admins and members only.
 - **Checked in the browser:** Alice's portfolio lists the Launch project.
 
+### Plan: the agile module
+
+The agile module (`apps/api/plane/app/views/agile*.py`, about 2,900 lines) is this fork's Taiga
+parity work. It moves in this order, each part with Django's rules and tests:
+
+1. **4f, configuration and project roles.** The configuration covers swimlanes, estimation roles,
+   custom fields, WIP limits, severities, named priorities, workflows and work-item types. Its
+   custom project roles matter most: Django's `agile_policy.py` limits members (not admins) to
+   the capabilities their role grants on every project endpoint, Plane's own included. Those
+   capabilities are view, create, edit and delete work; comment; vote; plan sprints; manage the
+   wiki; view reports; export; configure. On edge this check goes into `prepare()`, for every
+   project operation.
+2. **4g, agile work items.** Kind, type, severity, named priority, points per estimation role,
+   custom values, swimlane, blocked note, epics, and backlog, sprint and kanban order. Also
+   assigning to sprints, moving, archiving, votes, and the change history (server-written rows,
+   like notifications).
+3. **4h, reports.** Burndown needs a daily snapshot per project, written by the workspace's daily
+   alarm (it already runs the backup). The timeline and activity reports are worked out in the
+   browser.
+4. **4i, transfer** of work items between projects: admin in both. It is one server transaction
+   that removes the item from one project and creates it in the other.
+5. **4j, import and export packs.** Export is built in the browser from the copy. Import sends
+   batches of operations (100 per batch), each checked as usual.
+6. **4k, wiki and policy page:** after pages arrive in phase 5.
+7. **4l, provider integrations** (GitHub, GitLab, Bitbucket). Inbound webhooks need an HTTP
+   endpoint. This waits for your answer to design question 1 in `docs/taiga-parity-matrix.md`.
+
 ## Standing rules
 
 `AGENTS.md`, under "Standing priorities", applies to all work: lowest running cost, lowest

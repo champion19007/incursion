@@ -218,6 +218,38 @@ await check("the portfolio adds up alice's project", async () => {
   await alice.page.getByText("LCH", { exact: true }).first().waitFor({ timeout: 5_000 });
 });
 
+await check("alice gives bob a view-only role", async () => {
+  const a = alice.page;
+  await a.goto(`${projectUrl.split("/issues")[0]}/agile`);
+  await a.getByRole("button", { name: "Agile settings" }).click();
+  await a.getByPlaceholder("New role name").fill("Viewers");
+  await a.getByRole("button", { name: "Add role" }).click();
+  await a.getByText("Viewers").first().click();
+  await a.getByRole("checkbox", { name: /bob/ }).check();
+  await a.getByRole("button", { name: "Save configuration" }).click();
+  // After a reload, the saved role has Bob in it.
+  await a.waitForTimeout(1_500);
+  await a.reload();
+  await a.getByRole("button", { name: "Agile settings" }).click();
+  await a.getByText("Viewers").first().waitFor({ timeout: 10_000 });
+  await a
+    .getByText(/1 member/)
+    .first()
+    .waitFor({ timeout: 10_000 });
+});
+
+await check("bob's next work item is refused by his role", async () => {
+  await bob.page.goto(projectUrl);
+  await bob.page.getByText("New work item", { exact: true }).first().click();
+  await bob.page.fill("input[name=name], textarea[name=name]", "Not allowed");
+  await bob.page.click("button[type=submit]:has-text('Save')");
+  await bob.page.getByText("Your project role does not permit create work.").first().waitFor({ timeout: 10_000 });
+});
+
+if (process.env.SMOKE_SHOTS) {
+  await alice.page.screenshot({ path: `${process.env.SMOKE_SHOTS}/alice.png` });
+  await bob.page.screenshot({ path: `${process.env.SMOKE_SHOTS}/bob.png` });
+}
 await browser.close();
 console.log(failures.length === 0 ? "\nall passed" : `\n${failures.length} failed`);
 process.exit(failures.length === 0 ? 0 : 1);

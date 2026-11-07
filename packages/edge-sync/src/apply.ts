@@ -32,10 +32,12 @@ export const TABLE: Record<TEntity, string> = {
   budget: "budgets",
   cost_rate: "cost_rates",
   expense: "expenses",
+  agile_config: "agile_configs",
 };
 
 /** Table names, children first: the order to delete in. */
 export const TABLES_CHILDREN_FIRST = [
+  "agile_configs",
   "expenses",
   "cost_rates",
   "budgets",

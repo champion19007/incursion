@@ -437,6 +437,19 @@ export class SyncClient {
         return { description: "", status: "planned", target_date: null, work_item_ids: "[]", ...stamp };
       case "idea":
         return { description: "", status: "inbox", goal_id: null, work_item_id: null, ...stamp };
+      case "agile_config":
+        return {
+          lanes: "[]",
+          estimation_roles: "[]",
+          custom_fields: "[]",
+          wip_limits: "{}",
+          severities: "[]",
+          priorities: "[]",
+          issue_types: "[]",
+          workflows: "{}",
+          roles: "[]",
+          ...stamp,
+        };
       case "budget":
         return { planned_amount: "0.00", ...stamp };
       case "expense":

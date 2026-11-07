@@ -233,6 +233,16 @@ export const canAddPlanningItem = (pr: TRole | null): TDenied | null => {
 export const canEditPlanningItem = (pr: TRole | null, isCreator: boolean): TDenied | null =>
   pr === ROLE.ADMIN || isCreator ? null : deny(403, "admin_or_creator_required");
 
+// ---------------------------------------------------------------- agile configuration
+// agile.py AgileConfigurationEndpoint: project admins and members read it (see
+// canSeePlanningTools); only project admins change it.
+
+export const canConfigureAgile = (pr: TRole | null): TDenied | null => {
+  if (pr === null) return deny(403, "not_a_project_member");
+  if (pr === ROLE.GUEST) return deny(403, "member_required");
+  return pr === ROLE.ADMIN ? null : deny(403, "project_admin_required");
+};
+
 // ---------------------------------------------------------------- budget and costs
 // cost.py: only project admins see or change the budget, cost rates and expenses.
 

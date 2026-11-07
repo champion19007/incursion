@@ -66,6 +66,8 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
     costs: changed.has("budget") || changed.has("cost_rate") || changed.has("expense") || changed.has("time_entry"),
     // The portfolio adds up work, goals, risks and time across projects.
     portfolio: PORTFOLIO_INPUTS.some((entity) => changed.has(entity)),
+    // The configuration screen counts work items per state and lists the members.
+    agile: ["agile_config", "work_item", "state", "project_member"].some((entity) => changed.has(entity as TEntity)),
   };
 };
 
@@ -78,6 +80,7 @@ const SWR_SCREENS = {
   boards: ["boards", "board", "board-cards", "board-work-items"],
   costs: ["project-cost-report", "cost-rates", "project-expenses"],
   portfolio: ["portfolio-projects", "portfolio-workload"],
+  agile: ["agile-config"],
 } as const;
 
 const reloadSwr = (prefixes: readonly string[]) =>
@@ -94,6 +97,7 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
   if (plan.boards) reloadSwr(SWR_SCREENS.boards);
   if (plan.costs) reloadSwr(SWR_SCREENS.costs);
   if (plan.portfolio) reloadSwr(SWR_SCREENS.portfolio);
+  if (plan.agile) reloadSwr(SWR_SCREENS.agile);
   if (plan.notifications) {
     quietly(store.workspaceNotification.getUnreadNotificationsCount(slug));
     quietly(

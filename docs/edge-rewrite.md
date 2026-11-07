@@ -465,14 +465,14 @@ First this fork's own additions move to edge, each with Django's rules. Then the
 OpenProject features follow, in the order you choose. The operation format is unchanged: each
 feature adds entity types.
 
-| Fork feature (Django)                        | Edge                  |
-| -------------------------------------------- | --------------------- |
-| Time tracking (`time_entry.py`)              | Done                  |
-| Goals, metrics and ideas (`planning.py`)     | Done                  |
-| Boards and cards (`board.py`)                | Done                  |
-| Budget, cost rates and expenses (`cost.py`)  | Done                  |
-| Portfolio (`portfolio.py`, read-only rollup) | Done                  |
-| Agile module (`agile*.py`)                   | Next: survey and plan |
+| Fork feature (Django)                        | Edge             |
+| -------------------------------------------- | ---------------- |
+| Time tracking (`time_entry.py`)              | Done             |
+| Goals, metrics and ideas (`planning.py`)     | Done             |
+| Boards and cards (`board.py`)                | Done             |
+| Budget, cost rates and expenses (`cost.py`)  | Done             |
+| Portfolio (`portfolio.py`, read-only rollup) | Done             |
+| Agile module (`agile*.py`)                   | 4f done; 4g next |
 
 ### Done: time tracking
 
@@ -588,12 +588,46 @@ feature adds entity types.
 - **Rule from Django:** workspace admins and members only.
 - **Checked in the browser:** Alice's portfolio lists the Launch project.
 
+### Done: agile configuration and project roles (4f)
+
+- **Schema (workspace version 10):** `agile_configs`, one per project. It holds swimlanes,
+  estimation roles, custom fields, WIP limits, severities, named priorities, work-item types,
+  workflows and the custom project roles, as JSON. The client tables are at version 9.
+- **Configuration rules from Django** (`AgileConfigurationInput`), in
+  `apps/edge/test/agile.test.ts`:
+  - Project admins and members read it; guests and outsiders do not see it. Only project admins
+    change it, and it is never deleted.
+  - Each save names the version it was made against. A stale one is refused
+    (`configuration_changed`: "Configuration changed. Reload it before saving.").
+  - Existing identifiers stay; custom fields also keep their type and options. Choice fields
+    have 1 to 30 different options. Priorities map to a native level. Workflows and WIP limits
+    name the project's own states and swimlanes; limits are 1 to 10000.
+  - Roles: supported permissions, always including "view work". Their members are project
+    members (not admins or guests), each in at most one role.
+- **Project roles** (`apps/edge/src/workspace/sync/agile.ts`), as Django's `agile_policy.py`:
+  after its own rules, every project operation checks the actor's role. A member in a role
+  needs that role's capability; admins, guests and members in no role are not affected.
+  Django maps URL paths to capabilities; edge maps entities the way each path is used:
+  - project settings, members, states, labels and the configuration: configure (so a member
+    whose role lacks it cannot leave the project, as in Django);
+  - comments: comment; cycles, and moving work in or out of a cycle: plan sprints;
+  - creating work items: create work; any delete: delete work; any other change: edit work.
+  - **Differences:** turning an idea or card into a work item needs create work and edit work
+    (Django: create work). Adding work to a module is edit work (Django varies by endpoint).
+    "View reports" and "export" are only enforced in the web app: the data they summarise is
+    already in the person's copy.
+- **Web app** (`apps/web/core/edge/agile-routes.ts`): the configuration screen and saving it. A
+  role refusal anywhere shows Django's sentence ("Your project role does not permit create
+  work."), on Plane's own screens too.
+- **Checked in the browser:** Alice adds a "Viewers" role with only viewing and puts Bob in it.
+  Bob's next work item is refused with that sentence.
+
 ### Plan: the agile module
 
 The agile module (`apps/api/plane/app/views/agile*.py`, about 2,900 lines) is this fork's Taiga
 parity work. It moves in this order, each part with Django's rules and tests:
 
-1. **4f, configuration and project roles.** The configuration covers swimlanes, estimation roles,
+1. **4f, configuration and project roles (done, above).** The configuration covers swimlanes, estimation roles,
    custom fields, WIP limits, severities, named priorities, workflows and work-item types. Its
    custom project roles matter most: Django's `agile_policy.py` limits members (not admins) to
    the capabilities their role grants on every project endpoint, Plane's own included. Those

@@ -118,6 +118,8 @@ export class FakeServer {
     const stamp =
       op.type === "create" ? { created_by: this.actorId, created_at: now, updated_at: now } : { updated_at: now };
     const fields: TRow = { ...storage(op.fields), ...stamp };
+    // The server stores the next configuration version (it also checks the one sent).
+    if (op.entity === "agile_config" && typeof fields.version === "number") fields.version += 1;
     if (op.type === "create" && op.entity === "project") {
       const stateId = crypto.randomUUID();
       this.defaultState.set(op.entityId, stateId);
@@ -190,6 +192,9 @@ export class FakeServer {
           ? { description: "", status: "planned", target_date: null, work_item_ids: "[]", ...fields }
           : { description: "", status: "inbox", goal_id: null, work_item_id: null, ...fields };
       return [this.committed({ ...op, fields: full }, String(fields.project_id))];
+    }
+    if (op.type === "create" && op.entity === "agile_config") {
+      return [this.committed({ ...op, fields }, String(fields.project_id))];
     }
     if (op.type === "create" && op.entity === "board") {
       this.boardProject.set(op.entityId, String(fields.project_id));

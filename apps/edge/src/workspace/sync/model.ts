@@ -34,6 +34,7 @@ import {
   type TRole,
 } from "../permissions";
 import { applyCommitted, ENTITIES, TABLE, type TSqlLike } from "@plane/edge-sync";
+import { checkProjectRole } from "./agile";
 import { canSeeFeature, FEATURE_FIELDS, featureSnapshot, isFeature, prepareFeature } from "./features";
 import {
   one,
@@ -259,7 +260,17 @@ const checkMembers = (sql: TSqlLike, projectId: string, fields: TRow) => {
   }
 };
 
+/**
+ * Checks an operation and returns what to commit: first the entity's own rules, then the actor's
+ * custom project role, if they have one (agile.ts).
+ */
 export const prepare = (sql: TSqlLike, actorId: string, op: TOperation, nowSeconds: number): TPrepared => {
+  const prepared = prepareEntity(sql, actorId, op, nowSeconds);
+  if (prepared.projectId) checkProjectRole(sql, actorId, prepared.projectId, op);
+  return prepared;
+};
+
+const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSeconds: number): TPrepared => {
   const ws = workspaceRole(sql, actorId);
   if (ws === null) throw new Rejection(403, "not_a_member");
   const existing = op.type === "create" ? undefined : requireRow(sql, op.entity, op.entityId);

@@ -97,7 +97,9 @@ describe("live refresh", () => {
       boards: false,
       costs: false,
       portfolio: false,
+      agile: false,
     });
+    expect(refreshPlan(["agile_config"])).toMatchObject({ agile: true, goals: false });
     expect(refreshPlan(["goal"])).toMatchObject({ portfolio: true, goals: true });
     expect(refreshPlan(["board_card"])).toMatchObject({ boards: true, goals: false });
     expect(refreshPlan(["goal_metric"])).toMatchObject({ goals: true, timeEntries: false });

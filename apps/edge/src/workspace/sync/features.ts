@@ -5,11 +5,13 @@
 // - time tracking (app/views/time_entry.py);
 // - goals, key results and ideas (planning.py, goal_metric.py);
 // - boards and cards (board.py);
-// - budget, cost rates and expenses (cost.py).
+// - budget, cost rates and expenses (cost.py);
+// - the agile configuration (agile.py; its project roles are checked in agile.ts).
 // prepare() in model.ts hands these entities to prepareFeature(); visibility is canSeeFeature().
 
 import { BOARD_TEMPLATES, TABLE, type TBoardField, type TSqlLike } from "@plane/edge-sync";
 import {
+  canConfigureAgile,
   canAddPlanningItem,
   canEditPlanningItem,
   canEditTimeEntry,
@@ -21,6 +23,7 @@ import {
   ROLE,
   type TRole,
 } from "../permissions";
+import { checkConfiguration, customFields, namedOptions, priorityOptions } from "./agile";
 import { boardFields, cardProperties, checkFieldsKept } from "./boards";
 import {
   one,
@@ -59,6 +62,7 @@ export const FEATURES = [
   "budget",
   "cost_rate",
   "expense",
+  "agile_config",
 ] as const satisfies readonly TEntity[];
 export type TFeatureEntity = (typeof FEATURES)[number];
 
@@ -69,11 +73,32 @@ const GOAL_STATUSES = ["planned", "active", "achieved", "archived"] as const;
 const IDEA_STATUSES = ["inbox", "exploring", "accepted", "archived"] as const;
 const MAX_KEY_RESULTS = 20;
 /** Entities only project admins and members use (see canSeePlanningTools). */
-const PLANNING_TOOLS = new Set<TFeatureEntity>(["goal", "goal_metric", "idea", "board", "board_card"]);
+const PLANNING_TOOLS = new Set<TFeatureEntity>(["goal", "goal_metric", "idea", "board", "board_card", "agile_config"]);
 /** Key-result values: Django's DecimalField(18, 4) limited to plus or minus a trillion. */
 const metricValue = decimal(4, 1e12);
 
 export const FEATURE_FIELDS: Record<TFeatureEntity, Record<string, TFieldSpec>> = {
+  // One per project. `version` is the version the change was made against; the server checks it
+  // and stores the next one (agile.py: "Configuration changed. Reload it before saving.").
+  agile_config: {
+    project_id: { parse: id, required: true, createOnly: true },
+    version: { parse: integer(0, 1_000_000_000), required: true },
+    lanes: { parse: namedOptions(30) },
+    estimation_roles: { parse: namedOptions(20) },
+    custom_fields: { parse: customFields },
+    wip_limits: { parse: jsonObject(20_000) },
+    severities: { parse: namedOptions(30) },
+    priorities: { parse: priorityOptions },
+    issue_types: { parse: namedOptions(30) },
+    workflows: { parse: jsonObject(100_000) },
+    // Checked against the project's members in prepare().
+    roles: {
+      parse: (value, field) => {
+        if (!Array.isArray(value)) throw new InvalidField(field, "must be a list");
+        return JSON.stringify(value);
+      },
+    },
+  },
   // Django lets the work item change on update; edge keeps it, so who may see the entry stays
   // the same. Moving time to another item is a delete and a new entry.
   time_entry: {
@@ -165,6 +190,21 @@ export const prepareFeature = (
 ): TPrepared => {
   const resync: string[] = [];
   switch (entity) {
+    case "agile_config": {
+      const projectId = String(existing?.project_id ?? fields.project_id);
+      if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");
+      reject(canConfigureAgile(projectRole(sql, actorId, projectId)));
+      // Never removed: an empty configuration is the default.
+      if (op.type === "delete") throw new Rejection(400, "configuration_not_deletable");
+      const stored = one(sql, "SELECT version FROM agile_configs WHERE project_id = ?", projectId);
+      if (fields.version !== Number(stored?.version ?? 0) || (op.type === "create" && stored)) {
+        throw new Rejection(409, "configuration_changed");
+      }
+      fields.version = Number(stored?.version ?? 0) + 1;
+      checkConfiguration(sql, projectId, fields, existing);
+      return { fields: { ...fields, ...stamp }, projectId, ownerId: null, resync };
+    }
+
     case "time_entry": {
       const workItemId = String(existing?.work_item_id ?? fields.work_item_id);
       const item = rowOf(sql, "work_item", workItemId);

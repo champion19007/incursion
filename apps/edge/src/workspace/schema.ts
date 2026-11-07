@@ -408,6 +408,34 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 10,
+    name: "agile configuration and project roles",
+    up: (sql) => {
+      sql.exec(`
+        -- Django: agile_configurations, one per project. The lists are JSON. version counts saves,
+        -- so a change made against an older configuration is refused. roles: the custom project
+        -- roles, [{id, name, permissions, members}].
+        CREATE TABLE agile_configs (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL UNIQUE REFERENCES projects(id) ON DELETE CASCADE,
+          version INTEGER NOT NULL DEFAULT 0,
+          lanes TEXT NOT NULL DEFAULT '[]',
+          estimation_roles TEXT NOT NULL DEFAULT '[]',
+          custom_fields TEXT NOT NULL DEFAULT '[]',
+          wip_limits TEXT NOT NULL DEFAULT '{}',
+          severities TEXT NOT NULL DEFAULT '[]',
+          priorities TEXT NOT NULL DEFAULT '[]',
+          issue_types TEXT NOT NULL DEFAULT '[]',
+          workflows TEXT NOT NULL DEFAULT '{}',
+          roles TEXT NOT NULL DEFAULT '[]',
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

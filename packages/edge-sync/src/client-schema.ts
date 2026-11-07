@@ -10,7 +10,7 @@
 import { TABLE, type TSqlLike } from "./apply";
 
 /** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
-export const CLIENT_SCHEMA_VERSION = 8;
+export const CLIENT_SCHEMA_VERSION = 9;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -105,6 +105,13 @@ export const clientEntityTables = (p: string) => `
   CREATE TABLE IF NOT EXISTS ${p}expenses (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, spent_on TEXT NOT NULL, amount TEXT NOT NULL,
     category TEXT NOT NULL DEFAULT '', description TEXT NOT NULL,
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}agile_configs (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 0,
+    lanes TEXT NOT NULL DEFAULT '[]', estimation_roles TEXT NOT NULL DEFAULT '[]', custom_fields TEXT NOT NULL DEFAULT '[]',
+    wip_limits TEXT NOT NULL DEFAULT '{}', severities TEXT NOT NULL DEFAULT '[]', priorities TEXT NOT NULL DEFAULT '[]',
+    issue_types TEXT NOT NULL DEFAULT '[]', workflows TEXT NOT NULL DEFAULT '{}', roles TEXT NOT NULL DEFAULT '[]',
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
   CREATE TABLE IF NOT EXISTS ${p}comments (

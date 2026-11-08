@@ -120,6 +120,13 @@ export class FakeServer {
     const fields: TRow = { ...storage(op.fields), ...stamp };
     // The server stores the next configuration version (it also checks the one sent).
     if (op.entity === "agile_config" && typeof fields.version === "number") fields.version += 1;
+    // Agile items: a change other than reordering counts a version.
+    if (op.entity === "agile_item") {
+      const changes = Object.keys(op.fields).some((key) => key !== "version" && !key.endsWith("_order"));
+      if (changes && typeof fields.version === "number") fields.version += 1;
+      else if (op.type === "update") delete fields.version;
+      else fields.version = 0;
+    }
     if (op.type === "create" && op.entity === "project") {
       const stateId = crypto.randomUUID();
       this.defaultState.set(op.entityId, stateId);
@@ -192,6 +199,32 @@ export class FakeServer {
           ? { description: "", status: "planned", target_date: null, work_item_ids: "[]", ...fields }
           : { description: "", status: "inbox", goal_id: null, work_item_id: null, ...fields };
       return [this.committed({ ...op, fields: full }, String(fields.project_id))];
+    }
+    if (op.type === "create" && op.entity === "agile_item") {
+      const projectId = this.workItemProject.get(op.entityId) ?? null;
+      const full = {
+        kind: "story",
+        issue_type: "",
+        severity: "normal",
+        priority: "",
+        blocked_note: "",
+        client_requirement: 0,
+        team_requirement: 0,
+        is_iocaine: 0,
+        lane: "",
+        role_points: "{}",
+        attributes: "{}",
+        epic_ids: "[]",
+        ...fields,
+        project_id: projectId,
+      };
+      return [this.committed({ ...op, fields: full }, projectId)];
+    }
+    if (op.type === "create" && op.entity === "vote") {
+      const projectId = this.workItemProject.get(String(fields.work_item_id)) ?? null;
+      return [
+        this.committed({ ...op, fields: { ...fields, project_id: projectId, user_id: this.actorId } }, projectId),
+      ];
     }
     if (op.type === "create" && op.entity === "agile_config") {
       return [this.committed({ ...op, fields }, String(fields.project_id))];

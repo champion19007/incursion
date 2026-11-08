@@ -365,7 +365,7 @@ export class SyncClient {
     const nowSeconds = Math.floor(this.now() / 1000);
     const fields =
       op.type === "create"
-        ? { ...this.localDefaults(op.entity, given, nowSeconds), ...given }
+        ? { ...this.localDefaults(op.entity, given, nowSeconds, op.entityId), ...given }
         : op.type === "update"
           ? { ...given, updated_at: nowSeconds }
           : given;
@@ -377,7 +377,7 @@ export class SyncClient {
     }
   }
 
-  private localDefaults(entity: TEntity, fields: TRow, nowSeconds: number): TRow {
+  private localDefaults(entity: TEntity, fields: TRow, nowSeconds: number, entityId: string): TRow {
     const stamp = { created_by: this.options.userId, created_at: nowSeconds, updated_at: nowSeconds };
     const nextSort = (table: string) =>
       Number(
@@ -437,6 +437,32 @@ export class SyncClient {
         return { description: "", status: "planned", target_date: null, work_item_ids: "[]", ...stamp };
       case "idea":
         return { description: "", status: "inbox", goal_id: null, work_item_id: null, ...stamp };
+      case "agile_item": {
+        const item = this.sql.exec("SELECT project_id, parent_id FROM work_items WHERE id = ?", entityId).toArray()[0];
+        return {
+          project_id: item?.project_id ?? "",
+          kind: item?.parent_id ? "task" : "story",
+          issue_type: "",
+          severity: "normal",
+          priority: "",
+          blocked_note: "",
+          client_requirement: 0,
+          team_requirement: 0,
+          is_iocaine: 0,
+          lane: "",
+          role_points: "{}",
+          attributes: "{}",
+          epic_ids: "[]",
+          version: 0,
+          ...stamp,
+        };
+      }
+      case "vote": {
+        const projectId = this.sql
+          .exec("SELECT project_id FROM work_items WHERE id = ?", fields.work_item_id)
+          .toArray()[0]?.project_id;
+        return { project_id: projectId ?? "", user_id: this.options.userId, ...stamp };
+      }
       case "agile_config":
         return {
           lanes: "[]",

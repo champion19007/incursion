@@ -31,6 +31,19 @@ const PORTFOLIO_INPUTS: TEntity[] = [
   "time_entry",
 ];
 
+/** The agile screens show work items with their states, cycles, labels and agile details. */
+const AGILE_INPUTS: TEntity[] = [
+  "agile_config",
+  "agile_item",
+  "agile_change",
+  "vote",
+  "work_item",
+  "state",
+  "label",
+  "cycle",
+  "project_member",
+];
+
 /** Which reloads a set of changed entities needs; exported for tests. */
 export const refreshPlan = (entities: Iterable<TEntity>) => {
   const changed = new Set(entities);
@@ -67,7 +80,7 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
     // The portfolio adds up work, goals, risks and time across projects.
     portfolio: PORTFOLIO_INPUTS.some((entity) => changed.has(entity)),
     // The configuration screen counts work items per state and lists the members.
-    agile: ["agile_config", "work_item", "state", "project_member"].some((entity) => changed.has(entity as TEntity)),
+    agile: AGILE_INPUTS.some((entity) => changed.has(entity)),
   };
 };
 
@@ -80,7 +93,7 @@ const SWR_SCREENS = {
   boards: ["boards", "board", "board-cards", "board-work-items"],
   costs: ["project-cost-report", "cost-rates", "project-expenses"],
   portfolio: ["portfolio-projects", "portfolio-workload"],
-  agile: ["agile-config"],
+  agile: ["agile-config", "agile-backlog", "agile-cycles", "agile-item", "agile-epics", "agile-history", "agile-vote"],
 } as const;
 
 const reloadSwr = (prefixes: readonly string[]) =>

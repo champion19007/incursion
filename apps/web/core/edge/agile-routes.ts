@@ -65,6 +65,23 @@ const parsed = <T>(value: unknown, fallback: T): T => {
 const configOf = (s: TScope, projectId: string) =>
   one(s.copy, "SELECT * FROM agile_configs WHERE project_id = ?", projectId);
 
+export type TAgileOption = { id: string; name: string; level?: string; type?: string; options?: string[] };
+
+/** The project's agile configuration, parsed; empty lists when it has none yet. */
+export const agileConfig = async (s: TScope, projectId: string) => {
+  const row: TRow = (await configOf(s, projectId)) ?? {};
+  const list = (key: string) => parsed<TAgileOption[]>(row[key] ?? "[]", []);
+  return {
+    lanes: list("lanes"),
+    roles: list("estimation_roles"),
+    fields: list("custom_fields"),
+    severities: list("severities"),
+    priorities: list("priorities"),
+    types: list("issue_types"),
+    workflows: parsed<Record<string, string[]>>(row.workflows ?? "{}", {}),
+  };
+};
+
 /** The configuration screen's data (agile.py AgileConfigurationEndpoint.get). */
 const configuration = async (context: Parameters<typeof scope>[0], s: TScope, projectId: string, role: number) => {
   const config: TRow = (await configOf(s, projectId)) ?? { version: 0 };

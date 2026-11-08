@@ -436,6 +436,65 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 11,
+    name: "agile work items, their history and votes",
+    up: (sql) => {
+      sql.exec(`
+        -- Django: agile_work_items. The id is the work item's id (one row per work item).
+        -- epic_ids: the epics it belongs to (any project of the workspace), as a JSON list.
+        CREATE TABLE agile_items (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          kind TEXT NOT NULL CHECK (kind IN ('story', 'task', 'issue', 'epic')),
+          issue_type TEXT NOT NULL DEFAULT '',
+          severity TEXT NOT NULL DEFAULT 'normal',
+          priority TEXT NOT NULL DEFAULT '',
+          blocked_note TEXT NOT NULL DEFAULT '',
+          client_requirement INTEGER NOT NULL DEFAULT 0,
+          team_requirement INTEGER NOT NULL DEFAULT 0,
+          is_iocaine INTEGER NOT NULL DEFAULT 0,
+          lane TEXT NOT NULL DEFAULT '',
+          role_points TEXT NOT NULL DEFAULT '{}',
+          attributes TEXT NOT NULL DEFAULT '{}',
+          epic_ids TEXT NOT NULL DEFAULT '[]',
+          backlog_order REAL,
+          sprint_order REAL,
+          kanban_order REAL,
+          version INTEGER NOT NULL DEFAULT 0,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX agile_items_project ON agile_items(project_id);
+
+        -- Django: agile_changes. Written by the server with each change to an agile item.
+        CREATE TABLE agile_changes (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          work_item_id TEXT NOT NULL,
+          version INTEGER NOT NULL,
+          changes TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX agile_changes_work_item ON agile_changes(work_item_id);
+
+        -- Django: issue_votes (vote = 1). One per person and work item.
+        CREATE TABLE votes (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          work_item_id TEXT NOT NULL,
+          user_id TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          UNIQUE (work_item_id, user_id)
+        ) STRICT;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

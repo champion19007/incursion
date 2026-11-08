@@ -218,6 +218,19 @@ await check("the portfolio adds up alice's project", async () => {
   await alice.page.getByText("LCH", { exact: true }).first().waitFor({ timeout: 5_000 });
 });
 
+await check("alice adds stories in the agile backlog; bob sees them live", async () => {
+  const agile = `${projectUrl.split("/issues")[0]}/agile`;
+  await bob.page.goto(agile);
+  await bob.page.getByText("Book the venue").first().waitFor({ timeout: 15_000 });
+  await alice.page.goto(agile);
+  // The agile header has its own "New work item" (the sidebar has Plane's).
+  await alice.page.getByRole("button", { name: "New work item" }).last().click();
+  await alice.page.locator("textarea[name=names]").fill("Hire a photographer\nBook a caterer");
+  await alice.page.getByRole("button", { name: "Create work items" }).click();
+  await alice.page.getByText("2 work items created.").waitFor({ timeout: 10_000 });
+  await bob.page.getByText("Book a caterer").first().waitFor({ timeout: 10_000 });
+});
+
 await check("alice gives bob a view-only role", async () => {
   const a = alice.page;
   await a.goto(`${projectUrl.split("/issues")[0]}/agile`);

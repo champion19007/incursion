@@ -465,14 +465,14 @@ First this fork's own additions move to edge, each with Django's rules. Then the
 OpenProject features follow, in the order you choose. The operation format is unchanged: each
 feature adds entity types.
 
-| Fork feature (Django)                        | Edge             |
-| -------------------------------------------- | ---------------- |
-| Time tracking (`time_entry.py`)              | Done             |
-| Goals, metrics and ideas (`planning.py`)     | Done             |
-| Boards and cards (`board.py`)                | Done             |
-| Budget, cost rates and expenses (`cost.py`)  | Done             |
-| Portfolio (`portfolio.py`, read-only rollup) | Done             |
-| Agile module (`agile*.py`)                   | 4f done; 4g next |
+| Fork feature (Django)                        | Edge                |
+| -------------------------------------------- | ------------------- |
+| Time tracking (`time_entry.py`)              | Done                |
+| Goals, metrics and ideas (`planning.py`)     | Done                |
+| Boards and cards (`board.py`)                | Done                |
+| Budget, cost rates and expenses (`cost.py`)  | Done                |
+| Portfolio (`portfolio.py`, read-only rollup) | Done                |
+| Agile module (`agile*.py`)                   | 4f-4g done; 4h next |
 
 ### Done: time tracking
 
@@ -622,6 +622,46 @@ feature adds entity types.
 - **Checked in the browser:** Alice adds a "Viewers" role with only viewing and puts Bob in it.
   Bob's next work item is refused with that sentence.
 
+### Done: agile work items, history and votes (4g)
+
+- **Schema (workspace version 11):** `agile_items` (a work item's agile details; its id is the
+  work item's id, so there is at most one), `agile_changes` (the history) and `votes`. The
+  client tables are at version 10.
+- **Rules from Django** (`AgileItemInput`, `validate_attributes`, the item, vote and reorder
+  views), in `apps/edge/test/agile-items.test.ts`:
+  - Project admins and members change any work item's agile details, as in Django (no creator
+    rule). Guests and outsiders do not see them. They are never deleted on their own.
+  - Each change names the version it was made against (`agile_item_changed` otherwise) and
+    counts a new one. Reordering does not, as in Django.
+  - Types, severities, named priorities and swimlanes must be configured. Points per estimation
+    role are 0 to 10,000 with two decimal places, or unknown. Custom values fit their property:
+    choice, number, date, web link, checkbox, text lengths.
+  - Epics: links go to epics in projects the person is an admin or member of; links already
+    there stay even if they cannot see that epic. An epic has no epics, and an epic with work
+    linked to it cannot change kind.
+  - A named priority sets the work item's own priority to its level. Stories and epics are top
+    level: their parent is cleared. Both are server follow-ups in the same commit.
+  - The history is written by the server with each change: each field's before and after.
+    Clients cannot write it.
+  - Votes: one per person and work item; people remove only their own.
+  - Roles: changing details needs edit work, reordering needs plan sprints, voting needs vote.
+- **Cascades:** deleting a work item deletes its details, history and votes, and takes work
+  out of it when it was an epic.
+- **Web app** (`apps/web/core/edge/agile-item-routes.ts`): the backlog, sprint and kanban
+  lists with Django's filters and CSV export, bulk creation (with tasks under a top-level item),
+  item details, history, votes, the epic picker, sprint planning, reordering and board moves.
+- **Differences from Django:**
+  - Reordering gives the moved item a rank between its neighbours, so one row changes. Django
+    renumbers every item; edge does that only when the gap between two ranks is too small to
+    split.
+  - A board move is a state change and a swimlane change. The history records the swimlane, not
+    the state (Plane's own activity history is not on edge yet). The workflow check and the
+    "card changed" check run in the web app, as Django's normal state changes have neither.
+  - Archiving work items waits for Plane's own archive on edge: the archive list is empty and
+    archiving from the board says "not available yet".
+- **Checked in the browser:** Alice adds two stories in the agile backlog, and Bob's backlog
+  shows them at once.
+
 ### Plan: the agile module
 
 The agile module (`apps/api/plane/app/views/agile*.py`, about 2,900 lines) is this fork's Taiga
@@ -634,7 +674,7 @@ parity work. It moves in this order, each part with Django's rules and tests:
    capabilities are view, create, edit and delete work; comment; vote; plan sprints; manage the
    wiki; view reports; export; configure. On edge this check goes into `prepare()`, for every
    project operation.
-2. **4g, agile work items.** Kind, type, severity, named priority, points per estimation role,
+2. **4g, agile work items (done, above).** Kind, type, severity, named priority, points per estimation role,
    custom values, swimlane, blocked note, epics, and backlog, sprint and kanban order. Also
    assigning to sprints, moving, archiving, votes, and the change history (server-written rows,
    like notifications).

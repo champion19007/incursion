@@ -39,6 +39,8 @@ import "./cost-routes";
 import "./portfolio-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./agile-routes";
+// oxlint-disable-next-line import/no-unassigned-import
+import "./agile-item-routes";
 import { match, type TEdgeContext, type TEdgeRequest } from "./router";
 import { EdgeHttpError } from "./session";
 

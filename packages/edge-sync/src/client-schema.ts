@@ -10,7 +10,7 @@
 import { TABLE, type TSqlLike } from "./apply";
 
 /** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
-export const CLIENT_SCHEMA_VERSION = 9;
+export const CLIENT_SCHEMA_VERSION = 10;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -112,6 +112,22 @@ export const clientEntityTables = (p: string) => `
     lanes TEXT NOT NULL DEFAULT '[]', estimation_roles TEXT NOT NULL DEFAULT '[]', custom_fields TEXT NOT NULL DEFAULT '[]',
     wip_limits TEXT NOT NULL DEFAULT '{}', severities TEXT NOT NULL DEFAULT '[]', priorities TEXT NOT NULL DEFAULT '[]',
     issue_types TEXT NOT NULL DEFAULT '[]', workflows TEXT NOT NULL DEFAULT '{}', roles TEXT NOT NULL DEFAULT '[]',
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}agile_items (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, kind TEXT NOT NULL, issue_type TEXT NOT NULL DEFAULT '',
+    severity TEXT NOT NULL DEFAULT 'normal', priority TEXT NOT NULL DEFAULT '', blocked_note TEXT NOT NULL DEFAULT '',
+    client_requirement INTEGER NOT NULL DEFAULT 0, team_requirement INTEGER NOT NULL DEFAULT 0, is_iocaine INTEGER NOT NULL DEFAULT 0,
+    lane TEXT NOT NULL DEFAULT '', role_points TEXT NOT NULL DEFAULT '{}', attributes TEXT NOT NULL DEFAULT '{}',
+    epic_ids TEXT NOT NULL DEFAULT '[]', backlog_order REAL, sprint_order REAL, kanban_order REAL,
+    version INTEGER NOT NULL DEFAULT 0, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}agile_changes (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, version INTEGER NOT NULL,
+    changes TEXT NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}votes (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, user_id TEXT NOT NULL,
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
   CREATE TABLE IF NOT EXISTS ${p}comments (

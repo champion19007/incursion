@@ -224,6 +224,14 @@ export const capabilitiesFor = (
   if (op.entity === "notification") return [];
   if (op.entity === "comment") return ["comment"];
   if (op.entity === "cycle") return ["plan_sprints"];
+  if (op.entity === "vote") return ["vote"];
+  if (op.entity === "agile_item") {
+    // Django: reordering is sprint planning; other agile changes are edits.
+    const keys = Object.keys(fields).filter((key) => key !== "version");
+    const orders = keys.filter((key) => key.endsWith("_order"));
+    if (orders.length === 0) return ["edit_work"];
+    return orders.length === keys.length ? ["plan_sprints"] : ["edit_work", "plan_sprints"];
+  }
   if (op.type === "delete") return ["delete_work"];
   if (op.entity === "work_item" && op.type === "create") {
     return "cycle_id" in fields ? ["create_work", "plan_sprints"] : ["create_work"];

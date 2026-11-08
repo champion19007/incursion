@@ -116,12 +116,12 @@ export class SyncEngine {
               actorId,
               crypto.randomUUID(),
               SERVER_CLIENT_ID,
-              "update",
+              followUp.type ?? "update",
               followUp.entity,
               followUp.entityId,
               followUp.fields,
               prepared.projectId,
-              null,
+              followUp.ownerId ?? null,
               op.ts,
               nowMs
             )

@@ -24,6 +24,7 @@ import {
   type TRole,
 } from "../permissions";
 import { checkConfiguration, customFields, namedOptions, priorityOptions } from "./agile";
+import { AGILE_ITEM_FIELDS, prepareAgileItem, prepareVote } from "./agile-items";
 import { boardFields, cardProperties, checkFieldsKept } from "./boards";
 import {
   one,
@@ -63,6 +64,9 @@ export const FEATURES = [
   "cost_rate",
   "expense",
   "agile_config",
+  "agile_item",
+  "agile_change",
+  "vote",
 ] as const satisfies readonly TEntity[];
 export type TFeatureEntity = (typeof FEATURES)[number];
 
@@ -73,11 +77,22 @@ const GOAL_STATUSES = ["planned", "active", "achieved", "archived"] as const;
 const IDEA_STATUSES = ["inbox", "exploring", "accepted", "archived"] as const;
 const MAX_KEY_RESULTS = 20;
 /** Entities only project admins and members use (see canSeePlanningTools). */
-const PLANNING_TOOLS = new Set<TFeatureEntity>(["goal", "goal_metric", "idea", "board", "board_card", "agile_config"]);
+const PLANNING_TOOLS = new Set<TFeatureEntity>([
+  "goal",
+  "goal_metric",
+  "idea",
+  "board",
+  "board_card",
+  "agile_config",
+  "agile_item",
+  "agile_change",
+  "vote",
+]);
 /** Key-result values: Django's DecimalField(18, 4) limited to plus or minus a trillion. */
 const metricValue = decimal(4, 1e12);
 
 export const FEATURE_FIELDS: Record<TFeatureEntity, Record<string, TFieldSpec>> = {
+  ...AGILE_ITEM_FIELDS,
   // One per project. `version` is the version the change was made against; the server checks it
   // and stores the next one (agile.py: "Configuration changed. Reload it before saving.").
   agile_config: {
@@ -190,6 +205,12 @@ export const prepareFeature = (
 ): TPrepared => {
   const resync: string[] = [];
   switch (entity) {
+    case "agile_item":
+      return prepareAgileItem({ sql, actorId, op, fields, existing, stamp, nowSeconds });
+    case "vote":
+      return prepareVote({ sql, actorId, op, fields, existing, stamp, nowSeconds });
+    case "agile_change":
+      throw new Rejection(403, "server_only");
     case "agile_config": {
       const projectId = String(existing?.project_id ?? fields.project_id);
       if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");

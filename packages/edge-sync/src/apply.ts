@@ -36,10 +36,12 @@ export const TABLE: Record<TEntity, string> = {
   agile_item: "agile_items",
   agile_change: "agile_changes",
   vote: "votes",
+  agile_snapshot: "agile_snapshots",
 };
 
 /** Table names, children first: the order to delete in. */
 export const TABLES_CHILDREN_FIRST = [
+  "agile_snapshots",
   "votes",
   "agile_changes",
   "agile_items",

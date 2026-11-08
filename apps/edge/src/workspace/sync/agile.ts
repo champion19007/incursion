@@ -225,6 +225,8 @@ export const capabilitiesFor = (
   if (op.entity === "comment") return ["comment"];
   if (op.entity === "cycle") return ["plan_sprints"];
   if (op.entity === "vote") return ["vote"];
+  // Django: POST reports records a snapshot.
+  if (op.entity === "agile_snapshot") return ["view_reports"];
   if (op.entity === "agile_item") {
     // Django: reordering is sprint planning; other agile changes are edits.
     const keys = Object.keys(fields).filter((key) => key !== "version");

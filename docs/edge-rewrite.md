@@ -472,7 +472,7 @@ feature adds entity types.
 | Boards and cards (`board.py`)                | Done                |
 | Budget, cost rates and expenses (`cost.py`)  | Done                |
 | Portfolio (`portfolio.py`, read-only rollup) | Done                |
-| Agile module (`agile*.py`)                   | 4f-4g done; 4h next |
+| Agile module (`agile*.py`)                   | 4f-4h done; 4i next |
 
 ### Done: time tracking
 
@@ -662,6 +662,35 @@ feature adds entity types.
 - **Checked in the browser:** Alice adds two stories in the agile backlog, and Bob's backlog
   shows them at once.
 
+### Done: agile reports (4h)
+
+- **Schema (workspace version 12):** `agile_snapshots`, one per project and day for each scope
+  (the project, or one of its cycles). A snapshot's id is the scope's id and the day, so a day
+  has one per scope. The client tables are at version 11.
+- **Totals** (`packages/edge-sync/src/agile-totals.ts`), as Django's `totals`: stories and
+  issues (not tasks or epics), done and blocked ones, their points and done points, those
+  missing an estimate, and "iocaine" items of any kind. The server's snapshots and the browser's
+  live report use this same code.
+- **Snapshots are written by the server only**, in `apps/edge/test/reports.test.ts`:
+  - the daily alarm records every project and its open cycles once a day;
+  - "Record today's progress" asks the server to record today's; clients never send the numbers,
+    and only today's can be recorded;
+  - project admins and members may ask; a role without "view reports" may not;
+  - recording again the same day updates the same rows;
+  - after a board move the web app asks for today's to be recorded, as Django does (skipped for
+    someone whose role does not allow reports).
+- **Web app** (`apps/web/core/edge/agile-report-routes.ts`): current totals for the project or
+  a cycle, the burndown from the snapshots, velocity for the last 24 cycles, the average over
+  ended cycles and the forecast in sprints (rounded to tenths, halves to even, as Python does).
+- **Differences from Django:**
+  - Days are UTC days; Django uses the project's time zone (edge projects have none yet).
+  - The timeline lists the agile history (one entry per changed field), not Plane's whole
+    activity log, which is not on edge yet.
+  - Sums of points are printed without trailing zeros ("4.5"); Django keeps the inputs' decimal
+    places ("4.50" from "1.50" and "3.00").
+- **Checked in the browser:** Alice records today's progress and the burndown shows its first
+  observation.
+
 ### Plan: the agile module
 
 The agile module (`apps/api/plane/app/views/agile*.py`, about 2,900 lines) is this fork's Taiga
@@ -678,7 +707,7 @@ parity work. It moves in this order, each part with Django's rules and tests:
    custom values, swimlane, blocked note, epics, and backlog, sprint and kanban order. Also
    assigning to sprints, moving, archiving, votes, and the change history (server-written rows,
    like notifications).
-3. **4h, reports.** Burndown needs a daily snapshot per project, written by the workspace's daily
+3. **4h, reports (done, above).** Burndown needs a daily snapshot per project, written by the workspace's daily
    alarm (it already runs the backup). The timeline and activity reports are worked out in the
    browser.
 4. **4i, transfer** of work items between projects: admin in both. It is one server transaction

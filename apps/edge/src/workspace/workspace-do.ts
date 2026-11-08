@@ -34,6 +34,7 @@ import { parseClientMessage, PING, PONG, PROTOCOL_VERSION, type TPresence, type 
 import { WORKSPACE_MIGRATIONS } from "./schema";
 import { SyncEngine, type TCommitted } from "./sync/engine";
 import { snapshotFor, type TRow } from "./sync/model";
+import { snapshotWrites } from "./sync/snapshots";
 import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
 
 /** Header the routing Worker sets after authenticating the user. Clients cannot reach the DO directly. */
@@ -55,6 +56,7 @@ export type TBackupWritten = { key: string; bytes: number; counts: Record<string
 export type TRestored = { expected: Record<string, number>; actual: Record<string, number>; schemaVersion: number };
 
 const LAST_BACKUP_DAY = "last_backup_day";
+const LAST_SNAPSHOT_DAY = "last_snapshot_day";
 /** Operation numbers that a restore rolled back: [after, upTo] pairs, as JSON. */
 const RESTORED_RANGES = "restored_seq_ranges";
 
@@ -278,8 +280,24 @@ export class WorkspaceDO extends DurableObject<Env> {
     }
     this.sync.compact();
     await this.ctx.storage.setAlarm(Date.now() + DAILY_MS);
+    this.dailySnapshots();
     await this.dailyBackup();
     await this.syncIndexNow();
+  }
+
+  // ---------------------------------------------------------------- agile report snapshots
+
+  /** Records each project's agile totals for the burndown, once a day (Django: a daily task). */
+  dailySnapshots(day = utcDay(new Date())) {
+    if (!this.workspace() || readMeta(this.sql, LAST_SNAPSHOT_DAY) === day) return;
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    for (const project of this.sql.exec<{ id: string }>("SELECT id FROM projects").toArray()) {
+      const committed = snapshotWrites(this.sql, project.id, day, "system", nowSeconds).map((write) =>
+        this.sync.commitSystem("system", "agile_snapshot", write.type, write.entityId, write.fields, project.id)
+      );
+      this.deliver(committed);
+    }
+    writeMeta(this.sql, LAST_SNAPSHOT_DAY, day);
   }
 
   // ---------------------------------------------------------------- backups (rule 4)

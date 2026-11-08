@@ -37,6 +37,7 @@ const AGILE_INPUTS: TEntity[] = [
   "agile_item",
   "agile_change",
   "vote",
+  "agile_snapshot",
   "work_item",
   "state",
   "label",
@@ -93,7 +94,17 @@ const SWR_SCREENS = {
   boards: ["boards", "board", "board-cards", "board-work-items"],
   costs: ["project-cost-report", "cost-rates", "project-expenses"],
   portfolio: ["portfolio-projects", "portfolio-workload"],
-  agile: ["agile-config", "agile-backlog", "agile-cycles", "agile-item", "agile-epics", "agile-history", "agile-vote"],
+  agile: [
+    "agile-config",
+    "agile-backlog",
+    "agile-cycles",
+    "agile-item",
+    "agile-epics",
+    "agile-history",
+    "agile-vote",
+    "agile-report",
+    "agile-timeline",
+  ],
 } as const;
 
 const reloadSwr = (prefixes: readonly string[]) =>

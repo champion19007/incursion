@@ -10,7 +10,7 @@
 import { TABLE, type TSqlLike } from "./apply";
 
 /** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
-export const CLIENT_SCHEMA_VERSION = 10;
+export const CLIENT_SCHEMA_VERSION = 11;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -129,6 +129,10 @@ export const clientEntityTables = (p: string) => `
   CREATE TABLE IF NOT EXISTS ${p}votes (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, user_id TEXT NOT NULL,
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}agile_snapshots (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, day TEXT NOT NULL, scope TEXT NOT NULL, totals TEXT NOT NULL,
+    captured_at INTEGER, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
   CREATE TABLE IF NOT EXISTS ${p}comments (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, body_html TEXT NOT NULL,

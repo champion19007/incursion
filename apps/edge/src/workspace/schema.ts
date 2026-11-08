@@ -495,6 +495,28 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 12,
+    name: "agile report snapshots",
+    up: (sql) => {
+      sql.exec(`
+        -- Django: agile_snapshots. One per project and day for each scope ("project" or a cycle
+        -- id); the id is the scope's id and the day. Written by the server only.
+        CREATE TABLE agile_snapshots (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          day TEXT NOT NULL,
+          scope TEXT NOT NULL,
+          totals TEXT NOT NULL,
+          captured_at INTEGER,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX agile_snapshots_project ON agile_snapshots(project_id, scope, day);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

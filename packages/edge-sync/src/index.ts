@@ -3,6 +3,7 @@
 
 export * from "./types";
 export * from "./apply";
+export * from "./agile-totals";
 export * from "./boards";
 export * from "./client-schema";
 export * from "./client";

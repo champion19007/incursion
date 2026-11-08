@@ -231,6 +231,13 @@ await check("alice adds stories in the agile backlog; bob sees them live", async
   await bob.page.getByText("Book a caterer").first().waitFor({ timeout: 10_000 });
 });
 
+await check("alice records today's progress in the agile reports", async () => {
+  await alice.page.goto(`${projectUrl.split("/issues")[0]}/agile?view=reports`);
+  await alice.page.getByText("No observations recorded yet").waitFor({ timeout: 15_000 });
+  await alice.page.getByRole("button", { name: "Record today's progress" }).click();
+  await alice.page.getByText("No observations recorded yet").waitFor({ state: "detached", timeout: 10_000 });
+});
+
 await check("alice gives bob a view-only role", async () => {
   const a = alice.page;
   await a.goto(`${projectUrl.split("/issues")[0]}/agile`);

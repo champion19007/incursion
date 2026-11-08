@@ -10,6 +10,7 @@
 // moves. The server checks every change (apps/edge/src/workspace/sync/agile-items.ts).
 
 import type { TRow } from "@plane/edge-sync";
+import { recordSnapshot } from "./agile-report-routes";
 import { agileConfig, type TAgileOption } from "./agile-routes";
 import { iso, MEMBER_REQUIRED, planningRole } from "./planning-tools";
 import { one, route, rows, write, writeExplained, type TEdgeContext } from "./router";
@@ -650,6 +651,9 @@ route("POST", `${A}/items/:itemId/move`, async (request, context, { slug, projec
   if (typeof input.anchor_id === "string" && input.anchor_id) {
     await reorder(context, s, projectId!, itemId!, input.anchor_id, String(input.position ?? "before"), "kanban");
   }
+  // Django updates today's report snapshot after a board move. Someone whose role does not
+  // allow reports still moves the card; only the snapshot is skipped.
+  await recordSnapshot(context, s, projectId!).catch(() => undefined);
   return answerItem(context, s, projectId!, itemId!);
 });
 

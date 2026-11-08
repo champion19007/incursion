@@ -81,7 +81,15 @@ export class FakeServer {
 
   constructor(private readonly actorId: string) {}
 
+  private socket: ScriptedSocket | undefined;
+
+  /** Sends an operation the server makes on its own (history, snapshots) to the client. */
+  pushServerOp(op: Pick<TOperation, "type" | "entity" | "entityId" | "fields">, projectId: string) {
+    this.socket?.receive({ type: "ops", ops: [this.committed({ id: crypto.randomUUID(), ...op }, projectId)] });
+  }
+
   handle(socket: ScriptedSocket, message: Record<string, unknown>) {
+    this.socket = socket;
     if (message.type === "hello") {
       queueMicrotask(() => socket.receive({ type: "welcome", seq: this.seq, catchUp: "none" }));
       return;
@@ -219,6 +227,29 @@ export class FakeServer {
         project_id: projectId,
       };
       return [this.committed({ ...op, fields: full }, projectId)];
+    }
+    if (op.entity === "agile_snapshot") {
+      // The server works out snapshots; tests check that here only the request goes through.
+      const projectId = String(fields.project_id ?? op.entityId.split("_")[0]);
+      const full = { totals: JSON.stringify({ total: 0 }), captured_at: Math.floor(Date.now() / 1000) };
+      return [
+        this.committed(
+          {
+            ...op,
+            fields:
+              op.type === "create"
+                ? {
+                    ...fields,
+                    ...full,
+                    project_id: projectId,
+                    day: new Date().toISOString().slice(0, 10),
+                    scope: "project",
+                  }
+                : { ...fields, ...full },
+          },
+          projectId
+        ),
+      ];
     }
     if (op.type === "create" && op.entity === "vote") {
       const projectId = this.workItemProject.get(String(fields.work_item_id)) ?? null;

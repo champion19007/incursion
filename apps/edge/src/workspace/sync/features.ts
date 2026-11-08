@@ -25,6 +25,7 @@ import {
 } from "../permissions";
 import { checkConfiguration, customFields, namedOptions, priorityOptions } from "./agile";
 import { AGILE_ITEM_FIELDS, prepareAgileItem, prepareVote } from "./agile-items";
+import { prepareSnapshot, SNAPSHOT_FIELDS } from "./snapshots";
 import { boardFields, cardProperties, checkFieldsKept } from "./boards";
 import {
   one,
@@ -67,6 +68,7 @@ export const FEATURES = [
   "agile_item",
   "agile_change",
   "vote",
+  "agile_snapshot",
 ] as const satisfies readonly TEntity[];
 export type TFeatureEntity = (typeof FEATURES)[number];
 
@@ -87,12 +89,14 @@ const PLANNING_TOOLS = new Set<TFeatureEntity>([
   "agile_item",
   "agile_change",
   "vote",
+  "agile_snapshot",
 ]);
 /** Key-result values: Django's DecimalField(18, 4) limited to plus or minus a trillion. */
 const metricValue = decimal(4, 1e12);
 
 export const FEATURE_FIELDS: Record<TFeatureEntity, Record<string, TFieldSpec>> = {
   ...AGILE_ITEM_FIELDS,
+  ...SNAPSHOT_FIELDS,
   // One per project. `version` is the version the change was made against; the server checks it
   // and stores the next one (agile.py: "Configuration changed. Reload it before saving.").
   agile_config: {
@@ -211,6 +215,8 @@ export const prepareFeature = (
       return prepareVote({ sql, actorId, op, fields, existing, stamp, nowSeconds });
     case "agile_change":
       throw new Rejection(403, "server_only");
+    case "agile_snapshot":
+      return prepareSnapshot({ sql, actorId, op, fields, existing, nowSeconds });
     case "agile_config": {
       const projectId = String(existing?.project_id ?? fields.project_id);
       if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");

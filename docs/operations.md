@@ -8,7 +8,39 @@ Items marked **(not built yet)** describe the planned procedure; edge-rewrite.md
 phase builds them. Remove the marker in the pull request that builds each one.
 
 Commands run from the repository root and need `CLOUDFLARE_API_TOKEN` and
-`CLOUDFLARE_ACCOUNT_ID` set.
+`CLOUDFLARE_ACCOUNT_ID` set, except "Run it locally", which needs no account.
+
+## Run it locally
+
+Runs the whole app on your computer: the web app, the Worker, the Durable Objects and R2, all
+simulated by `wrangler dev`. No Cloudflare account, token or internet service is needed.
+
+1. Install Node.js 22.18 or later, and pnpm 11 (`corepack enable` installs the version the
+   repository names).
+2. From the repository root: `pnpm install`.
+3. `pnpm --filter=edge dev:local`. The first run:
+   - creates `apps/edge/.dev.vars` with a random local session secret (git-ignored);
+   - builds the web app for the edge backend (a few minutes);
+   - starts the Worker.
+4. When the terminal says `Ready on http://127.0.0.1:8787`, open that address and sign up.
+   Use `127.0.0.1`, not `localhost`: the Worker accepts changes (signing in included) only from
+   that exact address.
+5. To try sharing and live updates, sign up a second person in a private window. Add them in
+   the workspace's members settings, then to the project.
+6. After changing code: rerun step 3. Use `pnpm --filter=edge dev:local --no-build` when only
+   `apps/edge` changed.
+
+Good to know:
+
+- Data stays in `apps/edge/.wrangler/state` between runs. Stop the Worker and delete that folder
+  to start empty.
+- Magic-link sign-in emails are printed in the terminal, not sent.
+- Sign-up allows 10 a hour from one address; deleting the state folder resets that too.
+- Screens for features not on edge yet say "not available yet"; the list is in
+  [edge-rewrite.md](edge-rewrite.md). To see every call the app makes, see "A screen fails or
+  shows not available yet" below.
+- `node apps/edge/smoke/web-ui.mjs` runs the browser smoke test against the running app (needs
+  Playwright with Chromium).
 
 ## First-time setup (each environment)
 

@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+
+// Runs the whole edge app on this computer: the web app built for the edge backend, served by
+// the Worker under `wrangler dev`, with its Durable Objects and R2 simulated locally. No
+// Cloudflare account is needed. Data is kept in apps/edge/.wrangler/state between runs.
+//
+//   pnpm --filter=edge dev:local            build the web app, then start the Worker
+//   pnpm --filter=edge dev:local --no-build start the Worker with the last build
+//
+// Then open http://127.0.0.1:8787 and sign up. Sign-in emails are printed in this terminal.
+
+import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const edge = dirname(fileURLToPath(import.meta.url));
+const root = join(edge, "..", "..");
+const port = process.env.PORT ?? "8787";
+const origin = `http://127.0.0.1:${port}`;
+
+const run = (command, args, options) =>
+  new Promise((resolve, reject) => {
+    // shell: needed on Windows to find pnpm.cmd and npx.cmd.
+    const child = spawn(command, args, { stdio: "inherit", shell: process.platform === "win32", ...options });
+    child.on("exit", (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`${command} ${args.join(" ")} exited with ${code}`));
+    });
+  });
+
+// A local session secret, made once. .dev.vars is git-ignored; this value is only for this computer.
+const devVars = join(edge, ".dev.vars");
+if (!existsSync(devVars)) {
+  const example = readFileSync(join(edge, ".dev.vars.example"), "utf8");
+  writeFileSync(
+    devVars,
+    example.replace(/^SESSION_SECRET=.*$/m, `SESSION_SECRET=${randomBytes(48).toString("base64")}`)
+  );
+  console.log("Created apps/edge/.dev.vars with a new local SESSION_SECRET.");
+}
+
+if (!process.argv.includes("--no-build")) {
+  console.log("Building the web app for the edge backend…");
+  await run("pnpm", ["--filter=web", "build"], {
+    cwd: root,
+    env: { ...process.env, VITE_BACKEND: "edge", VITE_API_BASE_URL: "" },
+  });
+}
+
+console.log(`\nStarting the Worker. Open ${origin} once it says "Ready".\n`);
+await run(
+  "npx",
+  ["wrangler", "dev", "--env", "preview", "--var", `APP_ORIGIN:${origin}`, "--ip", "127.0.0.1", "--port", port],
+  { cwd: edge }
+);

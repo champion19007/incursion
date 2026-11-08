@@ -7,10 +7,11 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "dev:local": "node dev-local.mjs",
     "deploy:preview": "wrangler deploy --env preview",
     "deploy:production": "wrangler deploy --env production",
     "test": "vitest run",
-    "check:lint": "oxlint --deny-warnings src test smoke",
+    "check:lint": "oxlint --deny-warnings src test smoke dev-local.mjs",
     "check:types": "tsc --noEmit",
     "check:format": "oxfmt --check .",
     "fix:lint": "oxlint --fix src test smoke",

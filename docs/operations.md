@@ -27,7 +27,12 @@ simulated by `wrangler dev`. No Cloudflare account, token or internet service is
    that exact address.
 5. To try sharing and live updates, sign up a second person in a private window. Add them in
    the workspace's members settings, then to the project.
-6. After changing code: rerun step 3. Use `pnpm --filter=edge dev:local --no-build` when only
+6. Optional, to have something to look at: with the app running, in a second terminal run
+   `pnpm --filter=edge seed:local`. It creates the workspace "Demo Co" with two projects,
+   sprints, an epic with stories, estimates, goals, a risk board, time, a budget and today's
+   burndown point. Sign in as `alice@example.com` (admin), `bob@example.com` (member) or
+   `carol@example.com` (guest); the password for all three is `Demo-Password-2026`.
+7. After changing code: rerun step 3. Use `pnpm --filter=edge dev:local --no-build` when only
    `apps/edge` changed.
 
 Good to know:

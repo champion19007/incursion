@@ -81,31 +81,32 @@ export function AgileSettings({ workspaceSlug, projectId, config, onSaved }: Pro
             {draft[collection].length === 0 && (
               <p className="text-13 text-secondary">{t("agile.config.none_configured")}</p>
             )}
-            {draft[collection].map((option, index) => (
-              <label key={option.id} className="block space-y-1 text-13 text-primary">
-                {option.name}
-                <input
-                  aria-label={t("agile.config.name_for", { collection, id: option.id })}
-                  className={planningInput}
-                  value={option.name}
-                  maxLength={80}
-                  onChange={(event) =>
-                    setDraft((previous) => ({
-                      ...previous,
-                      [collection]: previous[collection].map((value, position) =>
-                        position === index ? { ...value, name: event.target.value } : value
-                      ),
-                    }))
-                  }
-                />
-                {"type" in option && (
-                  <span className="block text-12 text-secondary">
-                    Type: {String(option.type)}
-                    {option.options?.length ? ` · ${option.options.join(", ")}` : ""}
-                  </span>
-                )}
-              </label>
-            ))}
+            <div className="grid gap-2 sm:grid-cols-2">
+              {draft[collection].map((option, index) => (
+                <label key={option.id} className="block space-y-1 text-13 text-primary">
+                  <input
+                    aria-label={t("agile.config.name_for", { collection, id: option.id })}
+                    className={planningInput}
+                    value={option.name}
+                    maxLength={80}
+                    onChange={(event) =>
+                      setDraft((previous) => ({
+                        ...previous,
+                        [collection]: previous[collection].map((value, position) =>
+                          position === index ? { ...value, name: event.target.value } : value
+                        ),
+                      }))
+                    }
+                  />
+                  {"type" in option && (
+                    <span className="block text-12 text-secondary">
+                      Type: {String(option.type)}
+                      {option.options?.length ? ` · ${option.options.join(", ")}` : ""}
+                    </span>
+                  )}
+                </label>
+              ))}
+            </div>
           </section>
         ))}
         <section className="space-y-3">

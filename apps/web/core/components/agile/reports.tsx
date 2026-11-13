@@ -2,9 +2,11 @@ import { useTranslation } from "@plane/i18n";
 import { useState } from "react";
 import { Link } from "react-router";
 import useSWR from "swr";
+import { calculateTimeAgo } from "@plane/utils";
 import { planningError } from "@/components/planning/styles";
 import { agileService } from "@/services/agile.service";
 import { EmptyState } from "./primitives";
+import { readableValue } from "./readable-value";
 
 type Props = { workspaceSlug: string; projectId: string };
 
@@ -264,34 +266,45 @@ export function AgileTimeline({ workspaceSlug, projectId }: Props) {
           </button>
         </p>
       )}
-      {timeline.data?.results.map((event) => (
-        <article key={event.id} className="flex gap-4 border-b border-subtle py-4">
-          <span className="qa-avatar shrink-0" aria-hidden="true">
-            {event.actor.slice(0, 2).toUpperCase()}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-13">
-              <strong className="font-medium">{event.actor}</strong> {event.verb}{" "}
-              {event.field?.replaceAll("_", " ") || "work item"}
-            </p>
-            <Link
-              className="mt-1 block text-13 text-accent-primary"
-              to={`/${workspaceSlug}/browse/${event.identifier}/`}
-            >
-              {event.identifier} · {event.name}
-            </Link>
-            {(event.old_value || event.new_value) && !["description", "description_html"].includes(event.field) && (
-              <p className="mt-2 line-clamp-2 text-12 break-words text-secondary">
-                {event.old_value ? `${event.old_value} → ` : ""}
-                {event.new_value || t("agile.reports.removed")}
-              </p>
-            )}
-            <time className="mt-2 block text-12 text-secondary" dateTime={event.created_at}>
-              {new Date(event.created_at).toLocaleString()}
-            </time>
-          </div>
-        </article>
-      ))}
+      {timeline.data?.results.map((event) => {
+        const before = readableValue(event.old_value);
+        const after = readableValue(event.new_value);
+        const showChange = (before || after) && !["description", "description_html"].includes(event.field);
+        return (
+          <article key={event.id} className="flex gap-3 border-b border-subtle py-3">
+            <span className="qa-avatar shrink-0" aria-hidden="true">
+              {event.actor.slice(0, 2).toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="min-w-0 text-13">
+                  <strong className="font-medium">{event.actor}</strong> {event.verb}{" "}
+                  {event.field?.replaceAll("_", " ") || "work item"}
+                </p>
+                <time
+                  className="shrink-0 text-12 text-secondary"
+                  dateTime={event.created_at}
+                  title={new Date(event.created_at).toLocaleString()}
+                >
+                  {calculateTimeAgo(event.created_at)}
+                </time>
+              </div>
+              <Link
+                className="text-13 text-secondary hover:text-accent-primary hover:underline"
+                to={`/${workspaceSlug}/browse/${event.identifier}/`}
+              >
+                {event.identifier} · {event.name}
+              </Link>
+              {showChange && (
+                <p className="mt-1 line-clamp-2 text-12 break-words text-secondary">
+                  {before ? `${before} → ` : ""}
+                  {after || t("agile.reports.removed")}
+                </p>
+              )}
+            </div>
+          </article>
+        );
+      })}
       {timeline.data?.count === 0 && (
         <EmptyState title={t("agile.reports.no_activity_title")}>{t("agile.reports.no_activity_body")}</EmptyState>
       )}

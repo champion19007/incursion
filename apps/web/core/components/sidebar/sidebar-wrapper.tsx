@@ -53,7 +53,7 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
     <>
       <CustomizeNavigationDialog isOpen={isCustomizeNavDialogOpen} onClose={() => setIsCustomizeNavDialogOpen(false)} />
       <div ref={ref} className="flex h-full w-full animate-fade-in flex-col">
-        <div className="flex flex-col gap-3 px-3">
+        <div className="flex flex-col gap-3 px-3 pb-3">
           {/* Workspace switcher and settings */}
 
           <div className="flex items-center justify-between gap-2 px-2">
@@ -78,8 +78,8 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
           orientation="vertical"
           scrollType="hover"
           size="sm"
-          rootClassName="size-full overflow-x-hidden overflow-y-auto"
-          viewportClassName="flex flex-col gap-3 overflow-x-hidden h-full w-full overflow-y-auto px-3 pt-3 pb-0.5"
+          rootClassName="min-h-0 w-full flex-1 overflow-x-hidden overflow-y-auto"
+          viewportClassName="flex flex-col gap-3 overflow-x-hidden h-full w-full overflow-y-auto px-3 pb-0.5"
         >
           {children}
         </ScrollArea>

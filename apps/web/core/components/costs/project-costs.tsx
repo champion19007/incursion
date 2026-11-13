@@ -28,6 +28,7 @@ function Pages({
   onChange: (page: number) => void;
 }) {
   const { t } = useTranslation();
+  if (page <= 1 && !next) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 text-13 text-secondary">
       <p>

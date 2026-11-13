@@ -313,7 +313,7 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
                 </section>
               </>
             )}
-            {active.data && active.data.count > 0 && (
+            {active.data && (page > 1 || active.data.next_page) && (
               <footer className="flex flex-wrap items-center justify-between gap-3 text-13 text-secondary">
                 <p>
                   Page {page} · {active.data.count} {tab} total

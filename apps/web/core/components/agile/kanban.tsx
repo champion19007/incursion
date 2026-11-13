@@ -172,7 +172,7 @@ export function AgileKanban({ projectId, config, items: source, onEdit, onMove, 
     >
       <div className="qa-board-grid qa-board-head">
         {states.map((state) => (
-          <div className="qa-column-title" style={{ borderTopColor: state.color || undefined }} key={state.id}>
+          <div className="qa-column-title" key={state.id}>
             <StateLabel name={state.name} color={state.color} />
             <span className="text-12 text-secondary">
               {state.count}
@@ -243,7 +243,7 @@ export function AgileKanban({ projectId, config, items: source, onEdit, onMove, 
                             {count > limit ? " · Limit exceeded" : ""}
                           </p>
                         )}
-                        {!cards.length && <p className="p-3 text-12 text-secondary">{t("agile.kanban.drop_here")}</p>}
+                        {!cards.length && <p className="qa-drop-hint">{t("agile.kanban.drop_here")}</p>}
                       </Cell>
                     </section>
                   );

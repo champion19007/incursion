@@ -33,6 +33,7 @@ function Pagination({
   disabled?: boolean;
 }) {
   const { t } = useTranslation();
+  if (page <= 1 && !nextPage) return null;
   return (
     <footer className="flex flex-wrap items-center justify-between gap-3 text-13 text-secondary">
       <p>
@@ -199,9 +200,12 @@ function BoardList({ workspaceSlug, projectId }: Props) {
                   </button>
                 </div>
               )}
-              <ul className="divide-y divide-(--border-subtle)">
+              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {boards.data.results.map((board) => (
-                  <li key={board.id} className="group relative space-y-1 rounded-md px-3 py-5 hover:bg-layer-1">
+                  <li
+                    key={board.id}
+                    className="group relative space-y-1 rounded-lg border border-subtle p-4 transition-colors hover:border-strong hover:bg-layer-1"
+                  >
                     <Link
                       to={`/${workspaceSlug}/projects/${projectId}/boards/${board.id}`}
                       className="font-medium break-words text-primary after:absolute after:inset-0 after:rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"

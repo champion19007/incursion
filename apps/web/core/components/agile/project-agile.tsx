@@ -7,7 +7,7 @@ import {
   ArrowUp,
   Ban,
   Download,
-  ExternalLink,
+  ArrowRight,
   MoreHorizontal,
   Plus,
   Search,
@@ -196,7 +196,7 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
         </Link>
       </div>
       {cycles.isLoading && (
-        <p className="text-xs py-4 text-secondary" role="status">
+        <p className="py-4 text-12 text-secondary" role="status">
           {t("agile.workbench.loading_sprints")}
         </p>
       )}
@@ -215,7 +215,7 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
           <div className="qa-sprint-title">
             <button
               type="button"
-              className="min-h-11 text-left"
+              className="min-h-8 text-left"
               onClick={() => {
                 changeView("sprints");
                 filter({ cycle: cycle.id });
@@ -223,11 +223,11 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
             >
               {cycle.name}
             </button>
-            <span className="text-xs text-secondary">
+            <span className="text-12 text-secondary">
               {cycle.completed}/{cycle.total}
             </span>
           </div>
-          <p className="text-xs text-secondary">
+          <p className="text-12 text-secondary">
             {dateLabel(cycle.start_date, t("agile.workbench.unscheduled"))} —{" "}
             {dateLabel(cycle.end_date, t("agile.workbench.unscheduled"))}
           </p>
@@ -242,7 +242,7 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
             <span style={{ width: `${cycle.total ? (cycle.completed / cycle.total) * 100 : 0}%` }} />
           </div>
           {cycle.blocked > 0 && (
-            <p className="text-xs qa-blocked">{t("agile.workbench.blocked_count", { count: cycle.blocked })}</p>
+            <p className="qa-blocked text-12">{t("agile.workbench.blocked_count", { count: cycle.blocked })}</p>
           )}
           <div className="qa-sprint-actions">
             <button
@@ -260,7 +260,7 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
               to={`${basePath}/cycles/${cycle.id}`}
               aria-label={t("agile.workbench.open_named", { name: cycle.name })}
             >
-              <ExternalLink size={14} />
+              <ArrowRight size={14} />
             </Link>
           </div>
           {selected.length > 0 && (
@@ -303,28 +303,14 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
           </button>
         </div>
       )}
-      <p className="text-xs mt-5 leading-5 text-secondary">{t("agile.workbench.sprint_hint")}</p>
+      <p className="mt-5 text-12 leading-5 text-secondary">{t("agile.workbench.sprint_hint")}</p>
     </aside>
   );
   return (
     <section className="qa-workbench" aria-label={t("agile.workbench.agile_planning")}>
       <header className="qa-heading">
         <div>
-          <h1>
-            {view === "board"
-              ? t("agile.workbench.view_kanban")
-              : view === "backlog" || view === "sprints"
-                ? t("agile.workbench.view_scrum")
-                : view === "wiki"
-                  ? t("agile.workbench.view_wiki")
-                  : view === "reports"
-                    ? t("agile.workbench.view_reports")
-                    : view === "activity"
-                      ? t("agile.workbench.view_timeline")
-                      : view === "settings"
-                        ? t("agile.workbench.view_settings")
-                        : t("agile.workbench.view_archive")}
-          </h1>
+          <h1>{t(agileViews.find((option) => option.id === view)?.i18nKey ?? "agile.workbench.view_backlog")}</h1>
         </div>
         <div className="flex items-center gap-2">
           {navigationPreferences.navigationMode === "TABBED" && (
@@ -336,7 +322,7 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
             >
               {agileViews.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.name}
+                  {t(item.i18nKey)}
                 </option>
               ))}
             </select>
@@ -641,7 +627,7 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
                             {t("agile.workbench.taskboard")}
                           </button>
                         </div>
-                        <label className="text-xs flex items-center gap-2 text-secondary">
+                        <label className="flex items-center gap-2 text-12 text-secondary">
                           {t("agile.workbench.density")}
                           <select
                             className="qa-input"
@@ -663,7 +649,7 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
                         zoom={zoom}
                         busy={busy}
                       />
-                      <p className="text-xs mt-3 text-secondary">{t("agile.workbench.board_hint")}</p>
+                      <p className="mt-3 text-12 text-secondary">{t("agile.workbench.board_hint")}</p>
                     </>
                   ) : (
                     <div className="qa-planning-layout">
@@ -762,10 +748,10 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
                                 </Menu.Item>
                                 <Menu.Item>
                                   <Link
-                                    className="flex min-h-11 items-center gap-2 px-2"
+                                    className="flex min-h-8 items-center gap-2 px-2"
                                     to={`/${workspaceSlug}/browse/${item.identifier}/`}
                                   >
-                                    <ExternalLink size={14} />
+                                    <ArrowRight size={14} />
                                     {t("agile.workbench.open_full")}
                                   </Link>
                                 </Menu.Item>
@@ -859,7 +845,7 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
                   ))}
                 {((filters.page ?? 1) > 1 || backlog.data?.next_page) && (
                   <div className="qa-pagination">
-                    <span className="text-xs text-secondary">
+                    <span className="text-12 text-secondary">
                       {t("agile.workbench.page_number", { page: filters.page ?? 1 })}
                     </span>
                     <button
@@ -988,10 +974,10 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
             <AgileDialog title={t("agile.workbench.item_properties")} onClose={() => setEditor(null)}>
               <div className="mb-5 flex items-center justify-between gap-3">
                 <Link
-                  className="flex min-h-11 items-center gap-2 text-accent-primary"
+                  className="flex min-h-8 items-center gap-2 text-accent-primary"
                   to={`/${workspaceSlug}/browse/${editor.identifier}/`}
                 >
-                  <ExternalLink size={14} />
+                  <ArrowRight size={14} />
                   {t("agile.workbench.open_full")}
                 </Link>
                 <AgileVote workspaceSlug={workspaceSlug} projectId={projectId} issueId={editor.id} />
@@ -1001,7 +987,8 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
                 onSubmit={(event) => {
                   event.preventDefault();
                   const data = new FormData(event.currentTarget);
-                  move(editor, String(data.get("state")), String(data.get("lane")));
+                  // The swimlane is edited with the other properties below.
+                  move(editor, String(data.get("state")));
                 }}
               >
                 <label className="qa-field">
@@ -1019,18 +1006,7 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
                       ))}
                   </select>
                 </label>
-                <label className="qa-field">
-                  {t("agile.workbench.swimlane")}
-                  <select className="qa-input" name="lane" defaultValue={editor.lane}>
-                    <option value="">{t("agile.workbench.unassigned_swimlane")}</option>
-                    {config.data.lanes.map((lane) => (
-                      <option key={lane.id} value={lane.id}>
-                        {lane.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button type="submit" disabled={busy} className="qa-button justify-self-start">
+                <button type="submit" disabled={busy} className="qa-button self-end justify-self-start">
                   {t("agile.workbench.move_work_item")}
                 </button>
               </form>
@@ -1081,7 +1057,7 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
           }}
         >
           <form onSubmit={create} className="space-y-5">
-            <p className="text-sm text-secondary">{parent ? parent.name : t("agile.workbench.bulk_hint")}</p>
+            <p className="text-13 text-secondary">{parent ? parent.name : t("agile.workbench.bulk_hint")}</p>
             {!parent && (
               <label className="qa-field">
                 {t("agile.workbench.classification")}
@@ -1105,7 +1081,7 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
               />
             </label>
             {error && (
-              <p role="alert" className="text-sm qa-blocked">
+              <p role="alert" className="qa-blocked text-13">
                 {error}
               </p>
             )}

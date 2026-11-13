@@ -70,7 +70,7 @@ route("GET", "/api/workspaces/:slug/portfolio", async (request, context, { slug 
     await rows(
       s.copy,
       `SELECT w.id, w.project_id, w.target_date, w.assignee_ids, st.state_group
-       FROM work_items w LEFT JOIN states st ON st.id = w.state_id`
+       FROM work_items w LEFT JOIN states st ON st.id = w.state_id WHERE w.archived_at IS NULL`
     )
   ).filter((item) => projectIds.has(String(item.project_id)));
   const isOverdue = (item: TRow) => typeof item.target_date === "string" && item.target_date < today;

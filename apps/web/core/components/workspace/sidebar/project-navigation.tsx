@@ -129,7 +129,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         sortOrder: 5,
       },
       {
-        i18n_key: "time_tracking",
+        i18n_key: "agile.time.title",
         key: "timesheets",
         name: "Time tracking",
         href: `/${slug}/projects/${id}/timesheets`,
@@ -139,7 +139,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         sortOrder: 6,
       },
       {
-        i18n_key: "goals_and_ideas",
+        i18n_key: "agile.planning.heading",
         key: "planning",
         name: "Goals & ideas",
         href: `/${slug}/projects/${id}/planning`,
@@ -149,7 +149,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         sortOrder: 7,
       },
       {
-        i18n_key: "agile_planning",
+        i18n_key: "agile.workbench.agile_planning",
         key: "agile",
         name: "Agile planning",
         href: `/${slug}/projects/${id}/agile`,
@@ -159,7 +159,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         sortOrder: 7.5,
       },
       {
-        i18n_key: "boards_and_canvases",
+        i18n_key: "agile.boards.heading",
         key: "boards",
         name: "Boards & canvases",
         href: `/${slug}/projects/${id}/boards`,
@@ -169,7 +169,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         sortOrder: 8,
       },
       {
-        i18n_key: "budget_and_costs",
+        i18n_key: "agile.costs.heading",
         key: "costs",
         name: "Budget & costs",
         href: `/${slug}/projects/${id}/costs`,
@@ -250,7 +250,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
                 type="button"
                 className="w-full rounded focus-visible:outline-2 focus-visible:outline-accent-strong"
                 aria-expanded={expanded}
-                aria-label="Agile planning views"
+                aria-label={t("agile.workbench.agile_view")}
                 onClick={() =>
                   agileActive ? setAgileCollapsed((value) => !value) : setAgileExpanded((value) => !value)
                 }
@@ -266,7 +266,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
                 </SidebarNavItem>
               </button>
               {expanded && (
-                <nav aria-label="Agile planning views" className="ml-3 border-l border-subtle pl-2">
+                <nav aria-label={t("agile.workbench.agile_view")} className="ml-3 border-l border-subtle pl-2">
                   {agileViews.map((view) => (
                     <Link
                       key={view.id}
@@ -275,7 +275,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
                       aria-current={agileActive && currentAgileView === view.id ? "page" : undefined}
                     >
                       <SidebarNavItem isActive={agileActive && currentAgileView === view.id}>
-                        <span className="py-0.5 text-11 font-medium">{view.name}</span>
+                        <span className="py-0.5 text-11 font-medium">{t(view.i18nKey)}</span>
                       </SidebarNavItem>
                     </Link>
                   ))}

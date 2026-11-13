@@ -32,7 +32,7 @@ export function AgileVote({
     }
   }
   return (
-    <div className="text-sm space-y-2 text-primary">
+    <div className="space-y-2 text-13 text-primary">
       {vote.data && (
         <div className="flex flex-wrap items-center gap-3">
           <p>{t("agile.vote.count", { count: vote.data.votes })}</p>

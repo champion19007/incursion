@@ -32,6 +32,15 @@ const MESSAGES = {
     already_voted: "You have already voted for this work item.",
     cycle_completed: "This cycle has ended. Choose an unfinished cycle.",
     cycle_archived: "Choose an active cycle in this project.",
+    transfer_needs_admin: "Transfer requires administrator access in both projects.",
+    transfer_same_project: "Choose another project.",
+    transfer_too_many: "Transfer at most 100 work items including descendants at a time.",
+    transfer_archived_descendants: "Restore archived descendants before transferring this story.",
+    transfer_has_time:
+      "This work has logged time. Keep it in its accounting project or export its planning data instead.",
+    transfer_schema_conflict: "The destination has conflicting planning properties. Align the project schemas first.",
+    transfer_schema_limit: "The combined configuration exceeds the destination's schema limit.",
+    transfer_too_large: "This work is too large to transfer at once. Transfer its sub-items separately.",
   },
   fields: {
     version: "Reload before saving.",
@@ -96,7 +105,8 @@ const contextFor = async (context: TEdgeContext, s: TScope): Promise<TContext> =
   const linked = await rows(
     s.copy,
     `SELECT e.value AS epic_id, st.state_group FROM agile_items a, json_each(a.epic_ids) e
-     JOIN work_items w ON w.id = a.id LEFT JOIN states st ON st.id = w.state_id`
+     JOIN work_items w ON w.id = a.id LEFT JOIN states st ON st.id = w.state_id
+     WHERE w.archived_at IS NULL`
   );
   for (const row of linked) {
     const counts = epicCounts.get(String(row.epic_id)) ?? { total: 0, completed: 0 };
@@ -155,10 +165,17 @@ const itemData = (row: TRow, c: TContext) => {
   };
 };
 
-const itemRows = (s: TScope, projectId: string) => rows(s.copy, `${ITEM_SELECT} WHERE w.project_id = ?`, projectId);
+// Archived work is hidden everywhere but the archive list (Django: visible_items).
+const itemRows = (s: TScope, projectId: string) =>
+  rows(s.copy, `${ITEM_SELECT} WHERE w.project_id = ? AND w.archived_at IS NULL`, projectId);
 
 const itemRow = async (s: TScope, projectId: string, itemId: string) => {
-  const row = await one(s.copy, `${ITEM_SELECT} WHERE w.id = ? AND w.project_id = ?`, itemId, projectId);
+  const row = await one(
+    s.copy,
+    `${ITEM_SELECT} WHERE w.id = ? AND w.project_id = ? AND w.archived_at IS NULL`,
+    itemId,
+    projectId
+  );
   if (!row) throw new EdgeHttpError(404, { detail: "Not found." });
   return row;
 };
@@ -468,7 +485,7 @@ route("GET", `${A}/epics`, async (request, context, { slug, projectId }) => {
       s.copy,
       `SELECT w.id, w.name, w.sequence_id, p.identifier FROM agile_items a
        JOIN work_items w ON w.id = a.id JOIN projects p ON p.id = w.project_id
-       WHERE a.kind = 'epic' ORDER BY w.name, w.id`
+       WHERE a.kind = 'epic' AND w.archived_at IS NULL ORDER BY w.name, w.id`
     )
   ).filter((row) => searchMatches(row, String(request.params.search ?? "")));
   const { slice, count, next_page } = pageOf(epics, request.params);
@@ -619,9 +636,6 @@ route("POST", `${A}/items/:itemId/move`, async (request, context, { slug, projec
   await planningRole(s, projectId!);
   const input = bodyOf(request.body);
   const row = await itemRow(s, projectId!, itemId!);
-  if (input.archive === true) {
-    throw new EdgeHttpError(400, { error: "not_available_yet", detail: "Archiving work items is not available yet." });
-  }
   if (
     Number(input.version) !== Number(row.agile_version ?? 0) ||
     (input.expected_state ?? null) !== (row.state_id ?? null)
@@ -651,14 +665,127 @@ route("POST", `${A}/items/:itemId/move`, async (request, context, { slug, projec
   if (typeof input.anchor_id === "string" && input.anchor_id) {
     await reorder(context, s, projectId!, itemId!, input.anchor_id, String(input.position ?? "before"), "kanban");
   }
+  // The server sets the time; any value that is not null archives.
+  if (input.archive === true) await save(context, s.copy, "work_item", "update", itemId!, { archived_at: 1 });
   // Django updates today's report snapshot after a board move. Someone whose role does not
   // allow reports still moves the card; only the snapshot is skipped.
   await recordSnapshot(context, s, projectId!).catch(() => undefined);
-  return answerItem(context, s, projectId!, itemId!);
+  return input.archive === true ? { archived: true } : answerItem(context, s, projectId!, itemId!);
 });
 
-// Work items are not archived on edge yet (Plane's own archive comes later): nothing to list.
-route("GET", `${A}/archive`, async (_r, context, { slug, projectId }) => {
-  await planningRole(await scope(context, slug!), projectId!);
-  return { count: 0, next_page: null, results: [] };
+// ---------------------------------------------------------------- the archive
+
+/** Archived work, newest first (Django: AgileArchiveEndpoint.get). */
+route("GET", `${A}/archive`, async (request, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  await planningRole(s, projectId!);
+  const archived = await rows(
+    s.copy,
+    `SELECT w.id, w.name, w.sequence_id, w.archived_at, p.identifier FROM work_items w
+     JOIN projects p ON p.id = w.project_id WHERE w.project_id = ? AND w.archived_at IS NOT NULL
+     ORDER BY w.archived_at DESC, w.updated_at DESC, w.id`,
+    projectId
+  );
+  const { slice, count, next_page } = pageOf(archived, request.params);
+  return {
+    count,
+    next_page,
+    results: slice.map((row) => ({
+      id: String(row.id),
+      name: String(row.name),
+      identifier: `${String(row.identifier)}-${String(row.sequence_id)}`,
+      archived_at: iso(row.archived_at),
+    })),
+  };
+});
+
+/** Restores an archived work item. */
+route("POST", `${A}/archive`, async (request, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  await planningRole(s, projectId!);
+  const itemId = String(bodyOf(request.body).issue_id ?? "");
+  const row = await one(
+    s.copy,
+    "SELECT id FROM work_items WHERE id = ? AND project_id = ? AND archived_at IS NOT NULL",
+    itemId,
+    projectId
+  );
+  if (!row) throw new EdgeHttpError(404, { detail: "Not found." });
+  await save(context, s.copy, "work_item", "update", itemId, { archived_at: null });
+  await recordSnapshot(context, s, projectId!).catch(() => undefined);
+  return { restored: true };
+});
+
+// ---------------------------------------------------------------- moving to another project
+
+const PROJECT_ADMIN = 20;
+
+/** Active projects the person administers: only between those can work be moved. */
+const adminProjects = (s: TScope) =>
+  rows(
+    s.copy,
+    `SELECT p.id, p.name, p.identifier FROM projects p JOIN project_members m ON m.project_id = p.id
+     WHERE m.user_id = ? AND m.role = ? AND p.archived_at IS NULL ORDER BY p.name, p.id`,
+    s.me.id,
+    PROJECT_ADMIN
+  );
+
+const references = async (s: TScope, ids: string[]) =>
+  new Map(
+    (
+      await rows(
+        s.copy,
+        `SELECT w.id, w.sequence_id, p.identifier FROM work_items w JOIN projects p ON p.id = w.project_id
+         WHERE w.id IN (SELECT value FROM json_each(?))`,
+        JSON.stringify(ids)
+      )
+    ).map((row) => [String(row.id), `${String(row.identifier)}-${String(row.sequence_id)}`])
+  );
+
+/** Where an item may be moved to (Django: AgileTransferEndpoint.get). */
+route("GET", `${A}/items/:itemId/transfer`, async (_r, context, { slug, projectId, itemId }) => {
+  const s = await scope(context, slug!);
+  await planningRole(s, projectId!);
+  await itemRow(s, projectId!, itemId!);
+  const mine = await adminProjects(s);
+  if (!mine.some((project) => project.id === projectId)) {
+    throw new EdgeHttpError(403, { detail: "Project administrators can transfer work." });
+  }
+  return mine
+    .filter((project) => project.id !== projectId)
+    .map((project) => ({
+      id: String(project.id),
+      name: String(project.name),
+      identifier: String(project.identifier),
+    }));
+});
+
+/** Moves an item and everything beneath it; the server checks and renumbers (sync/transfer.ts). */
+route("POST", `${A}/items/:itemId/transfer`, async (request, context, { slug, projectId, itemId }) => {
+  const s = await scope(context, slug!);
+  await planningRole(s, projectId!);
+  const input = bodyOf(request.body);
+  const row = await itemRow(s, projectId!, itemId!);
+  if (input.updated_at !== iso(row.updated_at)) {
+    throw new EdgeHttpError(409, { detail: "The work item changed. Reload before transferring." });
+  }
+  // The answer names the new references, which only the server gives out.
+  if ((await s.copy.status()) !== "live") throw new EdgeHttpError(400, { detail: "Go online to transfer work." });
+  const moving = (
+    await rows(
+      s.copy,
+      `WITH RECURSIVE tree(id) AS (
+         SELECT ? UNION SELECT w.id FROM work_items w JOIN tree ON w.parent_id = tree.id WHERE w.project_id = ?
+       ) SELECT w.id FROM tree JOIN work_items w ON w.id = tree.id ORDER BY w.sequence_id`,
+      itemId,
+      projectId
+    )
+  ).map((item) => String(item.id));
+  const before = await references(s, moving);
+  await save(context, s.copy, "work_item", "update", itemId!, { project_id: String(input.project_id ?? "") });
+  const after = await references(s, moving);
+  return {
+    transferred: moving.length,
+    references: moving.map((id) => ({ id, before: before.get(id) ?? "", after: after.get(id) ?? "" })),
+  };
 });

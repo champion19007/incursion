@@ -27,16 +27,16 @@ export function IssueAgile({ workspaceSlug, projectId, issueId, disabled }: Prop
       onToggle={(event) => setExpanded(event.currentTarget.open)}
       className="space-y-3 border-t border-subtle py-4"
     >
-      <summary className="text-sm min-h-11 cursor-pointer font-medium text-primary">{t("agile.issue.title")}</summary>
+      <summary className="min-h-8 cursor-pointer text-13 font-medium text-primary">{t("agile.issue.title")}</summary>
       {expanded && (
         <div className="space-y-3 pt-3">
           {(item.isLoading || config.isLoading) && (
-            <p role="status" className="text-sm text-secondary">
+            <p role="status" className="text-13 text-secondary">
               {t("agile.issue.loading")}
             </p>
           )}
           {(item.error || config.error) && (
-            <p role="alert" className="text-sm text-primary">
+            <p role="alert" className="text-13 text-primary">
               {t("agile.issue.load_failed")}{" "}
               <button
                 type="button"
@@ -67,7 +67,7 @@ export function IssueAgile({ workspaceSlug, projectId, issueId, disabled }: Prop
                 />
               ) : (
                 <>
-                  <p className="text-sm text-primary">
+                  <p className="text-13 text-primary">
                     {agileKinds[item.data.kind]} ·{" "}
                     {t("agile.issue.severity", {
                       severity: severities[item.data.severity as keyof typeof severities] ?? item.data.severity,
@@ -77,7 +77,7 @@ export function IssueAgile({ workspaceSlug, projectId, issueId, disabled }: Prop
                       : ""}
                   </p>
                   {item.data.blocked_note && (
-                    <p className="text-sm break-words text-primary">
+                    <p className="text-13 break-words text-primary">
                       {t("agile.issue.blocked", { reason: item.data.blocked_note })}
                     </p>
                   )}

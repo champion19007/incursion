@@ -70,12 +70,12 @@ export const PageTemplateLibrary = observer(function PageTemplateLibrary({
 
   return (
     <details className="max-h-[65vh] shrink-0 overflow-y-auto border-b border-strong px-4 py-3 sm:px-6">
-      <summary className="text-sm cursor-pointer font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2">
+      <summary className="cursor-pointer text-13 font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2">
         {t("agile.templates.title")}
       </summary>
       <form onSubmit={create} className="mx-auto mt-4 max-w-3xl space-y-4" aria-label={t("agile.templates.label")}>
         <fieldset disabled={saving} className="space-y-4">
-          <label className="text-sm block space-y-1 text-primary">
+          <label className="block space-y-1 text-13 text-primary">
             {t("agile.templates.template")}
             <select
               value={templateId}
@@ -92,11 +92,11 @@ export const PageTemplateLibrary = observer(function PageTemplateLibrary({
               ))}
             </select>
           </label>
-          <p className="text-sm text-secondary">
+          <p className="text-13 text-secondary">
             {template.purpose} The new page contains editable prompts, ready for your team's notes.
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm block space-y-1 text-primary">
+            <label className="block space-y-1 text-13 text-primary">
               Page title (optional)
               <input
                 value={title}
@@ -106,7 +106,7 @@ export const PageTemplateLibrary = observer(function PageTemplateLibrary({
                 className={planningInput}
               />
             </label>
-            <label className="text-sm block space-y-1 text-primary">
+            <label className="block space-y-1 text-13 text-primary">
               {t("agile.templates.visibility")}
               <select
                 value={access}
@@ -118,7 +118,7 @@ export const PageTemplateLibrary = observer(function PageTemplateLibrary({
               </select>
             </label>
           </div>
-          <details className="text-sm text-primary">
+          <details className="text-13 text-primary">
             <summary className="cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2">
               {t("agile.templates.preview")}
             </summary>
@@ -129,7 +129,7 @@ export const PageTemplateLibrary = observer(function PageTemplateLibrary({
             </ul>
           </details>
           {error && (
-            <p role="alert" className="text-sm text-primary">
+            <p role="alert" className="text-13 text-primary">
               {error}
             </p>
           )}

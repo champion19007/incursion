@@ -85,7 +85,7 @@ export const useNavigationItems = ({
         sortOrder: 5,
       },
       {
-        i18n_key: "time_tracking",
+        i18n_key: "agile.time.title",
         key: "timesheets",
         name: "Time tracking",
         href: `/${workspaceSlug}/projects/${projectId}/timesheets`,
@@ -95,7 +95,7 @@ export const useNavigationItems = ({
         sortOrder: 6,
       },
       {
-        i18n_key: "goals_and_ideas",
+        i18n_key: "agile.planning.heading",
         key: "planning",
         name: "Goals & ideas",
         href: `/${workspaceSlug}/projects/${projectId}/planning`,
@@ -105,7 +105,7 @@ export const useNavigationItems = ({
         sortOrder: 7,
       },
       {
-        i18n_key: "agile_planning",
+        i18n_key: "agile.workbench.agile_planning",
         key: "agile",
         name: "Agile planning",
         href: `/${workspaceSlug}/projects/${projectId}/agile`,
@@ -115,7 +115,7 @@ export const useNavigationItems = ({
         sortOrder: 7.5,
       },
       {
-        i18n_key: "boards_and_canvases",
+        i18n_key: "agile.boards.heading",
         key: "boards",
         name: "Boards & canvases",
         href: `/${workspaceSlug}/projects/${projectId}/boards`,
@@ -125,7 +125,7 @@ export const useNavigationItems = ({
         sortOrder: 8,
       },
       {
-        i18n_key: "budget_and_costs",
+        i18n_key: "agile.costs.heading",
         key: "costs",
         name: "Budget & costs",
         href: `/${workspaceSlug}/projects/${projectId}/costs`,

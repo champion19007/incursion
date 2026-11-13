@@ -465,14 +465,14 @@ First this fork's own additions move to edge, each with Django's rules. Then the
 OpenProject features follow, in the order you choose. The operation format is unchanged: each
 feature adds entity types.
 
-| Fork feature (Django)                        | Edge                |
-| -------------------------------------------- | ------------------- |
-| Time tracking (`time_entry.py`)              | Done                |
-| Goals, metrics and ideas (`planning.py`)     | Done                |
-| Boards and cards (`board.py`)                | Done                |
-| Budget, cost rates and expenses (`cost.py`)  | Done                |
-| Portfolio (`portfolio.py`, read-only rollup) | Done                |
-| Agile module (`agile*.py`)                   | 4f-4h done; 4i next |
+| Fork feature (Django)                        | Edge                       |
+| -------------------------------------------- | -------------------------- |
+| Time tracking (`time_entry.py`)              | Done                       |
+| Goals, metrics and ideas (`planning.py`)     | Done                       |
+| Boards and cards (`board.py`)                | Done                       |
+| Budget, cost rates and expenses (`cost.py`)  | Done                       |
+| Portfolio (`portfolio.py`, read-only rollup) | Done                       |
+| Agile module (`agile*.py`)                   | 4f-4j and 4l done; 4k next |
 
 ### Done: time tracking
 
@@ -657,8 +657,11 @@ feature adds entity types.
   - A board move is a state change and a swimlane change. The history records the swimlane, not
     the state (Plane's own activity history is not on edge yet). The workflow check and the
     "card changed" check run in the web app, as Django's normal state changes have neither.
-  - Archiving work items waits for Plane's own archive on edge: the archive list is empty and
-    archiving from the board says "not available yet".
+  - Archiving a work item sets `work_items.archived_at` (schema version 13). Admins and
+    members archive and restore; the server sets the time and writes the history row. Unlike
+    Django, the agile version is not bumped. Archived work is left out of the agile lists,
+    Plane's work-item lists, search, the portfolio and report totals, and is listed only in the
+    agile archive. Plane's own archived-work screens are not on edge yet.
 - **Checked in the browser:** Alice adds two stories in the agile backlog, and Bob's backlog
   shows them at once.
 
@@ -710,13 +713,53 @@ parity work. It moves in this order, each part with Django's rules and tests:
 3. **4h, reports (done, above).** Burndown needs a daily snapshot per project, written by the workspace's daily
    alarm (it already runs the backup). The timeline and activity reports are worked out in the
    browser.
-4. **4i, transfer** of work items between projects: admin in both. It is one server transaction
-   that removes the item from one project and creates it in the other.
-5. **4j, import and export packs.** Export is built in the browser from the copy. Import sends
-   batches of operations (100 per batch), each checked as usual.
+4. **4i, transfer (done)** of work items between projects: admin in both. A client asks by
+   updating the item's `project_id` and nothing else. In one server transaction the item and
+   everything beneath it is deleted in the source and created, with the same ids, in the
+   target (`apps/edge/src/workspace/sync/transfer.ts`), so each browser sees only what its
+   projects allow, live or when catching up.
+   - Kept from Django: at most 100 items; no logged time; no archived sub-items; the target's
+     configuration gains the source's swimlanes, estimation roles, custom properties,
+     severities and issue types, and a conflicting one refuses the move; states and labels are
+     matched by name and made when missing; only the target's members stay assigned or keep
+     their vote; sprints, modules, goal and epic links, and idea and card links are dropped.
+   - Different from Django: the item's notifications go with it; work whose rows exceed
+     512 KiB is refused, as the confirmation is one WebSocket message; it needs a connection,
+     because only the server gives out the new references; no "transferred" activity row is
+     written (Plane's activity history is not on edge yet).
+5. **4j, import and export packs (done).** Both run in the browser
+   (`apps/web/core/edge/agile-pack-routes.ts`); the server has no new code.
+   - Export builds the pack from the synced copy: configuration, states, sprints, active work
+     with its agile details, tags, assignees' emails and comments. Admins only.
+   - Import reads a planning pack or a Taiga JSON export (converted as Django's `taiga_pack`
+     does), checks its structure and references, then sends ordinary operations in batches of 100. The server checks each one like any other change. Admins only, and online only.
+   - Different from Django: imported rows get ids derived from the project, the archive and
+     the row's key, so an import that stopped part-way can be run again and skips what is
+     already there (Django's import is one transaction). An archive whose work is all present
+     is refused as already imported.
+   - Different from Django: the server adds no work to a sprint that has ended, so an ended
+     sprint is created without dates, filled, and dated at the end.
+   - Wiki pages wait for pages on edge (4k): none are exported, and an archive's pages are
+     skipped with a warning.
 6. **4k, wiki and policy page:** after pages arrive in phase 5.
-7. **4l, provider integrations** (GitHub, GitLab, Bitbucket). Inbound webhooks need an HTTP
-   endpoint. This waits for your answer to design question 1 in `docs/taiga-parity-matrix.md`.
+7. **4l, provider connections (done)** for GitHub, GitLab and Bitbucket
+   (`apps/edge/src/workspace/hooks.ts`). Design question 1 was answered yes.
+   - A project admin adds a repository as a connection. Its webhooks arrive at
+     `POST /api/agile-hooks/<workspace id>/<connection id>`, with no session.
+   - The signing secret is not stored. It is derived from `SESSION_SECRET`, the workspace and
+     the connection, so it is in no database, operation log, backup or browser copy. Only the
+     person who made the connection can fetch it.
+   - The Worker checks the signature before it wakes the workspace's Durable Object, so a
+     forged request costs one HMAC and touches no data. Bodies over 1 MB are refused.
+   - A delivery's changes are ordinary operations submitted as the connection's owner, who must
+     still be a project admin. An issue event makes or updates a work item (classification
+     "issue"); a comment event adds a comment; a push moves the work its commit messages name,
+     for example `ABC-12 #in-progress`, within the classification's workflow.
+   - The provider's text is escaped, the repository must match, and a repeated body is answered
+     from the stored result.
+   - Different from Django: Slack (outbound) is not on edge; links to the provider's issue and
+     commits wait for work-item links on edge; state changes are not written to the agile
+     history; delivery records are never pruned.
 
 ## Standing rules
 

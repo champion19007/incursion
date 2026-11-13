@@ -118,6 +118,7 @@ route(
     const issueId = p.issue_id;
     const issue = issueId ? (await byId(s.copy, "work_items", [issueId])).get(issueId) : undefined;
     const keep = candidates.filter((row) => {
+      if (row.archived_at !== null && row.archived_at !== undefined) return false;
       if (p.parent === "true" && issue) {
         // Not itself, not its current parent, not its own children.
         if (row.id === issue.id || row.id === issue.parent_id || row.parent_id === issue.id) return false;

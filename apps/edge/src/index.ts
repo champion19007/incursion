@@ -30,6 +30,8 @@ import { runRestoreTest } from "./ops/restore-test";
 import { runScheduled } from "./ops/scheduled";
 import { presignDownload, presignUpload } from "./r2";
 import type { TResult } from "./sql";
+import { MAX_HOOK_BYTES, sha256Hex, verifiedProviders, webhookSecret } from "./workspace/hooks";
+import { isId } from "./workspace/sync/validate";
 import { USER_HEADER } from "./workspace/workspace-do";
 
 export { AuthDO } from "./auth/auth-do";
@@ -299,6 +301,49 @@ const backupDay = async (request: Request) => {
   if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new HttpError(400, "date_required");
   return date;
 };
+
+// ---------------------------------------------------------------- provider connections
+
+/**
+ * The signing secret of a connection, for the person who made it. It is derived, not stored
+ * (workspace/hooks.ts), so there is nothing to leak from the database or a backup.
+ */
+route("GET", "/api/workspaces/:slug/agile-hooks/:integrationId/secret", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
+  if (!isId(params.integrationId)) throw new HttpError(404, "not_found");
+  if ((await stub.hookOwner(params.integrationId)) !== user.id) throw new HttpError(404, "not_found");
+  return json({ secret: await webhookSecret(env.SESSION_SECRET, workspace.id, params.integrationId) });
+});
+
+/**
+ * Receives a GitHub, GitLab or Bitbucket webhook. There is no session: the request is trusted
+ * only if it carries the connection's signature, which is checked here, before the workspace's
+ * Durable Object is woken. A forged request therefore costs one HMAC and touches no data.
+ */
+// A trailing slash is accepted too: the address is pasted into the provider by hand.
+route("POST", "/api/agile-hooks/:workspaceId/:integrationId{/}?", async (request, env, params) => {
+  const { workspaceId, integrationId } = params;
+  if (!isId(workspaceId) || !isId(integrationId)) throw new HttpError(404, "not_found");
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_HOOK_BYTES)
+    throw new HttpError(413, "payload_too_large");
+  const body = await request.arrayBuffer();
+  if (body.byteLength > MAX_HOOK_BYTES) throw new HttpError(413, "payload_too_large");
+  const secret = await webhookSecret(env.SESSION_SECRET, workspaceId, integrationId);
+  const verified = await verifiedProviders(secret, request.headers, body);
+  if (verified.length === 0) throw new HttpError(403, "invalid_webhook_signature");
+  const result = await workspaceStub(env, workspaceId).receiveHook({
+    integrationId,
+    verified,
+    event: request.headers.get("x-github-event") ?? request.headers.get("x-event-key") ?? "",
+    body: new TextDecoder().decode(body),
+    eventKey: await sha256Hex(body),
+  });
+  return new Response(result.body, {
+    status: result.status,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+});
 
 route("POST", "/api/admin/workspaces/:slug/backup", async (request, env, params) => {
   await requireInstanceAdmin(request, env);

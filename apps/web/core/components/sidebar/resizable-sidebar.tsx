@@ -142,16 +142,20 @@ export function ResizableSidebar({
     []
   );
 
+  // These two run only when a dropdown or the extended sidebar closes. Listing the hover state
+  // as a dependency would also run them on every hover change and close the peek mid-use.
   useEffect(() => {
     if (!isAnySidebarDropdownOpen && isCollapsed && isHoveringTrigger) {
       handlePeekLeave();
     }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- see the comment above
   }, [isAnySidebarDropdownOpen]);
 
   useEffect(() => {
     if (!isAnyExtendedSidebarExpanded && isCollapsed && isHoveringTrigger) {
       handlePeekLeave();
     }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- see the comment above
   }, [isAnyExtendedSidebarExpanded]);
 
   // Reset peek when sidebar is expanded
@@ -183,7 +187,8 @@ export function ResizableSidebar({
           "z-20 h-full border-r border-subtle bg-surface-1",
           !isResizing && "transition-all duration-300 ease-in-out",
           isCollapsed ? "w-0 translate-x-[-100%] opacity-0" : "translate-x-0 opacity-100",
-          isMobile && "absolute",
+          // Overlay the page on any narrow window, not only on touch devices.
+          "max-md:absolute",
           className
         )}
         style={{
@@ -263,7 +268,7 @@ export function ResizableSidebar({
       </div>
 
       {/* Extended Sidebar */}
-      {extendedSidebar && extendedSidebar}
+      {extendedSidebar}
     </>
   );
 }

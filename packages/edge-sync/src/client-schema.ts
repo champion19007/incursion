@@ -10,7 +10,7 @@
 import { TABLE, type TSqlLike } from "./apply";
 
 /** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
-export const CLIENT_SCHEMA_VERSION = 11;
+export const CLIENT_SCHEMA_VERSION = 13;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -39,7 +39,7 @@ export const clientEntityTables = (p: string) => `
     assignee_ids TEXT NOT NULL DEFAULT '[]', label_ids TEXT NOT NULL DEFAULT '[]', parent_id TEXT,
     start_date TEXT, target_date TEXT, sort_order REAL NOT NULL,
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
-    cycle_id TEXT, module_ids TEXT NOT NULL DEFAULT '[]'
+    cycle_id TEXT, module_ids TEXT NOT NULL DEFAULT '[]', archived_at INTEGER
   );
   CREATE INDEX IF NOT EXISTS ${p}work_items_project ON ${p}work_items(project_id);
   CREATE TABLE IF NOT EXISTS ${p}cycles (
@@ -133,6 +133,14 @@ export const clientEntityTables = (p: string) => `
   CREATE TABLE IF NOT EXISTS ${p}agile_snapshots (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, day TEXT NOT NULL, scope TEXT NOT NULL, totals TEXT NOT NULL,
     captured_at INTEGER, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}agile_integrations (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, provider TEXT NOT NULL, repository TEXT NOT NULL,
+    is_active INTEGER NOT NULL DEFAULT 1, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}agile_deliveries (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, integration_id TEXT NOT NULL, event_key TEXT NOT NULL,
+    event TEXT NOT NULL, result TEXT NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
   CREATE TABLE IF NOT EXISTS ${p}comments (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, body_html TEXT NOT NULL,

@@ -27,18 +27,18 @@ export function IssueTimeTracking({ workspaceSlug, projectId, issueId, disabled 
   return (
     <section className="space-y-3 border-t border-subtle py-4" aria-label={t("agile.time.title")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-medium text-primary">{t("agile.time.title")}</h2>
+        <h2 className="text-13 font-medium text-primary">{t("agile.time.title")}</h2>
         <Link to={`/${workspaceSlug}/projects/${projectId}/timesheets`} className={`${timeButtonClass} inline-block`}>
           {t("agile.time.weekly")}
         </Link>
       </div>
       {isLoading && (
-        <p role="status" className="text-sm text-secondary">
+        <p role="status" className="text-13 text-secondary">
           {t("agile.time.loading_entries")}
         </p>
       )}
       {error ? (
-        <div role="alert" className="text-sm space-y-2 text-primary">
+        <div role="alert" className="space-y-2 text-13 text-primary">
           <p>{t("agile.time.entries_failed")}</p>
           <button type="button" className={timeButtonClass} onClick={() => void mutate()}>
             {t("agile.time.retry_entries")}
@@ -46,7 +46,7 @@ export function IssueTimeTracking({ workspaceSlug, projectId, issueId, disabled 
         </div>
       ) : (
         data && (
-          <p className="text-sm text-secondary">
+          <p className="text-13 text-secondary">
             {data.results.length
               ? t("agile.time.logged_this_week", { duration: formatDuration(data.total_minutes) })
               : t("agile.time.none_this_week")}
@@ -54,7 +54,7 @@ export function IssueTimeTracking({ workspaceSlug, projectId, issueId, disabled 
         )
       )}
       {saved && (
-        <p role="status" className="text-sm text-primary">
+        <p role="status" className="text-13 text-primary">
           {t("agile.time.saved_hint")}
         </p>
       )}

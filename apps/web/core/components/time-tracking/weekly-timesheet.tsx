@@ -64,8 +64,8 @@ export function WeeklyTimesheet({ workspaceSlug, projectId }: Props) {
       <div className="mx-auto max-w-6xl space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold text-primary">{t("agile.time.weekly")}</h1>
-            <p className="text-sm mt-1 text-secondary">{t("agile.time.intro")}</p>
+            <h1 className="text-18 font-semibold text-primary">{t("agile.time.weekly")}</h1>
+            <p className="mt-1 text-13 text-secondary">{t("agile.time.intro")}</p>
           </div>
           <Link to={`/${workspaceSlug}/projects/${projectId}/issues`} className={`${timeButtonClass} inline-block`}>
             {t("agile.time.open_items")}
@@ -76,7 +76,7 @@ export function WeeklyTimesheet({ workspaceSlug, projectId }: Props) {
             <button type="button" onClick={() => changeWeek(-7)} className={timeButtonClass}>
               {t("agile.time.previous_week")}
             </button>
-            <p className="text-sm px-2 font-medium text-primary">
+            <p className="px-2 text-13 font-medium text-primary">
               {format(parseISO(week), "d MMM yyyy")} to {format(addDays(parseISO(week), 6), "d MMM yyyy")}
             </p>
             <button
@@ -89,7 +89,7 @@ export function WeeklyTimesheet({ workspaceSlug, projectId }: Props) {
             </button>
           </div>
           {data?.can_view_project && (
-            <label className="text-sm flex items-center gap-2 text-primary">
+            <label className="flex items-center gap-2 text-13 text-primary">
               {t("agile.time.show")}
               <select
                 className={`${timeButtonClass} bg-surface-1`}
@@ -106,12 +106,12 @@ export function WeeklyTimesheet({ workspaceSlug, projectId }: Props) {
           )}
         </div>
         {isLoading && (
-          <p role="status" className="text-sm text-primary">
+          <p role="status" className="text-13 text-primary">
             {t("agile.time.loading")}
           </p>
         )}
         {error && (
-          <div role="alert" className="text-sm space-y-3 rounded border border-subtle p-4 text-primary">
+          <div role="alert" className="space-y-3 rounded border border-subtle p-4 text-13 text-primary">
             <p>{t("agile.time.timesheet_failed")}</p>
             <button type="button" onClick={() => void mutate()} className={timeButtonClass}>
               {t("agile.time.retry")}
@@ -119,12 +119,12 @@ export function WeeklyTimesheet({ workspaceSlug, projectId }: Props) {
           </div>
         )}
         {actionError && (
-          <p role="alert" className="text-sm text-danger-primary">
+          <p role="alert" className="text-13 text-danger-primary">
             {actionError}
           </p>
         )}
         {notice && (
-          <p role="status" className="text-sm text-primary">
+          <p role="status" className="text-13 text-primary">
             {notice}
           </p>
         )}
@@ -148,7 +148,7 @@ export function WeeklyTimesheet({ workspaceSlug, projectId }: Props) {
         {data && !error && (
           <>
             <section aria-label={t("agile.time.totals")} className="space-y-4 border-y border-subtle py-4">
-              <p className="text-base text-primary">
+              <p className="text-14 text-primary">
                 {scope === "mine" ? t("agile.time.your_total") : t("agile.time.project_total")}:{" "}
                 <strong>{formatDuration(data.total_minutes)}</strong>
               </p>
@@ -158,8 +158,8 @@ export function WeeklyTimesheet({ workspaceSlug, projectId }: Props) {
                   const key = format(date, "yyyy-MM-dd");
                   return (
                     <div key={key}>
-                      <dt className="text-sm text-secondary">{format(date, "EEE d")}</dt>
-                      <dd className="text-sm mt-1 font-medium text-primary">
+                      <dt className="text-13 text-secondary">{format(date, "EEE d")}</dt>
+                      <dd className="mt-1 text-13 font-medium text-primary">
                         {formatDuration(data.daily_totals[key] ?? 0)}
                       </dd>
                     </div>
@@ -170,11 +170,11 @@ export function WeeklyTimesheet({ workspaceSlug, projectId }: Props) {
             {data.results.length === 0 ? (
               <div className="space-y-2 py-8 text-primary">
                 <h2 className="font-medium">{t("agile.time.empty_title")}</h2>
-                <p className="text-sm text-secondary">{t("agile.time.empty_body")}</p>
+                <p className="text-13 text-secondary">{t("agile.time.empty_body")}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="text-sm w-full text-left text-primary">
+                <table className="w-full text-left text-13 text-primary">
                   <caption className="sr-only">{t("agile.time.caption")}</caption>
                   <thead>
                     <tr className="border-b border-subtle">
@@ -206,7 +206,7 @@ export function WeeklyTimesheet({ workspaceSlug, projectId }: Props) {
                         <td className="py-3 pr-4 whitespace-nowrap">{format(parseISO(entry.spent_on), "d MMM")}</td>
                         <td className="min-w-40 py-3 pr-4">
                           <Link
-                            className="underline underline-offset-2 focus-visible:outline-2"
+                            className="hover:underline focus-visible:outline-2"
                             to={`/${workspaceSlug}/projects/${projectId}/issues/${entry.issue_id}`}
                           >
                             {entry.project_identifier}-{entry.sequence_id}: {entry.issue_name}

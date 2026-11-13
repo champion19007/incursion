@@ -42,6 +42,10 @@ import "./agile-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./agile-item-routes";
 // oxlint-disable-next-line import/no-unassigned-import
+import "./agile-pack-routes";
+// oxlint-disable-next-line import/no-unassigned-import
+import "./agile-integration-routes";
+// oxlint-disable-next-line import/no-unassigned-import
 import "./agile-report-routes";
 import { match, type TEdgeContext, type TEdgeRequest } from "./router";
 import { EdgeHttpError } from "./session";

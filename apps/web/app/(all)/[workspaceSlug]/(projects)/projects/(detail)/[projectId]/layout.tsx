@@ -73,7 +73,7 @@ function ProjectLayout({ params }: Route.ComponentProps) {
                     <AppSidebarToggleButton />
                   </div>
                 )}
-                <nav aria-label="Project breadcrumb" className="text-sm flex min-w-0 items-center gap-2">
+                <nav aria-label="Project breadcrumb" className="flex min-w-0 items-center gap-2 text-13">
                   <Link
                     to={`/${workspaceSlug}/projects/${projectId}/issues/`}
                     className="truncate text-secondary hover:text-primary"

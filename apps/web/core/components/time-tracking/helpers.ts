@@ -27,6 +27,6 @@ export function timeTrackingError(error: unknown): string {
 }
 
 export const timeInputClass =
-  "w-full rounded border border-strong bg-surface-1 px-3 py-2 text-sm text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong";
+  "w-full rounded border border-strong bg-surface-1 px-3 py-2 text-13 text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong";
 export const timeButtonClass =
-  "rounded border border-strong px-3 py-2 text-sm font-medium text-primary hover:bg-layer-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded border border-strong px-3 py-2 text-13 font-medium text-primary hover:bg-layer-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong disabled:cursor-not-allowed disabled:opacity-50";

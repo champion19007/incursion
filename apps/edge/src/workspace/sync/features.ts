@@ -26,6 +26,7 @@ import {
 import { checkConfiguration, customFields, namedOptions, priorityOptions } from "./agile";
 import { AGILE_ITEM_FIELDS, prepareAgileItem, prepareVote } from "./agile-items";
 import { prepareSnapshot, SNAPSHOT_FIELDS } from "./snapshots";
+import { INTEGRATION_FIELDS, prepareIntegration } from "../hooks";
 import { boardFields, cardProperties, checkFieldsKept } from "./boards";
 import {
   one,
@@ -69,6 +70,8 @@ export const FEATURES = [
   "agile_change",
   "vote",
   "agile_snapshot",
+  "agile_integration",
+  "agile_delivery",
 ] as const satisfies readonly TEntity[];
 export type TFeatureEntity = (typeof FEATURES)[number];
 
@@ -97,6 +100,7 @@ const metricValue = decimal(4, 1e12);
 export const FEATURE_FIELDS: Record<TFeatureEntity, Record<string, TFieldSpec>> = {
   ...AGILE_ITEM_FIELDS,
   ...SNAPSHOT_FIELDS,
+  ...INTEGRATION_FIELDS,
   // One per project. `version` is the version the change was made against; the server checks it
   // and stores the next one (agile.py: "Configuration changed. Reload it before saving.").
   agile_config: {
@@ -214,7 +218,10 @@ export const prepareFeature = (
     case "vote":
       return prepareVote({ sql, actorId, op, fields, existing, stamp, nowSeconds });
     case "agile_change":
+    case "agile_delivery":
       throw new Rejection(403, "server_only");
+    case "agile_integration":
+      return prepareIntegration({ sql, actorId, op, fields, existing, stamp });
     case "agile_snapshot":
       return prepareSnapshot({ sql, actorId, op, fields, existing, nowSeconds });
     case "agile_config": {
@@ -426,7 +433,7 @@ export const prepareFeature = (
 export const canSeeFeature = (entity: TFeatureEntity, pr: TRole | null, isOwner: boolean) => {
   if (entity === "time_entry") return canSeeTimeEntry(pr, isOwner);
   if (PLANNING_TOOLS.has(entity)) return canSeePlanningTools(pr);
-  return canSeeCosts(pr); // budget, cost_rate, expense
+  return canSeeCosts(pr); // budget, cost_rate, expense, and provider connections: project admins only
 };
 
 /** The feature rows someone sees in one project, for a snapshot. */

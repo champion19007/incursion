@@ -346,7 +346,7 @@ export const toItem = (row: TRow) =>
   toWorkItem(row, { subIssuesCount: Number(row.sub_count ?? 0), stateGroup: (row.state_group as string) ?? null });
 
 export const workItemsOf = async (copy: ILocalCopy, projectId: string) =>
-  (await rows(copy, `${WORK_ITEM_SELECT} WHERE w.project_id = ?`, projectId)).map(toItem);
+  (await rows(copy, `${WORK_ITEM_SELECT} WHERE w.project_id = ? AND w.archived_at IS NULL`, projectId)).map(toItem);
 
 const workItemView = async (copy: ILocalCopy, itemId: string) => {
   const row = await one(copy, `${WORK_ITEM_SELECT} WHERE w.id = ?`, itemId);

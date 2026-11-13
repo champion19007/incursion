@@ -12,7 +12,7 @@ export function AgileDialog({ title, children, onClose }: { title: string; child
   return (
     <ModalCore isOpen handleClose={onClose} width={EModalWidth.XXXL} className="qa-dialog">
       <header className="qa-dialog-heading">
-        <Dialog.Title className="text-base font-semibold text-primary">{title}</Dialog.Title>
+        <Dialog.Title className="text-14 font-semibold text-primary">{title}</Dialog.Title>
         <button type="button" className="qa-icon-button" aria-label={t("agile.common.close_dialog")} onClick={onClose}>
           <X size={18} />
         </button>
@@ -38,8 +38,8 @@ export function StateLabel({ name, color }: { name: string; color?: string }) {
 export function EmptyState({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="qa-empty">
-      <p className="text-sm font-medium text-primary">{title}</p>
-      <p className="text-sm mt-1 text-secondary">{children}</p>
+      <p className="text-13 font-medium text-primary">{title}</p>
+      <p className="mt-1 text-13 text-secondary">{children}</p>
     </div>
   );
 }

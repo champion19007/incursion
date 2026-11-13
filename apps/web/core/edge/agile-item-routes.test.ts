@@ -152,12 +152,54 @@ describe("agile work items on edge", () => {
       state_id: states[0]!.id,
     });
     expect(stale).toEqual({ status: 409, data: { detail: "This card changed. Refresh the board before moving it." } });
-    const archive = await call(context, "POST", `${agile}/items/${item.id}/move/`, {
-      version: 0,
+  });
+
+  it("archives a card, hides it everywhere but the archive, and restores it", async () => {
+    const { context, base, agile, items } = await setup();
+    const item = items[1]!;
+    const archived = await call(context, "POST", `${agile}/items/${item.id}/move/`, {
+      version: item.version,
       expected_state: item.state_id,
       archive: true,
     });
-    expect(archive.status).toBe(400);
+    expect(archived.data).toEqual({ archived: true });
+
+    expect(names((await call(context, "GET", `${agile}/backlog/`)).data)).toEqual([
+      "Book the venue",
+      "Invite speakers",
+    ]);
+    expect((await call(context, "GET", `${agile}/items/${item.id}/`)).status).toBe(404);
+    const native = (await call(context, "GET", `${base}/issues/`)).data as unknown as { results?: { name: string }[] };
+    expect(JSON.stringify(native)).not.toContain("Print badges");
+
+    const list = await call(context, "GET", `${agile}/archive/`);
+    expect(list.data).toMatchObject({ count: 1, next_page: null });
+    const [entry] = (list.data as unknown as { results: Record<string, unknown>[] }).results;
+    expect(entry).toMatchObject({ id: item.id, name: "Print badges", identifier: "LCH-2" });
+    expect(typeof entry!.archived_at).toBe("string");
+
+    expect((await call(context, "POST", `${agile}/archive/`, { issue_id: items[0]!.id })).status).toBe(404);
+    expect((await call(context, "POST", `${agile}/archive/`, { issue_id: item.id })).data).toEqual({ restored: true });
+    expect(names((await call(context, "GET", `${agile}/backlog/`)).data)).toContain("Print badges");
+    expect((await call(context, "GET", `${agile}/archive/`)).data).toMatchObject({ count: 0 });
+  });
+
+  it("lists where work can be moved, and refuses a stale item", async () => {
+    const { context, agile, items } = await setup();
+    const item = items[0]!;
+    expect((await call(context, "GET", `${agile}/items/${item.id}/transfer/`)).data).toEqual([]);
+    const other = await call(context, "POST", "/api/workspaces/acme/projects/", { name: "Archive", identifier: "ARC" });
+    expect((await call(context, "GET", `${agile}/items/${item.id}/transfer/`)).data).toEqual([
+      { id: other.data.id, name: "Archive", identifier: "ARC" },
+    ]);
+    const stale = await call(context, "POST", `${agile}/items/${item.id}/transfer/`, {
+      project_id: other.data.id,
+      updated_at: "2001-01-01T00:00:00.000Z",
+    });
+    expect(stale).toEqual({
+      status: 409,
+      data: { detail: "The work item changed. Reload before transferring." },
+    });
   });
 
   it("votes once per person and links stories to epics", async () => {

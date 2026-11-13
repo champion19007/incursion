@@ -38,7 +38,15 @@ export type TPrepared = {
    * default, or server-written rows (`type: "create"`). `ownerId` is the row's owner for
    * visibility (a work item's creator), as in the operation log.
    */
-  followUps?: { type?: "create" | "update"; entity: TEntity; entityId: string; fields: TRow; ownerId?: string }[];
+  followUps?: {
+    type?: "create" | "update" | "delete";
+    entity: TEntity;
+    entityId: string;
+    fields: TRow;
+    ownerId?: string;
+    /** The project it is logged under, when not the operation's own (a transfer writes in two). */
+    projectId?: string;
+  }[];
 };
 
 export const one = (sql: TSqlLike, query: string, ...bindings: unknown[]): TRow | undefined =>

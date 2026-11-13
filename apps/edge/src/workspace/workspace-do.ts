@@ -35,6 +35,7 @@ import { WORKSPACE_MIGRATIONS } from "./schema";
 import { SyncEngine, type TCommitted } from "./sync/engine";
 import { snapshotFor, type TRow } from "./sync/model";
 import { snapshotWrites } from "./sync/snapshots";
+import { applyDelivery, hookAnswer, hookRowId, normalize, type THookRequest, type TProvider } from "./hooks";
 import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
 
 /** Header the routing Worker sets after authenticating the user. Clients cannot reach the DO directly. */
@@ -283,6 +284,60 @@ export class WorkspaceDO extends DurableObject<Env> {
     this.dailySnapshots();
     await this.dailyBackup();
     await this.syncIndexNow();
+  }
+
+  // ---------------------------------------------------------------- provider connections
+
+  /** Who made a connection (the Worker reveals its signing secret to that person only). */
+  hookOwner(integrationId: string): string | null {
+    const row = this.sql.exec("SELECT created_by FROM agile_integrations WHERE id = ?", integrationId).toArray()[0];
+    return row ? String(row.created_by) : null;
+  }
+
+  /** Applies a webhook the Worker has verified. The answer's body is JSON text. */
+  async receiveHook(request: THookRequest): Promise<{ status: number; body: string }> {
+    const { integrationId, body, ...rest } = request;
+    const row = this.workspace()
+      ? this.sql.exec("SELECT provider FROM agile_integrations WHERE id = ?", integrationId).toArray()[0]
+      : undefined;
+    if (!row) return hookAnswer({ status: 404, body: { error: "not_found" } });
+    let payload: Record<string, unknown>;
+    try {
+      const parsed: unknown = JSON.parse(body);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
+      payload = parsed as Record<string, unknown>;
+    } catch {
+      return hookAnswer({ status: 400, body: { error: "invalid_payload" } });
+    }
+    // Hashing is asynchronous, so the ids are worked out first. Everything after this runs
+    // without an await: applyDelivery reads the connection again and the delivery is one turn.
+    const delivery = normalize(row.provider as TProvider, payload, request.event);
+    const ids = {
+      issue: await hookRowId(integrationId, "issue", delivery.issue?.key ?? ""),
+      comment: await hookRowId(integrationId, "comment", delivery.comment?.key ?? ""),
+      delivery: await hookRowId(integrationId, "delivery", request.eventKey),
+    };
+    return hookAnswer(
+      applyDelivery(
+        {
+          sql: this.sql,
+          nowSeconds: Math.floor(Date.now() / 1000),
+          submit: (actorId, entity, type, entityId, fields) =>
+            this.submit(actorId, {
+              id: crypto.randomUUID(),
+              clientId: "provider-webhook",
+              type,
+              entity,
+              entityId,
+              fields,
+              ts: Date.now(),
+            }).kind === "committed",
+          record: (entityId, fields, projectId) =>
+            this.deliver([this.sync.commitSystem("system", "agile_delivery", "create", entityId, fields, projectId)]),
+        },
+        { ...rest, integrationId, payload, ids }
+      )
+    );
   }
 
   // ---------------------------------------------------------------- agile report snapshots

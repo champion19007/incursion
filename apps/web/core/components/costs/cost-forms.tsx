@@ -36,7 +36,7 @@ export function BudgetForm({ workspaceSlug, projectId, onSaved, budget }: Props 
     >
       <fieldset disabled={saving} className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="text-sm block space-y-1 text-primary">
+          <label className="block space-y-1 text-13 text-primary">
             {t("agile.costs.currency")}
             <input
               name="currency"
@@ -49,7 +49,7 @@ export function BudgetForm({ workspaceSlug, projectId, onSaved, budget }: Props 
               className={planningInput}
             />
           </label>
-          <label className="text-sm block space-y-1 text-primary">
+          <label className="block space-y-1 text-13 text-primary">
             {t("agile.costs.planned_budget")}
             <input
               name="planned_amount"
@@ -63,9 +63,9 @@ export function BudgetForm({ workspaceSlug, projectId, onSaved, budget }: Props 
             />
           </label>
         </div>
-        <p className="text-sm text-secondary">{t("agile.costs.currency_hint")}</p>
+        <p className="text-13 text-secondary">{t("agile.costs.currency_hint")}</p>
         {error && (
-          <p role="alert" className="text-sm text-primary">
+          <p role="alert" className="text-13 text-primary">
             {error}
           </p>
         )}
@@ -109,10 +109,10 @@ export function RateForm({
   }
   return (
     <form onSubmit={save} aria-label={t("agile.costs.add_rate")} className="space-y-3 rounded border border-strong p-4">
-      <p className="text-sm text-secondary">{t("agile.costs.rate_hint")}</p>
+      <p className="text-13 text-secondary">{t("agile.costs.rate_hint")}</p>
       <fieldset disabled={saving} className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="text-sm block min-w-0 space-y-1 text-primary">
+          <label className="block min-w-0 space-y-1 text-13 text-primary">
             {t("agile.costs.member")}
             <select name="member_id" required className={planningInput}>
               <option value="">{t("agile.costs.choose_member")}</option>
@@ -123,7 +123,7 @@ export function RateForm({
               ))}
             </select>
           </label>
-          <label className="text-sm block min-w-0 space-y-1 text-primary">
+          <label className="block min-w-0 space-y-1 text-13 text-primary">
             {t("agile.costs.hourly_rate", { currency })}
             <input
               name="hourly_rate"
@@ -135,7 +135,7 @@ export function RateForm({
               className={planningInput}
             />
           </label>
-          <label className="text-sm block min-w-0 space-y-1 text-primary">
+          <label className="block min-w-0 space-y-1 text-13 text-primary">
             {t("agile.costs.effective_from")}
             <input
               name="effective_from"
@@ -147,7 +147,7 @@ export function RateForm({
           </label>
         </div>
         {error && (
-          <p role="alert" className="text-sm text-primary">
+          <p role="alert" className="text-13 text-primary">
             {error}
           </p>
         )}
@@ -201,7 +201,7 @@ export function ExpenseForm({
       className="space-y-3 rounded border border-strong p-4"
     >
       <fieldset disabled={saving} className="space-y-3">
-        <label className="text-sm block space-y-1 text-primary">
+        <label className="block space-y-1 text-13 text-primary">
           {t("agile.costs.expense_description")}
           <textarea
             name="description"
@@ -213,7 +213,7 @@ export function ExpenseForm({
           />
         </label>
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="text-sm block min-w-0 space-y-1 text-primary">
+          <label className="block min-w-0 space-y-1 text-13 text-primary">
             {t("agile.costs.amount", { currency })}
             <input
               name="amount"
@@ -226,7 +226,7 @@ export function ExpenseForm({
               className={planningInput}
             />
           </label>
-          <label className="text-sm block min-w-0 space-y-1 text-primary">
+          <label className="block min-w-0 space-y-1 text-13 text-primary">
             {t("agile.costs.expense_date")}
             <input
               name="spent_on"
@@ -237,13 +237,13 @@ export function ExpenseForm({
               className={planningInput}
             />
           </label>
-          <label className="text-sm block min-w-0 space-y-1 text-primary">
+          <label className="block min-w-0 space-y-1 text-13 text-primary">
             {t("agile.costs.category")}
             <input name="category" maxLength={80} defaultValue={initial?.category ?? ""} className={planningInput} />
           </label>
         </div>
         {error && (
-          <p role="alert" className="text-sm text-primary">
+          <p role="alert" className="text-13 text-primary">
             {error}
           </p>
         )}

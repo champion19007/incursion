@@ -67,6 +67,7 @@ import {
   oneOf,
   text,
 } from "./validate";
+import { prepareTransfer } from "./transfer";
 
 const PRIORITIES = ["urgent", "high", "medium", "low", "none"] as const;
 const STATE_GROUPS = ["backlog", "unstarted", "started", "completed", "cancelled"] as const;
@@ -116,6 +117,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     sort_order: { parse: finite },
     cycle_id: { parse: nullable(id) },
     module_ids: { parse: idList(50) },
+    archived_at: { parse: nullable(finite) },
   },
   cycle: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -275,6 +277,10 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
   if (ws === null) throw new Rejection(403, "not_a_member");
   const existing = op.type === "create" ? undefined : requireRow(sql, op.entity, op.entityId);
   if (op.type === "create" && rowOf(sql, op.entity, op.entityId)) throw new Rejection(409, "already_exists");
+  // Changing a work item's project is a transfer, with rules of its own.
+  if (op.entity === "work_item" && op.type === "update" && "project_id" in op.fields) {
+    return prepareTransfer(sql, actorId, op, existing!, nowSeconds);
+  }
   const fields = op.type === "delete" ? {} : parseFields(op.entity, op.type, op.fields);
   const stamp =
     op.type === "create"
@@ -386,11 +392,37 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
       // cycle/issue.py, module/issue.py: moving work in or out of cycles and modules needs
       // admin or member, even for a guest editing their own item.
       if ("cycle_id" in fields || "module_ids" in fields) reject(canManagePlanning(pr));
+      // Archiving and restoring is planning work too (Django: AgileMoveEndpoint, AgileArchiveEndpoint).
+      // The server sets the time, and records the change in the item's agile history.
+      const followUps: NonNullable<TPrepared["followUps"]> = [];
+      if ("archived_at" in fields) {
+        reject(canManagePlanning(pr));
+        const archiving = fields.archived_at !== null;
+        if (archiving) fields.archived_at = nowSeconds;
+        if (existing && archiving !== (existing.archived_at !== null)) {
+          followUps.push({
+            type: "create",
+            entity: "agile_change",
+            entityId: crypto.randomUUID(),
+            fields: {
+              project_id: projectId,
+              work_item_id: op.entityId,
+              // Unlike Django, the agile version is not bumped: an archived item is hidden, so no
+              // one can be editing it against a stale version.
+              version: Number(one(sql, "SELECT version FROM agile_items WHERE id = ?", op.entityId)?.version ?? 0),
+              changes: JSON.stringify({ archived: { before: !archiving, after: archiving } }),
+              created_by: actorId,
+              created_at: nowSeconds,
+              updated_at: nowSeconds,
+            },
+          });
+        }
+      }
       if (op.type !== "delete") {
         checkWorkItemRefs(sql, projectId, op.entityId, fields, utcDate(nowSeconds));
         checkDates(fields.start_date ?? existing?.start_date, fields.target_date ?? existing?.target_date);
       }
-      return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId, resync };
+      return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId, resync, followUps };
     }
 
     case "cycle":

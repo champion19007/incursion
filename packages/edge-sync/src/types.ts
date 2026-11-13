@@ -30,6 +30,8 @@ export const ENTITIES = [
   "agile_change",
   "vote",
   "agile_snapshot",
+  "agile_integration",
+  "agile_delivery",
 ] as const;
 export type TEntity = (typeof ENTITIES)[number];
 export type TOpType = "create" | "update" | "delete";

@@ -34,7 +34,7 @@ function Pagination({
 }) {
   const { t } = useTranslation();
   return (
-    <footer className="text-sm flex flex-wrap items-center justify-between gap-3 text-secondary">
+    <footer className="flex flex-wrap items-center justify-between gap-3 text-13 text-secondary">
       <p>
         Page {page} · {count} total
       </p>
@@ -96,8 +96,8 @@ function BoardList({ workspaceSlug, projectId }: Props) {
       <div className="mx-auto max-w-6xl space-y-5">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold text-primary">{t("agile.boards.heading")}</h1>
-            <p className="text-sm mt-1 text-secondary">{t("agile.boards.intro")}</p>
+            <h1 className="text-18 font-semibold text-primary">{t("agile.boards.heading")}</h1>
+            <p className="mt-1 text-13 text-secondary">{t("agile.boards.intro")}</p>
           </div>
           {!creating && (
             <button className={planningPrimaryButton} type="button" onClick={() => setCreating(true)}>
@@ -120,15 +120,15 @@ function BoardList({ workspaceSlug, projectId }: Props) {
               className="space-y-4 rounded border border-strong p-4"
             >
               <fieldset disabled={saving} className="space-y-4">
-                <label className="text-sm block space-y-1 text-primary">
+                <label className="block space-y-1 text-13 text-primary">
                   {t("agile.boards.board_name")}
                   <input name="name" required maxLength={255} className={planningInput} />
                 </label>
-                <label className="text-sm block space-y-1 text-primary">
+                <label className="block space-y-1 text-13 text-primary">
                   {t("agile.boards.board_description")}
                   <textarea name="description" maxLength={10000} rows={2} className={planningInput} />
                 </label>
-                <label className="text-sm block space-y-1 text-primary">
+                <label className="block space-y-1 text-13 text-primary">
                   {t("agile.boards.board_template")}
                   <select name="template" className={planningInput}>
                     {templates.data?.map((template) => (
@@ -139,7 +139,7 @@ function BoardList({ workspaceSlug, projectId }: Props) {
                   </select>
                 </label>
                 {templates.error && (
-                  <p role="alert" className="text-sm text-primary">
+                  <p role="alert" className="text-13 text-primary">
                     Templates could not be loaded.{" "}
                     <button type="button" className={planningButton} onClick={() => void templates.mutate()}>
                       {t("agile.boards.retry_templates")}
@@ -163,7 +163,7 @@ function BoardList({ workspaceSlug, projectId }: Props) {
                 </div>
               </fieldset>
               {error && (
-                <p role="alert" className="text-sm mt-3 text-primary">
+                <p role="alert" className="mt-3 text-13 text-primary">
                   {error}
                 </p>
               )}
@@ -171,17 +171,17 @@ function BoardList({ workspaceSlug, projectId }: Props) {
           </FeatureDialog>
         )}
         {error && !creating && (
-          <p role="alert" className="text-sm text-primary">
+          <p role="alert" className="text-13 text-primary">
             {error}
           </p>
         )}
         {boards.isLoading && (
-          <p role="status" className="text-sm text-secondary">
+          <p role="status" className="text-13 text-secondary">
             {t("agile.boards.loading_boards")}
           </p>
         )}
         {boards.error ? (
-          <div role="alert" className="text-sm space-y-2 text-primary">
+          <div role="alert" className="space-y-2 text-13 text-primary">
             <p>{t("agile.boards.boards_failed")}</p>
             <button type="button" className={planningButton} onClick={() => void boards.mutate()}>
               {t("agile.boards.retry")}
@@ -192,8 +192,8 @@ function BoardList({ workspaceSlug, projectId }: Props) {
             <>
               {boards.data.count === 0 && (
                 <div className="rounded-md border border-subtle px-6 py-10">
-                  <h2 className="text-base font-medium text-primary">{t("agile.boards.first_board")}</h2>
-                  <p className="text-sm mt-2 max-w-xl leading-6 text-secondary">{t("agile.boards.first_board_body")}</p>
+                  <h2 className="text-14 font-medium text-primary">{t("agile.boards.first_board")}</h2>
+                  <p className="mt-2 max-w-xl text-13 leading-6 text-secondary">{t("agile.boards.first_board_body")}</p>
                   <button type="button" className={`${planningPrimaryButton} mt-5`} onClick={() => setCreating(true)}>
                     {t("agile.boards.choose_template")}
                   </button>
@@ -209,9 +209,9 @@ function BoardList({ workspaceSlug, projectId }: Props) {
                       {board.name}
                     </Link>
                     {board.is_archived && (
-                      <span className="text-sm ml-3 text-secondary">{t("agile.boards.archived")}</span>
+                      <span className="ml-3 text-13 text-secondary">{t("agile.boards.archived")}</span>
                     )}
-                    <p className="text-sm break-words text-secondary">
+                    <p className="text-13 break-words text-secondary">
                       {board.description || `${board.fields.length} card properties`}
                     </p>
                   </li>
@@ -315,7 +315,7 @@ function BoardDetail({ workspaceSlug, projectId, boardId }: Required<Props>) {
       card.work_item && (
         <Link
           to={`/${workspaceSlug}/browse/${card.work_item.identifier}/`}
-          className="text-sm break-words text-accent-primary underline underline-offset-2"
+          className="text-13 break-words text-accent-primary hover:underline"
         >
           {card.work_item.identifier} · {card.work_item.name}
         </Link>
@@ -331,10 +331,10 @@ function BoardDetail({ workspaceSlug, projectId, boardId }: Required<Props>) {
       >
         <h3 className="font-medium break-words text-primary">
           {card.title}
-          {card.is_archived && <span className="text-sm ml-2 text-secondary">{t("agile.boards.archived")}</span>}
+          {card.is_archived && <span className="ml-2 text-13 text-secondary">{t("agile.boards.archived")}</span>}
         </h3>
-        {card.description && <p className="text-sm break-words whitespace-pre-wrap text-primary">{card.description}</p>}
-        <dl className="text-sm space-y-1 text-secondary">
+        {card.description && <p className="text-13 break-words whitespace-pre-wrap text-primary">{card.description}</p>}
+        <dl className="space-y-1 text-13 text-secondary">
           {fields
             .filter((field) => card.properties[field.id] !== undefined && card.properties[field.id] !== "")
             .map((field) => (
@@ -357,17 +357,17 @@ function BoardDetail({ workspaceSlug, projectId, boardId }: Required<Props>) {
       <div className="mx-auto max-w-6xl space-y-5">
         <Link
           to={`/${workspaceSlug}/projects/${projectId}/boards`}
-          className="text-sm text-accent-primary underline underline-offset-2"
+          className="text-13 text-accent-primary hover:underline"
         >
           {t("agile.boards.all_boards")}
         </Link>
         {board.isLoading && (
-          <p role="status" className="text-sm text-secondary">
+          <p role="status" className="text-13 text-secondary">
             {t("agile.boards.loading_board")}
           </p>
         )}
         {board.error ? (
-          <div role="alert" className="text-sm space-y-2 text-primary">
+          <div role="alert" className="space-y-2 text-13 text-primary">
             <p>{t("agile.boards.board_failed")}</p>
             <button type="button" className={planningButton} onClick={() => void board.mutate()}>
               {t("agile.boards.retry_board")}
@@ -378,10 +378,10 @@ function BoardDetail({ workspaceSlug, projectId, boardId }: Required<Props>) {
             <>
               <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h1 className="text-xl font-semibold break-words text-primary">{board.data.name}</h1>
-                  <p className="text-sm mt-1 break-words text-secondary">{board.data.description}</p>
+                  <h1 className="text-18 font-semibold break-words text-primary">{board.data.name}</h1>
+                  <p className="mt-1 text-13 break-words text-secondary">{board.data.description}</p>
                   {board.data.is_archived && (
-                    <p className="text-sm mt-2 font-medium text-primary">{t("agile.boards.archived_board")}</p>
+                    <p className="mt-2 text-13 font-medium text-primary">{t("agile.boards.archived_board")}</p>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -413,19 +413,19 @@ function BoardDetail({ workspaceSlug, projectId, boardId }: Required<Props>) {
                 </div>
               </header>
               {notice && (
-                <p role="status" className="text-sm text-primary">
+                <p role="status" className="text-13 text-primary">
                   {notice}
                 </p>
               )}
               {error && (
-                <p role="alert" className="text-sm text-primary">
+                <p role="alert" className="text-13 text-primary">
                   {error}
                 </p>
               )}
               {settingsOpen && board.data.can_edit && (
                 <FeatureDialog title={t("agile.boards.settings")} onClose={() => setSettingsOpen(false)}>
                   {notice && (
-                    <p role="status" className="text-sm mb-4 text-primary">
+                    <p role="status" className="mb-4 text-13 text-primary">
                       {notice}
                     </p>
                   )}
@@ -457,7 +457,7 @@ function BoardDetail({ workspaceSlug, projectId, boardId }: Required<Props>) {
                 </FeatureDialog>
               )}
               <div className="flex flex-wrap items-end gap-3">
-                <label className="text-sm block min-w-0 space-y-1 text-primary">
+                <label className="block min-w-0 space-y-1 text-13 text-primary">
                   {t("agile.boards.find_cards")}
                   <input
                     type="search"
@@ -470,7 +470,7 @@ function BoardDetail({ workspaceSlug, projectId, boardId }: Required<Props>) {
                     className={planningInput}
                   />
                 </label>
-                <label className="text-sm block space-y-1 text-primary">
+                <label className="block space-y-1 text-13 text-primary">
                   {t("agile.boards.view")}
                   <select
                     value={view}
@@ -482,7 +482,7 @@ function BoardDetail({ workspaceSlug, projectId, boardId }: Required<Props>) {
                   </select>
                 </label>
                 {view === "board" && (
-                  <label className="text-sm block min-w-0 space-y-1 text-primary">
+                  <label className="block min-w-0 space-y-1 text-13 text-primary">
                     {t("agile.boards.group_by")}
                     <select
                       value={grouping?.id ?? ""}
@@ -501,14 +501,14 @@ function BoardDetail({ workspaceSlug, projectId, boardId }: Required<Props>) {
                   </label>
                 )}
               </div>
-              <p className="text-sm text-secondary">{t("agile.boards.archived_hint")}</p>
+              <p className="text-13 text-secondary">{t("agile.boards.archived_hint")}</p>
               {cards.isLoading && (
-                <p role="status" className="text-sm text-secondary">
+                <p role="status" className="text-13 text-secondary">
                   {t("agile.boards.loading_cards")}
                 </p>
               )}
               {cards.error ? (
-                <div role="alert" className="text-sm space-y-2 text-primary">
+                <div role="alert" className="space-y-2 text-13 text-primary">
                   <p>{t("agile.boards.cards_failed")}</p>
                   <button type="button" className={planningButton} onClick={() => void cards.mutate()}>
                     {t("agile.boards.retry_cards")}
@@ -518,13 +518,13 @@ function BoardDetail({ workspaceSlug, projectId, boardId }: Required<Props>) {
                 cards.data && (
                   <>
                     {cards.data.count === 0 && (
-                      <p className="text-sm text-secondary">
+                      <p className="text-13 text-secondary">
                         {search ? t("agile.boards.no_matching_cards") : t("agile.boards.no_cards")}
                       </p>
                     )}
                     {view === "table" ? (
                       <div className="overflow-x-auto rounded border border-strong">
-                        <table className="text-sm min-w-full text-left text-primary">
+                        <table className="min-w-full text-left text-13 text-primary">
                           <caption className="sr-only">{board.data.name} cards</caption>
                           <thead>
                             <tr className="border-b border-strong">
@@ -582,7 +582,7 @@ function BoardDetail({ workspaceSlug, projectId, boardId }: Required<Props>) {
                                 {label} ({items.length})
                               </h2>
                               {items.length === 0 && (
-                                <p className="text-sm text-secondary">{t("agile.boards.group_empty")}</p>
+                                <p className="text-13 text-secondary">{t("agile.boards.group_empty")}</p>
                               )}
                               {items.map((card) =>
                                 cardContent(card, board.data?.fields.filter((field) => field.id !== grouping?.id) ?? [])

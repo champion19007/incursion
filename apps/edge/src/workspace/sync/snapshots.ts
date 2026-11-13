@@ -36,7 +36,8 @@ export const snapshotWrites = (
   } catch {
     roleIds = [];
   }
-  const items = sql.exec(`${TOTALS_SELECT} WHERE w.project_id = ?`, projectId).toArray();
+  // Archived work is left out of every total (Django: visible_items).
+  const items = sql.exec(`${TOTALS_SELECT} WHERE w.project_id = ? AND w.archived_at IS NULL`, projectId).toArray();
   const cycles = sql
     .exec("SELECT id FROM cycles WHERE project_id = ? AND archived_at IS NULL ORDER BY created_at, id", projectId)
     .toArray();

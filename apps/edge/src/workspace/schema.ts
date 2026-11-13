@@ -517,6 +517,50 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 13,
+    name: "archived work items",
+    up: (sql) => {
+      // Django: issues.archived_at. Null while the work item is active.
+      sql.exec("ALTER TABLE work_items ADD COLUMN archived_at INTEGER");
+    },
+  },
+  {
+    version: 14,
+    name: "provider connections",
+    up: (sql) => {
+      sql.exec(`
+        -- Django: agile_integrations. A repository whose webhooks this project accepts. There is no
+        -- secret column: the signing secret is derived from SESSION_SECRET and the row's id.
+        CREATE TABLE agile_integrations (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          provider TEXT NOT NULL CHECK (provider IN ('github', 'gitlab', 'bitbucket')),
+          repository TEXT NOT NULL,
+          is_active INTEGER NOT NULL DEFAULT 1,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX agile_integrations_project ON agile_integrations(project_id);
+
+        -- Django: agile_deliveries. One per accepted webhook; event_key is the body's SHA-256, so
+        -- a replay is answered from the stored result. Written by the server only.
+        CREATE TABLE agile_deliveries (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          integration_id TEXT NOT NULL REFERENCES agile_integrations(id) ON DELETE CASCADE,
+          event_key TEXT NOT NULL,
+          event TEXT NOT NULL,
+          result TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          UNIQUE (integration_id, event_key)
+        ) STRICT;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

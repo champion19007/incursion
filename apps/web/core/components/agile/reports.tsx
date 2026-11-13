@@ -75,31 +75,31 @@ export function AgileReports({ workspaceSlug, projectId }: Props) {
           </div>
           <div className="qa-report-summary">
             <div>
-              <span className="text-xs text-secondary">{t("agile.reports.completed_items")}</span>
+              <span className="text-12 text-secondary">{t("agile.reports.completed_items")}</span>
               <strong>
                 {data.current.completed}
-                <span className="text-base text-secondary"> / {data.current.total}</span>
+                <span className="text-14 text-secondary"> / {data.current.total}</span>
               </strong>
             </div>
             <div>
-              <span className="text-xs text-secondary">{t("agile.reports.completed_points_total")}</span>
+              <span className="text-12 text-secondary">{t("agile.reports.completed_points_total")}</span>
               <strong>
                 {Number(data.current.completed_points)}
-                <span className="text-base text-secondary"> / {Number(data.current.points)}</span>
+                <span className="text-14 text-secondary"> / {Number(data.current.points)}</span>
               </strong>
             </div>
             <div>
-              <span className="text-xs text-secondary">{t("agile.reports.blocked_items")}</span>
+              <span className="text-12 text-secondary">{t("agile.reports.blocked_items")}</span>
               <strong>{data.current.blocked}</strong>
             </div>
             <div>
-              <span className="text-xs text-secondary">{t("agile.reports.unestimated")}</span>
+              <span className="text-12 text-secondary">{t("agile.reports.unestimated")}</span>
               <strong>{data.current.unestimated}</strong>
             </div>
           </div>
           <div className="qa-section-heading mt-6">
             <h2>{t("agile.reports.burndown")}</h2>
-            <span className="text-xs text-secondary">{t("agile.reports.daily_observations")}</span>
+            <span className="text-12 text-secondary">{t("agile.reports.daily_observations")}</span>
           </div>
           {samples.length === 0 ? (
             <EmptyState title={t("agile.reports.no_samples_title")}>{t("agile.reports.no_samples_body")}</EmptyState>
@@ -149,7 +149,7 @@ export function AgileReports({ workspaceSlug, projectId }: Props) {
                 </text>
               </svg>
               <details className="mb-4">
-                <summary className="text-xs min-h-11 cursor-pointer text-secondary">
+                <summary className="min-h-8 cursor-pointer text-12 text-secondary">
                   {t("agile.reports.view_daily")}
                 </summary>
                 <div className="overflow-x-auto">
@@ -177,13 +177,13 @@ export function AgileReports({ workspaceSlug, projectId }: Props) {
               </details>
             </>
           )}
-          <p className="text-xs leading-5 text-secondary">{t("agile.reports.snapshot_note")}</p>
-          <p className="text-sm mt-4 text-secondary">
+          <p className="text-12 leading-5 text-secondary">{t("agile.reports.snapshot_note")}</p>
+          <p className="mt-4 text-13 text-secondary">
             {t("agile.reports.team_health", { count: data.current.iocaine })}
           </p>
           <div className="qa-section-heading mt-7">
             <h2>{t("agile.reports.velocity")}</h2>
-            <span className="text-xs text-secondary">{t("agile.reports.velocity_hint")}</span>
+            <span className="text-12 text-secondary">{t("agile.reports.velocity_hint")}</span>
           </div>
           <div className="overflow-x-auto">
             <table className="qa-table">
@@ -220,8 +220,8 @@ export function AgileReports({ workspaceSlug, projectId }: Props) {
             </table>
           </div>
           <div className="mt-6 rounded border border-subtle p-4">
-            <h3 className="text-sm font-medium">{t("agile.reports.forecast")}</h3>
-            <p className="text-sm mt-2 text-secondary">
+            <h3 className="text-13 font-medium">{t("agile.reports.forecast")}</h3>
+            <p className="mt-2 text-13 text-secondary">
               {data.forecast_sprints
                 ? t("agile.reports.forecast_value", {
                     sprints: data.forecast_sprints,
@@ -229,7 +229,7 @@ export function AgileReports({ workspaceSlug, projectId }: Props) {
                   })
                 : t("agile.reports.forecast_empty")}
             </p>
-            <p className="text-xs mt-2 text-secondary">{t("agile.reports.forecast_note")}</p>
+            <p className="mt-2 text-12 text-secondary">{t("agile.reports.forecast_note")}</p>
           </div>
         </>
       )}
@@ -270,23 +270,23 @@ export function AgileTimeline({ workspaceSlug, projectId }: Props) {
             {event.actor.slice(0, 2).toUpperCase()}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm">
+            <p className="text-13">
               <strong className="font-medium">{event.actor}</strong> {event.verb}{" "}
               {event.field?.replaceAll("_", " ") || "work item"}
             </p>
             <Link
-              className="text-sm mt-1 block text-accent-primary"
+              className="mt-1 block text-13 text-accent-primary"
               to={`/${workspaceSlug}/browse/${event.identifier}/`}
             >
               {event.identifier} · {event.name}
             </Link>
             {(event.old_value || event.new_value) && !["description", "description_html"].includes(event.field) && (
-              <p className="text-xs mt-2 line-clamp-2 break-words text-secondary">
+              <p className="mt-2 line-clamp-2 text-12 break-words text-secondary">
                 {event.old_value ? `${event.old_value} → ` : ""}
                 {event.new_value || t("agile.reports.removed")}
               </p>
             )}
-            <time className="text-xs mt-2 block text-secondary" dateTime={event.created_at}>
+            <time className="mt-2 block text-12 text-secondary" dateTime={event.created_at}>
               {new Date(event.created_at).toLocaleString()}
             </time>
           </div>
@@ -297,7 +297,7 @@ export function AgileTimeline({ workspaceSlug, projectId }: Props) {
       )}
       {(page > 1 || timeline.data?.next_page) && (
         <div className="qa-pagination">
-          <span className="text-xs text-secondary">{t("agile.workbench.page_number", { page })}</span>
+          <span className="text-12 text-secondary">{t("agile.workbench.page_number", { page })}</span>
           <button className="qa-button" disabled={page === 1} onClick={() => setPage((value) => value - 1)}>
             {t("agile.reports.previous")}
           </button>

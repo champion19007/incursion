@@ -29,7 +29,7 @@ function Pages({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="text-sm flex flex-wrap items-center justify-between gap-2 text-secondary">
+    <div className="flex flex-wrap items-center justify-between gap-2 text-13 text-secondary">
       <p>
         Page {page} · {count} total
       </p>
@@ -108,8 +108,8 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
       <div className="mx-auto max-w-6xl space-y-5">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
-            <h1 className="text-xl font-semibold text-primary">{t("agile.costs.heading")}</h1>
-            <p className="text-sm mt-1 text-secondary">{t("agile.costs.intro")}</p>
+            <h1 className="text-18 font-semibold text-primary">{t("agile.costs.heading")}</h1>
+            <p className="mt-1 text-13 text-secondary">{t("agile.costs.intro")}</p>
           </div>
           {budget && (
             <button type="button" className={planningButton} onClick={() => setBudgetEditor(true)}>
@@ -118,12 +118,12 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
           )}
         </header>
         {report.isLoading && (
-          <p role="status" className="text-sm text-secondary">
+          <p role="status" className="text-13 text-secondary">
             {t("agile.costs.loading")}
           </p>
         )}
         {report.error ? (
-          <div role="alert" className="text-sm space-y-2 text-primary">
+          <div role="alert" className="space-y-2 text-13 text-primary">
             <p>{t("agile.costs.costs_failed")}</p>
             <button type="button" className={planningButton} onClick={() => void report.mutate()}>
               {t("agile.costs.retry_costs")}
@@ -133,19 +133,19 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
           report.data && (
             <>
               {notice && (
-                <p role="status" className="text-sm text-primary">
+                <p role="status" className="text-13 text-primary">
                   {notice}
                 </p>
               )}
               {error && (
-                <p role="alert" className="text-sm text-primary">
+                <p role="alert" className="text-13 text-primary">
                   {error}
                 </p>
               )}
               {!budget ? (
                 <div className="rounded-md border border-subtle p-6 sm:p-8">
-                  <h2 className="text-base font-medium text-primary">{t("agile.costs.set_budget_title")}</h2>
-                  <p className="text-sm mt-2 max-w-xl leading-6 text-secondary">{t("agile.costs.set_budget_body")}</p>
+                  <h2 className="text-14 font-medium text-primary">{t("agile.costs.set_budget_title")}</h2>
+                  <p className="mt-2 max-w-xl text-13 leading-6 text-secondary">{t("agile.costs.set_budget_body")}</p>
                   <button
                     type="button"
                     className={`${planningPrimaryButton} mt-5`}
@@ -198,7 +198,7 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
                       aria-label={t("agile.costs.date_range")}
                       className="flex flex-wrap items-end gap-3 rounded-md bg-layer-1 p-3"
                     >
-                      <label className="text-sm block space-y-1 text-primary">
+                      <label className="block space-y-1 text-13 text-primary">
                         From date (optional)
                         <input
                           type="date"
@@ -207,7 +207,7 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
                           className={planningInput}
                         />
                       </label>
-                      <label className="text-sm block space-y-1 text-primary">
+                      <label className="block space-y-1 text-13 text-primary">
                         To date (optional)
                         <input
                           type="date"
@@ -232,7 +232,7 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
                       </button>
                     </form>
                   )}
-                  <p className="text-sm text-secondary">
+                  <p className="text-13 text-secondary">
                     {tab === "rates"
                       ? t("agile.costs.rate_history")
                       : range.start_date || range.end_date
@@ -246,7 +246,7 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
                   {tab === "report" && summary && (
                     <>
                       {summary.unpriced_minutes > 0 && (
-                        <p role="note" className="text-sm rounded border border-strong p-3 font-medium text-primary">
+                        <p role="note" className="rounded border border-strong p-3 text-13 font-medium text-primary">
                           {t("agile.costs.unpriced_warning", { duration: formatDuration(summary.unpriced_minutes) })}
                         </p>
                       )}
@@ -258,8 +258,8 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
                             [t("agile.costs.remaining"), summary.remaining],
                           ].map(([label, value]) => (
                             <div key={label} className="min-w-0">
-                              <h2 className="text-sm text-secondary">{label}</h2>
-                              <p className="text-2xl mt-2 font-semibold break-words text-primary">
+                              <h2 className="text-13 text-secondary">{label}</h2>
+                              <p className="mt-2 text-20 font-semibold break-words text-primary">
                                 {amount(budget.currency, value)}
                               </p>
                             </div>
@@ -267,7 +267,7 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
                         </div>
                         <div>
                           <h2 className="font-medium text-primary">{t("agile.costs.breakdown")}</h2>
-                          <dl className="text-sm mt-2 divide-y divide-(--border-subtle) text-primary">
+                          <dl className="mt-2 divide-y divide-(--border-subtle) text-13 text-primary">
                             {[
                               [t("agile.costs.labor_cost"), amount(budget.currency, summary.labor_cost)],
                               [t("agile.costs.expense_cost"), amount(budget.currency, summary.expense_cost)],
@@ -287,12 +287,12 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
                   {tab === "rates" && (
                     <>
                       {rates.isLoading && (
-                        <p role="status" className="text-sm text-secondary">
+                        <p role="status" className="text-13 text-secondary">
                           {t("agile.costs.loading_rates")}
                         </p>
                       )}
                       {rates.error ? (
-                        <div role="alert" className="text-sm space-y-2 text-primary">
+                        <div role="alert" className="space-y-2 text-13 text-primary">
                           <p>{t("agile.costs.rates_failed")}</p>
                           <button type="button" className={planningButton} onClick={() => void rates.mutate()}>
                             {t("agile.costs.retry_rates")}
@@ -302,13 +302,13 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
                         rates.data && (
                           <>
                             {rates.data.count === 0 && (
-                              <p className="text-sm text-secondary">{t("agile.costs.no_rates")}</p>
+                              <p className="text-13 text-secondary">{t("agile.costs.no_rates")}</p>
                             )}
                             <ul className="divide-y divide-(--border-subtle)">
                               {rates.data.results.map((rate) => (
                                 <li
                                   key={rate.id}
-                                  className="text-sm flex flex-wrap items-center justify-between gap-3 py-3 text-primary"
+                                  className="flex flex-wrap items-center justify-between gap-3 py-3 text-13 text-primary"
                                 >
                                   <div>
                                     <p className="font-medium">{rate.member_name || rate.member_id}</p>
@@ -359,12 +359,12 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
                         </FeatureDialog>
                       )}
                       {expenses.isLoading && (
-                        <p role="status" className="text-sm text-secondary">
+                        <p role="status" className="text-13 text-secondary">
                           {t("agile.costs.loading_expenses")}
                         </p>
                       )}
                       {expenses.error ? (
-                        <div role="alert" className="text-sm space-y-2 text-primary">
+                        <div role="alert" className="space-y-2 text-13 text-primary">
                           <p>{t("agile.costs.expenses_failed")}</p>
                           <button type="button" className={planningButton} onClick={() => void expenses.mutate()}>
                             {t("agile.costs.retry_expenses")}
@@ -374,11 +374,11 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
                         expenses.data && (
                           <>
                             {expenses.data.count === 0 && (
-                              <p className="text-sm text-secondary">{t("agile.costs.no_expenses")}</p>
+                              <p className="text-13 text-secondary">{t("agile.costs.no_expenses")}</p>
                             )}
                             <ul className="divide-y divide-(--border-subtle)">
                               {expenses.data.results.map((expense) => (
-                                <li key={expense.id} className="text-sm space-y-2 py-4 text-primary">
+                                <li key={expense.id} className="space-y-2 py-4 text-13 text-primary">
                                   <div className="flex flex-wrap justify-between gap-2">
                                     <p className="font-medium break-words">{expense.description}</p>
                                     <p>{amount(budget.currency, expense.amount)}</p>
@@ -428,7 +428,7 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
                     </>
                   )}
                   {deleting && (
-                    <section role="alert" className="text-sm space-y-3 rounded border border-strong p-4 text-primary">
+                    <section role="alert" className="space-y-3 rounded border border-strong p-4 text-13 text-primary">
                       <p>
                         Remove this {deleting.type === "rate" ? "hourly rate" : "expense"}? Cost estimates will be
                         recalculated.

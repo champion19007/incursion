@@ -35,6 +35,8 @@ export interface IEdgeApi {
   members(slug: string): Promise<TEdgeMember[]>;
   /** Adds someone who already has an account. Email invitations come with phase 6. */
   addMember(slug: string, email: string, role: number): Promise<TEdgeMember>;
+  /** A provider connection's signing secret. The server gives it only to the person who made the connection. */
+  webhookSecret(slug: string, integrationId: string): Promise<string>;
   /** Forget cached account data (after sign-in, sign-out or a membership change). */
   invalidate(): void;
 }
@@ -104,6 +106,13 @@ export const createEdgeApi = (): IEdgeApi => {
       members.delete(slug);
       return data.member;
     },
+    // Never cached: it is shown once and then forgotten.
+    webhookSecret: async (slug, integrationId) =>
+      (
+        await request<{ secret: string }>(
+          `/api/workspaces/${encodeURIComponent(slug)}/agile-hooks/${encodeURIComponent(integrationId)}/secret`
+        )
+      ).secret,
     invalidate: () => {
       me = undefined;
       workspaces = undefined;

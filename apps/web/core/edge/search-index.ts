@@ -55,7 +55,7 @@ export const rebuildSearchIndex = (run: TRun) => {
     }
     for (const w of run(
       `SELECT w.id, w.project_id, w.sequence_id, w.name, w.description_html, p.identifier
-       FROM work_items w JOIN projects p ON p.id = w.project_id`
+       FROM work_items w JOIN projects p ON p.id = w.project_id WHERE w.archived_at IS NULL`
     )) {
       // "LCH-12" is searchable as written: the tokenizer splits it into "lch" and "12".
       add(

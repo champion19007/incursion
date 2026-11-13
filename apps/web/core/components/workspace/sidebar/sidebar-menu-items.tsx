@@ -161,7 +161,7 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
                 <SidebarItemBase
                   item={{
                     key: "portfolio",
-                    labelTranslationKey: "portfolio",
+                    labelTranslationKey: "agile.portfolio.title",
                     href: "/portfolio/",
                     access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER],
                     highlight: (pathname, href) => pathname.includes(href),

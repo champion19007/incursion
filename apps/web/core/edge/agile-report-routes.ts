@@ -39,7 +39,7 @@ export const toTenths = (value: number) => {
 const report = async (s: TScope, projectId: string, cycleParam: string) => {
   const config = await agileConfig(s, projectId);
   const roleIds = config.roles.map((role) => role.id);
-  const items = await rows(s.copy, `${TOTALS_SELECT} WHERE w.project_id = ?`, projectId);
+  const items = await rows(s.copy, `${TOTALS_SELECT} WHERE w.project_id = ? AND w.archived_at IS NULL`, projectId);
   let inScope = items;
   if (cycleParam !== "project") {
     const cycle = await one(s.copy, "SELECT id FROM cycles WHERE id = ? AND project_id = ?", cycleParam, projectId);

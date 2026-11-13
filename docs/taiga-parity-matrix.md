@@ -212,7 +212,8 @@ These need your answer before Step 2. None blocks the matrix itself.
    deliver by HTTP POST, so they need an HTTP endpoint (rows 75–77). My proposal: the Worker
    verifies the signature, then submits a normal sync operation to the workspace DO as a
    system actor. The DO's permission check and the operation log apply as for any other
-   change. Is that acceptable?
+   change. Is that acceptable? **Answered yes on 2026-11-12, and built** (the changes are
+   submitted as the connection's owner; see `docs/edge-rewrite.md`, 4l).
 2. **Anonymous viewing (rows 10 and 13).** This needs a read-only WebSocket, or read-only
    snapshots in R2, for users without a session. The rule that every operation is
    permission-checked in the DO still holds, because anonymous sessions can only read.

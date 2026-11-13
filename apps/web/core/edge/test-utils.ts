@@ -372,6 +372,7 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
       members.push(member);
       return Promise.resolve(member);
     },
+    webhookSecret: (_slug, integrationId) => Promise.resolve(`secret-for-${integrationId}`),
     invalidate: () => undefined,
   };
   const path = { value: "/" };

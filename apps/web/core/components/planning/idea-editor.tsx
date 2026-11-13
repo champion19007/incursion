@@ -52,7 +52,7 @@ export function IdeaEditor({ workspaceSlug, projectId, initial, onSaved, onCance
       aria-label={initial ? t("agile.planning.edit_idea") : t("agile.planning.new_idea")}
     >
       <fieldset disabled={saving} className="space-y-4">
-        <label className="text-sm block space-y-1 text-primary">
+        <label className="block space-y-1 text-13 text-primary">
           {t("agile.planning.idea_title")}
           <input
             required
@@ -62,7 +62,7 @@ export function IdeaEditor({ workspaceSlug, projectId, initial, onSaved, onCance
             className={planningInput}
           />
         </label>
-        <label className="text-sm block space-y-1 text-primary">
+        <label className="block space-y-1 text-13 text-primary">
           {t("agile.planning.description")}
           <textarea
             maxLength={10000}
@@ -72,7 +72,7 @@ export function IdeaEditor({ workspaceSlug, projectId, initial, onSaved, onCance
             className={planningInput}
           />
         </label>
-        <label className="text-sm block space-y-1 text-primary">
+        <label className="block space-y-1 text-13 text-primary">
           {t("agile.planning.status")}
           <select value={status} onChange={(e) => setStatus(e.target.value as IdeaStatus)} className={planningInput}>
             {Object.keys(ideaStatuses).map((value) => (
@@ -82,7 +82,7 @@ export function IdeaEditor({ workspaceSlug, projectId, initial, onSaved, onCance
             ))}
           </select>
         </label>
-        <label className="text-sm block space-y-1 text-primary">
+        <label className="block space-y-1 text-13 text-primary">
           Find a goal (optional)
           <input
             type="search"
@@ -92,7 +92,7 @@ export function IdeaEditor({ workspaceSlug, projectId, initial, onSaved, onCance
             className={planningInput}
           />
         </label>
-        <label className="text-sm block space-y-1 text-primary">
+        <label className="block space-y-1 text-13 text-primary">
           {t("agile.planning.linked_goal")}
           <select value={goalId} onChange={(e) => setGoalId(e.target.value)} className={planningInput}>
             <option value="">{t("agile.planning.no_goal")}</option>
@@ -107,17 +107,17 @@ export function IdeaEditor({ workspaceSlug, projectId, initial, onSaved, onCance
           </select>
         </label>
         {goals && goals.count > goals.results.length && (
-          <p className="text-sm text-secondary">
+          <p className="text-13 text-secondary">
             Search to find more goals beyond the newest {goals.results.length} matches.
           </p>
         )}
         {goalError && (
-          <p role="alert" className="text-sm text-primary">
+          <p role="alert" className="text-13 text-primary">
             {t("agile.planning.goals_failed")}
           </p>
         )}
         {error && (
-          <p role="alert" className="text-sm text-primary">
+          <p role="alert" className="text-13 text-primary">
             {error}
           </p>
         )}

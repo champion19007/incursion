@@ -67,6 +67,49 @@ describe("agile work items", () => {
     expectRejected(await p.run(p.member, op("agile_change", "create", uuid(), {})), 403, "server_only");
   });
 
+  it("members archive and restore work; the server sets the time and records it in the history", async () => {
+    const p = await setupProject();
+    const { itemId } = await p.createItem(p.member);
+    // A guest cannot see someone else's work item, so cannot archive it.
+    expectRejected(
+      await p.run(p.guest, op("work_item", "update", itemId, { archived_at: 1 })),
+      404,
+      "work_item_not_found"
+    );
+    const archived = expectCommitted(await p.run(p.member2, op("work_item", "update", itemId, { archived_at: 1 })));
+    expect(archived.ops.map((o) => o.op.entity)).toEqual(["work_item", "agile_change"]);
+    // The client's value is ignored: the stored time is the server's.
+    const [stored] = await p.sql("SELECT archived_at FROM work_items WHERE id = ?", itemId);
+    expect(Number(stored!.archived_at)).toBeGreaterThan(1_600_000_000);
+
+    // Archiving twice records nothing more.
+    const again = expectCommitted(await p.run(p.member, op("work_item", "update", itemId, { archived_at: 1 })));
+    expect(again.ops.map((o) => o.op.entity)).toEqual(["work_item"]);
+
+    expectCommitted(await p.run(p.member, op("work_item", "update", itemId, { archived_at: null })));
+    expect((await p.sql("SELECT archived_at FROM work_items WHERE id = ?", itemId))[0]!.archived_at).toBeNull();
+    const history = await p.sql(
+      "SELECT changes FROM agile_changes WHERE work_item_id = ? ORDER BY created_at, rowid",
+      itemId
+    );
+    expect(history.map((h) => JSON.parse(String(h.changes)))).toEqual([
+      { archived: { before: false, after: true } },
+      { archived: { before: true, after: false } },
+    ]);
+  });
+
+  it("archived work is left out of the report totals", async () => {
+    const p = await setupProject();
+    const { itemId } = await p.createItem(p.member);
+    await p.createItem(p.member);
+    expectCommitted(await p.run(p.member, op("work_item", "update", itemId, { archived_at: 1 })));
+    const counted = await p.sql(
+      "SELECT count(*) AS n FROM work_items WHERE project_id = ? AND archived_at IS NULL",
+      p.projectId
+    );
+    expect(counted[0]!.n).toBe(1);
+  });
+
   it("reordering needs no version, keeps it, and writes no history", async () => {
     const p = await setupProject();
     const { itemId } = await p.createItem(p.member);

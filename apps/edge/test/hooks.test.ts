@@ -1,0 +1,279 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+/* oxlint-disable no-await-in-loop -- deliveries must arrive in order */
+
+// Provider connections (Phase 4l): Django's rules from app/views/agile_integrations.py, plus the
+// edge-only ones: the signing secret is derived, and a forged request never reaches the workspace.
+
+import { describe, expect, it } from "vitest";
+import { ROLE } from "../src/workspace/permissions";
+import { callJson, type TTestUser } from "./helpers";
+import { expectCommitted, expectRejected, op, setupProject, uuid } from "./sync-helpers";
+
+const encoder = new TextEncoder();
+const sign = async (secret: string, body: string) => {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
+    "sign",
+  ]);
+  const bytes = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(body)));
+  return `sha256=${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+};
+
+/** setupProject's Alpha with a connection made by its admin, and helpers to send it webhooks. */
+const setup = async (provider = "github", repository = "acme/shop") => {
+  const p = await setupProject();
+  const integrationId = uuid();
+  expectCommitted(
+    await p.run(
+      p.member,
+      op("agile_integration", "create", integrationId, { project_id: p.projectId, provider, repository })
+    )
+  );
+  const secretOf = (actor: TTestUser | undefined, id = integrationId) =>
+    callJson<{ secret?: string; error?: string }>(
+      `/api/workspaces/${p.workspace.slug}/agile-hooks/${id}/secret`,
+      actor ? { token: actor.token } : {}
+    );
+  const secret = (await secretOf(p.member)).body.secret!;
+  const path = `/api/agile-hooks/${p.workspace.id}/${integrationId}`;
+  /** A webhook as the provider sends it: no session, no Origin, signed over the exact body. */
+  const deliver = async (event: string, payload: unknown, headers?: Record<string, string>) =>
+    callJson<Record<string, unknown>>(path, {
+      body: payload,
+      origin: null,
+      headers: headers ?? {
+        "x-github-event": event,
+        "x-hub-signature-256": await sign(secret, JSON.stringify(payload)),
+      },
+    });
+  return { ...p, integrationId, secret, secretOf, path, deliver, repository };
+};
+
+const issueEvent = (state = "open", title = "Checkout fails", repository = "acme/shop") => ({
+  action: "opened",
+  repository: { full_name: repository },
+  issue: { id: 9001, title, body: "Steps:\n<b>1</b> pay", state, html_url: "https://example.com/acme/shop/issues/1" },
+});
+
+/** A state's name as a commit message names it. */
+const slug = (name: unknown) => String(name).toLowerCase().replaceAll(" ", "-");
+const push = (messages: string[]) => ({
+  object_kind: "push",
+  project: { path_with_namespace: "acme/api" },
+  commits: messages.map((message, index) => ({ id: `abc${index}def0123456789`, message })),
+});
+
+describe("provider connections", () => {
+  it("project admins add and remove connections; nobody edits one or adds an unknown provider", async () => {
+    const p = await setup();
+    const create = (actor: TTestUser, fields: Record<string, unknown>) =>
+      p.run(actor, op("agile_integration", "create", uuid(), { project_id: p.projectId, ...fields }));
+    expectRejected(
+      await create(p.member2, { provider: "gitlab", repository: "acme/api" }),
+      403,
+      "project_admin_required"
+    );
+    expectRejected(await create(p.member, { provider: "slack", repository: "acme/api" }), 400, "invalid_field");
+    expectRejected(await create(p.member, { provider: "github", repository: "not a path!" }), 400, "invalid_field");
+    expectRejected(
+      await p.run(p.member, op("agile_integration", "update", p.integrationId, { repository: "acme/other" })),
+      400,
+      "invalid_field"
+    );
+    // Every field is fixed at creation, so the field rules refuse any update before the
+    // connection's own "not editable" rule is reached.
+    expectRejected(await p.run(p.member, op("agile_integration", "update", p.integrationId, {})), 400, "invalid_field");
+    expectRejected(await p.run(p.member, op("agile_delivery", "create", uuid(), {})), 403, "server_only");
+    // Only project admins see connections.
+    const seen = async (actor: TTestUser) => {
+      const snapshot = await p.snapshot(actor);
+      return snapshot.ok ? (snapshot.value.entities.agile_integration ?? []).length : -1;
+    };
+    expect([await seen(p.member), await seen(p.member2), await seen(p.guest)]).toEqual([1, 0, 0]);
+    expectCommitted(await p.run(p.member, op("agile_integration", "delete", p.integrationId)));
+    expect((await p.deliver("issues", issueEvent())).status).toBe(404);
+  });
+
+  it("the signing secret goes to the person who made the connection, and to no one else", async () => {
+    const p = await setup();
+    expect(p.secret).toMatch(/^[0-9a-f]{64}$/);
+    expect((await p.secretOf(p.member)).body.secret).toBe(p.secret);
+    for (const actor of [p.member2, p.guest, p.outsider, p.admin]) {
+      expect((await p.secretOf(actor)).status).toBe(404);
+    }
+    expect((await p.secretOf(undefined)).status).toBe(401);
+    expect((await p.secretOf(p.member, uuid())).status).toBe(404);
+    // It is not stored: no column holds it.
+    const columns = await p.sql("SELECT name FROM pragma_table_info('agile_integrations')");
+    expect(columns.map((column) => column.name)).not.toContain("secret");
+    // Another connection has another secret.
+    const other = uuid();
+    expectCommitted(
+      await p.run(
+        p.member,
+        op("agile_integration", "create", other, { project_id: p.projectId, provider: "gitlab", repository: "a/b" })
+      )
+    );
+    expect((await p.secretOf(p.member, other)).body.secret).not.toBe(p.secret);
+  });
+
+  it("a signed issue event makes a work item, a later one updates it, and a replay changes nothing", async () => {
+    const p = await setup();
+    const opened = await p.deliver("issues", issueEvent());
+    expect(opened).toMatchObject({ status: 200, body: { processed: true, changed: 1 } });
+    const [item] = await p.sql(
+      `SELECT w.id, w.name, w.description_html, w.created_by, s.state_group, a.kind FROM work_items w
+       JOIN states s ON s.id = w.state_id LEFT JOIN agile_items a ON a.id = w.id WHERE w.project_id = ?`,
+      p.projectId
+    );
+    expect(item).toMatchObject({
+      name: "Checkout fails",
+      state_group: "unstarted",
+      kind: "issue",
+      created_by: p.member.id,
+      // The provider's text is escaped, never trusted as HTML.
+      description_html: "<p>Steps:<br>&lt;b&gt;1&lt;/b&gt; pay</p>",
+    });
+
+    // The address works with a trailing slash too.
+    const slashed = await callJson<Record<string, unknown>>(`${p.path}/`, {
+      body: issueEvent(),
+      origin: null,
+      headers: {
+        "x-github-event": "issues",
+        "x-hub-signature-256": await sign(p.secret, JSON.stringify(issueEvent())),
+      },
+    });
+    expect(slashed.body).toMatchObject({ duplicate: true });
+
+    const replay = await p.deliver("issues", issueEvent());
+    expect(replay.body).toMatchObject({ duplicate: true, changed: 1 });
+    expect((await p.sql("SELECT count(*) AS n FROM work_items WHERE project_id = ?", p.projectId))[0]!.n).toBe(1);
+
+    await p.deliver("issues", issueEvent("closed", "Checkout fails on Safari"));
+    const [closed] = await p.sql(
+      "SELECT w.name, s.state_group FROM work_items w JOIN states s ON s.id = w.state_id WHERE w.id = ?",
+      item!.id
+    );
+    expect(closed).toEqual({ name: "Checkout fails on Safari", state_group: "completed" });
+
+    const comment = {
+      repository: { full_name: "acme/shop" },
+      issue: { id: 9001, title: "x" },
+      comment: { id: 77, body: "Fixed in <main>" },
+    };
+    expect((await p.deliver("issue_comment", comment)).body).toMatchObject({ changed: 1 });
+    await p.deliver("issue_comment", { ...comment, extra: "redelivery with another body" });
+    expect(await p.sql("SELECT body_html FROM comments WHERE work_item_id = ?", item!.id)).toEqual([
+      { body_html: "<p>From github</p><p>Fixed in &lt;main&gt;</p>" },
+    ]);
+    const deliveries = await p.sql("SELECT event FROM agile_deliveries WHERE integration_id = ?", p.integrationId);
+    expect(deliveries.map((row) => row.event).toSorted()).toEqual(["comment", "comment", "issue", "issue"]);
+  });
+
+  it("refuses a request that is unsigned, forged, for another repository or signed the wrong way", async () => {
+    const p = await setup();
+    const body = issueEvent();
+    const count = async () =>
+      (await p.sql("SELECT count(*) AS n FROM work_items WHERE project_id = ?", p.projectId))[0]!.n;
+    const refused = async (headers: Record<string, string>, payload: unknown = body) => {
+      const result = await p.deliver("issues", payload, headers);
+      return [result.status, result.body.error];
+    };
+    expect(await refused({ "x-github-event": "issues" })).toEqual([403, "invalid_webhook_signature"]);
+    expect(
+      await refused({
+        "x-github-event": "issues",
+        "x-hub-signature-256": await sign("wrong-secret", JSON.stringify(body)),
+      })
+    ).toEqual([403, "invalid_webhook_signature"]);
+    // A signature for one body does not cover another.
+    const other = issueEvent("open", "Injected");
+    expect(
+      await refused(
+        { "x-github-event": "issues", "x-hub-signature-256": await sign(p.secret, JSON.stringify(body)) },
+        other
+      )
+    ).toEqual([403, "invalid_webhook_signature"]);
+    // GitLab's way of proving itself is not accepted on a GitHub connection.
+    expect(await refused({ "x-gitlab-token": p.secret })).toEqual([403, "invalid_webhook_signature"]);
+    const elsewhere = issueEvent("open", "Checkout fails", "evil/fork");
+    expect(
+      await refused(
+        { "x-github-event": "issues", "x-hub-signature-256": await sign(p.secret, JSON.stringify(elsewhere)) },
+        elsewhere
+      )
+    ).toEqual([403, "repository_mismatch"]);
+    // A signature made for this connection is worth nothing on another workspace or connection.
+    const wrongPath = await callJson<Record<string, unknown>>(`/api/agile-hooks/${p.workspace.id}/${uuid()}`, {
+      body,
+      origin: null,
+      headers: { "x-github-event": "issues", "x-hub-signature-256": await sign(p.secret, JSON.stringify(body)) },
+    });
+    expect([wrongPath.status, wrongPath.body.error]).toEqual([403, "invalid_webhook_signature"]);
+    expect(await count()).toBe(0);
+  });
+
+  it("stops accepting deliveries once the connection's owner is no longer a project admin", async () => {
+    const p = await setup();
+    await p.sql(
+      "UPDATE project_members SET role = ? WHERE project_id = ? AND user_id = ?",
+      ROLE.MEMBER,
+      p.projectId,
+      p.member.id
+    );
+    const result = await p.deliver("issues", issueEvent());
+    expect([result.status, result.body.error]).toEqual([403, "connection_owner_not_admin"]);
+  });
+
+  it("a GitLab push moves the work its commit messages name, within the workflow", async () => {
+    const p = await setup("gitlab", "acme/api");
+    const { itemId: first } = await p.createItem(p.member, { name: "One" });
+    const { itemId: second } = await p.createItem(p.member, { name: "Two" });
+    const states = await p.sql("SELECT id, name, state_group FROM states WHERE project_id = ?", p.projectId);
+    const started = states.find((state) => state.state_group === "started")!;
+    const done = states.find((state) => state.state_group === "completed")!;
+    const send = (payload: unknown) => p.deliver("", payload, { "x-gitlab-token": p.secret });
+
+    const moved = await send(
+      push([
+        `Start ALP-1 #${slug(started.name)}`,
+        `ALP-2 #${slug(done.name)} and ALP-99 #${slug(done.name)}`,
+        "ALP-1 #nowhere",
+      ])
+    );
+    expect(moved.body).toMatchObject({
+      processed: true,
+      changed: 1,
+      skipped_commands: [
+        // The later commit wins for ALP-1, and names a state that does not exist.
+        { reference: "ALP-1", state: "nowhere", reason: "unknown state" },
+        { reference: "ALP-99", state: slug(done.name), reason: "unknown item" },
+      ],
+    });
+    const stateOf = async (itemId: string) =>
+      (await p.sql("SELECT state_id FROM work_items WHERE id = ?", itemId))[0]!.state_id;
+    expect(await stateOf(second)).toBe(done.id);
+    expect(await stateOf(first)).not.toBe(started.id);
+
+    // A classification's workflow limits where a commit may move its work.
+    expectCommitted(
+      await p.run(
+        p.member,
+        op("agile_config", "create", uuid(), { project_id: p.projectId, version: 0, workflows: { story: [done.id] } })
+      )
+    );
+    const limited = await send(push([`ALP-1 #${slug(started.name)}`]));
+    expect(limited.body).toMatchObject({
+      changed: 0,
+      skipped_commands: [{ reference: "ALP-1", state: slug(started.name), reason: "outside workflow" }],
+    });
+    // A GitHub signature is not accepted on a GitLab connection.
+    const body = push(["ALP-1 #done"]);
+    const wrong = await p.deliver("push", body, {
+      "x-github-event": "push",
+      "x-hub-signature-256": await sign(p.secret, JSON.stringify(body)),
+    });
+    expect([wrong.status, wrong.body.error]).toEqual([403, "invalid_webhook_signature"]);
+  });
+});

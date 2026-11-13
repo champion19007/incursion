@@ -63,7 +63,7 @@ export function AgileSettings({ workspaceSlug, projectId, config, onSaved }: Pro
   return (
     <section className="space-y-5" aria-label={t("agile.config.label")}>
       <h2 className="font-semibold text-primary">{t("agile.config.heading")}</h2>
-      <p className="text-sm text-secondary">{t("agile.config.intro")}</p>
+      <p className="text-13 text-secondary">{t("agile.config.intro")}</p>
       <fieldset disabled={!config.can_configure || saving} className="space-y-5">
         {(["lanes", "estimation_roles", "custom_fields", "severities", "issue_types"] as const).map((collection) => (
           <section key={collection} className="space-y-2">
@@ -79,10 +79,10 @@ export function AgileSettings({ workspaceSlug, projectId, config, onSaved }: Pro
                       : t("agile.config.custom_fields")}
             </h3>
             {draft[collection].length === 0 && (
-              <p className="text-sm text-secondary">{t("agile.config.none_configured")}</p>
+              <p className="text-13 text-secondary">{t("agile.config.none_configured")}</p>
             )}
             {draft[collection].map((option, index) => (
-              <label key={option.id} className="text-sm block space-y-1 text-primary">
+              <label key={option.id} className="block space-y-1 text-13 text-primary">
                 {option.name}
                 <input
                   aria-label={t("agile.config.name_for", { collection, id: option.id })}
@@ -99,7 +99,7 @@ export function AgileSettings({ workspaceSlug, projectId, config, onSaved }: Pro
                   }
                 />
                 {"type" in option && (
-                  <span className="text-xs block text-secondary">
+                  <span className="block text-12 text-secondary">
                     Type: {String(option.type)}
                     {option.options?.length ? ` · ${option.options.join(", ")}` : ""}
                   </span>
@@ -110,12 +110,12 @@ export function AgileSettings({ workspaceSlug, projectId, config, onSaved }: Pro
         ))}
         <section className="space-y-3">
           <h3 className="font-medium text-primary">{t("agile.config.wip_by_state")}</h3>
-          <p className="text-sm text-secondary">{t("agile.config.wip_hint")}</p>
+          <p className="text-13 text-secondary">{t("agile.config.wip_hint")}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             {draft.states
               .filter((state) => !["completed", "cancelled"].includes(state.group))
               .map((state) => (
-                <label key={state.id} className="text-sm space-y-1 text-primary">
+                <label key={state.id} className="space-y-1 text-13 text-primary">
                   {state.name}
                   <input
                     type="number"
@@ -144,14 +144,14 @@ export function AgileSettings({ workspaceSlug, projectId, config, onSaved }: Pro
         disabled={!config.can_configure || saving}
       />
       <fieldset disabled={!config.can_configure || saving} className="space-y-3">
-        <legend className="text-sm font-medium">{t("agile.config.workflow_by_kind")}</legend>
-        <p className="text-xs text-secondary">{t("agile.config.workflow_hint")}</p>
+        <legend className="text-13 font-medium">{t("agile.config.workflow_by_kind")}</legend>
+        <p className="text-12 text-secondary">{t("agile.config.workflow_hint")}</p>
         {Object.entries(agileKinds).map(([kind, name]) => (
           <details key={kind} className="border-b border-subtle">
-            <summary className="min-h-11 cursor-pointer">{name}</summary>
+            <summary className="min-h-8 cursor-pointer">{name}</summary>
             <div className="flex flex-wrap gap-x-5 pb-3">
               {draft.states.map((state) => (
-                <label key={state.id} className="text-sm flex min-h-11 items-center gap-2">
+                <label key={state.id} className="flex min-h-8 items-center gap-2 text-13">
                   <input
                     type="checkbox"
                     checked={draft.workflows[kind as keyof typeof draft.workflows]?.includes(state.id) ?? true}
@@ -181,20 +181,18 @@ export function AgileSettings({ workspaceSlug, projectId, config, onSaved }: Pro
       </fieldset>
       {draft.lanes.length > 0 && (
         <details className="space-y-3">
-          <summary className="min-h-11 cursor-pointer font-medium text-primary">
-            {t("agile.config.wip_by_lane")}
-          </summary>
+          <summary className="min-h-8 cursor-pointer font-medium text-primary">{t("agile.config.wip_by_lane")}</summary>
           <div className="space-y-4">
             {[{ id: "_unassigned", name: t("agile.config.no_lane") }, ...draft.lanes].map((lane) => (
               <fieldset key={lane.id} disabled={!config.can_configure || saving} className="space-y-2">
-                <legend className="text-sm font-medium text-primary">{lane.name}</legend>
+                <legend className="text-13 font-medium text-primary">{lane.name}</legend>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {draft.states
                     .filter((state) => !["completed", "cancelled"].includes(state.group))
                     .map((state) => {
                       const key = `${lane.id}:${state.id}`;
                       return (
-                        <label key={state.id} className="text-sm space-y-1 text-primary">
+                        <label key={state.id} className="space-y-1 text-13 text-primary">
                           {state.name}
                           <input
                             type="number"
@@ -229,7 +227,7 @@ export function AgileSettings({ workspaceSlug, projectId, config, onSaved }: Pro
         >
           <h3 className="font-medium text-primary">{t("agile.config.add_setting")}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm space-y-1 text-primary">
+            <label className="space-y-1 text-13 text-primary">
               {t("agile.config.setting_group")}
               <select className={planningInput} name="collection">
                 <option value="lanes">{t("agile.config.group_lanes")}</option>
@@ -239,11 +237,11 @@ export function AgileSettings({ workspaceSlug, projectId, config, onSaved }: Pro
                 <option value="issue_types">{t("agile.config.group_issue_types")}</option>
               </select>
             </label>
-            <label className="text-sm space-y-1 text-primary">
+            <label className="space-y-1 text-13 text-primary">
               {t("agile.config.name")}
               <input required name="name" maxLength={80} className={planningInput} />
             </label>
-            <label className="text-sm space-y-1 text-primary">
+            <label className="space-y-1 text-13 text-primary">
               {t("agile.config.property_type")}
               <select name="type" className={planningInput}>
                 {["text", "multiline", "richtext", "number", "date", "url", "checkbox", "select"].map((type) => (
@@ -252,10 +250,10 @@ export function AgileSettings({ workspaceSlug, projectId, config, onSaved }: Pro
               </select>
             </label>
           </div>
-          <label className="text-sm block space-y-1 text-primary">
+          <label className="block space-y-1 text-13 text-primary">
             {t("agile.config.choice_options")}
             <textarea name="options" rows={3} className={planningInput} />
-            <span className="text-xs block text-secondary">{t("agile.config.options_hint")}</span>
+            <span className="block text-12 text-secondary">{t("agile.config.options_hint")}</span>
           </label>
           <button type="submit" disabled={saving} className={planningButton}>
             {t("agile.config.add_to_configuration")}
@@ -268,12 +266,12 @@ export function AgileSettings({ workspaceSlug, projectId, config, onSaved }: Pro
         </button>
       )}
       {notice && (
-        <p role="status" className="text-sm text-primary">
+        <p role="status" className="text-13 text-primary">
           {notice}
         </p>
       )}
       {error && (
-        <div role="alert" className="text-sm space-y-2 text-primary">
+        <div role="alert" className="space-y-2 text-13 text-primary">
           <p>{error}</p>
           <button
             type="button"

@@ -54,12 +54,12 @@ export function TimeEntryForm({ workspaceSlug, projectId, issueId, entry, onSave
       aria-label={entry ? t("agile.time.edit_entry") : t("agile.time.log_time")}
     >
       <fieldset disabled={saving} className="space-y-3">
-        <legend className="text-sm mb-3 font-medium text-primary">
+        <legend className="mb-3 text-13 font-medium text-primary">
           {entry ? t("agile.time.edit_entry") : t("agile.time.log_time")}
         </legend>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor={`${id}-date`} className="text-sm mb-1 block text-primary">
+            <label htmlFor={`${id}-date`} className="mb-1 block text-13 text-primary">
               {t("agile.time.date")}
             </label>
             <input
@@ -73,7 +73,7 @@ export function TimeEntryForm({ workspaceSlug, projectId, issueId, entry, onSave
             />
           </div>
           <div>
-            <label htmlFor={`${id}-minutes`} className="text-sm mb-1 block text-primary">
+            <label htmlFor={`${id}-minutes`} className="mb-1 block text-13 text-primary">
               {t("agile.time.duration_minutes")}
             </label>
             <input
@@ -91,7 +91,7 @@ export function TimeEntryForm({ workspaceSlug, projectId, issueId, entry, onSave
           </div>
         </div>
         <div>
-          <label htmlFor={`${id}-note`} className="text-sm mb-1 block text-primary">
+          <label htmlFor={`${id}-note`} className="mb-1 block text-13 text-primary">
             {t("agile.time.note_optional")}
           </label>
           <textarea
@@ -104,7 +104,7 @@ export function TimeEntryForm({ workspaceSlug, projectId, issueId, entry, onSave
           />
         </div>
         {error && (
-          <p role="alert" className="text-sm text-danger-primary">
+          <p role="alert" className="text-13 text-danger-primary">
             {error}
           </p>
         )}

@@ -5,10 +5,16 @@
  */
 
 import { useParams } from "react-router";
+import { ProjectPageHead } from "@/components/core/page-title";
 import { WeeklyTimesheet } from "@/components/time-tracking/weekly-timesheet";
 
 export default function TimesheetsPage() {
   const { workspaceSlug, projectId } = useParams();
   if (!workspaceSlug || !projectId) return null;
-  return <WeeklyTimesheet workspaceSlug={workspaceSlug} projectId={projectId} />;
+  return (
+    <>
+      <ProjectPageHead projectId={projectId} titleKey="agile.time.title" />
+      <WeeklyTimesheet workspaceSlug={workspaceSlug} projectId={projectId} />
+    </>
+  );
 }

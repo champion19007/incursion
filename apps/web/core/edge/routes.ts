@@ -370,6 +370,27 @@ route("GET", "/api/workspaces/:slug/projects/:projectId/issues", async (request,
   return queryWorkItems(await workItemsOf(s.copy, projectId!), request.params);
 });
 
+// Views > All work items: every project in the synced copy, filtered like a project's list.
+route("GET", "/api/workspaces/:slug/issues", async (request, context, { slug }) => {
+  const s = await scope(context, slug!);
+  const all = await rows(s.copy, `${WORK_ITEM_SELECT} WHERE w.archived_at IS NULL`);
+  return queryWorkItems(all.map(toItem), request.params);
+});
+
+route(
+  "GET",
+  "/api/workspaces/:slug/projects/:projectId/archived-issues",
+  async (request, context, { slug, projectId }) => {
+    const s = await scope(context, slug!);
+    const archived = await rows(
+      s.copy,
+      `${WORK_ITEM_SELECT} WHERE w.project_id = ? AND w.archived_at IS NOT NULL`,
+      projectId
+    );
+    return queryWorkItems(archived.map(toItem), request.params);
+  }
+);
+
 route("GET", "/api/workspaces/:slug/projects/:projectId/issues/list", async (request, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
   const wanted = new Set(

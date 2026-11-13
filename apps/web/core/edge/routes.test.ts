@@ -106,6 +106,33 @@ describe("edge routes: work items", () => {
     expect(list.data.total_count).toBe(2);
   });
 
+  it("lists archived work items apart from the active ones", async () => {
+    const { context, server, projectId } = await withProject();
+    const kept = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "Kept" });
+    const gone = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "Gone" });
+    server.pushServerOp(
+      { type: "update", entity: "work_item", entityId: String(gone.data.id), fields: { archived_at: 1_700_000_000 } },
+      projectId
+    );
+    const names = async (path: string) =>
+      ((await call(context, "GET", `${P}/${projectId}/${path}/`)).data.results as unknown as { name: string }[]).map(
+        (item) => item.name
+      );
+    let archived = await names("archived-issues");
+    for (let tries = 0; archived.length === 0 && tries < 50; tries++) {
+      // oxlint-disable-next-line no-await-in-loop -- waits for the pushed operation to apply
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      // oxlint-disable-next-line no-await-in-loop
+      archived = await names("archived-issues");
+    }
+    expect(archived).toEqual(["Gone"]);
+    expect(await names("issues")).toEqual([kept.data.name]);
+    const everywhere = (await call(context, "GET", "/api/workspaces/acme/issues/")).data.results as unknown as {
+      name: string;
+    }[];
+    expect(everywhere.map((item) => item.name)).toEqual([kept.data.name]);
+  });
+
   it("applies supported fields of an update and ignores empty unsupported ones", async () => {
     const { context, projectId } = await withProject();
     const item = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "A" });
@@ -264,6 +291,17 @@ describe("edge routes: account", () => {
       status: 404,
       data: { error: "not_available_yet", detail: "This feature is not available yet." },
     });
+  });
+
+  it("answers empty lists for screens that would otherwise load forever", async () => {
+    const { context } = await createTestEdge();
+    const lists = await Promise.all(
+      ["webhooks", "views", "estimates"].map((path) => call(context, "GET", `/api/workspaces/acme/${path}/`))
+    );
+    expect(lists).toEqual(Array(3).fill({ status: 200, data: [] }));
+    expect((await call(context, "GET", "/api/workspaces/acme/export-issues")).data.results).toEqual([]);
+    const zones = (await call(context, "GET", "/api/timezones/")).data.timezones as unknown as unknown[];
+    expect(zones.length).toBeGreaterThan(100);
   });
 });
 

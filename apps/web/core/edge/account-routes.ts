@@ -10,6 +10,7 @@
 
 import { notFound, notSupported, route, type TEdgeContext } from "./router";
 import { EdgeHttpError, type TEdgeMember, type TEdgeUser, type TEdgeWorkspace } from "./session";
+import { timezoneList } from "./timezones";
 
 const bodyOf = (body: unknown): Record<string, unknown> =>
   body && typeof body === "object" ? (body as Record<string, unknown>) : {};
@@ -245,6 +246,22 @@ route("GET", "/api/workspaces/:slug/user-favorites", () => []);
 route("GET", "/api/workspaces/:slug/home-preferences", () => []);
 route("GET", "/api/workspaces/:slug/recent-visits", () => []);
 route("GET", "/api/workspaces/:slug/quick-links", () => []);
+// Without these the screens show their loading placeholders forever.
+route("GET", "/api/workspaces/:slug/webhooks", () => []);
+route("GET", "/api/workspaces/:slug/views", () => []);
+route("GET", "/api/workspaces/:slug/estimates", () => []);
+route("GET", "/api/workspaces/:slug/projects/:projectId/estimates", () => []);
+route("GET", "/api/workspaces/:slug/export-issues", () => ({
+  count: 0,
+  extra_stats: null,
+  next_cursor: "",
+  next_page_results: false,
+  prev_cursor: "",
+  prev_page_results: false,
+  results: [],
+  total_pages: 0,
+}));
+route("GET", "/api/timezones", () => timezoneList());
 
 // Sidebar layout is a per-user preference: kept in this browser.
 route(

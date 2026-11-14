@@ -61,7 +61,8 @@ const toNotification = (row: TRow, s: TScope, names: Map<string, string>) => {
     message_html: undefined,
     message: undefined,
     message_stripped: undefined,
-    sender: `in_app:issue_activities:${String(row.field)}`,
+    // Plane tells mentions apart by this sender (its Mentions tab).
+    sender: row.is_mention === 1 ? "in_app:issue_activities:mentioned" : `in_app:issue_activities:${String(row.field)}`,
     receiver: String(row.receiver_id),
     triggered_by: actor,
     triggered_by_details: {
@@ -76,7 +77,7 @@ const toNotification = (row: TRow, s: TScope, names: Map<string, string>) => {
     archived_at: row.archived_at === null ? undefined : iso(row.archived_at),
     snoozed_till: undefined,
     is_inbox_issue: false,
-    is_mentioned_notification: false,
+    is_mentioned_notification: row.is_mention === 1,
     workspace: s.workspace.id,
     project: String(row.project_id),
     created_at: iso(row.created_at),
@@ -111,7 +112,9 @@ const mine = async (s: TScope) =>
 
 route("GET", N, async (request, context, { slug }) => {
   const s = await scope(context, slug!);
-  const list = matching(await mine(s), s.me.id, request.params);
+  // Like Django: the Mentions tab lists mentions only, the other tabs leave them out.
+  const mentions = request.params.mentioned === "true";
+  const list = matching(await mine(s), s.me.id, request.params).filter((row) => (row.is_mention === 1) === mentions);
   const names = new Map((await context.api.members(slug!).catch(() => [])).map((m) => [m.userId, m.displayName]));
   // One page: the copy is local, and a person's notifications are few.
   return {
@@ -132,7 +135,11 @@ route("GET", N, async (request, context, { slug }) => {
 route("GET", `${N}/unread`, async (_r, context, { slug }) => {
   const s = await scope(context, slug!);
   const unread = (await mine(s)).filter((row) => row.read_at === null && row.archived_at === null);
-  return { total_unread_notifications_count: unread.length, mention_unread_notifications_count: 0 };
+  const mentions = unread.filter((row) => row.is_mention === 1).length;
+  return {
+    total_unread_notifications_count: unread.length - mentions,
+    mention_unread_notifications_count: mentions,
+  };
 });
 
 const mark =

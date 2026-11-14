@@ -23,5 +23,8 @@ export default defineConfig({
   ],
   test: {
     include: ["test/**/*.test.ts"],
+    // Each test sets up a whole workspace; under a full parallel run the 5 s default times out at
+    // random. A real hang still fails, just later.
+    testTimeout: 20_000,
   },
 });

@@ -232,6 +232,19 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     duplicate_to: { parse: nullable(id) },
     source: { parse: oneOf("IN_APP", "FORMS", "EMAIL"), createOnly: true },
   },
+  // user_id is set by the server: a favourite always belongs to whoever made it.
+  favorite: {
+    entity_type: {
+      parse: oneOf("project", "cycle", "module", "view", "page", "folder"),
+      required: true,
+      createOnly: true,
+    },
+    entity_identifier: { parse: nullable(id), createOnly: true },
+    project_id: { parse: nullable(id), createOnly: true },
+    name: { parse: text(0, 255) },
+    parent_id: { parse: nullable(id) },
+    sequence: { parse: finite },
+  },
   work_item_subscription: {
     work_item_id: { parse: id, required: true, createOnly: true },
     subscribed: { parse: flag, required: true },
@@ -764,6 +777,50 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         resync,
       };
     }
+    case "favorite": {
+      // favorite.py: anyone in the workspace keeps their own favourites; nobody sees another's.
+      if (workspaceRole(sql, actorId) === null) throw new Rejection(403, "workspace_member_required");
+      if (existing && existing.user_id !== actorId) throw new Rejection(404, "favorite_not_found");
+      if (op.type === "create") {
+        const isFolder = fields.entity_type === "folder";
+        if (isFolder) {
+          if (!String(fields.name ?? "").trim()) throw new InvalidField("name", "a folder needs a name");
+          fields.entity_identifier = null;
+          fields.project_id = null;
+        } else {
+          if (typeof fields.entity_identifier !== "string") throw new InvalidField("entity_identifier", "required");
+          // A project favourite names the project itself.
+          if (fields.entity_type === "project") fields.project_id = fields.entity_identifier;
+          if (typeof fields.project_id !== "string" || projectRole(sql, actorId, fields.project_id) === null) {
+            throw new InvalidField("project_id", "must be a project you belong to");
+          }
+          const taken = one(
+            sql,
+            "SELECT 1 FROM favorites WHERE user_id = ? AND entity_identifier = ?",
+            actorId,
+            fields.entity_identifier
+          );
+          if (taken) throw new Rejection(409, "favorite_exists");
+        }
+        fields.user_id = actorId;
+      }
+      if (typeof fields.parent_id === "string") {
+        const folder = one(
+          sql,
+          "SELECT 1 FROM favorites WHERE id = ? AND user_id = ? AND entity_type = 'folder'",
+          fields.parent_id,
+          actorId
+        );
+        if (!folder || fields.parent_id === op.entityId)
+          throw new InvalidField("parent_id", "must be one of your folders");
+      }
+      return {
+        fields: op.type === "delete" ? {} : { ...fields, ...stamp },
+        projectId: null,
+        ownerId: actorId,
+        resync,
+      };
+    }
     case "work_item_subscription": {
       // issue/subscriber.py: anyone who can see a work item chooses for themselves whether to follow it.
       if (existing && existing.user_id !== actorId) throw new Rejection(404, "subscription_not_found");
@@ -876,6 +933,7 @@ export const audienceOf = (
   entityId?: string
 ): Set<string> => {
   const users = new Set<string>();
+  if (entity === "favorite") return ownerId ? new Set([ownerId]) : users;
   if (!projectId) return users;
   const project = rowOf(sql, "project", projectId);
   if (!project) return users;
@@ -916,6 +974,7 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
   const ws = workspaceRole(sql, userId);
   const out = Object.fromEntries(ENTITIES.map((entity) => [entity, [] as TRow[]])) as Record<TEntity, TRow[]>;
   if (ws === null) return out;
+  out.favorite.push(...sql.exec("SELECT * FROM favorites WHERE user_id = ?", userId).toArray());
   for (const project of sql.exec("SELECT * FROM projects ORDER BY created_at").toArray()) {
     const projectId = String(project.id);
     const pr = projectRole(sql, userId, projectId);
@@ -1003,6 +1062,7 @@ export const mayReplay = (
   ownerId: string | null,
   entityId?: string
 ) => {
+  if (entity === "favorite") return ownerId === userId;
   if (!projectId || entity === "time_entry") return false;
   if (entity === "notification" || entity === "work_item_subscription") return ownerId === userId;
   const pr = projectRole(sql, userId, projectId);

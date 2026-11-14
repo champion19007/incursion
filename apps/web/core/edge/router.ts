@@ -69,6 +69,10 @@ export const notSupported = (detail: string): never => {
 export const rows = (copy: ILocalCopy, sql: string, ...bindings: unknown[]): Promise<TRow[]> =>
   copy.query(sql, bindings);
 
+/** Ids of what this person favourited (the copy holds only their own favourites). */
+export const favoriteIds = async (copy: ILocalCopy) =>
+  new Set((await rows(copy, "SELECT entity_identifier FROM favorites")).map((row) => String(row.entity_identifier)));
+
 export const one = async (copy: ILocalCopy, sql: string, ...bindings: unknown[]) =>
   (await rows(copy, sql, ...bindings))[0];
 

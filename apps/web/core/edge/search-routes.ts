@@ -154,3 +154,35 @@ route(
     });
   }
 );
+
+// The editor's @mention suggestions (Django's entity-search with query_type=user_mention): people
+// in the project when the editor names one, else everyone in the workspace.
+route("GET", "/api/workspaces/:slug/entity-search", async (request, context, { slug }) => {
+  const s = await scope(context, slug!);
+  const types = String(request.params.query_type ?? "").split(",");
+  if (!types.includes("user_mention")) return {};
+  const query = String(request.params.query ?? "").toLowerCase();
+  const count = Number(request.params.count) || 5;
+  const itemProject = request.params.issue_id
+    ? (await rows(s.copy, "SELECT project_id FROM work_items WHERE id = ?", request.params.issue_id))[0]?.project_id
+    : undefined;
+  const projectId = request.params.project_id ?? itemProject;
+  const inProject = projectId
+    ? new Set(
+        (await rows(s.copy, "SELECT user_id FROM project_members WHERE project_id = ?", projectId)).map((row) =>
+          String(row.user_id)
+        )
+      )
+    : null;
+  const people = (await context.api.members(slug!))
+    .filter((member) => !inProject || inProject.has(member.userId))
+    .filter((member) => member.displayName.toLowerCase().includes(query))
+    .slice(0, count);
+  return {
+    user_mention: people.map((member) => ({
+      member__id: member.userId,
+      member__display_name: member.displayName,
+      member__avatar_url: "",
+    })),
+  };
+});

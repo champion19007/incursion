@@ -25,7 +25,7 @@ import {
   toState,
   toWorkItem,
 } from "./mappers";
-import { notFound, notSupported, one, route, rows, write, type TEdgeContext } from "./router";
+import { favoriteIds, notFound, notSupported, one, route, rows, write, type TEdgeContext } from "./router";
 import { EdgeHttpError, type TEdgeUser, type TEdgeWorkspace } from "./session";
 
 // ---------------------------------------------------------------- helpers
@@ -80,11 +80,13 @@ const projectViews = async ({ copy, me, workspace }: TScope, projectId?: string)
     copy,
     "SELECT project_id, count(*) AS n FROM intake_items WHERE status = -2 GROUP BY project_id"
   );
+  const favorites = await favoriteIds(copy);
   return projects.map((project) => {
     const id = String(project.id);
     const mine = members.find((m) => m.project_id === id && m.user_id === me.id);
     return toProject(project, {
       workspaceId: workspace.id,
+      favorite: favorites.has(id),
       // The project's content syncs to members only, so the role is the real membership.
       memberRole: mine ? Number(mine.role) : null,
       memberIds: members.filter((m) => m.project_id === id).map((m) => String(m.user_id)),

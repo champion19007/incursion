@@ -782,6 +782,33 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 23,
+    name: "favorites and mentions",
+    up: (sql) => {
+      sql.exec(`
+        -- Django: user_favorites. A person's own shortcuts (projects, cycles, modules, views, docs)
+        -- and folders of them. Only its owner sees a favourite; project_id is null for folders.
+        CREATE TABLE favorites (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          entity_type TEXT NOT NULL CHECK (entity_type IN ('project', 'cycle', 'module', 'view', 'page', 'folder')),
+          entity_identifier TEXT,
+          project_id TEXT,
+          name TEXT NOT NULL DEFAULT '',
+          parent_id TEXT,
+          sequence REAL NOT NULL DEFAULT 65535,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX favorites_user ON favorites(user_id);
+
+        -- A notification sent because someone was @mentioned (Plane's "mentioned" sender).
+        ALTER TABLE notifications ADD COLUMN is_mention INTEGER NOT NULL DEFAULT 0;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

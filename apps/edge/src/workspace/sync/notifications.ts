@@ -6,6 +6,8 @@
 // - someone is assigned: the new assignee;
 // - the state changes: everyone who follows the item;
 // - a comment is added: everyone who follows the item.
+// - someone is @mentioned in a comment or the description: that person (a "mention", which
+//   Plane lists under its Mentions tab), told once per new mention.
 // Followers are the creator, the assignees and earlier commenters, adjusted by each person's own
 // subscribe or unsubscribe choice. The person making the change
 // is never notified, and nobody is told about an item they may not see.
@@ -46,6 +48,23 @@ const displayName = (sql: TSqlLike, userId: string) =>
 const stateName = (sql: TSqlLike, stateId: unknown) =>
   String(sql.exec("SELECT name FROM states WHERE id = ?", stateId).toArray()[0]?.name ?? "");
 
+/** Who an html body @mentions: Plane's <mention-component entity_name="user_mention"> tags. */
+const mentionsIn = (html: unknown): Set<string> => {
+  const found = new Set<string>();
+  for (const [tag] of String(html ?? "").matchAll(/<mention-component\b[^>]*>/g)) {
+    if (!tag.includes('entity_name="user_mention"')) continue;
+    const userId = /entity_identifier="([^"]+)"/.exec(tag)?.[1];
+    if (userId) found.add(userId);
+  }
+  return found;
+};
+
+/** Mentions in the new html that were not in the old one. */
+const newMentions = (html: unknown, previous: unknown) => {
+  const before = mentionsIn(previous);
+  return [...mentionsIn(html)].filter((userId) => !before.has(userId));
+};
+
 const excerpt = (html: unknown) =>
   String(html ?? "")
     .replace(/<[^>]*>/g, " ")
@@ -84,7 +103,14 @@ export const notificationRows = (
   const out: TNotificationRow[] = [];
   const notify = (
     receivers: Iterable<string>,
-    change: { field: string; verb: string; new_value?: string; old_value?: string; comment_id?: string }
+    change: {
+      field: string;
+      verb: string;
+      new_value?: string;
+      old_value?: string;
+      comment_id?: string;
+      mention?: boolean;
+    }
   ) => {
     for (const receiverId of receivers) {
       if (!mayKnow(receiverId)) continue;
@@ -103,6 +129,7 @@ export const notificationRows = (
           archived_at: null,
           field: change.field,
           verb: change.verb,
+          is_mention: change.mention ? 1 : 0,
           created_by: actorId,
           created_at: nowSeconds,
           updated_at: nowSeconds,
@@ -130,13 +157,25 @@ export const notificationRows = (
       old_value: stateName(sql, before?.state_id),
     });
   }
-  if (op.entity === "comment" && op.type === "create") {
-    notify(followers(sql, item), {
-      field: "comment",
-      verb: "created",
-      new_value: excerpt(fields.body_html),
-      comment_id: op.entityId,
+  if (op.entity === "work_item" && "description_html" in fields) {
+    notify(newMentions(fields.description_html, before?.description_html), {
+      field: "description",
+      verb: "updated",
+      new_value: excerpt(fields.description_html),
+      mention: true,
     });
+  }
+  if (op.entity === "comment" && "body_html" in fields) {
+    // The people mentioned hear about it as a mention, not also as followers.
+    const mentioned = newMentions(fields.body_html, before?.body_html);
+    const comment = { field: "comment", new_value: excerpt(fields.body_html), comment_id: op.entityId };
+    notify(mentioned, { ...comment, verb: op.type === "create" ? "created" : "updated", mention: true });
+    if (op.type === "create") {
+      notify(
+        [...followers(sql, item)].filter((userId) => !mentioned.includes(userId)),
+        { ...comment, verb: "created" }
+      );
+    }
   }
   return out;
 };

@@ -32,6 +32,8 @@ import "./intake-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./page-routes";
 // oxlint-disable-next-line import/no-unassigned-import
+import "./favorite-routes";
+// oxlint-disable-next-line import/no-unassigned-import
 import "./notification-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./goal-routes";

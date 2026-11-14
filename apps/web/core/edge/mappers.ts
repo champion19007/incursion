@@ -22,7 +22,8 @@ const ids = (value: unknown): string[] => {
   }
 };
 
-export type TMapContext = { workspaceId: string };
+/** favorite: whether this person favourited the thing. */
+export type TMapContext = { workspaceId: string; favorite?: boolean };
 
 /** Projects have no icon on edge yet; every project shows the same one. */
 export const DEFAULT_PROJECT_LOGO = { in_use: "icon", icon: { name: "folder", color: "#6d7b8a" } } as const;
@@ -67,7 +68,7 @@ export const toProject = (
   inbox_view: Boolean(row.inbox_view),
   is_time_tracking_enabled: false,
   is_issue_type_enabled: false,
-  is_favorite: false,
+  is_favorite: Boolean(context.favorite),
   project_lead: null,
   default_assignee: null,
   default_state: context.defaultStateId,
@@ -194,7 +195,7 @@ export const toCycle = (row: TRow, context: TMapContext & { progress: TProgress;
   created_by: String(row.created_by),
   updated_by: String(row.created_by),
   owned_by_id: String(row.created_by),
-  is_favorite: false,
+  is_favorite: Boolean(context.favorite),
   view_props: { filters: {} },
   assignee_ids: [],
   progress: [],
@@ -224,7 +225,7 @@ export const toModule = (row: TRow, context: TMapContext & { progress: TProgress
   updated_at: iso(row.updated_at),
   created_by: String(row.created_by),
   updated_by: String(row.created_by),
-  is_favorite: false,
+  is_favorite: Boolean(context.favorite),
   link_module: [],
   view_props: { filters: {} },
   sub_issues: 0,
@@ -257,7 +258,7 @@ export const toView = (row: TRow, context: TMapContext) => ({
   sort_order: Number(row.sort_order),
   logo_props: undefined,
   is_locked: false,
-  is_favorite: false,
+  is_favorite: Boolean(context.favorite),
   owned_by: String(row.created_by),
   created_by: String(row.created_by),
   updated_by: String(row.created_by),

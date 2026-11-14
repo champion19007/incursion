@@ -10,7 +10,7 @@
 import { TABLE, type TSqlLike } from "./apply";
 
 /** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
-export const CLIENT_SCHEMA_VERSION = 21;
+export const CLIENT_SCHEMA_VERSION = 22;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -65,7 +65,8 @@ export const clientEntityTables = (p: string) => `
   CREATE TABLE IF NOT EXISTS ${p}notifications (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, receiver_id TEXT NOT NULL, work_item_id TEXT NOT NULL,
     field TEXT NOT NULL, verb TEXT NOT NULL, actor_id TEXT NOT NULL, new_value TEXT, old_value TEXT, comment_id TEXT,
-    read_at INTEGER, archived_at INTEGER, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+    read_at INTEGER, archived_at INTEGER, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+    is_mention INTEGER NOT NULL DEFAULT 0
   );
   CREATE TABLE IF NOT EXISTS ${p}work_item_relations (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, related_id TEXT NOT NULL,
@@ -107,6 +108,11 @@ export const clientEntityTables = (p: string) => `
   CREATE TABLE IF NOT EXISTS ${p}intake_items (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, status INTEGER NOT NULL,
     snoozed_till INTEGER, duplicate_to TEXT, source TEXT NOT NULL DEFAULT 'IN_APP',
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}favorites (
+    id TEXT PRIMARY KEY NOT NULL, user_id TEXT NOT NULL, entity_type TEXT NOT NULL, entity_identifier TEXT,
+    project_id TEXT, name TEXT NOT NULL DEFAULT '', parent_id TEXT, sequence REAL NOT NULL DEFAULT 65535,
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
   CREATE TABLE IF NOT EXISTS ${p}pages (

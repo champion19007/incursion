@@ -100,3 +100,18 @@ describe("search on the local copy", () => {
     expect(await names("search=")).toHaveLength(3);
   });
 });
+
+describe("mention suggestions on edge", () => {
+  it("suggests workspace members whose name matches", async () => {
+    const { context, members } = await createTestEdge();
+    members.push({ userId: "user-bob", displayName: "Bob", role: 15 });
+    const found = await call(
+      context,
+      "GET",
+      "/api/workspaces/acme/entity-search/?query_type=user_mention&query=bo&count=5"
+    );
+    expect(found.data).toEqual({
+      user_mention: [{ member__id: "user-bob", member__display_name: "Bob", member__avatar_url: "" }],
+    });
+  });
+});

@@ -10,12 +10,11 @@
 
 import type { TRow } from "@plane/edge-sync";
 import { iso, isoOrNull } from "./mappers";
-import { notFound, notSupported, one, route, rows, write } from "./router";
+import { favoriteIds, notFound, notSupported, one, route, rows, write } from "./router";
 import { bodyOf, scope, type TScope } from "./routes";
 import type { TEdgeContext } from "./router";
 
 const P = "/api/workspaces/:slug/projects/:projectId";
-const FAVORITES = "page_favorites";
 
 const parseJson = (value: unknown) => {
   try {
@@ -25,13 +24,17 @@ const parseJson = (value: unknown) => {
   }
 };
 
-/** Favourite docs are a personal list kept in this browser for now. */
-const favorites = (context: TEdgeContext) => new Set(context.prefs.get<string[]>(FAVORITES) ?? []);
-const setFavorite = (context: TEdgeContext, pageId: string, on: boolean) => {
-  const set = favorites(context);
-  if (on) set.add(pageId);
-  else set.delete(pageId);
-  context.prefs.set(FAVORITES, [...set]);
+/** Favourites a doc, or un-favourites it (a favourite record, as the sidebar's favourites use). */
+const setFavorite = async (context: TEdgeContext, s: TScope, projectId: string, pageId: string, on: boolean) => {
+  const existing = await one(s.copy, "SELECT id FROM favorites WHERE entity_identifier = ?", pageId);
+  if (on && !existing) {
+    await write(context, s.copy, "favorite", "create", context.newId(), {
+      entity_type: "page",
+      entity_identifier: pageId,
+      project_id: projectId,
+    });
+  }
+  if (!on && existing) await write(context, s.copy, "favorite", "delete", String(existing.id), {});
 };
 
 const toPage = (row: TRow, s: TScope, favorite: Set<string>) => ({
@@ -58,8 +61,8 @@ const toPage = (row: TRow, s: TScope, favorite: Set<string>) => ({
   deleted_at: null,
 });
 
-const pagesWhere = async (context: TEdgeContext, s: TScope, where: string, ...bindings: unknown[]) => {
-  const favorite = favorites(context);
+const pagesWhere = async (_context: TEdgeContext, s: TScope, where: string, ...bindings: unknown[]) => {
+  const favorite = await favoriteIds(s.copy);
   const found = await rows(
     s.copy,
     `SELECT * FROM pages WHERE ${where} ORDER BY sort_order, created_at, id`,
@@ -154,17 +157,16 @@ for (const [method, locked] of [
 route("DELETE", `${P}/pages/:pageId`, async (_r, context, { slug, pageId }) => {
   const s = await scope(context, slug!);
   await write(context, s.copy, "page", "delete", pageId!, {});
-  setFavorite(context, pageId!, false);
   return {};
 });
 
-route("POST", `${P}/favorite-pages/:pageId`, (_r, context, { pageId }) => {
-  setFavorite(context, pageId!, true);
+route("POST", `${P}/favorite-pages/:pageId`, async (_r, context, { slug, projectId, pageId }) => {
+  await setFavorite(context, await scope(context, slug!), projectId!, pageId!, true);
   return {};
 });
 
-route("DELETE", `${P}/favorite-pages/:pageId`, (_r, context, { pageId }) => {
-  setFavorite(context, pageId!, false);
+route("DELETE", `${P}/favorite-pages/:pageId`, async (_r, context, { slug, projectId, pageId }) => {
+  await setFavorite(context, await scope(context, slug!), projectId!, pageId!, false);
   return {};
 });
 

@@ -48,6 +48,7 @@ export const TABLE: Record<TEntity, string> = {
   estimate_point: "estimate_points",
   intake_item: "intake_items",
   page: "pages",
+  favorite: "favorites",
 };
 
 /** Table names, children first: the order to delete in. */
@@ -68,6 +69,7 @@ export const TABLES_CHILDREN_FIRST = [
   "goal_metrics",
   "goals",
   "time_entries",
+  "favorites",
   "notifications",
   "comments",
   "work_item_relations",
@@ -126,6 +128,8 @@ export const applyCommitted = (
       );
     }
   } else {
+    // A favourite of something deleted goes with it.
+    if (FAVOURABLE.has(op.entity)) sql.exec(`DELETE FROM ${t("favorites")} WHERE entity_identifier = ?`, op.entityId);
     cascadeDelete(sql, op.entity, op.entityId, t);
     sql.exec(`DELETE FROM ${table} WHERE id = ?`, op.entityId);
   }
@@ -136,6 +140,8 @@ export const applyCommitted = (
     sql.exec(`UPDATE ${t("states")} SET is_default = 0 WHERE project_id = ? AND id <> ?`, projectId, op.entityId);
   }
 };
+
+const FAVOURABLE = new Set<TEntity>(["project", "cycle", "module", "view", "page"]);
 
 const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string, t: (name: string) => string) => {
   switch (entity) {
@@ -157,6 +163,10 @@ const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string, t: (nam
       );
       sql.exec(`DELETE FROM ${t("estimate_points")} WHERE estimate_id = ?`, entityId);
       sql.exec(`UPDATE ${t("projects")} SET estimate = NULL WHERE estimate = ?`, entityId);
+      return;
+    case "favorite":
+      // A folder takes its favourites with it, as in Plane.
+      sql.exec(`DELETE FROM ${t("favorites")} WHERE parent_id = ?`, entityId);
       return;
     case "page":
       // Sub-pages of a deleted page move up to the top level.

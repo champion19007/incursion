@@ -9,7 +9,7 @@
 
 import { queryWorkItems } from "./issue-query";
 import { toView, VIEW_FIELDS } from "./mappers";
-import { notFound, one, route, rows, write } from "./router";
+import { favoriteIds, notFound, one, route, rows, write } from "./router";
 import { fieldsFor, scope, workItemsOf, type TScope } from "./routes";
 
 const P = "/api/workspaces/:slug/projects/:projectId";
@@ -28,13 +28,16 @@ const IGNORED = [
 
 const viewById = async (s: TScope, viewId: string) => {
   const row = await one(s.copy, "SELECT * FROM views WHERE id = ?", viewId);
-  return row ? toView(row, { workspaceId: s.workspace.id }) : notFound("view");
+  return row
+    ? toView(row, { workspaceId: s.workspace.id, favorite: (await favoriteIds(s.copy)).has(viewId) })
+    : notFound("view");
 };
 
 route("GET", `${P}/views`, async (_r, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
+  const favorites = await favoriteIds(s.copy);
   return (await rows(s.copy, "SELECT * FROM views WHERE project_id = ? ORDER BY name", projectId)).map((row) =>
-    toView(row, { workspaceId: s.workspace.id })
+    toView(row, { workspaceId: s.workspace.id, favorite: favorites.has(String(row.id)) })
   );
 });
 

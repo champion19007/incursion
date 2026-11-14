@@ -222,6 +222,17 @@ export class FakeServer {
       };
       return [this.committed({ ...op, fields: full }, projectId)];
     }
+    if (op.type === "create" && op.entity === "favorite") {
+      const full = {
+        name: "",
+        entity_identifier: null,
+        project_id: fields.entity_type === "project" ? fields.entity_identifier : null,
+        parent_id: null,
+        ...fields,
+        user_id: this.actorId,
+      };
+      return [this.committed({ ...op, fields: full }, null)];
+    }
     if (op.type === "create" && op.entity === "page") {
       const full = { description_html: "<p></p>", ...fields, owned_by: this.actorId };
       return [this.committed({ ...op, fields: full }, String(fields.project_id))];

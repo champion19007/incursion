@@ -13,6 +13,7 @@ export const DIGEST_DELAY_MS = 10 * 60 * 1000;
 type TNote = {
   receiver_id: string;
   field: string;
+  is_mention: number;
   new_value: string | null;
   project_id: string;
   actor: string | null;
@@ -27,7 +28,7 @@ export type TDigest = { userId: string; items: { kind: TEmailKind; line: string 
 export const digestsFor = (sql: SqlStorage, after: number, upTo: number): TDigest[] => {
   const notes = sql
     .exec<TNote>(
-      `SELECT n.receiver_id, n.field, n.new_value, n.project_id, m.display_name AS actor,
+      `SELECT n.receiver_id, n.field, n.is_mention, n.new_value, n.project_id, m.display_name AS actor,
               p.identifier, w.sequence_id, w.name AS item
        FROM notifications n
        LEFT JOIN members m ON m.user_id = n.actor_id
@@ -45,7 +46,10 @@ export const digestsFor = (sql: SqlStorage, after: number, upTo: number): TDiges
     const what = `${note.identifier ?? "?"}-${note.sequence_id ?? "?"} ${note.item ?? ""}`.trim();
     let kind: TEmailKind;
     let line: string;
-    if (note.field === "assignees") {
+    if (note.is_mention === 1) {
+      kind = "mention";
+      line = `${who} mentioned you in ${note.field === "comment" ? "a comment on " : ""}${what}`;
+    } else if (note.field === "assignees") {
       kind = "property_change";
       line = `${who} assigned you ${what}`;
     } else if (note.field === "state") {

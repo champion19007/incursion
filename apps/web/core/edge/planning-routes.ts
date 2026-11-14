@@ -19,7 +19,7 @@ import {
   type TProgress,
   type TWorkItem,
 } from "./mappers";
-import { notFound, one, route, rows, write, type TEdgeContext } from "./router";
+import { favoriteIds, notFound, one, route, rows, write, type TEdgeContext } from "./router";
 import { bodyOf, fieldsFor, OUT_OF_INTAKE, scope, toItem, WORK_ITEM_SELECT, workItemsOf, type TScope } from "./routes";
 import { EdgeHttpError } from "./session";
 
@@ -55,6 +55,7 @@ const itemsIn = async (copy: ILocalCopy, where: string, ...bindings: unknown[]) 
 const cycleView = async (s: TScope, row: TRow) =>
   toCycle(row, {
     workspaceId: s.workspace.id,
+    favorite: (await favoriteIds(s.copy)).has(String(row.id)),
     today: today(),
     progress: progressOf(await itemsIn(s.copy, "w.cycle_id = ?", row.id)),
   });
@@ -200,6 +201,7 @@ route("POST", `${P}/cycles/:cycleId/transfer-issues`, async (request, context, {
 const moduleView = async (s: TScope, row: TRow) =>
   toModule(row, {
     workspaceId: s.workspace.id,
+    favorite: (await favoriteIds(s.copy)).has(String(row.id)),
     progress: progressOf(
       await itemsIn(s.copy, "EXISTS (SELECT 1 FROM json_each(w.module_ids) WHERE value = ?)", row.id)
     ),

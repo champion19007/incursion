@@ -288,6 +288,18 @@ describe("edge routes: work items", () => {
     expect((await call(context, "GET", attachments)).data).toHaveLength(1);
   });
 
+  it("follows a work item you made until you unsubscribe, and back", async () => {
+    const { context, projectId } = await withProject();
+    const itemId = String((await call(context, "POST", `${P}/${projectId}/issues/`, { name: "A" })).data.id);
+    const subscribe = `${P}/${projectId}/issues/${itemId}/subscribe/`;
+    expect((await call(context, "GET", subscribe)).data).toEqual({ subscribed: true });
+    await call(context, "DELETE", subscribe);
+    expect((await call(context, "GET", subscribe)).data).toEqual({ subscribed: false });
+    expect((await call(context, "GET", `${P}/${projectId}/issues/${itemId}/`)).data.is_subscribed).toBe(false);
+    await call(context, "POST", subscribe);
+    expect((await call(context, "GET", subscribe)).data).toEqual({ subscribed: true });
+  });
+
   it("lists sub-items with their state groups", async () => {
     const { context, projectId } = await withProject();
     const parent = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "Parent" });

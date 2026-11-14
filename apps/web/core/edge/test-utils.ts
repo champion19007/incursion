@@ -199,6 +199,11 @@ export class FakeServer {
       const projectId = this.workItemProject.get(String(fields.work_item_id)) ?? null;
       return [this.committed({ ...op, fields: { ...fields, project_id: projectId } }, projectId)];
     }
+    if (op.type === "create" && op.entity === "work_item_subscription") {
+      const projectId = this.workItemProject.get(String(fields.work_item_id)) ?? null;
+      const full = { ...fields, project_id: projectId, user_id: this.actorId };
+      return [this.committed({ ...op, fields: full }, projectId)];
+    }
     if (op.type === "create" && op.entity === "comment") {
       const projectId = this.workItemProject.get(String(fields.work_item_id)) ?? null;
       return [this.committed({ ...op, fields: { ...fields, project_id: projectId } }, projectId)];

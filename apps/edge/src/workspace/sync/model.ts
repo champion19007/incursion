@@ -194,6 +194,10 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     size: { parse: integer(1, MAX_UPLOAD_BYTES), required: true, createOnly: true },
     content_type: { parse: text(1, 255), required: true, createOnly: true },
   },
+  work_item_subscription: {
+    work_item_id: { parse: id, required: true, createOnly: true },
+    subscribed: { parse: flag, required: true },
+  },
   // Written by the server only (activity.ts); clients cannot write it.
   work_item_activity: {},
   // Time tracking was removed. The entity stays in the frozen sync format and its stored rows are
@@ -600,6 +604,36 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         resync,
       };
     }
+    case "work_item_subscription": {
+      // issue/subscriber.py: anyone who can see a work item chooses for themselves whether to follow it.
+      if (existing && existing.user_id !== actorId) throw new Rejection(404, "subscription_not_found");
+      const workItemId = String(existing?.work_item_id ?? fields.work_item_id);
+      const item = rowOf(sql, "work_item", workItemId);
+      if (!item) throw new Rejection(404, "work_item_not_found");
+      const projectId = String(item.project_id);
+      const project = rowOf(sql, "project", projectId);
+      const pr = projectRole(sql, actorId, projectId);
+      if (!canSeeWorkItem(pr, project?.guest_view_all_features === 1, item.created_by === actorId)) {
+        throw new Rejection(404, "work_item_not_found");
+      }
+      if (op.type === "create") {
+        const taken = one(
+          sql,
+          "SELECT 1 FROM work_item_subscriptions WHERE work_item_id = ? AND user_id = ?",
+          workItemId,
+          actorId
+        );
+        if (taken) throw new Rejection(409, "subscription_exists");
+        fields.project_id = projectId;
+        fields.user_id = actorId;
+      }
+      return {
+        fields: op.type === "delete" ? {} : { ...fields, ...stamp },
+        projectId,
+        ownerId: actorId,
+        resync,
+      };
+    }
     case "work_item_link":
     case "work_item_attachment": {
       // issue/link.py, asset/v2 issue attachments: admins and members add them to work items they
@@ -695,7 +729,7 @@ export const audienceOf = (
     return users;
   }
   // Only the receiver hears about their notifications.
-  if (entity === "notification") return ownerId ? new Set([ownerId]) : users;
+  if (entity === "notification" || entity === "work_item_subscription") return ownerId ? new Set([ownerId]) : users;
   // A deleted view's row is gone: the "before" audience (taken while it existed) covers it.
   const view = entity === "view" && entityId ? rowOf(sql, "view", entityId) : undefined;
   for (const row of sql.exec("SELECT user_id, role FROM project_members WHERE project_id = ?", projectId).toArray()) {
@@ -772,6 +806,12 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
           .filter((row) => visibleItems.has(row.work_item_id))
       );
     }
+    out.work_item_subscription.push(
+      ...sql
+        .exec("SELECT * FROM work_item_subscriptions WHERE project_id = ? AND user_id = ?", projectId, userId)
+        .toArray()
+        .filter((row) => visibleItems.has(row.work_item_id))
+    );
     out.work_item_activity.push(
       ...sql
         .exec("SELECT * FROM work_item_activities WHERE project_id = ? ORDER BY created_at, id", projectId)
@@ -792,7 +832,7 @@ export const mayReplay = (
   entityId?: string
 ) => {
   if (!projectId || entity === "time_entry") return false;
-  if (entity === "notification") return ownerId === userId;
+  if (entity === "notification" || entity === "work_item_subscription") return ownerId === userId;
   const pr = projectRole(sql, userId, projectId);
   const project = rowOf(sql, "project", projectId);
   if (entity === "project") {

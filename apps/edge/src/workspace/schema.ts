@@ -661,6 +661,28 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 19,
+    name: "work item subscriptions",
+    up: (sql) => {
+      sql.exec(`
+        -- Django: issue_subscribers. Someone's explicit choice for one work item: subscribed = 1 to
+        -- follow it, 0 to stop following it even as its creator, an assignee or a commenter.
+        -- Seen only by that person (like notifications).
+        CREATE TABLE work_item_subscriptions (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          work_item_id TEXT NOT NULL,
+          user_id TEXT NOT NULL,
+          subscribed INTEGER NOT NULL CHECK (subscribed IN (0, 1)),
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          UNIQUE (work_item_id, user_id)
+        ) STRICT;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

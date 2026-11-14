@@ -6,7 +6,8 @@
 // - someone is assigned: the new assignee;
 // - the state changes: everyone who follows the item;
 // - a comment is added: everyone who follows the item.
-// Followers are the creator, the assignees and earlier commenters. The person making the change
+// Followers are the creator, the assignees and earlier commenters, adjusted by each person's own
+// subscribe or unsubscribe choice. The person making the change
 // is never notified, and nobody is told about an item they may not see.
 
 import { canSeeWorkItem } from "../permissions";
@@ -24,10 +25,17 @@ const ids = (value: unknown): string[] => {
   }
 };
 
+/** The creator, assignees and commenters, plus whoever subscribed, minus whoever unsubscribed. */
 const followers = (sql: TSqlLike, item: TRow) => {
   const people = new Set<string>([String(item.created_by), ...ids(item.assignee_ids)]);
   for (const row of sql.exec("SELECT DISTINCT created_by FROM comments WHERE work_item_id = ?", item.id).toArray()) {
     people.add(String(row.created_by));
+  }
+  for (const row of sql
+    .exec("SELECT user_id, subscribed FROM work_item_subscriptions WHERE work_item_id = ?", item.id)
+    .toArray()) {
+    if (row.subscribed === 1) people.add(String(row.user_id));
+    else people.delete(String(row.user_id));
   }
   return people;
 };

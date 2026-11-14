@@ -221,6 +221,17 @@ export const prepareTransfer = (
       createIn(entity, String(row.id), { ...without(row, "id"), project_id: targetId }, ownerOf(row));
     }
   }
+  // Each person's own choice comes along; their row stays visible only to them.
+  for (const row of related("work_item_subscriptions")) {
+    creates.push({
+      type: "create",
+      entity: "work_item_subscription",
+      entityId: String(row.id),
+      fields: { ...without(row, "id"), project_id: targetId },
+      projectId: targetId,
+      ownerId: String(row.user_id),
+    });
+  }
   for (const row of related("work_item_activities")) {
     createIn("work_item_activity", String(row.id), { ...without(row, "id"), project_id: targetId }, ownerOf(row));
   }

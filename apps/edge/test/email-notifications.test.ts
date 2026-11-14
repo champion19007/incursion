@@ -44,7 +44,8 @@ describe("email notification preferences", () => {
   });
 });
 
-describe("email digests", () => {
+// These wait a second each for notifications to be old enough, so allow more than the default.
+describe("email digests", { timeout: 15_000 }, () => {
   it("emails each person one digest of their unread notifications, once", async () => {
     const p = await setupProject();
     const { itemId } = await p.createItem(p.member, { name: "Card payments" });

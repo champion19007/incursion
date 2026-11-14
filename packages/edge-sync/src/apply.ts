@@ -44,6 +44,8 @@ export const TABLE: Record<TEntity, string> = {
   work_item_link: "work_item_links",
   work_item_attachment: "work_item_attachments",
   work_item_subscription: "work_item_subscriptions",
+  estimate: "estimates",
+  estimate_point: "estimate_points",
 };
 
 /** Table names, children first: the order to delete in. */
@@ -73,6 +75,8 @@ export const TABLES_CHILDREN_FIRST = [
   "work_item_subscriptions",
   "views",
   "work_items",
+  "estimate_points",
+  "estimates",
   "cycles",
   "modules",
   "labels",
@@ -140,6 +144,18 @@ const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string, t: (nam
       for (const child of TABLES_CHILDREN_FIRST.slice(0, -1)) {
         sql.exec(`DELETE FROM ${t(child)} WHERE project_id = ?`, entityId);
       }
+      return;
+    case "estimate":
+      sql.exec(
+        `UPDATE ${t("work_items")} SET estimate_point = NULL
+         WHERE estimate_point IN (SELECT id FROM ${t("estimate_points")} WHERE estimate_id = ?)`,
+        entityId
+      );
+      sql.exec(`DELETE FROM ${t("estimate_points")} WHERE estimate_id = ?`, entityId);
+      sql.exec(`UPDATE ${t("projects")} SET estimate = NULL WHERE estimate = ?`, entityId);
+      return;
+    case "estimate_point":
+      sql.exec(`UPDATE ${t("work_items")} SET estimate_point = NULL WHERE estimate_point = ?`, entityId);
       return;
     case "work_item":
       sql.exec(`DELETE FROM ${t("comments")} WHERE work_item_id = ?`, entityId);

@@ -63,7 +63,7 @@ describe("edge routes: projects", () => {
 
   it("refuses an update that only touches features edge does not have", async () => {
     const { context, projectId } = await withProject();
-    const response = await call(context, "PATCH", `${P}/${projectId}/`, { estimate: "estimate-1" });
+    const response = await call(context, "PATCH", `${P}/${projectId}/`, { archive_in: 3 });
     expect(response.status).toBe(400);
     expect(response.data.error).toBe("not_available_yet");
   });
@@ -298,6 +298,41 @@ describe("edge routes: work items", () => {
     expect((await call(context, "GET", `${P}/${projectId}/issues/${itemId}/`)).data.is_subscribed).toBe(false);
     await call(context, "POST", subscribe);
     expect((await call(context, "GET", subscribe)).data).toEqual({ subscribed: true });
+  });
+
+  it("creates an estimate system, turns it on and puts a point on a work item", async () => {
+    const { context, projectId } = await withProject();
+    const estimates = `${P}/${projectId}/estimates/`;
+    const made = await call(context, "POST", estimates, {
+      estimate: { name: "Points", type: "points", last_used: true },
+      estimate_points: [
+        { key: 1, value: "1" },
+        { key: 2, value: "2" },
+        { key: 3, value: "3" },
+      ],
+    });
+    const estimate = made.data as unknown as { id: string; type: string; points: { id: string; value: string }[] };
+    expect(estimate.type).toBe("points");
+    expect(estimate.points.map((point) => point.value)).toEqual(["1", "2", "3"]);
+    expect((await call(context, "GET", estimates)).data).toHaveLength(1);
+
+    await call(context, "PATCH", `${P}/${projectId}/`, { estimate: estimate.id });
+    expect((await call(context, "GET", `${P}/${projectId}/`)).data.estimate).toBe(estimate.id);
+    const itemId = String((await call(context, "POST", `${P}/${projectId}/issues/`, { name: "A" })).data.id);
+    await call(context, "PATCH", `${P}/${projectId}/issues/${itemId}/`, { estimate_point: estimate.points[1]!.id });
+    expect((await call(context, "GET", `${P}/${projectId}/issues/${itemId}/`)).data.estimate_point).toBe(
+      estimate.points[1]!.id
+    );
+
+    const renamed = await call(
+      context,
+      "PATCH",
+      `${estimates}${estimate.id}/estimate-points/${estimate.points[0]!.id}/`,
+      {
+        value: "0.5",
+      }
+    );
+    expect(renamed.data).toMatchObject({ value: "0.5", key: 1 });
   });
 
   it("lists sub-items with their state groups", async () => {

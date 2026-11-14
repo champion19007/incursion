@@ -254,8 +254,6 @@ route("PATCH", "/api/users/me/notification-preferences", (request, context) =>
 // Without these the screens show their loading placeholders forever.
 route("GET", "/api/workspaces/:slug/webhooks", () => []);
 route("GET", "/api/workspaces/:slug/views", () => []);
-route("GET", "/api/workspaces/:slug/estimates", () => []);
-route("GET", "/api/workspaces/:slug/projects/:projectId/estimates", () => []);
 route("GET", "/api/workspaces/:slug/export-issues", () => ({
   count: 0,
   extra_stats: null,

@@ -55,6 +55,7 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
     relations: changed.has("work_item_relation"),
     links: changed.has("work_item_link"),
     attachments: changed.has("work_item_attachment"),
+    estimates: changed.has("estimate") || changed.has("estimate_point"),
     // Progress counts change with the work items in them.
     cycles: changed.has("cycle") || changed.has("work_item"),
     modules: changed.has("module") || changed.has("work_item"),
@@ -135,6 +136,7 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
   }
   if (!projectId) return;
   if (plan.members) quietly(store.memberRoot.project.fetchProjectMembers(slug, projectId));
+  if (plan.estimates) quietly(store.projectEstimate.getProjectEstimates(slug, projectId, "mutation-loader"));
   if (plan.states) quietly(store.state.fetchProjectStates(slug, projectId));
   if (plan.labels) quietly(store.label.fetchProjectLabels(slug, projectId));
   const { cycleId, moduleId } = store.router;

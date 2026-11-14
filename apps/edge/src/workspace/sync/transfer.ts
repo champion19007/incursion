@@ -195,6 +195,8 @@ export const prepareTransfer = (
         assignee_ids: JSON.stringify(list<string>(item.assignee_ids).filter((userId) => members.has(userId))),
         cycle_id: null,
         module_ids: "[]",
+        // Estimate points belong to the source project's estimate system.
+        estimate_point: null,
         parent_id: item === root ? null : item.parent_id,
         updated_at: nowSeconds,
       },

@@ -124,6 +124,21 @@ export const activityRows = (
         new_identifier: fields[key] === null || fields[key] === undefined ? null : String(fields[key]),
       });
     }
+    if ("estimate_point" in fields && (fields.estimate_point ?? null) !== (before.estimate_point ?? null)) {
+      // Plane names the field after the estimate system's type: estimate_points, estimate_categories, estimate_time.
+      const pointId = fields.estimate_point ?? before.estimate_point;
+      const type = sql
+        .exec("SELECT e.type FROM estimate_points p JOIN estimates e ON e.id = p.estimate_id WHERE p.id = ?", pointId)
+        .toArray()[0]?.type;
+      add(itemId, {
+        verb: "updated",
+        field: `estimate_${String(type ?? "points")}`,
+        old_value: nameOf(sql, "estimate_points", "value", before.estimate_point),
+        new_value: nameOf(sql, "estimate_points", "value", fields.estimate_point),
+        old_identifier: before.estimate_point ? String(before.estimate_point) : null,
+        new_identifier: fields.estimate_point ? String(fields.estimate_point) : null,
+      });
+    }
     if ("description_html" in fields && fields.description_html !== before.description_html) {
       add(itemId, { verb: "updated", field: "description" });
     }

@@ -37,11 +37,11 @@ describe("edge mappers", () => {
 
   it("maps request bodies to sync fields and names what edge cannot store", () => {
     const { fields, unsupported } = toFields(
-      { name: "A", state_id: "", parent_id: "", estimate_point: "e1", label_ids: ["x"] },
+      { name: "A", state_id: "", parent_id: "", estimate_point: "", target_date: "2026-01-02", is_draft: true },
       WORK_ITEM_FIELDS
     );
-    expect(fields).toEqual({ name: "A", parent_id: null, label_ids: ["x"] });
-    expect(unsupported).toEqual(["estimate_point"]);
+    expect(fields).toEqual({ name: "A", parent_id: null, estimate_point: null, target_date: "2026-01-02" });
+    expect(unsupported).toEqual(["is_draft"]);
   });
 
   it("marks a comment as edited only when it changed after creation", () => {
@@ -92,6 +92,7 @@ describe("live refresh", () => {
       relations: false,
       links: false,
       attachments: false,
+      estimates: false,
       cycles: false,
       modules: false,
       views: false,

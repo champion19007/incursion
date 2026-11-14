@@ -70,7 +70,7 @@ export const toProject = (
   project_lead: null,
   default_assignee: null,
   default_state: context.defaultStateId,
-  estimate: null,
+  estimate: row.estimate ? String(row.estimate) : null,
   intake_count: 0,
   archive_in: 0,
   close_in: 0,
@@ -116,7 +116,7 @@ export const toWorkItem = (
   priority: String(row.priority ?? "none"),
   label_ids: ids(row.label_ids),
   assignee_ids: ids(row.assignee_ids),
-  estimate_point: null,
+  estimate_point: row.estimate_point ? String(row.estimate_point) : null,
   sub_issues_count: extra.subIssuesCount ?? 0,
   // The work item page shows its Links and Attachments sections only when these are above 0.
   attachment_count: extra.attachmentCount ?? 0,
@@ -331,7 +331,8 @@ const pick = (body: Record<string, unknown>, keys: Record<string, string>) => {
     const value = body[from];
     if (value === undefined) continue;
     if (value === "" && to === "state_id") continue;
-    fields[to] = value === "" && to.endsWith("_id") ? null : value;
+    // An emptied reference is a cleared one.
+    fields[to] = value === "" && (to.endsWith("_id") || to === "estimate_point" || to === "estimate") ? null : value;
   }
   return fields;
 };
@@ -349,6 +350,7 @@ export const PROJECT_FIELDS = {
   planning_view: "planning_view",
   boards_view: "boards_view",
   costs_view: "costs_view",
+  estimate: "estimate",
 };
 export const STATE_FIELDS = {
   name: "name",
@@ -371,6 +373,7 @@ export const WORK_ITEM_FIELDS = {
   sort_order: "sort_order",
   cycle_id: "cycle_id",
   module_ids: "module_ids",
+  estimate_point: "estimate_point",
 };
 export const CYCLE_FIELDS = {
   name: "name",

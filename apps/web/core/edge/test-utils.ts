@@ -78,6 +78,7 @@ export class FakeServer {
   private readonly workItemProject = new Map<string, string>();
   private readonly goalProject = new Map<string, string>();
   private readonly boardProject = new Map<string, string>();
+  private readonly estimateProject = new Map<string, string>();
 
   constructor(private readonly actorId: string) {}
 
@@ -198,6 +199,16 @@ export class FakeServer {
       // The server files these under their work item's project.
       const projectId = this.workItemProject.get(String(fields.work_item_id)) ?? null;
       return [this.committed({ ...op, fields: { ...fields, project_id: projectId } }, projectId)];
+    }
+    if (op.type === "create" && op.entity === "estimate") {
+      this.estimateProject.set(op.entityId, String(fields.project_id));
+      return [
+        this.committed({ ...op, fields: { description: "", last_used: 0, ...fields } }, String(fields.project_id)),
+      ];
+    }
+    if (op.type === "create" && op.entity === "estimate_point") {
+      const projectId = this.estimateProject.get(String(fields.estimate_id)) ?? null;
+      return [this.committed({ ...op, fields: { description: "", ...fields, project_id: projectId } }, projectId)];
     }
     if (op.type === "create" && op.entity === "work_item_subscription") {
       const projectId = this.workItemProject.get(String(fields.work_item_id)) ?? null;

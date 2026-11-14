@@ -37,6 +37,8 @@ export const ENTITIES = [
   "work_item_link",
   "work_item_attachment",
   "work_item_subscription",
+  "estimate",
+  "estimate_point",
 ] as const;
 export type TEntity = (typeof ENTITIES)[number];
 export type TOpType = "create" | "update" | "delete";

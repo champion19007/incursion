@@ -83,6 +83,7 @@ const HANGS_OFF_WORK_ITEM = new Set<TEntity>([
   "work_item_link",
   "work_item_attachment",
 ]);
+const ESTIMATE_TYPES = ["points", "categories", "time"] as const;
 /** Stored relation types; "blocking" is blocked_by read from the other side. */
 const RELATION_TYPES = ["blocked_by", "duplicate", "relates_to"] as const;
 /** Client-writable fields per entity. `createOnly` fields cannot change afterwards. */
@@ -100,6 +101,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     planning_view: { parse: flag },
     boards_view: { parse: flag },
     costs_view: { parse: flag },
+    estimate: { parse: nullable(id) },
   },
   project_member: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -135,6 +137,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     cycle_id: { parse: nullable(id) },
     module_ids: { parse: idList(50) },
     archived_at: { parse: nullable(finite) },
+    estimate_point: { parse: nullable(id) },
   },
   cycle: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -193,6 +196,19 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     name: { parse: text(1, 255), required: true, createOnly: true },
     size: { parse: integer(1, MAX_UPLOAD_BYTES), required: true, createOnly: true },
     content_type: { parse: text(1, 255), required: true, createOnly: true },
+  },
+  estimate: {
+    project_id: { parse: id, required: true, createOnly: true },
+    name: { parse: text(1, 255), required: true },
+    description: { parse: text(0, 2000) },
+    type: { parse: oneOf(...ESTIMATE_TYPES), required: true, createOnly: true },
+    last_used: { parse: flag },
+  },
+  estimate_point: {
+    estimate_id: { parse: id, required: true, createOnly: true },
+    key: { parse: integer(0, 1000), required: true },
+    value: { parse: text(1, 20), required: true },
+    description: { parse: text(0, 500) },
   },
   work_item_subscription: {
     work_item_id: { parse: id, required: true, createOnly: true },
@@ -259,6 +275,12 @@ const checkWorkItemRefs = (sql: TSqlLike, projectId: string, itemId: string, fie
   }
   for (const userId of JSON.parse(String(fields.assignee_ids ?? "[]")) as string[]) {
     if (projectRole(sql, userId, projectId) === null) throw new InvalidField("assignee_ids", "must be project members");
+  }
+  if (
+    typeof fields.estimate_point === "string" &&
+    !one(sql, "SELECT 1 FROM estimate_points WHERE id = ? AND project_id = ?", fields.estimate_point, projectId)
+  ) {
+    throw new InvalidField("estimate_point", "must be an estimate point of this project");
   }
   if (typeof fields.cycle_id === "string") {
     const cycle = one(sql, "SELECT project_id, end_date, archived_at FROM cycles WHERE id = ?", fields.cycle_id);
@@ -342,6 +364,12 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         one(sql, "SELECT 1 FROM projects WHERE identifier = ? AND id <> ?", fields.identifier, op.entityId)
       ) {
         throw new Rejection(409, "identifier_taken");
+      }
+      if (
+        typeof fields.estimate === "string" &&
+        !one(sql, "SELECT 1 FROM estimates WHERE id = ? AND project_id = ?", fields.estimate, op.entityId)
+      ) {
+        throw new InvalidField("estimate", "must be an estimate of this project");
       }
       if (op.type === "update" && ("network" in fields || "guest_view_all_features" in fields)) {
         // Who can see what changed: everyone in the workspace reloads.
@@ -604,6 +632,35 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         resync,
       };
     }
+    case "estimate":
+    case "estimate_point": {
+      // estimate.py: project admins set up and change estimate systems; everyone in the project sees them.
+      const estimate =
+        op.entity === "estimate"
+          ? undefined
+          : rowOf(sql, "estimate", String(existing?.estimate_id ?? fields.estimate_id));
+      if (op.entity === "estimate_point" && !estimate) throw new Rejection(404, "estimate_not_found");
+      const projectId = String(existing?.project_id ?? estimate?.project_id ?? fields.project_id);
+      if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");
+      reject(canEditProject(ws, projectRole(sql, actorId, projectId)));
+      if (op.type === "create") fields.project_id = projectId;
+      const followUps: NonNullable<TPrepared["followUps"]> = [];
+      // One estimate system is in use at a time.
+      if (op.entity === "estimate" && fields.last_used === 1) {
+        for (const other of sql
+          .exec("SELECT id FROM estimates WHERE project_id = ? AND id <> ? AND last_used = 1", projectId, op.entityId)
+          .toArray()) {
+          followUps.push({ type: "update", entity: "estimate", entityId: String(other.id), fields: { last_used: 0 } });
+        }
+      }
+      return {
+        fields: op.type === "delete" ? {} : { ...fields, ...stamp },
+        projectId,
+        ownerId: null,
+        resync,
+        ...(followUps.length > 0 ? { followUps } : {}),
+      };
+    }
     case "work_item_subscription": {
       // issue/subscriber.py: anyone who can see a work item chooses for themselves whether to follow it.
       if (existing && existing.user_id !== actorId) throw new Rejection(404, "subscription_not_found");
@@ -806,6 +863,8 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
           .filter((row) => visibleItems.has(row.work_item_id))
       );
     }
+    out.estimate.push(...sql.exec("SELECT * FROM estimates WHERE project_id = ?", projectId).toArray());
+    out.estimate_point.push(...sql.exec("SELECT * FROM estimate_points WHERE project_id = ?", projectId).toArray());
     out.work_item_subscription.push(
       ...sql
         .exec("SELECT * FROM work_item_subscriptions WHERE project_id = ? AND user_id = ?", projectId, userId)

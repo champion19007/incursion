@@ -683,6 +683,41 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 20,
+    name: "estimates",
+    up: (sql) => {
+      sql.exec(`
+        -- Django: estimates and estimate_points. A project's estimate systems (points, categories
+        -- or time); last_used marks the one in use. projects.estimate turns estimating on.
+        CREATE TABLE estimates (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          type TEXT NOT NULL CHECK (type IN ('points', 'categories', 'time')),
+          last_used INTEGER NOT NULL DEFAULT 0,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE TABLE estimate_points (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          estimate_id TEXT NOT NULL,
+          key INTEGER NOT NULL,
+          value TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX estimate_points_estimate ON estimate_points(estimate_id);
+        ALTER TABLE projects ADD COLUMN estimate TEXT;
+        ALTER TABLE work_items ADD COLUMN estimate_point TEXT;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

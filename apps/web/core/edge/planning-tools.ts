@@ -15,6 +15,16 @@ import { EdgeHttpError } from "./session";
 const ADMIN = 20;
 const MEMBER = 15;
 
+/** The date today in the person's time zone, as YYYY-MM-DD. */
+export const localToday = (timeZone: string | undefined, now = new Date()) => {
+  try {
+    // en-CA formats dates as YYYY-MM-DD.
+    return new Intl.DateTimeFormat("en-CA", timeZone ? { timeZone } : {}).format(now);
+  } catch {
+    throw new EdgeHttpError(400, { time_zone: ["Choose a valid IANA timezone."] });
+  }
+};
+
 export const MEMBER_REQUIRED = "You must be an active workspace and project member to use this feature.";
 
 /** planning.py get_context: project admins and members only. Returns the project role. */

@@ -25,7 +25,7 @@ describe("portfolio on edge", () => {
       identifier: "LCH",
     });
     const base = `/api/workspaces/acme/projects/${String(project.data.id)}`;
-    const late = await call(context, "POST", `${base}/issues/`, {
+    await call(context, "POST", `${base}/issues/`, {
       name: "Late",
       target_date: "2020-01-01",
       assignee_ids: ["user-alice"],
@@ -37,11 +37,6 @@ describe("portfolio on edge", () => {
     const cards = `${base}/boards/${String(risks.data.id)}/cards/`;
     await call(context, "POST", cards, { title: "Venue falls through", properties: { status: "Identified" } });
     await call(context, "POST", cards, { title: "Old risk", properties: { status: "Closed" } });
-    await call(context, "POST", `${base}/time-entries/`, {
-      issue_id: late.data.id,
-      spent_on: "2026-01-05",
-      duration_minutes: 30,
-    });
 
     const projects = await call(context, "GET", "/api/workspaces/acme/portfolio/?view=projects&time_zone=UTC");
     expect(projects.data).toMatchObject({
@@ -56,8 +51,6 @@ describe("portfolio on edge", () => {
           goal_count: 1,
           achieved_goals: 1,
           open_risks: 1,
-          time_minutes: 30,
-          time_scope: "project",
         },
       ],
     });

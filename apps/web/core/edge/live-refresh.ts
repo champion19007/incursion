@@ -20,16 +20,7 @@ import { edgeContext, onEdgeEvent } from "./index";
 
 const DEBOUNCE_MS = 150;
 
-const PORTFOLIO_INPUTS: TEntity[] = [
-  "project",
-  "project_member",
-  "state",
-  "work_item",
-  "goal",
-  "board",
-  "board_card",
-  "time_entry",
-];
+const PORTFOLIO_INPUTS: TEntity[] = ["project", "project_member", "state", "work_item", "goal", "board", "board_card"];
 
 /** The agile screens show work items with their states, cycles, labels and agile details. */
 const AGILE_INPUTS: TEntity[] = [
@@ -65,8 +56,6 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
     modules: changed.has("module") || changed.has("work_item"),
     views: changed.has("view"),
     notifications: changed.has("notification"),
-    // The timesheets show work item names too.
-    timeEntries: changed.has("time_entry") || changed.has("work_item"),
     // Goals list their work items and whether each is done.
     goals:
       changed.has("goal") ||
@@ -76,9 +65,8 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
       changed.has("state"),
     // Cards show their work item and whether it is done.
     boards: changed.has("board") || changed.has("board_card") || changed.has("work_item") || changed.has("state"),
-    // Labour cost follows the time logged.
-    costs: changed.has("budget") || changed.has("cost_rate") || changed.has("expense") || changed.has("time_entry"),
-    // The portfolio adds up work, goals, risks and time across projects.
+    costs: changed.has("budget") || changed.has("expense"),
+    // The portfolio adds up work, goals and risks across projects.
     portfolio: PORTFOLIO_INPUTS.some((entity) => changed.has(entity)),
     // The configuration screen counts work items per state and lists the members.
     agile: AGILE_INPUTS.some((entity) => changed.has(entity)),
@@ -89,10 +77,9 @@ const quietly = (promise: Promise<unknown> | undefined) => void promise?.catch((
 
 /** Screens that load with SWR rather than a MobX store, by the first part of their SWR key. */
 const SWR_SCREENS = {
-  timeEntries: ["weekly-time", "issue-time"],
   goals: ["project-goals", "project-ideas", "goal-metrics", "idea-goal-options", "planning-work-items"],
   boards: ["boards", "board", "board-cards", "board-work-items"],
-  costs: ["project-cost-report", "cost-rates", "project-expenses"],
+  costs: ["project-cost-report", "project-expenses"],
   portfolio: ["portfolio-projects", "portfolio-workload"],
   agile: [
     "agile-config",
@@ -116,7 +103,6 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
   // The open work item: its own page, or the side panel ("peek") over a list.
   const issueId = store.router.issueId ?? store.issue.issueDetail.peekIssue?.issueId;
   const plan = refreshPlan(entities);
-  if (plan.timeEntries) reloadSwr(SWR_SCREENS.timeEntries);
   if (plan.goals) reloadSwr(SWR_SCREENS.goals);
   if (plan.boards) reloadSwr(SWR_SCREENS.boards);
   if (plan.costs) reloadSwr(SWR_SCREENS.costs);

@@ -10,13 +10,11 @@
 // they are a member or admin of; their own time, and everyone's where they are a project admin).
 
 import type { TRow } from "@plane/edge-sync";
-import { matches, page } from "./planning-tools";
+import { localToday, matches, page } from "./planning-tools";
 import { route, rows } from "./router";
 import { scope } from "./routes";
 import { EdgeHttpError } from "./session";
-import { localToday } from "./time-routes";
 
-const ADMIN = 20;
 const MEMBER = 15;
 
 const ids = (value: unknown): string[] => {
@@ -110,11 +108,6 @@ route("GET", "/api/workspaces/:slug/portfolio", async (request, context, { slug 
        WHERE c.is_archived = 0 AND b.is_archived = 0 AND b.template = 'risk'`
     )
   ).filter(isOpenRisk);
-  const minutes = new Map<string, number>();
-  for (const entry of await rows(s.copy, "SELECT project_id, duration_minutes FROM time_entries")) {
-    const projectId = String(entry.project_id);
-    minutes.set(projectId, (minutes.get(projectId) ?? 0) + Number(entry.duration_minutes));
-  }
 
   const counts = {
     items: countBy(items, "project_id"),
@@ -144,9 +137,6 @@ route("GET", "/api/workspaces/:slug/portfolio", async (request, context, { slug 
         goal_count: counts.goals.get(id) ?? 0,
         achieved_goals: counts.achieved.get(id) ?? 0,
         open_risks: counts.risks.get(id) ?? 0,
-        // The copy holds this person's own time, or everyone's in projects they administer.
-        time_minutes: minutes.get(id) ?? 0,
-        time_scope: roles.get(id) === ADMIN ? "project" : "mine",
       };
     });
   return { ...page(results, p), view, today };

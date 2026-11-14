@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { handleEdgeRequest, toEdgeRequest } from "./adapter";
 import { cycleStatus } from "./mappers";
+import { localToday } from "./planning-tools";
 import type { TEdgeContext } from "./router";
 import { createTestEdge } from "./test-utils";
 
@@ -135,5 +136,13 @@ describe("modules on edge", () => {
     await call(context, "POST", `${base}/cycles/${c}/cycle-issues/`, { issues: [a] });
     const filters = encodeURIComponent(JSON.stringify({ cycle_id__in: c }));
     expect((await call(context, "GET", `${base}/issues/?filters=${filters}`)).data.total_count).toBe(1);
+  });
+});
+
+describe("today's date", () => {
+  it("is the date in the person's time zone", () => {
+    const lateUtc = new Date("2026-11-06T23:30:00Z");
+    expect(localToday("UTC", lateUtc)).toBe("2026-11-06");
+    expect(localToday("Pacific/Auckland", lateUtc)).toBe("2026-11-07");
   });
 });

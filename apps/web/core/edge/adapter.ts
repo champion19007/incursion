@@ -28,8 +28,6 @@ import "./search-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./notification-routes";
 // oxlint-disable-next-line import/no-unassigned-import
-import "./time-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./goal-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./board-routes";

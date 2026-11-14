@@ -5,7 +5,7 @@
  */
 
 import { useMemo, useCallback } from "react";
-import { Columns3, ListOrdered, ReceiptText, Target, Timer } from "lucide-react";
+import { Columns3, ListOrdered, ReceiptText, Target } from "lucide-react";
 // plane imports
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { CycleIcon, IntakeIcon, ModuleIcon, PageIcon, ViewsIcon, WorkItemsIcon } from "@plane/propel/icons";
@@ -83,16 +83,6 @@ export const useNavigationItems = ({
         access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER, EUserPermissions.GUEST],
         shouldRender: !!project?.page_view,
         sortOrder: 5,
-      },
-      {
-        i18n_key: "agile.time.title",
-        key: "timesheets",
-        name: "Time tracking",
-        href: `/${workspaceSlug}/projects/${projectId}/timesheets`,
-        icon: Timer,
-        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
-        shouldRender: true,
-        sortOrder: 6,
       },
       {
         i18n_key: "agile.planning.heading",

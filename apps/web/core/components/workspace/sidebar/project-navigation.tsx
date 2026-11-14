@@ -5,7 +5,7 @@
  */
 
 import React, { useCallback, useMemo, useState } from "react";
-import { ChevronDown, Columns3, ListOrdered, ReceiptText, Target, Timer } from "lucide-react";
+import { ChevronDown, Columns3, ListOrdered, ReceiptText, Target } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { observer } from "mobx-react";
 import Link from "next/link";
@@ -127,16 +127,6 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER, EUserPermissions.GUEST],
         shouldRender: project?.page_view ?? false,
         sortOrder: 5,
-      },
-      {
-        i18n_key: "agile.time.title",
-        key: "timesheets",
-        name: "Time tracking",
-        href: `/${slug}/projects/${id}/timesheets`,
-        icon: Timer,
-        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
-        shouldRender: true,
-        sortOrder: 6,
       },
       {
         i18n_key: "agile.planning.heading",

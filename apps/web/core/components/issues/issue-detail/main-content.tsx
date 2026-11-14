@@ -15,7 +15,6 @@ import { EFileAssetType, EIssueServiceType } from "@plane/types";
 import { DescriptionVersionsRoot } from "@/components/core/description-versions";
 import { DescriptionInput } from "@/components/editor/rich-text/description-input";
 import { IssueTypeSwitcher } from "@/components/issues/issue-type-switcher";
-import { IssueTimeTracking } from "@/components/time-tracking/issue-time-tracking";
 import { IssueAgile } from "@/components/agile/issue-agile";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
@@ -183,12 +182,6 @@ export const IssueMainContent = observer(function IssueMainContent(props: Props)
         />
       )}
 
-      <IssueTimeTracking
-        workspaceSlug={workspaceSlug}
-        projectId={projectId}
-        issueId={issueId}
-        disabled={!isEditable || isArchived}
-      />
       <IssueAgile
         key={issueId}
         workspaceSlug={workspaceSlug}

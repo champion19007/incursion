@@ -92,7 +92,6 @@ describe("live refresh", () => {
       modules: false,
       views: false,
       notifications: false,
-      timeEntries: false,
       goals: false,
       boards: false,
       costs: false,
@@ -102,8 +101,8 @@ describe("live refresh", () => {
     expect(refreshPlan(["agile_config"])).toMatchObject({ agile: true, goals: false });
     expect(refreshPlan(["goal"])).toMatchObject({ portfolio: true, goals: true });
     expect(refreshPlan(["board_card"])).toMatchObject({ boards: true, goals: false });
-    expect(refreshPlan(["goal_metric"])).toMatchObject({ goals: true, timeEntries: false });
-    expect(refreshPlan(["time_entry"])).toMatchObject({ timeEntries: true, costs: true, workItems: false });
+    expect(refreshPlan(["goal_metric"])).toMatchObject({ goals: true, costs: false });
+    expect(refreshPlan(["expense"])).toMatchObject({ costs: true, workItems: false });
     expect(refreshPlan(["project_member"])).toMatchObject({ projects: true, members: true, workItems: false });
     // A renamed state or label shows on the work items that use it.
     expect(refreshPlan(["state"])).toMatchObject({ states: true, workItems: true });

@@ -150,10 +150,6 @@ export const coreRoutes: RouteConfigEntry[] = [
             ":workspaceSlug/projects/:projectId/planning",
             "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/planning/page.tsx"
           ),
-          route(
-            ":workspaceSlug/projects/:projectId/timesheets",
-            "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/timesheets/page.tsx"
-          ),
           // Project Issues List
           layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/issues/(list)/layout.tsx", [
             route(

@@ -4,7 +4,6 @@ import { observer } from "mobx-react";
 import { Link } from "react-router";
 import useSWR from "swr";
 import { portfolioService } from "@/services/portfolio.service";
-import { formatDuration } from "@/components/time-tracking/helpers";
 import { planningButton, planningInput, planningTab } from "@/components/planning/styles";
 import { AppSidebarToggleButton } from "@/components/sidebar/sidebar-toggle-button";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
@@ -83,7 +82,9 @@ export const WorkspacePortfolio = observer(function WorkspacePortfolio({ workspa
             />
           </label>
           <p className="text-12 text-tertiary">
-            {view === "workload" ? t("agile.portfolio.assignments_note") : t("agile.portfolio.projects_note")}
+            {view === "workload"
+              ? t("agile.portfolio.assignments_note")
+              : "Goals and risks include unarchived records."}
           </p>
           {active.isLoading && (
             <p role="status" className="text-13 text-secondary">
@@ -162,14 +163,6 @@ export const WorkspacePortfolio = observer(function WorkspacePortfolio({ workspa
                             <dt className="text-secondary">{t("agile.portfolio.open_risks")}</dt>
                             <dd className="font-medium text-primary">{project.open_risks}</dd>
                           </div>
-                          <div>
-                            <dt className="text-secondary">
-                              {project.time_scope === "project"
-                                ? t("agile.portfolio.project_time")
-                                : t("agile.portfolio.your_time")}
-                            </dt>
-                            <dd className="font-medium text-primary">{formatDuration(project.time_minutes)}</dd>
-                          </div>
                         </dl>
                         <div className="flex flex-wrap gap-3 text-13">
                           <Link
@@ -183,12 +176,6 @@ export const WorkspacePortfolio = observer(function WorkspacePortfolio({ workspa
                             className="text-accent-primary hover:underline"
                           >
                             {t("agile.portfolio.boards")}
-                          </Link>
-                          <Link
-                            to={`/${workspaceSlug}/projects/${project.id}/timesheets`}
-                            className="text-accent-primary hover:underline"
-                          >
-                            {t("agile.portfolio.time_tracking")}
                           </Link>
                         </div>
                       </article>

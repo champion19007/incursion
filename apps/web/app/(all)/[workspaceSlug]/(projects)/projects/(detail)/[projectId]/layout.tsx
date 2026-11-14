@@ -33,7 +33,6 @@ function ProjectLayout({ params }: Route.ComponentProps) {
     agile: "Agile planning",
     boards: "Boards & canvases",
     costs: "Budget & costs",
-    timesheets: "Time tracking",
   };
   const featureTitle = feature ? featureNames[feature] : undefined;
   // store hooks

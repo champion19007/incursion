@@ -12,8 +12,6 @@ export type PortfolioProject = {
   goal_count: number;
   achieved_goals: number;
   open_risks: number;
-  time_minutes: number;
-  time_scope: "project" | "mine";
 };
 export type PortfolioMember = {
   member_id: string;

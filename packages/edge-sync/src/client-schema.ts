@@ -10,7 +10,7 @@
 import { TABLE, type TSqlLike } from "./apply";
 
 /** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
-export const CLIENT_SCHEMA_VERSION = 14;
+export const CLIENT_SCHEMA_VERSION = 15;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -66,6 +66,12 @@ export const clientEntityTables = (p: string) => `
     field TEXT NOT NULL, verb TEXT NOT NULL, actor_id TEXT NOT NULL, new_value TEXT, old_value TEXT, comment_id TEXT,
     read_at INTEGER, archived_at INTEGER, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS ${p}work_item_relations (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, related_id TEXT NOT NULL,
+    relation_type TEXT NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS ${p}work_item_relations_item ON ${p}work_item_relations(work_item_id);
+  CREATE INDEX IF NOT EXISTS ${p}work_item_relations_related ON ${p}work_item_relations(related_id);
   CREATE TABLE IF NOT EXISTS ${p}time_entries (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, user_id TEXT NOT NULL,
     spent_on TEXT NOT NULL, duration_minutes INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '',

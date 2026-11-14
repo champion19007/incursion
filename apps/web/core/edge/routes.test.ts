@@ -19,6 +19,10 @@ const call = async (context: TEdgeContext, method: string, url: string, body?: u
 
 const P = "/api/workspaces/acme/projects";
 
+/** The names of the work items in one relation list of a relation answer. */
+const relatedNames = (data: unknown, type: string) =>
+  ((data as Record<string, { name: string }[]>)[type] ?? []).map((item) => item.name);
+
 const withProject = async () => {
   const edge = await createTestEdge();
   const created = await call(edge.context, "POST", `${P}/`, {
@@ -173,6 +177,35 @@ describe("edge routes: work items", () => {
     expect(item.status).toBe(201);
     expect(item.data.name).toBe("Offline");
     expect(client.pending).toHaveLength(1);
+  });
+
+  it("adds, reads from both sides and removes relations", async () => {
+    const { context, projectId } = await withProject();
+    const make = async (name: string) =>
+      String((await call(context, "POST", `${P}/${projectId}/issues/`, { name })).data.id);
+    const [a, b, c] = [await make("A"), await make("B"), await make("C")];
+    const relations = (id: string) => call(context, "GET", `${P}/${projectId}/issues/${id}/issue-relation/`);
+
+    const added = await call(context, "POST", `${P}/${projectId}/issues/${a}/issue-relation/`, {
+      relation_type: "blocking",
+      issues: [b],
+    });
+    expect((added.data as unknown as { name: string }[]).map((item) => item.name)).toEqual(["B"]);
+    await call(context, "POST", `${P}/${projectId}/issues/${a}/issue-relation/`, {
+      relation_type: "relates_to",
+      issues: [c],
+    });
+    expect(relatedNames((await relations(a)).data, "blocking")).toEqual(["B"]);
+    expect(relatedNames((await relations(b)).data, "blocked_by")).toEqual(["A"]);
+    expect(relatedNames((await relations(c)).data, "relates_to")).toEqual(["A"]);
+
+    // Removing from the other side finds the same relation.
+    await call(context, "POST", `${P}/${projectId}/issues/${c}/remove-relation/`, {
+      relation_type: "relates_to",
+      related_issue: a,
+    });
+    expect(relatedNames((await relations(a)).data, "relates_to")).toEqual([]);
+    expect(relatedNames((await relations(a)).data, "blocking")).toEqual(["B"]);
   });
 
   it("lists sub-items with their state groups", async () => {

@@ -523,13 +523,92 @@ route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId/sub-issu
   return { sub_issues: children, state_distribution: distribution };
 });
 
-// Relations and description history are not on edge yet: empty, so the panel still opens.
-route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId/issue-relation", () => ({
-  blocking: [],
-  blocked_by: [],
-  duplicate: [],
-  relates_to: [],
-}));
+// ---------------------------------------------------------------- relations
+// One stored row per pair (see apps/edge workspace schema v16): "A blocked_by B" reads on B as
+// "blocking A"; duplicate and relates_to read the same from both sides.
+
+type TRelationType = "blocking" | "blocked_by" | "duplicate" | "relates_to";
+const RELATION_TYPES: readonly TRelationType[] = ["blocking", "blocked_by", "duplicate", "relates_to"];
+const I = "/api/workspaces/:slug/projects/:projectId/issues/:issueId";
+
+/** The stored row for "this item <type> other". */
+const storedRelation = (itemId: string, otherId: string, type: TRelationType) =>
+  type === "blocking"
+    ? { work_item_id: otherId, related_id: itemId, relation_type: "blocked_by" }
+    : { work_item_id: itemId, related_id: otherId, relation_type: type };
+
+route("GET", `${I}/issue-relation`, async (_r, context, { slug, issueId }) => {
+  const s = await scope(context, slug!);
+  const relations = await rows(
+    s.copy,
+    "SELECT * FROM work_item_relations WHERE work_item_id = ? OR related_id = ? ORDER BY created_at, id",
+    issueId,
+    issueId
+  );
+  const out = Object.fromEntries(RELATION_TYPES.map((type) => [type, [] as ReturnType<typeof toItem>[]]));
+  const found = await Promise.all(
+    relations.map(async (relation) => {
+      const mine = relation.work_item_id === issueId;
+      const type =
+        relation.relation_type === "blocked_by" ? (mine ? "blocked_by" : "blocking") : relation.relation_type;
+      const other = await one(
+        s.copy,
+        `${WORK_ITEM_SELECT} WHERE w.id = ?`,
+        mine ? relation.related_id : relation.work_item_id
+      );
+      return { type: String(type), other };
+    })
+  );
+  // A related work item in a project this person cannot see is left out.
+  for (const { type, other } of found) if (other) out[type]?.push(toItem(other));
+  return out;
+});
+
+route("POST", `${I}/issue-relation`, async (request, context, { slug, issueId }) => {
+  const s = await scope(context, slug!);
+  const body = bodyOf(request.body);
+  const type = body.relation_type as TRelationType;
+  if (!RELATION_TYPES.includes(type)) throw new EdgeHttpError(400, { relation_type: ["Choose a relation type."] });
+  const others = (Array.isArray(body.issues) ? body.issues : []).map(String).filter((id) => id !== issueId);
+  for (const otherId of others) {
+    // oxlint-disable-next-line no-await-in-loop -- one at a time, so a refusal names the right work item
+    await write(
+      context,
+      s.copy,
+      "work_item_relation",
+      "create",
+      context.newId(),
+      storedRelation(issueId!, otherId, type)
+    );
+  }
+  const items = await Promise.all(others.map((otherId) => one(s.copy, `${WORK_ITEM_SELECT} WHERE w.id = ?`, otherId)));
+  return items.filter((item) => item !== undefined).map(toItem);
+});
+
+route("POST", `${I}/remove-relation`, async (request, context, { slug, issueId }) => {
+  const s = await scope(context, slug!);
+  const body = bodyOf(request.body);
+  const type = body.relation_type as TRelationType;
+  const otherId = String(body.related_issue ?? "");
+  const stored = storedRelation(issueId!, otherId, type);
+  const symmetric = type === "duplicate" || type === "relates_to";
+  const relation = await one(
+    s.copy,
+    `SELECT id FROM work_item_relations WHERE relation_type = ? AND
+     ((work_item_id = ? AND related_id = ?) OR (? AND work_item_id = ? AND related_id = ?))`,
+    stored.relation_type,
+    stored.work_item_id,
+    stored.related_id,
+    symmetric ? 1 : 0,
+    stored.related_id,
+    stored.work_item_id
+  );
+  if (!relation) return notFound("relation");
+  await write(context, s.copy, "work_item_relation", "delete", String(relation.id));
+  return null;
+});
+
+// Description history is not on edge yet: empty, so the panel still opens.
 route("GET", "/api/workspaces/:slug/projects/:projectId/work-items/:issueId/description-versions", () => ({
   cursor: "",
   next_cursor: null,

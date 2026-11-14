@@ -218,6 +218,29 @@ export const prepareTransfer = (
       createIn("vote", String(row.id), { ...without(row, "id"), project_id: targetId });
     }
   }
+  // Relations come along: a relation hanging off a moved work item moves with it, and one from
+  // another work item to a moved one stays in that work item's project. Both are recreated with
+  // their ids, as deleting the moved items removes them first.
+  const moved = new Set(ids);
+  const relations = sql
+    .exec(
+      `SELECT * FROM work_item_relations WHERE work_item_id IN (${marks}) OR related_id IN (${marks})`,
+      ...ids,
+      ...ids
+    )
+    .toArray();
+  for (const row of relations) {
+    const fromMoved = moved.has(String(row.work_item_id));
+    const owner = rowOf(sql, "work_item", String(row.work_item_id));
+    creates.push({
+      type: "create",
+      entity: "work_item_relation",
+      entityId: String(row.id),
+      fields: { ...without(row, "id"), ...(fromMoved ? { project_id: targetId } : {}) },
+      projectId: fromMoved ? targetId : String(row.project_id),
+      ownerId: String(owner?.created_by ?? actorId),
+    });
+  }
   if (JSON.stringify(creates).length > MAX_CHARS) throw new Rejection(400, "transfer_too_large");
 
   // Children first, so no parent is cleared on a row that is about to go anyway.

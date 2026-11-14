@@ -72,6 +72,8 @@ import { prepareTransfer } from "./transfer";
 const PRIORITIES = ["urgent", "high", "medium", "low", "none"] as const;
 const STATE_GROUPS = ["backlog", "unstarted", "started", "completed", "cancelled"] as const;
 const MODULE_STATUSES = ["backlog", "planned", "in-progress", "paused", "completed", "cancelled"] as const;
+/** Stored relation types; "blocking" is blocked_by read from the other side. */
+const RELATION_TYPES = ["blocked_by", "duplicate", "relates_to"] as const;
 /** Client-writable fields per entity. `createOnly` fields cannot change afterwards. */
 const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
   project: {
@@ -163,6 +165,11 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
   comment: {
     work_item_id: { parse: id, required: true, createOnly: true },
     body_html: { parse: html(100_000), required: true },
+  },
+  work_item_relation: {
+    work_item_id: { parse: id, required: true, createOnly: true },
+    related_id: { parse: id, required: true, createOnly: true },
+    relation_type: { parse: oneOf(...RELATION_TYPES), required: true, createOnly: true },
   },
   // Time tracking was removed. The entity stays in the frozen sync format and its stored rows are
   // kept, but no change to it is accepted, synced or replayed.
@@ -525,6 +532,48 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         resync,
       };
     }
+    case "work_item_relation": {
+      // issue/relation.py: admins and members relate work items they can see.
+      if (op.type === "update") throw new Rejection(400, "relation_cannot_change");
+      const itemId = String(existing?.work_item_id ?? fields.work_item_id);
+      const item = rowOf(sql, "work_item", itemId);
+      if (!item) throw new Rejection(404, "work_item_not_found");
+      const projectId = String(item.project_id);
+      const pr = projectRole(sql, actorId, projectId);
+      const seesItem = (row: TRow) => {
+        const rowProject = rowOf(sql, "project", String(row.project_id));
+        const role = projectRole(sql, actorId, String(row.project_id));
+        return canSeeWorkItem(role, rowProject?.guest_view_all_features === 1, row.created_by === actorId);
+      };
+      if (!seesItem(item)) throw new Rejection(404, "work_item_not_found");
+      reject(canCreateWorkItem(pr));
+      if (op.type === "create") {
+        const related = rowOf(sql, "work_item", String(fields.related_id));
+        if (!related || !seesItem(related)) throw new InvalidField("related_id", "must be a work item you can see");
+        if (related.id === item.id) throw new InvalidField("related_id", "cannot be the same work item");
+        const symmetric = fields.relation_type !== "blocked_by";
+        const clash = sql
+          .exec(
+            `SELECT 1 FROM work_item_relations WHERE relation_type = ? AND
+             ((work_item_id = ? AND related_id = ?) OR (? AND work_item_id = ? AND related_id = ?))`,
+            fields.relation_type,
+            item.id,
+            related.id,
+            symmetric ? 1 : 0,
+            related.id,
+            item.id
+          )
+          .toArray();
+        if (clash.length > 0) throw new Rejection(409, "relation_exists");
+        fields.project_id = projectId;
+      }
+      return {
+        fields: op.type === "delete" ? {} : { ...fields, ...stamp },
+        projectId,
+        ownerId: String(item.created_by),
+        resync,
+      };
+    }
     default:
       return prepareFeature(op.entity, { sql, actorId, op, fields, existing, stamp, nowSeconds });
   }
@@ -591,7 +640,7 @@ export const audienceOf = (
     const userId = String(row.user_id);
     const pr = row.role as TRole;
     const visible =
-      entity === "work_item" || entity === "comment"
+      entity === "work_item" || entity === "comment" || entity === "work_item_relation"
         ? canSeeWorkItem(pr, guestViewAll, ownerId === userId)
         : entity === "view"
           ? canSeeView(pr, guestViewAll, view?.access === 1, ownerId === userId)
@@ -644,6 +693,12 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
         .toArray()
         .filter((comment) => visibleItems.has(comment.work_item_id))
     );
+    out.work_item_relation.push(
+      ...sql
+        .exec("SELECT * FROM work_item_relations WHERE project_id = ?", projectId)
+        .toArray()
+        .filter((relation) => visibleItems.has(relation.work_item_id))
+    );
   }
   return out;
 };
@@ -666,7 +721,7 @@ export const mayReplay = (
     return project ? canSeeProject(workspaceRole(sql, userId), pr, Number(project.network)) : true;
   }
   if (!project || pr === null) return false;
-  if (entity === "work_item" || entity === "comment")
+  if (entity === "work_item" || entity === "comment" || entity === "work_item_relation")
     return canSeeWorkItem(pr, project.guest_view_all_features === 1, ownerId === userId);
   if (isFeature(entity)) return canSeeFeature(entity, pr);
   if (entity === "view") {

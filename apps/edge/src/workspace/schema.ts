@@ -575,6 +575,30 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 16,
+    name: "work item relations",
+    up: (sql) => {
+      sql.exec(`
+        -- Django: issue_relations. One row per pair: "A blocked_by B" is read on B as "blocking A";
+        -- duplicate and relates_to read the same from both sides. project_id is A's project, which
+        -- decides who sees the row. Cascades are applied by the sync engine (applyCommitted).
+        CREATE TABLE work_item_relations (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          work_item_id TEXT NOT NULL,
+          related_id TEXT NOT NULL,
+          relation_type TEXT NOT NULL CHECK (relation_type IN ('blocked_by', 'duplicate', 'relates_to')),
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          UNIQUE (work_item_id, related_id, relation_type)
+        ) STRICT;
+        CREATE INDEX work_item_relations_item ON work_item_relations(work_item_id);
+        CREATE INDEX work_item_relations_related ON work_item_relations(related_id);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

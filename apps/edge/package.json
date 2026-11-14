@@ -21,7 +21,8 @@
   },
   "dependencies": {
     "@plane/edge-sync": "workspace:*",
-    "aws4fetch": "catalog:"
+    "aws4fetch": "catalog:",
+    "yjs": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "catalog:",

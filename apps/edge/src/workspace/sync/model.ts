@@ -104,6 +104,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     costs_view: { parse: flag },
     estimate: { parse: nullable(id) },
     inbox_view: { parse: flag },
+    page_view: { parse: flag },
   },
   project_member: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -211,6 +212,18 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     key: { parse: integer(0, 1000), required: true },
     value: { parse: text(1, 20), required: true },
     description: { parse: text(0, 500) },
+  },
+  // description_html is written by the server when the document is saved, not by clients.
+  page: {
+    project_id: { parse: id, required: true, createOnly: true },
+    name: { parse: text(0, 255) },
+    access: { parse: oneOf(0, 1) },
+    color: { parse: text(0, 32) },
+    logo_props: { parse: jsonObject(2_000) },
+    is_locked: { parse: flag },
+    archived_at: { parse: nullable(finite) },
+    parent_id: { parse: nullable(id) },
+    sort_order: { parse: finite },
   },
   intake_item: {
     work_item_id: { parse: id, required: true, createOnly: true },
@@ -670,6 +683,53 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         ...(followUps.length > 0 ? { followUps } : {}),
       };
     }
+    case "page": {
+      // page.py: admins and members write docs; a private doc is its owner's alone; a locked doc
+      // changes only to be unlocked; the owner sets access; the owner or an admin locks,
+      // archives and deletes, and only an archived doc is deleted.
+      const projectId = String(existing?.project_id ?? fields.project_id);
+      const project = rowOf(sql, "project", projectId);
+      if (!project) throw new Rejection(404, "project_not_found");
+      const pr = projectRole(sql, actorId, projectId);
+      const ownerId = String(existing?.owned_by ?? actorId);
+      const isOwner = ownerId === actorId;
+      if (op.type === "create") {
+        reject(canCreateWorkItem(pr));
+        fields.owned_by = actorId;
+      } else {
+        if (!canSeeView(pr, project.guest_view_all_features === 1, existing?.access === 0, isOwner)) {
+          throw new Rejection(404, "page_not_found");
+        }
+        reject(canCreateWorkItem(pr));
+        const ownerOrAdmin = isOwner || pr === ROLE.ADMIN;
+        if (op.type === "delete") {
+          if (!ownerOrAdmin) throw new Rejection(403, "owner_or_admin_required");
+          if (existing?.archived_at === null) throw new Rejection(400, "archive_first");
+        } else {
+          const unlocking = fields.is_locked === 0;
+          if (existing?.is_locked === 1 && !unlocking) throw new Rejection(400, "page_locked");
+          if (("is_locked" in fields || "archived_at" in fields) && !ownerOrAdmin) {
+            throw new Rejection(403, "owner_or_admin_required");
+          }
+          if ("access" in fields && fields.access !== existing?.access) {
+            if (!isOwner) throw new Rejection(403, "owner_required");
+            // Public to private or back: the doc appears or disappears for others.
+            for (const row of sql
+              .exec("SELECT user_id FROM project_members WHERE project_id = ?", projectId)
+              .toArray()) {
+              if (row.user_id !== actorId) resync.push(String(row.user_id));
+            }
+          }
+        }
+      }
+      if (typeof fields.parent_id === "string") {
+        if (fields.parent_id === op.entityId) throw new InvalidField("parent_id", "cannot be the page itself");
+        if (!one(sql, "SELECT 1 FROM pages WHERE id = ? AND project_id = ?", fields.parent_id, projectId)) {
+          throw new InvalidField("parent_id", "must be a page of this project");
+        }
+      }
+      return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId, resync };
+    }
     case "intake_item": {
       // intake.py: admins and members file work into a project's intake and triage it.
       const workItemId = String(existing?.work_item_id ?? fields.work_item_id);
@@ -832,6 +892,7 @@ export const audienceOf = (
   if (entity === "notification" || entity === "work_item_subscription") return ownerId ? new Set([ownerId]) : users;
   // A deleted view's row is gone: the "before" audience (taken while it existed) covers it.
   const view = entity === "view" && entityId ? rowOf(sql, "view", entityId) : undefined;
+  const page = entity === "page" && entityId ? rowOf(sql, "page", entityId) : undefined;
   for (const row of sql.exec("SELECT user_id, role FROM project_members WHERE project_id = ?", projectId).toArray()) {
     const userId = String(row.user_id);
     const pr = row.role as TRole;
@@ -840,9 +901,11 @@ export const audienceOf = (
         ? canSeeWorkItem(pr, guestViewAll, ownerId === userId)
         : entity === "view"
           ? canSeeView(pr, guestViewAll, view?.access === 1, ownerId === userId)
-          : isFeature(entity)
-            ? canSeeFeature(entity, pr)
-            : canSeeProjectContent(pr);
+          : entity === "page"
+            ? canSeeView(pr, guestViewAll, page?.access === 0, ownerId === userId)
+            : isFeature(entity)
+              ? canSeeFeature(entity, pr)
+              : canSeeProjectContent(pr);
     if (visible) users.add(userId);
   }
   return users;
@@ -876,6 +939,12 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
         )
     );
     const guestViewAll = project.guest_view_all_features === 1;
+    out.page.push(
+      ...sql
+        .exec("SELECT * FROM pages WHERE project_id = ?", projectId)
+        .toArray()
+        .filter((page) => canSeeView(pr, guestViewAll, page.access === 0, page.owned_by === userId))
+    );
     const items = sql
       .exec("SELECT * FROM work_items WHERE project_id = ?", projectId)
       .toArray()
@@ -946,6 +1015,12 @@ export const mayReplay = (
   if (entity === "work_item" || HANGS_OFF_WORK_ITEM.has(entity))
     return canSeeWorkItem(pr, project.guest_view_all_features === 1, ownerId === userId);
   if (isFeature(entity)) return canSeeFeature(entity, pr);
+  if (entity === "page") {
+    const page = entityId ? rowOf(sql, "page", entityId) : undefined;
+    // Gone since: replaying its operations reveals nothing and lets the copy drop it.
+    if (!page) return true;
+    return canSeeView(pr, project.guest_view_all_features === 1, page.access === 0, ownerId === userId);
+  }
   if (entity === "view") {
     const view = entityId ? rowOf(sql, "view", entityId) : undefined;
     // Gone since: replaying its operations reveals nothing and lets the copy drop it.

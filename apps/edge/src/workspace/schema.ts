@@ -742,6 +742,46 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 22,
+    name: "pages (docs)",
+    up: (sql) => {
+      sql.exec(`
+        -- Django: pages. A doc in a project: public (0) to the project, or private (1) to its owner.
+        -- description_html is a preview the server keeps current; the document itself is in
+        -- page_contents, which is never synced (it can be large) and is read and written through
+        -- the Worker, or edited live over the collaboration socket.
+        CREATE TABLE pages (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL DEFAULT '',
+          access INTEGER NOT NULL DEFAULT 0 CHECK (access IN (0, 1)),
+          color TEXT NOT NULL DEFAULT '',
+          logo_props TEXT NOT NULL DEFAULT '{}',
+          is_locked INTEGER NOT NULL DEFAULT 0,
+          archived_at INTEGER,
+          owned_by TEXT NOT NULL,
+          parent_id TEXT,
+          sort_order REAL NOT NULL DEFAULT 65535,
+          description_html TEXT NOT NULL DEFAULT '<p></p>',
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX pages_project ON pages(project_id);
+
+        -- The document as one merged Yjs update (AppFlowy-style: a full state, later updates
+        -- merged into it). Server only.
+        CREATE TABLE page_contents (
+          page_id TEXT PRIMARY KEY,
+          state BLOB NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+
+        ALTER TABLE projects ADD COLUMN page_view INTEGER NOT NULL DEFAULT 1;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

@@ -222,6 +222,10 @@ export class FakeServer {
       };
       return [this.committed({ ...op, fields: full }, projectId)];
     }
+    if (op.type === "create" && op.entity === "page") {
+      const full = { description_html: "<p></p>", ...fields, owned_by: this.actorId };
+      return [this.committed({ ...op, fields: full }, String(fields.project_id))];
+    }
     if (op.type === "create" && op.entity === "work_item_subscription") {
       const projectId = this.workItemProject.get(String(fields.work_item_id)) ?? null;
       const full = { ...fields, project_id: projectId, user_id: this.actorId };
@@ -392,6 +396,7 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
   client.start();
   await copy.ready();
 
+  const pageContents = new Map<string, Uint8Array>();
   const emailPreferences: Record<string, boolean> = {
     property_change: true,
     state_change: true,
@@ -417,6 +422,14 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
         if (kind in emailPreferences && typeof value === "boolean") emailPreferences[kind] = value;
       }
       return Promise.resolve({ ...emailPreferences });
+    },
+    pageContent: (_slug, pageId) => Promise.resolve(pageContents.get(pageId)?.buffer ?? new ArrayBuffer(0)),
+    savePageContent: (_slug, pageId, body) => {
+      pageContents.set(
+        pageId,
+        Uint8Array.from(atob(body.description_binary), (c) => c.charCodeAt(0))
+      );
+      return Promise.resolve();
     },
     invalidate: () => undefined,
   };

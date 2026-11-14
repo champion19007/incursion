@@ -47,6 +47,7 @@ export const TABLE: Record<TEntity, string> = {
   estimate: "estimates",
   estimate_point: "estimate_points",
   intake_item: "intake_items",
+  page: "pages",
 };
 
 /** Table names, children first: the order to delete in. */
@@ -75,6 +76,7 @@ export const TABLES_CHILDREN_FIRST = [
   "work_item_attachments",
   "work_item_subscriptions",
   "intake_items",
+  "pages",
   "views",
   "work_items",
   "estimate_points",
@@ -155,6 +157,10 @@ const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string, t: (nam
       );
       sql.exec(`DELETE FROM ${t("estimate_points")} WHERE estimate_id = ?`, entityId);
       sql.exec(`UPDATE ${t("projects")} SET estimate = NULL WHERE estimate = ?`, entityId);
+      return;
+    case "page":
+      // Sub-pages of a deleted page move up to the top level.
+      sql.exec(`UPDATE ${t("pages")} SET parent_id = NULL WHERE parent_id = ?`, entityId);
       return;
     case "estimate_point":
       sql.exec(`UPDATE ${t("work_items")} SET estimate_point = NULL WHERE estimate_point = ?`, entityId);

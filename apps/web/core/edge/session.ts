@@ -40,9 +40,15 @@ export interface IEdgeApi {
   /** Which kinds of email notification this person gets (Plane's field names). */
   emailPreferences(): Promise<Record<string, boolean>>;
   setEmailPreferences(changes: Record<string, unknown>): Promise<Record<string, boolean>>;
+  /** A doc's stored document: Yjs bytes, empty when it was never saved. */
+  pageContent(slug: string, pageId: string): Promise<ArrayBuffer>;
+  /** Saves a doc: a Yjs update (base64) the server merges, and the editor's html as the preview. */
+  savePageContent(slug: string, pageId: string, body: TPageSave): Promise<void>;
   /** Forget cached account data (after sign-in, sign-out or a membership change). */
   invalidate(): void;
 }
+
+export type TPageSave = { description_binary: string; description_html: string };
 
 export interface IPrefs {
   get<T>(key: string): T | undefined;
@@ -119,6 +125,20 @@ export const createEdgeApi = (): IEdgeApi => {
           `/api/workspaces/${encodeURIComponent(slug)}/agile-hooks/${encodeURIComponent(integrationId)}/secret`
         )
       ).secret,
+    pageContent: async (slug, pageId) => {
+      const response = await fetch(
+        `/api/workspaces/${encodeURIComponent(slug)}/pages/${encodeURIComponent(pageId)}/content`,
+        { credentials: "same-origin" }
+      );
+      if (!response.ok) throw new EdgeHttpError(response.status, await response.json().catch(() => ({})));
+      return response.arrayBuffer();
+    },
+    savePageContent: async (slug, pageId, body) => {
+      await request(`/api/workspaces/${encodeURIComponent(slug)}/pages/${encodeURIComponent(pageId)}/content`, {
+        method: "PUT",
+        body,
+      });
+    },
     invalidate: () => {
       me = undefined;
       workspaces = undefined;

@@ -10,7 +10,7 @@
 import { TABLE, type TSqlLike } from "./apply";
 
 /** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
-export const CLIENT_SCHEMA_VERSION = 20;
+export const CLIENT_SCHEMA_VERSION = 21;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -20,7 +20,8 @@ export const clientEntityTables = (p: string) => `
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
     cycle_view INTEGER NOT NULL DEFAULT 1, module_view INTEGER NOT NULL DEFAULT 1, issue_views_view INTEGER NOT NULL DEFAULT 1,
     agile_view INTEGER NOT NULL DEFAULT 0, planning_view INTEGER NOT NULL DEFAULT 0, boards_view INTEGER NOT NULL DEFAULT 0,
-    costs_view INTEGER NOT NULL DEFAULT 0, estimate TEXT, inbox_view INTEGER NOT NULL DEFAULT 0
+    costs_view INTEGER NOT NULL DEFAULT 0, estimate TEXT, inbox_view INTEGER NOT NULL DEFAULT 0,
+    page_view INTEGER NOT NULL DEFAULT 1
   );
   CREATE TABLE IF NOT EXISTS ${p}project_members (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, user_id TEXT NOT NULL, role INTEGER NOT NULL,
@@ -106,6 +107,13 @@ export const clientEntityTables = (p: string) => `
   CREATE TABLE IF NOT EXISTS ${p}intake_items (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, status INTEGER NOT NULL,
     snoozed_till INTEGER, duplicate_to TEXT, source TEXT NOT NULL DEFAULT 'IN_APP',
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ${p}pages (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', access INTEGER NOT NULL DEFAULT 0,
+    color TEXT NOT NULL DEFAULT '', logo_props TEXT NOT NULL DEFAULT '{}', is_locked INTEGER NOT NULL DEFAULT 0,
+    archived_at INTEGER, owned_by TEXT NOT NULL, parent_id TEXT, sort_order REAL NOT NULL DEFAULT 65535,
+    description_html TEXT NOT NULL DEFAULT '<p></p>',
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
   CREATE TABLE IF NOT EXISTS ${p}time_entries (

@@ -17,12 +17,13 @@
 
   // The web app is served as static assets by the same Worker (one origin, so the
   // session cookie and WebSocket need no CORS). Static asset requests are free and do
-  // not run the Worker; only /api/* does. Local dev serves a placeholder page.
+  // not run the Worker; only /api/* and the docs socket (/collaboration, the path Plane's editor
+  // uses) do. Local dev serves a placeholder page.
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"],
+    "run_worker_first": ["/api/*", "/collaboration"],
   },
 
   // One hourly trigger: usage and error alerts every hour, the restore test at 03:xx UTC.
@@ -55,7 +56,7 @@
         "directory": "../web/build/client",
         "binding": "ASSETS",
         "not_found_handling": "single-page-application",
-        "run_worker_first": ["/api/*"],
+        "run_worker_first": ["/api/*", "/collaboration"],
       },
       "durable_objects": {
         "bindings": [
@@ -81,7 +82,7 @@
         "directory": "../web/build/client",
         "binding": "ASSETS",
         "not_found_handling": "single-page-application",
-        "run_worker_first": ["/api/*"],
+        "run_worker_first": ["/api/*", "/collaboration"],
       },
       "durable_objects": {
         "bindings": [

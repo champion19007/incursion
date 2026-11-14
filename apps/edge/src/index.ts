@@ -36,6 +36,8 @@ import { authBackupKey, workspaceBackupKey } from "./ops/backup";
 import { runRestoreTest } from "./ops/restore-test";
 import { runScheduled } from "./ops/scheduled";
 import { MAX_UPLOAD_BYTES, presignDownload, presignUpload, safeFileName, workspacePrefix } from "./r2";
+/** A whole doc in base64 plus its html preview. */
+const MAX_PAGE_SAVE_BYTES = 4 * 1024 * 1024;
 import type { TResult } from "./sql";
 import { MAX_HOOK_BYTES, sha256Hex, verifiedProviders, webhookSecret } from "./workspace/hooks";
 import { isId } from "./workspace/sync/validate";
@@ -391,6 +393,37 @@ route("GET", "/api/workspaces/:slug/files/open", async (request, env, params, ur
   });
 });
 
+// A doc's document: the Yjs state as raw bytes (empty when never saved). Read access follows the
+// doc's visibility; x-can-edit says whether a save would be accepted.
+route("GET", "/api/workspaces/:slug/pages/:pageId/content", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const { state, canEdit } = unwrap(await stub.pageContent(user.id, params.pageId!));
+  return new Response(state ?? new Uint8Array(), {
+    headers: { "content-type": "application/octet-stream", "x-can-edit": canEdit ? "1" : "0" },
+  });
+});
+
+// Saves a doc when the live socket is not connected: a Yjs update (base64) merged into the stored
+// document, and the editor's html as the synced preview. Plane's editor sends exactly this shape.
+route("PUT", "/api/workspaces/:slug/pages/:pageId/content", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  if (Number(request.headers.get("content-length")) > MAX_PAGE_SAVE_BYTES) throw new HttpError(413, "page_too_large");
+  const body = await readJson<{ description_binary?: unknown; description_html?: unknown }>(request);
+  if (typeof body.description_binary !== "string" || typeof body.description_html !== "string") {
+    throw new HttpError(400, "invalid_document");
+  }
+  let update: Uint8Array;
+  try {
+    update = Uint8Array.from(atob(body.description_binary), (c) => c.charCodeAt(0));
+  } catch {
+    throw new HttpError(400, "invalid_document");
+  }
+  unwrap(await stub.savePageContent(user.id, params.pageId!, update, body.description_html));
+  return json({ ok: true });
+});
+
 // Full reload of everything the user may see, with the seq it reflects. Changes go through the
 // WebSocket operation stream only; this route is read-only.
 route("GET", "/api/workspaces/:slug/snapshot", async (request, env, params) => {
@@ -406,6 +439,16 @@ route("GET", "/api/workspaces/:slug/ws", async (request, env, params) => {
   // Build a fresh request so no client-supplied header can claim an identity.
   const headers = new Headers({ upgrade: "websocket", [USER_HEADER]: user.id });
   return stub.fetch(new Request("https://workspace.internal/ws", { headers }));
+});
+
+// Live doc editing. Plane's editor opens <origin>/collaboration?workspaceSlug=... and names the doc
+// inside each message; the workspace object checks access per doc (see workspace/collab.ts).
+route("GET", "/collaboration", async (request, env, _params, url) => {
+  if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") throw new HttpError(426, "websocket_required");
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, url.searchParams.get("workspaceSlug") ?? "");
+  const headers = new Headers({ upgrade: "websocket", [USER_HEADER]: user.id });
+  return stub.fetch(new Request("https://workspace.internal/collab", { headers }));
 });
 
 // ---------------------------------------------------------------- operations (instance admins)
@@ -570,7 +613,7 @@ const withSecurityHeaders = (response: Response) => {
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith("/api/")) {
+    if (!url.pathname.startsWith("/api/") && url.pathname !== "/collaboration") {
       return env.ASSETS ? env.ASSETS.fetch(request) : new Response("not found", { status: 404 });
     }
     try {

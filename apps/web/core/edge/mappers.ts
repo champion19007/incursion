@@ -11,7 +11,7 @@ import type { TRow } from "@plane/edge-sync";
 
 /** Seconds since the epoch to an ISO string. */
 export const iso = (seconds: unknown): string => new Date(Number(seconds) * 1000).toISOString();
-const isoOrNull = (seconds: unknown) => (seconds === null || seconds === undefined ? null : iso(seconds));
+export const isoOrNull = (seconds: unknown) => (seconds === null || seconds === undefined ? null : iso(seconds));
 const ids = (value: unknown): string[] => {
   if (Array.isArray(value)) return value.map(String);
   try {
@@ -63,7 +63,7 @@ export const toProject = (
   planning_view: Boolean(row.planning_view),
   boards_view: Boolean(row.boards_view),
   costs_view: Boolean(row.costs_view),
-  page_view: false,
+  page_view: row.page_view === undefined ? true : Boolean(row.page_view),
   inbox_view: Boolean(row.inbox_view),
   is_time_tracking_enabled: false,
   is_issue_type_enabled: false,
@@ -353,6 +353,7 @@ export const PROJECT_FIELDS = {
   costs_view: "costs_view",
   estimate: "estimate",
   inbox_view: "inbox_view",
+  page_view: "page_view",
 };
 export const STATE_FIELDS = {
   name: "name",

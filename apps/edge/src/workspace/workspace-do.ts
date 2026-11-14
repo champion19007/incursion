@@ -31,6 +31,9 @@ import {
   type TRole,
 } from "./permissions";
 import { parseClientMessage, PING, PONG, PROTOCOL_VERSION, type TPresence, type TServerMessage } from "./protocol";
+import * as Y from "yjs";
+import { AUTH, encode, MSG, Reader, SYNC } from "./collab";
+import { dropOrphanContents, mergePageState, pageAccess, readPageState } from "./pages";
 import { WORKSPACE_MIGRATIONS } from "./schema";
 import { SyncEngine, type TCommitted } from "./sync/engine";
 import { snapshotFor, type TRow } from "./sync/model";
@@ -44,6 +47,8 @@ export const USER_HEADER = "x-qq-user-id";
 export const MAX_SOCKETS_PER_USER = 20;
 const INDEX_RETRY_MS = 30_000;
 const DAILY_MS = 24 * 60 * 60 * 1000;
+/** The synced preview of a doc; the document itself may be larger. */
+const MAX_PAGE_HTML_CHARS = 200_000;
 /** Keep each outgoing ops message well under the 1 MiB WebSocket frame limit. */
 const MAX_OPS_MESSAGE_CHARS = 512 * 1024;
 
@@ -53,6 +58,11 @@ export type TMemberUser = { id: string; email: string; displayName: string };
 export type TMemberView = { userId: string; displayName: string; email?: string; role: TRole };
 
 type TSocketAttachment = { userId: string; clientId: string | null };
+/** A live docs socket (collab.ts). pageId is set once the doc is authorised. */
+type TDocAttachment = { kind: "doc"; userId: string; pageId: string | null };
+/** An empty Yjs update (no structs, no deletes). Not built with new Y.Doc(): that draws a random
+ * client id, which the runtime forbids at module load. */
+const EMPTY_DOC = new Uint8Array([0, 0]);
 
 export type TBackupWritten = { key: string; bytes: number; counts: Record<string, number> };
 export type TRestored = { expected: Record<string, number>; actual: Record<string, number>; schemaVersion: number };
@@ -257,6 +267,48 @@ export class WorkspaceDO extends DurableObject<Env> {
     return workspace ? ok(workspace) : fail(404, "workspace_not_found");
   }
 
+  // ---------------------------------------------------------------- doc content
+
+  /** A page's document (one Yjs update, or null when never saved) and whether the caller may edit it. */
+  async pageContent(actorId: string, pageId: string): Promise<TResult<{ state: Uint8Array | null; canEdit: boolean }>> {
+    const access = pageAccess(this.sql, actorId, pageId);
+    if (!access) return fail(404, "page_not_found");
+    return ok({ state: readPageState(this.sql, pageId), canEdit: access.canEdit });
+  }
+
+  /**
+   * Merges a Yjs update into a page's document and keeps the synced preview (description_html)
+   * current. The html comes from the editor; it is a preview only, the document is the truth.
+   */
+  async savePageContent(actorId: string, pageId: string, update: Uint8Array, html: string): Promise<TResult<null>> {
+    const access = pageAccess(this.sql, actorId, pageId);
+    if (!access) return fail(404, "page_not_found");
+    if (!access.canEdit) return fail(403, "page_read_only");
+    if (html.length > MAX_PAGE_HTML_CHARS) return fail(413, "page_too_large");
+    try {
+      mergePageState(this.sql, pageId, update, now());
+    } catch (error) {
+      return error instanceof Error && error.message === "page_too_large"
+        ? fail(413, "page_too_large")
+        : fail(400, "invalid_document");
+    }
+    if (html !== access.page.description_html) {
+      const page = access.page;
+      this.deliver([
+        this.sync.commitSystem(
+          actorId,
+          "page",
+          "update",
+          pageId,
+          { description_html: html },
+          String(page.project_id),
+          String(page.owned_by)
+        ),
+      ]);
+    }
+    return ok(null);
+  }
+
   // ---------------------------------------------------------------- membership index
 
   /** Pushes the full member list to the AuthDO index; retried by alarm on failure. */
@@ -294,6 +346,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     const dailyDue = Number(readMeta(this.sql, NEXT_DAILY) || 0) <= nowMs;
     if (dailyDue) {
       this.sync.compact();
+      dropOrphanContents(this.sql);
       writeMeta(this.sql, NEXT_DAILY, String(nowMs + DAILY_MS));
     }
     await this.setNextAlarm();
@@ -519,6 +572,16 @@ export class WorkspaceDO extends DurableObject<Env> {
     const userId = request.headers.get(USER_HEADER);
     // The Worker checked membership already; check again here, where the data lives.
     if (!userId || this.roleOf(userId) === null) return new Response("forbidden", { status: 403 });
+    if (new URL(request.url).pathname === "/collab") {
+      // Tagged apart from sync sockets, so JSON broadcasts never reach a Yjs socket.
+      if (this.ctx.getWebSockets(`doc:${userId}`).length >= MAX_SOCKETS_PER_USER) {
+        return new Response("too many connections", { status: 429 });
+      }
+      const pair = new WebSocketPair();
+      this.ctx.acceptWebSocket(pair[1], ["doc", `doc:${userId}`]);
+      pair[1].serializeAttachment({ kind: "doc", userId, pageId: null } satisfies TDocAttachment);
+      return new Response(null, { status: 101, webSocket: pair[0] });
+    }
     if (this.ctx.getWebSockets(userId).length >= MAX_SOCKETS_PER_USER) {
       return new Response("too many connections", { status: 429 });
     }
@@ -530,7 +593,12 @@ export class WorkspaceDO extends DurableObject<Env> {
   }
 
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
-    const attachment = ws.deserializeAttachment() as TSocketAttachment;
+    const anyAttachment = ws.deserializeAttachment() as TDocAttachment | TSocketAttachment;
+    if ("kind" in anyAttachment) {
+      this.docMessage(ws, anyAttachment, raw);
+      return;
+    }
+    const attachment = anyAttachment;
     const role = this.roleOf(attachment.userId);
     if (role === null) {
       ws.close(4003, "not a member");
@@ -606,12 +674,115 @@ export class WorkspaceDO extends DurableObject<Env> {
   }
 
   private handleGone(ws: WebSocket) {
+    this.awareness.delete(ws);
     const attachment = ws.deserializeAttachment() as TSocketAttachment | null;
     if (attachment?.clientId) {
       this.broadcast(
         { type: "presence", event: "leave", userId: attachment.userId, clientId: attachment.clientId },
         ws
       );
+    }
+  }
+
+  // ---------------------------------------------------------------- live docs
+
+  /**
+   * Each doc socket's latest cursor and selection, relayed raw to the others on the same doc.
+   * ponytail: kept in memory, so it is lost when the object hibernates (clients resend it every
+   * 15 s), and a closed socket's cursor fades by timeout instead of being removed at once.
+   */
+  private readonly awareness = new Map<WebSocket, Uint8Array>();
+
+  /** A Hocuspocus message on a doc socket. Access is checked on authorisation and on every message. */
+  private docMessage(ws: WebSocket, attachment: TDocAttachment, raw: string | ArrayBuffer) {
+    if (typeof raw === "string") return;
+    if (this.roleOf(attachment.userId) === null) {
+      ws.close(4003, "not a member");
+      return;
+    }
+    const bytes = new Uint8Array(raw);
+    const reader = new Reader(bytes);
+    const send = (message: Uint8Array) => {
+      try {
+        ws.send(message);
+      } catch {
+        // socket closing; the close handler cleans up
+      }
+    };
+    let docName = "";
+    try {
+      docName = reader.string();
+      const type = reader.uint();
+      const access = pageAccess(this.sql, attachment.userId, docName);
+      if (type === MSG.AUTH) {
+        if (!access) {
+          send(encode(docName, MSG.AUTH, AUTH.PERMISSION_DENIED, "page_not_found"));
+          return;
+        }
+        ws.serializeAttachment({ ...attachment, pageId: docName } satisfies TDocAttachment);
+        send(encode(docName, MSG.AUTH, AUTH.AUTHENTICATED, access.canEdit ? "read-write" : "readonly"));
+        return;
+      }
+      // Only the doc this socket was authorised for; a doc made private or deleted closes it.
+      if (docName !== attachment.pageId) return;
+      if (!access) {
+        send(encode(docName, MSG.AUTH, AUTH.PERMISSION_DENIED, "page_not_found"));
+        ws.close(4003, "page_not_found");
+        return;
+      }
+      if (type === MSG.SYNC || type === MSG.SYNC_REPLY) {
+        const step = reader.uint();
+        const state = readPageState(this.sql, docName) ?? EMPTY_DOC;
+        if (step === SYNC.STEP1) {
+          // What the client lacks, then what the server lacks (the client answers with step 2).
+          send(encode(docName, MSG.SYNC, SYNC.STEP2, Y.diffUpdate(state, reader.bytesField())));
+          send(encode(docName, MSG.SYNC, SYNC.STEP1, Y.encodeStateVectorFromUpdate(state)));
+          return;
+        }
+        const update = reader.bytesField();
+        if (!access.canEdit) {
+          // Read-only: acknowledge only an update that adds nothing, as Hocuspocus does.
+          const doc = new Y.Doc();
+          Y.applyUpdate(doc, state);
+          send(encode(docName, MSG.SYNC_STATUS, Y.snapshotContainsUpdate(Y.snapshot(doc), update) ? 1 : 0));
+          return;
+        }
+        // ponytail: merges the whole document on every edit; fine for docs up to a few hundred KB.
+        // Append updates and compact on a timer if large docs make typing slow.
+        mergePageState(this.sql, docName, update, now());
+        this.toDocPeers(ws, docName, encode(docName, MSG.SYNC, SYNC.UPDATE, update));
+        send(encode(docName, MSG.SYNC_STATUS, 1));
+        return;
+      }
+      if (type === MSG.AWARENESS) {
+        this.awareness.set(ws, bytes);
+        this.toDocPeers(ws, docName, bytes);
+        return;
+      }
+      if (type === MSG.QUERY_AWARENESS) {
+        for (const [socket, message] of this.awareness) {
+          if (socket !== ws && (socket.deserializeAttachment() as TDocAttachment).pageId === docName) send(message);
+        }
+        return;
+      }
+      if (type === MSG.CLOSE) ws.close(1000, "provider_initiated");
+    } catch {
+      // A malformed message or update: nothing was stored. Tell the editor its change was not saved.
+      if (docName) send(encode(docName, MSG.SYNC_STATUS, 0));
+    }
+  }
+
+  /** Sends a doc message to the other sockets on that doc whose user may still see it. */
+  private toDocPeers(sender: WebSocket, pageId: string, message: Uint8Array) {
+    for (const socket of this.ctx.getWebSockets("doc")) {
+      if (socket === sender) continue;
+      const attachment = socket.deserializeAttachment() as TDocAttachment;
+      if (attachment.pageId !== pageId || !pageAccess(this.sql, attachment.userId, pageId)) continue;
+      try {
+        socket.send(message);
+      } catch {
+        // closing
+      }
     }
   }
 
@@ -700,7 +871,7 @@ export class WorkspaceDO extends DurableObject<Env> {
   }
 
   private disconnectUser(userId: string, reason: string) {
-    for (const socket of this.ctx.getWebSockets(userId)) {
+    for (const socket of [...this.ctx.getWebSockets(userId), ...this.ctx.getWebSockets(`doc:${userId}`)]) {
       // A server-side close does not run webSocketClose, so announce the departure here.
       this.handleGone(socket);
       try {

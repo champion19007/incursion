@@ -221,10 +221,12 @@ export class SyncEngine {
     type: TOpType,
     entityId: string,
     fields: Record<string, unknown>,
-    projectId: string | null
+    projectId: string | null,
+    /** Whose row it is, where visibility depends on it (a private page's owner). */
+    ownerId: string | null = null
   ): TCommitted {
     const nowMs = Date.now();
-    const before = type === "create" ? new Set<string>() : audienceOf(this.sql, entity, projectId, null, entityId);
+    const before = type === "create" ? new Set<string>() : audienceOf(this.sql, entity, projectId, ownerId, entityId);
     let row!: TLogRow;
     this.storage.transactionSync(() => {
       row = this.logAndApply(
@@ -236,12 +238,12 @@ export class SyncEngine {
         entityId,
         fields,
         projectId,
-        null,
+        ownerId,
         nowMs,
         nowMs
       );
     });
-    const audience = audienceOf(this.sql, entity, projectId, null, entityId);
+    const audience = audienceOf(this.sql, entity, projectId, ownerId, entityId);
     for (const userId of before) audience.add(userId);
     return { op: toCommitted(row), audience };
   }

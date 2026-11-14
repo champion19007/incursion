@@ -431,8 +431,6 @@ export class SyncClient {
           .toArray()[0]?.project_id;
         return { project_id: projectId ?? "", ...stamp };
       }
-      case "time_entry":
-        return { note: "", user_id: this.options.userId, ...stamp };
       case "goal":
         return { description: "", status: "planned", target_date: null, work_item_ids: "[]", ...stamp };
       case "idea":

@@ -109,15 +109,15 @@ describe("moving work to another project", () => {
   it("refuses work with logged time or an archived sub-item", async () => {
     const p = await setup();
     const { itemId: timed } = await p.createItem(p.member);
-    expectCommitted(
-      await p.run(
-        p.member,
-        op("time_entry", "create", uuid(), {
-          work_item_id: timed,
-          spent_on: new Date().toISOString().slice(0, 10),
-          duration_minutes: 30,
-        })
-      )
+    // Time logged before time tracking was removed; moving would delete it.
+    await p.sql(
+      `INSERT INTO time_entries (id, project_id, work_item_id, user_id, spent_on, duration_minutes, note, created_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, '2026-01-05', 30, '', ?, 1, 1)`,
+      uuid(),
+      p.projectId,
+      timed,
+      p.member.id,
+      p.member.id
     );
     expectRejected(await p.transfer(p.member, timed), 400, "transfer_has_time");
 

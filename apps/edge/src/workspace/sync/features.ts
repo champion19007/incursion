@@ -2,7 +2,6 @@
 // Copyright (c) 2026-present Qwertyqas contributors
 
 // Rules for this fork's own features on edge (phase 4), ported from the Django API:
-// - time tracking (app/views/time_entry.py);
 // - goals, key results and ideas (planning.py, goal_metric.py);
 // - boards and cards (board.py);
 // - budget, cost rates and expenses (cost.py);
@@ -14,12 +13,9 @@ import {
   canConfigureAgile,
   canAddPlanningItem,
   canEditPlanningItem,
-  canEditTimeEntry,
-  canLogTime,
   canManageCosts,
   canSeeCosts,
   canSeePlanningTools,
-  canSeeTimeEntry,
   ROLE,
   type TRole,
 } from "../permissions";
@@ -56,7 +52,6 @@ import {
 } from "./validate";
 
 export const FEATURES = [
-  "time_entry",
   "goal",
   "goal_metric",
   "idea",
@@ -121,14 +116,6 @@ export const FEATURE_FIELDS: Record<TFeatureEntity, Record<string, TFieldSpec>> 
         return JSON.stringify(value);
       },
     },
-  },
-  // Django lets the work item change on update; edge keeps it, so who may see the entry stays
-  // the same. Moving time to another item is a delete and a new entry.
-  time_entry: {
-    work_item_id: { parse: id, required: true, createOnly: true },
-    spent_on: { parse: date, required: true },
-    duration_minutes: { parse: integer(1, 1440), required: true },
-    note: { parse: text(0, 2000) },
   },
   goal: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -237,31 +224,6 @@ export const prepareFeature = (
       fields.version = Number(stored?.version ?? 0) + 1;
       checkConfiguration(sql, projectId, fields, existing);
       return { fields: { ...fields, ...stamp }, projectId, ownerId: null, resync };
-    }
-
-    case "time_entry": {
-      const workItemId = String(existing?.work_item_id ?? fields.work_item_id);
-      const item = rowOf(sql, "work_item", workItemId);
-      if (!item) throw new InvalidField("work_item_id", "must be a work item");
-      const projectId = String(item.project_id);
-      const pr = projectRole(sql, actorId, projectId);
-      const ownerId = String(existing?.user_id ?? actorId);
-      reject(canLogTime(pr));
-      if (op.type === "create") {
-        fields.project_id = projectId;
-        fields.user_id = actorId;
-      } else {
-        // An entry someone may not see does not exist for them.
-        if (!canSeeTimeEntry(pr, ownerId === actorId)) throw new Rejection(404, "time_entry_not_found");
-        reject(canEditTimeEntry(ownerId === actorId));
-      }
-      // Django checks "not in the future" in the browser's time zone, which the server cannot
-      // trust; edge allows up to today in the furthest-ahead zone (UTC+14). The web app also
-      // checks the person's own date before sending.
-      if (typeof fields.spent_on === "string" && fields.spent_on > utcDate(nowSeconds + 14 * 3600)) {
-        throw new InvalidField("spent_on", "cannot be in the future");
-      }
-      return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId, resync };
     }
 
     case "goal":
@@ -429,22 +391,20 @@ export const prepareFeature = (
   }
 };
 
-/** Who sees a feature's rows: `pr` is the person's project role, `isOwner` whether the row is theirs. */
-export const canSeeFeature = (entity: TFeatureEntity, pr: TRole | null, isOwner: boolean) => {
-  if (entity === "time_entry") return canSeeTimeEntry(pr, isOwner);
+/** Who sees a feature's rows, by the person's project role `pr`. */
+export const canSeeFeature = (entity: TFeatureEntity, pr: TRole | null) => {
   if (PLANNING_TOOLS.has(entity)) return canSeePlanningTools(pr);
   return canSeeCosts(pr); // budget, cost_rate, expense, and provider connections: project admins only
 };
 
 /** The feature rows someone sees in one project, for a snapshot. */
-export const featureSnapshot = (sql: TSqlLike, projectId: string, pr: TRole | null, userId: string) =>
+export const featureSnapshot = (sql: TSqlLike, projectId: string, pr: TRole | null) =>
   FEATURES.map(
     (entity) =>
       [
         entity,
-        sql
-          .exec(`SELECT * FROM ${TABLE[entity]} WHERE project_id = ?`, projectId)
-          .toArray()
-          .filter((row) => canSeeFeature(entity, pr, row.user_id === userId)),
+        canSeeFeature(entity, pr)
+          ? sql.exec(`SELECT * FROM ${TABLE[entity]} WHERE project_id = ?`, projectId).toArray()
+          : [],
       ] as const
   );

@@ -196,7 +196,7 @@ describe("custom project roles", () => {
     expectCommitted(await p.run(p.member2, op("work_item", "update", itemId, { name: "Renamed" })));
   });
 
-  it("a role without edit_work cannot change work, goals or time", async () => {
+  it("a role without edit_work cannot change work or goals", async () => {
     const p = await setupProject();
     const { itemId } = await p.createItem(p.member);
     await giveRole(p, without("edit_work"));
@@ -207,14 +207,6 @@ describe("custom project roles", () => {
     );
     expectRejected(
       await p.run(p.member2, op("goal", "create", uuid(), { project_id: p.projectId, title: "Grow" })),
-      403,
-      "role_forbids_edit_work"
-    );
-    expectRejected(
-      await p.run(
-        p.member2,
-        op("time_entry", "create", uuid(), { work_item_id: itemId, spent_on: "2026-01-05", duration_minutes: 5 })
-      ),
       403,
       "role_forbids_edit_work"
     );

@@ -3,7 +3,7 @@
 
 // The workspace data model behind the sync engine:
 // - prepare(): validate a client operation and check permissions (server only). The rules for
-//   this fork's own features (time tracking, goals, boards, costs) are in features.ts.
+//   this fork's own features (goals, boards, costs, agile) are in features.ts.
 // - applyCommitted() (from @plane/edge-sync): writes a committed operation with deterministic
 //   cascades; the browser copy runs the same code.
 // Fields in committed operations use the storage form: snake_case columns, flags as 0/1 and id lists
@@ -164,6 +164,9 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     work_item_id: { parse: id, required: true, createOnly: true },
     body_html: { parse: html(100_000), required: true },
   },
+  // Time tracking was removed. The entity stays in the frozen sync format and its stored rows are
+  // kept, but no change to it is accepted, synced or replayed.
+  time_entry: {},
   ...FEATURE_FIELDS,
 };
 
@@ -279,6 +282,7 @@ export const prepare = (sql: TSqlLike, actorId: string, op: TOperation, nowSecon
 const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSeconds: number): TPrepared => {
   const ws = workspaceRole(sql, actorId);
   if (ws === null) throw new Rejection(403, "not_a_member");
+  if (op.entity === "time_entry") throw new Rejection(400, "time_tracking_removed");
   const existing = op.type === "create" ? undefined : requireRow(sql, op.entity, op.entityId);
   if (op.type === "create" && rowOf(sql, op.entity, op.entityId)) throw new Rejection(409, "already_exists");
   // Changing a work item's project is a transfer, with rules of its own.
@@ -592,7 +596,7 @@ export const audienceOf = (
         : entity === "view"
           ? canSeeView(pr, guestViewAll, view?.access === 1, ownerId === userId)
           : isFeature(entity)
-            ? canSeeFeature(entity, pr, ownerId === userId)
+            ? canSeeFeature(entity, pr)
             : canSeeProjectContent(pr);
     if (visible) users.add(userId);
   }
@@ -632,7 +636,7 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
       .toArray()
       .filter((item) => canSeeWorkItem(pr, guestViewAll, item.created_by === userId));
     out.work_item.push(...items);
-    for (const [entity, found] of featureSnapshot(sql, projectId, pr, userId)) out[entity].push(...found);
+    for (const [entity, found] of featureSnapshot(sql, projectId, pr)) out[entity].push(...found);
     const visibleItems = new Set(items.map((item) => item.id));
     out.comment.push(
       ...sql
@@ -653,7 +657,7 @@ export const mayReplay = (
   ownerId: string | null,
   entityId?: string
 ) => {
-  if (!projectId) return false;
+  if (!projectId || entity === "time_entry") return false;
   if (entity === "notification") return ownerId === userId;
   const pr = projectRole(sql, userId, projectId);
   const project = rowOf(sql, "project", projectId);
@@ -664,7 +668,7 @@ export const mayReplay = (
   if (!project || pr === null) return false;
   if (entity === "work_item" || entity === "comment")
     return canSeeWorkItem(pr, project.guest_view_all_features === 1, ownerId === userId);
-  if (isFeature(entity)) return canSeeFeature(entity, pr, ownerId === userId);
+  if (isFeature(entity)) return canSeeFeature(entity, pr);
   if (entity === "view") {
     const view = entityId ? rowOf(sql, "view", entityId) : undefined;
     // Gone since: replaying its operations reveals nothing and lets the copy drop it.

@@ -37,7 +37,7 @@ const MESSAGES = {
     transfer_too_many: "Transfer at most 100 work items including descendants at a time.",
     transfer_archived_descendants: "Restore archived descendants before transferring this story.",
     transfer_has_time:
-      "This work has logged time. Keep it in its accounting project or export its planning data instead.",
+      "This work has time logged from before time tracking was removed. Moving it would delete that record, so it stays in this project.",
     transfer_schema_conflict: "The destination has conflicting planning properties. Align the project schemas first.",
     transfer_schema_limit: "The combined configuration exceeds the destination's schema limit.",
     transfer_too_large: "This work is too large to transfer at once. Transfer its sub-items separately.",

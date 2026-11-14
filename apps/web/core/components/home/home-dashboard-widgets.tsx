@@ -19,7 +19,6 @@ import { SimpleEmptyState } from "@/components/empty-state/simple-empty-state-ro
 import { useHome } from "@/hooks/store/use-home";
 import { useProject } from "@/hooks/store/use-project";
 // local imports
-import { StickiesWidget } from "../stickies/widget";
 import { HomeLoader, NoProjectsEmptyState, RecentActivityWidget } from "./widgets";
 import { DashboardQuickLinks } from "./widgets/links";
 import { ManageWidgetsModal } from "./widgets/manage";
@@ -41,8 +40,9 @@ export const HOME_WIDGETS_LIST: {
     fullWidth: false,
     title: "home.recents.title",
   },
+  // Stickies are hidden (lean plan, phase 1).
   my_stickies: {
-    component: StickiesWidget,
+    component: null,
     fullWidth: false,
     title: "stickies.title",
   },

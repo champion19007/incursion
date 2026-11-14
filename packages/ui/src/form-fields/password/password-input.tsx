@@ -59,13 +59,13 @@ export function PasswordInput({
             <div className="relative h-4 w-4">
               <Eye
                 className={cn(
-                  "absolute inset-0 h-4 w-4 transition-all duration-300 ease-in-out",
+                  "absolute inset-0 h-4 w-4 transition-all duration-150 ease-in-out",
                   showPassword ? "scale-75 rotate-12 opacity-0" : "scale-100 rotate-0 opacity-100"
                 )}
               />
               <EyeClosed
                 className={cn(
-                  "absolute inset-0 h-4 w-4 transition-all duration-300 ease-in-out",
+                  "absolute inset-0 h-4 w-4 transition-all duration-150 ease-in-out",
                   showPassword ? "scale-100 rotate-0 opacity-100" : "scale-75 -rotate-12 opacity-0"
                 )}
               />

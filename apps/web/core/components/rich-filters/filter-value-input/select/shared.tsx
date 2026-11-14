@@ -51,7 +51,7 @@ export const getFormattedOptions = <V extends TFilterValue>(options: IFilterOpti
 
 export const getCommonCustomSearchSelectProps = (isDisabled?: boolean) => ({
   customButtonClassName: cn(
-    "h-full w-full px-2 text-13 font-regular transition-all duration-300 ease-in-out",
+    "h-full w-full px-2 text-13 font-regular transition-all duration-150 ease-in-out",
     !isDisabled && COMMON_FILTER_ITEM_BORDER_CLASSNAME,
     isDisabled && "hover:bg-surface-1"
   ),

@@ -122,7 +122,7 @@ export const ProjectsAppPowerKModalWrapper = observer(function ProjectsAppPowerK
         {/* Backdrop */}
         <Transition.Child
           as={React.Fragment}
-          enter="ease-out duration-300"
+          enter="ease-out duration-150"
           enterFrom="opacity-0"
           enterTo="opacity-100"
           leave="ease-in duration-200"
@@ -136,7 +136,7 @@ export const ProjectsAppPowerKModalWrapper = observer(function ProjectsAppPowerK
           <div className="flex items-center justify-center p-4 sm:p-6 md:p-20">
             <Transition.Child
               as={React.Fragment}
-              enter="ease-out duration-300"
+              enter="ease-out duration-150"
               enterFrom="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
               enterTo="opacity-100 translate-y-0 sm:scale-100"
               leave="ease-in duration-200"

@@ -84,7 +84,7 @@ export function ModalPortal({
     const positionClass = fullScreen ? "" : PORTAL_POSITION_CLASSES[position];
 
     return cn(
-      "shadow-lg absolute top-0 h-full bg-white transition-transform duration-300 ease-out",
+      "shadow-lg absolute top-0 h-full bg-white transition-transform duration-150 ease-out",
       widthClass,
       positionClass,
       contentClassName
@@ -101,7 +101,7 @@ export function ModalPortal({
     >
       {showOverlay && (
         <div
-          className={cn("absolute inset-0 bg-black/50 transition-colors duration-300", overlayClassName)}
+          className={cn("absolute inset-0 bg-black/50 transition-colors duration-150", overlayClassName)}
           onClick={handleOverlayClick}
           aria-hidden="true"
         />

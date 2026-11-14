@@ -16,7 +16,6 @@ import { resolveGeneralTheme } from "@plane/utils";
 // mobx store provider
 import { StoreProvider } from "@/lib/store-context";
 import { AppLoader } from "@/components/common/app-loader";
-import AppProgressBar from "@/lib/b-progress/AppProgressBar";
 import StoreWrapper from "@/lib/wrappers/store-wrapper";
 import InstanceWrapper from "@/lib/wrappers/instance-wrapper";
 
@@ -32,7 +31,6 @@ export function AppProvider(props: IAppProvider) {
   return (
     <StoreProvider>
       <Suspense fallback={<AppLoader />}>
-        <AppProgressBar />
         <TranslationProvider>
           <Toast theme={resolveGeneralTheme(resolvedTheme)} />
           <StoreWrapper>

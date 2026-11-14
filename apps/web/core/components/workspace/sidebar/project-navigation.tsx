@@ -4,7 +4,9 @@
  * See the LICENSE file for details.
  */
 
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useMemo, useState } from "react";
+import { ChevronDown, Columns3, ListOrdered, ReceiptText, Target } from "lucide-react";
+import { useSearchParams } from "react-router";
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
@@ -20,6 +22,7 @@ import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
+import { agileViews, getAgileView } from "@/helpers/agile-navigation";
 
 export type TNavigationItem = {
   name: string;
@@ -51,6 +54,11 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
   } = useIssueDetail();
   // pathname
   const pathname = usePathname();
+  const [searchParams] = useSearchParams();
+  const [agileExpanded, setAgileExpanded] = useState(false);
+  const [agileCollapsed, setAgileCollapsed] = useState(false);
+  const agileActive = pathname.includes(`/${workspaceSlug}/projects/${projectId}/agile`);
+  const currentAgileView = getAgileView(searchParams);
   // derived values
   const workItemId = workItemIdentifierFromRoute
     ? getIssueIdByIdentifier(workItemIdentifierFromRoute?.toString())
@@ -121,6 +129,46 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         sortOrder: 5,
       },
       {
+        i18n_key: "agile.planning.heading",
+        key: "planning",
+        name: "Goals & ideas",
+        href: `/${slug}/projects/${id}/planning`,
+        icon: Target,
+        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
+        shouldRender: !!project?.planning_view,
+        sortOrder: 7,
+      },
+      {
+        i18n_key: "agile.workbench.agile_planning",
+        key: "agile",
+        name: "Agile planning",
+        href: `/${slug}/projects/${id}/agile`,
+        icon: ListOrdered,
+        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
+        shouldRender: !!project?.agile_view,
+        sortOrder: 7.5,
+      },
+      {
+        i18n_key: "agile.boards.heading",
+        key: "boards",
+        name: "Boards & canvases",
+        href: `/${slug}/projects/${id}/boards`,
+        icon: Columns3,
+        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
+        shouldRender: !!project?.boards_view,
+        sortOrder: 8,
+      },
+      {
+        i18n_key: "agile.costs.heading",
+        key: "costs",
+        name: "Budget & costs",
+        href: `/${slug}/projects/${id}/costs`,
+        icon: ReceiptText,
+        access: [EUserPermissions.ADMIN],
+        shouldRender: !!project?.costs_view,
+        sortOrder: 9,
+      },
+      {
         i18n_key: "sidebar.intake",
         key: "intake",
         name: "Intake",
@@ -183,6 +231,49 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         if (!hasAccess) return null;
 
         const shouldShowCount = item.key === "intake" && (project.intake_count ?? 0) > 0;
+
+        if (item.key === "agile") {
+          const expanded = agileActive ? !agileCollapsed : agileExpanded;
+          return (
+            <div key={item.key}>
+              <button
+                type="button"
+                className="w-full rounded focus-visible:outline-2 focus-visible:outline-accent-strong"
+                aria-expanded={expanded}
+                aria-label={t("agile.workbench.agile_view")}
+                onClick={() =>
+                  agileActive ? setAgileCollapsed((value) => !value) : setAgileExpanded((value) => !value)
+                }
+              >
+                <SidebarNavItem isActive={agileActive}>
+                  <div className="flex w-full items-center justify-between gap-1.5 py-[1px]">
+                    <span className="flex items-center gap-1.5 text-11 font-medium">
+                      <ListOrdered className="size-4 stroke-[1.5]" />
+                      {t(item.i18n_key)}
+                    </span>
+                    <ChevronDown className={`size-3 transition-transform ${expanded ? "" : "-rotate-90"}`} />
+                  </div>
+                </SidebarNavItem>
+              </button>
+              {expanded && (
+                <nav aria-label={t("agile.workbench.agile_view")} className="ml-3 border-l border-subtle pl-2">
+                  {agileViews.map((view) => (
+                    <Link
+                      key={view.id}
+                      href={`${item.href}?view=${view.id}`}
+                      onClick={handleProjectClick}
+                      aria-current={agileActive && currentAgileView === view.id ? "page" : undefined}
+                    >
+                      <SidebarNavItem isActive={agileActive && currentAgileView === view.id}>
+                        <span className="py-0.5 text-11 font-medium">{t(view.i18nKey)}</span>
+                      </SidebarNavItem>
+                    </Link>
+                  ))}
+                </nav>
+              )}
+            </div>
+          );
+        }
 
         return (
           <Link key={item.key} href={item.href} onClick={handleProjectClick}>

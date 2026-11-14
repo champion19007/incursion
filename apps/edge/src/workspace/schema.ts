@@ -561,6 +561,20 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 15,
+    name: "optional modules per project",
+    up: (sql) => {
+      // Switches for the optional modules, off by default (unlike Plane's own features, which
+      // start on): agile planning, goals and ideas, boards and canvases, budget and expenses.
+      sql.exec(`
+        ALTER TABLE projects ADD COLUMN agile_view INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE projects ADD COLUMN planning_view INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE projects ADD COLUMN boards_view INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE projects ADD COLUMN costs_view INTEGER NOT NULL DEFAULT 0;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

@@ -5,6 +5,7 @@
  */
 
 import { useMemo, useCallback } from "react";
+import { Columns3, ListOrdered, ReceiptText, Target } from "lucide-react";
 // plane imports
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { CycleIcon, IntakeIcon, ModuleIcon, PageIcon, ViewsIcon, WorkItemsIcon } from "@plane/propel/icons";
@@ -82,6 +83,46 @@ export const useNavigationItems = ({
         access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER, EUserPermissions.GUEST],
         shouldRender: !!project?.page_view,
         sortOrder: 5,
+      },
+      {
+        i18n_key: "agile.planning.heading",
+        key: "planning",
+        name: "Goals & ideas",
+        href: `/${workspaceSlug}/projects/${projectId}/planning`,
+        icon: Target,
+        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
+        shouldRender: !!project?.planning_view,
+        sortOrder: 7,
+      },
+      {
+        i18n_key: "agile.workbench.agile_planning",
+        key: "agile",
+        name: "Agile planning",
+        href: `/${workspaceSlug}/projects/${projectId}/agile`,
+        icon: ListOrdered,
+        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
+        shouldRender: !!project?.agile_view,
+        sortOrder: 7.5,
+      },
+      {
+        i18n_key: "agile.boards.heading",
+        key: "boards",
+        name: "Boards & canvases",
+        href: `/${workspaceSlug}/projects/${projectId}/boards`,
+        icon: Columns3,
+        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
+        shouldRender: !!project?.boards_view,
+        sortOrder: 8,
+      },
+      {
+        i18n_key: "agile.costs.heading",
+        key: "costs",
+        name: "Budget & costs",
+        href: `/${workspaceSlug}/projects/${projectId}/costs`,
+        icon: ReceiptText,
+        access: [EUserPermissions.ADMIN],
+        shouldRender: !!project?.costs_view,
+        sortOrder: 9,
       },
       {
         i18n_key: "sidebar.intake",

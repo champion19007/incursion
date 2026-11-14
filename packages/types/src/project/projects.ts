@@ -30,6 +30,11 @@ export interface IPartialProject {
   module_view: boolean;
   page_view: boolean;
   inbox_view: boolean;
+  /** Optional modules, off by default: agile planning, goals and ideas, boards and canvases, budget. */
+  agile_view?: boolean;
+  planning_view?: boolean;
+  boards_view?: boolean;
+  costs_view?: boolean;
   guest_view_all_features?: boolean;
   project_lead?: IUserLite | string | null;
   network?: number;

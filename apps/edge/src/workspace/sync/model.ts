@@ -83,6 +83,10 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     cycle_view: { parse: flag },
     module_view: { parse: flag },
     issue_views_view: { parse: flag },
+    agile_view: { parse: flag },
+    planning_view: { parse: flag },
+    boards_view: { parse: flag },
+    costs_view: { parse: flag },
   },
   project_member: {
     project_id: { parse: id, required: true, createOnly: true },

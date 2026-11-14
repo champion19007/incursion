@@ -64,6 +64,19 @@ describe("edge routes: projects", () => {
     expect(response.data.error).toBe("not_available_yet");
   });
 
+  it("reports the optional modules off until switched on", async () => {
+    const { context, projectId } = await withProject();
+    expect((await call(context, "GET", `${P}/${projectId}/`)).data).toMatchObject({
+      agile_view: false,
+      costs_view: false,
+    });
+    await call(context, "PATCH", `${P}/${projectId}/`, { agile_view: true });
+    expect((await call(context, "GET", `${P}/${projectId}/`)).data).toMatchObject({
+      agile_view: true,
+      costs_view: false,
+    });
+  });
+
   it("keeps per-user view settings in this browser", async () => {
     const { context, projectId } = await withProject();
     await call(context, "PATCH", `${P}/${projectId}/user-properties/`, { display_filters: { group_by: "state" } });

@@ -57,6 +57,11 @@ export const toProject = (
   cycle_view: row.cycle_view === undefined ? true : Boolean(row.cycle_view),
   module_view: row.module_view === undefined ? true : Boolean(row.module_view),
   issue_views_view: row.issue_views_view === undefined ? true : Boolean(row.issue_views_view),
+  // Optional modules, off unless the project switched them on.
+  agile_view: Boolean(row.agile_view),
+  planning_view: Boolean(row.planning_view),
+  boards_view: Boolean(row.boards_view),
+  costs_view: Boolean(row.costs_view),
   page_view: false,
   inbox_view: false,
   is_time_tracking_enabled: false,
@@ -336,6 +341,10 @@ export const PROJECT_FIELDS = {
   cycle_view: "cycle_view",
   module_view: "module_view",
   issue_views_view: "issue_views_view",
+  agile_view: "agile_view",
+  planning_view: "planning_view",
+  boards_view: "boards_view",
+  costs_view: "costs_view",
 };
 export const STATE_FIELDS = {
   name: "name",

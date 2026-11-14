@@ -239,4 +239,23 @@ describe("project feature switches", () => {
     );
     expectCommitted(await p.run(p.member, op("project", "update", p.projectId, { cycle_view: false })));
   });
+
+  it("keep the optional modules off until a project admin switches one on", async () => {
+    const p = await setupProject();
+    const modules = "SELECT agile_view, planning_view, boards_view, costs_view FROM projects WHERE id = ?";
+    expect(await p.sql(modules, p.projectId)).toEqual([
+      { agile_view: 0, planning_view: 0, boards_view: 0, costs_view: 0 },
+    ]);
+    expectRejected(
+      await p.run(p.member2, op("project", "update", p.projectId, { agile_view: true })),
+      403,
+      "project_admin_required"
+    );
+    expectCommitted(
+      await p.run(p.member, op("project", "update", p.projectId, { agile_view: true, costs_view: true }))
+    );
+    expect(await p.sql(modules, p.projectId)).toEqual([
+      { agile_view: 1, planning_view: 0, boards_view: 0, costs_view: 1 },
+    ]);
+  });
 });

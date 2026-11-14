@@ -51,6 +51,7 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
       changed.has("cycle") ||
       changed.has("module"),
     comments: changed.has("comment"),
+    activity: changed.has("work_item_activity"),
     // Progress counts change with the work items in them.
     cycles: changed.has("cycle") || changed.has("work_item"),
     modules: changed.has("module") || changed.has("work_item"),
@@ -98,10 +99,17 @@ const reloadSwr = (prefixes: readonly string[]) =>
   quietly(mutate((key) => Array.isArray(key) && prefixes.includes(String(key[0]))));
 
 const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
-  const { workspaceSlug, projectId } = store.router;
+  const { workspaceSlug } = store.router;
   if (workspaceSlug !== slug) return;
-  // The open work item: its own page, or the side panel ("peek") over a list.
-  const issueId = store.router.issueId ?? store.issue.issueDetail.peekIssue?.issueId;
+  // The open work item: its own page, the side panel ("peek") over a list, or the page opened by
+  // reference (/browse/WEB-4), whose address has neither the work item's id nor its project's.
+  const reference = store.router.query.workItem?.toString();
+  const issueId =
+    store.router.issueId ??
+    store.issue.issueDetail.peekIssue?.issueId ??
+    (reference ? store.issue.issues.getIssueIdByIdentifier(reference) : undefined);
+  const projectId =
+    store.router.projectId ?? (issueId ? store.issue.issues.getIssueById(issueId)?.project_id : undefined);
   const plan = refreshPlan(entities);
   if (plan.goals) reloadSwr(SWR_SCREENS.goals);
   if (plan.boards) reloadSwr(SWR_SCREENS.boards);
@@ -138,6 +146,7 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
       quietly(store.issue.moduleIssues.fetchIssuesWithExistingPagination(slug, projectId, "mutation", moduleId));
     if (issueId) quietly(store.issue.issueDetail.fetchIssue(slug, projectId, issueId));
   }
+  if (plan.activity && issueId) quietly(store.issue.issueDetail.fetchActivities(slug, projectId, issueId, "mutate"));
   if (plan.comments && issueId) {
     // Reload the whole thread so edits and deletions show, not only new comments.
     runInAction(() => set(store.issue.issueDetail.comment.comments, issueId, []));

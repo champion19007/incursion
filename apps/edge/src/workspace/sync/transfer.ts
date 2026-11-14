@@ -87,6 +87,9 @@ export const prepareTransfer = (
   }
   if (items.some((item) => item.archived_at !== null)) throw new Rejection(400, "transfer_archived_descendants");
   const ids = items.map((item) => String(item.id));
+  const creators = new Map(items.map((item) => [String(item.id), String(item.created_by)]));
+  /** Rows on a work item are seen by whoever sees the item: their owner is its creator. */
+  const ownerOf = (row: TRow) => creators.get(String(row.work_item_id)) ?? actorId;
   const marks = ids.map(() => "?").join(", ");
   const related = (table: string, column = "work_item_id") =>
     sql.exec(`SELECT * FROM ${table} WHERE ${column} IN (${marks}) ORDER BY created_at, id`, ...ids).toArray();
@@ -209,6 +212,9 @@ export const prepareTransfer = (
   }
   for (const row of related("agile_changes")) {
     createIn("agile_change", String(row.id), { ...without(row, "id"), project_id: targetId });
+  }
+  for (const row of related("work_item_activities")) {
+    createIn("work_item_activity", String(row.id), { ...without(row, "id"), project_id: targetId }, ownerOf(row));
   }
   for (const row of related("comments")) {
     createIn("comment", String(row.id), { ...without(row, "id"), project_id: targetId }, String(row.created_by));

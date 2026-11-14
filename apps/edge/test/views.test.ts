@@ -93,7 +93,10 @@ describe("saved views", () => {
     // A public change right after arrives; the private one before it never does.
     const { itemId } = await p.createItem(p.member2);
     const message = await client!.next((m) => m.type === "ops");
-    expect((message.ops as { entityId: string }[]).map((o) => o.entityId)).toEqual([itemId]);
+    // The new work item (and its activity row); the private view's change is not among them.
+    const sent = message.ops as { entity: string; entityId: string }[];
+    expect(sent.filter((o) => o.entity !== "work_item_activity").map((o) => o.entityId)).toEqual([itemId]);
+    expect(sent.some((o) => o.entityId === p.viewId)).toBe(false);
   });
 
   it("refuses filters that are not objects", async () => {

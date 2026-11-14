@@ -16,6 +16,7 @@ import {
   type TSqlLike,
 } from "./model";
 import type { TCommittedOp, TEntity, TOperation, TOpType } from "./types";
+import { activityRows } from "./activity";
 import { notificationRows } from "./notifications";
 import { InvalidField } from "./validate";
 
@@ -146,6 +147,30 @@ export class SyncEngine {
               note.fields,
               note.projectId,
               note.receiverId,
+              op.ts,
+              nowMs
+            )
+          );
+        }
+        for (const activity of activityRows(
+          this.sql,
+          actorId,
+          op,
+          prepared.fields,
+          rowBefore,
+          Math.floor(nowMs / 1000)
+        )) {
+          logged.push(
+            this.logAndApply(
+              actorId,
+              crypto.randomUUID(),
+              SERVER_CLIENT_ID,
+              "create",
+              "work_item_activity",
+              crypto.randomUUID(),
+              activity.fields,
+              activity.projectId,
+              activity.ownerId,
               op.ts,
               nowMs
             )

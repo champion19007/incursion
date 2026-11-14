@@ -72,6 +72,8 @@ import { prepareTransfer } from "./transfer";
 const PRIORITIES = ["urgent", "high", "medium", "low", "none"] as const;
 const STATE_GROUPS = ["backlog", "unstarted", "started", "completed", "cancelled"] as const;
 const MODULE_STATUSES = ["backlog", "planned", "in-progress", "paused", "completed", "cancelled"] as const;
+/** Rows anyone who sees their work item sees, and nobody else: owner is the work item's creator. */
+const HANGS_OFF_WORK_ITEM = new Set<TEntity>(["comment", "work_item_relation", "work_item_activity"]);
 /** Stored relation types; "blocking" is blocked_by read from the other side. */
 const RELATION_TYPES = ["blocked_by", "duplicate", "relates_to"] as const;
 /** Client-writable fields per entity. `createOnly` fields cannot change afterwards. */
@@ -171,6 +173,8 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     related_id: { parse: id, required: true, createOnly: true },
     relation_type: { parse: oneOf(...RELATION_TYPES), required: true, createOnly: true },
   },
+  // Written by the server only (activity.ts); clients cannot write it.
+  work_item_activity: {},
   // Time tracking was removed. The entity stays in the frozen sync format and its stored rows are
   // kept, but no change to it is accepted, synced or replayed.
   time_entry: {},
@@ -290,6 +294,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
   const ws = workspaceRole(sql, actorId);
   if (ws === null) throw new Rejection(403, "not_a_member");
   if (op.entity === "time_entry") throw new Rejection(400, "time_tracking_removed");
+  if (op.entity === "work_item_activity") throw new Rejection(403, "server_only");
   const existing = op.type === "create" ? undefined : requireRow(sql, op.entity, op.entityId);
   if (op.type === "create" && rowOf(sql, op.entity, op.entityId)) throw new Rejection(409, "already_exists");
   // Changing a work item's project is a transfer, with rules of its own.
@@ -640,7 +645,7 @@ export const audienceOf = (
     const userId = String(row.user_id);
     const pr = row.role as TRole;
     const visible =
-      entity === "work_item" || entity === "comment" || entity === "work_item_relation"
+      entity === "work_item" || HANGS_OFF_WORK_ITEM.has(entity)
         ? canSeeWorkItem(pr, guestViewAll, ownerId === userId)
         : entity === "view"
           ? canSeeView(pr, guestViewAll, view?.access === 1, ownerId === userId)
@@ -699,6 +704,12 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
         .toArray()
         .filter((relation) => visibleItems.has(relation.work_item_id))
     );
+    out.work_item_activity.push(
+      ...sql
+        .exec("SELECT * FROM work_item_activities WHERE project_id = ? ORDER BY created_at, id", projectId)
+        .toArray()
+        .filter((activity) => visibleItems.has(activity.work_item_id))
+    );
   }
   return out;
 };
@@ -721,7 +732,7 @@ export const mayReplay = (
     return project ? canSeeProject(workspaceRole(sql, userId), pr, Number(project.network)) : true;
   }
   if (!project || pr === null) return false;
-  if (entity === "work_item" || entity === "comment" || entity === "work_item_relation")
+  if (entity === "work_item" || HANGS_OFF_WORK_ITEM.has(entity))
     return canSeeWorkItem(pr, project.guest_view_all_features === 1, ownerId === userId);
   if (isFeature(entity)) return canSeeFeature(entity, pr);
   if (entity === "view") {

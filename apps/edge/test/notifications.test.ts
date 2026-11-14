@@ -95,7 +95,12 @@ describe("notifications", () => {
 
     expectCommitted(await p.run(p.member, op("work_item", "update", itemId, { assignee_ids: [p.member2.id] })));
     const got = await receiver.client!.next((m) => m.type === "ops");
-    expect((got.ops as { entity: string }[]).map((o) => o.entity)).toEqual(["work_item", "notification"]);
+    // The change, its activity row and the receiver's notification.
+    expect((got.ops as { entity: string }[]).map((o) => o.entity)).toEqual([
+      "work_item",
+      "notification",
+      "work_item_activity",
+    ]);
     // The guest may not see the item, and never sees the notification.
     await expect(bystander.client!.next((m) => m.type === "ops", 300)).rejects.toThrow(/timed out/);
   });

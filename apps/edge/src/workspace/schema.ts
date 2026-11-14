@@ -599,6 +599,32 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 17,
+    name: "work item activity",
+    up: (sql) => {
+      sql.exec(`
+        -- Django: issue_activities. One row per change to a work item, written by the server only
+        -- (sync/activity.ts). Values are the names at the time; identifiers are the ids.
+        CREATE TABLE work_item_activities (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          work_item_id TEXT NOT NULL,
+          actor_id TEXT NOT NULL,
+          verb TEXT NOT NULL,
+          field TEXT,
+          old_value TEXT NOT NULL DEFAULT '',
+          new_value TEXT NOT NULL DEFAULT '',
+          old_identifier TEXT,
+          new_identifier TEXT,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX work_item_activities_item ON work_item_activities(work_item_id);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

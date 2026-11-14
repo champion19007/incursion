@@ -88,6 +88,7 @@ describe("live refresh", () => {
       labels: false,
       workItems: false,
       comments: true,
+      activity: false,
       cycles: false,
       modules: false,
       views: false,

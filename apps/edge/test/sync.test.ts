@@ -203,7 +203,8 @@ describe("sync engine: over WebSockets", () => {
     const b = await open(workspace.slug, member2, "client-member2-x", Number(seenSeq));
     expect(b.welcome).toMatchObject({ catchUp: "ops" });
     const replayed = await b.client.next((m) => m.type === "ops");
-    expect((replayed.ops as TMsg[]).map((o) => (o.fields as TMsg).name)).toEqual(["Missed 1", "Missed 2"]);
+    const replayedItems = (replayed.ops as TMsg[]).filter((o) => o.entity === "work_item");
+    expect(replayedItems.map((o) => (o.fields as TMsg).name)).toEqual(["Missed 1", "Missed 2"]);
     await b.client.next((m) => m.type === "caught_up");
     b.client.send({ type: "ops", ops: [offlineEdit] });
     await b.client.next((m) => m.type === "ack" && m.opId === offlineEdit.id);

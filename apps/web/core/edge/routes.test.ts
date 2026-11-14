@@ -208,6 +208,60 @@ describe("edge routes: work items", () => {
     expect(relatedNames((await relations(a)).data, "blocking")).toEqual(["B"]);
   });
 
+  it("returns the server's activity for a work item in Plane's shape", async () => {
+    const { context, server, projectId } = await withProject();
+    const itemId = String((await call(context, "POST", `${P}/${projectId}/issues/`, { name: "A" })).data.id);
+    server.pushServerOp(
+      {
+        type: "create",
+        entity: "work_item_activity",
+        entityId: "activity-0001",
+        fields: {
+          project_id: projectId,
+          work_item_id: itemId,
+          actor_id: "user-alice",
+          verb: "updated",
+          field: "priority",
+          old_value: "none",
+          new_value: "high",
+          old_identifier: null,
+          new_identifier: null,
+          created_by: "user-alice",
+          created_at: 1_700_000_000,
+          updated_at: 1_700_000_000,
+        },
+      },
+      projectId
+    );
+    const history = () =>
+      call(context, "GET", `${P}/${projectId}/issues/${itemId}/history/?activity_type=issue-property`);
+    let list = (await history()).data as unknown as Record<string, unknown>[];
+    for (let tries = 0; list.length === 0 && tries < 50; tries++) {
+      // oxlint-disable-next-line no-await-in-loop -- waits for the pushed operation to apply
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      // oxlint-disable-next-line no-await-in-loop
+      list = (await history()).data as unknown as Record<string, unknown>[];
+    }
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      id: "activity-0001",
+      issue: itemId,
+      verb: "updated",
+      field: "priority",
+      old_value: "none",
+      new_value: "high",
+      actor_detail: { id: "user-alice", display_name: "Alice" },
+      issue_detail: { id: itemId, name: "A" },
+    });
+    // Only what is newer than the feed's last entry comes back, the same second included.
+    const later = await call(
+      context,
+      "GET",
+      `${P}/${projectId}/issues/${itemId}/history/?activity_type=issue-property&created_at__gt=2030-01-01T00:00:00Z`
+    );
+    expect(later.data).toEqual([]);
+  });
+
   it("lists sub-items with their state groups", async () => {
     const { context, projectId } = await withProject();
     const parent = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "Parent" });

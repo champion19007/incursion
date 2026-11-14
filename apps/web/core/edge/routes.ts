@@ -443,11 +443,67 @@ route("DELETE", "/api/workspaces/:slug/projects/:projectId/issues/:issueId", asy
   return null;
 });
 
-// Work-item history: comments come from the copy; the activity log is not on edge yet.
+// Work-item history: comments and the activity the server wrote (sync/activity.ts), from the copy.
 route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId/history", async (request, context, params) => {
-  if (request.params.activity_type !== "issue-comment") return [];
   const s = await scope(context, params.slug!);
   const members = await context.api.members(params.slug!).catch(() => []);
+  if (request.params.activity_type === "issue-property") {
+    const activities = await rows(
+      s.copy,
+      `SELECT a.*, w.name AS item_name, w.sequence_id, p.identifier, p.name AS project_name
+       FROM work_item_activities a JOIN work_items w ON w.id = a.work_item_id JOIN projects p ON p.id = a.project_id
+       WHERE a.work_item_id = ? AND a.created_at >= ? ORDER BY a.created_at, a.id`,
+      params.issueId!,
+      // The feed asks only for what is newer than its last entry. Times are whole seconds, so the
+      // same second is included and the store drops what it already has.
+      request.params.created_at__gt ? Math.floor(Date.parse(request.params.created_at__gt) / 1000) || 0 : 0
+    );
+    return activities.map((row) => {
+      const member = members.find((m) => m.userId === row.actor_id);
+      const at = iso(row.created_at);
+      return {
+        id: String(row.id),
+        workspace: s.workspace.id,
+        workspace_detail: { id: s.workspace.id, slug: s.workspace.slug, name: s.workspace.name },
+        project: String(row.project_id),
+        project_detail: {
+          id: String(row.project_id),
+          identifier: String(row.identifier),
+          name: String(row.project_name),
+        },
+        issue: String(row.work_item_id),
+        issue_detail: {
+          id: String(row.work_item_id),
+          name: String(row.item_name),
+          sequence_id: Number(row.sequence_id),
+        },
+        actor: String(row.actor_id),
+        actor_detail: {
+          id: String(row.actor_id),
+          display_name: member?.displayName ?? "",
+          first_name: member?.displayName ?? "",
+          last_name: "",
+          avatar_url: "",
+          is_bot: false,
+        },
+        created_at: at,
+        updated_at: at,
+        created_by: String(row.created_by),
+        updated_by: String(row.created_by),
+        attachments: [],
+        verb: String(row.verb),
+        field: row.field === null ? null : String(row.field),
+        old_value: String(row.old_value ?? ""),
+        new_value: String(row.new_value ?? ""),
+        old_identifier: row.old_identifier === null ? null : String(row.old_identifier),
+        new_identifier: row.new_identifier === null ? null : String(row.new_identifier),
+        comment: undefined,
+        epoch: Number(row.created_at),
+        issue_comment: null,
+      };
+    });
+  }
+  if (request.params.activity_type !== "issue-comment") return [];
   const comments = await rows(
     s.copy,
     "SELECT * FROM comments WHERE work_item_id = ? ORDER BY created_at, id",

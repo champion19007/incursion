@@ -195,11 +195,6 @@ export class FakeServer {
       const projectId = this.workItemProject.get(String(fields.work_item_id)) ?? null;
       return [this.committed({ ...op, fields: { ...fields, project_id: projectId } }, projectId)];
     }
-    if (op.type === "create" && op.entity === "time_entry") {
-      const projectId = this.workItemProject.get(String(fields.work_item_id)) ?? null;
-      const full = { note: "", ...fields, project_id: projectId, user_id: this.actorId };
-      return [this.committed({ ...op, fields: full }, projectId)];
-    }
     if (op.type === "create" && (op.entity === "goal" || op.entity === "idea")) {
       if (op.entity === "goal") this.goalProject.set(op.entityId, String(fields.project_id));
       const full =
@@ -361,6 +356,13 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
   client.start();
   await copy.ready();
 
+  const emailPreferences: Record<string, boolean> = {
+    property_change: true,
+    state_change: true,
+    comment: true,
+    mention: true,
+    issue_completed: true,
+  };
   const api: IEdgeApi = {
     me: () => Promise.resolve(me),
     workspaces: () => Promise.resolve([workspace]),
@@ -373,6 +375,13 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
       return Promise.resolve(member);
     },
     webhookSecret: (_slug, integrationId) => Promise.resolve(`secret-for-${integrationId}`),
+    emailPreferences: () => Promise.resolve({ ...emailPreferences }),
+    setEmailPreferences: (changes) => {
+      for (const [kind, value] of Object.entries(changes)) {
+        if (kind in emailPreferences && typeof value === "boolean") emailPreferences[kind] = value;
+      }
+      return Promise.resolve({ ...emailPreferences });
+    },
     invalidate: () => undefined,
   };
   const path = { value: "/" };

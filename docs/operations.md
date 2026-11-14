@@ -262,6 +262,27 @@ once every required check passes.
   Several people behind one office IP can hit them; if that's real use, raise the limit in
   code, with a test.
 
+## Email notification digests
+
+- Ten minutes after someone gets a new in-app notification, each person with unread ones gets one
+  email listing them. Kinds they turned off in Settings > Notifications are left out, and so are
+  notifications they already read. A failed send is not retried, so nobody gets the same email twice.
+- Digests may use at most half of `MAIL_DAILY_LIMIT` a day, so sign-in links always have room. Once
+  that half is used, the rest of the day's digests are skipped; in-app notifications still arrive.
+- Without Resend configured (`MAIL_MODE` is not `resend`), digests are skipped quietly.
+- **People say they get no emails:** check their Settings > Notifications, then Resend's dashboard,
+  then whether the day's half of the cap was used up (raise `MAIL_DAILY_LIMIT` as described below).
+
+## Personal API tokens
+
+- People create them in Settings > Personal access tokens. A token (`qq_...`) works like its owner's
+  session on the edge API, except it cannot change the password, manage tokens, reveal webhook
+  secrets or call the admin routes. Only a SHA-256 hash is stored, so a database export or backup
+  holds no usable token.
+- **A token leaked:** its owner deletes it in Settings, which takes effect on the next request.
+  There is no admin route to delete someone else's token yet; if the owner cannot sign in, add one
+  (with a test) before you need it.
+
 ## A screen fails or shows "not available yet" (web app on edge)
 
 1. In the affected browser, open the developer console and run

@@ -37,6 +37,9 @@ export interface IEdgeApi {
   addMember(slug: string, email: string, role: number): Promise<TEdgeMember>;
   /** A provider connection's signing secret. The server gives it only to the person who made the connection. */
   webhookSecret(slug: string, integrationId: string): Promise<string>;
+  /** Which kinds of email notification this person gets (Plane's field names). */
+  emailPreferences(): Promise<Record<string, boolean>>;
+  setEmailPreferences(changes: Record<string, unknown>): Promise<Record<string, boolean>>;
   /** Forget cached account data (after sign-in, sign-out or a membership change). */
   invalidate(): void;
 }
@@ -107,6 +110,9 @@ export const createEdgeApi = (): IEdgeApi => {
       return data.member;
     },
     // Never cached: it is shown once and then forgotten.
+    emailPreferences: () => request<Record<string, boolean>>("/api/auth/email-preferences"),
+    setEmailPreferences: (changes) =>
+      request<Record<string, boolean>>("/api/auth/email-preferences", { method: "PATCH", body: changes }),
     webhookSecret: async (slug, integrationId) =>
       (
         await request<{ secret: string }>(

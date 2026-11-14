@@ -246,6 +246,11 @@ route("GET", "/api/workspaces/:slug/user-favorites", () => []);
 route("GET", "/api/workspaces/:slug/home-preferences", () => []);
 route("GET", "/api/workspaces/:slug/recent-visits", () => []);
 route("GET", "/api/workspaces/:slug/quick-links", () => []);
+// Settings > Notifications: which kinds of email digest this person gets (stored on the server).
+route("GET", "/api/users/me/notification-preferences", (_r, context) => context.api.emailPreferences());
+route("PATCH", "/api/users/me/notification-preferences", (request, context) =>
+  context.api.setEmailPreferences((request.body ?? {}) as Record<string, unknown>)
+);
 // Without these the screens show their loading placeholders forever.
 route("GET", "/api/workspaces/:slug/webhooks", () => []);
 route("GET", "/api/workspaces/:slug/views", () => []);

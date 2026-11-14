@@ -87,4 +87,40 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 3,
+    name: "personal API tokens (stored as SHA-256 hashes only)",
+    up: (sql) => {
+      sql.exec(`
+        CREATE TABLE api_tokens (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          token_hash TEXT NOT NULL UNIQUE,
+          label TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          created_at INTEGER NOT NULL,
+          expires_at INTEGER,
+          last_used_at INTEGER
+        ) STRICT;
+        CREATE INDEX api_tokens_user ON api_tokens(user_id);
+      `);
+    },
+  },
+  {
+    version: 4,
+    name: "email notification preferences",
+    up: (sql) => {
+      sql.exec(`
+        -- One row per person who changed a setting; everyone else gets every kind (Plane's default).
+        CREATE TABLE email_preferences (
+          user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          property_change INTEGER NOT NULL DEFAULT 1,
+          state_change INTEGER NOT NULL DEFAULT 1,
+          comment INTEGER NOT NULL DEFAULT 1,
+          mention INTEGER NOT NULL DEFAULT 1,
+          issue_completed INTEGER NOT NULL DEFAULT 1
+        ) STRICT;
+      `);
+    },
+  },
 ];

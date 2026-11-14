@@ -8,7 +8,14 @@
 // Request-routing Worker: authenticates, resolves the workspace, and hands off to Durable Objects.
 // It does no password hashing and holds no state, so it stays inside the Workers Free CPU budget.
 
-import type { TSession, TUser } from "./auth/auth-do";
+import {
+  API_TOKEN_PREFIX,
+  EMAIL_KINDS,
+  type TApiToken,
+  type TEmailPreferences,
+  type TSession,
+  type TUser,
+} from "./auth/auth-do";
 import { authStub, workspaceStub } from "./auth/stub";
 import { signSessionToken, verifySessionToken } from "./auth/tokens";
 import type { Env } from "./env";
@@ -59,15 +66,30 @@ const signedIn = async (env: Env, result: { user: TUser; session: TSession }, st
   );
 };
 
-/** Session from the cookie (browsers) or an Authorization bearer token (scripts, tests). */
-const authenticate = async (request: Request, env: Env) => {
+/**
+ * Who is calling: a session from the cookie (browsers) or a bearer token (scripts, tests), or a
+ * personal API token. API tokens get `session: null`; see authenticateSession.
+ */
+const authenticate = async (request: Request, env: Env): Promise<{ user: TUser; session: TSession | null }> => {
   const bearer = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
+  if (bearer?.startsWith(API_TOKEN_PREFIX)) {
+    const user = await authStub(env).userForApiToken(bearer);
+    if (!user) throw new HttpError(401, "unauthenticated");
+    return { user, session: null };
+  }
   const claims = await verifySessionToken(bearer ?? getCookie(request, SESSION_COOKIE), env.SESSION_SECRET);
   if (!claims) throw new HttpError(401, "unauthenticated");
   // Signature alone is not enough: the session may have been revoked (logout, password change).
   const current = await authStub(env).getSession(claims.sid);
   if (!current || current.user.id !== claims.uid) throw new HttpError(401, "unauthenticated");
   return current;
+};
+
+/** A signed-in person, not an API token: for account changes, token management and secrets. */
+const authenticateSession = async (request: Request, env: Env) => {
+  const { user, session } = await authenticate(request, env);
+  if (!session) throw new HttpError(403, "session_required");
+  return { user, session };
 };
 
 const resolveWorkspace = async (env: Env, slugParam: string) => {
@@ -148,7 +170,7 @@ route("GET", "/api/auth/me", async (request, env) => {
 });
 
 route("POST", "/api/auth/password", async (request, env) => {
-  const { session } = await authenticate(request, env);
+  const { session } = await authenticateSession(request, env);
   const body = await readJson<{ currentPassword?: unknown; newPassword?: unknown }>(request);
   const input: { sessionId: string; newPassword: string; currentPassword?: string } = {
     sessionId: session.id,
@@ -159,14 +181,77 @@ route("POST", "/api/auth/password", async (request, env) => {
   return json({ ok: true });
 });
 
+route("GET", "/api/auth/email-preferences", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  return json(await authStub(env).emailPreferences(user.id));
+});
+
+route("PATCH", "/api/auth/email-preferences", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  const body = await readJson<Record<string, unknown>>(request);
+  const changes = Object.fromEntries(
+    EMAIL_KINDS.filter((kind) => typeof body[kind] === "boolean").map((kind) => [kind, body[kind]])
+  ) as Partial<TEmailPreferences>;
+  return json(await authStub(env).setEmailPreferences(user.id, changes));
+});
+
 route("POST", "/api/auth/logout", async (request, env) => {
   try {
-    const { session } = await authenticate(request, env);
+    const { session } = await authenticateSession(request, env);
     await authStub(env).logout(session.id);
   } catch (error) {
     if (!(error instanceof HttpError)) throw error;
   }
   return json({ ok: true }, { headers: { "set-cookie": sessionCookie(env.APP_ORIGIN, "", 0) } });
+});
+
+// ---------------------------------------------------------------- personal API tokens
+// Plane's paths and field names, so its settings screen calls these directly. A token works
+// like its owner's session on the API above and below, except for the session-only routes.
+
+const isoOrNull = (seconds: number | null) => (seconds === null ? null : new Date(seconds * 1000).toISOString());
+
+const toPlaneToken = (token: TApiToken) => ({
+  id: token.id,
+  label: token.label,
+  description: token.description,
+  created_at: new Date(token.createdAt * 1000).toISOString(),
+  updated_at: new Date(token.createdAt * 1000).toISOString(),
+  expired_at: isoOrNull(token.expiresAt),
+  last_used: isoOrNull(token.lastUsedAt),
+  is_active: token.expiresAt === null || token.expiresAt > Date.now() / 1000,
+  user: token.userId,
+  created_by: token.userId,
+  updated_by: token.userId,
+  user_type: 0,
+  workspace: "",
+});
+
+route("GET", "/api/users/api-tokens{/}?", async (request, env) => {
+  const { user } = await authenticateSession(request, env);
+  return json((await authStub(env).listApiTokens(user.id)).map(toPlaneToken));
+});
+
+route("POST", "/api/users/api-tokens{/}?", async (request, env) => {
+  const { user } = await authenticateSession(request, env);
+  const body = await readJson<{ label?: unknown; description?: unknown; expired_at?: unknown }>(request);
+  const label = typeof body.label === "string" ? body.label.trim().slice(0, 255) : "";
+  if (!label) throw new HttpError(400, "label_required");
+  let expiresAt: number | null = null;
+  if (body.expired_at !== null && body.expired_at !== undefined) {
+    const ms = typeof body.expired_at === "string" ? Date.parse(body.expired_at) : Number.NaN;
+    if (Number.isNaN(ms)) throw new HttpError(400, "invalid_expiry");
+    expiresAt = Math.floor(ms / 1000);
+  }
+  const description = typeof body.description === "string" ? body.description.slice(0, 2000) : "";
+  const created = unwrap(await authStub(env).createApiToken(user.id, { label, description, expiresAt }));
+  return json({ ...toPlaneToken(created), token: created.token }, { status: 201 });
+});
+
+route("DELETE", "/api/users/api-tokens/:id{/}?", async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  if (!(await authStub(env).deleteApiToken(user.id, params.id!))) throw new HttpError(404, "not_found");
+  return new Response(null, { status: 204 });
 });
 
 // ---------------------------------------------------------------- workspaces
@@ -291,7 +376,7 @@ route("GET", "/api/workspaces/:slug/ws", async (request, env, params) => {
 // with the session token from /api/auth/login as a bearer token.
 
 const requireInstanceAdmin = async (request: Request, env: Env) => {
-  const { user } = await authenticate(request, env);
+  const { user } = await authenticateSession(request, env);
   if (!user.isInstanceAdmin) throw new HttpError(403, "instance_admin_required");
   return user;
 };
@@ -309,7 +394,7 @@ const backupDay = async (request: Request) => {
  * (workspace/hooks.ts), so there is nothing to leak from the database or a backup.
  */
 route("GET", "/api/workspaces/:slug/agile-hooks/:integrationId/secret", async (request, env, params) => {
-  const { user } = await authenticate(request, env);
+  const { user } = await authenticateSession(request, env);
   const { workspace, stub } = await resolveWorkspace(env, params.slug!);
   if (!isId(params.integrationId)) throw new HttpError(404, "not_found");
   if ((await stub.hookOwner(params.integrationId)) !== user.id) throw new HttpError(404, "not_found");

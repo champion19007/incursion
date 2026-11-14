@@ -35,6 +35,7 @@ import { WORKSPACE_MIGRATIONS } from "./schema";
 import { SyncEngine, type TCommitted } from "./sync/engine";
 import { snapshotFor, type TRow } from "./sync/model";
 import { snapshotWrites } from "./sync/snapshots";
+import { digestsFor, DIGEST_DELAY_MS } from "./email-digest";
 import { applyDelivery, hookAnswer, hookRowId, normalize, type THookRequest, type TProvider } from "./hooks";
 import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
 
@@ -60,6 +61,12 @@ const LAST_BACKUP_DAY = "last_backup_day";
 const LAST_SNAPSHOT_DAY = "last_snapshot_day";
 /** Operation numbers that a restore rolled back: [after, upTo] pairs, as JSON. */
 const RESTORED_RANGES = "restored_seq_ranges";
+/** When the next email digest goes out (ms), or "" when none is waiting. */
+const DIGEST_DUE = "digest_due_at";
+/** Notifications created up to this time (s) have been emailed. */
+const DIGEST_SENT_THROUGH = "digest_sent_through";
+/** When daily housekeeping next runs (ms). */
+const NEXT_DAILY = "next_daily_at";
 
 const now = () => Math.floor(Date.now() / 1000);
 const denied = (d: TDenied) => fail(d.status, d.code);
@@ -271,7 +278,10 @@ export class WorkspaceDO extends DurableObject<Env> {
     await authStub(this.env).replaceWorkspaceMembers(workspace.id, members);
   }
 
-  /** Daily housekeeping. Throws if the index sync fails, so the runtime retries with backoff. */
+  /**
+   * Email digests when one is due, and daily housekeeping. Throws if the index sync fails, so the
+   * runtime retries with backoff.
+   */
   override async alarm() {
     const workspace = this.workspace();
     // A restore-test copy that was not wiped (the test stopped half-way): remove it.
@@ -279,11 +289,64 @@ export class WorkspaceDO extends DurableObject<Env> {
       await this.wipe();
       return;
     }
-    this.sync.compact();
-    await this.ctx.storage.setAlarm(Date.now() + DAILY_MS);
-    this.dailySnapshots();
-    await this.dailyBackup();
+    const nowMs = Date.now();
+    const digestDue = Number(readMeta(this.sql, DIGEST_DUE) || 0);
+    const dailyDue = Number(readMeta(this.sql, NEXT_DAILY) || 0) <= nowMs;
+    if (dailyDue) {
+      this.sync.compact();
+      writeMeta(this.sql, NEXT_DAILY, String(nowMs + DAILY_MS));
+    }
+    await this.setNextAlarm();
+    if (digestDue && digestDue <= nowMs) await this.sendDigests();
+    if (dailyDue) {
+      this.dailySnapshots();
+      await this.dailyBackup();
+    }
     await this.syncIndexNow();
+  }
+
+  /** The alarm wakes for whichever comes first: the next digest or the next daily housekeeping. */
+  private async setNextAlarm() {
+    const daily = Number(readMeta(this.sql, NEXT_DAILY) || Date.now() + DAILY_MS);
+    const digest = Number(readMeta(this.sql, DIGEST_DUE) || Number.POSITIVE_INFINITY);
+    await this.ctx.storage.setAlarm(Math.min(daily, digest));
+  }
+
+  // ---------------------------------------------------------------- email digests
+
+  /** A digest goes out DIGEST_DELAY_MS after the first notification not yet emailed. */
+  private async scheduleDigest() {
+    if (readMeta(this.sql, DIGEST_DUE)) return;
+    // The first digest ever covers notifications from now on, not the workspace's history.
+    if (readMeta(this.sql, DIGEST_SENT_THROUGH) === undefined) {
+      writeMeta(this.sql, DIGEST_SENT_THROUGH, String(now() - 1));
+    }
+    const due = Date.now() + DIGEST_DELAY_MS;
+    writeMeta(this.sql, DIGEST_DUE, String(due));
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || current > due) await this.ctx.storage.setAlarm(due);
+  }
+
+  /** Emails unread notifications created since the last digest. At most once: a failed send is not retried. */
+  async sendDigests() {
+    const workspace = this.workspace();
+    // A notification made later in this second has a later created_at than upTo, so the next digest has it.
+    const upTo = now() - 1;
+    const after = Number(readMeta(this.sql, DIGEST_SENT_THROUGH) ?? upTo);
+    const digests = digestsFor(this.sql, after, upTo);
+    writeMeta(this.sql, DIGEST_SENT_THROUGH, String(upTo));
+    writeMeta(this.sql, DIGEST_DUE, "");
+    if (!workspace || digests.length === 0) return 0;
+    try {
+      return await authStub(this.env).sendNotificationDigests({
+        workspaceName: workspace.name,
+        link: `${new URL(this.env.APP_ORIGIN).origin}/${workspace.slug}/notifications/`,
+        digests,
+      });
+    } catch (error) {
+      console.error("notification digest failed", error);
+      return 0;
+    }
   }
 
   // ---------------------------------------------------------------- provider connections
@@ -575,6 +638,7 @@ export class WorkspaceDO extends DurableObject<Env> {
   /** Sends committed operations to every connected socket allowed to see them, except the sender. */
   private deliver(committed: TCommitted[], sender?: WebSocket) {
     if (committed.length === 0) return;
+    if (committed.some((c) => c.op.entity === "notification")) void this.scheduleDigest();
     for (const socket of this.ctx.getWebSockets()) {
       if (socket === sender) continue;
       const attachment = socket.deserializeAttachment() as TSocketAttachment | null;

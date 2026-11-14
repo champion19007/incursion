@@ -293,6 +293,14 @@ describe("edge routes: account", () => {
     });
   });
 
+  it("reads and changes which emails this person gets", async () => {
+    const { context } = await createTestEdge();
+    const path = "/api/users/me/notification-preferences/";
+    expect((await call(context, "GET", path)).data).toMatchObject({ comment: true, state_change: true });
+    const changed = await call(context, "PATCH", path, { comment: false });
+    expect(changed.data).toMatchObject({ comment: false, state_change: true });
+  });
+
   it("answers empty lists for screens that would otherwise load forever", async () => {
     const { context } = await createTestEdge();
     const lists = await Promise.all(

@@ -67,6 +67,45 @@ type TUserRow = {
 
 const now = () => Math.floor(Date.now() / 1000);
 
+/** The kinds of email notification a person can turn off (Plane's names). */
+export const EMAIL_KINDS = ["property_change", "state_change", "comment", "mention", "issue_completed"] as const;
+export type TEmailKind = (typeof EMAIL_KINDS)[number];
+export type TEmailPreferences = Record<TEmailKind, boolean>;
+
+/** Personal API tokens start with this, so a request can tell them from session tokens. */
+export const API_TOKEN_PREFIX = "qq_";
+export const API_TOKEN_LIMIT = 50;
+
+type TApiTokenRow = {
+  id: string;
+  user_id: string;
+  label: string;
+  description: string;
+  created_at: number;
+  expires_at: number | null;
+  last_used_at: number | null;
+};
+
+export type TApiToken = {
+  id: string;
+  userId: string;
+  label: string;
+  description: string;
+  createdAt: number;
+  expiresAt: number | null;
+  lastUsedAt: number | null;
+};
+
+const toApiToken = (row: TApiTokenRow): TApiToken => ({
+  id: row.id,
+  userId: row.user_id,
+  label: row.label,
+  description: row.description,
+  createdAt: row.created_at,
+  expiresAt: row.expires_at,
+  lastUsedAt: row.last_used_at,
+});
+
 const toUser = (row: TUserRow): TUser => ({
   id: row.id,
   email: row.email,
@@ -484,6 +523,134 @@ export class AuthDO extends DurableObject<Env> {
 
   async logout(sessionId: string): Promise<void> {
     this.sql.exec("UPDATE sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL", now(), sessionId);
+  }
+
+  // ---------------------------------------------------------------- personal API tokens
+
+  async listApiTokens(userId: string): Promise<TApiToken[]> {
+    return this.sql
+      .exec<TApiTokenRow>("SELECT * FROM api_tokens WHERE user_id = ? ORDER BY created_at DESC, id", userId)
+      .toArray()
+      .map(toApiToken);
+  }
+
+  /** Makes a token and returns it once, in full; only its hash is kept. */
+  async createApiToken(
+    userId: string,
+    input: { label: string; description: string; expiresAt: number | null }
+  ): Promise<TResult<TApiToken & { token: string }>> {
+    if (!this.userById(userId)) return fail(401, "unauthenticated");
+    if (input.expiresAt !== null && input.expiresAt <= now()) return fail(400, "expiry_in_past");
+    const count = this.sql
+      .exec<{ n: number }>("SELECT count(*) AS n FROM api_tokens WHERE user_id = ?", userId)
+      .one().n;
+    if (count >= API_TOKEN_LIMIT) return fail(400, "too_many_api_tokens");
+    const token = `${API_TOKEN_PREFIX}${randomToken()}`;
+    const row: TApiTokenRow = {
+      id: crypto.randomUUID(),
+      user_id: userId,
+      label: input.label,
+      description: input.description,
+      created_at: now(),
+      expires_at: input.expiresAt,
+      last_used_at: null,
+    };
+    this.sql.exec(
+      `INSERT INTO api_tokens (id, user_id, token_hash, label, description, created_at, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      row.id,
+      userId,
+      await sha256Hex(token),
+      row.label,
+      row.description,
+      row.created_at,
+      row.expires_at
+    );
+    return ok({ ...toApiToken(row), token });
+  }
+
+  async deleteApiToken(userId: string, tokenId: string): Promise<boolean> {
+    return this.sql.exec("DELETE FROM api_tokens WHERE id = ? AND user_id = ?", tokenId, userId).rowsWritten > 0;
+  }
+
+  // ---------------------------------------------------------------- email notifications
+
+  async emailPreferences(userId: string): Promise<TEmailPreferences> {
+    const row = this.sql
+      .exec<Record<TEmailKind, number>>(
+        `SELECT ${EMAIL_KINDS.join(", ")} FROM email_preferences WHERE user_id = ?`,
+        userId
+      )
+      .toArray()[0];
+    return Object.fromEntries(EMAIL_KINDS.map((kind) => [kind, row ? row[kind] === 1 : true])) as TEmailPreferences;
+  }
+
+  async setEmailPreferences(userId: string, changes: Partial<TEmailPreferences>): Promise<TEmailPreferences> {
+    const next = { ...(await this.emailPreferences(userId)) };
+    for (const kind of EMAIL_KINDS) if (typeof changes[kind] === "boolean") next[kind] = changes[kind];
+    this.sql.exec(
+      `INSERT INTO email_preferences (user_id, ${EMAIL_KINDS.join(", ")}) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET ${EMAIL_KINDS.map((kind) => `${kind} = excluded.${kind}`).join(", ")}`,
+      userId,
+      ...EMAIL_KINDS.map((kind) => (next[kind] ? 1 : 0))
+    );
+    return next;
+  }
+
+  /**
+   * Emails each person the changes they have not read, keeping only the kinds they want. Digests
+   * may use half the daily email cap, so sign-in links always have room. Returns how many were sent.
+   */
+  async sendNotificationDigests(input: {
+    workspaceName: string;
+    link: string;
+    digests: { userId: string; items: { kind: TEmailKind; line: string }[] }[];
+  }): Promise<number> {
+    const day = new Date().toISOString().slice(0, 10);
+    const digestLimit = Math.floor(this.mailDailyLimit / 2);
+    let sent = 0;
+    for (const digest of input.digests) {
+      const user = this.userById(digest.userId);
+      if (!user) continue;
+      // oxlint-disable-next-line no-await-in-loop -- one at a time, so the daily cap is counted in order
+      const wanted = await this.emailPreferences(digest.userId);
+      const lines = digest.items.filter((item) => wanted[item.kind]).map((item) => `- ${item.line}`);
+      if (lines.length === 0) continue;
+      if (!this.allow(`digest:${day}`, digestLimit, 24 * 60 * 60)) break;
+      if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) break;
+      const count = lines.length === 1 ? "1 update" : `${lines.length} updates`;
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- one at a time, so the daily cap is counted in order
+        await this.mailer({
+          to: user.email,
+          subject: `${count} in ${input.workspaceName}`,
+          text: `${lines.join("\n")}\n\nOpen ${input.workspaceName}: ${input.link}\n\nChoose which emails you get in Settings > Notifications.`,
+        });
+        sent++;
+      } catch (error) {
+        // Not configured (no Resend key): in-app notifications still work, so skip quietly.
+        if (error instanceof MailNotConfiguredError) return sent;
+        throw error;
+      }
+    }
+    return sent;
+  }
+
+  /** The owner of an unexpired token, or null. Records when it was last used, once a minute at most. */
+  async userForApiToken(token: string): Promise<TUser | null> {
+    const row = this.sql
+      .exec<{ id: string; user_id: string; expires_at: number | null; last_used_at: number | null }>(
+        "SELECT id, user_id, expires_at, last_used_at FROM api_tokens WHERE token_hash = ?",
+        await sha256Hex(token)
+      )
+      .toArray()[0];
+    const t = now();
+    if (!row || (row.expires_at !== null && row.expires_at <= t)) return null;
+    if (row.last_used_at === null || t - row.last_used_at >= 60) {
+      this.sql.exec("UPDATE api_tokens SET last_used_at = ? WHERE id = ?", t, row.id);
+    }
+    const user = this.userById(row.user_id);
+    return user ? toUser(user) : null;
   }
 
   // ---------------------------------------------------------------- users and workspaces

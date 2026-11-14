@@ -20,7 +20,7 @@ import {
   type TWorkItem,
 } from "./mappers";
 import { notFound, one, route, rows, write, type TEdgeContext } from "./router";
-import { bodyOf, fieldsFor, scope, toItem, WORK_ITEM_SELECT, workItemsOf, type TScope } from "./routes";
+import { bodyOf, fieldsFor, OUT_OF_INTAKE, scope, toItem, WORK_ITEM_SELECT, workItemsOf, type TScope } from "./routes";
 import { EdgeHttpError } from "./session";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -48,7 +48,7 @@ const progressOf = (items: TWorkItem[]): TProgress => {
 };
 
 const itemsIn = async (copy: ILocalCopy, where: string, ...bindings: unknown[]) =>
-  (await rows(copy, `${WORK_ITEM_SELECT} WHERE ${where}`, ...bindings)).map(toItem);
+  (await rows(copy, `${WORK_ITEM_SELECT} WHERE (${where}) AND ${OUT_OF_INTAKE}`, ...bindings)).map(toItem);
 
 // ---------------------------------------------------------------- cycles
 

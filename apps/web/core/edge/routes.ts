@@ -76,6 +76,10 @@ const projectViews = async ({ copy, me, workspace }: TScope, projectId?: string)
   const members = await rows(copy, "SELECT project_id, user_id, role FROM project_members");
   const defaults = await rows(copy, "SELECT project_id, id FROM states WHERE is_default = 1");
   const sequences = await rows(copy, "SELECT project_id, max(sequence_id) AS n FROM work_items GROUP BY project_id");
+  const pending = await rows(
+    copy,
+    "SELECT project_id, count(*) AS n FROM intake_items WHERE status = -2 GROUP BY project_id"
+  );
   return projects.map((project) => {
     const id = String(project.id);
     const mine = members.find((m) => m.project_id === id && m.user_id === me.id);
@@ -86,6 +90,7 @@ const projectViews = async ({ copy, me, workspace }: TScope, projectId?: string)
       memberIds: members.filter((m) => m.project_id === id).map((m) => String(m.user_id)),
       defaultStateId: (defaults.find((d) => d.project_id === id)?.id as string | undefined) ?? null,
       nextSequence: Number(sequences.find((s) => s.project_id === id)?.n ?? 0) + 1,
+      intakeCount: Number(pending.find((p) => p.project_id === id)?.n ?? 0),
     });
   });
 };
@@ -344,6 +349,9 @@ export const WORK_ITEM_SELECT = `
     (SELECT count(*) FROM work_item_attachments a WHERE a.work_item_id = w.id) AS attachment_count
   FROM work_items w LEFT JOIN states s ON s.id = w.state_id`;
 
+/** Work waiting in intake (pending, declined or snoozed) stays out of the project's lists. */
+export const OUT_OF_INTAKE = "w.id NOT IN (SELECT work_item_id FROM intake_items WHERE status IN (-2, -1, 0))";
+
 export const toItem = (row: TRow) =>
   toWorkItem(row, {
     subIssuesCount: Number(row.sub_count ?? 0),
@@ -353,9 +361,15 @@ export const toItem = (row: TRow) =>
   });
 
 export const workItemsOf = async (copy: ILocalCopy, projectId: string) =>
-  (await rows(copy, `${WORK_ITEM_SELECT} WHERE w.project_id = ? AND w.archived_at IS NULL`, projectId)).map(toItem);
+  (
+    await rows(
+      copy,
+      `${WORK_ITEM_SELECT} WHERE w.project_id = ? AND w.archived_at IS NULL AND ${OUT_OF_INTAKE}`,
+      projectId
+    )
+  ).map(toItem);
 
-const workItemView = async (s: TScope, itemId: string) => {
+export const workItemView = async (s: TScope, itemId: string) => {
   const row = await one(s.copy, `${WORK_ITEM_SELECT} WHERE w.id = ?`, itemId);
   if (!row) return notFound("work_item");
   // The work item page reads its links and attachments from here (Plane's expand).
@@ -385,7 +399,7 @@ route("GET", "/api/workspaces/:slug/projects/:projectId/issues", async (request,
 // Views > All work items: every project in the synced copy, filtered like a project's list.
 route("GET", "/api/workspaces/:slug/issues", async (request, context, { slug }) => {
   const s = await scope(context, slug!);
-  const all = await rows(s.copy, `${WORK_ITEM_SELECT} WHERE w.archived_at IS NULL`);
+  const all = await rows(s.copy, `${WORK_ITEM_SELECT} WHERE w.archived_at IS NULL AND ${OUT_OF_INTAKE}`);
   return queryWorkItems(all.map(toItem), request.params);
 });
 
@@ -431,15 +445,21 @@ route("GET", "/api/workspaces/:slug/work-items/:key", async (_r, context, { slug
   return found ? workItemView(s, String(found.id)) : notFound("work_item");
 });
 
-route("POST", "/api/workspaces/:slug/projects/:projectId/issues", async (request, context, { slug, projectId }) => {
-  const s = await scope(context, slug!);
-  const fields = fieldsFor(request.body, WORK_ITEM_FIELDS, [...WORK_ITEM_IGNORED, "estimate_point"]);
-  // The create form sends these empty when the item goes in no cycle or module.
+/** Creates a work item from Plane's create form; used by the project list and by intake. */
+export const createWorkItem = async (context: TEdgeContext, s: TScope, projectId: string, body: unknown) => {
+  const fields = fieldsFor(body, WORK_ITEM_FIELDS, WORK_ITEM_IGNORED);
+  // The create form sends these empty when the item goes in no cycle, module or estimate.
   if (fields.cycle_id === null) delete fields.cycle_id;
   if (fields.module_ids === null) delete fields.module_ids;
+  if (fields.estimate_point === null) delete fields.estimate_point;
   const id = context.newId();
   await write(context, s.copy, "work_item", "create", id, { ...fields, project_id: projectId });
-  return workItemView(s, id);
+  return id;
+};
+
+route("POST", "/api/workspaces/:slug/projects/:projectId/issues", async (request, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  return workItemView(s, await createWorkItem(context, s, projectId!, request.body));
 });
 
 route("PATCH", "/api/workspaces/:slug/projects/:projectId/issues/:issueId", async (request, context, params) => {

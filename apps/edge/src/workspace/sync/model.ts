@@ -82,6 +82,7 @@ const HANGS_OFF_WORK_ITEM = new Set<TEntity>([
   "work_item_activity",
   "work_item_link",
   "work_item_attachment",
+  "intake_item",
 ]);
 const ESTIMATE_TYPES = ["points", "categories", "time"] as const;
 /** Stored relation types; "blocking" is blocked_by read from the other side. */
@@ -102,6 +103,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     boards_view: { parse: flag },
     costs_view: { parse: flag },
     estimate: { parse: nullable(id) },
+    inbox_view: { parse: flag },
   },
   project_member: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -209,6 +211,13 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     key: { parse: integer(0, 1000), required: true },
     value: { parse: text(1, 20), required: true },
     description: { parse: text(0, 500) },
+  },
+  intake_item: {
+    work_item_id: { parse: id, required: true, createOnly: true },
+    status: { parse: oneOf(-2, -1, 0, 1, 2) },
+    snoozed_till: { parse: nullable(finite) },
+    duplicate_to: { parse: nullable(id) },
+    source: { parse: oneOf("IN_APP", "FORMS", "EMAIL"), createOnly: true },
   },
   work_item_subscription: {
     work_item_id: { parse: id, required: true, createOnly: true },
@@ -661,6 +670,40 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         ...(followUps.length > 0 ? { followUps } : {}),
       };
     }
+    case "intake_item": {
+      // intake.py: admins and members file work into a project's intake and triage it.
+      const workItemId = String(existing?.work_item_id ?? fields.work_item_id);
+      const item = rowOf(sql, "work_item", workItemId);
+      if (!item) throw new Rejection(404, "work_item_not_found");
+      const projectId = String(item.project_id);
+      const project = rowOf(sql, "project", projectId);
+      const pr = projectRole(sql, actorId, projectId);
+      if (!canSeeWorkItem(pr, project?.guest_view_all_features === 1, item.created_by === actorId)) {
+        throw new Rejection(404, "work_item_not_found");
+      }
+      reject(canCreateWorkItem(pr));
+      if (op.type === "create") {
+        if (project?.inbox_view !== 1) throw new Rejection(400, "intake_disabled");
+        if (one(sql, "SELECT 1 FROM intake_items WHERE work_item_id = ?", workItemId)) {
+          throw new Rejection(409, "already_in_intake");
+        }
+        fields.project_id = projectId;
+        fields.status ??= -2;
+      }
+      if (typeof fields.duplicate_to === "string") {
+        if (fields.duplicate_to === workItemId)
+          throw new InvalidField("duplicate_to", "cannot be the work item itself");
+        if (!one(sql, "SELECT 1 FROM work_items WHERE id = ? AND project_id = ?", fields.duplicate_to, projectId)) {
+          throw new InvalidField("duplicate_to", "must be a work item of this project");
+        }
+      }
+      return {
+        fields: op.type === "delete" ? {} : { ...fields, ...stamp },
+        projectId,
+        ownerId: String(item.created_by),
+        resync,
+      };
+    }
     case "work_item_subscription": {
       // issue/subscriber.py: anyone who can see a work item chooses for themselves whether to follow it.
       if (existing && existing.user_id !== actorId) throw new Rejection(404, "subscription_not_found");
@@ -855,6 +898,7 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
     for (const [entity, table] of [
       ["work_item_link", "work_item_links"],
       ["work_item_attachment", "work_item_attachments"],
+      ["intake_item", "intake_items"],
     ] as const) {
       out[entity].push(
         ...sql

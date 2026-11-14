@@ -718,6 +718,30 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 21,
+    name: "intake (triage)",
+    up: (sql) => {
+      sql.exec(`
+        -- Django: intake_issues. A request waiting for triage: pending (-2), declined (-1),
+        -- snoozed (0), accepted (1) or a duplicate (2) of duplicate_to. Pending, declined and
+        -- snoozed work items stay out of the project's lists. projects.inbox_view turns intake on.
+        CREATE TABLE intake_items (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          work_item_id TEXT NOT NULL UNIQUE,
+          status INTEGER NOT NULL CHECK (status IN (-2, -1, 0, 1, 2)),
+          snoozed_till INTEGER,
+          duplicate_to TEXT,
+          source TEXT NOT NULL DEFAULT 'IN_APP',
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        ALTER TABLE projects ADD COLUMN inbox_view INTEGER NOT NULL DEFAULT 0;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

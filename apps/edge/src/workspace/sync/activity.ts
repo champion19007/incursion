@@ -211,6 +211,12 @@ export const activityRows = (
     return out;
   }
 
+  // Plane's feed reads an intake decision from the verb: "1" accepted, "-1" declined, and so on.
+  if (op.entity === "intake_item" && op.type === "update" && "status" in fields && fields.status !== before?.status) {
+    add(String(before?.work_item_id), { verb: String(fields.status), field: "intake" });
+    return out;
+  }
+
   if (op.entity === "work_item_attachment" && op.type !== "update") {
     const attachment = op.type === "create" ? fields : before;
     if (!attachment) return out;

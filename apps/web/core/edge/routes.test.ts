@@ -335,6 +335,33 @@ describe("edge routes: work items", () => {
     expect(renamed.data).toMatchObject({ value: "0.5", key: 1 });
   });
 
+  it("files a request into intake, keeps it out of the list until accepted, and counts it on the project", async () => {
+    const { context, projectId } = await withProject();
+    await call(context, "PATCH", `${P}/${projectId}/`, { inbox_view: true });
+    const filed = await call(context, "POST", `${P}/${projectId}/inbox-issues/`, {
+      source: "IN_APP",
+      issue: { name: "Export fails" },
+    });
+    const request = filed.data as unknown as { status: number; issue: { id: string; name: string } };
+    expect(request).toMatchObject({ status: -2, issue: { name: "Export fails" } });
+    const names = async () =>
+      ((await call(context, "GET", `${P}/${projectId}/issues/`)).data.results as unknown as { name: string }[]).map(
+        (item) => item.name
+      );
+    expect(await names()).toEqual([]);
+    expect((await call(context, "GET", `${P}/${projectId}/`)).data).toMatchObject({
+      inbox_view: true,
+      intake_count: 1,
+    });
+    const pending = await call(context, "GET", `${P}/${projectId}/inbox-issues/?status=-2`);
+    expect(pending.data.results).toHaveLength(1);
+
+    await call(context, "PATCH", `${P}/${projectId}/inbox-issues/${request.issue.id}/`, { status: 1 });
+    expect(await names()).toEqual(["Export fails"]);
+    expect((await call(context, "GET", `${P}/${projectId}/`)).data.intake_count).toBe(0);
+    expect((await call(context, "GET", `${P}/${projectId}/intake-state/`)).data).toMatchObject({ group: "backlog" });
+  });
+
   it("lists sub-items with their state groups", async () => {
     const { context, projectId } = await withProject();
     const parent = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "Parent" });

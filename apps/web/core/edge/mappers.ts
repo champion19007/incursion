@@ -34,6 +34,7 @@ export const toProject = (
     memberIds: string[];
     defaultStateId: string | null;
     nextSequence: number;
+    intakeCount?: number;
   }
 ) => ({
   id: String(row.id),
@@ -63,7 +64,7 @@ export const toProject = (
   boards_view: Boolean(row.boards_view),
   costs_view: Boolean(row.costs_view),
   page_view: false,
-  inbox_view: false,
+  inbox_view: Boolean(row.inbox_view),
   is_time_tracking_enabled: false,
   is_issue_type_enabled: false,
   is_favorite: false,
@@ -71,7 +72,7 @@ export const toProject = (
   default_assignee: null,
   default_state: context.defaultStateId,
   estimate: row.estimate ? String(row.estimate) : null,
-  intake_count: 0,
+  intake_count: context.intakeCount ?? 0,
   archive_in: 0,
   close_in: 0,
   timezone: "UTC",
@@ -351,6 +352,7 @@ export const PROJECT_FIELDS = {
   boards_view: "boards_view",
   costs_view: "costs_view",
   estimate: "estimate",
+  inbox_view: "inbox_view",
 };
 export const STATE_FIELDS = {
   name: "name",

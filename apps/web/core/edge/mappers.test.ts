@@ -93,6 +93,7 @@ describe("live refresh", () => {
       links: false,
       attachments: false,
       estimates: false,
+      intake: false,
       cycles: false,
       modules: false,
       views: false,

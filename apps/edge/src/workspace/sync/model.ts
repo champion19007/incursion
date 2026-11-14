@@ -64,16 +64,25 @@ import {
   InvalidField,
   jsonObject,
   nullable,
+  integer,
   oneOf,
   text,
+  webUrl,
 } from "./validate";
+import { MAX_UPLOAD_BYTES, workspacePrefix } from "../../r2";
 import { prepareTransfer } from "./transfer";
 
 const PRIORITIES = ["urgent", "high", "medium", "low", "none"] as const;
 const STATE_GROUPS = ["backlog", "unstarted", "started", "completed", "cancelled"] as const;
 const MODULE_STATUSES = ["backlog", "planned", "in-progress", "paused", "completed", "cancelled"] as const;
 /** Rows anyone who sees their work item sees, and nobody else: owner is the work item's creator. */
-const HANGS_OFF_WORK_ITEM = new Set<TEntity>(["comment", "work_item_relation", "work_item_activity"]);
+const HANGS_OFF_WORK_ITEM = new Set<TEntity>([
+  "comment",
+  "work_item_relation",
+  "work_item_activity",
+  "work_item_link",
+  "work_item_attachment",
+]);
 /** Stored relation types; "blocking" is blocked_by read from the other side. */
 const RELATION_TYPES = ["blocked_by", "duplicate", "relates_to"] as const;
 /** Client-writable fields per entity. `createOnly` fields cannot change afterwards. */
@@ -172,6 +181,18 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     work_item_id: { parse: id, required: true, createOnly: true },
     related_id: { parse: id, required: true, createOnly: true },
     relation_type: { parse: oneOf(...RELATION_TYPES), required: true, createOnly: true },
+  },
+  work_item_link: {
+    work_item_id: { parse: id, required: true, createOnly: true },
+    title: { parse: text(0, 255) },
+    url: { parse: webUrl, required: true },
+  },
+  work_item_attachment: {
+    work_item_id: { parse: id, required: true, createOnly: true },
+    file_key: { parse: text(1, 1024), required: true, createOnly: true },
+    name: { parse: text(1, 255), required: true, createOnly: true },
+    size: { parse: integer(1, MAX_UPLOAD_BYTES), required: true, createOnly: true },
+    content_type: { parse: text(1, 255), required: true, createOnly: true },
   },
   // Written by the server only (activity.ts); clients cannot write it.
   work_item_activity: {},
@@ -579,6 +600,42 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         resync,
       };
     }
+    case "work_item_link":
+    case "work_item_attachment": {
+      // issue/link.py, asset/v2 issue attachments: admins and members add them to work items they
+      // can see; admins or whoever added one change or remove it. Attachments cannot change.
+      if (op.entity === "work_item_attachment" && op.type === "update") {
+        throw new Rejection(400, "attachment_cannot_change");
+      }
+      const workItemId = String(existing?.work_item_id ?? fields.work_item_id);
+      const item = rowOf(sql, "work_item", workItemId);
+      if (!item) throw new Rejection(404, "work_item_not_found");
+      const projectId = String(item.project_id);
+      const project = rowOf(sql, "project", projectId);
+      const pr = projectRole(sql, actorId, projectId);
+      if (!canSeeWorkItem(pr, project?.guest_view_all_features === 1, item.created_by === actorId)) {
+        throw new Rejection(404, "work_item_not_found");
+      }
+      if (op.type === "create") {
+        reject(canCreateWorkItem(pr));
+        if (op.entity === "work_item_attachment") {
+          const workspaceId = String(one(sql, "SELECT id FROM workspace WHERE singleton = 1")?.id ?? "");
+          const key = String(fields.file_key);
+          if (!key.startsWith(workspacePrefix(workspaceId)) || key.includes("..")) {
+            throw new InvalidField("file_key", "must be a file uploaded to this workspace");
+          }
+        }
+        fields.project_id = projectId;
+      } else {
+        reject(canEditComment(pr, existing?.created_by === actorId));
+      }
+      return {
+        fields: op.type === "delete" ? {} : { ...fields, ...stamp },
+        projectId,
+        ownerId: String(item.created_by),
+        resync,
+      };
+    }
     default:
       return prepareFeature(op.entity, { sql, actorId, op, fields, existing, stamp, nowSeconds });
   }
@@ -704,6 +761,17 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
         .toArray()
         .filter((relation) => visibleItems.has(relation.work_item_id))
     );
+    for (const [entity, table] of [
+      ["work_item_link", "work_item_links"],
+      ["work_item_attachment", "work_item_attachments"],
+    ] as const) {
+      out[entity].push(
+        ...sql
+          .exec(`SELECT * FROM ${table} WHERE project_id = ?`, projectId)
+          .toArray()
+          .filter((row) => visibleItems.has(row.work_item_id))
+      );
+    }
     out.work_item_activity.push(
       ...sql
         .exec("SELECT * FROM work_item_activities WHERE project_id = ? ORDER BY created_at, id", projectId)

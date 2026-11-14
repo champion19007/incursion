@@ -35,7 +35,7 @@ import { defaultDeps, sendAlert } from "./ops/alerts";
 import { authBackupKey, workspaceBackupKey } from "./ops/backup";
 import { runRestoreTest } from "./ops/restore-test";
 import { runScheduled } from "./ops/scheduled";
-import { presignDownload, presignUpload } from "./r2";
+import { MAX_UPLOAD_BYTES, presignDownload, presignUpload, safeFileName, workspacePrefix } from "./r2";
 import type { TResult } from "./sql";
 import { MAX_HOOK_BYTES, sha256Hex, verifiedProviders, webhookSecret } from "./workspace/hooks";
 import { isId } from "./workspace/sync/validate";
@@ -352,6 +352,43 @@ route("GET", "/api/workspaces/:slug/files/download-url", async (request, env, pa
   const { workspace, stub } = await resolveWorkspace(env, params.slug!);
   unwrap(await stub.info(user.id));
   return json(await presignDownload(env, { workspaceId: workspace.id, key: url.searchParams.get("key") }));
+});
+
+// Uploads a file through the app's own origin, so the storage bucket needs no CORS rule. The
+// server chooses the key, under this workspace's prefix; the client keeps it on the record.
+route("PUT", "/api/workspaces/:slug/files/upload", async (request, env, params, url) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const workspace = unwrap(await stub.checkUpload(user.id));
+  const size = Number(request.headers.get("content-length"));
+  if (!Number.isInteger(size) || size <= 0) throw new HttpError(411, "length_required");
+  if (size > MAX_UPLOAD_BYTES) throw new HttpError(413, "file_too_large");
+  const contentType = request.headers.get("content-type") ?? "";
+  const key = `${workspacePrefix(workspace.id)}${crypto.randomUUID()}/${safeFileName(url.searchParams.get("name"))}`;
+  await env.FILES.put(key, request.body, {
+    httpMetadata: { contentType: /^[\w.+-]+\/[\w.+-]+$/.test(contentType) ? contentType : "application/octet-stream" },
+  });
+  return json({ key, size }, { status: 201 });
+});
+
+// Opens a workspace file (an attachment link): checks membership, then streams it. The address
+// stays the same, so it can be stored on the record.
+route("GET", "/api/workspaces/:slug/files/open", async (request, env, params, url) => {
+  const { user } = await authenticate(request, env);
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
+  unwrap(await stub.info(user.id));
+  const key = url.searchParams.get("key") ?? "";
+  if (!key.startsWith(workspacePrefix(workspace.id)) || key.includes("..")) throw new HttpError(404, "not_found");
+  const file = await env.FILES.get(key);
+  if (!file) throw new HttpError(404, "not_found");
+  const name = key.split("/").at(-1) ?? "file";
+  return new Response(file.body, {
+    headers: {
+      "content-type": file.httpMetadata?.contentType ?? "application/octet-stream",
+      // Shown in the browser only for types that cannot run script; everything else downloads.
+      "content-disposition": `${/^(image\/(png|jpeg|gif|webp)|application\/pdf|text\/plain)$/.test(file.httpMetadata?.contentType ?? "") ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(name)}`,
+    },
+  });
 });
 
 // Full reload of everything the user may see, with the seq it reflects. Changes go through the

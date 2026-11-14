@@ -339,24 +339,36 @@ route("DELETE", "/api/workspaces/:slug/projects/:projectId/issue-labels/:labelId
 
 export const WORK_ITEM_SELECT = `
   SELECT w.*, s.state_group AS state_group,
-    (SELECT count(*) FROM work_items c WHERE c.parent_id = w.id) AS sub_count
+    (SELECT count(*) FROM work_items c WHERE c.parent_id = w.id) AS sub_count,
+    (SELECT count(*) FROM work_item_links l WHERE l.work_item_id = w.id) AS link_count,
+    (SELECT count(*) FROM work_item_attachments a WHERE a.work_item_id = w.id) AS attachment_count
   FROM work_items w LEFT JOIN states s ON s.id = w.state_id`;
 
 export const toItem = (row: TRow) =>
-  toWorkItem(row, { subIssuesCount: Number(row.sub_count ?? 0), stateGroup: (row.state_group as string) ?? null });
+  toWorkItem(row, {
+    subIssuesCount: Number(row.sub_count ?? 0),
+    stateGroup: (row.state_group as string) ?? null,
+    linkCount: Number(row.link_count ?? 0),
+    attachmentCount: Number(row.attachment_count ?? 0),
+  });
 
 export const workItemsOf = async (copy: ILocalCopy, projectId: string) =>
   (await rows(copy, `${WORK_ITEM_SELECT} WHERE w.project_id = ? AND w.archived_at IS NULL`, projectId)).map(toItem);
 
-const workItemView = async (copy: ILocalCopy, itemId: string) => {
-  const row = await one(copy, `${WORK_ITEM_SELECT} WHERE w.id = ?`, itemId);
+const workItemView = async (s: TScope, itemId: string) => {
+  const row = await one(s.copy, `${WORK_ITEM_SELECT} WHERE w.id = ?`, itemId);
   if (!row) return notFound("work_item");
+  // The work item page reads its links and attachments from here (Plane's expand).
+  const [links, attachments] = await Promise.all([
+    rows(s.copy, "SELECT * FROM work_item_links WHERE work_item_id = ? ORDER BY created_at, id", itemId),
+    rows(s.copy, "SELECT * FROM work_item_attachments WHERE work_item_id = ? ORDER BY created_at, id", itemId),
+  ]);
   return {
     ...toItem(row),
     is_subscribed: false,
     issue_reactions: [],
-    issue_attachments: [],
-    issue_link: [],
+    issue_attachments: attachments.map((attachment) => toAttachment(attachment, s.workspace.slug)),
+    issue_link: links.map(toLink),
     issue_relation: [],
     issue_related: [],
   };
@@ -402,7 +414,7 @@ route("GET", "/api/workspaces/:slug/projects/:projectId/issues/list", async (req
 });
 
 route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId", async (_r, context, { slug, issueId }) =>
-  workItemView((await scope(context, slug!)).copy, issueId!)
+  workItemView(await scope(context, slug!), issueId!)
 );
 
 /** The work item's own page (/browse/LCH-12) finds it by project identifier and number. */
@@ -416,7 +428,7 @@ route("GET", "/api/workspaces/:slug/work-items/:key", async (_r, context, { slug
     String(identifier ?? "").toUpperCase(),
     Number(sequence)
   );
-  return found ? workItemView(s.copy, String(found.id)) : notFound("work_item");
+  return found ? workItemView(s, String(found.id)) : notFound("work_item");
 });
 
 route("POST", "/api/workspaces/:slug/projects/:projectId/issues", async (request, context, { slug, projectId }) => {
@@ -427,14 +439,14 @@ route("POST", "/api/workspaces/:slug/projects/:projectId/issues", async (request
   if (fields.module_ids === null) delete fields.module_ids;
   const id = context.newId();
   await write(context, s.copy, "work_item", "create", id, { ...fields, project_id: projectId });
-  return workItemView(s.copy, id);
+  return workItemView(s, id);
 });
 
 route("PATCH", "/api/workspaces/:slug/projects/:projectId/issues/:issueId", async (request, context, params) => {
   const s = await scope(context, params.slug!);
   const fields = fieldsFor(request.body, WORK_ITEM_FIELDS, WORK_ITEM_IGNORED);
   if (Object.keys(fields).length > 0) await write(context, s.copy, "work_item", "update", params.issueId!, fields);
-  return workItemView(s.copy, params.issueId!);
+  return workItemView(s, params.issueId!);
 });
 
 route("DELETE", "/api/workspaces/:slug/projects/:projectId/issues/:issueId", async (_r, context, params) => {
@@ -661,6 +673,104 @@ route("POST", `${I}/remove-relation`, async (request, context, { slug, issueId }
   );
   if (!relation) return notFound("relation");
   await write(context, s.copy, "work_item_relation", "delete", String(relation.id));
+  return null;
+});
+
+// ---------------------------------------------------------------- links and attachments
+
+const toLink = (row: TRow) => ({
+  id: String(row.id),
+  title: String(row.title ?? ""),
+  url: String(row.url),
+  issue_id: String(row.work_item_id),
+  created_by_id: String(row.created_by),
+  created_at: iso(row.created_at),
+  metadata: {},
+});
+
+const linkRow = async (s: TScope, linkId: string) => {
+  const row = await one(s.copy, "SELECT * FROM work_item_links WHERE id = ?", linkId);
+  return row ?? notFound("link");
+};
+
+route("GET", `${I}/issue-links`, async (_r, context, { slug, issueId }) => {
+  const s = await scope(context, slug!);
+  return (
+    await rows(s.copy, "SELECT * FROM work_item_links WHERE work_item_id = ? ORDER BY created_at, id", issueId)
+  ).map(toLink);
+});
+
+route("POST", `${I}/issue-links`, async (request, context, { slug, issueId }) => {
+  const s = await scope(context, slug!);
+  const body = bodyOf(request.body);
+  const id = context.newId();
+  await write(context, s.copy, "work_item_link", "create", id, {
+    work_item_id: issueId,
+    url: body.url,
+    ...(typeof body.title === "string" ? { title: body.title } : {}),
+  });
+  return toLink(await linkRow(s, id));
+});
+
+route("PATCH", `${I}/issue-links/:linkId`, async (request, context, { slug, linkId }) => {
+  const s = await scope(context, slug!);
+  const body = bodyOf(request.body);
+  const fields = Object.fromEntries(Object.entries(body).filter(([key]) => key === "url" || key === "title"));
+  if (Object.keys(fields).length > 0) await write(context, s.copy, "work_item_link", "update", linkId!, fields);
+  return toLink(await linkRow(s, linkId!));
+});
+
+route("DELETE", `${I}/issue-links/:linkId`, async (_r, context, { slug, linkId }) => {
+  const s = await scope(context, slug!);
+  await linkRow(s, linkId!);
+  await write(context, s.copy, "work_item_link", "delete", linkId!);
+  return null;
+});
+
+const ATTACHMENTS = "/api/assets/v2/workspaces/:slug/projects/:projectId/issues/:issueId/attachments";
+
+const toAttachment = (row: TRow, slug: string) => ({
+  id: String(row.id),
+  attributes: { name: String(row.name), size: Number(row.size) },
+  // Served by the app's own server after a membership check (apps/edge: GET files/open).
+  asset_url: `/api/workspaces/${encodeURIComponent(slug)}/files/open?key=${encodeURIComponent(String(row.file_key))}`,
+  issue_id: String(row.work_item_id),
+  created_at: iso(row.created_at),
+  updated_at: iso(row.updated_at),
+  created_by: String(row.created_by),
+  updated_by: String(row.created_by),
+});
+
+route("GET", ATTACHMENTS, async (_r, context, { slug, issueId }) => {
+  const s = await scope(context, slug!);
+  return (
+    await rows(s.copy, "SELECT * FROM work_item_attachments WHERE work_item_id = ? ORDER BY created_at, id", issueId)
+  ).map((row) => toAttachment(row, slug!));
+});
+
+/** Records a file the app's server already stored (the attachment service uploads first on edge). */
+route("POST", ATTACHMENTS, async (request, context, { slug, issueId }) => {
+  const s = await scope(context, slug!);
+  const body = bodyOf(request.body);
+  if (typeof body.file_key !== "string") throw new EdgeHttpError(400, { error: "Upload the file first." });
+  const id = context.newId();
+  await write(context, s.copy, "work_item_attachment", "create", id, {
+    work_item_id: issueId,
+    file_key: body.file_key,
+    name: body.name,
+    size: body.size,
+    content_type: typeof body.type === "string" && body.type ? body.type : "application/octet-stream",
+  });
+  const row = await one(s.copy, "SELECT * FROM work_item_attachments WHERE id = ?", id);
+  return row ? toAttachment(row, slug!) : notFound("attachment");
+});
+
+route("DELETE", `${ATTACHMENTS}/:attachmentId`, async (_r, context, { slug, attachmentId }) => {
+  const s = await scope(context, slug!);
+  if (!(await one(s.copy, "SELECT id FROM work_item_attachments WHERE id = ?", attachmentId))) {
+    return notFound("attachment");
+  }
+  await write(context, s.copy, "work_item_attachment", "delete", attachmentId!);
   return null;
 });
 

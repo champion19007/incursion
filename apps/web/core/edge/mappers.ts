@@ -102,7 +102,10 @@ export const toLabel = (row: TRow, context: TMapContext) => ({
   sort_order: Number(row.sort_order),
 });
 
-export const toWorkItem = (row: TRow, extra: { subIssuesCount?: number; stateGroup?: string | null } = {}) => ({
+export const toWorkItem = (
+  row: TRow,
+  extra: { subIssuesCount?: number; stateGroup?: string | null; linkCount?: number; attachmentCount?: number } = {}
+) => ({
   id: String(row.id),
   sequence_id: Number(row.sequence_id),
   name: String(row.name),
@@ -115,8 +118,9 @@ export const toWorkItem = (row: TRow, extra: { subIssuesCount?: number; stateGro
   assignee_ids: ids(row.assignee_ids),
   estimate_point: null,
   sub_issues_count: extra.subIssuesCount ?? 0,
-  attachment_count: 0,
-  link_count: 0,
+  // The work item page shows its Links and Attachments sections only when these are above 0.
+  attachment_count: extra.attachmentCount ?? 0,
+  link_count: extra.linkCount ?? 0,
   project_id: String(row.project_id),
   parent_id: row.parent_id === null || row.parent_id === undefined ? null : String(row.parent_id),
   cycle_id: row.cycle_id === null || row.cycle_id === undefined ? null : String(row.cycle_id),

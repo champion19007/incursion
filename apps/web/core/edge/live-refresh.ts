@@ -52,6 +52,9 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
       changed.has("module"),
     comments: changed.has("comment"),
     activity: changed.has("work_item_activity"),
+    relations: changed.has("work_item_relation"),
+    links: changed.has("work_item_link"),
+    attachments: changed.has("work_item_attachment"),
     // Progress counts change with the work items in them.
     cycles: changed.has("cycle") || changed.has("work_item"),
     modules: changed.has("module") || changed.has("work_item"),
@@ -147,6 +150,12 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
     if (issueId) quietly(store.issue.issueDetail.fetchIssue(slug, projectId, issueId));
   }
   if (plan.activity && issueId) quietly(store.issue.issueDetail.fetchActivities(slug, projectId, issueId, "mutate"));
+  if (plan.relations && issueId) quietly(store.issue.issueDetail.fetchRelations(slug, projectId, issueId));
+  if (plan.links && issueId) quietly(store.issue.issueDetail.fetchLinks(slug, projectId, issueId));
+  if (plan.attachments && issueId) quietly(store.issue.issueDetail.fetchAttachments(slug, projectId, issueId));
+  // The work item's link and attachment counts decide whether those sections show.
+  if ((plan.links || plan.attachments) && issueId)
+    quietly(store.issue.issueDetail.fetchIssue(slug, projectId, issueId));
   if (plan.comments && issueId) {
     // Reload the whole thread so edits and deletions show, not only new comments.
     runInAction(() => set(store.issue.issueDetail.comment.comments, issueId, []));

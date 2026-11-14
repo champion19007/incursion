@@ -262,6 +262,32 @@ describe("edge routes: work items", () => {
     expect(later.data).toEqual([]);
   });
 
+  it("adds, edits and removes links, and records an uploaded file as an attachment", async () => {
+    const { context, projectId } = await withProject();
+    const itemId = String((await call(context, "POST", `${P}/${projectId}/issues/`, { name: "A" })).data.id);
+    const links = `${P}/${projectId}/issues/${itemId}/issue-links/`;
+    const link = await call(context, "POST", links, { url: "https://example.com", title: "Spec" });
+    expect(link.data).toMatchObject({ url: "https://example.com", title: "Spec", issue_id: itemId });
+    await call(context, "PATCH", `${links}${String(link.data.id)}/`, { title: "Spec v2" });
+    expect((await call(context, "GET", links)).data).toMatchObject([{ title: "Spec v2" }]);
+    expect((await call(context, "DELETE", `${links}${String(link.data.id)}/`)).status).toBe(204);
+    expect((await call(context, "GET", links)).data).toEqual([]);
+
+    const attachments = `/api/assets/v2/workspaces/acme/projects/${projectId}/issues/${itemId}/attachments/`;
+    expect((await call(context, "POST", attachments, { name: "a.txt", size: 3, type: "text/plain" })).status).toBe(400);
+    const made = await call(context, "POST", attachments, {
+      name: "a.txt",
+      size: 3,
+      type: "text/plain",
+      file_key: "ws/ws-1/abc/a.txt",
+    });
+    expect(made.data).toMatchObject({
+      attributes: { name: "a.txt", size: 3 },
+      asset_url: "/api/workspaces/acme/files/open?key=ws%2Fws-1%2Fabc%2Fa.txt",
+    });
+    expect((await call(context, "GET", attachments)).data).toHaveLength(1);
+  });
+
   it("lists sub-items with their state groups", async () => {
     const { context, projectId } = await withProject();
     const parent = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "Parent" });

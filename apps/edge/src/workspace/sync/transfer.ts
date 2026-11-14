@@ -213,6 +213,14 @@ export const prepareTransfer = (
   for (const row of related("agile_changes")) {
     createIn("agile_change", String(row.id), { ...without(row, "id"), project_id: targetId });
   }
+  for (const [entity, table] of [
+    ["work_item_link", "work_item_links"],
+    ["work_item_attachment", "work_item_attachments"],
+  ] as const) {
+    for (const row of related(table)) {
+      createIn(entity, String(row.id), { ...without(row, "id"), project_id: targetId }, ownerOf(row));
+    }
+  }
   for (const row of related("work_item_activities")) {
     createIn("work_item_activity", String(row.id), { ...without(row, "id"), project_id: targetId }, ownerOf(row));
   }

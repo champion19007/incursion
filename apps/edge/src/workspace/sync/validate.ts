@@ -32,6 +32,20 @@ export const html =
     return value;
   };
 
+/** A web address. Only http and https: the value ends up in a link, so javascript: and data: are refused. */
+export const webUrl: TParser = (value, field) => {
+  if (typeof value !== "string" || value.trim().length > 2048) throw new InvalidField(field, "must be a web address");
+  let url: URL;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    throw new InvalidField(field, "must be a web address");
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:")
+    throw new InvalidField(field, "must start with http or https");
+  return url.toString();
+};
+
 export const color: TParser = (value, field) => {
   if (typeof value !== "string" || !/^#[0-9a-fA-F]{6}$/.test(value)) throw new InvalidField(field, "must be #rrggbb");
   return value.toLowerCase();

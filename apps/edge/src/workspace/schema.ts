@@ -625,6 +625,42 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 18,
+    name: "work item links and attachments",
+    up: (sql) => {
+      sql.exec(`
+        -- Django: issue_links. A titled web address on a work item.
+        CREATE TABLE work_item_links (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          work_item_id TEXT NOT NULL,
+          title TEXT NOT NULL DEFAULT '',
+          url TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX work_item_links_item ON work_item_links(work_item_id);
+
+        -- Django: file_assets for issue attachments. The file itself is in R2 under file_key, which
+        -- must sit under this workspace's prefix (ws/<workspace id>/).
+        CREATE TABLE work_item_attachments (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          work_item_id TEXT NOT NULL,
+          file_key TEXT NOT NULL,
+          name TEXT NOT NULL,
+          size INTEGER NOT NULL,
+          content_type TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX work_item_attachments_item ON work_item_attachments(work_item_id);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

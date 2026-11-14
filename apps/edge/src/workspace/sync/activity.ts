@@ -179,6 +179,34 @@ export const activityRows = (
     return out;
   }
 
+  if (op.entity === "work_item_link") {
+    const link = op.type === "delete" ? before : { ...before, ...fields };
+    if (!link) return out;
+    const itemId = String(link.work_item_id);
+    if (op.type === "create") add(itemId, { verb: "created", field: "link", new_value: String(link.url) });
+    if (op.type === "delete") add(itemId, { verb: "deleted", field: "link", old_value: String(link.url) });
+    if (op.type === "update" && "url" in fields && fields.url !== before?.url) {
+      add(itemId, {
+        verb: "updated",
+        field: "link",
+        old_value: String(before?.url ?? ""),
+        new_value: String(fields.url),
+      });
+    }
+    return out;
+  }
+
+  if (op.entity === "work_item_attachment" && op.type !== "update") {
+    const attachment = op.type === "create" ? fields : before;
+    if (!attachment) return out;
+    add(String(attachment.work_item_id), {
+      verb: op.type === "create" ? "created" : "deleted",
+      field: "attachment",
+      ...(op.type === "create" ? { new_value: String(attachment.name) } : { old_value: String(attachment.name) }),
+    });
+    return out;
+  }
+
   // A relation shows on both work items, each from its own side.
   if (op.entity === "work_item_relation" && op.type !== "update") {
     const relation = op.type === "create" ? fields : before;

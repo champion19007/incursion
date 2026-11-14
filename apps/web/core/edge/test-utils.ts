@@ -191,8 +191,11 @@ export class FakeServer {
       };
       return [this.committed({ ...op, fields: full }, projectId)];
     }
-    if (op.type === "create" && op.entity === "work_item_relation") {
-      // The server files a relation under its work item's project.
+    if (
+      op.type === "create" &&
+      (op.entity === "work_item_relation" || op.entity === "work_item_link" || op.entity === "work_item_attachment")
+    ) {
+      // The server files these under their work item's project.
       const projectId = this.workItemProject.get(String(fields.work_item_id)) ?? null;
       return [this.committed({ ...op, fields: { ...fields, project_id: projectId } }, projectId)];
     }

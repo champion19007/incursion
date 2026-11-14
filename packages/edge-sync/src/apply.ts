@@ -41,6 +41,8 @@ export const TABLE: Record<TEntity, string> = {
   agile_delivery: "agile_deliveries",
   work_item_relation: "work_item_relations",
   work_item_activity: "work_item_activities",
+  work_item_link: "work_item_links",
+  work_item_attachment: "work_item_attachments",
 };
 
 /** Table names, children first: the order to delete in. */
@@ -65,6 +67,8 @@ export const TABLES_CHILDREN_FIRST = [
   "comments",
   "work_item_relations",
   "work_item_activities",
+  "work_item_links",
+  "work_item_attachments",
   "views",
   "work_items",
   "cycles",
@@ -78,7 +82,8 @@ export const TABLES_CHILDREN_FIRST = [
 /**
  * Writes a committed operation into tables named `${prefix}${table}`. Cascades are deterministic:
  * - deleting a project deletes everything in it;
- * - deleting a work item deletes its comments, notifications, time entries, relations and activity, detaches its
+ * - deleting a work item deletes its comments, notifications, time entries, relations, activity,
+ *   links and attachment records, detaches its
  *   children, removes it from goals and unlinks ideas and board cards made into it; its agile
  *   details, history and votes go, and work items in it as an epic leave it;
  * - deleting a goal deletes its key results and unlinks its ideas;
@@ -139,6 +144,8 @@ const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string, t: (nam
       sql.exec(`DELETE FROM ${t("notifications")} WHERE work_item_id = ?`, entityId);
       sql.exec(`DELETE FROM ${t("work_item_relations")} WHERE work_item_id = ? OR related_id = ?`, entityId, entityId);
       sql.exec(`DELETE FROM ${t("work_item_activities")} WHERE work_item_id = ?`, entityId);
+      sql.exec(`DELETE FROM ${t("work_item_links")} WHERE work_item_id = ?`, entityId);
+      sql.exec(`DELETE FROM ${t("work_item_attachments")} WHERE work_item_id = ?`, entityId);
       sql.exec(`DELETE FROM ${t("time_entries")} WHERE work_item_id = ?`, entityId);
       sql.exec(`UPDATE ${t("work_items")} SET parent_id = NULL WHERE parent_id = ?`, entityId);
       sql.exec(`UPDATE ${t("ideas")} SET work_item_id = NULL WHERE work_item_id = ?`, entityId);

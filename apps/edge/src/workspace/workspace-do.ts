@@ -75,7 +75,25 @@ const DAILY_MS = 24 * 60 * 60 * 1000;
 /** The synced preview of a doc; the document itself may be larger. */
 const MAX_PAGE_HTML_CHARS = 200_000;
 /** Keep each outgoing ops message well under the 1 MiB WebSocket frame limit. */
-const MAX_OPS_MESSAGE_CHARS = 512 * 1024;
+export const MAX_OPS_MESSAGE_CHARS = 512 * 1024;
+
+/** "ops" messages for already-serialised operations, each under the WebSocket frame budget. */
+export const opsMessages = (parts: string[]): string[] => {
+  const out: string[] = [];
+  let batch: string[] = [];
+  let size = 0;
+  for (const part of parts) {
+    if (batch.length > 0 && size + part.length > MAX_OPS_MESSAGE_CHARS) {
+      out.push(`{"type":"ops","ops":[${batch.join(",")}]}`);
+      batch = [];
+      size = 0;
+    }
+    batch.push(part);
+    size += part.length + 1;
+  }
+  if (batch.length > 0) out.push(`{"type":"ops","ops":[${batch.join(",")}]}`);
+  return out;
+};
 
 export type TSnapshot = { schemaVersion: number; seq: number; entities: Record<TEntity, TRow[]> };
 
@@ -394,7 +412,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     // Close existing doc sockets for this page so clients re-fetch from the clean restored state,
     // rather than merging old bytes with their in-memory state vector
     for (const socket of this.ctx.getWebSockets("doc")) {
-      const attachment = socket.deserializeAttachment() as TDocAttachment;
+      const attachment = this.attachmentOf(socket) as TDocAttachment;
       if (attachment.pageId === pageId) {
         this.awareness.delete(socket);
         try {
@@ -857,7 +875,7 @@ export class WorkspaceDO extends DurableObject<Env> {
       }
       const pair = new WebSocketPair();
       this.ctx.acceptWebSocket(pair[1], ["doc", `doc:${userId}`]);
-      pair[1].serializeAttachment({ kind: "doc", userId, pageId: null } satisfies TDocAttachment);
+      this.setAttachment(pair[1], { kind: "doc", userId, pageId: null } satisfies TDocAttachment);
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
     if (this.ctx.getWebSockets(userId).length >= MAX_SOCKETS_PER_USER) {
@@ -866,12 +884,12 @@ export class WorkspaceDO extends DurableObject<Env> {
     const pair = new WebSocketPair();
     const server = pair[1];
     this.ctx.acceptWebSocket(server, [userId]);
-    server.serializeAttachment({ userId, clientId: null } satisfies TSocketAttachment);
+    this.setAttachment(server, { userId, clientId: null } satisfies TSocketAttachment);
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
-    const anyAttachment = ws.deserializeAttachment() as TDocAttachment | TSocketAttachment;
+    const anyAttachment = this.attachmentOf(ws) as TDocAttachment | TSocketAttachment;
     if ("kind" in anyAttachment) {
       this.docMessage(ws, anyAttachment, raw);
       return;
@@ -913,7 +931,7 @@ export class WorkspaceDO extends DurableObject<Env> {
       }
       case "hello": {
         const firstHello = attachment.clientId === null;
-        ws.serializeAttachment({ ...attachment, clientId: message.clientId } satisfies TSocketAttachment);
+        this.setAttachment(ws, { ...attachment, clientId: message.clientId } satisfies TSocketAttachment);
         const seq = this.sync.currentSeq();
         const catchUp = this.catchUpMode(message.lastSeq, seq);
         this.send(ws, {
@@ -953,7 +971,7 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   private handleGone(ws: WebSocket) {
     this.awareness.delete(ws);
-    const anyAttachment = ws.deserializeAttachment() as TSocketAttachment | TDocAttachment | null;
+    const anyAttachment = this.attachmentOf(ws) as TSocketAttachment | TDocAttachment | null;
     if (anyAttachment && "kind" in anyAttachment && anyAttachment.pageId) {
       const timer = this.previewTimers.get(anyAttachment.pageId);
       if (timer) {
@@ -1046,7 +1064,7 @@ export class WorkspaceDO extends DurableObject<Env> {
           send(encode(docName, MSG.AUTH, AUTH.PERMISSION_DENIED, "page_not_found"));
           return;
         }
-        ws.serializeAttachment({ ...attachment, pageId: docName } satisfies TDocAttachment);
+        this.setAttachment(ws, { ...attachment, pageId: docName } satisfies TDocAttachment);
         send(encode(docName, MSG.AUTH, AUTH.AUTHENTICATED, access.canEdit ? "read-write" : "readonly"));
         return;
       }
@@ -1089,7 +1107,7 @@ export class WorkspaceDO extends DurableObject<Env> {
       }
       if (type === MSG.QUERY_AWARENESS) {
         for (const [socket, message] of this.awareness) {
-          if (socket !== ws && (socket.deserializeAttachment() as TDocAttachment).pageId === docName) send(message);
+          if (socket !== ws && (this.attachmentOf(socket) as TDocAttachment).pageId === docName) send(message);
         }
         return;
       }
@@ -1104,7 +1122,7 @@ export class WorkspaceDO extends DurableObject<Env> {
   private toDocPeers(sender: WebSocket | null, pageId: string, message: Uint8Array) {
     for (const socket of this.ctx.getWebSockets("doc")) {
       if (sender && socket === sender) continue;
-      const attachment = socket.deserializeAttachment() as TDocAttachment;
+      const attachment = this.attachmentOf(socket) as TDocAttachment;
       if (attachment.pageId !== pageId || !pageAccess(this.sql, attachment.userId, pageId)) continue;
       try {
         socket.send(message);
@@ -1134,39 +1152,66 @@ export class WorkspaceDO extends DurableObject<Env> {
     this.send(ws, { type: "caught_up", seq: toSeq });
   }
 
-  /** Sends committed operations to every connected socket allowed to see them, except the sender. */
+  /**
+   * Sends committed operations to every connected socket allowed to see them, except the sender.
+   * Each operation is turned into JSON once, and each distinct message is built once however many
+   * sockets get it, so the cost of a change grows little as more people connect.
+   */
   private deliver(committed: TCommitted[], sender?: WebSocket) {
     if (committed.length === 0) return;
     if (committed.some((c) => c.op.entity === "notification")) void this.scheduleDigest();
+    const json = committed.map((c) => JSON.stringify(c.op));
+    const built = new Map<string, string[]>();
     for (const socket of this.ctx.getWebSockets()) {
       if (socket === sender) continue;
-      const attachment = socket.deserializeAttachment() as TSocketAttachment | null;
-      if (!attachment?.clientId) continue;
-      const visible = committed.filter((c) => c.audience.has(attachment.userId)).map((c) => c.op);
-      this.sendOps(socket, visible);
+      const attachment = this.attachmentOf(socket) as TSocketAttachment | TDocAttachment | null;
+      if (!attachment || "kind" in attachment || !attachment.clientId) continue;
+      let key = "";
+      for (let i = 0; i < committed.length; i++) if (committed[i]!.audience.has(attachment.userId)) key += `${i},`;
+      if (!key) continue;
+      let texts = built.get(key);
+      if (!texts) {
+        texts = opsMessages(
+          key
+            .slice(0, -1)
+            .split(",")
+            .map((i) => json[Number(i)]!)
+        );
+        built.set(key, texts);
+      }
+      for (const text of texts) this.sendText(socket, text);
     }
   }
 
   private sendOps(ws: WebSocket, ops: TCommittedOp[]) {
-    let batch: TCommittedOp[] = [];
-    let size = 0;
-    for (const op of ops) {
-      const length = JSON.stringify(op).length;
-      if (batch.length > 0 && size + length > MAX_OPS_MESSAGE_CHARS) {
-        this.send(ws, { type: "ops", ops: batch });
-        batch = [];
-        size = 0;
-      }
-      batch.push(op);
-      size += length;
+    for (const text of opsMessages(ops.map((op) => JSON.stringify(op)))) this.sendText(ws, text);
+  }
+
+  private sendText(ws: WebSocket, text: string) {
+    try {
+      ws.send(text);
+    } catch {
+      // socket closing; the close handler cleans up
     }
-    if (batch.length > 0) this.send(ws, { type: "ops", ops: batch });
+  }
+
+  /** Socket attachments, cached: decoding one on every send costs more than the send. */
+  private readonly attachments = new WeakMap<WebSocket, unknown>();
+
+  private attachmentOf(ws: WebSocket): unknown {
+    if (!this.attachments.has(ws)) this.attachments.set(ws, ws.deserializeAttachment());
+    return this.attachments.get(ws);
+  }
+
+  private setAttachment(ws: WebSocket, value: TSocketAttachment | TDocAttachment) {
+    ws.serializeAttachment(value);
+    this.attachments.set(ws, value);
   }
 
   private presence(): TPresence[] {
     const seen: TPresence[] = [];
     for (const socket of this.ctx.getWebSockets()) {
-      const attachment = socket.deserializeAttachment() as TSocketAttachment | null;
+      const attachment = this.attachmentOf(socket) as TSocketAttachment | null;
       if (attachment?.clientId) seen.push({ userId: attachment.userId, clientId: attachment.clientId });
     }
     return seen;
@@ -1184,7 +1229,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     const text = JSON.stringify(message);
     for (const socket of this.ctx.getWebSockets()) {
       if (socket === except) continue;
-      const attachment = socket.deserializeAttachment() as TSocketAttachment | null;
+      const attachment = this.attachmentOf(socket) as TSocketAttachment | null;
       if (!attachment?.clientId) continue;
       try {
         socket.send(text);

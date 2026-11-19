@@ -5,6 +5,18 @@ import { WORKSPACE_SCHEMA_VERSION } from "../src/workspace/schema";
 import { describe, expect, it } from "vitest";
 import { ROLE } from "../src/workspace/permissions";
 import { addMember, call, connect, createWorkspace, signup } from "./helpers";
+import { MAX_OPS_MESSAGE_CHARS, opsMessages } from "../src/workspace/workspace-do";
+
+describe("ops messages", () => {
+  it("splits a large catch-up into frames under the limit, keeping every op in order", () => {
+    const ops = Array.from({ length: 30 }, (_, i) => JSON.stringify({ seq: i, body: "x".repeat(60_000) }));
+    const messages = opsMessages(ops);
+    expect(messages.length).toBeGreaterThan(1);
+    for (const m of messages) expect(m.length).toBeLessThan(MAX_OPS_MESSAGE_CHARS + 100);
+    const seqs = messages.flatMap((m) => (JSON.parse(m) as { ops: { seq: number }[] }).ops.map((op) => op.seq));
+    expect(seqs).toEqual(ops.map((_, i) => i));
+  });
+});
 
 const hello = (clientId: string) => ({ type: "hello", clientId, lastSeq: 0 });
 

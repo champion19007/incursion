@@ -1009,6 +1009,23 @@ export const projectCreationRows = (projectId: string, actorId: string, nowSecon
 
 // ---------------------------------------------------------------- visibility (server)
 
+/**
+ * A project's members and roles, as one row of JSON. Reading rows one at a time through the
+ * Durable Object SQL API costs a fixed amount per row, and this runs for every change; one JSON
+ * row keeps the cost flat as the project grows.
+ */
+const projectMembers = (sql: TSqlLike, projectId: string): [string, TRole][] =>
+  JSON.parse(
+    String(
+      sql
+        .exec(
+          "SELECT coalesce(json_group_array(json_array(user_id, role)), '[]') AS m FROM project_members WHERE project_id = ?",
+          projectId
+        )
+        .toArray()[0]?.m ?? "[]"
+    )
+  ) as [string, TRole][];
+
 /** Workspace members who may see this committed operation, given the current rows. */
 export const audienceOf = (
   sql: TSqlLike,
@@ -1036,9 +1053,7 @@ export const audienceOf = (
   // A deleted view's row is gone: the "before" audience (taken while it existed) covers it.
   const view = entity === "view" && entityId ? rowOf(sql, "view", entityId) : undefined;
   const page = entity === "page" && entityId ? rowOf(sql, "page", entityId) : undefined;
-  for (const row of sql.exec("SELECT user_id, role FROM project_members WHERE project_id = ?", projectId).toArray()) {
-    const userId = String(row.user_id);
-    const pr = row.role as TRole;
+  for (const [userId, pr] of projectMembers(sql, projectId)) {
     const visible =
       entity === "work_item" || HANGS_OFF_WORK_ITEM.has(entity)
         ? canSeeWorkItem(pr, guestViewAll, ownerId === userId)

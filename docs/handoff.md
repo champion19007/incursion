@@ -1,4 +1,4 @@
-# Handoff: next 2–3 days of work
+# Handoff: what exists and what to do next
 
 Read this first. It says what exists, how to run and check it, the rules of this repository, and
 what to do next, in order. Stop at the end of a numbered task, run the checks, and leave the
@@ -13,7 +13,8 @@ Cloudflare Worker with Durable Objects (`apps/edge`), replacing Django. The web 
 through browser-side routes (`apps/web/core/edge/*`) when built with `VITE_BACKEND=edge`.
 
 Branch: `fix/ui-polish`, pushed to `origin` (`champion19007/qwertyqas`). Latest commits:
-`66f470c` favourites and mentions, `0bad817` docs with live co-editing.
+`9132495` cheaper fan-out per change (load), `ae1b799` automation, REST API, MCP server and
+core cleanup.
 
 ## How the edge backend works (read before changing anything)
 
@@ -46,7 +47,8 @@ Branch: `fix/ui-polish`, pushed to `origin` (`champion19007/qwertyqas`). Latest 
 3. `client-schema.ts`: add the table and bump `CLIENT_SCHEMA_VERSION` (forces browsers to reload
    their copy).
 4. New server migration at the end of `apps/edge/src/workspace/schema.ts` (forwards only; the
-   latest is v23).
+   latest is v26). Durable Object SQLite enforces foreign keys inside migrations, so add
+   columns instead of rebuilding tables.
 5. `model.ts`: `FIELDS`, a `case` in `prepare()`, and visibility in `audienceOf`,
    `snapshotFor`, `mayReplay`.
 6. Browser: routes file, mappers, and the test fake (`apps/web/core/edge/test-utils.ts`,
@@ -58,9 +60,9 @@ Branch: `fix/ui-polish`, pushed to `origin` (`champion19007/qwertyqas`). Latest 
 From the repo root (Windows, Git Bash):
 
 ```bash
-# server tests (about 270) and typecheck
+# server tests (about 290) and typecheck
 cd apps/edge && npx vitest run && npx tsc --noEmit -p .
-# browser-route tests (about 130) and typecheck
+# browser-route tests (about 145) and typecheck
 cd apps/web && npx vitest run && npx tsc --noEmit -p .
 cd packages/edge-sync && npx tsc --noEmit -p .
 # format and lint the files you changed (the pre-commit hook does the same)
@@ -68,6 +70,8 @@ npx oxfmt <files> && npx oxlint --deny-warnings <files>
 # build the web app for edge, then run everything locally on http://127.0.0.1:8787
 VITE_BACKEND=edge VITE_API_BASE_URL= pnpm --filter=web build
 pnpm --filter=edge dev:local --no-build
+# load test against the local server (throwaway accounts, local only)
+node apps/edge/smoke/load-test.mjs --stages 50,100,200 --doc-users 20
 ```
 
 - Demo data: `pnpm --filter=edge seed:local` (with the app running) creates workspace `demo` with alice (admin), bob
@@ -99,71 +103,61 @@ pnpm --filter=edge dev:local --no-build
   (`isEdgeBackend` in `editor-body.tsx`). `/collaboration` is in `run_worker_first` in
   `apps/edge/wrangler.jsonc`.
 - If a heredoc with quotes fails in Bash, write a small Python edit script to a temp file and
-  run it instead.
+  run it instead. Python on Windows writes CRLF; convert back to LF afterwards.
+- CPU profiling a local Worker: wrangler's inspector proxy (`ws://127.0.0.1:9229/ws`, header
+  `origin: https://devtools.devprod.cloudflare.dev`) never answers `Profiler.enable` or
+  `Profiler.start`, only `Profiler.stop`, so send the first two without waiting. It allows one
+  client at a time and stops answering after hot reloads: restart the dev server first. Local
+  JavaScript runs much slower than in production, so read a profile as shares, not timings.
 
-## Tasks, in order
+## Done so far
 
-### 1. Core cleanup (about 1–1.5 days)
+- **Core cleanup:** orphaned R2 files removed by daily housekeeping, cycle and module estimate
+  totals, guest intake, a per-project Triage state (`states.is_triage`, migration v24), doc
+  previews updated from live edits, readable mention text, doc version history (v26).
+- **Automation** (`workspace/sync/automation.ts`, tables v25): triggers (work item created,
+  deleted, state or field changed, intake accepted, comment added), conditions (state, state
+  group, priority, assignees, labels, parent state, all siblings done) and actions (set field,
+  assign, add label, comment, move to cycle, notify). Every action is an ordinary operation made
+  with the rule creator's permissions, so it passes the same checks as their own change. Loop
+  guard and a run log; settings screen in the web app.
+- **REST API** `/api/v1/...` on API tokens, and an **MCP server** at `/api/v1/mcp` with a CLI
+  client in `packages/mcp`.
+- **Speed:** background loading after sign-in, keyboard shortcuts, and cheaper fan-out per
+  change (one workspace, 100 people: 59.5 to 78.3 changes a second).
+- **Safety nets** (`apps/edge/src/ops`): nightly export, scheduled restore test, email alerts,
+  runbook in `docs/operations.md`.
 
-Each is small. Add a test for each and check it in the browser.
+## What to do next, in order
 
-1. **Attachment files are orphaned.** Deleting a work item attachment (or its work item or
-   project) leaves the file in R2 (`env.FILES`). Delete files whose `work_item_attachments` row
-   is gone, for example in the daily housekeeping in `workspace-do.ts` (`alarm()`), using the
-   workspace prefix from `apps/edge/src/r2.ts`.
-2. **Cycle and module estimate totals show 0.** Fill the estimate totals Plane's cycle and
-   module screens read, in `apps/web/core/edge/planning-routes.ts`, from `work_items.estimate_point`
-   joined to `estimate_points.value`.
-3. **Intake for guests.** Guests can't file intake requests. Plane allows guests to create
-   intake items in projects with intake on; mirror its rule in the `intake_item` case of
-   `prepare()` (`model.ts`), and in the work-item create path it uses.
-4. **Triage state.** New intake requests use the default state. Add a per-project Triage state
-   (Plane's `triage` group) created when intake is switched on, used for intake items, hidden
-   from normal lists.
-5. **Doc preview from live edits.** `pages.description_html` only updates on fallback saves.
-   After live edits (`docMessage` in `workspace-do.ts`), update it on a debounce. Simplest:
-   convert the Yjs state to HTML on the server with `@hocuspocus/transformer` if it runs in
-   Workers; otherwise have the browser send the editor's HTML through the existing PUT
-   `/pages/:id/content` route every so often while connected.
-6. **Mention text.** Mention notifications read "Alice commented Please review." because the
-   mentioned name is not text. In `excerpt()` (`sync/notifications.ts`), replace
-   `<mention-component entity_identifier="…">` with `@<display name>` before stripping tags.
-7. **Doc version history (optional if time is short).** `GET .../pages/:id/versions/` answers
-   `[]` (`apps/web/core/edge/page-routes.ts`). Store a snapshot of `page_contents.state` at most
-   every N minutes of editing, list and restore them.
+1. **Security tests** of the edge app (auth, permissions per role, file access, REST API and
+   MCP tokens, WebSocket and `/collaboration` sockets). Fix what is found, with a test each.
+2. **The AI agent** (Claude API). It should act through the same operations as people, like
+   automation does, so permissions and history keep working. The MCP tools are the starting
+   point. Needs the owner's answer on who pays for AI usage (below).
+3. **Ready to sell.** None of these exist yet:
+   - account deletion and data export (required by law)
+   - two-factor sign-in
+   - audit log
+   - Stripe billing and plans
+   - SSO
+   - legal pages (AGPL: source must stay available), status page, landing page
+4. **Automation, second step:** due-date and scheduled triggers, run from the workspace alarm.
+5. **Deeper modules:** OpenProject-style scheduling, service-desk SLAs, the rest of Taiga
+   parity (`docs/taiga-parity-matrix.md`).
+6. **Move to Cloudflare only:** the unchecked list in `docs/edge-rewrite.md`. Run the Phase 7
+   data migration and check row counts, let the safety nets run for 7 days, switch DNS, then
+   shut down the VM, Vercel and Django.
 
-### 2. Automation, first version (about 1–1.5 days for a working first cut)
+### Loose ends
 
-Rules: **when** something happens, **if** conditions hold, **then** do actions.
-
-- New synced entity `automation_rule` (project-scoped; project admins edit; members see) with
-  `name`, `enabled`, `trigger` (JSON), `conditions` (JSON), `actions` (JSON). Follow the
-  checklist above.
-- Run rules on the server right after a change is committed, in `engine.ts`, next to where
-  notifications and activity are produced. Actions are ordinary operations committed with
-  `commitSystem()` as an "automation" actor, so permissions, sync and history keep working.
-- Loop guard: an action's own changes must not trigger rules again more than a fixed depth
-  (for example 3), and never the same rule twice for one original change.
-- First triggers: work item created, state changed, field changed, comment added. (Due-date
-  and scheduled triggers use the workspace alarm; leave for later.)
-- First conditions: field equals or in (state, priority, labels, assignee), parent/sibling
-  state ("all siblings done").
-- First actions: set field, assign, add label, add comment, move to cycle, notify.
-- A run log table (server only) with rule, time, outcome; show the last runs in settings.
-- Browser: routes for the rules, and a simple settings screen under project settings. Plane
-  has no automation screen to reuse beyond "auto-archive/auto-close"; keep the first screen
-  plain (list of rules, a form with three dropdown sections).
-- Example rule to prove it end to end: when a work item moves to a completed state and every
-  sibling under its parent is completed, move the parent to completed and comment
-  "All sub-items finished".
-
-### Later (not for these 2–3 days)
-
-- Speed and keyboard: load screens in the background after sign-in; a shortcut for every action.
-- Public REST API on the API tokens, then an MCP server, then the AI agent (Claude API).
-- Ready to sell: Stripe billing and plans, two-factor, SSO, audit log, export and account
-  deletion, legal pages (AGPL: source must stay available), status page, landing page.
-- Deeper modules: OpenProject-style scheduling, service-desk SLAs, rest of Taiga parity.
+- `git status` shows the i18n locale files as deleted. Leave them alone (see Rules).
+- `node_modules` is behind the lockfile since `packages/mcp` was added: run `pnpm install`.
+- The automatic security review plugin fails to sign in (HTTP 401); sign in again so commits
+  are reviewed.
+- Local dev data holds throwaway load-test accounts and an empty scratch workspace; reset it if
+  it gets in the way. `apps/edge/.wrangler/profile-state` is the profiling server's data and
+  can be deleted.
 
 ### Open decisions (ask the owner, do not decide)
 

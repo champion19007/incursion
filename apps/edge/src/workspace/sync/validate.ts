@@ -143,12 +143,38 @@ export const identifier: TParser = (value, field) => {
   return value;
 };
 
-/** A JSON object (view filters and display settings), stored as JSON text. */
+/** A JSON object (view filters, display settings, automation triggers), stored as JSON text. */
 export const jsonObject =
   (maxChars: number): TParser =>
   (value, field) => {
-    if (!value || typeof value !== "object" || Array.isArray(value)) throw new InvalidField(field, "must be an object");
-    const json = JSON.stringify(value);
+    let obj = value;
+    if (typeof value === "string") {
+      try {
+        obj = JSON.parse(value);
+      } catch {
+        throw new InvalidField(field, "must be valid JSON");
+      }
+    }
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) throw new InvalidField(field, "must be an object");
+    const json = JSON.stringify(obj);
+    if (json.length > maxChars) throw new InvalidField(field, `must be at most ${maxChars} characters`);
+    return json;
+  };
+
+/** A JSON list (automation conditions, actions), stored as JSON text. */
+export const jsonArray =
+  (maxChars: number): TParser =>
+  (value, field) => {
+    let arr = value;
+    if (typeof value === "string") {
+      try {
+        arr = JSON.parse(value);
+      } catch {
+        throw new InvalidField(field, "must be valid JSON");
+      }
+    }
+    if (!Array.isArray(arr)) throw new InvalidField(field, "must be a list");
+    const json = JSON.stringify(arr);
     if (json.length > maxChars) throw new InvalidField(field, `must be at most ${maxChars} characters`);
     return json;
   };

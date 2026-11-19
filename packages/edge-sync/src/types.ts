@@ -42,6 +42,7 @@ export const ENTITIES = [
   "intake_item",
   "page",
   "favorite",
+  "automation_rule",
 ] as const;
 export type TEntity = (typeof ENTITIES)[number];
 export type TOpType = "create" | "update" | "delete";

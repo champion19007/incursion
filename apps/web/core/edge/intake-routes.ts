@@ -59,10 +59,12 @@ const ORDER: Record<string, string> = {
   "-issue__sequence_id": "w.sequence_id DESC",
 };
 
-/** Requests are new work items: the project's default state stands in for Plane's Triage state. */
+/** Requests are new work items: returns the project's Triage state (or default state if none). */
 route("GET", `${P}/intake-state`, async (_r, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
-  const state = await one(s.copy, "SELECT * FROM states WHERE project_id = ? AND is_default = 1", projectId);
+  const state =
+    (await one(s.copy, "SELECT * FROM states WHERE project_id = ? AND is_triage = 1", projectId)) ??
+    (await one(s.copy, "SELECT * FROM states WHERE project_id = ? AND is_default = 1", projectId));
   return state ? toState(state, { workspaceId: s.workspace.id }) : notFound("state");
 });
 
@@ -117,7 +119,10 @@ route("GET", `${P}/inbox-issues`, async (request, context, { slug, projectId }) 
 route("POST", `${P}/inbox-issues`, async (request, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
   const body = bodyOf(request.body);
-  const workItemId = await createWorkItem(context, s, projectId!, body.issue ?? {});
+  const triage = await one(s.copy, "SELECT id FROM states WHERE project_id = ? AND is_triage = 1", projectId);
+  const issue: Record<string, unknown> = { ...(body.issue as Record<string, unknown> | undefined) };
+  if (triage && !issue.state_id) issue.state_id = triage.id;
+  const workItemId = await createWorkItem(context, s, projectId!, issue);
   await write(context, s.copy, "intake_item", "create", context.newId(), {
     work_item_id: workItemId,
     source: typeof body.source === "string" ? body.source : "IN_APP",
@@ -138,6 +143,22 @@ route("PATCH", `${P}/inbox-issues/:workItemId`, async (request, context, { slug,
   if (body.issue) {
     const fields = fieldsFor(body.issue, WORK_ITEM_FIELDS, ["id", "project_id", "workspace", "sequence_id"]);
     if (Object.keys(fields).length > 0) await write(context, s.copy, "work_item", "update", workItemId!, fields);
+  } else if (Number(body.status) === 1) {
+    // When accepted without explicit state, if the work item is in triage state, move it to default state
+    const item = await one(s.copy, "SELECT state_id, project_id FROM work_items WHERE id = ?", workItemId);
+    if (item) {
+      const currentState = await one(s.copy, "SELECT is_triage FROM states WHERE id = ?", item.state_id);
+      if (currentState?.is_triage === 1) {
+        const defaultState = await one(
+          s.copy,
+          "SELECT id FROM states WHERE project_id = ? AND is_default = 1",
+          item.project_id
+        );
+        if (defaultState) {
+          await write(context, s.copy, "work_item", "update", workItemId!, { state_id: defaultState.id });
+        }
+      }
+    }
   }
   const triage: Record<string, unknown> = {};
   if ("status" in body) triage.status = Number(body.status);

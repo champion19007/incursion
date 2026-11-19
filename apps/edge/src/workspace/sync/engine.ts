@@ -18,6 +18,7 @@ import {
 import type { TCommittedOp, TEntity, TOperation, TOpType } from "./types";
 import { activityRows } from "./activity";
 import { notificationRows } from "./notifications";
+import { runAutomations, type TAutomationContext } from "./automation";
 import { InvalidField } from "./validate";
 
 /** Logged operations are kept this long; clients further behind reload a snapshot. */
@@ -75,7 +76,12 @@ export class SyncEngine {
     return Number(this.sql.exec("SELECT coalesce(min(seq), 0) AS s FROM oplog").toArray()[0]?.s ?? 0);
   }
 
-  commit(actorId: string, op: TOperation): TCommitResult {
+  commit(
+    actorId: string,
+    op: TOperation,
+    /** Set when an automation rule makes this change: bounds how far rules may chain. */
+    automation: TAutomationContext = { depth: 0, executedRules: new Set() }
+  ): TCommitResult {
     const duplicate = this.sql.exec("SELECT seq FROM oplog WHERE op_id = ?", op.id).toArray()[0];
     if (duplicate) return { kind: "duplicate", seq: Number(duplicate.seq) };
 
@@ -93,9 +99,9 @@ export class SyncEngine {
         : audienceOf(this.sql, op.entity, prepared.projectId, prepared.ownerId, op.entityId);
 
     const logged: TLogRow[] = [];
+    const rowBefore = op.type === "create" ? undefined : rowOf(this.sql, op.entity, op.entityId);
     try {
       this.storage.transactionSync(() => {
-        const rowBefore = op.type === "create" ? undefined : rowOf(this.sql, op.entity, op.entityId);
         logged.push(
           this.logAndApply(
             actorId,
@@ -208,6 +214,47 @@ export class SyncEngine {
       if (row.op_id === op.id) for (const userId of before) audience.add(userId);
       return { op: toCommitted(row), audience };
     });
+
+    // Automation rules react to the change. Each action is an ordinary operation made with the
+    // rule creator's permissions, so it passes the same checks as that person's own change.
+    runAutomations(
+      this.sql,
+      op,
+      prepared.fields,
+      rowBefore,
+      Math.floor(nowMs / 1000),
+      (ruleActorId, action, next) => {
+        if (action.entity === "notification") {
+          // Notifications are server-made; automation.ts checked the receiver may see the item.
+          const projectId = String(action.fields.project_id);
+          const receiverId = String(action.fields.receiver_id);
+          ops.push(
+            this.commitSystem(
+              ruleActorId,
+              "notification",
+              "create",
+              action.entityId,
+              action.fields,
+              projectId,
+              receiverId
+            )
+          );
+          return { ok: true };
+        }
+        const result = this.commit(
+          ruleActorId,
+          { ...action, id: crypto.randomUUID(), clientId: SERVER_CLIENT_ID, ts: Date.now() },
+          next
+        );
+        if (result.kind === "committed") {
+          ops.push(...result.ops);
+          return { ok: true };
+        }
+        return { ok: false, code: result.kind === "rejected" ? result.code : "duplicate" };
+      },
+      automation
+    );
+
     return { kind: "committed", ops, resync: prepared.resync };
   }
 

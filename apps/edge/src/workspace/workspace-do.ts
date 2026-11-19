@@ -33,14 +33,39 @@ import {
 import { parseClientMessage, PING, PONG, PROTOCOL_VERSION, type TPresence, type TServerMessage } from "./protocol";
 import * as Y from "yjs";
 import { AUTH, encode, MSG, Reader, SYNC } from "./collab";
-import { dropOrphanContents, mergePageState, pageAccess, readPageState } from "./pages";
+import { workspacePrefix } from "../r2";
+import {
+  dropOrphanContents,
+  listPageVersions,
+  maybeRecordPageVersion,
+  mergePageState,
+  pageAccess,
+  readPageState,
+  readPageVersion,
+  restorePageVersion,
+  yDocToPreviewHtml,
+} from "./pages";
 import { WORKSPACE_MIGRATIONS } from "./schema";
 import { SyncEngine, type TCommitted } from "./sync/engine";
-import { snapshotFor, type TRow } from "./sync/model";
+import { projectRole, snapshotFor, type TRow } from "./sync/model";
 import { snapshotWrites } from "./sync/snapshots";
 import { digestsFor, DIGEST_DELAY_MS } from "./email-digest";
 import { applyDelivery, hookAnswer, hookRowId, normalize, type THookRequest, type TProvider } from "./hooks";
 import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
+import { TABLE, type TOpType } from "@plane/edge-sync";
+import {
+  formatRestRow,
+  restGetProject,
+  restGetWorkItem,
+  restListComments,
+  restListCycles,
+  restListLabels,
+  restListModules,
+  restListProjectMembers,
+  restListProjects,
+  restListStates,
+  restListWorkItems,
+} from "./rest";
 
 /** Header the routing Worker sets after authenticating the user. Clients cannot reach the DO directly. */
 export const USER_HEADER = "x-qq-user-id";
@@ -203,6 +228,27 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (check) return denied(check);
     if (!isRole(role)) return fail(400, "invalid_role");
     this.sql.exec("UPDATE members SET role = ?, updated_at = ? WHERE user_id = ?", role, now(), targetId);
+    if (role === ROLE.GUEST) {
+      const higherProjectRoles = this.sql
+        .exec<{ id: string; project_id: string }>(
+          "SELECT id, project_id FROM project_members WHERE user_id = ? AND role > ?",
+          targetId,
+          ROLE.GUEST
+        )
+        .toArray();
+      for (const pm of higherProjectRoles) {
+        this.deliver([
+          this.sync.commitSystem(
+            actorId,
+            "project_member",
+            "update",
+            String(pm.id),
+            { role: ROLE.GUEST, updated_at: now() },
+            String(pm.project_id)
+          ),
+        ]);
+      }
+    }
     this.sendToUser(targetId, { type: "role", role });
     await this.pushMemberIndex();
     return ok(this.memberView(targetId, true)!);
@@ -246,6 +292,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (result.kind === "committed") {
       this.deliver(result.ops, sender);
       for (const userId of result.resync) this.sendToUser(userId, { type: "resync", seq: this.sync.currentSeq() });
+      if (op.entity === "intake_item" && "snoozed_till" in op.fields) void this.setNextAlarm();
     }
     return result;
   }
@@ -292,6 +339,10 @@ export class WorkspaceDO extends DurableObject<Env> {
         ? fail(413, "page_too_large")
         : fail(400, "invalid_document");
     }
+    const state = readPageState(this.sql, pageId);
+    if (state) {
+      maybeRecordPageVersion(this.sql, pageId, String(access.page.project_id), actorId, state, html, now());
+    }
     if (html !== access.page.description_html) {
       const page = access.page;
       this.deliver([
@@ -309,7 +360,172 @@ export class WorkspaceDO extends DurableObject<Env> {
     return ok(null);
   }
 
+  async pageVersions(actorId: string, pageId: string): Promise<TResult<TRow[]>> {
+    const access = pageAccess(this.sql, actorId, pageId);
+    if (!access) return fail(404, "page_not_found");
+    return ok(listPageVersions(this.sql, pageId));
+  }
+
+  async pageVersion(actorId: string, pageId: string, versionId: string): Promise<TResult<TRow>> {
+    const access = pageAccess(this.sql, actorId, pageId);
+    if (!access) return fail(404, "page_not_found");
+    const version = readPageVersion(this.sql, pageId, versionId);
+    if (!version) return fail(404, "version_not_found");
+    return ok(version);
+  }
+
+  async restorePageVersion(actorId: string, pageId: string, versionId: string): Promise<TResult<null>> {
+    const access = pageAccess(this.sql, actorId, pageId);
+    if (!access) return fail(404, "page_not_found");
+    if (!access.canEdit) return fail(403, "page_read_only");
+    const restored = restorePageVersion(this.sql, pageId, versionId, actorId, now());
+    if (!restored) return fail(404, "version_not_found");
+    this.deliver([
+      this.sync.commitSystem(
+        actorId,
+        "page",
+        "update",
+        pageId,
+        { description_html: restored.description_html },
+        String(access.page.project_id),
+        String(access.page.owned_by)
+      ),
+    ]);
+    // Close existing doc sockets for this page so clients re-fetch from the clean restored state,
+    // rather than merging old bytes with their in-memory state vector
+    for (const socket of this.ctx.getWebSockets("doc")) {
+      const attachment = socket.deserializeAttachment() as TDocAttachment;
+      if (attachment.pageId === pageId) {
+        this.awareness.delete(socket);
+        try {
+          socket.close(4000, "version_restored");
+        } catch {
+          // ignore
+        }
+      }
+    }
+    return ok(null);
+  }
+
   // ---------------------------------------------------------------- membership index
+
+  async automationRuns(actorId: string, projectId: string): Promise<TResult<TRow[]>> {
+    const pr = projectRole(this.sql, actorId, projectId);
+    if (pr === null || pr < ROLE.MEMBER) return fail(403, "not_a_project_member");
+    const rows = this.sql
+      .exec("SELECT * FROM automation_runs WHERE project_id = ? ORDER BY created_at DESC LIMIT 100", projectId)
+      .toArray();
+    return ok(rows);
+  }
+
+  // ---------------------------------------------------------------- REST API
+
+  async resolveProjectId(projectIdOrIdentifier: string): Promise<string | null> {
+    const project = this.sql
+      .exec<{ id: string }>(
+        "SELECT id FROM projects WHERE id = ? OR identifier = ? LIMIT 1",
+        projectIdOrIdentifier,
+        projectIdOrIdentifier
+      )
+      .toArray()[0];
+    return project ? String(project.id) : null;
+  }
+
+  async resolveWorkItemId(projectId: string, itemIdOrSequence: string): Promise<string | null> {
+    if (/^\d+$/.test(itemIdOrSequence)) {
+      const bySeq = this.sql
+        .exec<{ id: string }>(
+          "SELECT id FROM work_items WHERE project_id = ? AND sequence_id = ? LIMIT 1",
+          projectId,
+          Number(itemIdOrSequence)
+        )
+        .toArray()[0];
+      if (bySeq) return String(bySeq.id);
+    }
+    const byId = this.sql
+      .exec<{ id: string }>(
+        "SELECT id FROM work_items WHERE project_id = ? AND id = ? LIMIT 1",
+        projectId,
+        itemIdOrSequence
+      )
+      .toArray()[0];
+    return byId ? String(byId.id) : null;
+  }
+
+  async restListProjects(actorId: string): Promise<TResult<TRow[]>> {
+    return restListProjects(this.sql, actorId, this.roleOf(actorId));
+  }
+
+  async restGetProject(actorId: string, projectId: string): Promise<TResult<TRow>> {
+    return restGetProject(this.sql, actorId, this.roleOf(actorId), projectId);
+  }
+
+  async restListWorkItems(
+    actorId: string,
+    projectId: string,
+    filters: Record<string, string>
+  ): Promise<TResult<TRow[]>> {
+    return restListWorkItems(this.sql, actorId, this.roleOf(actorId), projectId, filters);
+  }
+
+  async restGetWorkItem(actorId: string, projectId: string, itemId: string): Promise<TResult<TRow>> {
+    return restGetWorkItem(this.sql, actorId, this.roleOf(actorId), projectId, itemId);
+  }
+
+  async restListStates(actorId: string, projectId: string): Promise<TResult<TRow[]>> {
+    return restListStates(this.sql, actorId, this.roleOf(actorId), projectId);
+  }
+
+  async restListLabels(actorId: string, projectId: string): Promise<TResult<TRow[]>> {
+    return restListLabels(this.sql, actorId, this.roleOf(actorId), projectId);
+  }
+
+  async restListCycles(actorId: string, projectId: string): Promise<TResult<TRow[]>> {
+    return restListCycles(this.sql, actorId, this.roleOf(actorId), projectId);
+  }
+
+  async restListModules(actorId: string, projectId: string): Promise<TResult<TRow[]>> {
+    return restListModules(this.sql, actorId, this.roleOf(actorId), projectId);
+  }
+
+  async restListComments(actorId: string, projectId: string, itemId: string): Promise<TResult<TRow[]>> {
+    return restListComments(this.sql, actorId, this.roleOf(actorId), projectId, itemId);
+  }
+
+  async restListProjectMembers(actorId: string, projectId: string): Promise<TResult<TRow[]>> {
+    return restListProjectMembers(this.sql, actorId, this.roleOf(actorId), projectId);
+  }
+
+  async restSubmitOp(
+    actorId: string,
+    entity: TEntity,
+    type: TOpType,
+    entityId: string,
+    fields: Record<string, unknown>
+  ): Promise<TResult<TRow | { id: string }>> {
+    const op: TOperation = {
+      id: crypto.randomUUID(),
+      clientId: "rest-api",
+      type,
+      entity,
+      entityId,
+      fields,
+      ts: Date.now(),
+    };
+    const result = this.submit(actorId, op);
+    if (result.kind === "committed") {
+      if (type === "delete") {
+        return ok({ id: entityId });
+      }
+      const table = TABLE[entity];
+      const row = this.sql.exec(`SELECT * FROM ${table} WHERE id = ?`, entityId).toArray()[0] as TRow | undefined;
+      return ok(row ? formatRestRow(row) : { id: entityId, ...fields });
+    }
+    if (result.kind === "duplicate") {
+      return ok({ id: entityId });
+    }
+    return fail(result.status, result.code);
+  }
 
   /** Pushes the full member list to the AuthDO index; retried by alarm on failure. */
   private async pushMemberIndex() {
@@ -344,9 +560,11 @@ export class WorkspaceDO extends DurableObject<Env> {
     const nowMs = Date.now();
     const digestDue = Number(readMeta(this.sql, DIGEST_DUE) || 0);
     const dailyDue = Number(readMeta(this.sql, NEXT_DAILY) || 0) <= nowMs;
+    this.wakeupSnoozedIntake();
     if (dailyDue) {
       this.sync.compact();
       dropOrphanContents(this.sql);
+      await this.cleanupOrphanAttachments();
       writeMeta(this.sql, NEXT_DAILY, String(nowMs + DAILY_MS));
     }
     await this.setNextAlarm();
@@ -358,11 +576,40 @@ export class WorkspaceDO extends DurableObject<Env> {
     await this.syncIndexNow();
   }
 
-  /** The alarm wakes for whichever comes first: the next digest or the next daily housekeeping. */
+  /** The alarm wakes for whichever comes first: the next digest, the next daily housekeeping, or expired snoozed intake. */
   private async setNextAlarm() {
     const daily = Number(readMeta(this.sql, NEXT_DAILY) || Date.now() + DAILY_MS);
     const digest = Number(readMeta(this.sql, DIGEST_DUE) || Number.POSITIVE_INFINITY);
-    await this.ctx.storage.setAlarm(Math.min(daily, digest));
+    const earliestSnooze = Number(
+      this.sql
+        .exec<{ m: number | null }>(
+          "SELECT min(snoozed_till) AS m FROM intake_items WHERE status = 0 AND snoozed_till IS NOT NULL"
+        )
+        .toArray()[0]?.m ?? 0
+    );
+    const snoozeDue = earliestSnooze > 0 ? earliestSnooze * 1000 : Number.POSITIVE_INFINITY;
+    await this.ctx.storage.setAlarm(Math.min(daily, digest, snoozeDue));
+  }
+
+  private wakeupSnoozedIntake() {
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    const expired = this.sql
+      .exec<{ id: string; project_id: string }>(
+        "SELECT id, project_id FROM intake_items WHERE status = 0 AND snoozed_till IS NOT NULL AND snoozed_till <= ?",
+        nowSeconds
+      )
+      .toArray();
+    for (const row of expired) {
+      const committed = this.sync.commitSystem(
+        "system",
+        "intake_item",
+        "update",
+        String(row.id),
+        { status: -2, snoozed_till: null, updated_at: nowSeconds },
+        String(row.project_id)
+      );
+      this.deliver([committed]);
+    }
   }
 
   // ---------------------------------------------------------------- email digests
@@ -495,6 +742,37 @@ export class WorkspaceDO extends DurableObject<Env> {
         defaultDeps()
       ).catch((alertError) => console.error("alert failed", alertError));
     }
+  }
+
+  /**
+   * Deletes files in R2 whose work_item_attachments row is gone (deleted attachment,
+   * work item or project). A cutoff protects in-flight uploads.
+   */
+  async cleanupOrphanAttachments(cutoffMs = Date.now() - 10 * 60 * 1000): Promise<number> {
+    const workspace = this.workspace();
+    if (!workspace) return 0;
+    const prefix = workspacePrefix(workspace.id);
+    const rows = this.sql.exec<{ file_key: string }>("SELECT file_key FROM work_item_attachments").toArray();
+    const active = new Set(rows.map((r) => r.file_key));
+    const toDelete: string[] = [];
+    let cursor: string | undefined;
+    do {
+      // oxlint-disable-next-line no-await-in-loop -- pagination needs the cursor from the previous page
+      const page = await this.env.FILES.list(cursor ? { prefix, cursor } : { prefix });
+      for (const obj of page.objects) {
+        if (!active.has(obj.key) && obj.uploaded.getTime() <= cutoffMs) {
+          toDelete.push(obj.key);
+        }
+      }
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+
+    const batches: Promise<void>[] = [];
+    for (let i = 0; i < toDelete.length; i += 1000) {
+      batches.push(this.env.FILES.delete(toDelete.slice(i, i + 1000)));
+    }
+    await Promise.all(batches);
+    return toDelete.length;
   }
 
   /** Exports every table to R2 as backups/workspaces/<id>/<day>.json.gz. */
@@ -675,7 +953,16 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   private handleGone(ws: WebSocket) {
     this.awareness.delete(ws);
-    const attachment = ws.deserializeAttachment() as TSocketAttachment | null;
+    const anyAttachment = ws.deserializeAttachment() as TSocketAttachment | TDocAttachment | null;
+    if (anyAttachment && "kind" in anyAttachment && anyAttachment.pageId) {
+      const timer = this.previewTimers.get(anyAttachment.pageId);
+      if (timer) {
+        clearTimeout(timer);
+        this.previewTimers.delete(anyAttachment.pageId);
+        this.updatePagePreview(anyAttachment.userId, anyAttachment.pageId);
+      }
+    }
+    const attachment = anyAttachment && !("kind" in anyAttachment) ? anyAttachment : null;
     if (attachment?.clientId) {
       this.broadcast(
         { type: "presence", event: "leave", userId: attachment.userId, clientId: attachment.clientId },
@@ -692,6 +979,46 @@ export class WorkspaceDO extends DurableObject<Env> {
    * 15 s), and a closed socket's cursor fades by timeout instead of being removed at once.
    */
   private readonly awareness = new Map<WebSocket, Uint8Array>();
+  private readonly previewTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  private schedulePagePreview(actorId: string, pageId: string) {
+    const existing = this.previewTimers.get(pageId);
+    if (existing) clearTimeout(existing);
+    this.previewTimers.set(
+      pageId,
+      setTimeout(() => {
+        this.previewTimers.delete(pageId);
+        this.updatePagePreview(actorId, pageId);
+      }, 500)
+    );
+  }
+
+  private updatePagePreview(actorId: string, pageId: string) {
+    const access = pageAccess(this.sql, actorId, pageId);
+    if (!access) return;
+    const state = readPageState(this.sql, pageId);
+    if (!state) return;
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, state);
+    const html = yDocToPreviewHtml(doc);
+    if (html) {
+      maybeRecordPageVersion(this.sql, pageId, String(access.page.project_id), actorId, state, html, now());
+      if (html !== access.page.description_html) {
+        const page = access.page;
+        this.deliver([
+          this.sync.commitSystem(
+            actorId,
+            "page",
+            "update",
+            pageId,
+            { description_html: html },
+            String(page.project_id),
+            String(page.owned_by)
+          ),
+        ]);
+      }
+    }
+  }
 
   /** A Hocuspocus message on a doc socket. Access is checked on authorisation and on every message. */
   private docMessage(ws: WebSocket, attachment: TDocAttachment, raw: string | ArrayBuffer) {
@@ -752,6 +1079,7 @@ export class WorkspaceDO extends DurableObject<Env> {
         mergePageState(this.sql, docName, update, now());
         this.toDocPeers(ws, docName, encode(docName, MSG.SYNC, SYNC.UPDATE, update));
         send(encode(docName, MSG.SYNC_STATUS, 1));
+        this.schedulePagePreview(attachment.userId, docName);
         return;
       }
       if (type === MSG.AWARENESS) {
@@ -773,9 +1101,9 @@ export class WorkspaceDO extends DurableObject<Env> {
   }
 
   /** Sends a doc message to the other sockets on that doc whose user may still see it. */
-  private toDocPeers(sender: WebSocket, pageId: string, message: Uint8Array) {
+  private toDocPeers(sender: WebSocket | null, pageId: string, message: Uint8Array) {
     for (const socket of this.ctx.getWebSockets("doc")) {
-      if (socket === sender) continue;
+      if (sender && socket === sender) continue;
       const attachment = socket.deserializeAttachment() as TDocAttachment;
       if (attachment.pageId !== pageId || !pageAccess(this.sql, attachment.userId, pageId)) continue;
       try {

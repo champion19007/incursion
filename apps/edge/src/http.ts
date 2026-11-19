@@ -57,6 +57,10 @@ export const sessionCookie = (appOrigin: string, value: string, maxAgeSeconds: n
  * only when they also carry no session cookie.
  */
 export const assertSameOrigin = (request: Request, appOrigin: string) => {
+  const authHeader = request.headers.get("authorization");
+  if (authHeader?.startsWith("Bearer ") && !getCookie(request, SESSION_COOKIE)) {
+    return;
+  }
   const origin = request.headers.get("origin");
   if (origin === null) {
     if (getCookie(request, SESSION_COOKIE)) throw new HttpError(403, "origin_required");

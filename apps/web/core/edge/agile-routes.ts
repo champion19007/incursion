@@ -107,7 +107,11 @@ const configuration = async (context: Parameters<typeof scope>[0], s: TScope, pr
       )
     ).map((row) => [String(row.state_id), Number(row.n)])
   );
-  const states = await rows(s.copy, "SELECT * FROM states WHERE project_id = ? ORDER BY sort_order, id", projectId);
+  const states = await rows(
+    s.copy,
+    "SELECT * FROM states WHERE project_id = ? AND is_triage = 0 ORDER BY sort_order, id",
+    projectId
+  );
   return {
     version: Number(config.version ?? 0),
     ...Object.fromEntries(LISTS.map((key) => [key, parsed(config[key] ?? "[]", [])])),

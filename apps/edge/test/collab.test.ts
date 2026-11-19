@@ -95,6 +95,25 @@ describe("live docs socket", () => {
     // A fresh socket, like reopening the doc.
     const later = await join(p, p.member2, pageId);
     expect(later.doc.getText("t").toString()).toBe("hello from alice");
+
+    // The server updates pages.description_html from live edits on a debounce.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(await p.sql("SELECT description_html FROM pages WHERE id = ?", pageId)).toEqual([
+      { description_html: "<p>hello from alice</p>" },
+    ]);
+
+    // Tiptap XML fragment content is converted to standard HTML preview.
+    const tiptapDoc = new Y.Doc();
+    const fragment = tiptapDoc.getXmlFragment("default");
+    const paragraph = new Y.XmlElement("paragraph");
+    paragraph.insert(0, [new Y.XmlText("Rich live preview")]);
+    fragment.insert(0, [paragraph]);
+    alice.client.send(pageId, MSG.SYNC, SYNC.UPDATE, Y.encodeStateAsUpdate(tiptapDoc));
+    expect((await alice.client.next(MSG.SYNC_STATUS)).reader.uint()).toBe(1);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(await p.sql("SELECT description_html FROM pages WHERE id = ?", pageId)).toEqual([
+      { description_html: "<p>Rich live preview</p>" },
+    ]);
   });
 
   it("keeps a doc saved without the socket when live edits follow", async () => {

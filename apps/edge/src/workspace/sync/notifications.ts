@@ -65,8 +65,14 @@ const newMentions = (html: unknown, previous: unknown) => {
   return [...mentionsIn(html)].filter((userId) => !before.has(userId));
 };
 
-const excerpt = (html: unknown) =>
+const excerpt = (sql: TSqlLike, html: unknown) =>
   String(html ?? "")
+    .replace(/<mention-component\b[^>]*>/gi, (tag) => {
+      const userId = /entity_identifier="([^"]+)"/.exec(tag)?.[1];
+      if (!userId) return "";
+      const name = displayName(sql, userId);
+      return name ? ` @${name} ` : "";
+    })
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim()
@@ -161,14 +167,14 @@ export const notificationRows = (
     notify(newMentions(fields.description_html, before?.description_html), {
       field: "description",
       verb: "updated",
-      new_value: excerpt(fields.description_html),
+      new_value: excerpt(sql, fields.description_html),
       mention: true,
     });
   }
   if (op.entity === "comment" && "body_html" in fields) {
     // The people mentioned hear about it as a mention, not also as followers.
     const mentioned = newMentions(fields.body_html, before?.body_html);
-    const comment = { field: "comment", new_value: excerpt(fields.body_html), comment_id: op.entityId };
+    const comment = { field: "comment", new_value: excerpt(sql, fields.body_html), comment_id: op.entityId };
     notify(mentioned, { ...comment, verb: op.type === "create" ? "created" : "updated", mention: true });
     if (op.type === "create") {
       notify(

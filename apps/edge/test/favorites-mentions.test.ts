@@ -103,9 +103,11 @@ describe("mentions", () => {
     expectCommitted(
       await p.run(p.member, op("work_item", "update", itemId, { description_html: `<p>${mention(p.member2.id)}</p>` }))
     );
-    expect((await entitiesOf(p, p.member2)).notification.map((n) => [n.field, n.verb, n.is_mention])).toEqual([
-      ["comment", "created", 1],
-      ["description", "updated", 1],
+    expect(
+      (await entitiesOf(p, p.member2)).notification.map((n) => [n.field, n.verb, n.is_mention, n.new_value])
+    ).toEqual([
+      ["comment", "created", 1, "Hey @member2"],
+      ["description", "updated", 1, "@member2"],
     ]);
   });
 

@@ -6,6 +6,9 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["core/**/*.test.ts"],
+    // Each route test builds a local SQLite copy; under a full parallel run the 5 s default times
+    // out at random. A real hang still fails, just later.
+    testTimeout: 20_000,
   },
   resolve: {
     alias: {

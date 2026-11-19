@@ -85,7 +85,8 @@ export const toState = (row: TRow, context: TMapContext) => ({
   id: String(row.id),
   name: String(row.name),
   color: String(row.color),
-  group: String(row.state_group),
+  // Triage is a flag on edge; Plane shows it as its own group.
+  group: row.is_triage === 1 ? "triage" : String(row.state_group),
   default: Boolean(row.is_default),
   description: "",
   project_id: String(row.project_id),
@@ -149,6 +150,12 @@ export type TProgress = {
   started_issues: number;
   unstarted_issues: number;
   backlog_issues: number;
+  total_estimate_points: number;
+  completed_estimate_points: number;
+  backlog_estimate_points: number;
+  started_estimate_points: number;
+  unstarted_estimate_points: number;
+  cancelled_estimate_points: number;
 };
 
 export const emptyProgress = (): TProgress => ({
@@ -158,16 +165,13 @@ export const emptyProgress = (): TProgress => ({
   started_issues: 0,
   unstarted_issues: 0,
   backlog_issues: 0,
-});
-
-const NO_ESTIMATES = {
   total_estimate_points: 0,
   completed_estimate_points: 0,
   backlog_estimate_points: 0,
   started_estimate_points: 0,
   unstarted_estimate_points: 0,
   cancelled_estimate_points: 0,
-};
+});
 
 /** "Current", "upcoming", "completed" or "draft", from the dates (UTC days). */
 export const cycleStatus = (start: unknown, end: unknown, today: string) => {
@@ -203,7 +207,6 @@ export const toCycle = (row: TRow, context: TMapContext & { progress: TProgress;
   sub_issues: 0,
   version: 1,
   ...context.progress,
-  ...NO_ESTIMATES,
 });
 
 export const toModule = (row: TRow, context: TMapContext & { progress: TProgress }) => ({
@@ -230,7 +233,6 @@ export const toModule = (row: TRow, context: TMapContext & { progress: TProgress
   view_props: { filters: {} },
   sub_issues: 0,
   ...context.progress,
-  ...NO_ESTIMATES,
 });
 
 const jsonObjectOf = (value: unknown): Record<string, unknown> => {
@@ -396,6 +398,35 @@ export const MODULE_FIELDS = {
   target_date: "target_date",
   sort_order: "sort_order",
 };
+export const AUTOMATION_RULE_FIELDS = {
+  name: "name",
+  enabled: "enabled",
+  trigger: "trigger",
+  conditions: "conditions",
+  actions: "actions",
+};
+
+const parseJson = <T>(val: unknown, fallback: T): T => {
+  if (typeof val !== "string") return val && typeof val === "object" ? (val as T) : fallback;
+  try {
+    return JSON.parse(val) as T;
+  } catch {
+    return fallback;
+  }
+};
+
+export const toAutomationRule = (row: TRow) => ({
+  id: String(row.id),
+  project_id: String(row.project_id),
+  name: String(row.name),
+  enabled: Boolean(row.enabled),
+  trigger: parseJson<Record<string, unknown>>(row.trigger, {}),
+  conditions: parseJson<unknown[]>(row.conditions, []),
+  actions: parseJson<unknown[]>(row.actions, []),
+  created_at: iso(row.created_at),
+  updated_at: iso(row.updated_at),
+  created_by: String(row.created_by),
+});
 
 /**
  * The supported fields of a request body, plus the names of the ones edge cannot store yet

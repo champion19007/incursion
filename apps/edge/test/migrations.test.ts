@@ -8,6 +8,7 @@ import { AUTH_MIGRATIONS } from "../src/auth/schema";
 import { authStub, workspaceStub } from "../src/auth/stub";
 import { migrate, readSchemaVersion, type TMigration } from "../src/sql";
 import { WORKSPACE_MIGRATIONS, WORKSPACE_SCHEMA_VERSION } from "../src/workspace/schema";
+import { setupProject } from "./sync-helpers";
 
 // A hypothetical next migration, one past the real latest version.
 const NEXT = WORKSPACE_SCHEMA_VERSION + 1;
@@ -64,6 +65,21 @@ describe("schema versions and migrations", () => {
     await runInDurableObject(stub, (_instance, state) => {
       migrate(state.storage, [...WORKSPACE_MIGRATIONS, v2]);
       expect(() => migrate(state.storage, WORKSPACE_MIGRATIONS)).toThrow(/newer than this code/);
+    });
+  });
+
+  // Rebuilding the states table instead failed here: work items reference states, and the runtime
+  // enforces foreign keys inside migrations.
+  it("adds the triage flag to a database that already has work items", async () => {
+    const p = await setupProject();
+    await p.createItem(p.member);
+    const triage = WORKSPACE_MIGRATIONS.find((m) => m.version === 24)!;
+    await runInDurableObject(p.stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("ALTER TABLE states DROP COLUMN is_triage");
+      state.storage.transactionSync(() => triage.up(sql));
+      expect(sql.exec("SELECT count(*) AS n FROM work_items").one().n).toBe(1);
+      expect(sql.exec("SELECT DISTINCT is_triage FROM states").toArray()).toEqual([{ is_triage: 0 }]);
     });
   });
 });

@@ -119,5 +119,69 @@ describe("pages", () => {
     expectCommitted(await p.run(p.member, op("page", "delete", pageId, {})));
     await runInDurableObject(p.stub, (_instance, state) => dropOrphanContents(state.storage.sql));
     expect(await p.sql("SELECT page_id FROM page_contents")).toEqual([]);
+    expect(await p.sql("SELECT page_id FROM page_versions")).toEqual([]);
+  });
+
+  it("stores version history every N minutes, lists versions, and allows members to restore", async () => {
+    const p = await setupProject();
+    const pageId = await makePage(p, p.member);
+
+    // Initial save creates version 1
+    const doc1 = new Y.Doc();
+    doc1.getText("t").insert(0, "Version 1");
+    expect((await save(p, p.member, pageId, Y.encodeStateAsUpdate(doc1), "<p>Version 1</p>")).status).toBe(200);
+
+    const versionsPath = `/api/workspaces/${p.workspace.slug}/projects/${p.projectId}/pages/${pageId}/versions`;
+    const vList1 = await callJson(versionsPath, { token: p.member.token });
+    expect(vList1.status).toBe(200);
+    expect(vList1.body).toHaveLength(1);
+    const v1Id = (vList1.body as unknown as Array<{ id: string }>)[0].id;
+
+    // A quick edit within 5 minutes doesn't add another version
+    const doc2 = new Y.Doc();
+    doc2.getText("t").insert(0, "Version 2 quick");
+    expect((await save(p, p.member, pageId, Y.encodeStateAsUpdate(doc2), "<p>Version 2 quick</p>")).status).toBe(200);
+
+    const vList2 = await callJson(versionsPath, { token: p.member.token });
+    expect(vList2.body).toHaveLength(1);
+
+    // After advancing time, a new version is created
+    await runInDurableObject(p.stub, (_instance, state) => {
+      state.storage.sql.exec("UPDATE page_versions SET created_at = created_at - 400 WHERE id = ?", v1Id);
+    });
+
+    const doc3 = new Y.Doc();
+    doc3.getText("t").insert(0, "Version 3 later");
+    expect((await save(p, p.member, pageId, Y.encodeStateAsUpdate(doc3), "<p>Version 3 later</p>")).status).toBe(200);
+
+    const vList3 = await callJson(versionsPath, { token: p.member.token });
+    expect(vList3.body).toHaveLength(2);
+
+    // Fetch version details
+    const v1Detail = await callJson(`${versionsPath}/${v1Id}`, { token: p.member.token });
+    expect(v1Detail.status).toBe(200);
+    expect(v1Detail.body).toMatchObject({ id: v1Id, description_html: "<p>Version 1</p>" });
+
+    // Guest can see versions when guest_view_all_features is on, but cannot restore
+    await p.run(p.admin, op("project", "update", p.projectId, { guest_view_all_features: 1 }));
+    const guestList = await callJson(versionsPath, { token: p.guest.token });
+    expect(guestList.status).toBe(200);
+
+    const restoreUrl = `${versionsPath}/${v1Id}/restore`;
+    const guestRestore = await callJson(restoreUrl, { method: "POST", token: p.guest.token });
+    expect(guestRestore.status).toBe(403);
+
+    // Member restores version 1
+    const restoreRes = await callJson(restoreUrl, { method: "POST", token: p.member.token });
+    expect(restoreRes.status).toBe(200);
+
+    // State is restored to version 1
+    const loaded = await load(p, p.member, pageId);
+    const restoredDoc = new Y.Doc();
+    Y.applyUpdate(restoredDoc, loaded.bytes);
+    expect(restoredDoc.getText("t").toString()).toContain("Version 1");
+    expect(await p.sql("SELECT description_html FROM pages WHERE id = ?", pageId)).toEqual([
+      { description_html: "<p>Version 1</p>" },
+    ]);
   });
 });

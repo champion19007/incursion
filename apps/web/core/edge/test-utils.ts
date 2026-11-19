@@ -79,6 +79,7 @@ export class FakeServer {
   private readonly goalProject = new Map<string, string>();
   private readonly boardProject = new Map<string, string>();
   private readonly estimateProject = new Map<string, string>();
+  private readonly triageState = new Map<string, string>();
 
   constructor(private readonly actorId: string) {}
 
@@ -140,6 +141,32 @@ export class FakeServer {
       const stateId = crypto.randomUUID();
       this.defaultState.set(op.entityId, stateId);
       const projectFields = { description: "", network: 2, guest_view_all_features: 0, ...fields };
+      const extraOps: TCommittedOp[] = [];
+      if (fields.inbox_view === 1 || fields.inbox_view === true) {
+        const triageId = crypto.randomUUID();
+        this.triageState.set(op.entityId, triageId);
+        extraOps.push(
+          this.committed(
+            {
+              id: crypto.randomUUID(),
+              type: "create",
+              entity: "state",
+              entityId: triageId,
+              fields: {
+                project_id: op.entityId,
+                name: "Triage",
+                color: "#4e5355",
+                state_group: "backlog",
+                is_triage: 1,
+                sort_order: 65535,
+                is_default: 0,
+                ...stamp,
+              },
+            },
+            op.entityId
+          )
+        );
+      }
       return [
         this.committed({ ...op, fields: projectFields }, op.entityId),
         this.committed(
@@ -170,7 +197,38 @@ export class FakeServer {
           },
           op.entityId
         ),
+        ...extraOps,
       ];
+    }
+    if (op.type === "update" && op.entity === "project" && (fields.inbox_view === 1 || fields.inbox_view === true)) {
+      if (!this.triageState.has(op.entityId)) {
+        const triageId = crypto.randomUUID();
+        this.triageState.set(op.entityId, triageId);
+        return [
+          this.committed({ ...op, fields }, op.entityId),
+          this.committed(
+            {
+              id: crypto.randomUUID(),
+              type: "create",
+              entity: "state",
+              entityId: triageId,
+              fields: {
+                project_id: op.entityId,
+                name: "Triage",
+                color: "#4e5355",
+                state_group: "backlog",
+                is_triage: 1,
+                sort_order: 65535,
+                is_default: 0,
+                created_by: this.actorId,
+                created_at: now,
+                updated_at: now,
+              },
+            },
+            op.entityId
+          ),
+        ];
+      }
     }
     if (op.type === "create" && op.entity === "work_item") {
       const projectId = String(fields.project_id);
@@ -360,6 +418,16 @@ export class FakeServer {
       };
       return [this.committed({ ...op, fields: full }, String(fields.project_id))];
     }
+    if (op.type === "create" && op.entity === "automation_rule") {
+      const full = {
+        enabled: 1,
+        trigger: "{}",
+        conditions: "[]",
+        actions: "[]",
+        ...fields,
+      };
+      return [this.committed({ ...op, fields: full }, String(fields.project_id))];
+    }
     return [this.committed({ ...op, fields }, null)];
   }
 }
@@ -408,6 +476,23 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
   await copy.ready();
 
   const pageContents = new Map<string, Uint8Array>();
+  const pageVersions = new Map<
+    string,
+    Array<{
+      id: string;
+      page: string;
+      project_id: string;
+      description_html: string;
+      description_binary: string;
+      owned_by: string;
+      created_by: string;
+      updated_by: string;
+      created_at: string;
+      updated_at: string;
+      last_saved_at: string;
+      deleted_at: null;
+    }>
+  >();
   const emailPreferences: Record<string, boolean> = {
     property_change: true,
     state_change: true,
@@ -439,6 +524,40 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
       pageContents.set(
         pageId,
         Uint8Array.from(atob(body.description_binary), (c) => c.charCodeAt(0))
+      );
+      const list = pageVersions.get(pageId) ?? [];
+      const nowIso = new Date().toISOString();
+      const versionId = `version-${list.length + 1}`;
+      list.unshift({
+        id: versionId,
+        page: pageId,
+        project_id: "test-project",
+        description_html: body.description_html,
+        description_binary: body.description_binary,
+        owned_by: me.id,
+        created_by: me.id,
+        updated_by: me.id,
+        created_at: nowIso,
+        updated_at: nowIso,
+        last_saved_at: nowIso,
+        deleted_at: null,
+      });
+      pageVersions.set(pageId, list);
+      return Promise.resolve();
+    },
+    automationRuns: (_slug, _projectId) => Promise.resolve([]),
+    pageVersions: (_slug, _projectId, pageId) => Promise.resolve(pageVersions.get(pageId) ?? []),
+    pageVersion: (_slug, _projectId, pageId, versionId) => {
+      const version = (pageVersions.get(pageId) ?? []).find((v) => v.id === versionId);
+      if (!version) return Promise.reject(new EdgeHttpError(404, { error: "version_not_found" }));
+      return Promise.resolve(version);
+    },
+    restorePageVersion: (_slug, _projectId, pageId, versionId) => {
+      const version = (pageVersions.get(pageId) ?? []).find((v) => v.id === versionId);
+      if (!version) return Promise.reject(new EdgeHttpError(404, { error: "version_not_found" }));
+      pageContents.set(
+        pageId,
+        Uint8Array.from(atob(version.description_binary), (c) => c.charCodeAt(0))
       );
       return Promise.resolve();
     },

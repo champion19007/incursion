@@ -245,19 +245,23 @@ export class SyncClient {
         return;
       }
       case "reject": {
-        const op = this.transaction(() => {
-          const removed = this.removePending(String(message.opId));
+        const removed = this.transaction(() => {
+          const ops = this.removePendingAndDependents(String(message.opId));
           this.rebuildView();
-          return removed;
+          return ops;
         });
-        // Report the refusal before the change, so anyone waiting on this edit learns it was
-        // refused rather than seeing it simply leave the queue.
-        if (op) {
-          const rejection: TRejection = { op, status: Number(message.status), code: String(message.code) };
+        const primary = removed[0];
+        if (primary) {
+          const rejection: TRejection = { op: primary, status: Number(message.status), code: String(message.code) };
           if (typeof message.field === "string") rejection.field = message.field;
           this.options.onReject?.(rejection);
         }
-        this.changed(op ? new Set([op.entity]) : ALL_ENTITIES);
+        for (let i = 1; i < removed.length; i++) {
+          const dep = removed[i]!;
+          this.options.onReject?.({ op: dep, status: 404, code: "dependency_rejected" });
+        }
+        const entities = new Set<TEntity>(removed.map((op) => op.entity));
+        this.changed(entities.size > 0 ? entities : ALL_ENTITIES);
         return;
       }
       case "resync":
@@ -509,6 +513,29 @@ export class SyncClient {
     if (!row) return null;
     this.sql.exec("DELETE FROM pending_ops WHERE op_id = ?", opId);
     return JSON.parse(String(row.op)) as TOperation;
+  }
+
+  private removePendingAndDependents(opId: string): TOperation[] {
+    const primary = this.removePending(opId);
+    if (!primary) return [];
+    const removed: TOperation[] = [primary];
+    const deadEntityIds = new Set<string>([primary.entityId]);
+
+    const remaining = this.sql.exec("SELECT op_id, op FROM pending_ops ORDER BY n").toArray();
+    for (const row of remaining) {
+      const op = JSON.parse(String(row.op)) as TOperation;
+      const referencesDead =
+        deadEntityIds.has(String(op.entityId)) ||
+        deadEntityIds.has(String(op.fields.work_item_id ?? "")) ||
+        deadEntityIds.has(String(op.fields.parent_id ?? "")) ||
+        deadEntityIds.has(String(op.fields.related_id ?? ""));
+      if (referencesDead) {
+        this.sql.exec("DELETE FROM pending_ops WHERE op_id = ?", row.op_id);
+        deadEntityIds.add(String(op.entityId));
+        removed.push(op);
+      }
+    }
+    return removed;
   }
 
   private setLastSeq(seq: number) {

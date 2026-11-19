@@ -24,7 +24,9 @@ const nameOf = (sql: TSqlLike, table: string, column: string, id: unknown) =>
   id ? String(sql.exec(`SELECT ${column} FROM ${table} WHERE id = ?`, id).toArray()[0]?.[column] ?? "") : "";
 
 const memberName = (sql: TSqlLike, userId: string) =>
-  String(sql.exec("SELECT display_name FROM members WHERE user_id = ?", userId).toArray()[0]?.display_name ?? "");
+  userId === "automation"
+    ? "Automation"
+    : String(sql.exec("SELECT display_name FROM members WHERE user_id = ?", userId).toArray()[0]?.display_name ?? "");
 
 /** "WEB-12" for a work item id, or "" when it is gone. */
 const reference = (sql: TSqlLike, itemId: unknown) => {

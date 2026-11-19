@@ -41,6 +41,9 @@ const MAX_PAGE_SAVE_BYTES = 4 * 1024 * 1024;
 import type { TResult } from "./sql";
 import { MAX_HOOK_BYTES, sha256Hex, verifiedProviders, webhookSecret } from "./workspace/hooks";
 import { isId } from "./workspace/sync/validate";
+import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/rest";
+import { handleMcpMessage, type TMcpRequest } from "./mcp/handler";
+import { MCP_TOOLS } from "./mcp/tools";
 import { USER_HEADER } from "./workspace/workspace-do";
 
 export { AuthDO } from "./auth/auth-do";
@@ -424,6 +427,42 @@ route("PUT", "/api/workspaces/:slug/pages/:pageId/content", async (request, env,
   return json({ ok: true });
 });
 
+route("GET", "/api/workspaces/:slug/projects/:projectId/automation-runs", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const runs = unwrap(await stub.automationRuns(user.id, params.projectId!));
+  return json(runs);
+});
+
+route("GET", "/api/workspaces/:slug/projects/:projectId/pages/:pageId/versions", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const versions = unwrap(await stub.pageVersions(user.id, params.pageId!));
+  return json(versions);
+});
+
+route(
+  "GET",
+  "/api/workspaces/:slug/projects/:projectId/pages/:pageId/versions/:versionId",
+  async (request, env, params) => {
+    const { user } = await authenticate(request, env);
+    const { stub } = await resolveWorkspace(env, params.slug!);
+    const version = unwrap(await stub.pageVersion(user.id, params.pageId!, params.versionId!));
+    return json(version);
+  }
+);
+
+route(
+  "POST",
+  "/api/workspaces/:slug/projects/:projectId/pages/:pageId/versions/:versionId/restore",
+  async (request, env, params) => {
+    const { user } = await authenticate(request, env);
+    const { stub } = await resolveWorkspace(env, params.slug!);
+    unwrap(await stub.restorePageVersion(user.id, params.pageId!, params.versionId!));
+    return json({ ok: true });
+  }
+);
+
 // Full reload of everything the user may see, with the seq it reflects. Changes go through the
 // WebSocket operation stream only; this route is read-only.
 route("GET", "/api/workspaces/:slug/snapshot", async (request, env, params) => {
@@ -439,6 +478,327 @@ route("GET", "/api/workspaces/:slug/ws", async (request, env, params) => {
   // Build a fresh request so no client-supplied header can claim an identity.
   const headers = new Headers({ upgrade: "websocket", [USER_HEADER]: user.id });
   return stub.fetch(new Request("https://workspace.internal/ws", { headers }));
+});
+
+// ---------------------------------------------------------------- REST API (v1)
+
+// Workspaces and auth info
+route("GET", "/api/v1/workspaces{/}?", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  return json({ workspaces: await authStub(env).listWorkspaces(user.id) });
+});
+
+route("GET", "/api/v1/workspaces/:slug{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.info(user.id)));
+});
+
+route("GET", "/api/v1/workspaces/:slug/members{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json({ members: unwrap(await stub.listMembers(user.id)) });
+});
+
+route("GET", "/api/v1/users/me{/}?", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  return json({ user });
+});
+
+// Projects
+route("GET", "/api/v1/workspaces/:slug/projects{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restListProjects(user.id)));
+});
+
+route("POST", "/api/v1/workspaces/:slug/projects{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const body = await readJson<Record<string, unknown>>(request);
+  const id = crypto.randomUUID();
+  const fields = {
+    name: body.name,
+    identifier: body.identifier,
+    description: body.description ?? "",
+    network: body.network ?? 2,
+  };
+  return json(unwrap(await stub.restSubmitOp(user.id, "project", "create", id, fields)), { status: 201 });
+});
+
+route("GET", "/api/v1/workspaces/:slug/projects/:projectId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restGetProject(user.id, params.projectId!)));
+});
+
+route("PATCH", "/api/v1/workspaces/:slug/projects/:projectId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const pid = await stub.resolveProjectId(params.projectId!);
+  if (!pid) throw new HttpError(404, "project_not_found");
+  const body = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.restSubmitOp(user.id, "project", "update", pid, body)));
+});
+
+route("DELETE", "/api/v1/workspaces/:slug/projects/:projectId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const pid = await stub.resolveProjectId(params.projectId!);
+  if (!pid) throw new HttpError(404, "project_not_found");
+  return json(unwrap(await stub.restSubmitOp(user.id, "project", "delete", pid, {})));
+});
+
+route("GET", "/api/v1/workspaces/:slug/projects/:projectId/members{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restListProjectMembers(user.id, params.projectId!)));
+});
+
+// Work items / Issues (supports both /work-items and /issues)
+for (const itemSegment of ["work-items", "issues"]) {
+  route("GET", `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}{/}?`, async (request, env, params, url) => {
+    const { user } = await authenticate(request, env);
+    const { stub } = await resolveWorkspace(env, params.slug!);
+    const filters = Object.fromEntries(url.searchParams.entries());
+    return json(unwrap(await stub.restListWorkItems(user.id, params.projectId!, filters)));
+  });
+
+  route("POST", `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}{/}?`, async (request, env, params) => {
+    const { user } = await authenticate(request, env);
+    const { stub } = await resolveWorkspace(env, params.slug!);
+    const pid = await stub.resolveProjectId(params.projectId!);
+    if (!pid) throw new HttpError(404, "project_not_found");
+    const body = await readJson<Record<string, unknown>>(request);
+    const id = crypto.randomUUID();
+    const fields = normalizeWorkItemFields(body, pid);
+    return json(unwrap(await stub.restSubmitOp(user.id, "work_item", "create", id, fields)), { status: 201 });
+  });
+
+  route(
+    "GET",
+    `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}/:workItemId{/}?`,
+    async (request, env, params) => {
+      const { user } = await authenticate(request, env);
+      const { stub } = await resolveWorkspace(env, params.slug!);
+      return json(unwrap(await stub.restGetWorkItem(user.id, params.projectId!, params.workItemId!)));
+    }
+  );
+
+  route(
+    "PATCH",
+    `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}/:workItemId{/}?`,
+    async (request, env, params) => {
+      const { user } = await authenticate(request, env);
+      const { stub } = await resolveWorkspace(env, params.slug!);
+      const pid = await stub.resolveProjectId(params.projectId!);
+      if (!pid) throw new HttpError(404, "project_not_found");
+      const itemId = await stub.resolveWorkItemId(pid, params.workItemId!);
+      if (!itemId) throw new HttpError(404, "work_item_not_found");
+      const body = await readJson<Record<string, unknown>>(request);
+      const fields = normalizeWorkItemFields(body, pid);
+      delete fields.project_id;
+      return json(unwrap(await stub.restSubmitOp(user.id, "work_item", "update", itemId, fields)));
+    }
+  );
+
+  route(
+    "DELETE",
+    `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}/:workItemId{/}?`,
+    async (request, env, params) => {
+      const { user } = await authenticate(request, env);
+      const { stub } = await resolveWorkspace(env, params.slug!);
+      const pid = await stub.resolveProjectId(params.projectId!);
+      if (!pid) throw new HttpError(404, "project_not_found");
+      const itemId = await stub.resolveWorkItemId(pid, params.workItemId!);
+      if (!itemId) throw new HttpError(404, "work_item_not_found");
+      return json(unwrap(await stub.restSubmitOp(user.id, "work_item", "delete", itemId, {})));
+    }
+  );
+
+  // Comments
+  route(
+    "GET",
+    `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}/:workItemId/comments{/}?`,
+    async (request, env, params) => {
+      const { user } = await authenticate(request, env);
+      const { stub } = await resolveWorkspace(env, params.slug!);
+      return json(unwrap(await stub.restListComments(user.id, params.projectId!, params.workItemId!)));
+    }
+  );
+
+  route(
+    "POST",
+    `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}/:workItemId/comments{/}?`,
+    async (request, env, params) => {
+      const { user } = await authenticate(request, env);
+      const { stub } = await resolveWorkspace(env, params.slug!);
+      const pid = await stub.resolveProjectId(params.projectId!);
+      if (!pid) throw new HttpError(404, "project_not_found");
+      const itemId = await stub.resolveWorkItemId(pid, params.workItemId!);
+      if (!itemId) throw new HttpError(404, "work_item_not_found");
+      const body = await readJson<Record<string, unknown>>(request);
+      const id = crypto.randomUUID();
+      const fields = normalizeCommentFields(body, itemId);
+      return json(unwrap(await stub.restSubmitOp(user.id, "comment", "create", id, fields)), { status: 201 });
+    }
+  );
+
+  route(
+    "PATCH",
+    `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}/:workItemId/comments/:commentId{/}?`,
+    async (request, env, params) => {
+      const { user } = await authenticate(request, env);
+      const { stub } = await resolveWorkspace(env, params.slug!);
+      const body = await readJson<Record<string, unknown>>(request);
+      const fields = normalizeCommentFields(body, "");
+      delete fields.work_item_id;
+      return json(unwrap(await stub.restSubmitOp(user.id, "comment", "update", params.commentId!, fields)));
+    }
+  );
+
+  route(
+    "DELETE",
+    `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}/:workItemId/comments/:commentId{/}?`,
+    async (request, env, params) => {
+      const { user } = await authenticate(request, env);
+      const { stub } = await resolveWorkspace(env, params.slug!);
+      return json(unwrap(await stub.restSubmitOp(user.id, "comment", "delete", params.commentId!, {})));
+    }
+  );
+}
+
+// States
+route("GET", "/api/v1/workspaces/:slug/projects/:projectId/states{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restListStates(user.id, params.projectId!)));
+});
+
+route("POST", "/api/v1/workspaces/:slug/projects/:projectId/states{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const pid = await stub.resolveProjectId(params.projectId!);
+  if (!pid) throw new HttpError(404, "project_not_found");
+  const body = await readJson<Record<string, unknown>>(request);
+  const id = crypto.randomUUID();
+  const fields = { project_id: pid, ...body };
+  return json(unwrap(await stub.restSubmitOp(user.id, "state", "create", id, fields)), { status: 201 });
+});
+
+// Labels
+route("GET", "/api/v1/workspaces/:slug/projects/:projectId/labels{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restListLabels(user.id, params.projectId!)));
+});
+
+route("POST", "/api/v1/workspaces/:slug/projects/:projectId/labels{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const pid = await stub.resolveProjectId(params.projectId!);
+  if (!pid) throw new HttpError(404, "project_not_found");
+  const body = await readJson<Record<string, unknown>>(request);
+  const id = crypto.randomUUID();
+  const fields = { project_id: pid, name: body.name, color: body.color };
+  return json(unwrap(await stub.restSubmitOp(user.id, "label", "create", id, fields)), { status: 201 });
+});
+
+route("PATCH", "/api/v1/workspaces/:slug/projects/:projectId/labels/:labelId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const body = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.restSubmitOp(user.id, "label", "update", params.labelId!, body)));
+});
+
+route("DELETE", "/api/v1/workspaces/:slug/projects/:projectId/labels/:labelId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restSubmitOp(user.id, "label", "delete", params.labelId!, {})));
+});
+
+// Cycles
+route("GET", "/api/v1/workspaces/:slug/projects/:projectId/cycles{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restListCycles(user.id, params.projectId!)));
+});
+
+route("POST", "/api/v1/workspaces/:slug/projects/:projectId/cycles{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const pid = await stub.resolveProjectId(params.projectId!);
+  if (!pid) throw new HttpError(404, "project_not_found");
+  const body = await readJson<Record<string, unknown>>(request);
+  const id = crypto.randomUUID();
+  const fields = { project_id: pid, ...body };
+  return json(unwrap(await stub.restSubmitOp(user.id, "cycle", "create", id, fields)), { status: 201 });
+});
+
+route("PATCH", "/api/v1/workspaces/:slug/projects/:projectId/cycles/:cycleId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const body = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.restSubmitOp(user.id, "cycle", "update", params.cycleId!, body)));
+});
+
+route("DELETE", "/api/v1/workspaces/:slug/projects/:projectId/cycles/:cycleId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restSubmitOp(user.id, "cycle", "delete", params.cycleId!, {})));
+});
+
+// Modules
+route("GET", "/api/v1/workspaces/:slug/projects/:projectId/modules{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restListModules(user.id, params.projectId!)));
+});
+
+route("POST", "/api/v1/workspaces/:slug/projects/:projectId/modules{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const pid = await stub.resolveProjectId(params.projectId!);
+  if (!pid) throw new HttpError(404, "project_not_found");
+  const body = await readJson<Record<string, unknown>>(request);
+  const id = crypto.randomUUID();
+  const fields = { project_id: pid, ...body };
+  return json(unwrap(await stub.restSubmitOp(user.id, "module", "create", id, fields)), { status: 201 });
+});
+
+route("PATCH", "/api/v1/workspaces/:slug/projects/:projectId/modules/:moduleId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const body = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.restSubmitOp(user.id, "module", "update", params.moduleId!, body)));
+});
+
+route("DELETE", "/api/v1/workspaces/:slug/projects/:projectId/modules/:moduleId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restSubmitOp(user.id, "module", "delete", params.moduleId!, {})));
+});
+
+// ---------------------------------------------------------------- MCP (Model Context Protocol)
+
+route("GET", "/api/v1/mcp{/}?", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  return json({
+    serverInfo: { name: "qwertyqas-mcp", version: "1.0.0" },
+    user: { id: user.id, email: user.email },
+    tools: MCP_TOOLS,
+  });
+});
+
+route("POST", "/api/v1/mcp{/}?", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  const body = await readJson<TMcpRequest | TMcpRequest[]>(request);
+  if (Array.isArray(body)) {
+    const results = await Promise.all(body.map((req) => handleMcpMessage(env, user, req)));
+    return json(results.filter(Boolean));
+  }
+  const result = await handleMcpMessage(env, user, body);
+  return json(result ?? { jsonrpc: "2.0", id: null, result: {} });
 });
 
 // Live doc editing. Plane's editor opens <origin>/collaboration?workspaceSlug=... and names the doc

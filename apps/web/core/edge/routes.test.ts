@@ -359,7 +359,9 @@ describe("edge routes: work items", () => {
     await call(context, "PATCH", `${P}/${projectId}/inbox-issues/${request.issue.id}/`, { status: 1 });
     expect(await names()).toEqual(["Export fails"]);
     expect((await call(context, "GET", `${P}/${projectId}/`)).data.intake_count).toBe(0);
-    expect((await call(context, "GET", `${P}/${projectId}/intake-state/`)).data).toMatchObject({ group: "backlog" });
+    expect((await call(context, "GET", `${P}/${projectId}/intake-state/`)).data).toMatchObject({ group: "triage" });
+    const states = await call(context, "GET", `${P}/${projectId}/states/`);
+    expect((states.data as { group: string }[]).some((s) => s.group === "triage")).toBe(false);
   });
 
   it("lists sub-items with their state groups", async () => {

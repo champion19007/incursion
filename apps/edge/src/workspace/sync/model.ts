@@ -62,6 +62,7 @@ import {
   identifier,
   idList,
   InvalidField,
+  jsonArray,
   jsonObject,
   nullable,
   integer,
@@ -249,6 +250,14 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     work_item_id: { parse: id, required: true, createOnly: true },
     subscribed: { parse: flag, required: true },
   },
+  automation_rule: {
+    project_id: { parse: id, required: true, createOnly: true },
+    name: { parse: text(1, 255), required: true },
+    enabled: { parse: flag },
+    trigger: { parse: jsonObject(10_000) },
+    conditions: { parse: jsonArray(20_000) },
+    actions: { parse: jsonArray(20_000) },
+  },
   // Written by the server only (activity.ts); clients cannot write it.
   work_item_activity: {},
   // Time tracking was removed. The entity stays in the frozen sync format and its stored rows are
@@ -296,7 +305,14 @@ const nextSortOrder = (sql: TSqlLike, table: string, projectId: string) =>
   65_535;
 
 /** Checks that referenced rows exist in the same project. */
-const checkWorkItemRefs = (sql: TSqlLike, projectId: string, itemId: string, fields: TRow, today: string) => {
+const checkWorkItemRefs = (
+  sql: TSqlLike,
+  projectId: string,
+  itemId: string,
+  fields: TRow,
+  today: string,
+  existing?: TRow
+) => {
   if (
     typeof fields.state_id === "string" &&
     !one(sql, "SELECT 1 FROM states WHERE id = ? AND project_id = ?", fields.state_id, projectId)
@@ -321,8 +337,9 @@ const checkWorkItemRefs = (sql: TSqlLike, projectId: string, itemId: string, fie
     const cycle = one(sql, "SELECT project_id, end_date, archived_at FROM cycles WHERE id = ?", fields.cycle_id);
     if (!cycle || cycle.project_id !== projectId) throw new InvalidField("cycle_id", "must be a cycle of this project");
     // cycle/issue.py: a completed cycle takes no new work items.
-    if (isCompleted(cycle.end_date, today)) throw new Rejection(400, "cycle_completed");
-    if (cycle.archived_at !== null) throw new Rejection(400, "cycle_archived");
+    const changingCycle = existing === undefined || fields.cycle_id !== existing.cycle_id;
+    if (changingCycle && isCompleted(cycle.end_date, today)) throw new Rejection(400, "cycle_completed");
+    if (changingCycle && cycle.archived_at !== null) throw new Rejection(400, "cycle_archived");
   }
   for (const moduleId of JSON.parse(String(fields.module_ids ?? "[]")) as string[]) {
     if (!one(sql, "SELECT 1 FROM modules WHERE id = ? AND project_id = ?", moduleId, projectId)) {
@@ -410,11 +427,35 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         // Who can see what changed: everyone in the workspace reloads.
         for (const row of sql.exec("SELECT user_id FROM members").toArray()) resync.push(String(row.user_id));
       }
+      const followUps: NonNullable<TPrepared["followUps"]> = [];
+      if (
+        fields.inbox_view === 1 &&
+        !one(sql, "SELECT 1 FROM states WHERE project_id = ? AND is_triage = 1", op.entityId)
+      ) {
+        followUps.push({
+          type: "create",
+          entity: "state",
+          entityId: crypto.randomUUID(),
+          fields: {
+            project_id: op.entityId,
+            name: "Triage",
+            color: "#4e5355",
+            state_group: "backlog",
+            is_triage: 1,
+            sort_order: 65535,
+            is_default: 0,
+            created_by: actorId,
+            created_at: nowSeconds,
+            updated_at: nowSeconds,
+          },
+        });
+      }
       return {
         fields: op.type === "delete" ? {} : { ...fields, ...stamp },
         projectId: op.entityId,
         ownerId: null,
         resync,
+        ...(followUps.length > 0 ? { followUps } : {}),
       };
     }
 
@@ -458,6 +499,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         throw new InvalidField("is_default", "choose another default state instead");
       }
       if (op.type === "delete") {
+        if (existing?.is_triage === 1) throw new Rejection(400, "cannot_delete_triage_state");
         if (existing?.is_default === 1) throw new Rejection(400, "default_state");
         if (one(sql, "SELECT 1 FROM work_items WHERE state_id = ? LIMIT 1", op.entityId))
           throw new Rejection(400, "state_in_use");
@@ -482,8 +524,14 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
       const ownerId = String(existing?.created_by ?? actorId);
       const isCreator = ownerId === actorId;
       if (op.type === "create") {
-        reject(canCreateWorkItem(pr));
-        fields.state_id ??= one(sql, "SELECT id FROM states WHERE project_id = ? AND is_default = 1", projectId)?.id;
+        if (pr === null) throw new Rejection(403, "not_a_project_member");
+        if (pr < ROLE.MEMBER && project.inbox_view !== 1) throw new Rejection(403, "member_required");
+        const triageState = one(sql, "SELECT id FROM states WHERE project_id = ? AND is_triage = 1", projectId);
+        if (pr < ROLE.MEMBER && triageState) {
+          fields.state_id = triageState.id;
+        } else {
+          fields.state_id ??= one(sql, "SELECT id FROM states WHERE project_id = ? AND is_default = 1", projectId)?.id;
+        }
         if (fields.state_id === undefined) throw new Rejection(400, "project_has_no_default_state");
         fields.priority ??= "none";
         fields.sort_order ??= nextSortOrder(sql, "work_items", projectId);
@@ -496,6 +544,9 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         if (!canSeeWorkItem(pr, project.guest_view_all_features === 1, isCreator))
           throw new Rejection(404, "work_item_not_found");
         reject(op.type === "update" ? canUpdateWorkItem(pr, isCreator) : canDeleteWorkItem(pr, isCreator));
+        if ((pr === null || pr < ROLE.MEMBER) && "state_id" in fields && fields.state_id !== existing?.state_id) {
+          throw new Rejection(403, "member_required");
+        }
       }
       // cycle/issue.py, module/issue.py: moving work in or out of cycles and modules needs
       // admin or member, even for a guest editing their own item.
@@ -527,7 +578,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         }
       }
       if (op.type !== "delete") {
-        checkWorkItemRefs(sql, projectId, op.entityId, fields, utcDate(nowSeconds));
+        checkWorkItemRefs(sql, projectId, op.entityId, fields, utcDate(nowSeconds), existing);
         checkDates(fields.start_date ?? existing?.start_date, fields.target_date ?? existing?.target_date);
       }
       return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId, resync, followUps };
@@ -754,14 +805,18 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
       if (!canSeeWorkItem(pr, project?.guest_view_all_features === 1, item.created_by === actorId)) {
         throw new Rejection(404, "work_item_not_found");
       }
-      reject(canCreateWorkItem(pr));
       if (op.type === "create") {
+        if (pr === null) throw new Rejection(403, "not_a_project_member");
         if (project?.inbox_view !== 1) throw new Rejection(400, "intake_disabled");
+        if (pr < ROLE.MEMBER && item.created_by !== actorId) throw new Rejection(403, "creator_required");
         if (one(sql, "SELECT 1 FROM intake_items WHERE work_item_id = ?", workItemId)) {
           throw new Rejection(409, "already_in_intake");
         }
         fields.project_id = projectId;
         fields.status ??= -2;
+        if (pr < ROLE.MEMBER && fields.status !== -2) throw new Rejection(403, "member_required");
+      } else {
+        reject(canCreateWorkItem(pr));
       }
       if (typeof fields.duplicate_to === "string") {
         if (fields.duplicate_to === workItemId)
@@ -770,11 +825,28 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
           throw new InvalidField("duplicate_to", "must be a work item of this project");
         }
       }
+      const followUps: NonNullable<TPrepared["followUps"]> = [];
+      if (op.type === "update" && fields.status === 1 && existing?.status !== 1) {
+        // When accepted, if the work item is currently in a triage state, move it to project default state
+        const currentState = one(sql, "SELECT is_triage FROM states WHERE id = ?", item.state_id);
+        if (currentState?.is_triage === 1) {
+          const defaultState = one(sql, "SELECT id FROM states WHERE project_id = ? AND is_default = 1", projectId);
+          if (defaultState) {
+            followUps.push({
+              type: "update",
+              entity: "work_item",
+              entityId: workItemId,
+              fields: { state_id: defaultState.id, updated_at: nowSeconds },
+            });
+          }
+        }
+      }
       return {
         fields: op.type === "delete" ? {} : { ...fields, ...stamp },
         projectId,
         ownerId: String(item.created_by),
         resync,
+        ...(followUps.length > 0 ? { followUps } : {}),
       };
     }
     case "favorite": {
@@ -887,6 +959,19 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         resync,
       };
     }
+    case "automation_rule": {
+      const projectId = String(existing?.project_id ?? fields.project_id);
+      if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");
+      const pr = projectRole(sql, actorId, projectId);
+      if (pr === null || pr < ROLE.ADMIN) throw new Rejection(403, "project_admin_required");
+      if (op.type === "create") {
+        fields.enabled ??= 1;
+        fields.trigger ??= "{}";
+        fields.conditions ??= "[]";
+        fields.actions ??= "[]";
+      }
+      return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId: null, resync };
+    }
     default:
       return prepareFeature(op.entity, { sql, actorId, op, fields, existing, stamp, nowSeconds });
   }
@@ -961,9 +1046,11 @@ export const audienceOf = (
           ? canSeeView(pr, guestViewAll, view?.access === 1, ownerId === userId)
           : entity === "page"
             ? canSeeView(pr, guestViewAll, page?.access === 0, ownerId === userId)
-            : isFeature(entity)
-              ? canSeeFeature(entity, pr)
-              : canSeeProjectContent(pr);
+            : entity === "automation_rule"
+              ? pr !== null && pr >= ROLE.MEMBER
+              : isFeature(entity)
+                ? canSeeFeature(entity, pr)
+                : canSeeProjectContent(pr);
     if (visible) users.add(userId);
   }
   return users;
@@ -1011,6 +1098,9 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
     out.work_item.push(...items);
     for (const [entity, found] of featureSnapshot(sql, projectId, pr)) out[entity].push(...found);
     const visibleItems = new Set(items.map((item) => item.id));
+    if (pr !== null && pr >= ROLE.MEMBER) {
+      out.automation_rule.push(...sql.exec("SELECT * FROM automation_rules WHERE project_id = ?", projectId).toArray());
+    }
     out.comment.push(
       ...sql
         .exec("SELECT * FROM comments WHERE project_id = ?", projectId)
@@ -1072,6 +1162,7 @@ export const mayReplay = (
     return project ? canSeeProject(workspaceRole(sql, userId), pr, Number(project.network)) : true;
   }
   if (!project || pr === null) return false;
+  if (entity === "automation_rule") return pr >= ROLE.MEMBER;
   if (entity === "work_item" || HANGS_OFF_WORK_ITEM.has(entity))
     return canSeeWorkItem(pr, project.guest_view_all_features === 1, ownerId === userId);
   if (isFeature(entity)) return canSeeFeature(entity, pr);

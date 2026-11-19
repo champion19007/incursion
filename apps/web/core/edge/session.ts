@@ -44,6 +44,12 @@ export interface IEdgeApi {
   pageContent(slug: string, pageId: string): Promise<ArrayBuffer>;
   /** Saves a doc: a Yjs update (base64) the server merges, and the editor's html as the preview. */
   savePageContent(slug: string, pageId: string, body: TPageSave): Promise<void>;
+  /** Run log for automation rules in a project. */
+  automationRuns(slug: string, projectId: string): Promise<Record<string, unknown>[]>;
+  /** Versions of a doc's document. */
+  pageVersions(slug: string, projectId: string, pageId: string): Promise<Record<string, unknown>[]>;
+  pageVersion(slug: string, projectId: string, pageId: string, versionId: string): Promise<Record<string, unknown>>;
+  restorePageVersion(slug: string, projectId: string, pageId: string, versionId: string): Promise<void>;
   /** Forget cached account data (after sign-in, sign-out or a membership change). */
   invalidate(): void;
 }
@@ -139,6 +145,23 @@ export const createEdgeApi = (): IEdgeApi => {
         body,
       });
     },
+    automationRuns: (slug, projectId) =>
+      request<Record<string, unknown>[]>(
+        `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/automation-runs`
+      ),
+    pageVersions: (slug, projectId, pageId) =>
+      request<Record<string, unknown>[]>(
+        `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/pages/${encodeURIComponent(pageId)}/versions`
+      ),
+    pageVersion: (slug, projectId, pageId, versionId) =>
+      request<Record<string, unknown>>(
+        `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/pages/${encodeURIComponent(pageId)}/versions/${encodeURIComponent(versionId)}`
+      ),
+    restorePageVersion: (slug, projectId, pageId, versionId) =>
+      request<void>(
+        `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/pages/${encodeURIComponent(pageId)}/versions/${encodeURIComponent(versionId)}/restore`,
+        { method: "POST" }
+      ),
     invalidate: () => {
       me = undefined;
       workspaces = undefined;

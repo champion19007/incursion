@@ -208,6 +208,19 @@ route("POST", `${P}/pages/:pageId/duplicate`, async (_r, context, { slug, projec
 
 route("POST", `${P}/pages/:pageId/move`, () => notSupported("Moving a doc to another project is not available yet."));
 
-// No version history yet: an empty list, so the history panel shows nothing.
-route("GET", `${P}/pages/:pageId/versions`, () => []);
-route("GET", `${P}/pages/:pageId/versions/:versionId`, () => notFound("version"));
+route("GET", `${P}/pages/:pageId/versions`, async (_r, context, { slug, projectId, pageId }) =>
+  context.api.pageVersions(slug!, projectId!, pageId!)
+);
+
+route("GET", `${P}/pages/:pageId/versions/:versionId`, async (_r, context, { slug, projectId, pageId, versionId }) =>
+  context.api.pageVersion(slug!, projectId!, pageId!, versionId!)
+);
+
+route(
+  "POST",
+  `${P}/pages/:pageId/versions/:versionId/restore`,
+  async (_r, context, { slug, projectId, pageId, versionId }) => {
+    await context.api.restorePageVersion(slug!, projectId!, pageId!, versionId!);
+    return {};
+  }
+);

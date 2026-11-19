@@ -250,8 +250,8 @@ route("POST", "/api/workspaces/:slug/projects/:projectId/members/leave", async (
 
 const statesOf = async (s: TScope, projectId?: string) =>
   (projectId
-    ? await rows(s.copy, "SELECT * FROM states WHERE project_id = ? ORDER BY sort_order", projectId)
-    : await rows(s.copy, "SELECT * FROM states ORDER BY project_id, sort_order")
+    ? await rows(s.copy, "SELECT * FROM states WHERE project_id = ? AND is_triage = 0 ORDER BY sort_order", projectId)
+    : await rows(s.copy, "SELECT * FROM states WHERE is_triage = 0 ORDER BY project_id, sort_order")
   ).map((row) => toState(row, { workspaceId: s.workspace.id }));
 
 const stateView = async (s: TScope, stateId: string) => {
@@ -351,8 +351,8 @@ export const WORK_ITEM_SELECT = `
     (SELECT count(*) FROM work_item_attachments a WHERE a.work_item_id = w.id) AS attachment_count
   FROM work_items w LEFT JOIN states s ON s.id = w.state_id`;
 
-/** Work waiting in intake (pending, declined or snoozed) stays out of the project's lists. */
-export const OUT_OF_INTAKE = "w.id NOT IN (SELECT work_item_id FROM intake_items WHERE status IN (-2, -1, 0))";
+/** Work waiting in intake (pending, declined, snoozed or duplicate) stays out of the project's lists. */
+export const OUT_OF_INTAKE = "w.id NOT IN (SELECT work_item_id FROM intake_items WHERE status IN (-2, -1, 0, 2))";
 
 export const toItem = (row: TRow) =>
   toWorkItem(row, {

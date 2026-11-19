@@ -59,6 +59,69 @@ describe("cycles on edge", () => {
     expect((await call(context, "GET", `${base}/cycles/${cycleId}/progress/`)).data).toMatchObject({ total_issues: 1 });
   });
 
+  it("calculates estimate point totals for cycles and modules", async () => {
+    const { context, base, item } = await setup();
+    const made = await call(context, "POST", `${base}/estimates/`, {
+      estimate: { name: "Points", type: "points" },
+      estimate_points: [
+        { key: 1, value: "1" },
+        { key: 2, value: "2" },
+        { key: 3, value: "3" },
+      ],
+    });
+    const estimate = made.data as unknown as { id: string; points: { id: string; value: string }[] };
+    await call(context, "PATCH", `${base}/`, { estimate: estimate.id });
+
+    const completedState = (
+      await call(context, "POST", `${base}/states/`, {
+        name: "Done",
+        color: "#00ff00",
+        group: "completed",
+      })
+    ).data as unknown as { id: string };
+
+    const a = await item("A");
+    await call(context, "PATCH", `${base}/issues/${a}/`, { estimate_point: estimate.points[1]!.id });
+
+    const b = await item("B");
+    await call(context, "PATCH", `${base}/issues/${b}/`, {
+      estimate_point: estimate.points[2]!.id,
+      state_id: completedState.id,
+    });
+
+    const cycle = await call(context, "POST", `${base}/cycles/`, { name: "Sprint with estimates" });
+    const cycleId = String(cycle.data.id);
+    await call(context, "POST", `${base}/cycles/${cycleId}/cycle-issues/`, { issues: [a, b] });
+
+    const cycleData = (await call(context, "GET", `${base}/cycles/${cycleId}/`)).data;
+    expect(cycleData).toMatchObject({
+      total_issues: 2,
+      total_estimate_points: 5,
+      completed_estimate_points: 3,
+      backlog_estimate_points: 2,
+    });
+
+    const progressData = (await call(context, "GET", `${base}/cycles/${cycleId}/progress/`)).data;
+    expect(progressData).toMatchObject({
+      total_issues: 2,
+      total_estimate_points: 5,
+      completed_estimate_points: 3,
+      backlog_estimate_points: 2,
+    });
+
+    const moduleRes = await call(context, "POST", `${base}/modules/`, { name: "Module with estimates" });
+    const moduleId = String(moduleRes.data.id);
+    await call(context, "POST", `${base}/modules/${moduleId}/issues/`, { issues: [a, b] });
+
+    const moduleData = (await call(context, "GET", `${base}/modules/${moduleId}/`)).data;
+    expect(moduleData).toMatchObject({
+      total_issues: 2,
+      total_estimate_points: 5,
+      completed_estimate_points: 3,
+      backlog_estimate_points: 2,
+    });
+  });
+
   it("transfers unfinished work items to another cycle", async () => {
     const { context, base, item } = await setup();
     const from = String((await call(context, "POST", `${base}/cycles/`, { name: "One" })).data.id);

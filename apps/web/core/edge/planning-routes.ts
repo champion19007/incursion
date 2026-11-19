@@ -20,7 +20,7 @@ import {
   type TWorkItem,
 } from "./mappers";
 import { favoriteIds, notFound, one, route, rows, write, type TEdgeContext } from "./router";
-import { bodyOf, fieldsFor, OUT_OF_INTAKE, scope, toItem, WORK_ITEM_SELECT, workItemsOf, type TScope } from "./routes";
+import { bodyOf, fieldsFor, OUT_OF_INTAKE, scope, toItem, workItemsOf, type TScope } from "./routes";
 import { EdgeHttpError } from "./session";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -33,22 +33,55 @@ const normaliseDates = (fields: Record<string, unknown>) => {
   return fields;
 };
 
-const progressOf = (items: TWorkItem[]): TProgress => {
+const PLANNING_ITEM_SELECT = `
+  SELECT w.*, s.state_group AS state_group, ep.value AS estimate_value,
+    (SELECT count(*) FROM work_items c WHERE c.parent_id = w.id) AS sub_count,
+    (SELECT count(*) FROM work_item_links l WHERE l.work_item_id = w.id) AS link_count,
+    (SELECT count(*) FROM work_item_attachments a WHERE a.work_item_id = w.id) AS attachment_count
+  FROM work_items w
+  LEFT JOIN states s ON s.id = w.state_id
+  LEFT JOIN estimate_points ep ON ep.id = w.estimate_point
+`;
+
+const parseEstimate = (value: unknown): number => {
+  if (typeof value !== "string" && typeof value !== "number") return 0;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : 0;
+};
+
+type TPlannedItem = TWorkItem & { estimate_points_value: number };
+
+const progressOf = (items: TPlannedItem[]): TProgress => {
   const progress = emptyProgress();
   for (const item of items) {
     progress.total_issues += 1;
+    const points = item.estimate_points_value;
+    progress.total_estimate_points += points;
     const group = item.state__group;
-    if (group === "completed") progress.completed_issues += 1;
-    else if (group === "cancelled") progress.cancelled_issues += 1;
-    else if (group === "started") progress.started_issues += 1;
-    else if (group === "unstarted") progress.unstarted_issues += 1;
-    else progress.backlog_issues += 1;
+    if (group === "completed") {
+      progress.completed_issues += 1;
+      progress.completed_estimate_points += points;
+    } else if (group === "cancelled") {
+      progress.cancelled_issues += 1;
+      progress.cancelled_estimate_points += points;
+    } else if (group === "started") {
+      progress.started_issues += 1;
+      progress.started_estimate_points += points;
+    } else if (group === "unstarted") {
+      progress.unstarted_issues += 1;
+      progress.unstarted_estimate_points += points;
+    } else {
+      progress.backlog_issues += 1;
+      progress.backlog_estimate_points += points;
+    }
   }
   return progress;
 };
 
-const itemsIn = async (copy: ILocalCopy, where: string, ...bindings: unknown[]) =>
-  (await rows(copy, `${WORK_ITEM_SELECT} WHERE (${where}) AND ${OUT_OF_INTAKE}`, ...bindings)).map(toItem);
+const itemsIn = async (copy: ILocalCopy, where: string, ...bindings: unknown[]): Promise<TPlannedItem[]> => {
+  const list = await rows(copy, `${PLANNING_ITEM_SELECT} WHERE (${where}) AND ${OUT_OF_INTAKE}`, ...bindings);
+  return list.map((row) => Object.assign(toItem(row), { estimate_points_value: parseEstimate(row.estimate_value) }));
+};
 
 // ---------------------------------------------------------------- cycles
 
@@ -89,13 +122,7 @@ route("GET", `${P}/archived-cycles/:cycleId`, async (_r, context, { slug, cycleI
 );
 route("GET", `${P}/cycles/:cycleId/progress`, async (_r, context, { slug, cycleId }) => {
   const s = await scope(context, slug!);
-  return {
-    ...progressOf(await itemsIn(s.copy, "w.cycle_id = ?", cycleId)),
-    backlog_estimate_points: 0,
-    started_estimate_points: 0,
-    unstarted_estimate_points: 0,
-    cancelled_estimate_points: 0,
-  };
+  return progressOf(await itemsIn(s.copy, "w.cycle_id = ?", cycleId));
 });
 route("GET", `${P}/cycles/:cycleId/analytics`, () => ({ assignees: [], labels: [], completion_chart: {} }));
 

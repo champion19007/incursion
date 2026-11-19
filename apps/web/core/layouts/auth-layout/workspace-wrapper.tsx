@@ -39,6 +39,7 @@ import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
+import { useBackgroundPrefetch } from "@/hooks/use-background-prefetch";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 
 interface IWorkspaceAuthWrapper {
@@ -126,6 +127,9 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
     workspaceSlug ? () => fetchProjectNavigationPreferences(workspaceSlug.toString()) : null,
     { revalidateIfStale: false, revalidateOnFocus: false }
   );
+
+  // Background screen and route prefetcher for priority projects
+  useBackgroundPrefetch(workspaceSlug ? workspaceSlug.toString() : undefined);
 
   const handleSignOut = async () => {
     await signOut().catch(() =>

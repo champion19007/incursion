@@ -49,10 +49,12 @@ export const TABLE: Record<TEntity, string> = {
   intake_item: "intake_items",
   page: "pages",
   favorite: "favorites",
+  automation_rule: "automation_rules",
 };
 
 /** Table names, children first: the order to delete in. */
 export const TABLES_CHILDREN_FIRST = [
+  "automation_rules",
   "agile_deliveries",
   "agile_integrations",
   "agile_snapshots",
@@ -184,6 +186,10 @@ const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string, t: (nam
       sql.exec(`DELETE FROM ${t("work_item_attachments")} WHERE work_item_id = ?`, entityId);
       sql.exec(`DELETE FROM ${t("work_item_subscriptions")} WHERE work_item_id = ?`, entityId);
       sql.exec(`DELETE FROM ${t("intake_items")} WHERE work_item_id = ?`, entityId);
+      sql.exec(
+        `UPDATE ${t("intake_items")} SET duplicate_to = NULL, status = -2 WHERE duplicate_to = ? AND status = 2`,
+        entityId
+      );
       sql.exec(`UPDATE ${t("intake_items")} SET duplicate_to = NULL WHERE duplicate_to = ?`, entityId);
       sql.exec(`DELETE FROM ${t("time_entries")} WHERE work_item_id = ?`, entityId);
       sql.exec(`UPDATE ${t("work_items")} SET parent_id = NULL WHERE parent_id = ?`, entityId);
@@ -211,6 +217,33 @@ const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string, t: (nam
     case "agile_integration":
       sql.exec(`DELETE FROM ${t("agile_deliveries")} WHERE integration_id = ?`, entityId);
       return;
+    case "project_member": {
+      const member = sql
+        .exec(`SELECT user_id, project_id FROM ${t("project_members")} WHERE id = ?`, entityId)
+        .toArray()[0];
+      if (member) {
+        const userId = String(member.user_id);
+        const projectId = String(member.project_id);
+        sql.exec(
+          `UPDATE ${t("work_items")} SET assignee_ids = (
+             SELECT coalesce(json_group_array(value), '[]') FROM json_each(${t("work_items")}.assignee_ids) WHERE value <> ?
+           ) WHERE project_id = ? AND EXISTS (SELECT 1 FROM json_each(${t("work_items")}.assignee_ids) WHERE value = ?)`,
+          userId,
+          projectId,
+          userId
+        );
+        sql.exec(`UPDATE ${t("modules")} SET lead_id = NULL WHERE project_id = ? AND lead_id = ?`, projectId, userId);
+        sql.exec(
+          `UPDATE ${t("modules")} SET member_ids = (
+             SELECT coalesce(json_group_array(value), '[]') FROM json_each(${t("modules")}.member_ids) WHERE value <> ?
+           ) WHERE project_id = ? AND EXISTS (SELECT 1 FROM json_each(${t("modules")}.member_ids) WHERE value = ?)`,
+          userId,
+          projectId,
+          userId
+        );
+      }
+      return;
+    }
     default:
       return;
   }

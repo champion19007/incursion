@@ -809,6 +809,70 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 24,
+    name: "triage state",
+    up: (sql) => {
+      sql.exec(`
+        -- Plane's Triage state: where intake requests wait. A flag rather than a new state group,
+        -- so the states table keeps its group check without being rebuilt.
+        ALTER TABLE states ADD COLUMN is_triage INTEGER NOT NULL DEFAULT 0;
+      `);
+    },
+  },
+  {
+    version: 25,
+    name: "automation rules and run log",
+    up: (sql) => {
+      sql.exec(`
+        CREATE TABLE automation_rules (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+          trigger TEXT NOT NULL DEFAULT '{}',
+          conditions TEXT NOT NULL DEFAULT '[]',
+          actions TEXT NOT NULL DEFAULT '[]',
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX automation_rules_project ON automation_rules(project_id);
+
+        CREATE TABLE automation_runs (
+          id TEXT PRIMARY KEY,
+          rule_id TEXT NOT NULL REFERENCES automation_rules(id) ON DELETE CASCADE,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          work_item_id TEXT,
+          trigger_event TEXT NOT NULL,
+          actions_taken TEXT NOT NULL,
+          status TEXT NOT NULL CHECK (status IN ('success', 'failed', 'skipped')),
+          created_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX automation_runs_rule ON automation_runs(rule_id);
+        CREATE INDEX automation_runs_project ON automation_runs(project_id);
+      `);
+    },
+  },
+  {
+    version: 26,
+    name: "page versions",
+    up: (sql) => {
+      sql.exec(`
+        CREATE TABLE page_versions (
+          id TEXT PRIMARY KEY,
+          page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          state BLOB NOT NULL,
+          description_html TEXT NOT NULL DEFAULT '<p></p>',
+          owned_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX page_versions_page ON page_versions(page_id, created_at DESC);
+        CREATE INDEX page_versions_project ON page_versions(project_id);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

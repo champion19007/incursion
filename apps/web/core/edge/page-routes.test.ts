@@ -73,6 +73,24 @@ describe("docs on edge", () => {
     const copied = (await call(context, "GET", `${base}/pages/${String(copy.data.id)}/description/`))
       .data as unknown as ArrayBuffer;
     expect([...new Uint8Array(copied)]).toEqual([1, 2, 3]);
-    expect((await call(context, "GET", `${pages}/versions/`)).data).toEqual([]);
+
+    const versions = (await call(context, "GET", `${pages}/versions/`)).data as unknown as Array<{ id: string }>;
+    expect(versions).toHaveLength(1);
+    const firstVersionId = versions[0].id;
+    const versionDetail = await call(context, "GET", `${pages}/versions/${firstVersionId}/`);
+    expect(versionDetail.data).toMatchObject({ id: firstVersionId, description_html: "<p>hi</p>" });
+
+    await call(context, "PATCH", `${pages}/description/`, {
+      description_binary: btoa("\x04\x05\x06"),
+      description_html: "<p>updated</p>",
+    });
+    expect([
+      ...new Uint8Array((await call(context, "GET", `${pages}/description/`)).data as unknown as ArrayBuffer),
+    ]).toEqual([4, 5, 6]);
+
+    await call(context, "POST", `${pages}/versions/${firstVersionId}/restore/`);
+    expect([
+      ...new Uint8Array((await call(context, "GET", `${pages}/description/`)).data as unknown as ArrayBuffer),
+    ]).toEqual([1, 2, 3]);
   });
 });

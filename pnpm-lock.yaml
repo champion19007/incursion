@@ -1631,6 +1631,18 @@ importers:
         specifier: 5.8.3
         version: 5.8.3
 
+  packages/mcp:
+    devDependencies:
+      '@plane/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.12.0
+      typescript:
+        specifier: 5.8.3
+        version: 5.8.3
+
   packages/propel:
     dependencies:
       '@base-ui-components/react':

@@ -4,8 +4,10 @@
 
 // Work item links and attachments, and the file upload and open routes behind attachments.
 
+import { runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import type { WorkspaceDO } from "../src/workspace/workspace-do";
 import { ORIGIN, signup } from "./helpers";
 import { expectCommitted, expectRejected, op, setupProject, uuid } from "./sync-helpers";
 
@@ -105,6 +107,67 @@ describe("work item attachments", () => {
     expect(snapshot.ok && snapshot.value.entities.work_item_attachment).toEqual([]);
     expectCommitted(await p.run(p.member, op("work_item", "delete", itemId, {})));
     expect(await p.sql("SELECT id FROM work_item_attachments")).toEqual([]);
+  });
+
+  it("cleans up orphaned files in R2 when an attachment, work item or project is deleted", async () => {
+    const p = await setupProject();
+    const { itemId } = await p.createItem(p.member);
+
+    const f1 = await upload(p.workspace.slug, p.member.token, "file 1", "f1.txt");
+    const { key: key1 } = (await f1.json()) as { key: string };
+    const att1 = uuid();
+    expectCommitted(
+      await p.run(
+        p.member,
+        op("work_item_attachment", "create", att1, {
+          work_item_id: itemId,
+          file_key: key1,
+          name: "f1.txt",
+          size: 6,
+          content_type: "text/plain",
+        })
+      )
+    );
+
+    const f2 = await upload(p.workspace.slug, p.member.token, "file 2", "f2.txt");
+    const { key: key2 } = (await f2.json()) as { key: string };
+    const att2 = uuid();
+    expectCommitted(
+      await p.run(
+        p.member,
+        op("work_item_attachment", "create", att2, {
+          work_item_id: itemId,
+          file_key: key2,
+          name: "f2.txt",
+          size: 6,
+          content_type: "text/plain",
+        })
+      )
+    );
+
+    expect((await open(p.workspace.slug, p.member.token, key1)).status).toBe(200);
+    expect((await open(p.workspace.slug, p.member.token, key2)).status).toBe(200);
+
+    // Delete attachment 1 directly
+    expectCommitted(await p.run(p.member, op("work_item_attachment", "delete", att1, {})));
+
+    // Cleanup deletes key1, leaves key2
+    const deletedCount1 = await runInDurableObject(p.stub, (instance: WorkspaceDO) =>
+      instance.cleanupOrphanAttachments(Date.now() + 1000)
+    );
+    expect(deletedCount1).toBe(1);
+    expect((await open(p.workspace.slug, p.member.token, key1)).status).toBe(404);
+    expect((await open(p.workspace.slug, p.member.token, key2)).status).toBe(200);
+
+    // Delete work item (cascades to attachment 2)
+    expectCommitted(await p.run(p.member, op("work_item", "delete", itemId, {})));
+
+    // Cleanup deletes key2
+    const deletedCount2 = await runInDurableObject(p.stub, (instance: WorkspaceDO) =>
+      instance.cleanupOrphanAttachments(Date.now() + 1000)
+    );
+    expect(deletedCount2).toBe(1);
+    expect((await open(p.workspace.slug, p.member.token, key2)).status).toBe(404);
   });
 
   it("downloads anything that could run script, and refuses keys from another workspace", async () => {

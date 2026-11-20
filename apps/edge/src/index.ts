@@ -368,6 +368,8 @@ route("PUT", "/api/workspaces/:slug/files/upload", async (request, env, params, 
   const size = Number(request.headers.get("content-length"));
   if (!Number.isInteger(size) || size <= 0) throw new HttpError(411, "length_required");
   if (size > MAX_UPLOAD_BYTES) throw new HttpError(413, "file_too_large");
+  // Refused near R2's free amounts, so storage never bills.
+  if (!(await authStub(env).reserveR2Write(size, "upload"))) throw new HttpError(507, "storage_full");
   const contentType = request.headers.get("content-type") ?? "";
   const key = `${workspacePrefix(workspace.id)}${crypto.randomUUID()}/${safeFileName(url.searchParams.get("name"))}`;
   await env.FILES.put(key, request.body, {

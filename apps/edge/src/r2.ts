@@ -9,6 +9,17 @@ import type { Env } from "./env";
 import { HttpError } from "./http";
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+
+/**
+ * Ceilings under R2's free amounts (10 GB stored, 1 million class A writes a month), so the
+ * bucket never bills. Uploads stop first; backups keep running a little longer. Writes that are
+ * not counted here (lists, alert markers) are few and fit in the gap below 1 million.
+ */
+export const R2_CEILINGS = {
+  upload: { bytes: 8_000_000_000, writesPerMonth: 500_000 },
+  backup: { bytes: 9_500_000_000, writesPerMonth: 900_000 },
+} as const;
+export type TR2WriteKind = keyof typeof R2_CEILINGS;
 export const UPLOAD_URL_TTL_SECONDS = 10 * 60;
 export const DOWNLOAD_URL_TTL_SECONDS = 60 * 60;
 

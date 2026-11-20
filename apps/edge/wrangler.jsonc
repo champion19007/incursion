@@ -93,9 +93,10 @@
       "triggers": { "crons": ["7 * * * *"] },
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "qwertyqas-files" }],
       "vars": {
-        "APP_ORIGIN": "https://app.example.com",
+        "APP_ORIGIN": "https://qwertyqas-edge.champion19007.workers.dev",
         "SOURCE_URL": "https://github.com/champion19007/qwertyqas",
-        "ALLOW_SIGNUP": "0",
+        // Open while the first users join; set "0" once they have (invites still work).
+        "ALLOW_SIGNUP": "1",
         "MAIL_MODE": "disabled",
         "PASSWORD_ITERATIONS": "600000",
         "R2_BUCKET_NAME": "qwertyqas-files",

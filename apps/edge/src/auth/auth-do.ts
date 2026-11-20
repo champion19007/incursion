@@ -14,6 +14,7 @@ import {
   utcDay,
   writeMeta,
 } from "../ops/backup";
+import { R2_CEILINGS, type TR2WriteKind } from "../r2";
 import { fail, migrate, ok, type TResult } from "../sql";
 import { createMailer, MailNotConfiguredError, type TMail, type TMailer } from "./mailer";
 import { DEFAULT_PBKDF2_ITERATIONS, hashPassword, isAcceptablePassword, needsRehash, verifyPassword } from "./password";
@@ -167,9 +168,40 @@ export class AuthDO extends DurableObject<Env> {
   /** Exports users, sessions and the workspace registry to backups/auth/<day>.json.gz. */
   async writeBackup(day = utcDay(new Date())) {
     const backup = exportDatabase(this.sql, { kind: "auth", id: "global", schemaVersion: this.schemaVersion });
-    const written = await storeBackup(this.env.FILES, authBackupKey(day), backup);
+    const written = await storeBackup(this.env.FILES, authBackupKey(day), backup, (bytes) =>
+      this.reserveR2Write(bytes, "backup")
+    );
     writeMeta(this.sql, "last_backup_day", day);
     return written;
+  }
+
+  /**
+   * Counts a write to the bucket against the free-plan ceilings; false means refuse it. Every
+   * upload and backup asks here first. Deletions are not counted: recountR2 resets stored
+   * bytes from the bucket itself once a day.
+   */
+  reserveR2Write(bytes: number, kind: TR2WriteKind, month = new Date().toISOString().slice(0, 7)): boolean {
+    const usage = this.sql
+      .exec<{ stored_bytes: number; month: string; writes: number }>("SELECT stored_bytes, month, writes FROM r2_usage")
+      .toArray()[0] ?? { stored_bytes: 0, month, writes: 0 };
+    const writes = usage.month === month ? usage.writes : 0;
+    const ceiling = R2_CEILINGS[kind];
+    if (usage.stored_bytes + bytes > ceiling.bytes || writes + 1 > ceiling.writesPerMonth) return false;
+    this.sql.exec(
+      "INSERT INTO r2_usage (id, stored_bytes, month, writes) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET stored_bytes = excluded.stored_bytes, month = excluded.month, writes = excluded.writes",
+      usage.stored_bytes + bytes,
+      month,
+      writes + 1
+    );
+    return true;
+  }
+
+  /** The bucket's real size, from the daily recount. */
+  setR2StoredBytes(bytes: number) {
+    this.sql.exec(
+      "INSERT INTO r2_usage (id, stored_bytes, month, writes) VALUES (1, ?, '', 0) ON CONFLICT(id) DO UPDATE SET stored_bytes = excluded.stored_bytes",
+      bytes
+    );
   }
 
   /**

@@ -799,7 +799,9 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (!workspace) return fail(404, "workspace_not_found");
     if (!this.isWorkspaceObject(workspace.id)) return fail(409, "not_the_workspace_object");
     const backup = exportDatabase(this.sql, { kind: "workspace", id: workspace.id, schemaVersion: this.schemaVersion });
-    const written = await storeBackup(this.env.FILES, workspaceBackupKey(workspace.id, day), backup);
+    const written = await storeBackup(this.env.FILES, workspaceBackupKey(workspace.id, day), backup, (bytes) =>
+      authStub(this.env).reserveR2Write(bytes, "backup")
+    );
     writeMeta(this.sql, LAST_BACKUP_DAY, day);
     return ok(written);
   }

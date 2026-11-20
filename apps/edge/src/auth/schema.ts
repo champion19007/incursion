@@ -123,4 +123,19 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 5,
+    name: "R2 usage under the free amounts",
+    up: (sql) => {
+      sql.exec(`
+        -- One row: bytes in the bucket (recounted daily) and writes counted this month.
+        CREATE TABLE r2_usage (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          stored_bytes INTEGER NOT NULL,
+          month TEXT NOT NULL,
+          writes INTEGER NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];

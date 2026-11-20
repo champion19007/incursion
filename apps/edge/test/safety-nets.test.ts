@@ -269,7 +269,7 @@ describe("restore test", () => {
   it("runs from the hourly trigger only at 03:00 UTC", async () => {
     const { deps } = testDeps();
     const at3 = await runScheduled(env, { ...deps, now: () => new Date(Date.UTC(2031, 5, 1, 3, 7)) });
-    expect(Object.keys(at3)).toEqual(["usage", "errors", "restore test"]);
+    expect(Object.keys(at3)).toEqual(["usage", "errors", "restore test", "storage recount"]);
     const at4 = await runScheduled(env, { ...deps, now: () => new Date(Date.UTC(2031, 5, 1, 4, 7)) });
     expect(Object.keys(at4)).toEqual(["usage", "errors"]);
     // Without the analytics token the checks are skipped, not failed.
@@ -425,7 +425,8 @@ describe("export format", () => {
       await storeBackup(
         env.FILES,
         key,
-        exportDatabase(state.storage.sql, { kind: "auth", id: "global", schemaVersion: 2 })
+        exportDatabase(state.storage.sql, { kind: "auth", id: "global", schemaVersion: 2 }),
+        () => true
       );
     });
     const backup = await loadBackup(env.FILES, key);

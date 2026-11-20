@@ -201,6 +201,18 @@ Daily limits reset at 00:00 UTC.
 3. If the cause is real growth, plan the move to Workers Paid ($5/month) **with the owner**.
    It is a paid service, so ask first.
 
+### Uploads fail with `storage_full` (507), or "backup skipped" alerts
+
+R2 bills above its free amounts, so the app stops before them (`R2_CEILINGS` in
+`apps/edge/src/r2.ts`): uploads stop at 8 GB stored or 500,000 writes in a month; backups stop
+at 9.5 GB or 900,000 writes. Writes start counting again on the 1st (UTC). Stored bytes are
+recounted from the bucket at 03:00 UTC, so space freed by deletions shows the next morning.
+
+1. In the dashboard, **R2**, the bucket's **Metrics**: see what holds the space (`backups/` or
+   workspace files).
+2. Free space: check the `backups/` lifecycle rule is active, and delete unneeded files.
+3. To raise the ceilings you must accept R2 charges. Ask the owner first; it is a paid service.
+
 ### Error spike
 
 1. Dashboard, then **Workers & Pages**, then `qwertyqas-edge`, then **Logs**. Filter to errors

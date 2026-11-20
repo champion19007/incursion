@@ -149,9 +149,18 @@ export const workspaceBackupKey = (workspaceId: string, day: string) =>
   `backups/workspaces/${workspaceId}/${day}.json.gz`;
 export const authBackupKey = (day: string) => `backups/auth/${day}.json.gz`;
 
-/** Writes an export to R2 and returns its key, size and row counts. */
-export const storeBackup = async (bucket: R2Bucket, key: string, backup: TBackup) => {
+/**
+ * Writes an export to R2 and returns its key, size and row counts. `reserve` is asked first, so
+ * the bucket stays under the free amounts; a refusal throws.
+ */
+export const storeBackup = async (
+  bucket: R2Bucket,
+  key: string,
+  backup: TBackup,
+  reserve: (bytes: number) => boolean | Promise<boolean>
+) => {
   const body = await encodeBackup(backup);
+  if (!(await reserve(body.byteLength))) throw new Error("R2 is near its free-plan limit; backup skipped");
   await bucket.put(key, body, {
     httpMetadata: { contentType: "application/json", contentEncoding: "gzip" },
     customMetadata: { schemaVersion: String(backup.schemaVersion), rows: JSON.stringify(backup.counts) },

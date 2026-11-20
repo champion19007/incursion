@@ -151,10 +151,11 @@ jobs:
         if: failure()
         run: $COMPOSE logs --tail=150
 
-  # live and space are amd64-only here: their arm64 `pnpm fetch` hangs under QEMU (no output
-  # for 2.5 hours on run 41780165126). On an arm64 server they are built natively with
-  # `docker compose build` and checked there (deploy/vm/README.md, "Verify an arm64 server").
-  # The 30-minute cap stops a future hang from burning runner minutes.
+  # live, space and proxy are amd64-only here. live/space's arm64 `pnpm fetch` hangs under QEMU
+  # (no output for 2.5 hours on run 41780165126); proxy's emulated arm64 build overruns the
+  # 30-minute cap (cancelled at 30m on run 44778404421 and its re-run). On an arm64 server they
+  # are built natively with `docker compose build` and checked there (deploy/vm/README.md,
+  # "Verify an arm64 server"). The 30-minute cap stops a future hang from burning runner minutes.
   multiarch:
     name: build ${{ matrix.image }} (${{ matrix.label }})
     runs-on: ubuntu-latest
@@ -181,8 +182,8 @@ jobs:
           - image: proxy
             context: apps/proxy
             file: apps/proxy/Dockerfile.ce
-            platforms: linux/amd64,linux/arm64
-            label: amd64 + arm64
+            platforms: linux/amd64
+            label: amd64
           - image: backup
             context: deploy/vm/backup
             file: deploy/vm/backup/Dockerfile

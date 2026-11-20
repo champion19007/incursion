@@ -23,12 +23,29 @@ export const text =
     return trimmed;
   };
 
-/** Rich text from the editor. Stored as given (size-limited); the editor schema sanitises on render. */
+/**
+ * Active content the editor never emits: a dangerous element (`<script>`, `<iframe>`, …), an inline
+ * event handler (`<img onerror=…>`), or a script URL in an attribute (`<a href="javascript:…">`).
+ * Handler/URL patterns require a real tag start (`<` then a letter) so prose like `5 < 10 and
+ * online=yes` is not matched. `[^>]*` cannot cross `>`, so the attribute must be in the same tag.
+ */
+const UNSAFE_HTML =
+  /<\s*\/?\s*(?:script|style|iframe|object|embed|form|base|link|meta)\b|<[a-zA-Z][^>]*\son[a-z]+\s*=|<[a-zA-Z][^>]*=\s*["']?\s*(?:javascript|vbscript):/i;
+
+/**
+ * Rich text from the editor. The editor schema sanitises on render, and every current render path
+ * (read-only editor, stripped notifications, plain-text email) already neutralises active content;
+ * this rejects it at the write boundary too, so a payload sent straight to the REST/MCP API — which
+ * never passes through the editor — cannot be stored for some future renderer to execute. It only
+ * ever rejects: input the editor does not produce, so legitimate content always passes, and anything
+ * this misses is stored exactly as before (still render-safe), never cleaned in place.
+ */
 export const html =
   (max: number): TParser =>
   (value, field) => {
     if (typeof value !== "string") throw new InvalidField(field, "must be text");
     if (value.length > max) throw new InvalidField(field, `must be at most ${max} characters`);
+    if (UNSAFE_HTML.test(value)) throw new InvalidField(field, "must not contain scripts or event handlers");
     return value;
   };
 

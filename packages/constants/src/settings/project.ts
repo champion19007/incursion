@@ -102,6 +102,14 @@ export const PROJECT_SETTINGS: Record<TProjectSettingsTabs, TProjectSettingsItem
     access: [EUserProjectRoles.ADMIN, EUserProjectRoles.MEMBER],
     highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/labels/`,
   },
+  // Plain-English label: i18next renders a missing key verbatim (see features_more).
+  sections: {
+    key: "sections",
+    i18n_label: "Sections",
+    href: `/sections`,
+    access: [EUserProjectRoles.ADMIN, EUserProjectRoles.MEMBER],
+    highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/sections/`,
+  },
   estimates: {
     key: "estimates",
     i18n_label: "common.estimates",
@@ -133,6 +141,7 @@ export const GROUPED_PROJECT_SETTINGS: Record<PROJECT_SETTINGS_CATEGORY, TProjec
   [PROJECT_SETTINGS_CATEGORY.WORK_STRUCTURE]: [
     PROJECT_SETTINGS["states"],
     PROJECT_SETTINGS["labels"],
+    PROJECT_SETTINGS["sections"],
     PROJECT_SETTINGS["estimates"],
   ],
   [PROJECT_SETTINGS_CATEGORY.EXECUTION]: [PROJECT_SETTINGS["automations"]],

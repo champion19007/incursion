@@ -354,6 +354,11 @@ export const coreRoutes: RouteConfigEntry[] = [
               ":workspaceSlug/settings/projects/:projectId/labels",
               "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/labels/page.tsx"
             ),
+            // Project Sections
+            route(
+              ":workspaceSlug/settings/projects/:projectId/sections",
+              "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/sections/page.tsx"
+            ),
             // Project Estimates
             route(
               ":workspaceSlug/settings/projects/:projectId/estimates",

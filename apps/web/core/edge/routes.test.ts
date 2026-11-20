@@ -374,6 +374,34 @@ describe("edge routes: work items", () => {
   });
 });
 
+describe("edge routes: reactions", () => {
+  it("reacts to a work item and a comment, shows them where the UI reads them, removes by emoji", async () => {
+    const { context, projectId } = await withProject();
+    const item = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "A" });
+    const base = `${P}/${projectId}/issues/${String(item.data.id)}`;
+    const added = await call(context, "POST", `${base}/reactions/`, { reaction: "128077" });
+    expect(added.data).toMatchObject({ actor: "user-alice", issue: item.data.id, reaction: "128077" });
+    expect((await call(context, "GET", `${base}/`)).data.issue_reactions).toEqual([
+      expect.objectContaining({ reaction: "128077" }),
+    ]);
+
+    const comment = await call(context, "POST", `${base}/comments/`, { comment_html: "<p>Hello</p>" });
+    const commentReactions = `${P}/${projectId}/comments/${String(comment.data.id)}/reactions`;
+    await call(context, "POST", `${commentReactions}/`, { reaction: "127881" });
+    const list = await call(context, "GET", `${base}/history/?activity_type=issue-comment`);
+    expect((list.data[0] as Record<string, unknown>).comment_reactions).toEqual([
+      expect.objectContaining({ comment: comment.data.id, reaction: "127881" }),
+    ]);
+    expect((await call(context, "GET", `${base}/reactions/`)).data).toHaveLength(1);
+
+    await call(context, "DELETE", `${base}/reactions/128077/`);
+    await call(context, "DELETE", `${commentReactions}/127881/`);
+    expect((await call(context, "GET", `${base}/reactions/`)).data).toEqual([]);
+    expect((await call(context, "GET", `${commentReactions}/`)).data).toEqual([]);
+    expect((await call(context, "POST", `${base}/reactions/`, {})).status).toBe(400);
+  });
+});
+
 describe("edge routes: comments", () => {
   it("creates, lists with the author's name, edits and deletes comments", async () => {
     const { context, projectId } = await withProject();

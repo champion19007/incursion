@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import axios from "axios";
 import type { AxiosRequestConfig } from "axios";
 // plane types
 import { API_BASE_URL } from "@plane/constants";
@@ -12,6 +13,7 @@ import type { EFileAssetType, TFileEntityInfo, TFileSignedURLResponse } from "@p
 import { getAssetIdFromUrl } from "@plane/utils";
 // helpers
 // services
+import { isEdgeBackend } from "@/edge/config";
 import { APIService } from "@/services/api.service";
 import { FileUploadService } from "@/services/file-upload.service";
 
@@ -50,6 +52,34 @@ export enum TFileAssetType {
   WORKSPACE_LOGO = "WORKSPACE_LOGO",
 }
 
+/**
+ * Edge: an image inside a document goes to the app's own server (same origin, so storage needs no
+ * CORS rule) into the folder for document images. Its asset id is the stored key, base64url, which
+ * the server reads back when the editor shows it.
+ */
+const uploadEditorAssetToEdge = async (
+  workspaceSlug: string,
+  file: File,
+  uploadProgressHandler?: AxiosRequestConfig["onUploadProgress"]
+): Promise<TFileSignedURLResponse> => {
+  const meta = await getFileMetaDataForUpload(file);
+  const stored = await axios.put<{ key: string }>(`/api/workspaces/${workspaceSlug}/files/upload`, file, {
+    params: { name: meta.name, kind: "editor" },
+    headers: { "content-type": meta.type || "application/octet-stream" },
+    withCredentials: true,
+    onUploadProgress: uploadProgressHandler,
+  });
+  const assetId = btoa(String.fromCharCode(...new TextEncoder().encode(stored.data.key)))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
+  return {
+    asset_id: assetId,
+    asset_url: `/api/assets/v2/workspaces/${workspaceSlug}/${assetId}/`,
+    upload_data: { url: "", fields: {} },
+  } as unknown as TFileSignedURLResponse;
+};
+
 export class FileService extends APIService {
   private cancelSource: any;
   private fileUploadService: FileUploadService;
@@ -75,6 +105,7 @@ export class FileService extends APIService {
     file: File,
     uploadProgressHandler?: AxiosRequestConfig["onUploadProgress"]
   ): Promise<TFileSignedURLResponse> {
+    if (isEdgeBackend) return uploadEditorAssetToEdge(workspaceSlug, file, uploadProgressHandler);
     const fileMetaData = await getFileMetaDataForUpload(file);
     return this.post(`/api/assets/v2/workspaces/${workspaceSlug}/`, {
       ...data,
@@ -152,6 +183,7 @@ export class FileService extends APIService {
     file: File,
     uploadProgressHandler?: AxiosRequestConfig["onUploadProgress"]
   ): Promise<TFileSignedURLResponse> {
+    if (isEdgeBackend) return uploadEditorAssetToEdge(workspaceSlug, file, uploadProgressHandler);
     const fileMetaData = await getFileMetaDataForUpload(file);
     return this.post(`/api/assets/v2/workspaces/${workspaceSlug}/projects/${projectId}/`, {
       ...data,

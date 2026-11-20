@@ -300,6 +300,11 @@ export class FakeServer {
       const full = { ...fields, project_id: projectId, user_id: this.actorId };
       return [this.committed({ ...op, fields: full }, projectId)];
     }
+    if (op.type === "create" && op.entity === "reaction") {
+      const projectId = this.workItemProject.get(String(fields.work_item_id)) ?? null;
+      const full = { comment_id: null, ...fields, project_id: projectId, user_id: this.actorId };
+      return [this.committed({ ...op, fields: full }, projectId)];
+    }
     if (op.type === "create" && op.entity === "comment") {
       const projectId = this.workItemProject.get(String(fields.work_item_id)) ?? null;
       return [this.committed({ ...op, fields: { ...fields, project_id: projectId } }, projectId)];
@@ -395,6 +400,10 @@ export class FakeServer {
     }
     if (op.type === "create" && (op.entity === "state" || op.entity === "label")) {
       const full = { sort_order: 30000, ...(op.entity === "state" ? { is_default: 0 } : {}), ...fields };
+      return [this.committed({ ...op, fields: full }, String(fields.project_id))];
+    }
+    if (op.type === "create" && op.entity === "section") {
+      const full = { sort_order: 30000, ...fields };
       return [this.committed({ ...op, fields: full }, String(fields.project_id))];
     }
     if (op.type === "create" && (op.entity === "cycle" || op.entity === "module")) {

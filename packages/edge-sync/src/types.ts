@@ -14,6 +14,7 @@ export const ENTITIES = [
   "comment",
   "cycle",
   "module",
+  "section",
   "view",
   "notification",
   "time_entry",
@@ -43,6 +44,7 @@ export const ENTITIES = [
   "page",
   "favorite",
   "automation_rule",
+  "reaction",
 ] as const;
 export type TEntity = (typeof ENTITIES)[number];
 export type TOpType = "create" | "update" | "delete";

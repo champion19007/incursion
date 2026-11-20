@@ -79,6 +79,7 @@ const MODULE_STATUSES = ["backlog", "planned", "in-progress", "paused", "complet
 /** Rows anyone who sees their work item sees, and nobody else: owner is the work item's creator. */
 const HANGS_OFF_WORK_ITEM = new Set<TEntity>([
   "comment",
+  "reaction",
   "work_item_relation",
   "work_item_activity",
   "work_item_link",
@@ -142,6 +143,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     module_ids: { parse: idList(50) },
     archived_at: { parse: nullable(finite) },
     estimate_point: { parse: nullable(id) },
+    section_id: { parse: nullable(id) },
   },
   cycle: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -164,6 +166,11 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     target_date: { parse: nullable(date) },
     sort_order: { parse: finite },
     archived_at: { parse: nullable(finite) },
+  },
+  section: {
+    project_id: { parse: id, required: true, createOnly: true },
+    name: { parse: text(1, 255), required: true },
+    sort_order: { parse: finite },
   },
   view: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -249,6 +256,11 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
   work_item_subscription: {
     work_item_id: { parse: id, required: true, createOnly: true },
     subscribed: { parse: flag, required: true },
+  },
+  reaction: {
+    work_item_id: { parse: id, required: true, createOnly: true },
+    comment_id: { parse: nullable(id), createOnly: true },
+    reaction: { parse: text(1, 32), required: true, createOnly: true },
   },
   automation_rule: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -345,6 +357,12 @@ const checkWorkItemRefs = (
     if (!one(sql, "SELECT 1 FROM modules WHERE id = ? AND project_id = ?", moduleId, projectId)) {
       throw new InvalidField("module_ids", "must be modules of this project");
     }
+  }
+  if (
+    typeof fields.section_id === "string" &&
+    !one(sql, "SELECT 1 FROM sections WHERE id = ? AND project_id = ?", fields.section_id, projectId)
+  ) {
+    throw new InvalidField("section_id", "must be a section of this project");
   }
   if (typeof fields.parent_id === "string") {
     if (fields.parent_id === itemId) throw new InvalidField("parent_id", "cannot be the item itself");
@@ -611,6 +629,15 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
           fields.archived_at = nowSeconds;
         }
       }
+      return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId: null, resync };
+    }
+
+    case "section": {
+      const projectId = String(existing?.project_id ?? fields.project_id);
+      if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");
+      reject(canManagePlanning(projectRole(sql, actorId, projectId)));
+      if (op.type === "create" && fields.sort_order === undefined)
+        fields.sort_order = nextSortOrder(sql, "sections", projectId);
       return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId: null, resync };
     }
 
@@ -893,6 +920,46 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         resync,
       };
     }
+    case "reaction": {
+      // issue/reaction.py: anyone who can see a work item may react to it or to its comments. A
+      // reaction is added or removed (its fields are create-only), only by the person who made it.
+      if (existing && existing.user_id !== actorId) throw new Rejection(404, "reaction_not_found");
+      const workItemId = String(existing?.work_item_id ?? fields.work_item_id);
+      const item = rowOf(sql, "work_item", workItemId);
+      if (!item) throw new Rejection(404, "work_item_not_found");
+      const projectId = String(item.project_id);
+      const project = rowOf(sql, "project", projectId);
+      const pr = projectRole(sql, actorId, projectId);
+      if (!canSeeWorkItem(pr, project?.guest_view_all_features === 1, item.created_by === actorId)) {
+        throw new Rejection(404, "work_item_not_found");
+      }
+      if (op.type === "create") {
+        const commentId = fields.comment_id ?? null;
+        if (commentId !== null) {
+          const comment = rowOf(sql, "comment", String(commentId));
+          if (!comment || comment.work_item_id !== workItemId) throw new Rejection(404, "comment_not_found");
+        }
+        const taken = one(
+          sql,
+          "SELECT 1 FROM reactions WHERE work_item_id = ? AND coalesce(comment_id, '') = ? AND user_id = ? AND reaction = ?",
+          workItemId,
+          commentId ?? "",
+          actorId,
+          fields.reaction
+        );
+        if (taken) throw new Rejection(409, "reaction_exists");
+        fields.project_id = projectId;
+        fields.user_id = actorId;
+        fields.comment_id = commentId;
+      }
+      // Seen like a comment: by whoever can see the work item (ownerId is its creator).
+      return {
+        fields: op.type === "delete" ? {} : { ...fields, ...stamp },
+        projectId,
+        ownerId: String(item.created_by),
+        resync,
+      };
+    }
     case "work_item_subscription": {
       // issue/subscriber.py: anyone who can see a work item chooses for themselves whether to follow it.
       if (existing && existing.user_id !== actorId) throw new Rejection(404, "subscription_not_found");
@@ -1121,6 +1188,12 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
         .exec("SELECT * FROM comments WHERE project_id = ?", projectId)
         .toArray()
         .filter((comment) => visibleItems.has(comment.work_item_id))
+    );
+    out.reaction.push(
+      ...sql
+        .exec("SELECT * FROM reactions WHERE project_id = ?", projectId)
+        .toArray()
+        .filter((reaction) => visibleItems.has(reaction.work_item_id))
     );
     out.work_item_relation.push(
       ...sql

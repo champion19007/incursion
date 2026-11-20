@@ -33,7 +33,7 @@ import {
 import { parseClientMessage, PING, PONG, PROTOCOL_VERSION, type TPresence, type TServerMessage } from "./protocol";
 import * as Y from "yjs";
 import { AUTH, encode, MSG, Reader, SYNC } from "./collab";
-import { workspacePrefix } from "../r2";
+import { EDITOR_FOLDER, workspacePrefix } from "../r2";
 import {
   dropOrphanContents,
   listPageVersions,
@@ -778,6 +778,8 @@ export class WorkspaceDO extends DurableObject<Env> {
       // oxlint-disable-next-line no-await-in-loop -- pagination needs the cursor from the previous page
       const page = await this.env.FILES.list(cursor ? { prefix, cursor } : { prefix });
       for (const obj of page.objects) {
+        // Images inside documents have no row to check against; they are kept.
+        if (obj.key.startsWith(`${prefix}${EDITOR_FOLDER}`)) continue;
         if (!active.has(obj.key) && obj.uploaded.getTime() <= cutoffMs) {
           toDelete.push(obj.key);
         }

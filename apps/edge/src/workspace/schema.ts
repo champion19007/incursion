@@ -873,6 +873,49 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 27,
+    name: "emoji reactions on work items and comments",
+    up: (sql) => {
+      sql.exec(`
+        -- One row per person, emoji and work item (and comment, for a reaction to a comment).
+        CREATE TABLE reactions (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          work_item_id TEXT NOT NULL,
+          comment_id TEXT,
+          user_id TEXT NOT NULL,
+          reaction TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE UNIQUE INDEX reactions_once ON reactions(work_item_id, coalesce(comment_id, ''), user_id, reaction);
+        CREATE INDEX reactions_project ON reactions(project_id);
+      `);
+    },
+  },
+  {
+    version: 28,
+    name: "project sections for grouping work items",
+    up: (sql) => {
+      sql.exec(`
+        CREATE TABLE sections (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          sort_order REAL NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX sections_project ON sections(project_id);
+        -- Work items with section_id = NULL render in a virtual "Unsectioned" group.
+        ALTER TABLE work_items ADD COLUMN section_id TEXT;
+        CREATE INDEX work_items_section ON work_items(section_id);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

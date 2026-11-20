@@ -82,4 +82,27 @@ describe("schema versions and migrations", () => {
       expect(sql.exec("SELECT DISTINCT is_triage FROM states").toArray()).toEqual([{ is_triage: 0 }]);
     });
   });
+
+  it("adds reactions to a database that already has work items, one per person and emoji", async () => {
+    const p = await setupProject();
+    const { itemId } = await p.createItem(p.member);
+    const reactions = WORKSPACE_MIGRATIONS.find((m) => m.version === 27)!;
+    await runInDurableObject(p.stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("DROP TABLE reactions");
+      state.storage.transactionSync(() => reactions.up(sql));
+      expect(sql.exec("SELECT count(*) AS n FROM work_items").one().n).toBe(1);
+      const add = (id: string) =>
+        sql.exec(
+          `INSERT INTO reactions (id, project_id, work_item_id, comment_id, user_id, reaction, created_by, created_at, updated_at)
+           VALUES (?, ?, ?, NULL, 'u1', '👍', 'u1', 0, 0)`,
+          id,
+          p.projectId,
+          itemId
+        );
+      add("r1");
+      // A second identical reaction is refused even with no comment (NULLs would slip past UNIQUE).
+      expect(() => add("r2")).toThrow(/UNIQUE/);
+    });
+  });
 });

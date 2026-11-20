@@ -83,6 +83,96 @@ const itemsIn = async (copy: ILocalCopy, where: string, ...bindings: unknown[]):
   return list.map((row) => Object.assign(toItem(row), { estimate_points_value: parseEstimate(row.estimate_value) }));
 };
 
+const nextDay = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+/** The day (UTC) each completed item was completed: its last state change, else its last update. */
+const completedDays = async (copy: ILocalCopy, items: TPlannedItem[]) => {
+  const done = items.filter((item) => item.state__group === "completed");
+  const changed = await rows(
+    copy,
+    `SELECT work_item_id, max(created_at) AS at FROM work_item_activities
+     WHERE field = 'state' AND work_item_id IN (SELECT value FROM json_each(?)) GROUP BY work_item_id`,
+    JSON.stringify(done.map((item) => item.id))
+  );
+  const at = new Map(changed.map((row) => [String(row.work_item_id), new Date(Number(row.at) * 1000).toISOString()]));
+  return new Map(done.map((item) => [item.id, (at.get(item.id) ?? item.updated_at).slice(0, 10)]));
+};
+
+/**
+ * Burn-down and breakdowns for a cycle or module, as Plane's server builds them: for each day
+ * from start to end, what is still pending (null for days to come), and totals per assignee and
+ * label. "points" weighs items by estimate; "issues" counts them.
+ */
+const distributionOf = async (
+  context: TEdgeContext,
+  s: TScope,
+  items: TPlannedItem[],
+  start: unknown,
+  end: unknown,
+  type: "issues" | "points"
+) => {
+  const weight = (item: TPlannedItem) => (type === "points" ? item.estimate_points_value : 1);
+  const days = await completedDays(s.copy, items);
+  const isDone = (item: TPlannedItem) => days.has(item.id);
+  const total = items.reduce((sum, item) => sum + weight(item), 0);
+
+  const completion_chart: Record<string, number | null> = {};
+  if (typeof start === "string" && typeof end === "string") {
+    const now = today();
+    for (let day = start.slice(0, 10); day <= end.slice(0, 10); day = nextDay(day)) {
+      const completed = items.reduce((sum, item) => sum + ((days.get(item.id) ?? "9999") <= day ? weight(item) : 0), 0);
+      completion_chart[day] = day > now ? null : total - completed;
+    }
+  }
+
+  const totals = (group: TPlannedItem[]) => {
+    const all = group.reduce((sum, item) => sum + weight(item), 0);
+    const completed = group.filter(isDone).reduce((sum, item) => sum + weight(item), 0);
+    return type === "points"
+      ? { total_estimates: all, completed_estimates: completed, pending_estimates: all - completed }
+      : { total_issues: all, completed_issues: completed, pending_issues: all - completed };
+  };
+  const byKey = (keysOf: (item: TPlannedItem) => string[]) => {
+    const groups = new Map<string | null, TPlannedItem[]>();
+    for (const item of items) {
+      const keys = keysOf(item);
+      for (const key of keys.length > 0 ? keys : [null]) groups.set(key, [...(groups.get(key) ?? []), item]);
+    }
+    return groups;
+  };
+
+  const names = new Map(
+    (await context.api.members(s.workspace.slug).catch(() => [])).map((m) => [m.userId, m.displayName])
+  );
+  const labelRows = await rows(s.copy, "SELECT id, name, color FROM labels");
+  const labels = new Map(labelRows.map((row) => [String(row.id), row]));
+  return {
+    completion_chart,
+    assignees: [...byKey((item) => item.assignee_ids)].map(([id, group]) =>
+      Object.assign(
+        {
+          assignee_id: id,
+          display_name: id ? (names.get(id) ?? "") : null,
+          first_name: id ? (names.get(id) ?? "") : null,
+          last_name: id ? "" : null,
+          avatar_url: null,
+        },
+        totals(group)
+      )
+    ),
+    labels: [...byKey((item) => item.label_ids)].map(([id, group]) =>
+      Object.assign(
+        {
+          label_id: id,
+          label_name: id ? String(labels.get(id)?.name ?? "") : null,
+          color: id ? String(labels.get(id)?.color ?? "") : null,
+        },
+        totals(group)
+      )
+    ),
+  };
+};
+
 // ---------------------------------------------------------------- cycles
 
 const cycleView = async (s: TScope, row: TRow) =>
@@ -98,9 +188,16 @@ const cyclesOf = async (s: TScope, where: string, ...bindings: unknown[]) => {
   return Promise.all(list.map((row) => cycleView(s, row)));
 };
 
-const cycleById = async (s: TScope, cycleId: string) => {
+/** A cycle's detail: its card plus the burn-down and breakdowns, by count and by estimate. */
+const cycleById = async (context: TEdgeContext, s: TScope, cycleId: string) => {
   const row = await one(s.copy, "SELECT * FROM cycles WHERE id = ?", cycleId);
-  return row ? cycleView(s, row) : notFound("cycle");
+  if (!row) return notFound("cycle");
+  const items = await itemsIn(s.copy, "w.cycle_id = ?", cycleId);
+  return {
+    ...(await cycleView(s, row)),
+    distribution: await distributionOf(context, s, items, row.start_date, row.end_date, "issues"),
+    estimate_distribution: await distributionOf(context, s, items, row.start_date, row.end_date, "points"),
+  };
 };
 
 const P = "/api/workspaces/:slug/projects/:projectId";
@@ -115,16 +212,29 @@ route("GET", `${P}/archived-cycles`, async (_r, context, { slug, projectId }) =>
   cyclesOf(await scope(context, slug!), "project_id = ? AND archived_at IS NOT NULL", projectId)
 );
 route("GET", `${P}/cycles/:cycleId`, async (_r, context, { slug, cycleId }) =>
-  cycleById(await scope(context, slug!), cycleId!)
+  cycleById(context, await scope(context, slug!), cycleId!)
 );
 route("GET", `${P}/archived-cycles/:cycleId`, async (_r, context, { slug, cycleId }) =>
-  cycleById(await scope(context, slug!), cycleId!)
+  cycleById(context, await scope(context, slug!), cycleId!)
 );
 route("GET", `${P}/cycles/:cycleId/progress`, async (_r, context, { slug, cycleId }) => {
   const s = await scope(context, slug!);
   return progressOf(await itemsIn(s.copy, "w.cycle_id = ?", cycleId));
 });
-route("GET", `${P}/cycles/:cycleId/analytics`, () => ({ assignees: [], labels: [], completion_chart: {} }));
+route("GET", `${P}/cycles/:cycleId/analytics`, async (request, context, { slug, cycleId }) => {
+  const s = await scope(context, slug!);
+  const row = await one(s.copy, "SELECT * FROM cycles WHERE id = ?", cycleId);
+  if (!row) return notFound("cycle");
+  const type = request.params.type === "points" ? "points" : "issues";
+  return distributionOf(
+    context,
+    s,
+    await itemsIn(s.copy, "w.cycle_id = ?", cycleId),
+    row.start_date,
+    row.end_date,
+    type
+  );
+});
 
 route("POST", `${P}/cycles`, async (request, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
@@ -133,7 +243,7 @@ route("POST", `${P}/cycles`, async (request, context, { slug, projectId }) => {
     fieldsFor(request.body, CYCLE_FIELDS, ["project_id", "logo_props", "timezone", "owned_by_id"])
   );
   await write(context, s.copy, "cycle", "create", id, { ...fields, project_id: projectId });
-  return cycleById(s, id);
+  return cycleById(context, s, id);
 });
 
 const updateCycle = async (context: TEdgeContext, slug: string, cycleId: string, body: unknown) => {
@@ -142,7 +252,7 @@ const updateCycle = async (context: TEdgeContext, slug: string, cycleId: string,
     fieldsFor(body, CYCLE_FIELDS, ["project_id", "logo_props", "timezone", "id", "workspace_id"])
   );
   if (Object.keys(fields).length > 0) await write(context, s.copy, "cycle", "update", cycleId, fields);
-  return cycleById(s, cycleId);
+  return cycleById(context, s, cycleId);
 };
 route("PATCH", `${P}/cycles/:cycleId`, (request, context, params) =>
   updateCycle(context, params.slug!, params.cycleId!, request.body)
@@ -156,7 +266,7 @@ route("DELETE", `${P}/cycles/:cycleId`, async (_r, context, { slug, cycleId }) =
 route("POST", `${P}/cycles/:cycleId/archive`, async (_r, context, { slug, cycleId }) => {
   const s = await scope(context, slug!);
   await write(context, s.copy, "cycle", "update", cycleId!, { archived_at: Math.floor(Date.now() / 1000) });
-  const cycle = await cycleById(s, cycleId!);
+  const cycle = await cycleById(context, s, cycleId!);
   return { archived_at: cycle.archived_at };
 });
 route("DELETE", `${P}/cycles/:cycleId/archive`, async (_r, context, { slug, cycleId }) => {
@@ -239,9 +349,16 @@ const modulesOf = async (s: TScope, where: string, ...bindings: unknown[]) => {
   return Promise.all(list.map((row) => moduleView(s, row)));
 };
 
-const moduleById = async (s: TScope, moduleId: string) => {
+/** A module's detail: its card plus the burn-down and breakdowns, by count and by estimate. */
+const moduleById = async (context: TEdgeContext, s: TScope, moduleId: string) => {
   const row = await one(s.copy, "SELECT * FROM modules WHERE id = ?", moduleId);
-  return row ? moduleView(s, row) : notFound("module");
+  if (!row) return notFound("module");
+  const items = await itemsIn(s.copy, "EXISTS (SELECT 1 FROM json_each(w.module_ids) WHERE value = ?)", moduleId);
+  return {
+    ...(await moduleView(s, row)),
+    distribution: await distributionOf(context, s, items, row.start_date, row.target_date, "issues"),
+    estimate_distribution: await distributionOf(context, s, items, row.start_date, row.target_date, "points"),
+  };
 };
 
 route("GET", "/api/workspaces/:slug/modules", async (_r, context, { slug }) =>
@@ -254,10 +371,10 @@ route("GET", `${P}/archived-modules`, async (_r, context, { slug, projectId }) =
   modulesOf(await scope(context, slug!), "project_id = ? AND archived_at IS NOT NULL", projectId)
 );
 route("GET", `${P}/modules/:moduleId`, async (_r, context, { slug, moduleId }) =>
-  moduleById(await scope(context, slug!), moduleId!)
+  moduleById(context, await scope(context, slug!), moduleId!)
 );
 route("GET", `${P}/archived-modules/:moduleId`, async (_r, context, { slug, moduleId }) =>
-  moduleById(await scope(context, slug!), moduleId!)
+  moduleById(context, await scope(context, slug!), moduleId!)
 );
 
 const MODULE_IGNORED = [
@@ -275,14 +392,14 @@ route("POST", `${P}/modules`, async (request, context, { slug, projectId }) => {
   const id = context.newId();
   const fields = normaliseDates(fieldsFor(request.body, MODULE_FIELDS, MODULE_IGNORED));
   await write(context, s.copy, "module", "create", id, { ...fields, project_id: projectId });
-  return moduleById(s, id);
+  return moduleById(context, s, id);
 });
 
 const updateModule = async (context: TEdgeContext, slug: string, moduleId: string, body: unknown) => {
   const s = await scope(context, slug);
   const fields = normaliseDates(fieldsFor(body, MODULE_FIELDS, MODULE_IGNORED));
   if (Object.keys(fields).length > 0) await write(context, s.copy, "module", "update", moduleId, fields);
-  return moduleById(s, moduleId);
+  return moduleById(context, s, moduleId);
 };
 route("PATCH", `${P}/modules/:moduleId`, (request, context, params) =>
   updateModule(context, params.slug!, params.moduleId!, request.body)
@@ -299,7 +416,7 @@ route("DELETE", `${P}/modules/:moduleId`, async (_r, context, { slug, moduleId }
 route("POST", `${P}/modules/:moduleId/archive`, async (_r, context, { slug, moduleId }) => {
   const s = await scope(context, slug!);
   await write(context, s.copy, "module", "update", moduleId!, { archived_at: Math.floor(Date.now() / 1000) });
-  return { archived_at: (await moduleById(s, moduleId!)).archived_at };
+  return { archived_at: (await moduleById(context, s, moduleId!)).archived_at };
 });
 route("DELETE", `${P}/modules/:moduleId/archive`, async (_r, context, { slug, moduleId }) => {
   const s = await scope(context, slug!);

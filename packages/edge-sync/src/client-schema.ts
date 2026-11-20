@@ -10,7 +10,7 @@
 import { TABLE, type TSqlLike } from "./apply";
 
 /** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
-export const CLIENT_SCHEMA_VERSION = 24;
+export const CLIENT_SCHEMA_VERSION = 25;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -43,9 +43,10 @@ export const clientEntityTables = (p: string) => `
     assignee_ids TEXT NOT NULL DEFAULT '[]', label_ids TEXT NOT NULL DEFAULT '[]', parent_id TEXT,
     start_date TEXT, target_date TEXT, sort_order REAL NOT NULL,
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
-    cycle_id TEXT, module_ids TEXT NOT NULL DEFAULT '[]', archived_at INTEGER, estimate_point TEXT
+    cycle_id TEXT, module_ids TEXT NOT NULL DEFAULT '[]', archived_at INTEGER, estimate_point TEXT, section_id TEXT
   );
   CREATE INDEX IF NOT EXISTS ${p}work_items_project ON ${p}work_items(project_id);
+  CREATE INDEX IF NOT EXISTS ${p}work_items_section ON ${p}work_items(section_id);
   CREATE TABLE IF NOT EXISTS ${p}cycles (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
     start_date TEXT, end_date TEXT, sort_order REAL NOT NULL, archived_at INTEGER,
@@ -57,6 +58,11 @@ export const clientEntityTables = (p: string) => `
     start_date TEXT, target_date TEXT, sort_order REAL NOT NULL, archived_at INTEGER,
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS ${p}sections (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, sort_order REAL NOT NULL,
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS ${p}sections_project ON ${p}sections(project_id);
   CREATE TABLE IF NOT EXISTS ${p}views (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
     access INTEGER NOT NULL DEFAULT 1, rich_filters TEXT NOT NULL DEFAULT '{}', display_filters TEXT NOT NULL DEFAULT '{}',
@@ -212,6 +218,12 @@ export const clientEntityTables = (p: string) => `
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
   CREATE INDEX IF NOT EXISTS ${p}automation_rules_project ON ${p}automation_rules(project_id);
+  CREATE TABLE IF NOT EXISTS ${p}reactions (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, comment_id TEXT,
+    user_id TEXT NOT NULL, reaction TEXT NOT NULL,
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS ${p}reactions_work_item ON ${p}reactions(work_item_id);
 `;
 
 /** Creates (or recreates, after a schema change) the local tables. Returns true if it was reset. */

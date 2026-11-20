@@ -21,6 +21,7 @@ export const TABLE: Record<TEntity, string> = {
   comment: "comments",
   cycle: "cycles",
   module: "modules",
+  section: "sections",
   view: "views",
   notification: "notifications",
   time_entry: "time_entries",
@@ -50,10 +51,12 @@ export const TABLE: Record<TEntity, string> = {
   page: "pages",
   favorite: "favorites",
   automation_rule: "automation_rules",
+  reaction: "reactions",
 };
 
 /** Table names, children first: the order to delete in. */
 export const TABLES_CHILDREN_FIRST = [
+  "reactions",
   "automation_rules",
   "agile_deliveries",
   "agile_integrations",
@@ -87,6 +90,7 @@ export const TABLES_CHILDREN_FIRST = [
   "estimates",
   "cycles",
   "modules",
+  "sections",
   "labels",
   "states",
   "project_members",
@@ -177,7 +181,15 @@ const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string, t: (nam
     case "estimate_point":
       sql.exec(`UPDATE ${t("work_items")} SET estimate_point = NULL WHERE estimate_point = ?`, entityId);
       return;
+    case "section":
+      // Deleting a section leaves its work items in place, moved to the "Unsectioned" group.
+      sql.exec(`UPDATE ${t("work_items")} SET section_id = NULL WHERE section_id = ?`, entityId);
+      return;
+    case "comment":
+      sql.exec(`DELETE FROM ${t("reactions")} WHERE comment_id = ?`, entityId);
+      return;
     case "work_item":
+      sql.exec(`DELETE FROM ${t("reactions")} WHERE work_item_id = ?`, entityId);
       sql.exec(`DELETE FROM ${t("comments")} WHERE work_item_id = ?`, entityId);
       sql.exec(`DELETE FROM ${t("notifications")} WHERE work_item_id = ?`, entityId);
       sql.exec(`DELETE FROM ${t("work_item_relations")} WHERE work_item_id = ? OR related_id = ?`, entityId, entityId);

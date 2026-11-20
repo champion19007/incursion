@@ -105,6 +105,14 @@ export const toLabel = (row: TRow, context: TMapContext) => ({
   sort_order: Number(row.sort_order),
 });
 
+export const toSection = (row: TRow, context: TMapContext) => ({
+  id: String(row.id),
+  name: String(row.name),
+  project_id: String(row.project_id),
+  workspace_id: context.workspaceId,
+  sort_order: Number(row.sort_order),
+});
+
 export const toWorkItem = (
   row: TRow,
   extra: { subIssuesCount?: number; stateGroup?: string | null; linkCount?: number; attachmentCount?: number } = {}
@@ -286,7 +294,7 @@ const stripHtml = (html: string) =>
 
 export const toComment = (
   row: TRow,
-  context: TMapContext & { actor?: { id: string; display_name: string } | undefined }
+  context: TMapContext & { actor?: { id: string; display_name: string } | undefined; reactions?: unknown[] }
 ) => {
   const html = String(row.body_html);
   const actorId = String(row.created_by);
@@ -315,7 +323,7 @@ export const toComment = (
     comment_stripped: stripHtml(html),
     comment_json: {},
     attachments: [],
-    comment_reactions: [],
+    comment_reactions: context.reactions ?? [],
     access: "INTERNAL",
     external_id: undefined,
     external_source: undefined,
@@ -366,6 +374,7 @@ export const STATE_FIELDS = {
   default: "is_default",
 };
 export const LABEL_FIELDS = { name: "name", color: "color", sort_order: "sort_order" };
+export const SECTION_FIELDS = { name: "name", sort_order: "sort_order" };
 export const WORK_ITEM_FIELDS = {
   name: "name",
   description_html: "description_html",

@@ -35,7 +35,15 @@ import { defaultDeps, sendAlert } from "./ops/alerts";
 import { authBackupKey, workspaceBackupKey } from "./ops/backup";
 import { runRestoreTest } from "./ops/restore-test";
 import { runScheduled } from "./ops/scheduled";
-import { MAX_UPLOAD_BYTES, presignDownload, presignUpload, safeFileName, workspacePrefix } from "./r2";
+import {
+  EDITOR_FOLDER,
+  editorAssetKey,
+  MAX_UPLOAD_BYTES,
+  presignDownload,
+  presignUpload,
+  safeFileName,
+  workspacePrefix,
+} from "./r2";
 /** A whole doc in base64 plus its html preview. */
 const MAX_PAGE_SAVE_BYTES = 4 * 1024 * 1024;
 import type { TResult } from "./sql";
@@ -371,7 +379,10 @@ route("PUT", "/api/workspaces/:slug/files/upload", async (request, env, params, 
   // Refused near R2's free amounts, so storage never bills.
   if (!(await authStub(env).reserveR2Write(size, "upload"))) throw new HttpError(507, "storage_full");
   const contentType = request.headers.get("content-type") ?? "";
-  const key = `${workspacePrefix(workspace.id)}${crypto.randomUUID()}/${safeFileName(url.searchParams.get("name"))}`;
+  // Images inside documents (kind=editor) live in their own folder, which the daily orphan
+  // clean-up leaves alone: unlike attachments, nothing records them as rows.
+  const folder = url.searchParams.get("kind") === "editor" ? EDITOR_FOLDER : "";
+  const key = `${workspacePrefix(workspace.id)}${folder}${crypto.randomUUID()}/${safeFileName(url.searchParams.get("name"))}`;
   await env.FILES.put(key, request.body, {
     httpMetadata: { contentType: /^[\w.+-]+\/[\w.+-]+$/.test(contentType) ? contentType : "application/octet-stream" },
   });
@@ -397,6 +408,25 @@ route("GET", "/api/workspaces/:slug/files/open", async (request, env, params, ur
     },
   });
 });
+
+// Images inside documents, at the addresses Plane's editor uses. The asset id is the file's key
+// (base64url); after the usual checks this redirects to the file route above.
+for (const path of [
+  "/api/assets/v2/workspaces/:slug/:assetId{/}?",
+  "/api/assets/v2/workspaces/:slug/download/:assetId{/}?",
+  "/api/assets/v2/workspaces/:slug/projects/:projectId/:assetId{/}?",
+  "/api/assets/v2/workspaces/:slug/projects/:projectId/download/:assetId{/}?",
+]) {
+  route("GET", path, async (request, env, params) => {
+    const { user } = await authenticate(request, env);
+    const { workspace, stub } = await resolveWorkspace(env, params.slug!);
+    unwrap(await stub.info(user.id));
+    const key = editorAssetKey(params.assetId!);
+    if (!key?.startsWith(`${workspacePrefix(workspace.id)}${EDITOR_FOLDER}`)) throw new HttpError(404, "not_found");
+    const target = `/api/workspaces/${encodeURIComponent(params.slug!)}/files/open?key=${encodeURIComponent(key)}`;
+    return new Response(null, { status: 302, headers: { location: target } });
+  });
+}
 
 // A doc's document: the Yjs state as raw bytes (empty when never saved). Read access follows the
 // doc's visibility; x-can-edit says whether a save would be accepted.

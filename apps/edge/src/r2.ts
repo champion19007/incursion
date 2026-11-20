@@ -53,6 +53,20 @@ export const safeFileName = (name: unknown) => {
 /** Every object of a workspace lives under this prefix; download checks rely on it. */
 export const workspacePrefix = (workspaceId: string) => `ws/${workspaceId}/`;
 
+/** Folder (under the workspace prefix) for images inside documents; never cleaned as orphans. */
+export const EDITOR_FOLDER = "editor/";
+
+/** The file key an editor asset id stands for (base64url of the key), or null if it is not one. */
+export const editorAssetKey = (assetId: string): string | null => {
+  try {
+    const bytes = Uint8Array.from(atob(assetId.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
+    const key = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes);
+    return key.includes("..") ? null : key;
+  } catch {
+    return null;
+  }
+};
+
 export const presignUpload = async (
   env: Env,
   input: { workspaceId: string; fileName: unknown; contentType: unknown; size: unknown }

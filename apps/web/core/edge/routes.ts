@@ -14,6 +14,7 @@ import { queryWorkItems } from "./issue-query";
 import type { ILocalCopy } from "./local-copy";
 import {
   LABEL_FIELDS,
+  SECTION_FIELDS,
   PROJECT_FIELDS,
   STATE_FIELDS,
   WORK_ITEM_FIELDS,
@@ -21,6 +22,7 @@ import {
   toComment,
   toFields,
   toLabel,
+  toSection,
   toProject,
   toState,
   toWorkItem,
@@ -342,6 +344,42 @@ route("DELETE", "/api/workspaces/:slug/projects/:projectId/issue-labels/:labelId
   return null;
 });
 
+// ---------------------------------------------------------------- sections
+
+const sectionsOf = async (s: TScope, projectId: string) =>
+  (await rows(s.copy, "SELECT * FROM sections WHERE project_id = ? ORDER BY sort_order, created_at", projectId)).map(
+    (row) => toSection(row, { workspaceId: s.workspace.id })
+  );
+
+const sectionView = async (s: TScope, sectionId: string) => {
+  const row = await one(s.copy, "SELECT * FROM sections WHERE id = ?", sectionId);
+  return row ? toSection(row, { workspaceId: s.workspace.id }) : notFound("section");
+};
+
+route("GET", "/api/workspaces/:slug/projects/:projectId/sections", async (_r, context, { slug, projectId }) =>
+  sectionsOf(await scope(context, slug!), projectId!)
+);
+route("POST", "/api/workspaces/:slug/projects/:projectId/sections", async (request, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  const id = context.newId();
+  await write(context, s.copy, "section", "create", id, {
+    ...fieldsFor(request.body, SECTION_FIELDS),
+    project_id: projectId,
+  });
+  return sectionView(s, id);
+});
+route("PATCH", "/api/workspaces/:slug/projects/:projectId/sections/:sectionId", async (request, context, params) => {
+  const s = await scope(context, params.slug!);
+  const fields = fieldsFor(request.body, SECTION_FIELDS, ["project_id", "workspace_id", "id"]);
+  if (Object.keys(fields).length > 0) await write(context, s.copy, "section", "update", params.sectionId!, fields);
+  return sectionView(s, params.sectionId!);
+});
+route("DELETE", "/api/workspaces/:slug/projects/:projectId/sections/:sectionId", async (_r, context, params) => {
+  const s = await scope(context, params.slug!);
+  await write(context, s.copy, "section", "delete", params.sectionId!);
+  return null;
+});
+
 // ---------------------------------------------------------------- work items
 
 export const WORK_ITEM_SELECT = `
@@ -375,14 +413,15 @@ export const workItemView = async (s: TScope, itemId: string) => {
   const row = await one(s.copy, `${WORK_ITEM_SELECT} WHERE w.id = ?`, itemId);
   if (!row) return notFound("work_item");
   // The work item page reads its links and attachments from here (Plane's expand).
-  const [links, attachments] = await Promise.all([
+  const [links, attachments, reactions] = await Promise.all([
     rows(s.copy, "SELECT * FROM work_item_links WHERE work_item_id = ? ORDER BY created_at, id", itemId),
     rows(s.copy, "SELECT * FROM work_item_attachments WHERE work_item_id = ? ORDER BY created_at, id", itemId),
+    reactionsOf(s, "work_item_id = ? AND comment_id IS NULL", itemId),
   ]);
   return {
     ...toItem(row),
     is_subscribed: await isFollowing(s, itemId),
-    issue_reactions: [],
+    issue_reactions: reactions,
     issue_attachments: attachments.map((attachment) => toAttachment(attachment, s.workspace.slug)),
     issue_link: links.map(toLink),
     issue_relation: [],
@@ -543,11 +582,13 @@ route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId/history"
     "SELECT * FROM comments WHERE work_item_id = ? ORDER BY created_at, id",
     params.issueId!
   );
+  const reactions = await reactionsOf(s, "work_item_id = ? AND comment_id IS NOT NULL", params.issueId!);
   return comments.map((row) => {
     const member = members.find((m) => m.userId === row.created_by);
     return toComment(row, {
       workspaceId: s.workspace.id,
       actor: member ? { id: member.userId, display_name: member.displayName } : undefined,
+      reactions: reactions.filter((reaction) => reaction.comment === row.id),
     });
   });
 });
@@ -560,6 +601,7 @@ const commentView = async (s: TScope, context: TEdgeContext, slug: string, comme
   return toComment(row, {
     workspaceId: s.workspace.id,
     actor: member ? { id: member.userId, display_name: member.displayName } : undefined,
+    reactions: await reactionsOf(s, "comment_id = ?", commentId),
   });
 };
 
@@ -795,6 +837,94 @@ route("DELETE", `${ATTACHMENTS}/:attachmentId`, async (_r, context, { slug, atta
   await write(context, s.copy, "work_item_attachment", "delete", attachmentId!);
   return null;
 });
+
+// ---------------------------------------------------------------- images inside documents
+// On edge the editor uploads straight to the app's own server (FileService). These calls only
+// report or change upload status, so they are acknowledged; the files are kept (apps/edge:
+// EDITOR_FOLDER), and a copied document can share its images.
+
+const ASSETS = "/api/assets/v2/workspaces/:slug";
+route("PATCH", `${ASSETS}/:assetId`, () => null);
+route("PATCH", `${ASSETS}/projects/:projectId/:assetId`, () => null);
+route("POST", `${ASSETS}/:entityId/bulk`, () => null);
+route("POST", `${ASSETS}/projects/:projectId/:entityId/bulk`, () => null);
+route("GET", `${ASSETS}/check/:assetId`, () => ({ exists: true }));
+route("POST", `${ASSETS}/restore/:assetId`, () => null);
+route("DELETE", `${ASSETS}/:assetId`, () => null);
+route("POST", `${ASSETS}/duplicate-assets/:assetId`, (_r, _c, { assetId }) => ({ asset_id: assetId }));
+
+// ---------------------------------------------------------------- reactions
+// Emoji reactions on work items and their comments: one per person and emoji, removed only by
+// that person (apps/edge: sync/model.ts, "reaction").
+
+const toReaction = (row: TRow, workspaceId: string) => ({
+  id: String(row.id),
+  actor: String(row.user_id),
+  issue: String(row.work_item_id),
+  comment: row.comment_id === null ? undefined : String(row.comment_id),
+  reaction: String(row.reaction),
+  workspace: workspaceId,
+  project: String(row.project_id),
+  created_at: iso(row.created_at),
+  updated_at: iso(row.updated_at),
+  created_by: String(row.created_by),
+  updated_by: String(row.created_by),
+  // The UI shows the name from its member list; this is only its fallback.
+  display_name: "",
+});
+
+async function reactionsOf(s: TScope, where: string, id: string) {
+  const list = await rows(s.copy, `SELECT * FROM reactions WHERE ${where} ORDER BY created_at, id`, id);
+  return list.map((row) => toReaction(row, s.workspace.id));
+}
+
+const addReaction = async (context: TEdgeContext, s: TScope, body: unknown, target: Record<string, unknown>) => {
+  const reaction = bodyOf(body).reaction;
+  if (typeof reaction !== "string" || !reaction) throw new EdgeHttpError(400, { error: "reaction_required" });
+  const id = context.newId();
+  await write(context, s.copy, "reaction", "create", id, { ...target, reaction });
+  const row = await one(s.copy, "SELECT * FROM reactions WHERE id = ?", id);
+  return row ? toReaction(row, s.workspace.id) : notFound("reaction");
+};
+
+/** Removes the signed-in person's own reaction (Plane deletes by emoji, not by id). */
+const removeReaction = async (context: TEdgeContext, s: TScope, where: string, id: string, reaction: string) => {
+  const own = await one(
+    s.copy,
+    `SELECT id FROM reactions WHERE ${where} AND user_id = ? AND reaction = ?`,
+    id,
+    s.me.id,
+    decodeURIComponent(reaction)
+  );
+  if (!own) return notFound("reaction");
+  await write(context, s.copy, "reaction", "delete", String(own.id));
+  return null;
+};
+
+const ITEM_REACTIONS = "/api/workspaces/:slug/projects/:projectId/issues/:issueId/reactions";
+route("GET", ITEM_REACTIONS, async (_r, context, { slug, issueId }) =>
+  reactionsOf(await scope(context, slug!), "work_item_id = ? AND comment_id IS NULL", issueId!)
+);
+route("POST", ITEM_REACTIONS, async (request, context, { slug, issueId }) =>
+  addReaction(context, await scope(context, slug!), request.body, { work_item_id: issueId })
+);
+route("DELETE", `${ITEM_REACTIONS}/:reaction`, async (_r, context, { slug, issueId, reaction }) =>
+  removeReaction(context, await scope(context, slug!), "work_item_id = ? AND comment_id IS NULL", issueId!, reaction!)
+);
+
+const COMMENT_REACTIONS = "/api/workspaces/:slug/projects/:projectId/comments/:commentId/reactions";
+route("GET", COMMENT_REACTIONS, async (_r, context, { slug, commentId }) =>
+  reactionsOf(await scope(context, slug!), "comment_id = ?", commentId!)
+);
+route("POST", COMMENT_REACTIONS, async (request, context, { slug, commentId }) => {
+  const s = await scope(context, slug!);
+  const comment = await one(s.copy, "SELECT work_item_id FROM comments WHERE id = ?", commentId);
+  if (!comment) return notFound("comment");
+  return addReaction(context, s, request.body, { work_item_id: comment.work_item_id, comment_id: commentId });
+});
+route("DELETE", `${COMMENT_REACTIONS}/:reaction`, async (_r, context, { slug, commentId, reaction }) =>
+  removeReaction(context, await scope(context, slug!), "comment_id = ?", commentId!, reaction!)
+);
 
 // ---------------------------------------------------------------- subscriptions
 // The same rule the server notifies by (apps/edge sync/notifications.ts): the creator, assignees

@@ -30,6 +30,42 @@ const setup = async () => {
   return { ...edge, base, item };
 };
 
+describe("burn-down on edge", () => {
+  it("charts what is still pending each day, with nothing for days to come", async () => {
+    const { context, base, item } = await setup();
+    const cycle = await call(context, "POST", `${base}/cycles/`, {
+      name: "Sprint",
+      start_date: day(-2),
+      end_date: day(2),
+      logo_props: {},
+    });
+    const cycleId = String(cycle.data.id);
+    const [a, b] = [await item("A"), await item("B")];
+    await call(context, "POST", `${base}/cycles/${cycleId}/cycle-issues/`, { issues: [a, b] });
+    const done = await call(context, "POST", `${base}/states/`, { name: "Done", group: "completed", color: "#0a0" });
+    await call(context, "PATCH", `${base}/issues/${a}/`, { state_id: String(done.data.id) });
+
+    const analytics = await call(context, "GET", `${base}/cycles/${cycleId}/analytics/?type=issues`);
+    expect(analytics.data.completion_chart).toEqual({
+      [day(-2)]: 2,
+      [day(-1)]: 2,
+      [day(0)]: 1,
+      [day(1)]: null,
+      [day(2)]: null,
+    });
+    expect(analytics.data.assignees).toEqual([
+      expect.objectContaining({ assignee_id: null, total_issues: 2, completed_issues: 1, pending_issues: 1 }),
+    ]);
+    const points = await call(context, "GET", `${base}/cycles/${cycleId}/analytics/?type=points`);
+    expect(points.data.labels).toEqual([expect.objectContaining({ label_id: null, total_estimates: 0 })]);
+
+    const detail = (await call(context, "GET", `${base}/cycles/${cycleId}/`)).data;
+    expect((detail.distribution as { completion_chart: object }).completion_chart).toEqual(
+      analytics.data.completion_chart
+    );
+  });
+});
+
 describe("cycles on edge", () => {
   it("creates a cycle and reports its status and progress", async () => {
     const { context, base, item } = await setup();

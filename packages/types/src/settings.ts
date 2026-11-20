@@ -30,6 +30,7 @@ export type TProjectSettingsTabs =
   | "features_more"
   | "states"
   | "labels"
+  | "sections"
   | "estimates"
   | "automations";
 export type TProjectSettingsItem = {

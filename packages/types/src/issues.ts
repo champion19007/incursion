@@ -73,6 +73,14 @@ export interface IIssueLabelTree extends IIssueLabel {
   children: IIssueLabel[] | undefined;
 }
 
+export interface ISection {
+  id: string;
+  name: string;
+  project_id: string;
+  workspace_id: string;
+  sort_order: number;
+}
+
 export interface IIssueActivity {
   access?: "EXTERNAL" | "INTERNAL";
   actor: string;

@@ -6,4 +6,6 @@ export default defineConfig({
   dts: true,
   platform: "neutral",
   exports: true,
+  // The built file loads ./locales/<language>/<namespace>.json (src/load-locale.ts).
+  copy: [{ from: "src/locales", to: "dist/locales" }],
 });

@@ -17,6 +17,7 @@ import {
   type TUser,
 } from "./auth/auth-do";
 import { authStub, workspaceStub } from "./auth/stub";
+import { SessionCache } from "./auth/session-cache";
 import { signSessionToken, verifySessionToken } from "./auth/tokens";
 import type { Env } from "./env";
 import {
@@ -79,6 +80,11 @@ const signedIn = async (env: Env, result: { user: TUser; session: TSession }, st
   );
 };
 
+// Most authenticated requests hit this instead of the global AuthDO. The 30s TTL bounds how long
+// a revoked session (logout, password change) keeps working on an isolate that cached it.
+const SESSION_CACHE_TTL_MS = 30_000;
+const sessionCache = new SessionCache<{ user: TUser; session: TSession }>(SESSION_CACHE_TTL_MS, 10_000);
+
 /**
  * Who is calling: a session from the cookie (browsers) or a bearer token (scripts, tests), or a
  * personal API token. API tokens get `session: null`; see authenticateSession.
@@ -93,8 +99,15 @@ const authenticate = async (request: Request, env: Env): Promise<{ user: TUser; 
   const claims = await verifySessionToken(bearer ?? getCookie(request, SESSION_COOKIE), env.SESSION_SECRET);
   if (!claims) throw new HttpError(401, "unauthenticated");
   // Signature alone is not enough: the session may have been revoked (logout, password change).
+  // The cache lets most requests skip the hop to the global AuthDO; session-cache.ts covers the lag.
+  const cached = sessionCache.get(claims.sid);
+  if (cached && cached.user.id === claims.uid) return cached;
   const current = await authStub(env).getSession(claims.sid);
-  if (!current || current.user.id !== claims.uid) throw new HttpError(401, "unauthenticated");
+  if (!current || current.user.id !== claims.uid) {
+    sessionCache.delete(claims.sid);
+    throw new HttpError(401, "unauthenticated");
+  }
+  sessionCache.set(claims.sid, current);
   return current;
 };
 
@@ -212,6 +225,7 @@ route("POST", "/api/auth/logout", async (request, env) => {
   try {
     const { session } = await authenticateSession(request, env);
     await authStub(env).logout(session.id);
+    sessionCache.delete(session.id); // best-effort on this isolate; others clear at the TTL
   } catch (error) {
     if (!(error instanceof HttpError)) throw error;
   }

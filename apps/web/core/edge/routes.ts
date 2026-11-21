@@ -437,6 +437,50 @@ route("GET", "/api/workspaces/:slug/projects/:projectId/issues", async (request,
   return queryWorkItems(await workItemsOf(s.copy, projectId!), request.params);
 });
 
+// An old-style work item link (/projects/:id/issues/:id) asks for the item's key, then redirects.
+route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId/meta", async (_r, context, params) => {
+  const s = await scope(context, params.slug!);
+  const row = await one(
+    s.copy,
+    "SELECT p.identifier, w.sequence_id FROM work_items w JOIN projects p ON p.id = w.project_id WHERE w.id = ? AND w.project_id = ?",
+    params.issueId!,
+    params.projectId!
+  );
+  if (!row) throw new EdgeHttpError(404, { error: "Work item not found." });
+  return { project_identifier: String(row.identifier), sequence_id: String(row.sequence_id) };
+});
+
+// The Projects list's counts per project.
+route("GET", "/api/workspaces/:slug/project-stats", async (request, context, params) => {
+  const s = await scope(context, params.slug!);
+  const wanted = request.params.project_ids?.split(",").filter(Boolean);
+  const projects = await rows(s.copy, "SELECT id FROM projects WHERE archived_at IS NULL");
+  const count = async (query: string, projectId: string) => Number((await one(s.copy, query, projectId))?.n ?? 0);
+  return Promise.all(
+    projects
+      .map((p) => String(p.id))
+      .filter((id) => !wanted || wanted.includes(id))
+      .map(async (id) => ({
+        id,
+        total_issues: await count(
+          `SELECT count(*) AS n FROM work_items w WHERE w.project_id = ? AND w.archived_at IS NULL AND ${OUT_OF_INTAKE}`,
+          id
+        ),
+        completed_issues: await count(
+          `SELECT count(*) AS n FROM work_items w JOIN states st ON st.id = w.state_id
+           WHERE w.project_id = ? AND w.archived_at IS NULL AND st.state_group = 'completed' AND ${OUT_OF_INTAKE}`,
+          id
+        ),
+        total_cycles: await count("SELECT count(*) AS n FROM cycles WHERE project_id = ? AND archived_at IS NULL", id),
+        total_modules: await count(
+          "SELECT count(*) AS n FROM modules WHERE project_id = ? AND archived_at IS NULL",
+          id
+        ),
+        total_members: await count("SELECT count(*) AS n FROM project_members WHERE project_id = ?", id),
+      }))
+  );
+});
+
 // Views > All work items: every project in the synced copy, filtered like a project's list.
 route("GET", "/api/workspaces/:slug/issues", async (request, context, { slug }) => {
   const s = await scope(context, slug!);

@@ -54,6 +54,13 @@ describe("Your work on edge", () => {
     ]);
     expect(profile.data.user_data).toMatchObject({ display_name: "Alice" });
 
+    // The Assigned, Created and Subscribed tabs.
+    const list = async (query: string) =>
+      (await call(context, "GET", `/api/workspaces/acme/user-issues/${me.id}/?${query}&per_page=50`)).data;
+    expect((await list(`assignees=${me.id}`)).total_count).toBe(2);
+    expect((await list(`created_by=${me.id}`)).total_count).toBe(3);
+    expect((await list(`subscriber=${me.id}`)).results).toEqual([]);
+
     const activity = await call(context, "GET", `/api/workspaces/acme/user-activity/${me.id}/?per_page=50`);
     expect(activity.status).toBe(200);
     expect(activity.data).toMatchObject({ prev_page_results: false, results: expect.any(Array) as unknown });
@@ -70,5 +77,35 @@ describe("Your work on edge", () => {
       is_enabled: false,
     });
     expect(toggled.data).toMatchObject({ key: "recents", is_enabled: false });
+  });
+});
+
+describe("screens found stuck in user testing", () => {
+  it("answers project counts, old-style item links, drafts and stickies", async () => {
+    const { context } = await createTestEdge();
+    const project = await call(context, "POST", "/api/workspaces/acme/projects/", {
+      name: "Launch",
+      identifier: "LCH",
+    });
+    const projectId = String(project.data.id);
+    const item = await call(context, "POST", `/api/workspaces/acme/projects/${projectId}/issues/`, { name: "One" });
+
+    const stats = await call(context, "GET", `/api/workspaces/acme/project-stats/?project_ids=${projectId}`);
+    expect(stats.data).toEqual([
+      { id: projectId, total_issues: 1, completed_issues: 0, total_cycles: 0, total_modules: 0, total_members: 1 },
+    ]);
+
+    const meta = await call(
+      context,
+      "GET",
+      `/api/workspaces/acme/projects/${projectId}/issues/${String(item.data.id)}/meta/`
+    );
+    expect(meta.data).toEqual({ project_identifier: "LCH", sequence_id: "1" });
+
+    expect((await call(context, "GET", "/api/workspaces/acme/draft-issues/")).data).toMatchObject({ results: [] });
+    expect((await call(context, "GET", "/api/workspaces/acme/stickies/")).data).toMatchObject({
+      results: [],
+      total_pages: 0,
+    });
   });
 });

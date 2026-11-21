@@ -11,7 +11,8 @@
 
 import type { TRow } from "@plane/edge-sync";
 import { route, rows } from "./router";
-import { OUT_OF_INTAKE, scope, toActivity } from "./routes";
+import { queryWorkItems } from "./issue-query";
+import { OUT_OF_INTAKE, scope, toActivity, toItem, WORK_ITEM_SELECT } from "./routes";
 
 const PER_PAGE = 50;
 
@@ -127,6 +128,27 @@ route("GET", "/api/workspaces/:slug/user-activity/:userId", async (request, cont
     total_pages: pages,
     total_results: all.length,
   };
+});
+
+/** The Assigned, Created and Subscribed tabs: the person's work items, filtered like any list. */
+route("GET", "/api/workspaces/:slug/user-issues/:userId", async (request, context, params) => {
+  const s = await scope(context, params.slug!);
+  const { assignees, created_by: createdBy, subscriber, ...listParams } = request.params;
+  let query = `${WORK_ITEM_SELECT} WHERE w.archived_at IS NULL AND ${OUT_OF_INTAKE}`;
+  const bindings: string[] = [];
+  if (assignees) {
+    query += " AND EXISTS (SELECT 1 FROM json_each(w.assignee_ids) WHERE value = ?)";
+    bindings.push(assignees);
+  }
+  if (createdBy) {
+    query += " AND w.created_by = ?";
+    bindings.push(createdBy);
+  }
+  if (subscriber) {
+    query += " AND w.id IN (SELECT work_item_id FROM work_item_subscriptions WHERE user_id = ? AND subscribed = 1)";
+    bindings.push(subscriber);
+  }
+  return queryWorkItems((await rows(s.copy, query, ...bindings)).map(toItem), listParams);
 });
 
 // ---------------------------------------------------------------- home widgets

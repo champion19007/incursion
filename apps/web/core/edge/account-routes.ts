@@ -243,6 +243,25 @@ route("GET", "/api/workspaces/:slug/workspace-members/me", async (_r, context, {
 // Answered empty so the screens around them work; each gains real data in its phase.
 
 route("GET", "/api/workspaces/:slug/recent-visits", () => []);
+// Drafts and stickies are not on edge yet: an empty page, so their screens show the empty state.
+const EMPTY_PAGE = {
+  next_cursor: undefined,
+  prev_cursor: undefined,
+  next_page_results: false,
+  prev_page_results: false,
+  total_pages: 0,
+  count: 0,
+  total_count: 0,
+  total_results: 0,
+  results: [],
+  extra_stats: undefined,
+  grouped_by: undefined,
+  sub_grouped_by: undefined,
+};
+route("GET", "/api/workspaces/:slug/draft-issues", () => EMPTY_PAGE);
+route("GET", "/api/workspaces/:slug/stickies", () => EMPTY_PAGE);
+// Stock cover images need an Unsplash key, which edge does not have; uploads still work.
+route("GET", "/api/unsplash", () => []);
 route("GET", "/api/workspaces/:slug/quick-links", () => []);
 // Settings > Notifications: which kinds of email digest this person gets (stored on the server).
 route("GET", "/api/users/me/notification-preferences", (_r, context) => context.api.emailPreferences());

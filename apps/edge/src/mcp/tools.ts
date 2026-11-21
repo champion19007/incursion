@@ -6,6 +6,7 @@
 export type TMcpTool = {
   name: string;
   description: string;
+  annotations?: { readOnlyHint: boolean; destructiveHint: boolean; openWorldHint: boolean };
   inputSchema: {
     type: "object";
     properties: Record<string, { type: string; description?: string; items?: { type: string } }>;
@@ -13,7 +14,7 @@ export type TMcpTool = {
   };
 };
 
-export const MCP_TOOLS: TMcpTool[] = [
+const TOOLS: TMcpTool[] = [
   {
     name: "list_workspaces",
     description: "List all workspaces the authenticated user belongs to.",
@@ -230,4 +231,79 @@ export const MCP_TOOLS: TMcpTool[] = [
       required: ["workspace_slug", "project_id"],
     },
   },
+  {
+    name: "list_workspace_members",
+    description: "List the members of a workspace with their roles (20 admin, 15 member, 5 guest).",
+    inputSchema: {
+      type: "object",
+      properties: { workspace_slug: { type: "string", description: "The workspace slug" } },
+      required: ["workspace_slug"],
+    },
+  },
+  {
+    name: "list_project_members",
+    description: "List the members of a project; use their user ids as assignee_ids on work items.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workspace_slug: { type: "string", description: "The workspace slug" },
+        project_id: { type: "string", description: "Project UUID or identifier" },
+      },
+      required: ["workspace_slug", "project_id"],
+    },
+  },
+  {
+    name: "create_label",
+    description: "Create a label in a project (project admins only).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workspace_slug: { type: "string", description: "The workspace slug" },
+        project_id: { type: "string", description: "Project UUID or identifier" },
+        name: { type: "string", description: "Label name" },
+        color: { type: "string", description: "Hex colour such as #3b82f6" },
+      },
+      required: ["workspace_slug", "project_id", "name"],
+    },
+  },
+  {
+    name: "create_cycle",
+    description: "Create a cycle (sprint) in a project. Dates are YYYY-MM-DD.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workspace_slug: { type: "string", description: "The workspace slug" },
+        project_id: { type: "string", description: "Project UUID or identifier" },
+        name: { type: "string", description: "Cycle name" },
+        start_date: { type: "string", description: "Start date, YYYY-MM-DD" },
+        end_date: { type: "string", description: "End date, YYYY-MM-DD" },
+      },
+      required: ["workspace_slug", "project_id", "name"],
+    },
+  },
+  {
+    name: "create_module",
+    description: "Create a module (a group of related work) in a project.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workspace_slug: { type: "string", description: "The workspace slug" },
+        project_id: { type: "string", description: "Project UUID or identifier" },
+        name: { type: "string", description: "Module name" },
+        description: { type: "string", description: "What the module covers" },
+      },
+      required: ["workspace_slug", "project_id", "name"],
+    },
+  },
 ];
+
+/** Hints clients use to decide when to ask before running a tool. */
+export const MCP_TOOLS: TMcpTool[] = TOOLS.map((tool) =>
+  Object.assign(tool, {
+    annotations: {
+      readOnlyHint: /^(list|get)_/.test(tool.name),
+      destructiveHint: tool.name.startsWith("delete_"),
+      openWorldHint: false,
+    },
+  })
+);

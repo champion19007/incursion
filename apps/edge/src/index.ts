@@ -52,7 +52,6 @@ import { MAX_HOOK_BYTES, sha256Hex, verifiedProviders, webhookSecret } from "./w
 import { isId } from "./workspace/sync/validate";
 import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/rest";
 import { handleMcpMessage, MAX_MCP_BATCH, type TMcpRequest } from "./mcp/handler";
-import { MCP_TOOLS } from "./mcp/tools";
 import { USER_HEADER } from "./workspace/workspace-do";
 
 export { AuthDO } from "./auth/auth-do";
@@ -827,25 +826,21 @@ route("DELETE", "/api/v1/workspaces/:slug/projects/:projectId/modules/:moduleId{
 
 // ---------------------------------------------------------------- MCP (Model Context Protocol)
 
-route("GET", "/api/v1/mcp{/}?", async (request, env) => {
-  const { user } = await authenticate(request, env);
-  return json({
-    serverInfo: { name: "qwertyqas-mcp", version: "1.0.0" },
-    user: { id: user.id, email: user.email },
-    tools: MCP_TOOLS,
-  });
-});
+// Streamable HTTP transport: everything goes over POST. We send no server-initiated messages, so
+// the optional GET event stream is refused as the specification asks.
+route("GET", "/api/v1/mcp{/}?", () => new Response(null, { status: 405, headers: { allow: "POST" } }));
 
 route("POST", "/api/v1/mcp{/}?", async (request, env) => {
   const { user } = await authenticate(request, env);
   const body = await readJson<TMcpRequest | TMcpRequest[]>(request);
   if (Array.isArray(body)) {
     if (body.length > MAX_MCP_BATCH) throw new HttpError(400, "batch_too_large");
-    const results = await Promise.all(body.map((req) => handleMcpMessage(env, user, req)));
-    return json(results.filter(Boolean));
+    const results = (await Promise.all(body.map((req) => handleMcpMessage(env, user, req)))).filter(Boolean);
+    return results.length ? json(results) : new Response(null, { status: 202 });
   }
   const result = await handleMcpMessage(env, user, body);
-  return json(result ?? { jsonrpc: "2.0", id: null, result: {} });
+  // Notifications get 202 Accepted with no body.
+  return result ? json(result) : new Response(null, { status: 202 });
 });
 
 // Live doc editing. Plane's editor opens <origin>/collaboration?workspaceSlug=... and names the doc
@@ -886,6 +881,16 @@ route("GET", "/api/workspaces/:slug/agile-hooks/:integrationId/secret", async (r
   if (!isId(params.integrationId)) throw new HttpError(404, "not_found");
   if ((await stub.hookOwner(params.integrationId)) !== user.id) throw new HttpError(404, "not_found");
   return json({ secret: await webhookSecret(env.SESSION_SECRET, workspace.id, params.integrationId) });
+});
+
+/** Stores a Slack connection's incoming-webhook address (workspace/slack.ts), for whoever made it. */
+route("PUT", "/api/workspaces/:slug/agile-hooks/:integrationId/slack-url", async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  if (!isId(params.integrationId)) throw new HttpError(404, "not_found");
+  const { url } = await readJson<{ url?: unknown }>(request);
+  unwrap(await stub.setSlackWebhook(user.id, params.integrationId, typeof url === "string" ? url : ""));
+  return new Response(null, { status: 204 });
 });
 
 /**

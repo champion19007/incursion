@@ -57,6 +57,17 @@
       "title": "Personal Access Tokens",
       "description": "Generate secure API tokens to integrate your data with external systems and applications."
     },
+    "mcp": {
+      "title": "Connect AI tools (MCP)",
+      "description": "Let Claude Code, Cursor, VS Code or any MCP client read and change your work. It acts with your permissions, using a token from the list above.",
+      "server_url": "Server address",
+      "claude_code": "Claude Code",
+      "json_config": "Cursor, VS Code and other clients",
+      "replace_token": "Replace YOUR_TOKEN with a token you created above.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copy_failed": "Copy failed: select the text and copy it yourself"
+    },
     "activity": {
       "heading": "Activity",
       "description": "Track your recent actions and changes across all projects and work items."

@@ -916,6 +916,53 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 29,
+    name: "slack connections",
+    // The provider CHECK has to change, so both tables are rebuilt. Foreign keys are enforced
+    // here, so deliveries move to a copy first: dropping the old connections table while they
+    // pointed at it would cascade-delete them. Renaming a table rewrites references to it.
+    up: (sql) => {
+      sql.exec(`
+        CREATE TABLE agile_integrations_v29 (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          provider TEXT NOT NULL CHECK (provider IN ('github', 'gitlab', 'bitbucket', 'slack')),
+          repository TEXT NOT NULL,
+          is_active INTEGER NOT NULL DEFAULT 1,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        INSERT INTO agile_integrations_v29 SELECT * FROM agile_integrations;
+        CREATE TABLE agile_deliveries_v29 (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          integration_id TEXT NOT NULL REFERENCES agile_integrations_v29(id) ON DELETE CASCADE,
+          event_key TEXT NOT NULL,
+          event TEXT NOT NULL,
+          result TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          UNIQUE (integration_id, event_key)
+        ) STRICT;
+        INSERT INTO agile_deliveries_v29 SELECT * FROM agile_deliveries;
+        DROP TABLE agile_deliveries;
+        DROP TABLE agile_integrations;
+        ALTER TABLE agile_integrations_v29 RENAME TO agile_integrations;
+        ALTER TABLE agile_deliveries_v29 RENAME TO agile_deliveries;
+        CREATE INDEX agile_integrations_project ON agile_integrations(project_id);
+
+        -- Server only, never synced: a Slack connection's incoming-webhook address, encrypted
+        -- with a key derived from SESSION_SECRET (workspace/slack.ts), so backups hold no usable URL.
+        CREATE TABLE integration_secrets (
+          integration_id TEXT PRIMARY KEY REFERENCES agile_integrations(id) ON DELETE CASCADE,
+          value TEXT NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

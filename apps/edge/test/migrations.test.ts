@@ -83,6 +83,36 @@ describe("schema versions and migrations", () => {
     });
   });
 
+  it("rebuilds provider connections for Slack without losing connections or their deliveries", async () => {
+    const p = await setupProject();
+    const slackMigration = WORKSPACE_MIGRATIONS.find((m) => m.version === 29)!;
+    await runInDurableObject(p.stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec(
+        `INSERT INTO agile_integrations (id, project_id, provider, repository, created_by, created_at, updated_at)
+         VALUES ('i1', ?, 'github', 'acme/shop', 'u1', 0, 0)`,
+        p.projectId
+      );
+      sql.exec(
+        `INSERT INTO agile_deliveries (id, project_id, integration_id, event_key, event, result, created_by, created_at, updated_at)
+         VALUES ('d1', ?, 'i1', 'k1', 'push', '{}', 'u1', 0, 0)`,
+        p.projectId
+      );
+      // Run the rebuild again over existing rows (the secrets table is new in v29).
+      sql.exec("DROP TABLE integration_secrets");
+      state.storage.transactionSync(() => slackMigration.up(sql));
+      expect(sql.exec("SELECT count(*) AS n FROM agile_deliveries").one().n).toBe(1);
+      sql.exec(
+        `INSERT INTO agile_integrations (id, project_id, provider, repository, created_by, created_at, updated_at)
+         VALUES ('i2', ?, 'slack', 'slack', 'u1', 0, 0)`,
+        p.projectId
+      );
+      // Deliveries still belong to their connection: deleting it removes them.
+      sql.exec("DELETE FROM agile_integrations WHERE id = 'i1'");
+      expect(sql.exec("SELECT count(*) AS n FROM agile_deliveries").one().n).toBe(0);
+    });
+  });
+
   it("adds reactions to a database that already has work items, one per person and emoji", async () => {
     const p = await setupProject();
     const { itemId } = await p.createItem(p.member);

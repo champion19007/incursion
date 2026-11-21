@@ -54,7 +54,24 @@ describe("provider connections on edge", () => {
     expect((await call(context, "GET", path)).data).toEqual([]);
   });
 
-  it("refuses Slack, an unknown provider and a repository that is not a path", async () => {
+  it("adds a Slack connection, sending its webhook address to the server and never to the copy", async () => {
+    const { context, slackWebhooks } = await createTestEdge();
+    const project = await call(context, "POST", "/api/workspaces/acme/projects/", {
+      name: "Launch",
+      identifier: "LCH",
+    });
+    const path = `/api/workspaces/acme/projects/${String(project.data.id)}/agile/integrations/`;
+    const url = "https://hooks.slack.com/services/T000/B000/abcdefghij";
+    const created = await call(context, "POST", path, { provider: "slack", webhook_url: url });
+    const id = String(created.data.id);
+    expect(created.data).toEqual({ id, secret: null, receiver_path: null });
+    expect(slackWebhooks.get(id)).toBe(url);
+    const listed = (await call(context, "GET", path)).data;
+    expect(listed).toEqual([expect.objectContaining({ id, provider: "slack", receiver_path: null })]);
+    expect(JSON.stringify(listed)).not.toContain("hooks.slack.com");
+  });
+
+  it("refuses a non-Slack address, an unknown provider and a repository that is not a path", async () => {
     const { context } = await createTestEdge();
     const project = await call(context, "POST", "/api/workspaces/acme/projects/", {
       name: "Launch",
@@ -62,11 +79,12 @@ describe("provider connections on edge", () => {
     });
     const path = `/api/workspaces/acme/projects/${String(project.data.id)}/agile/integrations/`;
     const post = async (body: unknown) => (await call(context, "POST", path, body)).data;
-    expect(await post({ provider: "slack", webhook_url: "https://hooks.slack.com/services/T/B/x" })).toEqual({
-      detail: "Slack connections are not available on this backend yet.",
+    // Only hooks.slack.com: the server must not be made to call anywhere else.
+    expect(await post({ provider: "slack", webhook_url: "https://evil.example.com/services/T/B/x" })).toEqual({
+      detail: "Paste a Slack incoming-webhook address: https://hooks.slack.com/services/…",
     });
     expect(await post({ provider: "gogs", repository: "acme/shop" })).toEqual({
-      provider: ["Choose GitHub, GitLab or Bitbucket."],
+      provider: ["Choose GitHub, GitLab, Bitbucket or Slack."],
     });
     const hint = { detail: "Enter the exact provider repository path, such as owner/repository." };
     expect(await post({ provider: "github", repository: "not a path!" })).toEqual(hint);

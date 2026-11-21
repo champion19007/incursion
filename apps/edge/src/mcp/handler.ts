@@ -33,6 +33,29 @@ const unwrap = <T>(result: TResult<T>): T => {
   return result.value;
 };
 
+const workspaceFor = async (env: Env, args: Record<string, unknown>) => {
+  const workspace = await authStub(env).resolveWorkspace(normaliseSlug(args.workspace_slug));
+  if (!workspace) throw new Error("workspace_not_found");
+  return workspaceStub(env, workspace.id);
+};
+
+/** Creates a row in a project through the same checks as the app, e.g. labels, cycles, modules. */
+const createInProject = async (
+  env: Env,
+  user: TUser,
+  args: Record<string, unknown>,
+  entity: "label" | "cycle" | "module",
+  fields: Record<string, unknown>
+) => {
+  const stub = await workspaceFor(env, args);
+  const pid = await stub.resolveProjectId(String(args.project_id));
+  if (!pid) throw new Error("project_not_found");
+  const defined = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
+  return unwrap(
+    await stub.restSubmitOp(user.id, entity, "create", crypto.randomUUID(), { project_id: pid, ...defined })
+  );
+};
+
 const executeTool = async (env: Env, user: TUser, name: string, args: Record<string, unknown>): Promise<unknown> => {
   switch (name) {
     case "list_workspaces": {
@@ -41,34 +64,22 @@ const executeTool = async (env: Env, user: TUser, name: string, args: Record<str
     }
 
     case "get_workspace": {
-      const slug = normaliseSlug(args.workspace_slug);
-      const workspace = await authStub(env).resolveWorkspace(slug);
-      if (!workspace) throw new Error("workspace_not_found");
-      const stub = workspaceStub(env, workspace.id);
+      const stub = await workspaceFor(env, args);
       return unwrap(await stub.info(user.id));
     }
 
     case "list_projects": {
-      const slug = normaliseSlug(args.workspace_slug);
-      const workspace = await authStub(env).resolveWorkspace(slug);
-      if (!workspace) throw new Error("workspace_not_found");
-      const stub = workspaceStub(env, workspace.id);
+      const stub = await workspaceFor(env, args);
       return unwrap(await stub.restListProjects(user.id));
     }
 
     case "get_project": {
-      const slug = normaliseSlug(args.workspace_slug);
-      const workspace = await authStub(env).resolveWorkspace(slug);
-      if (!workspace) throw new Error("workspace_not_found");
-      const stub = workspaceStub(env, workspace.id);
+      const stub = await workspaceFor(env, args);
       return unwrap(await stub.restGetProject(user.id, String(args.project_id)));
     }
 
     case "create_project": {
-      const slug = normaliseSlug(args.workspace_slug);
-      const workspace = await authStub(env).resolveWorkspace(slug);
-      if (!workspace) throw new Error("workspace_not_found");
-      const stub = workspaceStub(env, workspace.id);
+      const stub = await workspaceFor(env, args);
       const id = crypto.randomUUID();
       const fields = {
         name: String(args.name),
@@ -80,10 +91,7 @@ const executeTool = async (env: Env, user: TUser, name: string, args: Record<str
     }
 
     case "list_work_items": {
-      const slug = normaliseSlug(args.workspace_slug);
-      const workspace = await authStub(env).resolveWorkspace(slug);
-      if (!workspace) throw new Error("workspace_not_found");
-      const stub = workspaceStub(env, workspace.id);
+      const stub = await workspaceFor(env, args);
       const filters: Record<string, string> = {};
       if (args.state_id) filters.state_id = String(args.state_id);
       if (args.priority) filters.priority = String(args.priority);
@@ -94,18 +102,12 @@ const executeTool = async (env: Env, user: TUser, name: string, args: Record<str
     }
 
     case "get_work_item": {
-      const slug = normaliseSlug(args.workspace_slug);
-      const workspace = await authStub(env).resolveWorkspace(slug);
-      if (!workspace) throw new Error("workspace_not_found");
-      const stub = workspaceStub(env, workspace.id);
+      const stub = await workspaceFor(env, args);
       return unwrap(await stub.restGetWorkItem(user.id, String(args.project_id), String(args.work_item_id)));
     }
 
     case "create_work_item": {
-      const slug = normaliseSlug(args.workspace_slug);
-      const workspace = await authStub(env).resolveWorkspace(slug);
-      if (!workspace) throw new Error("workspace_not_found");
-      const stub = workspaceStub(env, workspace.id);
+      const stub = await workspaceFor(env, args);
       const pid = await stub.resolveProjectId(String(args.project_id));
       if (!pid) throw new Error("project_not_found");
       const fields = normalizeWorkItemFields(args, pid);
@@ -114,10 +116,7 @@ const executeTool = async (env: Env, user: TUser, name: string, args: Record<str
     }
 
     case "update_work_item": {
-      const slug = normaliseSlug(args.workspace_slug);
-      const workspace = await authStub(env).resolveWorkspace(slug);
-      if (!workspace) throw new Error("workspace_not_found");
-      const stub = workspaceStub(env, workspace.id);
+      const stub = await workspaceFor(env, args);
       const pid = await stub.resolveProjectId(String(args.project_id));
       if (!pid) throw new Error("project_not_found");
       const itemId = await stub.resolveWorkItemId(pid, String(args.work_item_id));
@@ -128,10 +127,7 @@ const executeTool = async (env: Env, user: TUser, name: string, args: Record<str
     }
 
     case "delete_work_item": {
-      const slug = normaliseSlug(args.workspace_slug);
-      const workspace = await authStub(env).resolveWorkspace(slug);
-      if (!workspace) throw new Error("workspace_not_found");
-      const stub = workspaceStub(env, workspace.id);
+      const stub = await workspaceFor(env, args);
       const pid = await stub.resolveProjectId(String(args.project_id));
       if (!pid) throw new Error("project_not_found");
       const itemId = await stub.resolveWorkItemId(pid, String(args.work_item_id));
@@ -140,18 +136,12 @@ const executeTool = async (env: Env, user: TUser, name: string, args: Record<str
     }
 
     case "list_comments": {
-      const slug = normaliseSlug(args.workspace_slug);
-      const workspace = await authStub(env).resolveWorkspace(slug);
-      if (!workspace) throw new Error("workspace_not_found");
-      const stub = workspaceStub(env, workspace.id);
+      const stub = await workspaceFor(env, args);
       return unwrap(await stub.restListComments(user.id, String(args.project_id), String(args.work_item_id)));
     }
 
     case "create_comment": {
-      const slug = normaliseSlug(args.workspace_slug);
-      const workspace = await authStub(env).resolveWorkspace(slug);
-      if (!workspace) throw new Error("workspace_not_found");
-      const stub = workspaceStub(env, workspace.id);
+      const stub = await workspaceFor(env, args);
       const pid = await stub.resolveProjectId(String(args.project_id));
       if (!pid) throw new Error("project_not_found");
       const itemId = await stub.resolveWorkItemId(pid, String(args.work_item_id));
@@ -162,60 +152,83 @@ const executeTool = async (env: Env, user: TUser, name: string, args: Record<str
     }
 
     case "list_states": {
-      const slug = normaliseSlug(args.workspace_slug);
-      const workspace = await authStub(env).resolveWorkspace(slug);
-      if (!workspace) throw new Error("workspace_not_found");
-      const stub = workspaceStub(env, workspace.id);
+      const stub = await workspaceFor(env, args);
       return unwrap(await stub.restListStates(user.id, String(args.project_id)));
     }
 
     case "list_labels": {
-      const slug = normaliseSlug(args.workspace_slug);
-      const workspace = await authStub(env).resolveWorkspace(slug);
-      if (!workspace) throw new Error("workspace_not_found");
-      const stub = workspaceStub(env, workspace.id);
+      const stub = await workspaceFor(env, args);
       return unwrap(await stub.restListLabels(user.id, String(args.project_id)));
     }
 
     case "list_cycles": {
-      const slug = normaliseSlug(args.workspace_slug);
-      const workspace = await authStub(env).resolveWorkspace(slug);
-      if (!workspace) throw new Error("workspace_not_found");
-      const stub = workspaceStub(env, workspace.id);
+      const stub = await workspaceFor(env, args);
       return unwrap(await stub.restListCycles(user.id, String(args.project_id)));
     }
 
     case "list_modules": {
-      const slug = normaliseSlug(args.workspace_slug);
-      const workspace = await authStub(env).resolveWorkspace(slug);
-      if (!workspace) throw new Error("workspace_not_found");
-      const stub = workspaceStub(env, workspace.id);
+      const stub = await workspaceFor(env, args);
       return unwrap(await stub.restListModules(user.id, String(args.project_id)));
     }
+
+    case "list_workspace_members": {
+      const stub = await workspaceFor(env, args);
+      return unwrap(await stub.listMembers(user.id));
+    }
+
+    case "list_project_members": {
+      const stub = await workspaceFor(env, args);
+      return unwrap(await stub.restListProjectMembers(user.id, String(args.project_id)));
+    }
+
+    case "create_label":
+      return createInProject(env, user, args, "label", { name: args.name, color: args.color ?? "#6b7280" });
+
+    case "create_cycle":
+      return createInProject(env, user, args, "cycle", {
+        name: args.name,
+        start_date: args.start_date,
+        end_date: args.end_date,
+      });
+
+    case "create_module":
+      return createInProject(env, user, args, "module", { name: args.name, description: args.description });
 
     default:
       throw new Error(`unknown_tool: ${name}`);
   }
 };
 
+/** Newest first; a client asking for one of these gets it back, anything else gets the newest. */
+export const MCP_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+
 export const handleMcpMessage = async (env: Env, user: TUser, request: TMcpRequest): Promise<TMcpResponse | null> => {
-  const id = request.id ?? null;
+  if (typeof request !== "object" || request === null) {
+    return { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request" } };
+  }
+  // A notification (no id) or a client's response to us: nothing to answer.
+  if (request.id === undefined || typeof request.method !== "string") return null;
+  const id = request.id;
 
   if (request.jsonrpc !== "2.0") {
     return { jsonrpc: "2.0", id, error: { code: -32600, message: "Invalid Request: expected jsonrpc 2.0" } };
   }
 
   switch (request.method) {
-    case "initialize":
+    case "initialize": {
+      const requested = String(request.params?.protocolVersion ?? "");
       return {
         jsonrpc: "2.0",
         id,
         result: {
-          protocolVersion: "2024-11-05",
+          protocolVersion: MCP_PROTOCOL_VERSIONS.includes(requested) ? requested : MCP_PROTOCOL_VERSIONS[0],
           capabilities: { tools: {} },
-          serverInfo: { name: "qwertyqas-mcp", version: "1.0.0" },
+          serverInfo: { name: "qwertyqas-mcp", version: "1.1.0" },
+          instructions:
+            "Qwertyqas project management. Start with list_workspaces, then list_projects. Projects and work items accept a UUID or a short form (project identifier such as 'WEB', work item number such as '42'). Every change runs with your own permissions.",
         },
       };
+    }
 
     case "notifications/initialized":
       return null;

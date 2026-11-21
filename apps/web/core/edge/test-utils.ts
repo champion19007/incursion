@@ -450,6 +450,8 @@ export type TTestEdge = {
   workspace: TEdgeWorkspace;
   members: TEdgeMember[];
   path: { value: string };
+  /** Slack webhook addresses handed to the server, by connection id. */
+  slackWebhooks: Map<string, string>;
 };
 
 /** A ready local copy for one workspace and a context for calling routes. */
@@ -465,6 +467,7 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
   const workspace: TEdgeWorkspace = { id: "ws-1", slug: "acme", name: "Acme", role: 20 };
   const members: TEdgeMember[] = [{ userId: me.id, displayName: "Alice", role: 20, email: me.email }];
   const server = new FakeServer(me.id);
+  const slackWebhooks = new Map<string, string>();
   const copy = new LocalCopy();
   const client = new SyncClient({
     sql: fromSqliteWasm(new sqlite3.oo1.DB(":memory:") as unknown as TOo1Database),
@@ -521,6 +524,10 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
       return Promise.resolve(member);
     },
     webhookSecret: (_slug, integrationId) => Promise.resolve(`secret-for-${integrationId}`),
+    setSlackWebhook: (_slug, integrationId, url) => {
+      slackWebhooks.set(integrationId, url);
+      return Promise.resolve();
+    },
     emailPreferences: () => Promise.resolve({ ...emailPreferences }),
     setEmailPreferences: (changes) => {
       for (const [kind, value] of Object.entries(changes)) {
@@ -582,5 +589,5 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
     writeWaitMs: options.writeWaitMs ?? 1000,
     currentPath: () => path.value,
   };
-  return { context, copy, client, server, me, workspace, members, path };
+  return { context, copy, client, server, me, workspace, members, path, slackWebhooks };
 };

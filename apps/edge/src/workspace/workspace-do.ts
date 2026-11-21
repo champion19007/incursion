@@ -50,6 +50,7 @@ import { SyncEngine, type TCommitted } from "./sync/engine";
 import { projectRole, snapshotFor, type TRow } from "./sync/model";
 import { snapshotWrites } from "./sync/snapshots";
 import { digestsFor, DIGEST_DELAY_MS } from "./email-digest";
+import { isSlackWorthy, openSlackUrl, sealSlackUrl, SLACK_URL, slackLines } from "./slack";
 import { applyDelivery, hookAnswer, hookRowId, normalize, type THookRequest, type TProvider } from "./hooks";
 import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
 import { TABLE, type TOpType } from "@plane/edge-sync";
@@ -721,6 +722,80 @@ export class WorkspaceDO extends DurableObject<Env> {
     );
   }
 
+  // ---------------------------------------------------------------- Slack connections
+
+  /** Stores a Slack connection's webhook address; only whoever made the connection may set it. */
+  async setSlackWebhook(actorId: string, integrationId: string, url: string): Promise<TResult<null>> {
+    const row = this.sql
+      .exec("SELECT created_by, provider FROM agile_integrations WHERE id = ?", integrationId)
+      .toArray()[0];
+    if (!row || row.created_by !== actorId || row.provider !== "slack") return fail(404, "not_found");
+    if (!SLACK_URL.test(url)) return fail(400, "invalid_slack_url");
+    this.sql.exec(
+      "INSERT INTO integration_secrets (integration_id, value) VALUES (?, ?) ON CONFLICT(integration_id) DO UPDATE SET value = excluded.value",
+      integrationId,
+      await sealSlackUrl(this.env.SESSION_SECRET, integrationId, url)
+    );
+    return ok(null);
+  }
+
+  /** Posts what changed to each Slack connection of the projects involved: one message per connection. */
+  private notifySlack(ops: TCommittedOp[]) {
+    const hooks = this.sql
+      .exec<{ id: string; project_id: string; value: string }>(
+        `SELECT i.id, i.project_id, s.value FROM agile_integrations i JOIN integration_secrets s ON s.integration_id = i.id
+         WHERE i.provider = 'slack' AND i.is_active = 1`
+      )
+      .toArray();
+    const workspace = this.workspace();
+    if (hooks.length === 0 || !workspace) return;
+    const lines = slackLines(this.sql, ops, new URL(this.env.APP_ORIGIN).origin, workspace.slug);
+    for (const hook of hooks) {
+      const text = lines.get(hook.project_id)?.join("\n");
+      // ponytail: one post per change batch; Slack allows about one a second per webhook, so a
+      // burst of separate changes may be throttled. Queue and merge if that shows up.
+      if (text) this.ctx.waitUntil(this.postToSlack(hook.id, hook.project_id, hook.value, text));
+    }
+  }
+
+  private async postToSlack(integrationId: string, projectId: string, sealed: string, text: string) {
+    let result: Record<string, unknown>;
+    try {
+      const url = await openSlackUrl(this.env.SESSION_SECRET, integrationId, sealed);
+      if (!SLACK_URL.test(url)) throw new Error("invalid_slack_url");
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      if (response.ok) return;
+      result = { sent: false, status: response.status };
+    } catch {
+      result = { sent: false, error: "unreachable" };
+    }
+    // Failures only, so the connection screen shows why messages stopped.
+    const t = Math.floor(Date.now() / 1000);
+    this.deliver([
+      this.sync.commitSystem(
+        "system",
+        "agile_delivery",
+        "create",
+        crypto.randomUUID(),
+        {
+          project_id: projectId,
+          integration_id: integrationId,
+          event_key: crypto.randomUUID(),
+          event: "slack",
+          result: JSON.stringify(result),
+          created_by: "system",
+          created_at: t,
+          updated_at: t,
+        },
+        projectId
+      ),
+    ]);
+  }
+
   // ---------------------------------------------------------------- agile report snapshots
 
   /** Records each project's agile totals for the burndown, once a day (Django: a daily task). */
@@ -1164,6 +1239,7 @@ export class WorkspaceDO extends DurableObject<Env> {
   private deliver(committed: TCommitted[], sender?: WebSocket) {
     if (committed.length === 0) return;
     if (committed.some((c) => c.op.entity === "notification")) void this.scheduleDigest();
+    if (committed.some((c) => isSlackWorthy(c.op))) this.notifySlack(committed.map((c) => c.op));
     const json = committed.map((c) => JSON.stringify(c.op));
     const built = new Map<string, string[]>();
     for (const socket of this.ctx.getWebSockets()) {

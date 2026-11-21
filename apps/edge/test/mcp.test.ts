@@ -32,25 +32,87 @@ type TToolCallResult = {
 };
 
 const parseToolContent = <T>(res: TMcpRpcResponse<TToolCallResult>): T => {
-  expect(res.result?.isError).toBe(false);
+  expect(res.result?.isError, JSON.stringify(res)).toBe(false);
   const text = res.result?.content?.[0]?.text;
   expect(text).toBeDefined();
   return JSON.parse(text!) as T;
 };
 
 describe("Model Context Protocol (MCP) server", () => {
-  it("serves server info and tool catalog over GET /api/v1/mcp", async () => {
+  it("follows the Streamable HTTP transport: POST only, 202 for notifications, version negotiation", async () => {
     const owner = await signup("owner");
     const apiToken = await makeToken(owner);
 
-    const res = await callJson<{ serverInfo: { name: string }; tools: Array<{ name: string }> }>("/api/v1/mcp", {
+    // No server-initiated stream: GET is refused as the specification asks.
+    const get = await call("/api/v1/mcp", { token: apiToken, origin: null });
+    expect(get.status).toBe(405);
+    expect(get.headers.get("allow")).toBe("POST");
+
+    // A notification is accepted with no body.
+    const note = await call("/api/v1/mcp", {
       token: apiToken,
       origin: null,
+      body: { jsonrpc: "2.0", method: "notifications/initialized" },
     });
-    expect(res.status).toBe(200);
-    expect(res.body.serverInfo.name).toBe("qwertyqas-mcp");
-    expect(res.body.tools.length).toBeGreaterThan(10);
-    expect(res.body.tools.some((t) => t.name === "create_work_item")).toBe(true);
+    expect(note.status).toBe(202);
+    expect(await note.text()).toBe("");
+
+    const init = (protocolVersion: string) =>
+      callJson<TMcpRpcResponse<{ protocolVersion: string; instructions: string }>>("/api/v1/mcp", {
+        token: apiToken,
+        origin: null,
+        body: { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion } },
+      });
+    expect((await init("2025-06-18")).body.result?.protocolVersion).toBe("2025-06-18");
+    // An unknown version gets the newest one we speak.
+    const unknown = await init("1999-01-01");
+    expect(unknown.body.result?.protocolVersion).toBe("2025-06-18");
+    expect(unknown.body.result?.instructions).toContain("list_workspaces");
+
+    // Clients use these hints to ask before destructive calls.
+    const list = await callJson<TMcpRpcResponse<{ tools: Array<{ name: string; annotations: object }> }>>(
+      "/api/v1/mcp",
+      { token: apiToken, origin: null, body: { jsonrpc: "2.0", id: 2, method: "tools/list" } }
+    );
+    const byName = new Map(list.body.result!.tools.map((t) => [t.name, t.annotations]));
+    expect(byName.get("list_work_items")).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+    expect(byName.get("delete_work_item")).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+  });
+
+  it("creates labels, cycles and modules and lists members through tools", async () => {
+    const owner = await signup("owner");
+    const workspace = await createWorkspace(owner, "mcp-more");
+    const apiToken = await makeToken(owner);
+    const tool = (id: number, name: string, args: Record<string, unknown>) =>
+      callJson<TMcpRpcResponse<TToolCallResult>>("/api/v1/mcp", {
+        token: apiToken,
+        origin: null,
+        body: { jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } },
+      }).then((res) => res.body);
+    const ws = { workspace_slug: workspace.slug };
+    parseToolContent(await tool(1, "create_project", { ...ws, name: "Tools", identifier: "TOOL" }));
+    const project = { ...ws, project_id: "TOOL" };
+
+    expect(
+      parseToolContent<{ name: string }>(await tool(2, "create_label", { ...project, name: "bug" }))
+    ).toMatchObject({
+      name: "bug",
+    });
+    expect(
+      parseToolContent<{ name: string }>(
+        await tool(3, "create_cycle", {
+          ...project,
+          name: "Sprint 1",
+          start_date: "2026-12-01",
+          end_date: "2026-12-14",
+        })
+      )
+    ).toMatchObject({ name: "Sprint 1" });
+    expect(
+      parseToolContent<{ name: string }>(await tool(4, "create_module", { ...project, name: "Auth" }))
+    ).toMatchObject({ name: "Auth" });
+    expect(parseToolContent<unknown[]>(await tool(5, "list_project_members", project))).toHaveLength(1);
+    expect(parseToolContent<unknown[]>(await tool(6, "list_workspace_members", ws))).toHaveLength(1);
   });
 
   it("handles standard MCP lifecycle: initialize, ping, tools/list, and batch requests", async () => {
@@ -361,7 +423,7 @@ describe("Model Context Protocol (MCP) server", () => {
     expect(unknownMethodCall.body.error?.code).toBe(-32601);
 
     // Call without authentication -> 401
-    const unauthCall = await call("/api/v1/mcp", { origin: null });
+    const unauthCall = await call("/api/v1/mcp", { origin: null, body: { jsonrpc: "2.0", id: 1, method: "ping" } });
     expect(unauthCall.status).toBe(401);
   });
 });

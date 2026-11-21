@@ -282,7 +282,11 @@ export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onCh
     agileService.connections(workspaceSlug, projectId)
   );
   const [provider, setProvider] = useState("github");
-  const [created, setCreated] = useState<{ secret: string | null; receiver_path: string | null } | null>(null);
+  const [created, setCreated] = useState<{
+    secret: string | null;
+    receiver_path: string | null;
+    provider: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const receiver = (path: string) => new URL(path, API_BASE_URL || window.location.origin).href;
@@ -294,14 +298,13 @@ export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onCh
     setError("");
     setCreated(null);
     try {
-      setCreated(
-        await agileService.createConnection(workspaceSlug, projectId, {
-          provider,
-          ...(provider === "slack"
-            ? { webhook_url: String(data.get("webhook_url")) }
-            : { repository: String(data.get("repository")) }),
-        })
-      );
+      const connection = await agileService.createConnection(workspaceSlug, projectId, {
+        provider,
+        ...(provider === "slack"
+          ? { webhook_url: String(data.get("webhook_url")) }
+          : { repository: String(data.get("repository")) }),
+      });
+      setCreated({ ...connection, provider });
       form.reset();
       await connections.mutate();
     } catch (cause) {
@@ -325,7 +328,7 @@ export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onCh
       {connections.data?.map((connection) => (
         <details key={connection.id} className="rounded border border-subtle p-3">
           <summary className="min-h-8 cursor-pointer font-medium">
-            {connection.provider} {connection.repository}
+            {connection.provider === "slack" ? "Slack" : `${connection.provider} ${connection.repository}`}
           </summary>
           {connection.receiver_path && (
             <p className="py-3 text-12 break-all">
@@ -334,7 +337,9 @@ export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onCh
           )}
           <div className="space-y-2 text-12 text-secondary">
             {connection.deliveries.length === 0 ? (
-              <p>{t("agile.admin.no_deliveries")}</p>
+              <p>
+                {connection.provider === "slack" ? t("agile.admin.slack_no_failures") : t("agile.admin.no_deliveries")}
+              </p>
             ) : (
               connection.deliveries.map((delivery) => (
                 <p key={`${delivery.created_at}:${delivery.event}`}>
@@ -392,6 +397,7 @@ export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onCh
                 className="qa-input"
                 placeholder="https://hooks.slack.com/services/…"
               />
+              <span className="text-12 leading-5 text-secondary">{t("agile.admin.slack_url_hint")}</span>
             </label>
           ) : (
             <label className="qa-field">
@@ -417,6 +423,12 @@ export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onCh
               onFocus={(event) => event.currentTarget.select()}
             />
           </label>
+          <ol className="list-decimal space-y-1 pl-5 text-12">
+            {[1, 2, 3].map((step) => (
+              <li key={step}>{t(`agile.admin.steps_${created.provider}_${step}`)}</li>
+            ))}
+          </ol>
+          <p className="text-12 text-secondary">{t("agile.admin.steps_reference")}</p>
           <p className="text-12 text-secondary">{t("agile.admin.webhook_hint")}</p>
           <button type="button" className="qa-button" onClick={() => setCreated(null)}>
             {t("agile.admin.done")}

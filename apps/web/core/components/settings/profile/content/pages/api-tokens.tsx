@@ -14,6 +14,7 @@ import { EmptyStateCompact } from "@plane/propel/empty-state";
 import { APITokenService } from "@plane/services";
 // components
 import { CreateApiTokenModal } from "@/components/api-token/modal/create-token-modal";
+import { McpSetup } from "@/components/api-token/mcp-setup";
 import { ApiTokenListItem } from "@/components/api-token/token-list-item";
 import { ProfileSettingsHeading } from "@/components/settings/profile/heading";
 import { APITokenSettingsLoader } from "@/components/ui/loader/settings/api-token";
@@ -74,6 +75,7 @@ export const APITokensProfileSettings = observer(function APITokensProfileSettin
           />
         )}
       </div>
+      <McpSetup />
     </div>
   );
 });

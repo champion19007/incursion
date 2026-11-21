@@ -20,9 +20,12 @@ import { id, InvalidField, oneOf, type TParser } from "./sync/validate";
 
 export const PROVIDERS = ["github", "gitlab", "bitbucket"] as const;
 export type TProvider = (typeof PROVIDERS)[number];
+/** Slack connections post out (workspace/slack.ts); they receive no webhooks. */
+const CONNECTION_PROVIDERS = [...PROVIDERS, "slack"] as const;
 export const MAX_HOOK_BYTES = 1_000_000;
 const MAX_CONNECTIONS = 20;
 const MAX_COMMITS = 100;
+const MAX_PR_REFERENCES = 20;
 
 const repository: TParser = (value, field) => {
   if (typeof value !== "string" || !/^[\w.\-/]{1,255}$/.test(value)) {
@@ -34,7 +37,7 @@ const repository: TParser = (value, field) => {
 export const INTEGRATION_FIELDS: Record<"agile_integration" | "agile_delivery", Record<string, TFieldSpec>> = {
   agile_integration: {
     project_id: { parse: id, required: true, createOnly: true },
-    provider: { parse: oneOf(...PROVIDERS), required: true, createOnly: true },
+    provider: { parse: oneOf(...CONNECTION_PROVIDERS), required: true, createOnly: true },
     repository: { parse: repository, required: true, createOnly: true },
   },
   // Written by the server only.
@@ -105,13 +108,37 @@ const record = (value: unknown): TJson =>
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
+export type TPullRequest = {
+  number: string;
+  title: string;
+  url: string;
+  status: "open" | "merged" | "closed";
+  /** Where work item references are looked for: title, description and branch name. */
+  text: string;
+};
+
 export type TDelivery = {
-  kind: "issue" | "comment" | "push" | "ignored";
+  kind: "issue" | "comment" | "push" | "pull_request" | "ignored";
   repository: string;
   issue: { key: string; name: unknown; body: string; closed: boolean } | null;
   comment: { key: string; body: unknown } | null;
   commits: { id: string; message: unknown }[];
+  pullRequest?: TPullRequest | null;
 };
+
+const pullRequest = (
+  number: unknown,
+  title: unknown,
+  url: unknown,
+  status: TPullRequest["status"],
+  ...searchable: unknown[]
+): TPullRequest => ({
+  number: key(number),
+  title: text(title),
+  url: text(url),
+  status,
+  text: searchable.map(text).join("\n"),
+});
 
 const key = (value: unknown) => (value === undefined || value === null ? "" : String(value));
 const kindOf = (event: string, names: Record<string, TDelivery["kind"]>): TDelivery["kind"] =>
@@ -120,11 +147,29 @@ const kindOf = (event: string, names: Record<string, TDelivery["kind"]>): TDeliv
 /** A provider's payload in one shape. `event` is the X-GitHub-Event or X-Event-Key header. */
 export const normalize = (provider: TProvider, payload: TJson, event: string): TDelivery => {
   if (provider === "github") {
-    const kind = kindOf(event, { issue_comment: "comment", issues: "issue", push: "push" });
+    const kind = kindOf(event, {
+      issue_comment: "comment",
+      issues: "issue",
+      push: "push",
+      pull_request: "pull_request",
+    });
     const issue = payload.issue ? record(payload.issue) : null;
     const comment = payload.comment ? record(payload.comment) : null;
+    const pr = record(payload.pull_request);
     return {
       kind,
+      pullRequest:
+        kind === "pull_request"
+          ? pullRequest(
+              pr.number,
+              pr.title,
+              pr.html_url,
+              pr.merged === true ? "merged" : pr.state === "closed" ? "closed" : "open",
+              pr.title,
+              pr.body,
+              record(pr.head).ref
+            )
+          : null,
       repository: text(record(payload.repository).full_name),
       issue: issue && {
         key: key(issue.id),
@@ -143,8 +188,31 @@ export const normalize = (provider: TProvider, payload: TJson, event: string): T
   }
   if (provider === "gitlab") {
     const objectKind = text(payload.object_kind);
-    const kind = kindOf(objectKind, { note: "comment", issue: "issue", push: "push" });
+    const kind = kindOf(objectKind, {
+      note: "comment",
+      issue: "issue",
+      push: "push",
+      merge_request: "pull_request",
+    });
     const attributes = record(payload.object_attributes);
+    if (kind === "pull_request") {
+      return {
+        kind,
+        repository: text(record(payload.project).path_with_namespace),
+        issue: null,
+        comment: null,
+        commits: [],
+        pullRequest: pullRequest(
+          attributes.iid,
+          attributes.title,
+          attributes.url,
+          attributes.state === "merged" ? "merged" : attributes.state === "opened" ? "open" : "closed",
+          attributes.title,
+          attributes.description,
+          attributes.source_branch
+        ),
+      };
+    }
     const raw = objectKind === "note" ? payload.issue : payload.object_attributes;
     const issue = raw ? record(raw) : null;
     return {
@@ -170,7 +238,30 @@ export const normalize = (provider: TProvider, payload: TJson, event: string): T
     "issue:created": "issue",
     "issue:updated": "issue",
     "repo:push": "push",
+    "pullrequest:created": "pull_request",
+    "pullrequest:updated": "pull_request",
+    "pullrequest:fulfilled": "pull_request",
+    "pullrequest:rejected": "pull_request",
   });
+  if (kind === "pull_request") {
+    const pr = record(payload.pullrequest);
+    return {
+      kind,
+      repository: text(record(payload.repository).full_name),
+      issue: null,
+      comment: null,
+      commits: [],
+      pullRequest: pullRequest(
+        pr.id,
+        pr.title,
+        record(record(pr.links).html).href,
+        pr.state === "MERGED" ? "merged" : pr.state === "OPEN" ? "open" : "closed",
+        pr.title,
+        pr.description,
+        record(record(pr.source).branch).name
+      ),
+    };
+  }
   const issue = payload.issue ? record(payload.issue) : null;
   const comment = payload.comment ? record(payload.comment) : null;
   return {
@@ -223,6 +314,24 @@ export const commitCommands = (identifier: string, commits: TDelivery["commits"]
     }
   }
   return commands;
+};
+
+/** Work item numbers a pull request names, e.g. "QA-12" in its title, description or branch "qa-12-fix". */
+export const referencedItems = (identifier: string, searchIn: string) => {
+  const escaped = identifier.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const numbers = [...searchIn.matchAll(new RegExp(`\\b${escaped}-(\\d+)\\b`, "gi"))].map((match) => Number(match[1]));
+  return [...new Set(numbers)].slice(0, MAX_PR_REFERENCES);
+};
+
+/** Each work item kind's allowed states (agile workflows); an empty list allows any state. */
+const workflowsOf = (sql: TSqlLike, projectId: string): Record<string, string[]> => {
+  try {
+    return JSON.parse(
+      String(one(sql, "SELECT workflows FROM agile_configs WHERE project_id = ?", projectId)?.workflows ?? "{}")
+    ) as Record<string, string[]>;
+  } catch {
+    return {};
+  }
 };
 
 // ---------------------------------------------------------------- applying a delivery
@@ -360,14 +469,7 @@ export const applyDelivery = ({ sql, submit, record: store, nowSeconds }: TDeps,
         .toArray()
         .map((state) => [slugify(String(state.name)), String(state.id)])
     );
-    let workflows: Record<string, string[]> = {};
-    try {
-      workflows = JSON.parse(
-        String(one(sql, "SELECT workflows FROM agile_configs WHERE project_id = ?", projectId)?.workflows ?? "{}")
-      ) as Record<string, string[]>;
-    } catch {
-      workflows = {};
-    }
+    const workflows = workflowsOf(sql, projectId);
     const commands = [...commitCommands(String(project.identifier), delivery.commits)].toSorted(([a], [b]) => a - b);
     for (const [sequence, [slug]] of commands) {
       const reference = `${String(project.identifier)}-${sequence}`;
@@ -392,9 +494,63 @@ export const applyDelivery = ({ sql, submit, record: store, nowSeconds }: TDeps,
       if (submit(ownerId, "work_item", "update", String(item.id), { state_id: stateId })) changed += 1;
       else skipped.push({ reference, state: slug, reason: "refused" });
     }
+  } else if (delivery.kind === "pull_request" && delivery.pullRequest) {
+    const pr = delivery.pullRequest;
+    if (!pr.number || !pr.url.startsWith("https://") || pr.url.length > 2000)
+      return refuse(400, "invalid_pull_request");
+    if (pr.text.length > 100_000) return refuse(400, "description_too_long");
+    // The link on each named work item shows the pull request and where it stands.
+    const title = `PR #${pr.number} · ${pr.status} · ${pr.title}`.slice(0, 255);
+    const workflows = workflowsOf(sql, projectId);
+    for (const sequence of referencedItems(String(project.identifier), pr.text)) {
+      const reference = `${String(project.identifier)}-${sequence}`;
+      const item = one(
+        sql,
+        `SELECT w.id, w.state_id, w.parent_id, a.kind, s.state_group FROM work_items w
+         LEFT JOIN agile_items a ON a.id = w.id LEFT JOIN states s ON s.id = w.state_id
+         WHERE w.project_id = ? AND w.sequence_id = ? AND w.archived_at IS NULL`,
+        projectId,
+        sequence
+      );
+      if (!item) {
+        skipped.push({ reference, reason: "unknown item" });
+        continue;
+      }
+      const itemId = String(item.id);
+      const link = one(sql, "SELECT id, title FROM work_item_links WHERE work_item_id = ? AND url = ?", itemId, pr.url);
+      const linked = link
+        ? link.title === title || submit(ownerId, "work_item_link", "update", String(link.id), { title })
+        : submit(ownerId, "work_item_link", "create", crypto.randomUUID(), {
+            work_item_id: itemId,
+            url: pr.url,
+            title,
+          });
+      if (!linked) {
+        skipped.push({ reference, reason: "refused" });
+        continue;
+      }
+      changed += 1;
+      if (pr.status !== "merged") continue;
+      // A merge finishes the work, unless it is already finished or was cancelled on purpose.
+      if (item.state_group === "completed" || item.state_group === "cancelled") continue;
+      const doneId = one(
+        sql,
+        "SELECT id FROM states WHERE project_id = ? AND state_group = 'completed' ORDER BY sort_order, id",
+        projectId
+      )?.id;
+      const allowed = workflows[String(item.kind ?? (item.parent_id ? "task" : "story"))] ?? [];
+      if (doneId === undefined) skipped.push({ reference, reason: "no completed state" });
+      else if (allowed.length > 0 && !allowed.includes(String(doneId))) {
+        skipped.push({ reference, reason: "outside workflow" });
+      } else if (!submit(ownerId, "work_item", "update", itemId, { state_id: doneId })) {
+        skipped.push({ reference, reason: "refused" });
+      }
+    }
   }
   const result: TJson = { processed: delivery.kind !== "ignored", changed };
-  if (delivery.kind === "push" && skipped.length > 0) result.skipped_commands = skipped;
+  if ((delivery.kind === "push" || delivery.kind === "pull_request") && skipped.length > 0) {
+    result.skipped_commands = skipped;
+  }
   store(
     input.ids.delivery,
     {

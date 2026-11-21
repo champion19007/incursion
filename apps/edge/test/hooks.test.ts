@@ -63,6 +63,21 @@ const push = (messages: string[]) => ({
   commits: messages.map((message, index) => ({ id: `abc${index}def0123456789`, message })),
 });
 
+/** A GitHub pull_request delivery naming ALP-1 in its title and ALP-2 in its branch. */
+const pr = (action: string, merged: boolean, state = "open") => ({
+  action,
+  repository: { full_name: "acme/shop" },
+  pull_request: {
+    number: 7,
+    title: "Fix ALP-1 and more",
+    body: "Also mentions ALP-99, which does not exist.",
+    html_url: "https://github.com/acme/shop/pull/7",
+    state,
+    merged,
+    head: { ref: "alp-2-signup" },
+  },
+});
+
 describe("provider connections", () => {
   it("project admins add and remove connections; nobody edits one or adds an unknown provider", async () => {
     const p = await setup();
@@ -73,7 +88,7 @@ describe("provider connections", () => {
       403,
       "project_admin_required"
     );
-    expectRejected(await create(p.member, { provider: "slack", repository: "acme/api" }), 400, "invalid_field");
+    expectRejected(await create(p.member, { provider: "gogs", repository: "acme/api" }), 400, "invalid_field");
     expectRejected(await create(p.member, { provider: "github", repository: "not a path!" }), 400, "invalid_field");
     expectRejected(
       await p.run(p.member, op("agile_integration", "update", p.integrationId, { repository: "acme/other" })),
@@ -224,6 +239,82 @@ describe("provider connections", () => {
     );
     const result = await p.deliver("issues", issueEvent());
     expect([result.status, result.body.error]).toEqual([403, "connection_owner_not_admin"]);
+  });
+
+  it("a pull request is linked on every work item it names, and a merge moves them to done", async () => {
+    const p = await setup();
+    const { itemId: named } = await p.createItem(p.member, { name: "Login" });
+    const { itemId: branch } = await p.createItem(p.member, { name: "Signup" });
+    const linksOf = (itemId: string) => p.sql("SELECT title, url FROM work_item_links WHERE work_item_id = ?", itemId);
+
+    const opened = await p.deliver("pull_request", pr("opened", false));
+    expect(opened.body).toMatchObject({
+      processed: true,
+      changed: 2,
+      skipped_commands: [{ reference: "ALP-99", reason: "unknown item" }],
+    });
+    // Named in the title, and in the branch name.
+    expect(await linksOf(named)).toEqual([
+      { title: "PR #7 · open · Fix ALP-1 and more", url: "https://github.com/acme/shop/pull/7" },
+    ]);
+    expect(await linksOf(branch)).toHaveLength(1);
+
+    await p.deliver("pull_request", pr("closed", true, "closed"));
+    // The same link is updated, not added again.
+    expect(await linksOf(named)).toEqual([
+      { title: "PR #7 · merged · Fix ALP-1 and more", url: "https://github.com/acme/shop/pull/7" },
+    ]);
+    const groupOf = async (itemId: string) =>
+      (
+        await p.sql("SELECT s.state_group FROM work_items w JOIN states s ON s.id = w.state_id WHERE w.id = ?", itemId)
+      )[0]!.state_group;
+    expect(await groupOf(named)).toBe("completed");
+    expect(await groupOf(branch)).toBe("completed");
+  });
+
+  it("reads GitLab merge requests and Bitbucket pull requests the same way", async () => {
+    const gitlab = await setup("gitlab", "acme/api");
+    const { itemId } = await gitlab.createItem(gitlab.member, { name: "One" });
+    await gitlab.deliver(
+      "",
+      {
+        object_kind: "merge_request",
+        project: { path_with_namespace: "acme/api" },
+        object_attributes: {
+          iid: 3,
+          title: "ALP-1 tidy",
+          description: "",
+          url: "https://gitlab.com/acme/api/-/merge_requests/3",
+          state: "opened",
+          source_branch: "tidy",
+        },
+      },
+      { "x-gitlab-token": gitlab.secret }
+    );
+    expect(await gitlab.sql("SELECT title FROM work_item_links WHERE work_item_id = ?", itemId)).toEqual([
+      { title: "PR #3 · open · ALP-1 tidy" },
+    ]);
+
+    const bitbucket = await setup("bitbucket", "acme/web");
+    const { itemId: bbItem } = await bitbucket.createItem(bitbucket.member, { name: "Two" });
+    const body = {
+      repository: { full_name: "acme/web" },
+      pullrequest: {
+        id: 11,
+        title: "Polish",
+        description: "Closes ALP-1",
+        state: "DECLINED",
+        links: { html: { href: "https://bitbucket.org/acme/web/pull-requests/11" } },
+        source: { branch: { name: "polish" } },
+      },
+    };
+    await bitbucket.deliver("", body, {
+      "x-event-key": "pullrequest:rejected",
+      "x-hub-signature": await sign(bitbucket.secret, JSON.stringify(body)),
+    });
+    expect(await bitbucket.sql("SELECT title FROM work_item_links WHERE work_item_id = ?", bbItem)).toEqual([
+      { title: "PR #11 · closed · Polish" },
+    ]);
   });
 
   it("a GitLab push moves the work its commit messages name, within the workflow", async () => {

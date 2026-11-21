@@ -32,6 +32,7 @@ export class QwertyqasMcpClient {
       };
     }
 
-    return response.json();
+    // 202: a notification was accepted; there is nothing to write back.
+    return response.status === 202 ? null : response.json();
   }
 }

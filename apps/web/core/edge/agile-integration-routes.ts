@@ -8,7 +8,8 @@
 // AgileIntegrationsEndpoint from the synced copy. The webhooks themselves are received and
 // checked by the Worker (apps/edge/src/workspace/hooks.ts).
 // Differences from Django:
-// - Slack (an outbound connection) is not on edge yet.
+// - A Slack connection's webhook address goes straight to the server (workspace/slack.ts), never
+//   into the synced copy.
 // - The receiver's address names the workspace as well as the connection.
 // - The signing secret is derived on the server, not stored; it is fetched once, right after the
 //   connection is made, and only its maker is given it.
@@ -20,7 +21,8 @@ import { EdgeHttpError } from "./session";
 
 const PATH = "/api/workspaces/:slug/projects/:projectId/agile/integrations";
 const ADMIN = 20;
-const PROVIDERS = new Set(["github", "gitlab", "bitbucket"]);
+const PROVIDERS = new Set(["github", "gitlab", "bitbucket", "slack"]);
+const SLACK_URL = /^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9_/-]{10,200}$/;
 const REPOSITORY_HINT = "Enter the exact provider repository path, such as owner/repository.";
 
 const MESSAGES = {
@@ -28,7 +30,11 @@ const MESSAGES = {
     project_admin_required: "Only administrators can configure provider connections.",
     too_many_integrations: "At most 20 provider connections per project.",
   },
-  fields: { repository: REPOSITORY_HINT, provider: "Choose GitHub, GitLab or Bitbucket." },
+  fields: {
+    repository: REPOSITORY_HINT,
+    provider: "Choose GitHub, GitLab, Bitbucket or Slack.",
+    slack: "Paste a Slack incoming-webhook address: https://hooks.slack.com/services/…",
+  },
 };
 
 const adminScope = async (context: Parameters<typeof scope>[0], slug: string, projectId: string) => {
@@ -55,7 +61,7 @@ route("GET", PATH, async (_r, context, { slug, projectId }) => {
     provider: String(row.provider),
     repository: String(row.repository),
     is_active: row.is_active === 1,
-    receiver_path: receiverPath(s, String(row.id)),
+    receiver_path: row.provider === "slack" ? null : receiverPath(s, String(row.id)),
     deliveries: deliveries
       .filter((delivery) => delivery.integration_id === row.id)
       .slice(0, 10)
@@ -71,12 +77,14 @@ route("POST", PATH, async (request, context, { slug, projectId }) => {
   const s = await adminScope(context, slug!, projectId!);
   const input = bodyOf(request.body);
   const provider = String(input.provider ?? "");
-  if (provider === "slack") {
-    throw new EdgeHttpError(400, { detail: "Slack connections are not available on this backend yet." });
-  }
   if (!PROVIDERS.has(provider)) throw new EdgeHttpError(400, { provider: [MESSAGES.fields.provider] });
-  const repository = String(input.repository ?? "");
-  if (!/^[\w.\-/]{1,255}$/.test(repository) || input.webhook_url) {
+  const webhookUrl = String(input.webhook_url ?? "").trim();
+  // A Slack connection has no repository; the label keeps the row's shape.
+  const repository = provider === "slack" ? "slack" : String(input.repository ?? "");
+  if (provider === "slack" && !SLACK_URL.test(webhookUrl)) {
+    throw new EdgeHttpError(400, { detail: MESSAGES.fields.slack });
+  }
+  if (provider !== "slack" && (!/^[\w.\-/]{1,255}$/.test(repository) || input.webhook_url)) {
     throw new EdgeHttpError(400, { detail: REPOSITORY_HINT });
   }
   // The secret comes from the server, so the connection has to be confirmed there first.
@@ -89,6 +97,16 @@ route("POST", PATH, async (request, context, { slug, projectId }) => {
     provider,
     repository,
   });
+  if (provider === "slack") {
+    try {
+      await context.api.setSlackWebhook(slug!, integrationId, webhookUrl);
+    } catch (error) {
+      // A connection with no address would post nothing; take it back.
+      await writeExplained(MESSAGES, context, s.copy, "agile_integration", "delete", integrationId);
+      throw error;
+    }
+    return { id: integrationId, secret: null, receiver_path: null };
+  }
   return {
     id: integrationId,
     secret: await context.api.webhookSecret(slug!, integrationId),

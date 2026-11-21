@@ -67,8 +67,7 @@
       "triggers": { "crons": ["7 * * * *"] },
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "qwertyqas-files-preview" }],
       "vars": {
-        // Replace <account-subdomain> with your workers.dev subdomain.
-        "APP_ORIGIN": "https://qwertyqas-edge-preview.<account-subdomain>.workers.dev",
+        "APP_ORIGIN": "https://qwertyqas-edge-preview.champion19007.workers.dev",
         "SOURCE_URL": "https://github.com/champion19007/qwertyqas",
         "ALLOW_SIGNUP": "1",
         "MAIL_MODE": "console",

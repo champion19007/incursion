@@ -28,7 +28,7 @@ import {
   toWorkItem,
 } from "./mappers";
 import { favoriteIds, notFound, notSupported, one, route, rows, write, type TEdgeContext } from "./router";
-import { EdgeHttpError, type TEdgeUser, type TEdgeWorkspace } from "./session";
+import { EdgeHttpError, type TEdgeMember, type TEdgeUser, type TEdgeWorkspace } from "./session";
 
 // ---------------------------------------------------------------- helpers
 
@@ -516,6 +516,52 @@ route("DELETE", "/api/workspaces/:slug/projects/:projectId/issues/:issueId", asy
   return null;
 });
 
+/** One work-item activity row (with its item and project joined) in Plane's activity shape. */
+export const toActivity = (s: TScope, row: TRow, members: TEdgeMember[]) => {
+  const member = members.find((m) => m.userId === row.actor_id);
+  const at = iso(row.created_at);
+  return {
+    id: String(row.id),
+    workspace: s.workspace.id,
+    workspace_detail: { id: s.workspace.id, slug: s.workspace.slug, name: s.workspace.name },
+    project: String(row.project_id),
+    project_detail: {
+      id: String(row.project_id),
+      identifier: String(row.identifier),
+      name: String(row.project_name),
+    },
+    issue: String(row.work_item_id),
+    issue_detail: {
+      id: String(row.work_item_id),
+      name: String(row.item_name),
+      sequence_id: Number(row.sequence_id),
+    },
+    actor: String(row.actor_id),
+    actor_detail: {
+      id: String(row.actor_id),
+      display_name: member?.displayName ?? "",
+      first_name: member?.displayName ?? "",
+      last_name: "",
+      avatar_url: "",
+      is_bot: false,
+    },
+    created_at: at,
+    updated_at: at,
+    created_by: String(row.created_by),
+    updated_by: String(row.created_by),
+    attachments: [],
+    verb: String(row.verb),
+    field: row.field === null ? null : String(row.field),
+    old_value: String(row.old_value ?? ""),
+    new_value: String(row.new_value ?? ""),
+    old_identifier: row.old_identifier === null ? null : String(row.old_identifier),
+    new_identifier: row.new_identifier === null ? null : String(row.new_identifier),
+    comment: undefined,
+    epoch: Number(row.created_at),
+    issue_comment: null,
+  };
+};
+
 // Work-item history: comments and the activity the server wrote (sync/activity.ts), from the copy.
 route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId/history", async (request, context, params) => {
   const s = await scope(context, params.slug!);
@@ -531,50 +577,7 @@ route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId/history"
       // same second is included and the store drops what it already has.
       request.params.created_at__gt ? Math.floor(Date.parse(request.params.created_at__gt) / 1000) || 0 : 0
     );
-    return activities.map((row) => {
-      const member = members.find((m) => m.userId === row.actor_id);
-      const at = iso(row.created_at);
-      return {
-        id: String(row.id),
-        workspace: s.workspace.id,
-        workspace_detail: { id: s.workspace.id, slug: s.workspace.slug, name: s.workspace.name },
-        project: String(row.project_id),
-        project_detail: {
-          id: String(row.project_id),
-          identifier: String(row.identifier),
-          name: String(row.project_name),
-        },
-        issue: String(row.work_item_id),
-        issue_detail: {
-          id: String(row.work_item_id),
-          name: String(row.item_name),
-          sequence_id: Number(row.sequence_id),
-        },
-        actor: String(row.actor_id),
-        actor_detail: {
-          id: String(row.actor_id),
-          display_name: member?.displayName ?? "",
-          first_name: member?.displayName ?? "",
-          last_name: "",
-          avatar_url: "",
-          is_bot: false,
-        },
-        created_at: at,
-        updated_at: at,
-        created_by: String(row.created_by),
-        updated_by: String(row.created_by),
-        attachments: [],
-        verb: String(row.verb),
-        field: row.field === null ? null : String(row.field),
-        old_value: String(row.old_value ?? ""),
-        new_value: String(row.new_value ?? ""),
-        old_identifier: row.old_identifier === null ? null : String(row.old_identifier),
-        new_identifier: row.new_identifier === null ? null : String(row.new_identifier),
-        comment: undefined,
-        epoch: Number(row.created_at),
-        issue_comment: null,
-      };
-    });
+    return activities.map((row) => toActivity(s, row, members));
   }
   if (request.params.activity_type !== "issue-comment") return [];
   const comments = await rows(

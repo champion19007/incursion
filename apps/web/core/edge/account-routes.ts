@@ -242,7 +242,6 @@ route("GET", "/api/workspaces/:slug/workspace-members/me", async (_r, context, {
 // ---------------------------------------------------------------- features not on edge yet
 // Answered empty so the screens around them work; each gains real data in its phase.
 
-route("GET", "/api/workspaces/:slug/home-preferences", () => []);
 route("GET", "/api/workspaces/:slug/recent-visits", () => []);
 route("GET", "/api/workspaces/:slug/quick-links", () => []);
 // Settings > Notifications: which kinds of email digest this person gets (stored on the server).

@@ -51,7 +51,7 @@ import type { TResult } from "./sql";
 import { MAX_HOOK_BYTES, sha256Hex, verifiedProviders, webhookSecret } from "./workspace/hooks";
 import { isId } from "./workspace/sync/validate";
 import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/rest";
-import { handleMcpMessage, type TMcpRequest } from "./mcp/handler";
+import { handleMcpMessage, MAX_MCP_BATCH, type TMcpRequest } from "./mcp/handler";
 import { MCP_TOOLS } from "./mcp/tools";
 import { USER_HEADER } from "./workspace/workspace-do";
 
@@ -840,6 +840,7 @@ route("POST", "/api/v1/mcp{/}?", async (request, env) => {
   const { user } = await authenticate(request, env);
   const body = await readJson<TMcpRequest | TMcpRequest[]>(request);
   if (Array.isArray(body)) {
+    if (body.length > MAX_MCP_BATCH) throw new HttpError(400, "batch_too_large");
     const results = await Promise.all(body.map((req) => handleMcpMessage(env, user, req)));
     return json(results.filter(Boolean));
   }

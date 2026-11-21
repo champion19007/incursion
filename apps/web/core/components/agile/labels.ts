@@ -14,7 +14,7 @@ type Labels<T> = { [K in keyof T]: string };
 /** Translated classification and severity names; keys match the API values. */
 export function useAgileLabels(): { kinds: Labels<typeof agileKinds>; severities: Labels<typeof agileSeverities> } {
   const { t } = useTranslation();
-  // TODO(human): return the maps translated via t("agile.kinds.<key>") and t("agile.severities.<key>").
-  void t;
-  return { kinds: agileKinds, severities: agileSeverities };
+  const translate = <T extends Record<string, string>>(obj: T, ns: string): Labels<T> =>
+    Object.fromEntries(Object.keys(obj).map((k) => [k, t(`agile.${ns}.${k}`)])) as Labels<T>;
+  return { kinds: translate(agileKinds, "kinds"), severities: translate(agileSeverities, "severities") };
 }

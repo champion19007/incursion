@@ -328,7 +328,10 @@ export const restListProjectMembers = (
   if (!project) return fail(404, "project_not_found");
   const projectId = String(project.id);
   const pr = projectRole(sql, actorId, projectId);
-  if (!canSeeProject(wsRole, pr, Number(project.network))) return fail(403, "project_access_denied");
+  // A public project is listed to every workspace member, but who is in it is project content.
+  if (!canSeeProject(wsRole, pr, Number(project.network)) || !canSeeProjectContent(pr)) {
+    return fail(403, "project_access_denied");
+  }
 
   const members = sql.exec("SELECT * FROM project_members WHERE project_id = ?", projectId).toArray() as TRow[];
   return ok(members.map(formatRestRow));

@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+/* oxlint-disable no-await-in-loop -- requests must run in order */
+
+// Findings of the security review (November 2026), one test each.
+
+import { describe, expect, it } from "vitest";
+import { MAX_OWNED_WORKSPACES } from "../src/auth/auth-do";
+import { MAX_MCP_BATCH } from "../src/mcp/handler";
+import { ROLE } from "../src/workspace/permissions";
+import { addMember, call, callJson, createWorkspace, signup, uniqueSlug } from "./helpers";
+
+const mcpBatch = (n: number) => Array.from({ length: n }, (_, i) => ({ jsonrpc: "2.0", id: i, method: "ping" }));
+
+describe("security review fixes", () => {
+  it("shows who is in a public project only to its members", async () => {
+    const owner = await signup("owner");
+    const member = await signup("member");
+    const workspace = await createWorkspace(owner);
+    await addMember(workspace.slug, owner, member, ROLE.MEMBER);
+    const created = await callJson<{ id: string }>(`/api/v1/workspaces/${workspace.slug}/projects`, {
+      token: owner.token,
+      origin: null,
+      body: { name: "Open", identifier: "OPEN", network: 2 },
+    });
+    expect(created.status).toBe(201);
+    const path = `/api/v1/workspaces/${workspace.slug}/projects/${created.body.id}`;
+
+    // The project itself is listed to every workspace member; its member list is not.
+    expect((await call(path, { token: member.token, origin: null })).status).toBe(200);
+    expect((await call(`${path}/members`, { token: member.token, origin: null })).status).toBe(403);
+    expect((await call(`${path}/members`, { token: owner.token, origin: null })).status).toBe(200);
+  });
+
+  it("caps an MCP batch, since each call wakes Durable Objects", async () => {
+    const user = await signup("mcp");
+    const ok = await call("/api/v1/mcp", { token: user.token, origin: null, body: mcpBatch(MAX_MCP_BATCH) });
+    expect(ok.status).toBe(200);
+    const tooMany = await callJson<{ error: string }>("/api/v1/mcp", {
+      token: user.token,
+      origin: null,
+      body: mcpBatch(MAX_MCP_BATCH + 1),
+    });
+    expect(tooMany).toMatchObject({ status: 400, body: { error: "batch_too_large" } });
+  });
+
+  it("limits how many workspaces one person can own", async () => {
+    const user = await signup("hoarder");
+    for (let i = 0; i < MAX_OWNED_WORKSPACES; i += 1) await createWorkspace(user, `own${i}`);
+    const extra = await callJson<{ error: string }>("/api/workspaces", {
+      token: user.token,
+      body: { slug: uniqueSlug("extra"), name: "One too many" },
+    });
+    expect(extra).toMatchObject({ status: 403, body: { error: "too_many_workspaces" } });
+    // Someone else is unaffected.
+    await createWorkspace(await signup("other"));
+  });
+});

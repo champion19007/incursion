@@ -18,6 +18,9 @@ export type TMcpRequest = {
   params?: Record<string, unknown>;
 };
 
+/** Calls in one batch request: each wakes Durable Objects, which the free plan counts per day. */
+export const MAX_MCP_BATCH = 20;
+
 export type TMcpResponse = {
   jsonrpc: "2.0";
   id: string | number | null;

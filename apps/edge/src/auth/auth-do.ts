@@ -76,6 +76,8 @@ export type TEmailPreferences = Record<TEmailKind, boolean>;
 /** Personal API tokens start with this, so a request can tell them from session tokens. */
 export const API_TOKEN_PREFIX = "qq_";
 export const API_TOKEN_LIMIT = 50;
+/** Each workspace is its own Durable Object, and the free plan's storage is shared by all of them. */
+export const MAX_OWNED_WORKSPACES = 10;
 
 type TApiTokenRow = {
   id: string;
@@ -698,6 +700,10 @@ export class AuthDO extends DurableObject<Env> {
     if (this.sql.exec("SELECT 1 FROM workspaces WHERE slug = ?", input.slug).toArray().length) {
       return fail(409, "slug_taken");
     }
+    const owned = this.sql
+      .exec<{ n: number }>("SELECT count(*) AS n FROM workspaces WHERE owner_id = ?", input.ownerId)
+      .one().n;
+    if (owned >= MAX_OWNED_WORKSPACES) return fail(403, "too_many_workspaces");
     const workspace: TWorkspaceRef = { id: crypto.randomUUID(), slug: input.slug, name: input.name };
     this.sql.exec(
       "INSERT INTO workspaces (id, slug, name, owner_id, created_at) VALUES (?, ?, ?, ?, ?)",

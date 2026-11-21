@@ -16,7 +16,7 @@ const bodyOf = (body: unknown): Record<string, unknown> =>
   body && typeof body === "object" ? (body as Record<string, unknown>) : {};
 const NOW = () => new Date().toISOString();
 
-route("GET", "/api/instances", () => ({
+route("GET", "/api/instances", async (_request, context) => ({
   instance: {
     id: "edge",
     instance_name: "Qwertyqas",
@@ -31,7 +31,8 @@ route("GET", "/api/instances", () => ({
     latest_version: "edge",
   },
   config: {
-    enable_signup: true,
+    // The sign-in screen hides "Sign up" when the Worker takes no new accounts.
+    enable_signup: await context.api.signupOpen().catch(() => false),
     is_workspace_creation_disabled: false,
     is_google_enabled: false,
     is_github_enabled: false,

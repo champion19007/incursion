@@ -56,3 +56,10 @@ describe("security review fixes", () => {
     await createWorkspace(await signup("other"));
   });
 });
+
+describe("sign-up setting", () => {
+  it("tells the sign-in screen whether sign-ups are open, without signing in", async () => {
+    const res = await callJson<{ allowSignup: boolean }>("/api/auth/config", { origin: null });
+    expect(res).toMatchObject({ status: 200, body: { allowSignup: true } });
+  });
+});

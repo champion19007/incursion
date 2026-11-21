@@ -38,6 +38,8 @@ export interface IEdgeApi {
   /** A provider connection's signing secret. The server gives it only to the person who made the connection. */
   webhookSecret(slug: string, integrationId: string): Promise<string>;
   setSlackWebhook(slug: string, integrationId: string, url: string): Promise<void>;
+  /** Whether this instance takes new sign-ups (ALLOW_SIGNUP on the Worker). */
+  signupOpen(): Promise<boolean>;
   /** Which kinds of email notification this person gets (Plane's field names). */
   emailPreferences(): Promise<Record<string, boolean>>;
   setEmailPreferences(changes: Record<string, unknown>): Promise<Record<string, boolean>>;
@@ -132,6 +134,7 @@ export const createEdgeApi = (): IEdgeApi => {
           `/api/workspaces/${encodeURIComponent(slug)}/agile-hooks/${encodeURIComponent(integrationId)}/secret`
         )
       ).secret,
+    signupOpen: async () => (await request<{ allowSignup?: boolean }>("/api/auth/config")).allowSignup === true,
     setSlackWebhook: async (slug, integrationId, url) => {
       await request(
         `/api/workspaces/${encodeURIComponent(slug)}/agile-hooks/${encodeURIComponent(integrationId)}/slack-url`,

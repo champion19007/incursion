@@ -133,6 +133,9 @@ const route = (method: string, pathname: string, handler: TRoute) =>
 
 route("GET", "/api/health", () => json({ ok: true }));
 
+// Public: whether the sign-in screen should offer "Sign up".
+route("GET", "/api/auth/config", (_request, env) => json({ allowSignup: allowSignup(env) }));
+
 route("GET", "/api/source", (_request, env) =>
   json({
     name: "Qwertyqas",

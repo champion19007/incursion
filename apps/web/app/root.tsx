@@ -4,9 +4,10 @@
  * See the LICENSE file for details.
  */
 
+import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import Script from "next/script";
-import { Links, Meta, Outlet, Scripts } from "react-router";
+import { Links, Meta, Outlet, Scripts, useLocation } from "react-router";
 import type { LinksFunction } from "react-router";
 import { ThemeProvider } from "next-themes";
 // plane imports
@@ -18,6 +19,8 @@ import brandIcon from "@/app/assets/qwertyqas-icon.svg?url";
 import globalStyles from "@/styles/globals.css?url";
 import type { Route } from "./+types/root";
 import { AppLoader } from "@/components/common/app-loader";
+import { StartupIntro } from "@/components/common/startup-intro";
+import { WorkspaceReveal } from "@/components/common/workspace-reveal";
 // lib
 import { isStaleAssetError, recoverFromStaleAsset } from "@/lib/stale-asset-error";
 // local
@@ -108,14 +111,35 @@ export const meta: Route.MetaFunction = () => [
   { name: "twitter:image:alt", content: "Qwertyqas - Modern project management" },
 ];
 
+/** A soft cross-fade of the page when the route changes. Opacity only: a transform on <main> would
+    move anything fixed-position inside it for the length of the fade. */
+const usePageFade = () => {
+  const ref = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  const previous = useRef(pathname);
+  useEffect(() => {
+    if (previous.current === pathname) return;
+    previous.current = pathname;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    ref.current?.animate([{ opacity: 0.55 }, { opacity: 1 }], {
+      duration: 240,
+      easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+    });
+  }, [pathname]);
+  return ref;
+};
+
 export default function Root() {
+  const mainRef = usePageFade();
   return (
     <AppProvider>
       <div className={cn("relative flex h-screen w-full flex-col overflow-hidden bg-canvas", "desktop-app-container")}>
-        <main className="relative h-full w-full overflow-hidden">
+        <main ref={mainRef} className="relative h-full w-full overflow-hidden">
           <Outlet />
         </main>
       </div>
+      <StartupIntro />
+      <WorkspaceReveal />
     </AppProvider>
   );
 }

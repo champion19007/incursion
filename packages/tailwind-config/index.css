@@ -224,5 +224,24 @@ body {
         box-shadow var(--duration-fast, 130ms) var(--ease-standard, ease),
         outline-color var(--duration-fast, 130ms) var(--ease-standard, ease);
     }
+
+    /* Menus, popovers and list popups (Base UI) grow from their trigger and settle softly,
+       and shrink back on close. Base UI keeps a popup mounted until this transition ends. In the
+       base layer, so a component's own transition classes still win. */
+    [data-slot="popover-content"],
+    [role="menu"][data-side],
+    [role="listbox"][data-side] {
+      transform-origin: var(--transform-origin, top);
+      transition:
+        opacity 160ms var(--ease-emphasized),
+        transform 160ms var(--ease-emphasized);
+    }
+    :is([data-slot="popover-content"], [role="menu"][data-side], [role="listbox"][data-side]):is(
+      [data-starting-style],
+      [data-ending-style]
+    ) {
+      opacity: 0;
+      transform: scale(0.96);
+    }
   }
 }

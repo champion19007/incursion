@@ -1,0 +1,240 @@
+/* Startup intro (startup-intro.tsx). Full: about 12 s, first visit on a device and after signing
+   out. Short: under 1 s on every other load. All timing lives here; nothing loops. */
+
+.qq-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: #050505;
+  color: #f5f5f4;
+  cursor: pointer;
+  animation: qq-intro-out var(--qq-out-duration) cubic-bezier(0.32, 0.72, 0, 1) var(--qq-out-at) forwards;
+}
+
+.qq-intro[data-variant="full"] {
+  --qq-out-at: 10.6s;
+  --qq-out-duration: 1.4s;
+}
+.qq-intro[data-variant="short"] {
+  --qq-out-at: 0.35s;
+  --qq-out-duration: 0.4s;
+}
+/* Skipped: leave now, quickly, whatever point the timeline reached. */
+.qq-intro[data-skipped] {
+  animation: qq-intro-out 0.4s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+.qq-intro__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rem;
+}
+
+/* ---------- the mark ---------- */
+
+.qq-intro__mark {
+  position: relative;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 1.55rem;
+  overflow: hidden;
+}
+.qq-intro__mark svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.qq-intro__tile {
+  fill: var(--brand-default, #0f766e);
+  fill-opacity: 0;
+  stroke: #f5f5f4;
+  stroke-width: 1.2;
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+}
+.qq-intro__ring,
+.qq-intro__handle {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.qq-intro__ring {
+  stroke-dasharray: 107;
+  stroke-dashoffset: 107;
+}
+.qq-intro__handle {
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+}
+
+[data-variant="full"] .qq-intro__tile {
+  animation:
+    qq-draw 3.4s cubic-bezier(0.65, 0, 0.35, 1) 0.8s forwards,
+    qq-fill 1.2s ease-out 5.2s forwards;
+}
+[data-variant="full"] .qq-intro__ring {
+  animation: qq-draw 2.6s cubic-bezier(0.65, 0, 0.35, 1) 2s forwards;
+}
+[data-variant="full"] .qq-intro__handle {
+  animation: qq-draw 1s cubic-bezier(0.65, 0, 0.35, 1) 4.2s forwards;
+}
+
+/* One pass of light across the finished mark. */
+.qq-intro__sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 0.4) 50%, transparent 65%);
+  transform: translateX(-120%);
+}
+[data-variant="full"] .qq-intro__sweep {
+  animation: qq-sweep 1.4s cubic-bezier(0.45, 0, 0.2, 1) 6.2s forwards;
+}
+
+/* ---------- the name ---------- */
+
+.qq-intro__name {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  padding-left: 0.32em; /* the tracking after the last letter, so the word sits centred */
+  opacity: 0;
+}
+.qq-intro__tagline {
+  margin-top: -1.25rem;
+  font-size: 0.875rem;
+  color: #a8a29e;
+  opacity: 0;
+}
+[data-variant="full"] .qq-intro__name {
+  animation: qq-name 2s cubic-bezier(0.22, 1, 0.36, 1) 6.8s forwards;
+}
+[data-variant="full"] .qq-intro__tagline {
+  animation: qq-fade 1.2s ease-out 8.4s forwards;
+}
+
+.qq-intro__skip {
+  position: absolute;
+  bottom: 2.5rem;
+  font-size: 0.75rem;
+  color: #78716c;
+  opacity: 0;
+}
+[data-variant="full"] .qq-intro__skip {
+  animation: qq-fade 0.8s ease-out 1.5s forwards;
+}
+
+/* ---------- short version: the finished mark eases in, then the screen lifts ---------- */
+
+[data-variant="short"] .qq-intro__tile {
+  fill-opacity: 1;
+  stroke: none;
+}
+[data-variant="short"] .qq-intro__ring,
+[data-variant="short"] .qq-intro__handle {
+  stroke-dashoffset: 0;
+}
+[data-variant="short"] .qq-intro__mark {
+  animation: qq-settle 0.5s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* ---------- keyframes ---------- */
+
+@keyframes qq-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes qq-fill {
+  to {
+    fill-opacity: 1;
+    stroke-opacity: 0;
+  }
+}
+@keyframes qq-sweep {
+  to {
+    transform: translateX(120%);
+  }
+}
+@keyframes qq-name {
+  from {
+    opacity: 0;
+    letter-spacing: 0.7em;
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.32em;
+    filter: blur(0);
+  }
+}
+@keyframes qq-fade {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes qq-settle {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@keyframes qq-intro-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* ---------- new workspace reveal (workspace-reveal.tsx): about 3.4 s ---------- */
+
+.qq-reveal {
+  --qq-out-at: 2.7s;
+  --qq-out-duration: 0.7s;
+}
+.qq-reveal__tile {
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 1.4rem;
+  background: var(--brand-default, #0f766e);
+  font-size: 2.5rem;
+  font-weight: 600;
+  color: #fff;
+  animation:
+    qq-settle 0.7s cubic-bezier(0.32, 0.72, 0, 1) both,
+    qq-zoom 0.8s cubic-bezier(0.65, 0, 0.35, 1) 2.6s forwards;
+}
+.qq-reveal .qq-intro__name {
+  letter-spacing: 0.04em;
+  padding-left: 0;
+  text-transform: none;
+  animation: qq-reveal-name 1s cubic-bezier(0.22, 1, 0.36, 1) 0.5s forwards;
+}
+.qq-reveal .qq-intro__tagline {
+  animation: qq-fade 0.8s ease-out 1.4s forwards;
+}
+@keyframes qq-reveal-name {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+/* The tile grows past the edges of the screen, as if the app opens out of it. */
+@keyframes qq-zoom {
+  to {
+    transform: scale(14);
+    opacity: 0;
+  }
+}

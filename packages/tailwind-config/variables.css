@@ -724,7 +724,10 @@
   --padding-page-y: 1rem;
   /* --------- Motion ---------- */
   --duration-fast: 130ms;
+  --duration-medium: 240ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* Fast start, long soft settle: the curve macOS uses for sheets and popovers. */
+  --ease-emphasized: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* -------------------- Semantic colors (Final colors to be used in components) -------------------- */

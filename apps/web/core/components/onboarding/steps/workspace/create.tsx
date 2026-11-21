@@ -17,6 +17,7 @@ import type { IUser, IWorkspace } from "@plane/types";
 import { Spinner } from "@plane/ui";
 import { cn, validateWorkspaceName, validateSlug } from "@plane/utils";
 // hooks
+import { playWorkspaceReveal } from "@/components/common/workspace-reveal";
 import { useInstance } from "@/hooks/store/use-instance";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUserProfile, useUserSettings } from "@/hooks/store/user";
@@ -84,6 +85,7 @@ export const WorkspaceCreateStep = observer(function WorkspaceCreateStep({
           });
           await fetchWorkspaces();
           await completeStep(workspaceResponse.id);
+          playWorkspaceReveal(workspaceResponse.name);
           onComplete(formData.organization_size === "Just myself");
         } catch {
           setToast({

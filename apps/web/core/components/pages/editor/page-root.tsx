@@ -151,7 +151,7 @@ export const PageRoot = observer(function PageRoot(props: TPageRootProps) {
   );
 
   return (
-    <div className="relative flex size-full overflow-hidden transition-all duration-300 ease-in-out">
+    <div className="relative flex size-full overflow-hidden transition-all duration-150 ease-in-out">
       <div className="flex size-full flex-col overflow-hidden">
         <PageVersionsOverlay
           editorComponent={PagesVersionEditor}

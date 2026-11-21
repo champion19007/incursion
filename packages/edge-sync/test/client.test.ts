@@ -1,0 +1,358 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SyncClient, type TRejection, type TSyncClientOptions, type TSyncStatus } from "../src/client";
+import type { TSqlLike } from "../src/apply";
+import type { TCommittedOp, TSnapshot } from "../src/types";
+import { committed, FakeSocket, memoryDb, projectFixture, workItemFields } from "./fakes";
+
+const PROJECT = "project-0000-0001";
+const STATE = "state-00000-0001";
+const USER = "user-self";
+
+type TSetup = {
+  sql: TSqlLike;
+  client: SyncClient;
+  sockets: FakeSocket[];
+  rejections: TRejection[];
+  statuses: TSyncStatus[];
+  snapshot: { value: TSnapshot };
+};
+
+const setup = async (sql?: TSqlLike, extra: Partial<TSyncClientOptions> = {}): Promise<TSetup> => {
+  const db = sql ?? (await memoryDb());
+  const sockets: FakeSocket[] = [];
+  const rejections: TRejection[] = [];
+  const statuses: TSyncStatus[] = [];
+  const snapshot = {
+    value: {
+      schemaVersion: 2,
+      seq: 0,
+      entities: { project: [], project_member: [], state: [], label: [], work_item: [], comment: [] },
+    } as TSnapshot,
+  };
+  const client = new SyncClient({
+    sql: db,
+    userId: USER,
+    clientId: "client-self-0001",
+    openSocket: () => {
+      const socket = new FakeSocket();
+      sockets.push(socket);
+      return socket;
+    },
+    fetchSnapshot: async () => snapshot.value,
+    onReject: (r) => rejections.push(r),
+    onStatus: (s) => statuses.push(s),
+    backoff: { minMs: 1000, maxMs: 8000 },
+    ...extra,
+  });
+  return { sql: db, client, sockets, rejections, statuses, snapshot };
+};
+
+/** Connects, says hello and receives a welcome with no catch-up needed. */
+const goLive = async (t: TSetup) => {
+  t.client.start();
+  const socket = t.sockets.at(-1)!;
+  socket.open();
+  socket.receive({ type: "welcome", seq: t.client.lastSeq, catchUp: "none" });
+  await t.client.whenIdle();
+  return socket;
+};
+
+/** Seeds the confirmed copy with a project and its default state. */
+const seed = async (t: TSetup, socket: FakeSocket) => {
+  socket.receive({ type: "ops", ops: projectFixture(PROJECT, STATE) });
+  await t.client.whenIdle();
+};
+
+const items = (t: TSetup, table = "work_items") => t.client.query(`SELECT * FROM ${table} ORDER BY sequence_id`);
+
+describe("sync client", () => {
+  beforeEach(() => vi.useRealTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("says hello with its last seq and goes live", async () => {
+    const t = await setup();
+    const socket = await goLive(t);
+    expect(socket.sent[0]).toEqual({ type: "hello", clientId: "client-self-0001", lastSeq: 0 });
+    expect(t.statuses).toEqual(["connecting", "live"]);
+  });
+
+  it("shows an edit at once, sends it, and replaces it with the server's version on ack", async () => {
+    const t = await setup();
+    const socket = await goLive(t);
+    await seed(t, socket);
+
+    const op = t.client.mutate("work_item", "create", "item-000000-0001", { project_id: PROJECT, name: "Mine" });
+    // Visible immediately, with local defaults (provisional number, default state).
+    expect(items(t)).toEqual([
+      expect.objectContaining({ id: "item-000000-0001", name: "Mine", sequence_id: 1, state_id: STATE }),
+    ]);
+    expect(socket.sentOps().map((o) => o.id)).toEqual([op.id]);
+    expect(t.client.pending).toHaveLength(1);
+
+    const serverVersion = committed(
+      "work_item",
+      "create",
+      "item-000000-0001",
+      workItemFields(PROJECT, STATE, { name: "Mine", sequence_id: 7, created_by: USER }),
+      { id: op.id }
+    );
+    socket.receive({ type: "ack", opId: op.id, ops: [serverVersion] });
+    await t.client.whenIdle();
+    expect(items(t)).toEqual([expect.objectContaining({ name: "Mine", sequence_id: 7 })]);
+    expect(t.client.pending).toEqual([]);
+    expect(t.client.lastSeq).toBe(serverVersion.seq);
+  });
+
+  it("keeps edits made offline, across a restart, and sends them in order on reconnect", async () => {
+    const t = await setup();
+    const socket = await goLive(t);
+    await seed(t, socket);
+    socket.close();
+    const a = t.client.mutate("work_item", "create", "item-000000-0002", { project_id: PROJECT, name: "Offline A" });
+    const b = t.client.mutate("work_item", "update", "item-000000-0002", { name: "Offline A, renamed" });
+    t.client.stop();
+
+    // A new client on the same database (a page reload) still has both edits.
+    const reloaded = await setup(t.sql);
+    expect(reloaded.client.pending.map((o) => o.id)).toEqual([a.id, b.id]);
+    expect(reloaded.client.query("SELECT name FROM work_items")).toEqual([{ name: "Offline A, renamed" }]);
+    const next = await goLive(reloaded);
+    expect(next.sentOps().map((o) => o.id)).toEqual([a.id, b.id]);
+  });
+
+  it("keeps unsent edits when an app upgrade resets the local copy", async () => {
+    const t = await setup();
+    const socket = await goLive(t);
+    await seed(t, socket);
+    socket.close();
+    const edit = t.client.mutate("project", "update", PROJECT, { name: "Renamed before upgrade" });
+    t.client.stop();
+    // Simulate a copy written by an older version of the app.
+    t.sql.exec("UPDATE sync_meta SET value = '0' WHERE key = 'schema'");
+
+    const upgraded = await setup(t.sql);
+    expect(upgraded.client.lastSeq).toBe(0);
+    expect(upgraded.client.pending.map((o) => o.id)).toEqual([edit.id]);
+    const next = await goLive(upgraded);
+    expect(next.sentOps().map((o) => o.id)).toEqual([edit.id]);
+  });
+
+  it("rolls back an edit the server rejects and reports it", async () => {
+    const t = await setup();
+    const socket = await goLive(t);
+    await seed(t, socket);
+    socket.receive({
+      type: "ops",
+      ops: [committed("work_item", "create", "item-000000-0003", workItemFields(PROJECT, STATE, { name: "Original" }))],
+    });
+    await t.client.whenIdle();
+
+    const op = t.client.mutate("work_item", "update", "item-000000-0003", { name: "Not allowed" });
+    expect(t.client.query("SELECT name FROM work_items")).toEqual([{ name: "Not allowed" }]);
+    socket.receive({ type: "reject", opId: op.id, status: 403, code: "member_required" });
+    await t.client.whenIdle();
+    expect(t.client.query("SELECT name FROM work_items")).toEqual([{ name: "Original" }]);
+    expect(t.rejections).toEqual([{ op, status: 403, code: "member_required" }]);
+    expect(t.client.pending).toEqual([]);
+  });
+
+  it("reports a refusal before announcing the change", async () => {
+    const events: string[] = [];
+    const t = await setup(undefined, {
+      onReject: () => events.push("reject"),
+      onChange: () => events.push("change"),
+    });
+    const socket = await goLive(t);
+    await seed(t, socket);
+    const op = t.client.mutate("label", "create", "label-00000-0009", {
+      project_id: PROJECT,
+      name: "X",
+      color: "#000000",
+    });
+    events.length = 0;
+    socket.receive({ type: "reject", opId: op.id, status: 403, code: "project_admin_required" });
+    await t.client.whenIdle();
+    expect(events).toEqual(["reject", "change"]);
+  });
+
+  it("applies others' changes underneath my pending edits, field by field", async () => {
+    const t = await setup();
+    const socket = await goLive(t);
+    await seed(t, socket);
+    socket.receive({
+      type: "ops",
+      ops: [committed("work_item", "create", "item-000000-0004", workItemFields(PROJECT, STATE))],
+    });
+    await t.client.whenIdle();
+
+    const mine = t.client.mutate("work_item", "update", "item-000000-0004", { name: "My name" });
+    // Someone else changes another field and the same field before my edit is confirmed.
+    socket.receive({
+      type: "ops",
+      ops: [
+        committed("work_item", "update", "item-000000-0004", { priority: "high", updated_at: 2 }),
+        committed("work_item", "update", "item-000000-0004", { name: "Their name", updated_at: 2 }),
+      ],
+    });
+    await t.client.whenIdle();
+    // My pending edit is newer and will be committed after theirs, so it shows on top.
+    expect(t.client.query("SELECT name, priority FROM work_items")).toEqual([{ name: "My name", priority: "high" }]);
+    // The confirmed copy holds only what the server committed.
+    expect(t.client.query("SELECT name FROM s_work_items")).toEqual([{ name: "Their name" }]);
+
+    socket.receive({
+      type: "ack",
+      opId: mine.id,
+      ops: [committed("work_item", "update", "item-000000-0004", { name: "My name", updated_at: 3 }, { id: mine.id })],
+    });
+    await t.client.whenIdle();
+    expect(t.client.query("SELECT name, priority FROM work_items")).toEqual([{ name: "My name", priority: "high" }]);
+  });
+
+  it("skips entities and fields from a newer server instead of failing", async () => {
+    const t = await setup();
+    const socket = await goLive(t);
+    await seed(t, socket);
+    const future = committed(
+      "work_item",
+      "create",
+      "item-000000-0042",
+      workItemFields(PROJECT, STATE, { story_points: 5 })
+    );
+    const unknownEntity = {
+      ...committed("project", "create", "x", {}),
+      entity: "sprint_board",
+    } as unknown as TCommittedOp;
+    socket.receive({ type: "ops", ops: [unknownEntity, future] });
+    await t.client.whenIdle();
+    expect(t.client.query("SELECT id FROM work_items")).toEqual([{ id: "item-000000-0042" }]);
+    // Skipped operations still count: the copy does not ask for them again.
+    expect(t.client.lastSeq).toBe(Math.max(future.seq, unknownEntity.seq));
+  });
+
+  it("ignores operations it has already applied", async () => {
+    const t = await setup();
+    const socket = await goLive(t);
+    await seed(t, socket);
+    const op = committed("work_item", "create", "item-000000-0005", workItemFields(PROJECT, STATE));
+    socket.receive({ type: "ops", ops: [op] });
+    socket.receive({ type: "ops", ops: [op] });
+    await t.client.whenIdle();
+    expect(items(t)).toHaveLength(1);
+  });
+
+  it("drops the pending edit on a duplicate ack", async () => {
+    const t = await setup();
+    const socket = await goLive(t);
+    await seed(t, socket);
+    const op = t.client.mutate("label", "create", "label-00000-0001", {
+      project_id: PROJECT,
+      name: "Bug",
+      color: "#ff0000",
+    });
+    socket.receive({ type: "ack", opId: op.id, ops: [], duplicateOfSeq: 5 });
+    await t.client.whenIdle();
+    expect(t.client.pending).toEqual([]);
+  });
+
+  it("loads a snapshot when told to, keeping pending edits on top", async () => {
+    const t = await setup();
+    t.client.mutate("project", "update", PROJECT, { name: "Renamed offline" });
+    t.snapshot.value = {
+      schemaVersion: 2,
+      seq: 40,
+      entities: {
+        project: [
+          {
+            id: PROJECT,
+            name: "Alpha",
+            identifier: "ALP",
+            description: "",
+            network: 2,
+            guest_view_all_features: 0,
+            archived_at: null,
+            created_by: "u",
+            created_at: 1,
+            updated_at: 1,
+          },
+        ],
+        project_member: [],
+        state: [],
+        label: [],
+        work_item: [],
+        comment: [],
+      },
+    };
+    t.client.start();
+    const socket = t.sockets.at(-1)!;
+    socket.open();
+    socket.receive({ type: "welcome", seq: 40, catchUp: "snapshot" });
+    await t.client.whenIdle();
+    expect(t.client.lastSeq).toBe(40);
+    expect(t.client.query("SELECT name FROM s_projects")).toEqual([{ name: "Alpha" }]);
+    expect(t.client.query("SELECT name FROM projects")).toEqual([{ name: "Renamed offline" }]);
+    expect(socket.sentOps()).toHaveLength(1);
+  });
+
+  it("while catching up, waits for caught_up before resending pending edits", async () => {
+    const t = await setup();
+    t.client.mutate("project", "create", "project-0000-0009", { name: "Queued", identifier: "QUE" });
+    t.client.start();
+    const socket = t.sockets.at(-1)!;
+    socket.open();
+    socket.receive({ type: "welcome", seq: 10, catchUp: "ops" });
+    await t.client.whenIdle();
+    expect(t.client.connectionStatus).toBe("catching_up");
+    expect(socket.sentOps()).toEqual([]);
+    socket.receive({ type: "caught_up", seq: 10 });
+    await t.client.whenIdle();
+    expect(t.client.connectionStatus).toBe("live");
+    expect(socket.sentOps()).toHaveLength(1);
+  });
+
+  it("applies a server-side project delete with its cascades", async () => {
+    const t = await setup();
+    const socket = await goLive(t);
+    await seed(t, socket);
+    socket.receive({
+      type: "ops",
+      ops: [committed("work_item", "create", "item-000000-0006", workItemFields(PROJECT, STATE))],
+    });
+    socket.receive({ type: "ops", ops: [committed("project", "delete", PROJECT, {})] });
+    await t.client.whenIdle();
+    for (const table of ["projects", "states", "work_items", "s_projects", "s_states", "s_work_items"]) {
+      expect(t.client.query(`SELECT count(*) AS n FROM ${table}`)).toEqual([{ n: 0 }]);
+    }
+  });
+
+  it("reconnects with exponential backoff after the connection drops", async () => {
+    vi.useFakeTimers();
+    const t = await setup();
+    await goLive(t);
+    t.sockets.at(-1)!.close();
+    expect(t.client.connectionStatus).toBe("offline");
+    vi.advanceTimersByTime(999);
+    expect(t.sockets).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(t.sockets).toHaveLength(2);
+    // Second failure before any welcome: the wait doubles.
+    t.sockets.at(-1)!.close();
+    vi.advanceTimersByTime(1999);
+    expect(t.sockets).toHaveLength(2);
+    vi.advanceTimersByTime(1);
+    expect(t.sockets).toHaveLength(3);
+    t.client.stop();
+  });
+
+  it("stops cleanly and does not reconnect", async () => {
+    vi.useFakeTimers();
+    const t = await setup();
+    await goLive(t);
+    t.client.stop();
+    vi.advanceTimersByTime(60_000);
+    expect(t.sockets).toHaveLength(1);
+  });
+});

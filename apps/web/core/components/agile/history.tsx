@@ -29,32 +29,32 @@ export function AgileHistory({ workspaceSlug, projectId, issueId }: Props) {
   );
   return (
     <details onToggle={(event) => setOpen(event.currentTarget.open)} className="space-y-2">
-      <summary className="text-sm min-h-11 cursor-pointer text-primary">{t("agile.history.title")}</summary>
+      <summary className="min-h-8 cursor-pointer text-13 text-primary">{t("agile.history.title")}</summary>
       {open && (
         <div className="space-y-3">
           {history.isLoading && (
-            <p role="status" className="text-sm text-secondary">
+            <p role="status" className="text-13 text-secondary">
               {t("agile.history.loading")}
             </p>
           )}
           {history.error && (
-            <p role="alert" className="text-sm text-primary">
+            <p role="alert" className="text-13 text-primary">
               {t("agile.history.load_failed")}{" "}
               <button className={planningButton} type="button" onClick={() => void history.mutate()}>
                 {t("agile.history.retry")}
               </button>
             </p>
           )}
-          {history.data?.count === 0 && <p className="text-sm text-secondary">{t("agile.history.empty")}</p>}
+          {history.data?.count === 0 && <p className="text-13 text-secondary">{t("agile.history.empty")}</p>}
           {history.data?.results.map((change) => (
             <article key={change.id} className="space-y-1 border-b border-subtle py-2">
-              <p className="text-sm text-primary">
+              <p className="text-13 text-primary">
                 {change.actor || t("agile.history.member")}:{" "}
                 {Object.keys(change.changes)
                   .map((key) => (fields.has(key) ? t(`agile.history.fields.${key}`) : key))
                   .join(", ")}
               </p>
-              <p className="text-xs text-secondary">
+              <p className="text-12 text-secondary">
                 {t("agile.history.version", { version: change.version })} ·{" "}
                 {new Date(change.created_at).toLocaleString()}
               </p>

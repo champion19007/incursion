@@ -1,0 +1,209 @@
+/**
+ * Copyright (c) 2023-present Plane Software, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+// Account-level data that is not part of a workspace's synced copy: the signed-in user, their
+// workspaces and the workspace members, from the edge API; and per-user UI preferences
+// (theme, last workspace, display filters), which edge does not store, kept in this browser.
+
+export type TEdgeUser = {
+  id: string;
+  email: string;
+  displayName: string;
+  isInstanceAdmin: boolean;
+  hasPassword: boolean;
+};
+export type TEdgeWorkspace = { id: string; slug: string; name: string; role: number };
+export type TEdgeMember = { userId: string; displayName: string; role: number; email?: string };
+
+/** An error with an HTTP status and the body the UI should see. */
+export class EdgeHttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly data: Record<string, unknown>
+  ) {
+    super(String(data.error ?? data.detail ?? status));
+  }
+}
+
+export interface IEdgeApi {
+  me(): Promise<TEdgeUser>;
+  workspaces(): Promise<TEdgeWorkspace[]>;
+  createWorkspace(slug: string, name: string): Promise<TEdgeWorkspace>;
+  members(slug: string): Promise<TEdgeMember[]>;
+  /** Adds someone who already has an account. Email invitations come with phase 6. */
+  addMember(slug: string, email: string, role: number): Promise<TEdgeMember>;
+  /** A provider connection's signing secret. The server gives it only to the person who made the connection. */
+  webhookSecret(slug: string, integrationId: string): Promise<string>;
+  /** Which kinds of email notification this person gets (Plane's field names). */
+  emailPreferences(): Promise<Record<string, boolean>>;
+  setEmailPreferences(changes: Record<string, unknown>): Promise<Record<string, boolean>>;
+  /** A doc's stored document: Yjs bytes, empty when it was never saved. */
+  pageContent(slug: string, pageId: string): Promise<ArrayBuffer>;
+  /** Saves a doc: a Yjs update (base64) the server merges, and the editor's html as the preview. */
+  savePageContent(slug: string, pageId: string, body: TPageSave): Promise<void>;
+  /** Run log for automation rules in a project. */
+  automationRuns(slug: string, projectId: string): Promise<Record<string, unknown>[]>;
+  /** Versions of a doc's document. */
+  pageVersions(slug: string, projectId: string, pageId: string): Promise<Record<string, unknown>[]>;
+  pageVersion(slug: string, projectId: string, pageId: string, versionId: string): Promise<Record<string, unknown>>;
+  restorePageVersion(slug: string, projectId: string, pageId: string, versionId: string): Promise<void>;
+  /** Forget cached account data (after sign-in, sign-out or a membership change). */
+  invalidate(): void;
+}
+
+export type TPageSave = { description_binary: string; description_html: string };
+
+export interface IPrefs {
+  get<T>(key: string): T | undefined;
+  set(key: string, value: unknown): void;
+}
+
+const request = async <T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> => {
+  const response = await fetch(path, {
+    method: init.method ?? (init.body === undefined ? "GET" : "POST"),
+    credentials: "same-origin",
+    headers: init.body === undefined ? {} : { "content-type": "application/json" },
+    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+  });
+  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!response.ok) throw new EdgeHttpError(response.status, data);
+  return data as T;
+};
+
+// A failed call must not be cached, or one network blip would stick until reload.
+const uncacheOnError = <T>(promise: Promise<T>, clear: () => void) => {
+  promise.catch(clear);
+  return promise;
+};
+
+/** The edge API over fetch (same origin, session cookie), with short-lived caching. */
+export const createEdgeApi = (): IEdgeApi => {
+  let me: Promise<TEdgeUser> | undefined;
+  let workspaces: Promise<TEdgeWorkspace[]> | undefined;
+  const members = new Map<string, { at: number; value: Promise<TEdgeMember[]> }>();
+  const MEMBERS_TTL_MS = 30_000;
+
+  return {
+    me: () =>
+      (me ??= uncacheOnError(
+        request<{ user: TEdgeUser }>("/api/auth/me").then((data) => data.user),
+        () => (me = undefined)
+      )),
+    workspaces: () =>
+      (workspaces ??= uncacheOnError(
+        request<{ workspaces: TEdgeWorkspace[] }>("/api/workspaces").then((data) => data.workspaces),
+        () => (workspaces = undefined)
+      )),
+    createWorkspace: async (slug, name) => {
+      const data = await request<{ workspace: TEdgeWorkspace }>("/api/workspaces", { body: { slug, name } });
+      workspaces = undefined;
+      return data.workspace;
+    },
+    members: (slug) => {
+      const cached = members.get(slug);
+      if (cached && Date.now() - cached.at < MEMBERS_TTL_MS) return cached.value;
+      const value = uncacheOnError(
+        request<{ members: TEdgeMember[] }>(`/api/workspaces/${encodeURIComponent(slug)}/members`).then(
+          (data) => data.members
+        ),
+        () => members.delete(slug)
+      );
+      members.set(slug, { at: Date.now(), value });
+      return value;
+    },
+    addMember: async (slug, email, role) => {
+      const data = await request<{ member: TEdgeMember }>(`/api/workspaces/${encodeURIComponent(slug)}/members`, {
+        body: { email, role },
+      });
+      members.delete(slug);
+      return data.member;
+    },
+    // Never cached: it is shown once and then forgotten.
+    emailPreferences: () => request<Record<string, boolean>>("/api/auth/email-preferences"),
+    setEmailPreferences: (changes) =>
+      request<Record<string, boolean>>("/api/auth/email-preferences", { method: "PATCH", body: changes }),
+    webhookSecret: async (slug, integrationId) =>
+      (
+        await request<{ secret: string }>(
+          `/api/workspaces/${encodeURIComponent(slug)}/agile-hooks/${encodeURIComponent(integrationId)}/secret`
+        )
+      ).secret,
+    pageContent: async (slug, pageId) => {
+      const response = await fetch(
+        `/api/workspaces/${encodeURIComponent(slug)}/pages/${encodeURIComponent(pageId)}/content`,
+        { credentials: "same-origin" }
+      );
+      if (!response.ok) throw new EdgeHttpError(response.status, await response.json().catch(() => ({})));
+      return response.arrayBuffer();
+    },
+    savePageContent: async (slug, pageId, body) => {
+      await request(`/api/workspaces/${encodeURIComponent(slug)}/pages/${encodeURIComponent(pageId)}/content`, {
+        method: "PUT",
+        body,
+      });
+    },
+    automationRuns: (slug, projectId) =>
+      request<Record<string, unknown>[]>(
+        `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/automation-runs`
+      ),
+    pageVersions: (slug, projectId, pageId) =>
+      request<Record<string, unknown>[]>(
+        `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/pages/${encodeURIComponent(pageId)}/versions`
+      ),
+    pageVersion: (slug, projectId, pageId, versionId) =>
+      request<Record<string, unknown>>(
+        `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/pages/${encodeURIComponent(pageId)}/versions/${encodeURIComponent(versionId)}`
+      ),
+    restorePageVersion: (slug, projectId, pageId, versionId) =>
+      request<void>(
+        `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/pages/${encodeURIComponent(pageId)}/versions/${encodeURIComponent(versionId)}/restore`,
+        { method: "POST" }
+      ),
+    invalidate: () => {
+      me = undefined;
+      workspaces = undefined;
+      members.clear();
+    },
+  };
+};
+
+/** Preferences in localStorage, namespaced by user. Failures (private mode) are ignored. */
+export const createLocalPrefs = (userId: () => string | undefined, storage?: Storage): IPrefs => {
+  const store = () => {
+    try {
+      return storage ?? window.localStorage;
+    } catch {
+      return undefined;
+    }
+  };
+  const fullKey = (key: string) => `qwertyqas:edge:${userId() ?? "anonymous"}:${key}`;
+  return {
+    get: <T>(key: string) => {
+      try {
+        const raw = store()?.getItem(fullKey(key));
+        return raw ? (JSON.parse(raw) as T) : undefined;
+      } catch {
+        return undefined;
+      }
+    },
+    set: (key, value) => {
+      try {
+        store()?.setItem(fullKey(key), JSON.stringify(value));
+      } catch {
+        // Preferences are a convenience; losing one is harmless.
+      }
+    },
+  };
+};
+
+/** In-memory preferences, for tests. */
+export const createMemoryPrefs = (): IPrefs => {
+  const values = new Map<string, unknown>();
+  return {
+    get: <T>(key: string) => values.get(key) as T | undefined,
+    set: (key, value) => values.set(key, value),
+  };
+};

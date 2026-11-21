@@ -23,14 +23,14 @@ const OAuthButton = React.forwardRef(function OAuthButton(
     <button
       ref={ref}
       className={cn(
-        "bg-onboarding-background-200 hover:bg-onboarding-background-300 flex h-9 w-full items-center justify-center gap-2 rounded-md border border-strong px-4 py-2.5 text-13 font-medium text-primary duration-300",
+        "bg-onboarding-background-200 hover:bg-onboarding-background-300 flex h-9 w-full items-center justify-center gap-2 rounded-md border border-strong px-4 py-2.5 text-13 font-medium text-primary duration-150",
         className
       )}
       {...rest}
     >
       <div className="flex flex-shrink-0 items-center justify-center">{icon}</div>
       {!compact && (
-        <span className="flex flex-grow items-center justify-center text-body-sm-regular transition-opacity duration-300">
+        <span className="flex flex-grow items-center justify-center text-body-sm-regular transition-opacity duration-150">
           {text}
         </span>
       )}

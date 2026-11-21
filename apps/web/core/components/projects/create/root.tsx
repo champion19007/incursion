@@ -12,6 +12,7 @@ import { useTranslation } from "@plane/i18n";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { EFileAssetType } from "@plane/types";
 // components
+import { isEdgeBackend } from "@/edge/config";
 import ProjectCommonAttributes from "@/components/project/create/common-attributes";
 import ProjectCreateHeader from "@/components/project/create/header";
 import ProjectCreateButtons from "@/components/project/create/project-create-buttons";
@@ -63,7 +64,8 @@ export const CreateProjectForm = observer(function CreateProjectForm(props: TCre
   const onSubmit = async (formData: Partial<TProject>) => {
     // Upper case identifier
     formData.identifier = formData.identifier?.toUpperCase();
-    const coverImage = formData.cover_image_url;
+    // Project covers are not on the edge backend yet (they need file uploads, phase 5).
+    const coverImage = isEdgeBackend ? undefined : formData.cover_image_url;
     let uploadedAssetUrl: string | null = null;
 
     if (coverImage) {

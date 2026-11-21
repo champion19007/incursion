@@ -163,18 +163,19 @@
     --neutral-1200: oklch(0.2378 0.0029 230.83);
     --neutral-black: oklch(0.1472 0.0034 230.83);
     /* Brand colors */
-    --brand-100: oklch(0.9847 0.0083 236.56);
-    --brand-200: oklch(0.9715 0.0167 230.9);
-    --brand-300: oklch(0.9428 0.0341 230.22);
-    --brand-400: oklch(0.9008 0.0587 232);
-    --brand-500: oklch(0.8414 0.0947 233.08);
-    --brand-600: oklch(0.7649 0.1392 236.3);
-    --brand-700: oklch(0.6766 0.1665 243.91);
-    --brand-900: oklch(0.4347 0.104093 242.4823);
-    --brand-1000: oklch(0.3399 0.0783 240.32);
-    --brand-1100: oklch(0.2626 0.0578 237.5);
-    --brand-1200: oklch(0.2093 0.0438 234.02);
-    --brand-default: oklch(0.4799 0.1158 242.91);
+    /* accent = emerald (hue 155); keep every --brand-* stop at this hue, re-hue them together if it ever changes */
+    --brand-100: oklch(0.9847 0.0083 155);
+    --brand-200: oklch(0.9715 0.0167 155);
+    --brand-300: oklch(0.9428 0.0341 155);
+    --brand-400: oklch(0.9008 0.0587 155);
+    --brand-500: oklch(0.8414 0.0947 155);
+    --brand-600: oklch(0.7649 0.1392 155);
+    --brand-700: oklch(0.6766 0.1665 155);
+    --brand-900: oklch(0.4347 0.104093 155);
+    --brand-1000: oklch(0.3399 0.0783 155);
+    --brand-1100: oklch(0.2626 0.0578 155);
+    --brand-1200: oklch(0.2093 0.0438 155);
+    --brand-default: oklch(0.4799 0.1158 155);
     /* Green/Success colors */
     --green-100: oklch(0.9819 0.0181 155.83);
     --green-200: oklch(0.9624 0.0434 156.74);
@@ -414,18 +415,18 @@
       --neutral-1200: oklch(0.9235 0.001733 230.6853);
       --neutral-white: oklch(0.9702 0 0);
       /* Brand colors */
-      --brand-100: oklch(0.2029 0.03 232.24);
-      --brand-200: oklch(0.2513 0.0418 234.6);
-      --brand-300: oklch(0.3208 0.05806 236.44);
-      --brand-400: oklch(0.4088 0.077702 237.13);
-      --brand-500: oklch(0.4511 0.087024 237.37);
-      --brand-700: oklch(0.7408 0.100309 233.89);
-      --brand-800: oklch(0.8318 0.065614 232.07);
-      --brand-900: oklch(0.8969 0.040089 231.35);
-      --brand-1000: oklch(0.9409 0.022883 231.01);
-      --brand-1100: oklch(0.9704 0.011421 230.82);
-      --brand-1200: oklch(0.9856 0.005 228.82);
-      --brand-default: oklch(0.6311 0.126281 238.01);
+      --brand-100: oklch(0.2029 0.03 155);
+      --brand-200: oklch(0.2513 0.0418 155);
+      --brand-300: oklch(0.3208 0.05806 155);
+      --brand-400: oklch(0.4088 0.077702 155);
+      --brand-500: oklch(0.4511 0.087024 155);
+      --brand-700: oklch(0.7408 0.100309 155);
+      --brand-800: oklch(0.8318 0.065614 155);
+      --brand-900: oklch(0.8969 0.040089 155);
+      --brand-1000: oklch(0.9409 0.022883 155);
+      --brand-1100: oklch(0.9704 0.011421 155);
+      --brand-1200: oklch(0.9856 0.005 155);
+      --brand-default: oklch(0.6311 0.126281 155);
       /* Green colors */
       --green-100: oklch(0.2721 0.067322 152.52);
       --green-200: oklch(0.3935 0.0957 152.28);
@@ -716,11 +717,14 @@
   --shadow-direction-left: -10px 0px 30px -5px #292f3d05, -5px 0px 80px -5px #292f3d0a;
   --shadow-direction-right: 10px 0px 30px -5px #0000000a, 5px 0px 80px -5px #0000000a;
   /* --------- Height --------- */
-  --height-header: 3.25rem;
+  --height-header: 3rem;
   /* --------- Padding --------- */
-  --padding-page: 1.35rem;
-  --padding-page-x: 1.35rem;
-  --padding-page-y: 1.35rem;
+  --padding-page: 1rem;
+  --padding-page-x: 1rem;
+  --padding-page-y: 1rem;
+  /* --------- Motion ---------- */
+  --duration-fast: 130ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* -------------------- Semantic colors (Final colors to be used in components) -------------------- */

@@ -5,7 +5,7 @@
  */
 
 import { useMemo, useCallback } from "react";
-import { Columns3, ListOrdered, ReceiptText, Target, Timer } from "lucide-react";
+import { Columns3, ListOrdered, ReceiptText, Target } from "lucide-react";
 // plane imports
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { CycleIcon, IntakeIcon, ModuleIcon, PageIcon, ViewsIcon, WorkItemsIcon } from "@plane/propel/icons";
@@ -85,53 +85,43 @@ export const useNavigationItems = ({
         sortOrder: 5,
       },
       {
-        i18n_key: "time_tracking",
-        key: "timesheets",
-        name: "Time tracking",
-        href: `/${workspaceSlug}/projects/${projectId}/timesheets`,
-        icon: Timer,
-        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
-        shouldRender: true,
-        sortOrder: 6,
-      },
-      {
-        i18n_key: "goals_and_ideas",
+        i18n_key: "agile.planning.heading",
         key: "planning",
         name: "Goals & ideas",
         href: `/${workspaceSlug}/projects/${projectId}/planning`,
         icon: Target,
         access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
-        shouldRender: true,
+        shouldRender: !!project?.planning_view,
         sortOrder: 7,
       },
       {
-        i18n_key: "agile_planning",
+        i18n_key: "agile.workbench.agile_planning",
         key: "agile",
         name: "Agile planning",
         href: `/${workspaceSlug}/projects/${projectId}/agile`,
         icon: ListOrdered,
         access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
-        shouldRender: true,
+        shouldRender: !!project?.agile_view,
         sortOrder: 7.5,
       },
       {
-        i18n_key: "boards_and_canvases",
+        i18n_key: "agile.boards.heading",
         key: "boards",
         name: "Boards & canvases",
         href: `/${workspaceSlug}/projects/${projectId}/boards`,
         icon: Columns3,
         access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
-        shouldRender: true,
+        shouldRender: !!project?.boards_view,
         sortOrder: 8,
       },
       {
-        i18n_key: "budget_and_costs",
+        i18n_key: "agile.costs.heading",
         key: "costs",
         name: "Budget & costs",
         href: `/${workspaceSlug}/projects/${projectId}/costs`,
         icon: ReceiptText,
         access: [EUserPermissions.ADMIN],
-        shouldRender: true,
+        shouldRender: !!project?.costs_view,
         sortOrder: 9,
       },
       {

@@ -1,0 +1,1022 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+//
+// Qwertyqas is free software: you can redistribute it and/or modify it under the terms of the
+// GNU Affero General Public License version 3. It is based on Plane (https://plane.so),
+// Copyright (c) 2023-present Plane Software, Inc. The source is published at SOURCE_URL.
+
+// Request-routing Worker: authenticates, resolves the workspace, and hands off to Durable Objects.
+// It does no password hashing and holds no state, so it stays inside the Workers Free CPU budget.
+
+import {
+  API_TOKEN_PREFIX,
+  EMAIL_KINDS,
+  type TApiToken,
+  type TEmailPreferences,
+  type TSession,
+  type TUser,
+} from "./auth/auth-do";
+import { authStub, workspaceStub } from "./auth/stub";
+import { signSessionToken, verifySessionToken } from "./auth/tokens";
+import type { Env } from "./env";
+import {
+  assertSameOrigin,
+  errorResponse,
+  getCookie,
+  HttpError,
+  json,
+  normaliseEmail,
+  normaliseSlug,
+  readJson,
+  SESSION_COOKIE,
+  sessionCookie,
+} from "./http";
+import { defaultDeps, sendAlert } from "./ops/alerts";
+import { authBackupKey, workspaceBackupKey } from "./ops/backup";
+import { runRestoreTest } from "./ops/restore-test";
+import { runScheduled } from "./ops/scheduled";
+import {
+  EDITOR_FOLDER,
+  editorAssetKey,
+  MAX_UPLOAD_BYTES,
+  presignDownload,
+  presignUpload,
+  safeFileName,
+  workspacePrefix,
+} from "./r2";
+/** A whole doc in base64 plus its html preview. */
+const MAX_PAGE_SAVE_BYTES = 4 * 1024 * 1024;
+import type { TResult } from "./sql";
+import { MAX_HOOK_BYTES, sha256Hex, verifiedProviders, webhookSecret } from "./workspace/hooks";
+import { isId } from "./workspace/sync/validate";
+import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/rest";
+import { handleMcpMessage, type TMcpRequest } from "./mcp/handler";
+import { MCP_TOOLS } from "./mcp/tools";
+import { USER_HEADER } from "./workspace/workspace-do";
+
+export { AuthDO } from "./auth/auth-do";
+export { WorkspaceDO } from "./workspace/workspace-do";
+
+const unwrap = <T>(result: TResult<T>): T => {
+  if (!result.ok) throw new HttpError(result.status, result.code);
+  return result.value;
+};
+
+const allowSignup = (env: Env) => env.ALLOW_SIGNUP === "1";
+
+/** Set by Cloudflare on every request; clients cannot override it. Absent only in local tools. */
+const clientIp = (request: Request) => request.headers.get("cf-connecting-ip") ?? "unknown";
+
+const signedIn = async (env: Env, result: { user: TUser; session: TSession }, status = 200) => {
+  const token = await signSessionToken(
+    { sid: result.session.id, uid: result.user.id, exp: result.session.expiresAt },
+    env.SESSION_SECRET
+  );
+  const maxAge = result.session.expiresAt - Math.floor(Date.now() / 1000);
+  return json(
+    { user: result.user, token },
+    { status, headers: { "set-cookie": sessionCookie(env.APP_ORIGIN, token, maxAge) } }
+  );
+};
+
+/**
+ * Who is calling: a session from the cookie (browsers) or a bearer token (scripts, tests), or a
+ * personal API token. API tokens get `session: null`; see authenticateSession.
+ */
+const authenticate = async (request: Request, env: Env): Promise<{ user: TUser; session: TSession | null }> => {
+  const bearer = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
+  if (bearer?.startsWith(API_TOKEN_PREFIX)) {
+    const user = await authStub(env).userForApiToken(bearer);
+    if (!user) throw new HttpError(401, "unauthenticated");
+    return { user, session: null };
+  }
+  const claims = await verifySessionToken(bearer ?? getCookie(request, SESSION_COOKIE), env.SESSION_SECRET);
+  if (!claims) throw new HttpError(401, "unauthenticated");
+  // Signature alone is not enough: the session may have been revoked (logout, password change).
+  const current = await authStub(env).getSession(claims.sid);
+  if (!current || current.user.id !== claims.uid) throw new HttpError(401, "unauthenticated");
+  return current;
+};
+
+/** A signed-in person, not an API token: for account changes, token management and secrets. */
+const authenticateSession = async (request: Request, env: Env) => {
+  const { user, session } = await authenticate(request, env);
+  if (!session) throw new HttpError(403, "session_required");
+  return { user, session };
+};
+
+const resolveWorkspace = async (env: Env, slugParam: string) => {
+  const workspace = await authStub(env).resolveWorkspace(normaliseSlug(slugParam));
+  if (!workspace) throw new HttpError(404, "workspace_not_found");
+  return { workspace, stub: workspaceStub(env, workspace.id) };
+};
+
+type TRoute = (request: Request, env: Env, params: Record<string, string>, url: URL) => Promise<Response> | Response;
+
+const routes: [method: string, pattern: URLPattern, handler: TRoute][] = [];
+const route = (method: string, pathname: string, handler: TRoute) =>
+  routes.push([method, new URLPattern({ pathname }), handler]);
+
+// ---------------------------------------------------------------- public
+
+route("GET", "/api/health", () => json({ ok: true }));
+
+route("GET", "/api/source", (_request, env) =>
+  json({
+    name: "Qwertyqas",
+    license: "AGPL-3.0-only",
+    source: env.SOURCE_URL,
+    upstream: { name: "Plane", url: "https://github.com/makeplane/plane", copyright: "Plane Software, Inc." },
+  })
+);
+
+// ---------------------------------------------------------------- auth
+
+route("POST", "/api/auth/signup", async (request, env) => {
+  const body = await readJson<{ email?: unknown; password?: unknown; displayName?: unknown }>(request);
+  const input: { email: string; password: string; allowSignup: boolean; clientIp: string; displayName?: string } = {
+    email: normaliseEmail(body.email),
+    password: typeof body.password === "string" ? body.password : "",
+    allowSignup: allowSignup(env),
+    clientIp: clientIp(request),
+  };
+  if (typeof body.displayName === "string") input.displayName = body.displayName;
+  return signedIn(env, unwrap(await authStub(env).signup(input)), 201);
+});
+
+route("POST", "/api/auth/login", async (request, env) => {
+  const body = await readJson<{ email?: unknown; password?: unknown }>(request);
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!password) throw new HttpError(400, "password_required");
+  return signedIn(
+    env,
+    unwrap(await authStub(env).login({ email: normaliseEmail(body.email), password, clientIp: clientIp(request) }))
+  );
+});
+
+route("POST", "/api/auth/magic-link", async (request, env) => {
+  const body = await readJson<{ email?: unknown }>(request);
+  unwrap(
+    await authStub(env).requestMagicLink({
+      email: normaliseEmail(body.email),
+      appOrigin: env.APP_ORIGIN,
+      allowSignup: allowSignup(env),
+      clientIp: clientIp(request),
+    })
+  );
+  return json({ sent: true }, { status: 202 });
+});
+
+// POST only: mail scanners prefetch GET links, which would burn a single-use token.
+route("POST", "/api/auth/magic-link/verify", async (request, env) => {
+  const body = await readJson<{ token?: unknown }>(request);
+  if (typeof body.token !== "string" || body.token.length < 20 || body.token.length > 100) {
+    throw new HttpError(400, "invalid_or_expired_link");
+  }
+  const result = unwrap(await authStub(env).verifyMagicLink({ token: body.token, allowSignup: allowSignup(env) }));
+  return signedIn(env, result, result.created ? 201 : 200);
+});
+
+route("GET", "/api/auth/me", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  return json({ user });
+});
+
+route("POST", "/api/auth/password", async (request, env) => {
+  const { session } = await authenticateSession(request, env);
+  const body = await readJson<{ currentPassword?: unknown; newPassword?: unknown }>(request);
+  const input: { sessionId: string; newPassword: string; currentPassword?: string } = {
+    sessionId: session.id,
+    newPassword: typeof body.newPassword === "string" ? body.newPassword : "",
+  };
+  if (typeof body.currentPassword === "string") input.currentPassword = body.currentPassword;
+  unwrap(await authStub(env).setPassword(input));
+  return json({ ok: true });
+});
+
+route("GET", "/api/auth/email-preferences", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  return json(await authStub(env).emailPreferences(user.id));
+});
+
+route("PATCH", "/api/auth/email-preferences", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  const body = await readJson<Record<string, unknown>>(request);
+  const changes = Object.fromEntries(
+    EMAIL_KINDS.filter((kind) => typeof body[kind] === "boolean").map((kind) => [kind, body[kind]])
+  ) as Partial<TEmailPreferences>;
+  return json(await authStub(env).setEmailPreferences(user.id, changes));
+});
+
+route("POST", "/api/auth/logout", async (request, env) => {
+  try {
+    const { session } = await authenticateSession(request, env);
+    await authStub(env).logout(session.id);
+  } catch (error) {
+    if (!(error instanceof HttpError)) throw error;
+  }
+  return json({ ok: true }, { headers: { "set-cookie": sessionCookie(env.APP_ORIGIN, "", 0) } });
+});
+
+// ---------------------------------------------------------------- personal API tokens
+// Plane's paths and field names, so its settings screen calls these directly. A token works
+// like its owner's session on the API above and below, except for the session-only routes.
+
+const isoOrNull = (seconds: number | null) => (seconds === null ? null : new Date(seconds * 1000).toISOString());
+
+const toPlaneToken = (token: TApiToken) => ({
+  id: token.id,
+  label: token.label,
+  description: token.description,
+  created_at: new Date(token.createdAt * 1000).toISOString(),
+  updated_at: new Date(token.createdAt * 1000).toISOString(),
+  expired_at: isoOrNull(token.expiresAt),
+  last_used: isoOrNull(token.lastUsedAt),
+  is_active: token.expiresAt === null || token.expiresAt > Date.now() / 1000,
+  user: token.userId,
+  created_by: token.userId,
+  updated_by: token.userId,
+  user_type: 0,
+  workspace: "",
+});
+
+route("GET", "/api/users/api-tokens{/}?", async (request, env) => {
+  const { user } = await authenticateSession(request, env);
+  return json((await authStub(env).listApiTokens(user.id)).map(toPlaneToken));
+});
+
+route("POST", "/api/users/api-tokens{/}?", async (request, env) => {
+  const { user } = await authenticateSession(request, env);
+  const body = await readJson<{ label?: unknown; description?: unknown; expired_at?: unknown }>(request);
+  const label = typeof body.label === "string" ? body.label.trim().slice(0, 255) : "";
+  if (!label) throw new HttpError(400, "label_required");
+  let expiresAt: number | null = null;
+  if (body.expired_at !== null && body.expired_at !== undefined) {
+    const ms = typeof body.expired_at === "string" ? Date.parse(body.expired_at) : Number.NaN;
+    if (Number.isNaN(ms)) throw new HttpError(400, "invalid_expiry");
+    expiresAt = Math.floor(ms / 1000);
+  }
+  const description = typeof body.description === "string" ? body.description.slice(0, 2000) : "";
+  const created = unwrap(await authStub(env).createApiToken(user.id, { label, description, expiresAt }));
+  return json({ ...toPlaneToken(created), token: created.token }, { status: 201 });
+});
+
+route("DELETE", "/api/users/api-tokens/:id{/}?", async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  if (!(await authStub(env).deleteApiToken(user.id, params.id!))) throw new HttpError(404, "not_found");
+  return new Response(null, { status: 204 });
+});
+
+// ---------------------------------------------------------------- workspaces
+
+route("GET", "/api/workspaces", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  return json({ workspaces: await authStub(env).listWorkspaces(user.id) });
+});
+
+route("POST", "/api/workspaces", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  const body = await readJson<{ slug?: unknown; name?: unknown }>(request);
+  const slug = normaliseSlug(body.slug);
+  const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 80) : slug;
+  const auth = authStub(env);
+  const workspace = unwrap(await auth.registerWorkspace({ slug, name, ownerId: user.id }));
+  try {
+    unwrap(
+      await workspaceStub(env, workspace.id).init({
+        workspace,
+        owner: { id: user.id, email: user.email, displayName: user.displayName },
+      })
+    );
+  } catch (error) {
+    await auth.unregisterWorkspace(workspace.id);
+    throw error;
+  }
+  return json({ workspace: { ...workspace, role: 20 } }, { status: 201 });
+});
+
+route("GET", "/api/workspaces/:slug", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.info(user.id)));
+});
+
+route("GET", "/api/workspaces/:slug/members", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json({ members: unwrap(await stub.listMembers(user.id)) });
+});
+
+route("POST", "/api/workspaces/:slug/members", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const body = await readJson<{ email?: unknown; role?: unknown }>(request);
+  // Check the actor before looking the address up, so non-admins cannot probe for accounts.
+  const actorRole = await stub.roleFor(user.id);
+  if (actorRole === null) throw new HttpError(403, "not_a_member");
+  if (actorRole !== 20) throw new HttpError(403, "admin_required");
+  const invitee = await authStub(env).findUserByEmail(normaliseEmail(body.email));
+  // Phase 1 adds existing accounts only; email invitations for new people come with phase 6.
+  if (!invitee) throw new HttpError(404, "user_not_found");
+  const member = unwrap(
+    await stub.addMember(user.id, { id: invitee.id, email: invitee.email, displayName: invitee.displayName }, body.role)
+  );
+  return json({ member }, { status: 201 });
+});
+
+route("PATCH", "/api/workspaces/:slug/members/:userId", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const body = await readJson<{ role?: unknown }>(request);
+  return json({ member: unwrap(await stub.updateMemberRole(user.id, params.userId!, body.role)) });
+});
+
+route("DELETE", "/api/workspaces/:slug/members/:userId", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  unwrap(await stub.removeMember(user.id, params.userId!));
+  return json({ ok: true });
+});
+
+route("POST", "/api/workspaces/:slug/leave", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  unwrap(await stub.leave(user.id));
+  return json({ ok: true });
+});
+
+route("POST", "/api/workspaces/:slug/files/upload-url", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const workspace = unwrap(await stub.checkUpload(user.id));
+  const body = await readJson<{ fileName?: unknown; contentType?: unknown; size?: unknown }>(request);
+  return json(
+    await presignUpload(env, {
+      workspaceId: workspace.id,
+      fileName: body.fileName,
+      contentType: body.contentType,
+      size: body.size,
+    })
+  );
+});
+
+route("GET", "/api/workspaces/:slug/files/download-url", async (request, env, params, url) => {
+  const { user } = await authenticate(request, env);
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
+  unwrap(await stub.info(user.id));
+  return json(await presignDownload(env, { workspaceId: workspace.id, key: url.searchParams.get("key") }));
+});
+
+// Uploads a file through the app's own origin, so the storage bucket needs no CORS rule. The
+// server chooses the key, under this workspace's prefix; the client keeps it on the record.
+route("PUT", "/api/workspaces/:slug/files/upload", async (request, env, params, url) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const workspace = unwrap(await stub.checkUpload(user.id));
+  const size = Number(request.headers.get("content-length"));
+  if (!Number.isInteger(size) || size <= 0) throw new HttpError(411, "length_required");
+  if (size > MAX_UPLOAD_BYTES) throw new HttpError(413, "file_too_large");
+  // Refused near R2's free amounts, so storage never bills.
+  if (!(await authStub(env).reserveR2Write(size, "upload"))) throw new HttpError(507, "storage_full");
+  const contentType = request.headers.get("content-type") ?? "";
+  // Images inside documents (kind=editor) live in their own folder, which the daily orphan
+  // clean-up leaves alone: unlike attachments, nothing records them as rows.
+  const folder = url.searchParams.get("kind") === "editor" ? EDITOR_FOLDER : "";
+  const key = `${workspacePrefix(workspace.id)}${folder}${crypto.randomUUID()}/${safeFileName(url.searchParams.get("name"))}`;
+  await env.FILES.put(key, request.body, {
+    httpMetadata: { contentType: /^[\w.+-]+\/[\w.+-]+$/.test(contentType) ? contentType : "application/octet-stream" },
+  });
+  return json({ key, size }, { status: 201 });
+});
+
+// Opens a workspace file (an attachment link): checks membership, then streams it. The address
+// stays the same, so it can be stored on the record.
+route("GET", "/api/workspaces/:slug/files/open", async (request, env, params, url) => {
+  const { user } = await authenticate(request, env);
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
+  unwrap(await stub.info(user.id));
+  const key = url.searchParams.get("key") ?? "";
+  if (!key.startsWith(workspacePrefix(workspace.id)) || key.includes("..")) throw new HttpError(404, "not_found");
+  const file = await env.FILES.get(key);
+  if (!file) throw new HttpError(404, "not_found");
+  const name = key.split("/").at(-1) ?? "file";
+  return new Response(file.body, {
+    headers: {
+      "content-type": file.httpMetadata?.contentType ?? "application/octet-stream",
+      // Shown in the browser only for types that cannot run script; everything else downloads.
+      "content-disposition": `${/^(image\/(png|jpeg|gif|webp)|application\/pdf|text\/plain)$/.test(file.httpMetadata?.contentType ?? "") ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(name)}`,
+    },
+  });
+});
+
+// Images inside documents, at the addresses Plane's editor uses. The asset id is the file's key
+// (base64url); after the usual checks this redirects to the file route above.
+for (const path of [
+  "/api/assets/v2/workspaces/:slug/:assetId{/}?",
+  "/api/assets/v2/workspaces/:slug/download/:assetId{/}?",
+  "/api/assets/v2/workspaces/:slug/projects/:projectId/:assetId{/}?",
+  "/api/assets/v2/workspaces/:slug/projects/:projectId/download/:assetId{/}?",
+]) {
+  route("GET", path, async (request, env, params) => {
+    const { user } = await authenticate(request, env);
+    const { workspace, stub } = await resolveWorkspace(env, params.slug!);
+    unwrap(await stub.info(user.id));
+    const key = editorAssetKey(params.assetId!);
+    if (!key?.startsWith(`${workspacePrefix(workspace.id)}${EDITOR_FOLDER}`)) throw new HttpError(404, "not_found");
+    const target = `/api/workspaces/${encodeURIComponent(params.slug!)}/files/open?key=${encodeURIComponent(key)}`;
+    return new Response(null, { status: 302, headers: { location: target } });
+  });
+}
+
+// A doc's document: the Yjs state as raw bytes (empty when never saved). Read access follows the
+// doc's visibility; x-can-edit says whether a save would be accepted.
+route("GET", "/api/workspaces/:slug/pages/:pageId/content", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const { state, canEdit } = unwrap(await stub.pageContent(user.id, params.pageId!));
+  return new Response(state ?? new Uint8Array(), {
+    headers: { "content-type": "application/octet-stream", "x-can-edit": canEdit ? "1" : "0" },
+  });
+});
+
+// Saves a doc when the live socket is not connected: a Yjs update (base64) merged into the stored
+// document, and the editor's html as the synced preview. Plane's editor sends exactly this shape.
+route("PUT", "/api/workspaces/:slug/pages/:pageId/content", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  if (Number(request.headers.get("content-length")) > MAX_PAGE_SAVE_BYTES) throw new HttpError(413, "page_too_large");
+  const body = await readJson<{ description_binary?: unknown; description_html?: unknown }>(request);
+  if (typeof body.description_binary !== "string" || typeof body.description_html !== "string") {
+    throw new HttpError(400, "invalid_document");
+  }
+  let update: Uint8Array;
+  try {
+    update = Uint8Array.from(atob(body.description_binary), (c) => c.charCodeAt(0));
+  } catch {
+    throw new HttpError(400, "invalid_document");
+  }
+  unwrap(await stub.savePageContent(user.id, params.pageId!, update, body.description_html));
+  return json({ ok: true });
+});
+
+route("GET", "/api/workspaces/:slug/projects/:projectId/automation-runs", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const runs = unwrap(await stub.automationRuns(user.id, params.projectId!));
+  return json(runs);
+});
+
+route("GET", "/api/workspaces/:slug/projects/:projectId/pages/:pageId/versions", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const versions = unwrap(await stub.pageVersions(user.id, params.pageId!));
+  return json(versions);
+});
+
+route(
+  "GET",
+  "/api/workspaces/:slug/projects/:projectId/pages/:pageId/versions/:versionId",
+  async (request, env, params) => {
+    const { user } = await authenticate(request, env);
+    const { stub } = await resolveWorkspace(env, params.slug!);
+    const version = unwrap(await stub.pageVersion(user.id, params.pageId!, params.versionId!));
+    return json(version);
+  }
+);
+
+route(
+  "POST",
+  "/api/workspaces/:slug/projects/:projectId/pages/:pageId/versions/:versionId/restore",
+  async (request, env, params) => {
+    const { user } = await authenticate(request, env);
+    const { stub } = await resolveWorkspace(env, params.slug!);
+    unwrap(await stub.restorePageVersion(user.id, params.pageId!, params.versionId!));
+    return json({ ok: true });
+  }
+);
+
+// Full reload of everything the user may see, with the seq it reflects. Changes go through the
+// WebSocket operation stream only; this route is read-only.
+route("GET", "/api/workspaces/:slug/snapshot", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.snapshot(user.id)));
+});
+
+route("GET", "/api/workspaces/:slug/ws", async (request, env, params) => {
+  if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") throw new HttpError(426, "websocket_required");
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  // Build a fresh request so no client-supplied header can claim an identity.
+  const headers = new Headers({ upgrade: "websocket", [USER_HEADER]: user.id });
+  return stub.fetch(new Request("https://workspace.internal/ws", { headers }));
+});
+
+// ---------------------------------------------------------------- REST API (v1)
+
+// Workspaces and auth info
+route("GET", "/api/v1/workspaces{/}?", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  return json({ workspaces: await authStub(env).listWorkspaces(user.id) });
+});
+
+route("GET", "/api/v1/workspaces/:slug{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.info(user.id)));
+});
+
+route("GET", "/api/v1/workspaces/:slug/members{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json({ members: unwrap(await stub.listMembers(user.id)) });
+});
+
+route("GET", "/api/v1/users/me{/}?", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  return json({ user });
+});
+
+// Projects
+route("GET", "/api/v1/workspaces/:slug/projects{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restListProjects(user.id)));
+});
+
+route("POST", "/api/v1/workspaces/:slug/projects{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const body = await readJson<Record<string, unknown>>(request);
+  const id = crypto.randomUUID();
+  const fields = {
+    name: body.name,
+    identifier: body.identifier,
+    description: body.description ?? "",
+    network: body.network ?? 2,
+  };
+  return json(unwrap(await stub.restSubmitOp(user.id, "project", "create", id, fields)), { status: 201 });
+});
+
+route("GET", "/api/v1/workspaces/:slug/projects/:projectId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restGetProject(user.id, params.projectId!)));
+});
+
+route("PATCH", "/api/v1/workspaces/:slug/projects/:projectId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const pid = await stub.resolveProjectId(params.projectId!);
+  if (!pid) throw new HttpError(404, "project_not_found");
+  const body = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.restSubmitOp(user.id, "project", "update", pid, body)));
+});
+
+route("DELETE", "/api/v1/workspaces/:slug/projects/:projectId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const pid = await stub.resolveProjectId(params.projectId!);
+  if (!pid) throw new HttpError(404, "project_not_found");
+  return json(unwrap(await stub.restSubmitOp(user.id, "project", "delete", pid, {})));
+});
+
+route("GET", "/api/v1/workspaces/:slug/projects/:projectId/members{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restListProjectMembers(user.id, params.projectId!)));
+});
+
+// Work items / Issues (supports both /work-items and /issues)
+for (const itemSegment of ["work-items", "issues"]) {
+  route("GET", `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}{/}?`, async (request, env, params, url) => {
+    const { user } = await authenticate(request, env);
+    const { stub } = await resolveWorkspace(env, params.slug!);
+    const filters = Object.fromEntries(url.searchParams.entries());
+    return json(unwrap(await stub.restListWorkItems(user.id, params.projectId!, filters)));
+  });
+
+  route("POST", `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}{/}?`, async (request, env, params) => {
+    const { user } = await authenticate(request, env);
+    const { stub } = await resolveWorkspace(env, params.slug!);
+    const pid = await stub.resolveProjectId(params.projectId!);
+    if (!pid) throw new HttpError(404, "project_not_found");
+    const body = await readJson<Record<string, unknown>>(request);
+    const id = crypto.randomUUID();
+    const fields = normalizeWorkItemFields(body, pid);
+    return json(unwrap(await stub.restSubmitOp(user.id, "work_item", "create", id, fields)), { status: 201 });
+  });
+
+  route(
+    "GET",
+    `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}/:workItemId{/}?`,
+    async (request, env, params) => {
+      const { user } = await authenticate(request, env);
+      const { stub } = await resolveWorkspace(env, params.slug!);
+      return json(unwrap(await stub.restGetWorkItem(user.id, params.projectId!, params.workItemId!)));
+    }
+  );
+
+  route(
+    "PATCH",
+    `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}/:workItemId{/}?`,
+    async (request, env, params) => {
+      const { user } = await authenticate(request, env);
+      const { stub } = await resolveWorkspace(env, params.slug!);
+      const pid = await stub.resolveProjectId(params.projectId!);
+      if (!pid) throw new HttpError(404, "project_not_found");
+      const itemId = await stub.resolveWorkItemId(pid, params.workItemId!);
+      if (!itemId) throw new HttpError(404, "work_item_not_found");
+      const body = await readJson<Record<string, unknown>>(request);
+      const fields = normalizeWorkItemFields(body, pid);
+      delete fields.project_id;
+      return json(unwrap(await stub.restSubmitOp(user.id, "work_item", "update", itemId, fields)));
+    }
+  );
+
+  route(
+    "DELETE",
+    `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}/:workItemId{/}?`,
+    async (request, env, params) => {
+      const { user } = await authenticate(request, env);
+      const { stub } = await resolveWorkspace(env, params.slug!);
+      const pid = await stub.resolveProjectId(params.projectId!);
+      if (!pid) throw new HttpError(404, "project_not_found");
+      const itemId = await stub.resolveWorkItemId(pid, params.workItemId!);
+      if (!itemId) throw new HttpError(404, "work_item_not_found");
+      return json(unwrap(await stub.restSubmitOp(user.id, "work_item", "delete", itemId, {})));
+    }
+  );
+
+  // Comments
+  route(
+    "GET",
+    `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}/:workItemId/comments{/}?`,
+    async (request, env, params) => {
+      const { user } = await authenticate(request, env);
+      const { stub } = await resolveWorkspace(env, params.slug!);
+      return json(unwrap(await stub.restListComments(user.id, params.projectId!, params.workItemId!)));
+    }
+  );
+
+  route(
+    "POST",
+    `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}/:workItemId/comments{/}?`,
+    async (request, env, params) => {
+      const { user } = await authenticate(request, env);
+      const { stub } = await resolveWorkspace(env, params.slug!);
+      const pid = await stub.resolveProjectId(params.projectId!);
+      if (!pid) throw new HttpError(404, "project_not_found");
+      const itemId = await stub.resolveWorkItemId(pid, params.workItemId!);
+      if (!itemId) throw new HttpError(404, "work_item_not_found");
+      const body = await readJson<Record<string, unknown>>(request);
+      const id = crypto.randomUUID();
+      const fields = normalizeCommentFields(body, itemId);
+      return json(unwrap(await stub.restSubmitOp(user.id, "comment", "create", id, fields)), { status: 201 });
+    }
+  );
+
+  route(
+    "PATCH",
+    `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}/:workItemId/comments/:commentId{/}?`,
+    async (request, env, params) => {
+      const { user } = await authenticate(request, env);
+      const { stub } = await resolveWorkspace(env, params.slug!);
+      const body = await readJson<Record<string, unknown>>(request);
+      const fields = normalizeCommentFields(body, "");
+      delete fields.work_item_id;
+      return json(unwrap(await stub.restSubmitOp(user.id, "comment", "update", params.commentId!, fields)));
+    }
+  );
+
+  route(
+    "DELETE",
+    `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}/:workItemId/comments/:commentId{/}?`,
+    async (request, env, params) => {
+      const { user } = await authenticate(request, env);
+      const { stub } = await resolveWorkspace(env, params.slug!);
+      return json(unwrap(await stub.restSubmitOp(user.id, "comment", "delete", params.commentId!, {})));
+    }
+  );
+}
+
+// States
+route("GET", "/api/v1/workspaces/:slug/projects/:projectId/states{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restListStates(user.id, params.projectId!)));
+});
+
+route("POST", "/api/v1/workspaces/:slug/projects/:projectId/states{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const pid = await stub.resolveProjectId(params.projectId!);
+  if (!pid) throw new HttpError(404, "project_not_found");
+  const body = await readJson<Record<string, unknown>>(request);
+  const id = crypto.randomUUID();
+  const fields = { project_id: pid, ...body };
+  return json(unwrap(await stub.restSubmitOp(user.id, "state", "create", id, fields)), { status: 201 });
+});
+
+// Labels
+route("GET", "/api/v1/workspaces/:slug/projects/:projectId/labels{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restListLabels(user.id, params.projectId!)));
+});
+
+route("POST", "/api/v1/workspaces/:slug/projects/:projectId/labels{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const pid = await stub.resolveProjectId(params.projectId!);
+  if (!pid) throw new HttpError(404, "project_not_found");
+  const body = await readJson<Record<string, unknown>>(request);
+  const id = crypto.randomUUID();
+  const fields = { project_id: pid, name: body.name, color: body.color };
+  return json(unwrap(await stub.restSubmitOp(user.id, "label", "create", id, fields)), { status: 201 });
+});
+
+route("PATCH", "/api/v1/workspaces/:slug/projects/:projectId/labels/:labelId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const body = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.restSubmitOp(user.id, "label", "update", params.labelId!, body)));
+});
+
+route("DELETE", "/api/v1/workspaces/:slug/projects/:projectId/labels/:labelId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restSubmitOp(user.id, "label", "delete", params.labelId!, {})));
+});
+
+// Cycles
+route("GET", "/api/v1/workspaces/:slug/projects/:projectId/cycles{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restListCycles(user.id, params.projectId!)));
+});
+
+route("POST", "/api/v1/workspaces/:slug/projects/:projectId/cycles{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const pid = await stub.resolveProjectId(params.projectId!);
+  if (!pid) throw new HttpError(404, "project_not_found");
+  const body = await readJson<Record<string, unknown>>(request);
+  const id = crypto.randomUUID();
+  const fields = { project_id: pid, ...body };
+  return json(unwrap(await stub.restSubmitOp(user.id, "cycle", "create", id, fields)), { status: 201 });
+});
+
+route("PATCH", "/api/v1/workspaces/:slug/projects/:projectId/cycles/:cycleId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const body = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.restSubmitOp(user.id, "cycle", "update", params.cycleId!, body)));
+});
+
+route("DELETE", "/api/v1/workspaces/:slug/projects/:projectId/cycles/:cycleId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restSubmitOp(user.id, "cycle", "delete", params.cycleId!, {})));
+});
+
+// Modules
+route("GET", "/api/v1/workspaces/:slug/projects/:projectId/modules{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restListModules(user.id, params.projectId!)));
+});
+
+route("POST", "/api/v1/workspaces/:slug/projects/:projectId/modules{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const pid = await stub.resolveProjectId(params.projectId!);
+  if (!pid) throw new HttpError(404, "project_not_found");
+  const body = await readJson<Record<string, unknown>>(request);
+  const id = crypto.randomUUID();
+  const fields = { project_id: pid, ...body };
+  return json(unwrap(await stub.restSubmitOp(user.id, "module", "create", id, fields)), { status: 201 });
+});
+
+route("PATCH", "/api/v1/workspaces/:slug/projects/:projectId/modules/:moduleId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const body = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.restSubmitOp(user.id, "module", "update", params.moduleId!, body)));
+});
+
+route("DELETE", "/api/v1/workspaces/:slug/projects/:projectId/modules/:moduleId{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.restSubmitOp(user.id, "module", "delete", params.moduleId!, {})));
+});
+
+// ---------------------------------------------------------------- MCP (Model Context Protocol)
+
+route("GET", "/api/v1/mcp{/}?", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  return json({
+    serverInfo: { name: "qwertyqas-mcp", version: "1.0.0" },
+    user: { id: user.id, email: user.email },
+    tools: MCP_TOOLS,
+  });
+});
+
+route("POST", "/api/v1/mcp{/}?", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  const body = await readJson<TMcpRequest | TMcpRequest[]>(request);
+  if (Array.isArray(body)) {
+    const results = await Promise.all(body.map((req) => handleMcpMessage(env, user, req)));
+    return json(results.filter(Boolean));
+  }
+  const result = await handleMcpMessage(env, user, body);
+  return json(result ?? { jsonrpc: "2.0", id: null, result: {} });
+});
+
+// Live doc editing. Plane's editor opens <origin>/collaboration?workspaceSlug=... and names the doc
+// inside each message; the workspace object checks access per doc (see workspace/collab.ts).
+route("GET", "/collaboration", async (request, env, _params, url) => {
+  if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") throw new HttpError(426, "websocket_required");
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, url.searchParams.get("workspaceSlug") ?? "");
+  const headers = new Headers({ upgrade: "websocket", [USER_HEADER]: user.id });
+  return stub.fetch(new Request("https://workspace.internal/collab", { headers }));
+});
+
+// ---------------------------------------------------------------- operations (instance admins)
+// Backups, restores and alert tests for the runbook (docs/operations.md). Scripts call these
+// with the session token from /api/auth/login as a bearer token.
+
+const requireInstanceAdmin = async (request: Request, env: Env) => {
+  const { user } = await authenticateSession(request, env);
+  if (!user.isInstanceAdmin) throw new HttpError(403, "instance_admin_required");
+  return user;
+};
+
+const backupDay = async (request: Request) => {
+  const { date } = await readJson<{ date?: unknown }>(request);
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new HttpError(400, "date_required");
+  return date;
+};
+
+// ---------------------------------------------------------------- provider connections
+
+/**
+ * The signing secret of a connection, for the person who made it. It is derived, not stored
+ * (workspace/hooks.ts), so there is nothing to leak from the database or a backup.
+ */
+route("GET", "/api/workspaces/:slug/agile-hooks/:integrationId/secret", async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
+  if (!isId(params.integrationId)) throw new HttpError(404, "not_found");
+  if ((await stub.hookOwner(params.integrationId)) !== user.id) throw new HttpError(404, "not_found");
+  return json({ secret: await webhookSecret(env.SESSION_SECRET, workspace.id, params.integrationId) });
+});
+
+/**
+ * Receives a GitHub, GitLab or Bitbucket webhook. There is no session: the request is trusted
+ * only if it carries the connection's signature, which is checked here, before the workspace's
+ * Durable Object is woken. A forged request therefore costs one HMAC and touches no data.
+ */
+// A trailing slash is accepted too: the address is pasted into the provider by hand.
+route("POST", "/api/agile-hooks/:workspaceId/:integrationId{/}?", async (request, env, params) => {
+  const { workspaceId, integrationId } = params;
+  if (!isId(workspaceId) || !isId(integrationId)) throw new HttpError(404, "not_found");
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_HOOK_BYTES)
+    throw new HttpError(413, "payload_too_large");
+  const body = await request.arrayBuffer();
+  if (body.byteLength > MAX_HOOK_BYTES) throw new HttpError(413, "payload_too_large");
+  const secret = await webhookSecret(env.SESSION_SECRET, workspaceId, integrationId);
+  const verified = await verifiedProviders(secret, request.headers, body);
+  if (verified.length === 0) throw new HttpError(403, "invalid_webhook_signature");
+  const result = await workspaceStub(env, workspaceId).receiveHook({
+    integrationId,
+    verified,
+    event: request.headers.get("x-github-event") ?? request.headers.get("x-event-key") ?? "",
+    body: new TextDecoder().decode(body),
+    eventKey: await sha256Hex(body),
+  });
+  return new Response(result.body, {
+    status: result.status,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+});
+
+route("POST", "/api/admin/workspaces/:slug/backup", async (request, env, params) => {
+  await requireInstanceAdmin(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.writeBackup()));
+});
+
+route("GET", "/api/admin/workspaces/:slug/backups", async (request, env, params) => {
+  await requireInstanceAdmin(request, env);
+  const { workspace } = await resolveWorkspace(env, params.slug!);
+  const listed = await env.FILES.list({ prefix: `backups/workspaces/${workspace.id}/` });
+  const backups = listed.objects
+    .map((o) => ({ date: o.key.split("/").at(-1)!.replace(".json.gz", ""), bytes: o.size, uploaded: o.uploaded }))
+    .toSorted((a, b) => b.date.localeCompare(a.date));
+  return json({ workspaceId: workspace.id, backups });
+});
+
+route("POST", "/api/admin/workspaces/:slug/restore", async (request, env, params) => {
+  await requireInstanceAdmin(request, env);
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
+  const key = workspaceBackupKey(workspace.id, await backupDay(request));
+  return json({ key, ...unwrap(await stub.restoreBackup(key, "replace")) });
+});
+
+route("POST", "/api/admin/auth/backup", async (request, env) => {
+  await requireInstanceAdmin(request, env);
+  return json(await authStub(env).writeBackup());
+});
+
+route("POST", "/api/admin/auth/restore", async (request, env) => {
+  await requireInstanceAdmin(request, env);
+  const key = authBackupKey(await backupDay(request));
+  return json({ key, ...unwrap(await authStub(env).restoreBackup(key)) });
+});
+
+route("POST", "/api/admin/restore-test", async (request, env) => {
+  await requireInstanceAdmin(request, env);
+  return json(await runRestoreTest(env, defaultDeps()));
+});
+
+route("POST", "/api/admin/alerts/test", async (request, env) => {
+  const user = await requireInstanceAdmin(request, env);
+  const result = await sendAlert(
+    env,
+    `test-${Date.now()}`,
+    "Test alert",
+    `A test alert requested by ${user.email}. Alerts reach this address.`,
+    defaultDeps()
+  );
+  return json({ result });
+});
+
+route("GET", "/api/admin/safety-nets", async (request, env) => {
+  await requireInstanceAdmin(request, env);
+  const tests = await env.FILES.list({ prefix: "backups/restore-tests/" });
+  const latest = tests.objects.toSorted((a, b) => b.key.localeCompare(a.key))[0];
+  const auth = await env.FILES.list({ prefix: "backups/auth/" });
+  return json({
+    configured: {
+      email: env.MAIL_MODE === "resend" && Boolean(env.RESEND_API_KEY && env.MAIL_FROM),
+      alertRecipient: Boolean(env.ALERT_EMAIL_TO),
+      analytics: Boolean(env.CF_ACCOUNT_ID && env.CF_ANALYTICS_TOKEN),
+    },
+    latestAuthExport:
+      auth.objects
+        .map((o) => o.key)
+        .toSorted()
+        .at(-1) ?? null,
+    latestRestoreTest: latest ? await (await env.FILES.get(latest.key))?.json() : null,
+  });
+});
+
+// ---------------------------------------------------------------- entry point
+
+const STATE_CHANGING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+const handleApi = async (request: Request, env: Env, url: URL): Promise<Response> => {
+  const isWebSocket = request.headers.get("upgrade")?.toLowerCase() === "websocket";
+  if (STATE_CHANGING.has(request.method) || isWebSocket) assertSameOrigin(request, env.APP_ORIGIN);
+  let methodMismatch = false;
+  for (const [method, pattern, handler] of routes) {
+    const match = pattern.exec(url);
+    if (!match) continue;
+    if (method !== request.method) {
+      methodMismatch = true;
+      continue;
+    }
+    return handler(request, env, match.pathname.groups as Record<string, string>, url);
+  }
+  throw new HttpError(methodMismatch ? 405 : 404, methodMismatch ? "method_not_allowed" : "not_found");
+};
+
+const withSecurityHeaders = (response: Response) => {
+  if (response.status === 101) return response;
+  const secured = new Response(response.body, response);
+  secured.headers.set("cache-control", "no-store");
+  secured.headers.set("x-content-type-options", "nosniff");
+  secured.headers.set("referrer-policy", "same-origin");
+  return secured;
+};
+
+export default {
+  async fetch(request, env): Promise<Response> {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith("/api/") && url.pathname !== "/collaboration") {
+      return env.ASSETS ? env.ASSETS.fetch(request) : new Response("not found", { status: 404 });
+    }
+    try {
+      return withSecurityHeaders(await handleApi(request, env, url));
+    } catch (error) {
+      return withSecurityHeaders(errorResponse(error));
+    }
+  },
+
+  // Hourly: usage and error checks; the restore test at 03:xx UTC (see src/ops/scheduled.ts).
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(runScheduled(env, { ...defaultDeps(), now: () => new Date(controller.scheduledTime) }));
+  },
+} satisfies ExportedHandler<Env>;

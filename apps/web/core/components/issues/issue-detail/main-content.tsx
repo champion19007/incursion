@@ -15,11 +15,11 @@ import { EFileAssetType, EIssueServiceType } from "@plane/types";
 import { DescriptionVersionsRoot } from "@/components/core/description-versions";
 import { DescriptionInput } from "@/components/editor/rich-text/description-input";
 import { IssueTypeSwitcher } from "@/components/issues/issue-type-switcher";
-import { IssueTimeTracking } from "@/components/time-tracking/issue-time-tracking";
-import { IssueAgile } from "@/components/agile/issue-agile";
 // hooks
+import { IssueAgile } from "@/components/agile/issue-agile";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useMember } from "@/hooks/store/use-member";
+import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
 import useReloadConfirmations from "@/hooks/use-reload-confirmation";
 import useSize from "@/hooks/use-window-size";
@@ -56,6 +56,7 @@ export const IssueMainContent = observer(function IssueMainContent(props: Props)
   const windowSize = useSize();
   const { data: currentUser } = useUser();
   const { getUserDetails } = useMember();
+  const { getProjectById } = useProject();
   const {
     issue: { getIssueById },
     peekIssue,
@@ -183,19 +184,15 @@ export const IssueMainContent = observer(function IssueMainContent(props: Props)
         />
       )}
 
-      <IssueTimeTracking
-        workspaceSlug={workspaceSlug}
-        projectId={projectId}
-        issueId={issueId}
-        disabled={!isEditable || isArchived}
-      />
-      <IssueAgile
-        key={issueId}
-        workspaceSlug={workspaceSlug}
-        projectId={projectId}
-        issueId={issueId}
-        disabled={!isEditable || isArchived}
-      />
+      {getProjectById(projectId)?.agile_view && (
+        <IssueAgile
+          key={issueId}
+          workspaceSlug={workspaceSlug}
+          projectId={projectId}
+          issueId={issueId}
+          disabled={!isEditable || isArchived}
+        />
+      )}
       <IssueActivity workspaceSlug={workspaceSlug} projectId={projectId} issueId={issueId} disabled={isArchived} />
     </>
   );

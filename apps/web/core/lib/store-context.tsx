@@ -6,6 +6,8 @@
 
 import type { ReactElement } from "react";
 import { createContext } from "react";
+import { isEdgeBackend } from "@/edge/config";
+import { startEdgeLiveRefresh } from "@/edge/live-refresh";
 // plane web store
 import { RootStore } from "@/store/root.store";
 
@@ -21,6 +23,9 @@ const initializeStore = () => {
 };
 
 export const store = initializeStore();
+
+// On the edge backend, other people's changes arrive over the sync connection.
+if (isEdgeBackend && typeof window !== "undefined") startEdgeLiveRefresh(store);
 
 export function StoreProvider({ children }: { children: ReactElement }) {
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;

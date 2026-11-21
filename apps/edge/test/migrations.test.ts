@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+
+import { runInDurableObject } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+import { AUTH_MIGRATIONS } from "../src/auth/schema";
+import { authStub, workspaceStub } from "../src/auth/stub";
+import { migrate, readSchemaVersion, type TMigration } from "../src/sql";
+import { WORKSPACE_MIGRATIONS, WORKSPACE_SCHEMA_VERSION } from "../src/workspace/schema";
+import { setupProject } from "./sync-helpers";
+
+// A hypothetical next migration, one past the real latest version.
+const NEXT = WORKSPACE_SCHEMA_VERSION + 1;
+const v2: TMigration = {
+  version: NEXT,
+  name: "example column",
+  up: (sql) => sql.exec("ALTER TABLE members ADD COLUMN nickname TEXT"),
+};
+
+describe("schema versions and migrations", () => {
+  it("records the schema version in every workspace database", async () => {
+    const stub = workspaceStub(env, crypto.randomUUID());
+    const version = await runInDurableObject(stub, (_instance, state) => readSchemaVersion(state.storage.sql));
+    expect(version).toBe(WORKSPACE_SCHEMA_VERSION);
+  });
+
+  it("records the schema version in the auth database", async () => {
+    const version = await runInDurableObject(authStub(env), (_instance, state) => readSchemaVersion(state.storage.sql));
+    expect(version).toBe(AUTH_MIGRATIONS.length);
+  });
+
+  it("applies new migrations once, in order", async () => {
+    const stub = workspaceStub(env, crypto.randomUUID());
+    await runInDurableObject(stub, (_instance, state) => {
+      expect(migrate(state.storage, [...WORKSPACE_MIGRATIONS, v2])).toBe(NEXT);
+      expect(readSchemaVersion(state.storage.sql)).toBe(NEXT);
+      // Running again is a no-op (ALTER TABLE would fail if it ran twice).
+      expect(migrate(state.storage, [...WORKSPACE_MIGRATIONS, v2])).toBe(NEXT);
+      const columns = state.storage.sql.exec<{ name: string }>("PRAGMA table_info(members)").toArray();
+      expect(columns.map((c) => c.name)).toContain("nickname");
+    });
+  });
+
+  it("rolls back a failed migration and keeps the old version", async () => {
+    const stub = workspaceStub(env, crypto.randomUUID());
+    const broken: TMigration = {
+      version: NEXT,
+      name: "broken",
+      up: (sql) => {
+        sql.exec("CREATE TABLE half_done (id INTEGER)");
+        sql.exec("THIS IS NOT SQL");
+      },
+    };
+    await runInDurableObject(stub, (_instance, state) => {
+      expect(() => migrate(state.storage, [...WORKSPACE_MIGRATIONS, broken])).toThrow();
+      expect(readSchemaVersion(state.storage.sql)).toBe(WORKSPACE_SCHEMA_VERSION);
+      const tables = state.storage.sql.exec("SELECT name FROM sqlite_master WHERE name = 'half_done'").toArray();
+      expect(tables).toEqual([]);
+    });
+  });
+
+  it("refuses to run older code against a newer database", async () => {
+    const stub = workspaceStub(env, crypto.randomUUID());
+    await runInDurableObject(stub, (_instance, state) => {
+      migrate(state.storage, [...WORKSPACE_MIGRATIONS, v2]);
+      expect(() => migrate(state.storage, WORKSPACE_MIGRATIONS)).toThrow(/newer than this code/);
+    });
+  });
+
+  // Rebuilding the states table instead failed here: work items reference states, and the runtime
+  // enforces foreign keys inside migrations.
+  it("adds the triage flag to a database that already has work items", async () => {
+    const p = await setupProject();
+    await p.createItem(p.member);
+    const triage = WORKSPACE_MIGRATIONS.find((m) => m.version === 24)!;
+    await runInDurableObject(p.stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("ALTER TABLE states DROP COLUMN is_triage");
+      state.storage.transactionSync(() => triage.up(sql));
+      expect(sql.exec("SELECT count(*) AS n FROM work_items").one().n).toBe(1);
+      expect(sql.exec("SELECT DISTINCT is_triage FROM states").toArray()).toEqual([{ is_triage: 0 }]);
+    });
+  });
+
+  it("adds reactions to a database that already has work items, one per person and emoji", async () => {
+    const p = await setupProject();
+    const { itemId } = await p.createItem(p.member);
+    const reactions = WORKSPACE_MIGRATIONS.find((m) => m.version === 27)!;
+    await runInDurableObject(p.stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("DROP TABLE reactions");
+      state.storage.transactionSync(() => reactions.up(sql));
+      expect(sql.exec("SELECT count(*) AS n FROM work_items").one().n).toBe(1);
+      const add = (id: string) =>
+        sql.exec(
+          `INSERT INTO reactions (id, project_id, work_item_id, comment_id, user_id, reaction, created_by, created_at, updated_at)
+           VALUES (?, ?, ?, NULL, 'u1', '👍', 'u1', 0, 0)`,
+          id,
+          p.projectId,
+          itemId
+        );
+      add("r1");
+      // A second identical reaction is refused even with no comment (NULLs would slip past UNIQUE).
+      expect(() => add("r2")).toThrow(/UNIQUE/);
+    });
+  });
+});

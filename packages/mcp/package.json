@@ -1,0 +1,23 @@
+{
+  "name": "@qwertyqas/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Qwertyqas Model Context Protocol (MCP) server & stdio CLI adapter",
+  "license": "AGPL-3.0",
+  "bin": {
+    "qwertyqas-mcp": "./src/cli.ts"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "check:types": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@plane/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

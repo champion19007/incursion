@@ -19,7 +19,7 @@ export function FeatureDialog({
   return (
     <ModalCore isOpen handleClose={busy ? undefined : onClose} width={EModalWidth.XXL}>
       <header className="flex items-center justify-between gap-3 border-b border-subtle px-5 py-4">
-        <Dialog.Title className="text-base font-semibold text-primary">{title}</Dialog.Title>
+        <Dialog.Title className="text-14 font-semibold text-primary">{title}</Dialog.Title>
         <button
           type="button"
           disabled={busy}

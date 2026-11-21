@@ -64,14 +64,17 @@ export const AgileWiki = observer(function AgileWiki({
             />
           </label>
           {pages.isLoading && (
-            <p className="text-xs py-4" role="status">
+            <p className="py-4 text-12" role="status">
               {t("agile.wiki.loading_pages")}
             </p>
           )}
           {pages.error && (
-            <button className="qa-button" onClick={() => void pages.mutate()}>
-              {t("agile.wiki.retry_pages")}
-            </button>
+            <div role="alert" className="mt-3 space-y-2">
+              <p className="text-13 text-secondary">{planningError(pages.error)}</p>
+              <button className="qa-button" onClick={() => void pages.mutate()}>
+                {t("agile.wiki.retry_pages")}
+              </button>
+            </div>
           )}
           <nav className="mt-3" aria-label={t("agile.wiki.pages_label")}>
             {pages.data?.results.map((value) => (
@@ -86,7 +89,7 @@ export const AgileWiki = observer(function AgileWiki({
               </button>
             ))}
           </nav>
-          {pages.data?.count === 0 && <p className="text-xs py-4 text-secondary">{t("agile.wiki.no_matches")}</p>}
+          {pages.data?.count === 0 && <p className="py-4 text-12 text-secondary">{t("agile.wiki.no_matches")}</p>}
           {(page > 1 || pages.data?.next_page) && (
             <div className="qa-pagination">
               <button className="qa-button" disabled={page === 1} onClick={() => setPage((value) => value - 1)}>
@@ -123,12 +126,12 @@ export const AgileWiki = observer(function AgileWiki({
           {current && (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-xl font-semibold">{current.name || t("agile.wiki.untitled")}</h3>
+                <h3 className="text-18 font-semibold">{current.name || t("agile.wiki.untitled")}</h3>
                 <Link className="qa-button" to={`/${workspaceSlug}/projects/${projectId}/pages/${current.id}`}>
                   {t("agile.wiki.open_editor")}
                 </Link>
               </div>
-              <p className="text-xs my-4 text-secondary">Updated {new Date(current.updated_at).toLocaleString()}</p>
+              <p className="my-4 text-12 text-secondary">Updated {new Date(current.updated_at).toLocaleString()}</p>
               {workspace && (
                 <RichTextEditor
                   key={`${current.id}-${current.updated_at}`}
@@ -142,7 +145,7 @@ export const AgileWiki = observer(function AgileWiki({
                 />
               )}
               <details className="mt-6 border-t border-subtle pt-3">
-                <summary className="text-xs min-h-11 cursor-pointer text-secondary">{t("agile.wiki.address")}</summary>
+                <summary className="min-h-8 cursor-pointer text-12 text-secondary">{t("agile.wiki.address")}</summary>
                 <form
                   className="mt-2 flex flex-wrap gap-2"
                   onSubmit={async (event) => {
@@ -179,7 +182,7 @@ export const AgileWiki = observer(function AgileWiki({
             </>
           )}
           {error && !creating && (
-            <p className="text-sm qa-blocked mt-3" role="alert">
+            <p className="qa-blocked mt-3 text-13" role="alert">
               {error}
             </p>
           )}
@@ -229,10 +232,10 @@ export const AgileWiki = observer(function AgileWiki({
                 pattern="[-a-zA-Z0-9_]+"
                 maxLength={255}
               />
-              <span className="text-xs text-secondary">{t("agile.wiki.address_hint")}</span>
+              <span className="text-12 text-secondary">{t("agile.wiki.address_hint")}</span>
             </label>
             {error && (
-              <p role="alert" className="text-sm qa-blocked">
+              <p role="alert" className="qa-blocked text-13">
                 {error}
               </p>
             )}

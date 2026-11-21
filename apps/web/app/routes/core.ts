@@ -150,10 +150,6 @@ export const coreRoutes: RouteConfigEntry[] = [
             ":workspaceSlug/projects/:projectId/planning",
             "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/planning/page.tsx"
           ),
-          route(
-            ":workspaceSlug/projects/:projectId/timesheets",
-            "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/timesheets/page.tsx"
-          ),
           // Project Issues List
           layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/issues/(list)/layout.tsx", [
             route(
@@ -344,6 +340,10 @@ export const coreRoutes: RouteConfigEntry[] = [
               ":workspaceSlug/settings/projects/:projectId/features/intake",
               "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/features/intake/page.tsx"
             ),
+            route(
+              ":workspaceSlug/settings/projects/:projectId/features/more",
+              "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/features/more/page.tsx"
+            ),
             // Project States
             route(
               ":workspaceSlug/settings/projects/:projectId/states",
@@ -353,6 +353,11 @@ export const coreRoutes: RouteConfigEntry[] = [
             route(
               ":workspaceSlug/settings/projects/:projectId/labels",
               "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/labels/page.tsx"
+            ),
+            // Project Sections
+            route(
+              ":workspaceSlug/settings/projects/:projectId/sections",
+              "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/sections/page.tsx"
             ),
             // Project Estimates
             route(

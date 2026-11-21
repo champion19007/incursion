@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { isEdgeBackend, signOutOfEdge } from "@/edge";
 import { clearIssueCacheBeforeSignOut } from "@/local-cache/registry";
 import { cloneDeep, set } from "lodash-es";
 import { action, makeObservable, observable, runInAction, computed } from "mobx";
@@ -263,6 +264,10 @@ export class UserStore implements IUserStore {
    * @returns {Promise<void>}
    */
   signOut = async (): Promise<void> => {
+    if (isEdgeBackend) {
+      await signOutOfEdge();
+      return;
+    }
     // Must finish before the sign-out form navigates the page away.
     await clearIssueCacheBeforeSignOut();
     await this.authService.signOut(API_BASE_URL);

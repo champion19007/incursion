@@ -25,6 +25,7 @@ export const usePowerKHelpCommands = (): TPowerKCommandConfig[] => {
       i18n_title: "power_k.help_actions.open_keyboard_shortcuts",
       icon: Rocket,
       modifierShortcut: "cmd+/",
+      shortcut: "?",
       action: () => toggleShortcutsListModal(true),
       isEnabled: () => true,
       isVisible: () => true,

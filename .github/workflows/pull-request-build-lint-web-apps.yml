@@ -58,6 +58,15 @@ jobs:
       - name: Unit tests (web)
         run: pnpm turbo run test --filter=web
 
+      # Worker, Durable Objects, auth, permissions and WebSocket tests, run inside workerd.
+      - name: Test edge (Cloudflare) package
+        run: pnpm --filter=edge test
+
+      # Browser sync client: unit tests on in-memory SQLite, plus an end-to-end test of two
+      # clients against the real Worker started locally by wrangler.
+      - name: Test edge sync client
+        run: pnpm --filter=@plane/edge-sync test
+
   # Production builds of the three static front ends deployed to Vercel.
   build:
     name: build (web, admin, space)

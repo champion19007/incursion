@@ -200,4 +200,29 @@ body {
   textarea::placeholder {
     @apply text-placeholder;
   }
+
+  /* Ease the instant hover/focus/selection snaps across interactive chrome so state changes
+     glide instead of jumping. Paint-only properties (no layout), so this never fights the
+     keyframe animations, and it is disabled when the user prefers reduced motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    a,
+    button,
+    summary,
+    label,
+    input,
+    select,
+    textarea,
+    [role="button"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="option"] {
+      transition:
+        background-color var(--duration-fast, 130ms) var(--ease-standard, ease),
+        border-color var(--duration-fast, 130ms) var(--ease-standard, ease),
+        color var(--duration-fast, 130ms) var(--ease-standard, ease),
+        fill var(--duration-fast, 130ms) var(--ease-standard, ease),
+        box-shadow var(--duration-fast, 130ms) var(--ease-standard, ease),
+        outline-color var(--duration-fast, 130ms) var(--ease-standard, ease);
+    }
+  }
 }

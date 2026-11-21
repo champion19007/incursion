@@ -152,9 +152,7 @@ export function AgileKanban({ projectId, config, items: source, onEdit, onMove, 
       name: item.parent_identifier ? `${item.parent_identifier} · ${item.parent_name}` : t("agile.kanban.unparented"),
     });
   const lanes =
-    groupBy === "parent"
-      ? [...parentGroups.values()]
-      : [{ id: "", name: t("agile.workbench.unassigned_swimlane") }, ...config.lanes];
+    groupBy === "parent" ? [...parentGroups.values()] : [{ id: "", name: t("agile.editor.no_lane") }, ...config.lanes];
   const states = config.states;
   if (!states.length)
     return <EmptyState title={t("agile.kanban.no_states_title")}>{t("agile.kanban.no_states_body")}</EmptyState>;
@@ -169,14 +167,14 @@ export function AgileKanban({ projectId, config, items: source, onEdit, onMove, 
       className="qa-board"
       aria-label={groupBy === "parent" ? t("agile.kanban.taskboard_label") : t("agile.kanban.swimlanes_label")}
       style={
-        { "--qa-columns": states.length, "--qa-column-width": zoom === "compact" ? "232px" : "292px" } as CSSProperties
+        { "--qa-columns": states.length, "--qa-column-width": zoom === "compact" ? "180px" : "210px" } as CSSProperties
       }
     >
       <div className="qa-board-grid qa-board-head">
         {states.map((state) => (
-          <div className="qa-column-title" style={{ borderTopColor: state.color || undefined }} key={state.id}>
+          <div className="qa-column-title" key={state.id}>
             <StateLabel name={state.name} color={state.color} />
-            <span className="text-xs text-secondary">
+            <span className="text-12 text-secondary">
               {state.count}
               {config.wip_limits[state.id] ? ` / ${config.wip_limits[state.id]}` : ""}
             </span>
@@ -240,12 +238,12 @@ export function AgileKanban({ projectId, config, items: source, onEdit, onMove, 
                           />
                         ))}
                         {limit && (
-                          <p className={`text-xs mt-3 ${count > limit ? "qa-blocked" : "text-secondary"}`}>
+                          <p className={`mt-3 text-12 ${count > limit ? "qa-blocked" : "text-secondary"}`}>
                             WIP {count} / {limit}
                             {count > limit ? " · Limit exceeded" : ""}
                           </p>
                         )}
-                        {!cards.length && <p className="text-xs p-3 text-secondary">{t("agile.kanban.drop_here")}</p>}
+                        {!cards.length && <p className="qa-drop-hint">{t("agile.kanban.drop_here")}</p>}
                       </Cell>
                     </section>
                   );

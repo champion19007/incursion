@@ -1,0 +1,449 @@
+/**
+ * Copyright (c) 2023-present Plane Software, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+// Rows of the synced copy (snake_case, 0/1 flags, JSON id lists, seconds) to the shapes the
+// existing UI expects, and the UI's request bodies back to sync operation fields.
+
+import type { TRow } from "@plane/edge-sync";
+
+/** Seconds since the epoch to an ISO string. */
+export const iso = (seconds: unknown): string => new Date(Number(seconds) * 1000).toISOString();
+export const isoOrNull = (seconds: unknown) => (seconds === null || seconds === undefined ? null : iso(seconds));
+const ids = (value: unknown): string[] => {
+  if (Array.isArray(value)) return value.map(String);
+  try {
+    const parsed: unknown = JSON.parse(String(value ?? "[]"));
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+};
+
+/** favorite: whether this person favourited the thing. */
+export type TMapContext = { workspaceId: string; favorite?: boolean };
+
+/** Projects have no icon on edge yet; every project shows the same one. */
+export const DEFAULT_PROJECT_LOGO = { in_use: "icon", icon: { name: "folder", color: "#6d7b8a" } } as const;
+
+export const toProject = (
+  row: TRow,
+  context: TMapContext & {
+    memberRole: number | null;
+    memberIds: string[];
+    defaultStateId: string | null;
+    nextSequence: number;
+    intakeCount?: number;
+  }
+) => ({
+  id: String(row.id),
+  name: String(row.name),
+  identifier: String(row.identifier),
+  description: String(row.description ?? ""),
+  network: Number(row.network),
+  guest_view_all_features: Boolean(row.guest_view_all_features),
+  archived_at: isoOrNull(row.archived_at),
+  created_at: iso(row.created_at),
+  updated_at: iso(row.updated_at),
+  created_by: String(row.created_by),
+  updated_by: String(row.created_by),
+  workspace: context.workspaceId,
+  sort_order: null,
+  logo_props: DEFAULT_PROJECT_LOGO,
+  member_role: context.memberRole,
+  is_member: context.memberRole !== null,
+  members: context.memberIds,
+  // Features not on edge yet are switched off, which hides them in the project's navigation.
+  cycle_view: row.cycle_view === undefined ? true : Boolean(row.cycle_view),
+  module_view: row.module_view === undefined ? true : Boolean(row.module_view),
+  issue_views_view: row.issue_views_view === undefined ? true : Boolean(row.issue_views_view),
+  // Optional modules, off unless the project switched them on.
+  agile_view: Boolean(row.agile_view),
+  planning_view: Boolean(row.planning_view),
+  boards_view: Boolean(row.boards_view),
+  costs_view: Boolean(row.costs_view),
+  page_view: row.page_view === undefined ? true : Boolean(row.page_view),
+  inbox_view: Boolean(row.inbox_view),
+  is_time_tracking_enabled: false,
+  is_issue_type_enabled: false,
+  is_favorite: Boolean(context.favorite),
+  project_lead: null,
+  default_assignee: null,
+  default_state: context.defaultStateId,
+  estimate: row.estimate ? String(row.estimate) : null,
+  intake_count: context.intakeCount ?? 0,
+  archive_in: 0,
+  close_in: 0,
+  timezone: "UTC",
+  next_work_item_sequence: context.nextSequence,
+  cover_image_url: null,
+});
+
+export const toState = (row: TRow, context: TMapContext) => ({
+  id: String(row.id),
+  name: String(row.name),
+  color: String(row.color),
+  // Triage is a flag on edge; Plane shows it as its own group.
+  group: row.is_triage === 1 ? "triage" : String(row.state_group),
+  default: Boolean(row.is_default),
+  description: "",
+  project_id: String(row.project_id),
+  workspace_id: context.workspaceId,
+  sequence: Number(row.sort_order),
+  order: Number(row.sort_order),
+});
+
+export const toLabel = (row: TRow, context: TMapContext) => ({
+  id: String(row.id),
+  name: String(row.name),
+  color: String(row.color),
+  project_id: String(row.project_id),
+  workspace_id: context.workspaceId,
+  parent: null,
+  sort_order: Number(row.sort_order),
+});
+
+export const toSection = (row: TRow, context: TMapContext) => ({
+  id: String(row.id),
+  name: String(row.name),
+  project_id: String(row.project_id),
+  workspace_id: context.workspaceId,
+  sort_order: Number(row.sort_order),
+});
+
+export const toWorkItem = (
+  row: TRow,
+  extra: { subIssuesCount?: number; stateGroup?: string | null; linkCount?: number; attachmentCount?: number } = {}
+) => ({
+  id: String(row.id),
+  sequence_id: Number(row.sequence_id),
+  name: String(row.name),
+  description_html: String(row.description_html ?? ""),
+  sort_order: Number(row.sort_order),
+  state_id: row.state_id === null ? null : String(row.state_id),
+  state__group: extra.stateGroup ?? null,
+  priority: String(row.priority ?? "none"),
+  label_ids: ids(row.label_ids),
+  assignee_ids: ids(row.assignee_ids),
+  estimate_point: row.estimate_point ? String(row.estimate_point) : null,
+  sub_issues_count: extra.subIssuesCount ?? 0,
+  // The work item page shows its Links and Attachments sections only when these are above 0.
+  attachment_count: extra.attachmentCount ?? 0,
+  link_count: extra.linkCount ?? 0,
+  project_id: String(row.project_id),
+  parent_id: row.parent_id === null || row.parent_id === undefined ? null : String(row.parent_id),
+  cycle_id: row.cycle_id === null || row.cycle_id === undefined ? null : String(row.cycle_id),
+  module_ids: ids(row.module_ids),
+  type_id: null,
+  created_at: iso(row.created_at),
+  updated_at: iso(row.updated_at),
+  start_date: (row.start_date as string | null) ?? null,
+  target_date: (row.target_date as string | null) ?? null,
+  completed_at: null,
+  archived_at: null,
+  created_by: String(row.created_by),
+  updated_by: String(row.created_by),
+  is_draft: false,
+});
+
+export type TWorkItem = ReturnType<typeof toWorkItem>;
+
+/** Work-item counts by state group, as the cycle and module screens show them. */
+export type TProgress = {
+  total_issues: number;
+  completed_issues: number;
+  cancelled_issues: number;
+  started_issues: number;
+  unstarted_issues: number;
+  backlog_issues: number;
+  total_estimate_points: number;
+  completed_estimate_points: number;
+  backlog_estimate_points: number;
+  started_estimate_points: number;
+  unstarted_estimate_points: number;
+  cancelled_estimate_points: number;
+};
+
+export const emptyProgress = (): TProgress => ({
+  total_issues: 0,
+  completed_issues: 0,
+  cancelled_issues: 0,
+  started_issues: 0,
+  unstarted_issues: 0,
+  backlog_issues: 0,
+  total_estimate_points: 0,
+  completed_estimate_points: 0,
+  backlog_estimate_points: 0,
+  started_estimate_points: 0,
+  unstarted_estimate_points: 0,
+  cancelled_estimate_points: 0,
+});
+
+/** "Current", "upcoming", "completed" or "draft", from the dates (UTC days). */
+export const cycleStatus = (start: unknown, end: unknown, today: string) => {
+  if (typeof start !== "string" || typeof end !== "string") return "draft";
+  if (end < today) return "completed";
+  if (start > today) return "upcoming";
+  return "current";
+};
+
+const dateOnly = (value: unknown) => (typeof value === "string" ? value.slice(0, 10) : null);
+
+export const toCycle = (row: TRow, context: TMapContext & { progress: TProgress; today: string }) => ({
+  id: String(row.id),
+  name: String(row.name),
+  description: String(row.description ?? ""),
+  project_id: String(row.project_id),
+  workspace_id: context.workspaceId,
+  start_date: dateOnly(row.start_date),
+  end_date: dateOnly(row.end_date),
+  status: cycleStatus(row.start_date, row.end_date, context.today),
+  sort_order: Number(row.sort_order),
+  archived_at: isoOrNull(row.archived_at),
+  created_at: iso(row.created_at),
+  updated_at: iso(row.updated_at),
+  created_by: String(row.created_by),
+  updated_by: String(row.created_by),
+  owned_by_id: String(row.created_by),
+  is_favorite: Boolean(context.favorite),
+  view_props: { filters: {} },
+  assignee_ids: [],
+  progress: [],
+  progress_snapshot: undefined,
+  sub_issues: 0,
+  version: 1,
+  ...context.progress,
+});
+
+export const toModule = (row: TRow, context: TMapContext & { progress: TProgress }) => ({
+  id: String(row.id),
+  name: String(row.name),
+  description: String(row.description ?? ""),
+  description_text: null,
+  description_html: null,
+  project_id: String(row.project_id),
+  workspace_id: context.workspaceId,
+  status: String(row.status ?? "backlog"),
+  lead_id: row.lead_id === null || row.lead_id === undefined ? null : String(row.lead_id),
+  member_ids: ids(row.member_ids),
+  start_date: dateOnly(row.start_date),
+  target_date: dateOnly(row.target_date),
+  sort_order: Number(row.sort_order),
+  archived_at: isoOrNull(row.archived_at),
+  created_at: iso(row.created_at),
+  updated_at: iso(row.updated_at),
+  created_by: String(row.created_by),
+  updated_by: String(row.created_by),
+  is_favorite: Boolean(context.favorite),
+  link_module: [],
+  view_props: { filters: {} },
+  sub_issues: 0,
+  ...context.progress,
+});
+
+const jsonObjectOf = (value: unknown): Record<string, unknown> => {
+  try {
+    const parsed: unknown = JSON.parse(String(value ?? "{}"));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+};
+
+export const toView = (row: TRow, context: TMapContext) => ({
+  id: String(row.id),
+  name: String(row.name),
+  description: String(row.description ?? ""),
+  access: Number(row.access ?? 1),
+  project: String(row.project_id),
+  project_id: String(row.project_id),
+  workspace: context.workspaceId,
+  rich_filters: jsonObjectOf(row.rich_filters),
+  display_filters: jsonObjectOf(row.display_filters),
+  display_properties: jsonObjectOf(row.display_properties),
+  query: {},
+  query_data: {},
+  sort_order: Number(row.sort_order),
+  logo_props: undefined,
+  is_locked: false,
+  is_favorite: Boolean(context.favorite),
+  owned_by: String(row.created_by),
+  created_by: String(row.created_by),
+  updated_by: String(row.created_by),
+  created_at: iso(row.created_at),
+  updated_at: iso(row.updated_at),
+});
+
+export const VIEW_FIELDS = {
+  name: "name",
+  description: "description",
+  access: "access",
+  rich_filters: "rich_filters",
+  display_filters: "display_filters",
+  display_properties: "display_properties",
+  sort_order: "sort_order",
+};
+
+const stripHtml = (html: string) =>
+  html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+export const toComment = (
+  row: TRow,
+  context: TMapContext & { actor?: { id: string; display_name: string } | undefined; reactions?: unknown[] }
+) => {
+  const html = String(row.body_html);
+  const actorId = String(row.created_by);
+  const created = iso(row.created_at);
+  const updated = iso(row.updated_at);
+  return {
+    id: String(row.id),
+    workspace: context.workspaceId,
+    project: String(row.project_id),
+    issue: String(row.work_item_id),
+    actor: actorId,
+    actor_detail: {
+      id: actorId,
+      display_name: context.actor?.display_name ?? "",
+      first_name: context.actor?.display_name ?? "",
+      last_name: "",
+      avatar_url: "",
+      is_bot: false,
+    },
+    created_at: created,
+    updated_at: updated,
+    edited_at: updated === created ? undefined : updated,
+    created_by: actorId,
+    updated_by: actorId,
+    comment_html: html,
+    comment_stripped: stripHtml(html),
+    comment_json: {},
+    attachments: [],
+    comment_reactions: context.reactions ?? [],
+    access: "INTERNAL",
+    external_id: undefined,
+    external_source: undefined,
+  };
+};
+
+// ---------------------------------------------------------------- request bodies to fields
+
+/**
+ * Copies the listed keys that are present, renaming where the UI and edge differ. The UI sends
+ * "" for "no state" and "no parent": the state is then left to the server (the default) and
+ * the parent cleared.
+ */
+const pick = (body: Record<string, unknown>, keys: Record<string, string>) => {
+  const fields: Record<string, unknown> = {};
+  for (const [from, to] of Object.entries(keys)) {
+    const value = body[from];
+    if (value === undefined) continue;
+    if (value === "" && to === "state_id") continue;
+    // An emptied reference is a cleared one.
+    fields[to] = value === "" && (to.endsWith("_id") || to === "estimate_point" || to === "estimate") ? null : value;
+  }
+  return fields;
+};
+
+export const PROJECT_FIELDS = {
+  name: "name",
+  identifier: "identifier",
+  description: "description",
+  network: "network",
+  guest_view_all_features: "guest_view_all_features",
+  cycle_view: "cycle_view",
+  module_view: "module_view",
+  issue_views_view: "issue_views_view",
+  agile_view: "agile_view",
+  planning_view: "planning_view",
+  boards_view: "boards_view",
+  costs_view: "costs_view",
+  estimate: "estimate",
+  inbox_view: "inbox_view",
+  page_view: "page_view",
+};
+export const STATE_FIELDS = {
+  name: "name",
+  color: "color",
+  group: "state_group",
+  sequence: "sort_order",
+  default: "is_default",
+};
+export const LABEL_FIELDS = { name: "name", color: "color", sort_order: "sort_order" };
+export const SECTION_FIELDS = { name: "name", sort_order: "sort_order" };
+export const WORK_ITEM_FIELDS = {
+  name: "name",
+  description_html: "description_html",
+  state_id: "state_id",
+  priority: "priority",
+  assignee_ids: "assignee_ids",
+  label_ids: "label_ids",
+  parent_id: "parent_id",
+  start_date: "start_date",
+  target_date: "target_date",
+  sort_order: "sort_order",
+  cycle_id: "cycle_id",
+  module_ids: "module_ids",
+  estimate_point: "estimate_point",
+};
+export const CYCLE_FIELDS = {
+  name: "name",
+  description: "description",
+  start_date: "start_date",
+  end_date: "end_date",
+  sort_order: "sort_order",
+};
+export const MODULE_FIELDS = {
+  name: "name",
+  description: "description",
+  status: "status",
+  lead_id: "lead_id",
+  member_ids: "member_ids",
+  start_date: "start_date",
+  target_date: "target_date",
+  sort_order: "sort_order",
+};
+export const AUTOMATION_RULE_FIELDS = {
+  name: "name",
+  enabled: "enabled",
+  trigger: "trigger",
+  conditions: "conditions",
+  actions: "actions",
+};
+
+const parseJson = <T>(val: unknown, fallback: T): T => {
+  if (typeof val !== "string") return val && typeof val === "object" ? (val as T) : fallback;
+  try {
+    return JSON.parse(val) as T;
+  } catch {
+    return fallback;
+  }
+};
+
+export const toAutomationRule = (row: TRow) => ({
+  id: String(row.id),
+  project_id: String(row.project_id),
+  name: String(row.name),
+  enabled: Boolean(row.enabled),
+  trigger: parseJson<Record<string, unknown>>(row.trigger, {}),
+  conditions: parseJson<unknown[]>(row.conditions, []),
+  actions: parseJson<unknown[]>(row.actions, []),
+  created_at: iso(row.created_at),
+  updated_at: iso(row.updated_at),
+  created_by: String(row.created_by),
+});
+
+/**
+ * The supported fields of a request body, plus the names of the ones edge cannot store yet
+ * (so a request that only touches those can be refused instead of silently dropped).
+ */
+export const toFields = (body: unknown, keys: Record<string, string>, ignored: string[] = []) => {
+  const input = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const fields = pick(input, keys);
+  const unsupported = Object.keys(input).filter((key) => !(key in keys) && !ignored.includes(key));
+  return { fields, unsupported };
+};

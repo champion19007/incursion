@@ -7,6 +7,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { AxiosInstance, AxiosRequestConfig } from "axios";
 import { create } from "axios";
+import { edgeAdapter, isEdgeBackend } from "@/edge";
 
 export abstract class APIService {
   protected baseURL: string;
@@ -17,6 +18,8 @@ export abstract class APIService {
     this.axiosInstance = create({
       baseURL,
       withCredentials: true,
+      // Edge backend: calls are answered in the browser from the synced copy (core/edge).
+      ...(isEdgeBackend ? { adapter: edgeAdapter } : {}),
     });
 
     this.setupInterceptors();

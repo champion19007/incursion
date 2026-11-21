@@ -32,9 +32,25 @@ export const usePageFallback = (args: TArgs) => {
   const hasConnectionFailed = collaborationState?.stage.kind === "disconnected";
 
   const handleUpdateDescription = useCallback(async () => {
-    if (!hasConnectionFailed) return;
     const editor = editorRef.current;
     if (!editor) return;
+
+    if (!hasConnectionFailed) {
+      try {
+        const { binary, html, json } = editor.getDocument();
+        if (!binary || !html || !json) return;
+        if (html === page.description_html) return;
+        const encodedBinary = convertBinaryDataToBase64String(binary);
+        await updatePageDescription({
+          description_binary: encodedBinary,
+          description_html: html,
+          description_json: json,
+        });
+      } catch (error) {
+        console.error("Failed to sync live doc preview:", error);
+      }
+      return;
+    }
 
     // Show toast notification when fallback mechanism kicks in (only once)
     if (!hasShownFallbackToast.current) {

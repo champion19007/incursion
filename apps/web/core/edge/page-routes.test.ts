@@ -1,0 +1,96 @@
+/**
+ * Copyright (c) 2023-present Plane Software, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+import { describe, expect, it } from "vitest";
+import { handleEdgeRequest, toEdgeRequest } from "./adapter";
+import type { TEdgeContext } from "./router";
+import { createTestEdge } from "./test-utils";
+
+const call = async (context: TEdgeContext, method: string, url: string, body?: unknown) => {
+  const [status, data] = await handleEdgeRequest(
+    toEdgeRequest({ method, url, data: body === undefined ? undefined : JSON.stringify(body), params: undefined }),
+    context
+  );
+  return { status, data: data as Record<string, unknown> & unknown[] };
+};
+
+describe("docs on edge", () => {
+  it("creates, favourites, locks, archives and deletes a doc", async () => {
+    const { context } = await createTestEdge();
+    const project = await call(context, "POST", "/api/workspaces/acme/projects/", {
+      name: "Launch",
+      identifier: "LCH",
+    });
+    expect(project.data.page_view).toBe(true);
+    const base = `/api/workspaces/acme/projects/${String(project.data.id)}`;
+
+    const page = await call(context, "POST", `${base}/pages/`, {
+      name: "Spec",
+      access: 1,
+      logo_props: { in_use: "emoji" },
+    });
+    expect(page.data).toMatchObject({ name: "Spec", access: 1, owned_by: "user-alice", is_favorite: false });
+    const pages = `${base}/pages/${String(page.data.id)}`;
+
+    await call(context, "POST", `${base}/favorite-pages/${String(page.data.id)}/`);
+    expect((await call(context, "GET", `${base}/favorite-pages/`)).data).toEqual([
+      expect.objectContaining({ name: "Spec", is_favorite: true }),
+    ]);
+
+    await call(context, "POST", `${pages}/lock/`);
+    expect((await call(context, "GET", `${pages}/`)).data.is_locked).toBe(true);
+    await call(context, "DELETE", `${pages}/lock/`);
+
+    const archived = await call(context, "POST", `${pages}/archive/`);
+    expect(typeof archived.data.archived_at).toBe("string");
+    expect((await call(context, "GET", `${base}/archived-pages/`)).data).toHaveLength(1);
+    await call(context, "DELETE", `${pages}/`);
+    expect((await call(context, "GET", `${base}/pages/`)).data).toEqual([]);
+  });
+
+  it("saves the document through the server and copies it with a duplicate", async () => {
+    const { context } = await createTestEdge();
+    const project = await call(context, "POST", "/api/workspaces/acme/projects/", {
+      name: "Launch",
+      identifier: "LCH",
+    });
+    const base = `/api/workspaces/acme/projects/${String(project.data.id)}`;
+    const page = await call(context, "POST", `${base}/pages/`, { name: "Spec" });
+    const pages = `${base}/pages/${String(page.data.id)}`;
+
+    await call(context, "PATCH", `${pages}/description/`, {
+      description_binary: btoa("\x01\x02\x03"),
+      description_html: "<p>hi</p>",
+    });
+    const stored = (await call(context, "GET", `${pages}/description/`)).data as unknown as ArrayBuffer;
+    expect([...new Uint8Array(stored)]).toEqual([1, 2, 3]);
+
+    const copy = await call(context, "POST", `${pages}/duplicate/`);
+    expect(copy.data.name).toBe("Spec (copy)");
+    const copied = (await call(context, "GET", `${base}/pages/${String(copy.data.id)}/description/`))
+      .data as unknown as ArrayBuffer;
+    expect([...new Uint8Array(copied)]).toEqual([1, 2, 3]);
+
+    const versions = (await call(context, "GET", `${pages}/versions/`)).data as unknown as Array<{ id: string }>;
+    expect(versions).toHaveLength(1);
+    const firstVersionId = versions[0].id;
+    const versionDetail = await call(context, "GET", `${pages}/versions/${firstVersionId}/`);
+    expect(versionDetail.data).toMatchObject({ id: firstVersionId, description_html: "<p>hi</p>" });
+
+    await call(context, "PATCH", `${pages}/description/`, {
+      description_binary: btoa("\x04\x05\x06"),
+      description_html: "<p>updated</p>",
+    });
+    expect([
+      ...new Uint8Array((await call(context, "GET", `${pages}/description/`)).data as unknown as ArrayBuffer),
+    ]).toEqual([4, 5, 6]);
+
+    await call(context, "POST", `${pages}/versions/${firstVersionId}/restore/`);
+    expect([
+      ...new Uint8Array((await call(context, "GET", `${pages}/description/`)).data as unknown as ArrayBuffer),
+    ]).toEqual([1, 2, 3]);
+  });
+});

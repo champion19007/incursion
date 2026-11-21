@@ -129,7 +129,7 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
                   <h4 className="truncate text-14 font-medium text-primary">{activeWorkspace?.name ?? t("loading")}</h4>
                 </div>
                 <ChevronDownIcon
-                  className={cn("size-4 flex-shrink-0 text-placeholder duration-300", {
+                  className={cn("size-4 flex-shrink-0 text-placeholder duration-150", {
                     "rotate-180": open,
                   })}
                 />

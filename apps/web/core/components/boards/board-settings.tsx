@@ -60,11 +60,11 @@ export function BoardSettings({ workspaceSlug, projectId, board, onSaved }: Prop
     <div className="space-y-6">
       <form onSubmit={metadata} aria-label={t("agile.boards.settings")} className="space-y-3">
         <fieldset disabled={saving} className="space-y-3">
-          <label className="text-sm block space-y-1 text-primary">
+          <label className="block space-y-1 text-13 text-primary">
             {t("agile.boards.board_name")}
             <input name="name" required maxLength={255} defaultValue={board.name} className={planningInput} />
           </label>
-          <label className="text-sm block space-y-1 text-primary">
+          <label className="block space-y-1 text-13 text-primary">
             {t("agile.boards.board_description")}
             <textarea
               name="description"
@@ -74,7 +74,7 @@ export function BoardSettings({ workspaceSlug, projectId, board, onSaved }: Prop
               className={planningInput}
             />
           </label>
-          <label className="text-sm flex min-h-10 items-center gap-3 text-primary">
+          <label className="flex min-h-10 items-center gap-3 text-13 text-primary">
             <input type="checkbox" name="archived" defaultChecked={board.is_archived} />
             Archive board (restore here to resume editing cards)
           </label>
@@ -85,8 +85,8 @@ export function BoardSettings({ workspaceSlug, projectId, board, onSaved }: Prop
       </form>
       <form onSubmit={addField} aria-label={t("agile.boards.add_property_label")} className="space-y-3">
         <h2 className="font-medium text-primary">Card properties ({board.fields.length}/20)</h2>
-        <p className="text-sm text-secondary">{t("agile.boards.property_hint")}</p>
-        <ul className="text-sm space-y-1 text-secondary">
+        <p className="text-13 text-secondary">{t("agile.boards.property_hint")}</p>
+        <ul className="space-y-1 text-13 text-secondary">
           {board.fields.map((field) => (
             <li key={field.id}>
               {field.name} · {field.type}
@@ -95,11 +95,11 @@ export function BoardSettings({ workspaceSlug, projectId, board, onSaved }: Prop
         </ul>
         <fieldset disabled={saving || board.fields.length >= 20 || board.is_archived} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm block space-y-1 text-primary">
+            <label className="block space-y-1 text-13 text-primary">
               {t("agile.boards.property_name")}
               <input name="field_name" maxLength={80} required className={planningInput} />
             </label>
-            <label className="text-sm block space-y-1 text-primary">
+            <label className="block space-y-1 text-13 text-primary">
               {t("agile.boards.property_type")}
               <select
                 value={kind}
@@ -115,7 +115,7 @@ export function BoardSettings({ workspaceSlug, projectId, board, onSaved }: Prop
             </label>
           </div>
           {kind === "select" && (
-            <label className="text-sm block space-y-1 text-primary">
+            <label className="block space-y-1 text-13 text-primary">
               Choices (one per line, up to 30)
               <textarea name="options" required rows={3} className={planningInput} />
             </label>
@@ -126,7 +126,7 @@ export function BoardSettings({ workspaceSlug, projectId, board, onSaved }: Prop
         </fieldset>
       </form>
       {error && (
-        <p role="alert" className="text-sm text-primary">
+        <p role="alert" className="text-13 text-primary">
           {error}
         </p>
       )}

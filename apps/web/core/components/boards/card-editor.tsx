@@ -71,11 +71,11 @@ export function BoardCardEditor({ workspaceSlug, projectId, board, initial, onSa
       className="space-y-4 rounded border border-strong bg-surface-1 p-4"
     >
       <fieldset disabled={saving} className="space-y-4">
-        <label className="text-sm block space-y-1 text-primary">
+        <label className="block space-y-1 text-13 text-primary">
           {t("agile.boards.card_title")}
           <input name="title" required maxLength={255} defaultValue={initial?.title ?? ""} className={planningInput} />
         </label>
-        <label className="text-sm block space-y-1 text-primary">
+        <label className="block space-y-1 text-13 text-primary">
           {t("agile.boards.description")}
           <textarea
             name="description"
@@ -87,7 +87,7 @@ export function BoardCardEditor({ workspaceSlug, projectId, board, initial, onSa
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           {board.fields.map((field) => (
-            <label key={field.id} className="text-sm block space-y-1 text-primary">
+            <label key={field.id} className="block space-y-1 text-13 text-primary">
               {field.name}
               {field.type === "select" ? (
                 <select
@@ -124,7 +124,7 @@ export function BoardCardEditor({ workspaceSlug, projectId, board, initial, onSa
             </label>
           ))}
         </div>
-        <label className="text-sm block space-y-1 text-primary">
+        <label className="block space-y-1 text-13 text-primary">
           Find work item to link (optional)
           <input
             type="search"
@@ -134,7 +134,7 @@ export function BoardCardEditor({ workspaceSlug, projectId, board, initial, onSa
             className={planningInput}
           />
         </label>
-        <label className="text-sm block space-y-1 text-primary">
+        <label className="block space-y-1 text-13 text-primary">
           {t("agile.boards.linked_item")}
           <select value={issueId} onChange={(event) => setIssueId(event.target.value)} className={planningInput}>
             <option value="">{t("agile.boards.no_work_item")}</option>
@@ -149,19 +149,19 @@ export function BoardCardEditor({ workspaceSlug, projectId, board, initial, onSa
           </select>
         </label>
         {items.error && (
-          <p role="alert" className="text-sm text-primary">
+          <p role="alert" className="text-13 text-primary">
             {t("agile.boards.items_failed")}
           </p>
         )}
         {items.data && items.data.count > items.data.results.length && (
-          <p className="text-sm text-secondary">{t("agile.boards.search_items_hint")}</p>
+          <p className="text-13 text-secondary">{t("agile.boards.search_items_hint")}</p>
         )}
-        <label className="text-sm flex min-h-10 items-center gap-3 text-primary">
+        <label className="flex min-h-10 items-center gap-3 text-13 text-primary">
           <input type="checkbox" name="archived" defaultChecked={initial?.is_archived ?? false} />
           {t("agile.boards.archived")}
         </label>
         {error && (
-          <p role="alert" className="text-sm text-primary">
+          <p role="alert" className="text-13 text-primary">
             {error}
           </p>
         )}

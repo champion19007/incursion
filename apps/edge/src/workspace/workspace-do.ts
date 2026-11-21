@@ -1,0 +1,1261 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+
+import { DurableObject } from "cloudflare:workers";
+import { authStub } from "../auth/stub";
+import type { TWorkspaceRef } from "../auth/auth-do";
+import type { Env } from "../env";
+import { sendAlert, defaultDeps } from "../ops/alerts";
+import {
+  exportDatabase,
+  loadBackup,
+  readMeta,
+  restoreDatabase,
+  storeBackup,
+  utcDay,
+  workspaceBackupKey,
+  writeMeta,
+} from "../ops/backup";
+import { fail, migrate, ok, type TResult } from "../sql";
+import {
+  canAddMember,
+  canChangeRole,
+  canLeave,
+  canRemoveMember,
+  canSeeMemberEmails,
+  canUploadFile,
+  canViewWorkspace,
+  isRole,
+  ROLE,
+  type TDenied,
+  type TRole,
+} from "./permissions";
+import { parseClientMessage, PING, PONG, PROTOCOL_VERSION, type TPresence, type TServerMessage } from "./protocol";
+import * as Y from "yjs";
+import { AUTH, encode, MSG, Reader, SYNC } from "./collab";
+import { EDITOR_FOLDER, workspacePrefix } from "../r2";
+import {
+  dropOrphanContents,
+  listPageVersions,
+  maybeRecordPageVersion,
+  mergePageState,
+  pageAccess,
+  readPageState,
+  readPageVersion,
+  restorePageVersion,
+  yDocToPreviewHtml,
+} from "./pages";
+import { WORKSPACE_MIGRATIONS } from "./schema";
+import { SyncEngine, type TCommitted } from "./sync/engine";
+import { projectRole, snapshotFor, type TRow } from "./sync/model";
+import { snapshotWrites } from "./sync/snapshots";
+import { digestsFor, DIGEST_DELAY_MS } from "./email-digest";
+import { applyDelivery, hookAnswer, hookRowId, normalize, type THookRequest, type TProvider } from "./hooks";
+import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
+import { TABLE, type TOpType } from "@plane/edge-sync";
+import {
+  formatRestRow,
+  restGetProject,
+  restGetWorkItem,
+  restListComments,
+  restListCycles,
+  restListLabels,
+  restListModules,
+  restListProjectMembers,
+  restListProjects,
+  restListStates,
+  restListWorkItems,
+} from "./rest";
+
+/** Header the routing Worker sets after authenticating the user. Clients cannot reach the DO directly. */
+export const USER_HEADER = "x-qq-user-id";
+export const MAX_SOCKETS_PER_USER = 20;
+const INDEX_RETRY_MS = 30_000;
+const DAILY_MS = 24 * 60 * 60 * 1000;
+/** The synced preview of a doc; the document itself may be larger. */
+const MAX_PAGE_HTML_CHARS = 200_000;
+/** Keep each outgoing ops message well under the 1 MiB WebSocket frame limit. */
+export const MAX_OPS_MESSAGE_CHARS = 512 * 1024;
+
+/** "ops" messages for already-serialised operations, each under the WebSocket frame budget. */
+export const opsMessages = (parts: string[]): string[] => {
+  const out: string[] = [];
+  let batch: string[] = [];
+  let size = 0;
+  for (const part of parts) {
+    if (batch.length > 0 && size + part.length > MAX_OPS_MESSAGE_CHARS) {
+      out.push(`{"type":"ops","ops":[${batch.join(",")}]}`);
+      batch = [];
+      size = 0;
+    }
+    batch.push(part);
+    size += part.length + 1;
+  }
+  if (batch.length > 0) out.push(`{"type":"ops","ops":[${batch.join(",")}]}`);
+  return out;
+};
+
+export type TSnapshot = { schemaVersion: number; seq: number; entities: Record<TEntity, TRow[]> };
+
+export type TMemberUser = { id: string; email: string; displayName: string };
+export type TMemberView = { userId: string; displayName: string; email?: string; role: TRole };
+
+type TSocketAttachment = { userId: string; clientId: string | null };
+/** A live docs socket (collab.ts). pageId is set once the doc is authorised. */
+type TDocAttachment = { kind: "doc"; userId: string; pageId: string | null };
+/** An empty Yjs update (no structs, no deletes). Not built with new Y.Doc(): that draws a random
+ * client id, which the runtime forbids at module load. */
+const EMPTY_DOC = new Uint8Array([0, 0]);
+
+export type TBackupWritten = { key: string; bytes: number; counts: Record<string, number> };
+export type TRestored = { expected: Record<string, number>; actual: Record<string, number>; schemaVersion: number };
+
+const LAST_BACKUP_DAY = "last_backup_day";
+const LAST_SNAPSHOT_DAY = "last_snapshot_day";
+/** Operation numbers that a restore rolled back: [after, upTo] pairs, as JSON. */
+const RESTORED_RANGES = "restored_seq_ranges";
+/** When the next email digest goes out (ms), or "" when none is waiting. */
+const DIGEST_DUE = "digest_due_at";
+/** Notifications created up to this time (s) have been emailed. */
+const DIGEST_SENT_THROUGH = "digest_sent_through";
+/** When daily housekeeping next runs (ms). */
+const NEXT_DAILY = "next_daily_at";
+
+const now = () => Math.floor(Date.now() / 1000);
+const denied = (d: TDenied) => fail(d.status, d.code);
+
+export class WorkspaceDO extends DurableObject<Env> {
+  private readonly sql: SqlStorage;
+  private readonly schemaVersion: number;
+  private readonly sync: SyncEngine;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.schemaVersion = migrate(ctx.storage, WORKSPACE_MIGRATIONS);
+    this.sync = new SyncEngine(ctx.storage);
+    // Heartbeats are answered by the runtime and do not wake (or bill) the object.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
+    // Daily housekeeping (operation-log compaction, member-index refresh).
+    void ctx.blockConcurrencyWhile(async () => {
+      if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(Date.now() + DAILY_MS);
+    });
+  }
+
+  // ---------------------------------------------------------------- reads
+
+  private workspace(): TWorkspaceRef | undefined {
+    return this.sql.exec<TWorkspaceRef>("SELECT id, slug, name FROM workspace WHERE singleton = 1").toArray()[0];
+  }
+
+  private roleOf(userId: string): TRole | null {
+    const row = this.sql.exec<{ role: number }>("SELECT role FROM members WHERE user_id = ?", userId).toArray()[0];
+    return row && isRole(row.role) ? row.role : null;
+  }
+
+  private adminCount() {
+    return this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM members WHERE role = ?", ROLE.ADMIN).one().n;
+  }
+
+  private memberView(userId: string, withEmail: boolean): TMemberView | undefined {
+    const row = this.sql
+      .exec<{ user_id: string; email: string; display_name: string; role: number }>(
+        "SELECT user_id, email, display_name, role FROM members WHERE user_id = ?",
+        userId
+      )
+      .toArray()[0];
+    if (!row || !isRole(row.role)) return undefined;
+    const view: TMemberView = { userId: row.user_id, displayName: row.display_name, role: row.role };
+    if (withEmail) view.email = row.email;
+    return view;
+  }
+
+  // ---------------------------------------------------------------- RPC
+
+  /** Creates the workspace with its owner as admin. Idempotent for the same workspace id. */
+  async init(input: { workspace: TWorkspaceRef; owner: TMemberUser }): Promise<TResult<null>> {
+    const existing = this.workspace();
+    if (existing) return existing.id === input.workspace.id ? ok(null) : fail(409, "already_initialised");
+    const t = now();
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec(
+        "INSERT INTO workspace (singleton, id, slug, name, owner_id, created_at) VALUES (1, ?, ?, ?, ?, ?)",
+        input.workspace.id,
+        input.workspace.slug,
+        input.workspace.name,
+        input.owner.id,
+        t
+      );
+      this.sql.exec(
+        "INSERT INTO members (user_id, email, display_name, role, joined_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+        input.owner.id,
+        input.owner.email,
+        input.owner.displayName,
+        ROLE.ADMIN,
+        t,
+        t
+      );
+    });
+    await this.pushMemberIndex();
+    return ok(null);
+  }
+
+  async roleFor(userId: string): Promise<TRole | null> {
+    return this.roleOf(userId);
+  }
+
+  async info(actorId: string): Promise<TResult<{ workspace: TWorkspaceRef; role: TRole; schemaVersion: number }>> {
+    const role = this.roleOf(actorId);
+    const check = canViewWorkspace(role);
+    const workspace = this.workspace();
+    if (check || role === null) return denied(check ?? { status: 403, code: "not_a_member" });
+    if (!workspace) return fail(404, "workspace_not_found");
+    return ok({ workspace, role, schemaVersion: this.schemaVersion });
+  }
+
+  async listMembers(actorId: string): Promise<TResult<TMemberView[]>> {
+    const role = this.roleOf(actorId);
+    const check = canViewWorkspace(role);
+    if (check || role === null) return denied(check ?? { status: 403, code: "not_a_member" });
+    const withEmail = canSeeMemberEmails(role);
+    const ids = this.sql.exec<{ user_id: string }>("SELECT user_id FROM members ORDER BY display_name").toArray();
+    return ok(ids.map(({ user_id }) => this.memberView(user_id, withEmail)).filter((m) => m !== undefined));
+  }
+
+  async addMember(actorId: string, user: TMemberUser, role: unknown): Promise<TResult<TMemberView>> {
+    const check = canAddMember(this.roleOf(actorId), role);
+    if (check) return denied(check);
+    if (!isRole(role)) return fail(400, "invalid_role");
+    if (this.roleOf(user.id) !== null) return fail(409, "already_a_member");
+    const t = now();
+    this.sql.exec(
+      "INSERT INTO members (user_id, email, display_name, role, joined_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+      user.id,
+      user.email,
+      user.displayName,
+      role,
+      t,
+      t
+    );
+    await this.pushMemberIndex();
+    return ok(this.memberView(user.id, true)!);
+  }
+
+  async updateMemberRole(actorId: string, targetId: string, role: unknown): Promise<TResult<TMemberView>> {
+    const check = canChangeRole(actorId, this.roleOf(actorId), targetId, this.roleOf(targetId), role);
+    if (check) return denied(check);
+    if (!isRole(role)) return fail(400, "invalid_role");
+    this.sql.exec("UPDATE members SET role = ?, updated_at = ? WHERE user_id = ?", role, now(), targetId);
+    if (role === ROLE.GUEST) {
+      const higherProjectRoles = this.sql
+        .exec<{ id: string; project_id: string }>(
+          "SELECT id, project_id FROM project_members WHERE user_id = ? AND role > ?",
+          targetId,
+          ROLE.GUEST
+        )
+        .toArray();
+      for (const pm of higherProjectRoles) {
+        this.deliver([
+          this.sync.commitSystem(
+            actorId,
+            "project_member",
+            "update",
+            String(pm.id),
+            { role: ROLE.GUEST, updated_at: now() },
+            String(pm.project_id)
+          ),
+        ]);
+      }
+    }
+    this.sendToUser(targetId, { type: "role", role });
+    await this.pushMemberIndex();
+    return ok(this.memberView(targetId, true)!);
+  }
+
+  async removeMember(actorId: string, targetId: string): Promise<TResult<null>> {
+    const check = canRemoveMember(actorId, this.roleOf(actorId), targetId, this.roleOf(targetId));
+    if (check) return denied(check);
+    this.removeFromProjects(actorId, targetId);
+    this.sql.exec("DELETE FROM members WHERE user_id = ?", targetId);
+    this.disconnectUser(targetId, "removed");
+    await this.pushMemberIndex();
+    return ok(null);
+  }
+
+  async leave(actorId: string): Promise<TResult<null>> {
+    const check = canLeave(this.roleOf(actorId), this.adminCount());
+    if (check) return denied(check);
+    this.removeFromProjects(actorId, actorId);
+    this.sql.exec("DELETE FROM members WHERE user_id = ?", actorId);
+    this.disconnectUser(actorId, "left");
+    await this.pushMemberIndex();
+    return ok(null);
+  }
+
+  /** Every row the user may see and the seq it reflects, for a full (re)load. */
+  async snapshot(actorId: string): Promise<TResult<TSnapshot>> {
+    const check = canViewWorkspace(this.roleOf(actorId));
+    if (check) return denied(check);
+    // No await between these reads: the seq matches the rows exactly.
+    return ok({
+      schemaVersion: this.schemaVersion,
+      seq: this.sync.currentSeq(),
+      entities: snapshotFor(this.sql, actorId),
+    });
+  }
+
+  /** Commits operations from a user (WebSocket path; also called directly by tests). */
+  submit(actorId: string, op: TOperation, sender?: WebSocket) {
+    const result = this.sync.commit(actorId, op);
+    if (result.kind === "committed") {
+      this.deliver(result.ops, sender);
+      for (const userId of result.resync) this.sendToUser(userId, { type: "resync", seq: this.sync.currentSeq() });
+      if (op.entity === "intake_item" && "snoozed_till" in op.fields) void this.setNextAlarm();
+    }
+    return result;
+  }
+
+  private removeFromProjects(actorId: string, userId: string) {
+    const memberships = this.sql
+      .exec<{ id: string; project_id: string }>("SELECT id, project_id FROM project_members WHERE user_id = ?", userId)
+      .toArray();
+    const committed = memberships.map((m) =>
+      this.sync.commitSystem(actorId, "project_member", "delete", m.id, {}, m.project_id)
+    );
+    this.deliver(committed);
+  }
+
+  async checkUpload(actorId: string): Promise<TResult<TWorkspaceRef>> {
+    const check = canUploadFile(this.roleOf(actorId));
+    const workspace = this.workspace();
+    if (check) return denied(check);
+    return workspace ? ok(workspace) : fail(404, "workspace_not_found");
+  }
+
+  // ---------------------------------------------------------------- doc content
+
+  /** A page's document (one Yjs update, or null when never saved) and whether the caller may edit it. */
+  async pageContent(actorId: string, pageId: string): Promise<TResult<{ state: Uint8Array | null; canEdit: boolean }>> {
+    const access = pageAccess(this.sql, actorId, pageId);
+    if (!access) return fail(404, "page_not_found");
+    return ok({ state: readPageState(this.sql, pageId), canEdit: access.canEdit });
+  }
+
+  /**
+   * Merges a Yjs update into a page's document and keeps the synced preview (description_html)
+   * current. The html comes from the editor; it is a preview only, the document is the truth.
+   */
+  async savePageContent(actorId: string, pageId: string, update: Uint8Array, html: string): Promise<TResult<null>> {
+    const access = pageAccess(this.sql, actorId, pageId);
+    if (!access) return fail(404, "page_not_found");
+    if (!access.canEdit) return fail(403, "page_read_only");
+    if (html.length > MAX_PAGE_HTML_CHARS) return fail(413, "page_too_large");
+    try {
+      mergePageState(this.sql, pageId, update, now());
+    } catch (error) {
+      return error instanceof Error && error.message === "page_too_large"
+        ? fail(413, "page_too_large")
+        : fail(400, "invalid_document");
+    }
+    const state = readPageState(this.sql, pageId);
+    if (state) {
+      maybeRecordPageVersion(this.sql, pageId, String(access.page.project_id), actorId, state, html, now());
+    }
+    if (html !== access.page.description_html) {
+      const page = access.page;
+      this.deliver([
+        this.sync.commitSystem(
+          actorId,
+          "page",
+          "update",
+          pageId,
+          { description_html: html },
+          String(page.project_id),
+          String(page.owned_by)
+        ),
+      ]);
+    }
+    return ok(null);
+  }
+
+  async pageVersions(actorId: string, pageId: string): Promise<TResult<TRow[]>> {
+    const access = pageAccess(this.sql, actorId, pageId);
+    if (!access) return fail(404, "page_not_found");
+    return ok(listPageVersions(this.sql, pageId));
+  }
+
+  async pageVersion(actorId: string, pageId: string, versionId: string): Promise<TResult<TRow>> {
+    const access = pageAccess(this.sql, actorId, pageId);
+    if (!access) return fail(404, "page_not_found");
+    const version = readPageVersion(this.sql, pageId, versionId);
+    if (!version) return fail(404, "version_not_found");
+    return ok(version);
+  }
+
+  async restorePageVersion(actorId: string, pageId: string, versionId: string): Promise<TResult<null>> {
+    const access = pageAccess(this.sql, actorId, pageId);
+    if (!access) return fail(404, "page_not_found");
+    if (!access.canEdit) return fail(403, "page_read_only");
+    const restored = restorePageVersion(this.sql, pageId, versionId, actorId, now());
+    if (!restored) return fail(404, "version_not_found");
+    this.deliver([
+      this.sync.commitSystem(
+        actorId,
+        "page",
+        "update",
+        pageId,
+        { description_html: restored.description_html },
+        String(access.page.project_id),
+        String(access.page.owned_by)
+      ),
+    ]);
+    // Close existing doc sockets for this page so clients re-fetch from the clean restored state,
+    // rather than merging old bytes with their in-memory state vector
+    for (const socket of this.ctx.getWebSockets("doc")) {
+      const attachment = this.attachmentOf(socket) as TDocAttachment;
+      if (attachment.pageId === pageId) {
+        this.awareness.delete(socket);
+        try {
+          socket.close(4000, "version_restored");
+        } catch {
+          // ignore
+        }
+      }
+    }
+    return ok(null);
+  }
+
+  // ---------------------------------------------------------------- membership index
+
+  async automationRuns(actorId: string, projectId: string): Promise<TResult<TRow[]>> {
+    const pr = projectRole(this.sql, actorId, projectId);
+    if (pr === null || pr < ROLE.MEMBER) return fail(403, "not_a_project_member");
+    const rows = this.sql
+      .exec("SELECT * FROM automation_runs WHERE project_id = ? ORDER BY created_at DESC LIMIT 100", projectId)
+      .toArray();
+    return ok(rows);
+  }
+
+  // ---------------------------------------------------------------- REST API
+
+  async resolveProjectId(projectIdOrIdentifier: string): Promise<string | null> {
+    const project = this.sql
+      .exec<{ id: string }>(
+        "SELECT id FROM projects WHERE id = ? OR identifier = ? LIMIT 1",
+        projectIdOrIdentifier,
+        projectIdOrIdentifier
+      )
+      .toArray()[0];
+    return project ? String(project.id) : null;
+  }
+
+  async resolveWorkItemId(projectId: string, itemIdOrSequence: string): Promise<string | null> {
+    if (/^\d+$/.test(itemIdOrSequence)) {
+      const bySeq = this.sql
+        .exec<{ id: string }>(
+          "SELECT id FROM work_items WHERE project_id = ? AND sequence_id = ? LIMIT 1",
+          projectId,
+          Number(itemIdOrSequence)
+        )
+        .toArray()[0];
+      if (bySeq) return String(bySeq.id);
+    }
+    const byId = this.sql
+      .exec<{ id: string }>(
+        "SELECT id FROM work_items WHERE project_id = ? AND id = ? LIMIT 1",
+        projectId,
+        itemIdOrSequence
+      )
+      .toArray()[0];
+    return byId ? String(byId.id) : null;
+  }
+
+  async restListProjects(actorId: string): Promise<TResult<TRow[]>> {
+    return restListProjects(this.sql, actorId, this.roleOf(actorId));
+  }
+
+  async restGetProject(actorId: string, projectId: string): Promise<TResult<TRow>> {
+    return restGetProject(this.sql, actorId, this.roleOf(actorId), projectId);
+  }
+
+  async restListWorkItems(
+    actorId: string,
+    projectId: string,
+    filters: Record<string, string>
+  ): Promise<TResult<TRow[]>> {
+    return restListWorkItems(this.sql, actorId, this.roleOf(actorId), projectId, filters);
+  }
+
+  async restGetWorkItem(actorId: string, projectId: string, itemId: string): Promise<TResult<TRow>> {
+    return restGetWorkItem(this.sql, actorId, this.roleOf(actorId), projectId, itemId);
+  }
+
+  async restListStates(actorId: string, projectId: string): Promise<TResult<TRow[]>> {
+    return restListStates(this.sql, actorId, this.roleOf(actorId), projectId);
+  }
+
+  async restListLabels(actorId: string, projectId: string): Promise<TResult<TRow[]>> {
+    return restListLabels(this.sql, actorId, this.roleOf(actorId), projectId);
+  }
+
+  async restListCycles(actorId: string, projectId: string): Promise<TResult<TRow[]>> {
+    return restListCycles(this.sql, actorId, this.roleOf(actorId), projectId);
+  }
+
+  async restListModules(actorId: string, projectId: string): Promise<TResult<TRow[]>> {
+    return restListModules(this.sql, actorId, this.roleOf(actorId), projectId);
+  }
+
+  async restListComments(actorId: string, projectId: string, itemId: string): Promise<TResult<TRow[]>> {
+    return restListComments(this.sql, actorId, this.roleOf(actorId), projectId, itemId);
+  }
+
+  async restListProjectMembers(actorId: string, projectId: string): Promise<TResult<TRow[]>> {
+    return restListProjectMembers(this.sql, actorId, this.roleOf(actorId), projectId);
+  }
+
+  async restSubmitOp(
+    actorId: string,
+    entity: TEntity,
+    type: TOpType,
+    entityId: string,
+    fields: Record<string, unknown>
+  ): Promise<TResult<TRow | { id: string }>> {
+    const op: TOperation = {
+      id: crypto.randomUUID(),
+      clientId: "rest-api",
+      type,
+      entity,
+      entityId,
+      fields,
+      ts: Date.now(),
+    };
+    const result = this.submit(actorId, op);
+    if (result.kind === "committed") {
+      if (type === "delete") {
+        return ok({ id: entityId });
+      }
+      const table = TABLE[entity];
+      const row = this.sql.exec(`SELECT * FROM ${table} WHERE id = ?`, entityId).toArray()[0] as TRow | undefined;
+      return ok(row ? formatRestRow(row) : { id: entityId, ...fields });
+    }
+    if (result.kind === "duplicate") {
+      return ok({ id: entityId });
+    }
+    return fail(result.status, result.code);
+  }
+
+  /** Pushes the full member list to the AuthDO index; retried by alarm on failure. */
+  private async pushMemberIndex() {
+    try {
+      await this.syncIndexNow();
+    } catch (error) {
+      console.error("member index sync failed; retrying", error);
+      await this.ctx.storage.setAlarm(Date.now() + INDEX_RETRY_MS);
+    }
+  }
+
+  private async syncIndexNow() {
+    const workspace = this.workspace();
+    if (!workspace) return;
+    const members = this.sql
+      .exec<{ userId: string; role: number }>("SELECT user_id AS userId, role FROM members")
+      .toArray();
+    await authStub(this.env).replaceWorkspaceMembers(workspace.id, members);
+  }
+
+  /**
+   * Email digests when one is due, and daily housekeeping. Throws if the index sync fails, so the
+   * runtime retries with backoff.
+   */
+  override async alarm() {
+    const workspace = this.workspace();
+    // A restore-test copy that was not wiped (the test stopped half-way): remove it.
+    if (workspace && !this.isWorkspaceObject(workspace.id)) {
+      await this.wipe();
+      return;
+    }
+    const nowMs = Date.now();
+    const digestDue = Number(readMeta(this.sql, DIGEST_DUE) || 0);
+    const dailyDue = Number(readMeta(this.sql, NEXT_DAILY) || 0) <= nowMs;
+    this.wakeupSnoozedIntake();
+    if (dailyDue) {
+      this.sync.compact();
+      dropOrphanContents(this.sql);
+      await this.cleanupOrphanAttachments();
+      writeMeta(this.sql, NEXT_DAILY, String(nowMs + DAILY_MS));
+    }
+    await this.setNextAlarm();
+    if (digestDue && digestDue <= nowMs) await this.sendDigests();
+    if (dailyDue) {
+      this.dailySnapshots();
+      await this.dailyBackup();
+    }
+    await this.syncIndexNow();
+  }
+
+  /** The alarm wakes for whichever comes first: the next digest, the next daily housekeeping, or expired snoozed intake. */
+  private async setNextAlarm() {
+    const daily = Number(readMeta(this.sql, NEXT_DAILY) || Date.now() + DAILY_MS);
+    const digest = Number(readMeta(this.sql, DIGEST_DUE) || Number.POSITIVE_INFINITY);
+    const earliestSnooze = Number(
+      this.sql
+        .exec<{ m: number | null }>(
+          "SELECT min(snoozed_till) AS m FROM intake_items WHERE status = 0 AND snoozed_till IS NOT NULL"
+        )
+        .toArray()[0]?.m ?? 0
+    );
+    const snoozeDue = earliestSnooze > 0 ? earliestSnooze * 1000 : Number.POSITIVE_INFINITY;
+    await this.ctx.storage.setAlarm(Math.min(daily, digest, snoozeDue));
+  }
+
+  private wakeupSnoozedIntake() {
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    const expired = this.sql
+      .exec<{ id: string; project_id: string }>(
+        "SELECT id, project_id FROM intake_items WHERE status = 0 AND snoozed_till IS NOT NULL AND snoozed_till <= ?",
+        nowSeconds
+      )
+      .toArray();
+    for (const row of expired) {
+      const committed = this.sync.commitSystem(
+        "system",
+        "intake_item",
+        "update",
+        String(row.id),
+        { status: -2, snoozed_till: null, updated_at: nowSeconds },
+        String(row.project_id)
+      );
+      this.deliver([committed]);
+    }
+  }
+
+  // ---------------------------------------------------------------- email digests
+
+  /** A digest goes out DIGEST_DELAY_MS after the first notification not yet emailed. */
+  private async scheduleDigest() {
+    if (readMeta(this.sql, DIGEST_DUE)) return;
+    // The first digest ever covers notifications from now on, not the workspace's history.
+    if (readMeta(this.sql, DIGEST_SENT_THROUGH) === undefined) {
+      writeMeta(this.sql, DIGEST_SENT_THROUGH, String(now() - 1));
+    }
+    const due = Date.now() + DIGEST_DELAY_MS;
+    writeMeta(this.sql, DIGEST_DUE, String(due));
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || current > due) await this.ctx.storage.setAlarm(due);
+  }
+
+  /** Emails unread notifications created since the last digest. At most once: a failed send is not retried. */
+  async sendDigests() {
+    const workspace = this.workspace();
+    // A notification made later in this second has a later created_at than upTo, so the next digest has it.
+    const upTo = now() - 1;
+    const after = Number(readMeta(this.sql, DIGEST_SENT_THROUGH) ?? upTo);
+    const digests = digestsFor(this.sql, after, upTo);
+    writeMeta(this.sql, DIGEST_SENT_THROUGH, String(upTo));
+    writeMeta(this.sql, DIGEST_DUE, "");
+    if (!workspace || digests.length === 0) return 0;
+    try {
+      return await authStub(this.env).sendNotificationDigests({
+        workspaceName: workspace.name,
+        link: `${new URL(this.env.APP_ORIGIN).origin}/${workspace.slug}/notifications/`,
+        digests,
+      });
+    } catch (error) {
+      console.error("notification digest failed", error);
+      return 0;
+    }
+  }
+
+  // ---------------------------------------------------------------- provider connections
+
+  /** Who made a connection (the Worker reveals its signing secret to that person only). */
+  hookOwner(integrationId: string): string | null {
+    const row = this.sql.exec("SELECT created_by FROM agile_integrations WHERE id = ?", integrationId).toArray()[0];
+    return row ? String(row.created_by) : null;
+  }
+
+  /** Applies a webhook the Worker has verified. The answer's body is JSON text. */
+  async receiveHook(request: THookRequest): Promise<{ status: number; body: string }> {
+    const { integrationId, body, ...rest } = request;
+    const row = this.workspace()
+      ? this.sql.exec("SELECT provider FROM agile_integrations WHERE id = ?", integrationId).toArray()[0]
+      : undefined;
+    if (!row) return hookAnswer({ status: 404, body: { error: "not_found" } });
+    let payload: Record<string, unknown>;
+    try {
+      const parsed: unknown = JSON.parse(body);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
+      payload = parsed as Record<string, unknown>;
+    } catch {
+      return hookAnswer({ status: 400, body: { error: "invalid_payload" } });
+    }
+    // Hashing is asynchronous, so the ids are worked out first. Everything after this runs
+    // without an await: applyDelivery reads the connection again and the delivery is one turn.
+    const delivery = normalize(row.provider as TProvider, payload, request.event);
+    const ids = {
+      issue: await hookRowId(integrationId, "issue", delivery.issue?.key ?? ""),
+      comment: await hookRowId(integrationId, "comment", delivery.comment?.key ?? ""),
+      delivery: await hookRowId(integrationId, "delivery", request.eventKey),
+    };
+    return hookAnswer(
+      applyDelivery(
+        {
+          sql: this.sql,
+          nowSeconds: Math.floor(Date.now() / 1000),
+          submit: (actorId, entity, type, entityId, fields) =>
+            this.submit(actorId, {
+              id: crypto.randomUUID(),
+              clientId: "provider-webhook",
+              type,
+              entity,
+              entityId,
+              fields,
+              ts: Date.now(),
+            }).kind === "committed",
+          record: (entityId, fields, projectId) =>
+            this.deliver([this.sync.commitSystem("system", "agile_delivery", "create", entityId, fields, projectId)]),
+        },
+        { ...rest, integrationId, payload, ids }
+      )
+    );
+  }
+
+  // ---------------------------------------------------------------- agile report snapshots
+
+  /** Records each project's agile totals for the burndown, once a day (Django: a daily task). */
+  dailySnapshots(day = utcDay(new Date())) {
+    if (!this.workspace() || readMeta(this.sql, LAST_SNAPSHOT_DAY) === day) return;
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    for (const project of this.sql.exec<{ id: string }>("SELECT id FROM projects").toArray()) {
+      const committed = snapshotWrites(this.sql, project.id, day, "system", nowSeconds).map((write) =>
+        this.sync.commitSystem("system", "agile_snapshot", write.type, write.entityId, write.fields, project.id)
+      );
+      this.deliver(committed);
+    }
+    writeMeta(this.sql, LAST_SNAPSHOT_DAY, day);
+  }
+
+  // ---------------------------------------------------------------- backups (rule 4)
+
+  /** False for a scratch copy holding another workspace's data (the restore test). */
+  private isWorkspaceObject(workspaceId: string) {
+    return this.ctx.id.equals(this.env.WORKSPACE.idFromName(workspaceId));
+  }
+
+  private async dailyBackup() {
+    const workspace = this.workspace();
+    const day = utcDay(new Date());
+    if (!workspace || readMeta(this.sql, LAST_BACKUP_DAY) === day) return;
+    try {
+      const result = await this.writeBackup(day);
+      if (!result.ok) throw new Error(result.code);
+    } catch (error) {
+      console.error("daily backup failed", workspace.id, error);
+      await sendAlert(
+        this.env,
+        `export-failed-${workspace.id}`,
+        "Nightly export failed",
+        `The daily export of workspace ${workspace.slug} (${workspace.id}) failed: ${String(error)}. It is retried tomorrow.`,
+        defaultDeps()
+      ).catch((alertError) => console.error("alert failed", alertError));
+    }
+  }
+
+  /**
+   * Deletes files in R2 whose work_item_attachments row is gone (deleted attachment,
+   * work item or project). A cutoff protects in-flight uploads.
+   */
+  async cleanupOrphanAttachments(cutoffMs = Date.now() - 10 * 60 * 1000): Promise<number> {
+    const workspace = this.workspace();
+    if (!workspace) return 0;
+    const prefix = workspacePrefix(workspace.id);
+    const rows = this.sql.exec<{ file_key: string }>("SELECT file_key FROM work_item_attachments").toArray();
+    const active = new Set(rows.map((r) => r.file_key));
+    const toDelete: string[] = [];
+    let cursor: string | undefined;
+    do {
+      // oxlint-disable-next-line no-await-in-loop -- pagination needs the cursor from the previous page
+      const page = await this.env.FILES.list(cursor ? { prefix, cursor } : { prefix });
+      for (const obj of page.objects) {
+        // Images inside documents have no row to check against; they are kept.
+        if (obj.key.startsWith(`${prefix}${EDITOR_FOLDER}`)) continue;
+        if (!active.has(obj.key) && obj.uploaded.getTime() <= cutoffMs) {
+          toDelete.push(obj.key);
+        }
+      }
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+
+    const batches: Promise<void>[] = [];
+    for (let i = 0; i < toDelete.length; i += 1000) {
+      batches.push(this.env.FILES.delete(toDelete.slice(i, i + 1000)));
+    }
+    await Promise.all(batches);
+    return toDelete.length;
+  }
+
+  /** Exports every table to R2 as backups/workspaces/<id>/<day>.json.gz. */
+  async writeBackup(day = utcDay(new Date())): Promise<TResult<TBackupWritten>> {
+    const workspace = this.workspace();
+    if (!workspace) return fail(404, "workspace_not_found");
+    if (!this.isWorkspaceObject(workspace.id)) return fail(409, "not_the_workspace_object");
+    const backup = exportDatabase(this.sql, { kind: "workspace", id: workspace.id, schemaVersion: this.schemaVersion });
+    const written = await storeBackup(this.env.FILES, workspaceBackupKey(workspace.id, day), backup, (bytes) =>
+      authStub(this.env).reserveR2Write(bytes, "backup")
+    );
+    writeMeta(this.sql, LAST_BACKUP_DAY, day);
+    return ok(written);
+  }
+
+  /**
+   * Restores an export. "replace" restores this workspace's own export in place and makes
+   * every client reload; "scratch" loads any workspace's export into an empty object (the
+   * restore test), which never exports and is wiped afterwards.
+   */
+  async restoreBackup(key: string, mode: "replace" | "scratch"): Promise<TResult<TRestored>> {
+    const backup = await loadBackup(this.env.FILES, key);
+    if (!backup) return fail(404, "backup_not_found");
+    if (backup.kind !== "workspace") return fail(400, "not_a_workspace_backup");
+    if (backup.schemaVersion > this.schemaVersion) return fail(409, "backup_newer_than_code");
+    const current = this.workspace();
+    if (mode === "replace" && (!current || current.id !== backup.id || !this.isWorkspaceObject(current.id))) {
+      return fail(409, "backup_is_for_another_workspace");
+    }
+    if (mode === "scratch" && current && this.isWorkspaceObject(current.id)) return fail(409, "not_a_scratch_object");
+
+    const highestEver = this.highestSeqEver();
+    const actual = restoreDatabase(this.ctx.storage, backup);
+    const restoredTo = this.sync.currentSeq();
+    // Operations after restoredTo were rolled back. Numbering continues above highestEver, so a
+    // client that saw any of them must reload rather than catch up.
+    if (highestEver > restoredTo) {
+      writeMeta(this.sql, RESTORED_RANGES, JSON.stringify([...this.restoredRanges(), [restoredTo, highestEver]]));
+    }
+    if (mode === "replace") {
+      for (const socket of this.ctx.getWebSockets()) this.send(socket, { type: "resync", seq: restoredTo });
+      await this.pushMemberIndex();
+    }
+    return ok({ expected: backup.counts, actual, schemaVersion: backup.schemaVersion });
+  }
+
+  /** Deletes a scratch copy completely. Refuses on a real workspace. */
+  async wipe(): Promise<TResult<null>> {
+    const workspace = this.workspace();
+    if (workspace && this.isWorkspaceObject(workspace.id)) return fail(409, "refusing_to_wipe_a_workspace");
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+    return ok(null);
+  }
+
+  /** The highest operation number ever assigned, including ones a restore rolled back. */
+  private highestSeqEver(): number {
+    const row = this.sql.exec<{ seq: number }>("SELECT seq FROM sqlite_sequence WHERE name = 'oplog'").toArray()[0];
+    return Math.max(Number(row?.seq ?? 0), this.sync.currentSeq());
+  }
+
+  private restoredRanges(): [number, number][] {
+    try {
+      const parsed: unknown = JSON.parse(readMeta(this.sql, RESTORED_RANGES) ?? "[]");
+      return Array.isArray(parsed) ? (parsed as [number, number][]) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  // ---------------------------------------------------------------- WebSockets (hibernation API)
+
+  override async fetch(request: Request): Promise<Response> {
+    if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
+      return new Response("expected websocket", { status: 426 });
+    }
+    const userId = request.headers.get(USER_HEADER);
+    // The Worker checked membership already; check again here, where the data lives.
+    if (!userId || this.roleOf(userId) === null) return new Response("forbidden", { status: 403 });
+    if (new URL(request.url).pathname === "/collab") {
+      // Tagged apart from sync sockets, so JSON broadcasts never reach a Yjs socket.
+      if (this.ctx.getWebSockets(`doc:${userId}`).length >= MAX_SOCKETS_PER_USER) {
+        return new Response("too many connections", { status: 429 });
+      }
+      const pair = new WebSocketPair();
+      this.ctx.acceptWebSocket(pair[1], ["doc", `doc:${userId}`]);
+      this.setAttachment(pair[1], { kind: "doc", userId, pageId: null } satisfies TDocAttachment);
+      return new Response(null, { status: 101, webSocket: pair[0] });
+    }
+    if (this.ctx.getWebSockets(userId).length >= MAX_SOCKETS_PER_USER) {
+      return new Response("too many connections", { status: 429 });
+    }
+    const pair = new WebSocketPair();
+    const server = pair[1];
+    this.ctx.acceptWebSocket(server, [userId]);
+    this.setAttachment(server, { userId, clientId: null } satisfies TSocketAttachment);
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
+    const anyAttachment = this.attachmentOf(ws) as TDocAttachment | TSocketAttachment;
+    if ("kind" in anyAttachment) {
+      this.docMessage(ws, anyAttachment, raw);
+      return;
+    }
+    const attachment = anyAttachment;
+    const role = this.roleOf(attachment.userId);
+    if (role === null) {
+      ws.close(4003, "not a member");
+      return;
+    }
+    const message = parseClientMessage(raw);
+    if (!message) {
+      this.send(ws, { type: "error", code: "bad_message" });
+      return;
+    }
+    switch (message.type) {
+      case "ping":
+        this.send(ws, { type: "pong" });
+        return;
+      case "ops": {
+        if (attachment.clientId === null) {
+          this.send(ws, { type: "error", code: "hello_required" });
+          return;
+        }
+        for (const op of message.ops) {
+          // The socket's own clientId wins: a client cannot speak for another device.
+          const result = this.submit(attachment.userId, { ...op, clientId: attachment.clientId }, ws);
+          if (result.kind === "committed") {
+            this.send(ws, { type: "ack", opId: op.id, ops: result.ops.map((c) => c.op) });
+          } else if (result.kind === "duplicate") {
+            this.send(ws, { type: "ack", opId: op.id, ops: [], duplicateOfSeq: result.seq });
+          } else {
+            const reply: TServerMessage = { type: "reject", opId: op.id, status: result.status, code: result.code };
+            if (result.field) reply.field = result.field;
+            this.send(ws, reply);
+          }
+        }
+        return;
+      }
+      case "hello": {
+        const firstHello = attachment.clientId === null;
+        this.setAttachment(ws, { ...attachment, clientId: message.clientId } satisfies TSocketAttachment);
+        const seq = this.sync.currentSeq();
+        const catchUp = this.catchUpMode(message.lastSeq, seq);
+        this.send(ws, {
+          type: "welcome",
+          protocol: PROTOCOL_VERSION,
+          schemaVersion: this.schemaVersion,
+          seq,
+          catchUp,
+          userId: attachment.userId,
+          role,
+          presence: this.presence(),
+        });
+        if (catchUp === "ops") this.replay(ws, attachment.userId, message.lastSeq ?? 0, seq);
+        if (firstHello) {
+          this.broadcast(
+            { type: "presence", event: "join", userId: attachment.userId, clientId: message.clientId },
+            ws
+          );
+        }
+        return;
+      }
+    }
+  }
+
+  override async webSocketClose(ws: WebSocket, code: number) {
+    this.handleGone(ws);
+    try {
+      ws.close(code === 1005 ? 1000 : code, "closing");
+    } catch {
+      // already closed
+    }
+  }
+
+  override async webSocketError(ws: WebSocket) {
+    this.handleGone(ws);
+  }
+
+  private handleGone(ws: WebSocket) {
+    this.awareness.delete(ws);
+    const anyAttachment = this.attachmentOf(ws) as TSocketAttachment | TDocAttachment | null;
+    if (anyAttachment && "kind" in anyAttachment && anyAttachment.pageId) {
+      const timer = this.previewTimers.get(anyAttachment.pageId);
+      if (timer) {
+        clearTimeout(timer);
+        this.previewTimers.delete(anyAttachment.pageId);
+        this.updatePagePreview(anyAttachment.userId, anyAttachment.pageId);
+      }
+    }
+    const attachment = anyAttachment && !("kind" in anyAttachment) ? anyAttachment : null;
+    if (attachment?.clientId) {
+      this.broadcast(
+        { type: "presence", event: "leave", userId: attachment.userId, clientId: attachment.clientId },
+        ws
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------- live docs
+
+  /**
+   * Each doc socket's latest cursor and selection, relayed raw to the others on the same doc.
+   * ponytail: kept in memory, so it is lost when the object hibernates (clients resend it every
+   * 15 s), and a closed socket's cursor fades by timeout instead of being removed at once.
+   */
+  private readonly awareness = new Map<WebSocket, Uint8Array>();
+  private readonly previewTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  private schedulePagePreview(actorId: string, pageId: string) {
+    const existing = this.previewTimers.get(pageId);
+    if (existing) clearTimeout(existing);
+    this.previewTimers.set(
+      pageId,
+      setTimeout(() => {
+        this.previewTimers.delete(pageId);
+        this.updatePagePreview(actorId, pageId);
+      }, 500)
+    );
+  }
+
+  private updatePagePreview(actorId: string, pageId: string) {
+    const access = pageAccess(this.sql, actorId, pageId);
+    if (!access) return;
+    const state = readPageState(this.sql, pageId);
+    if (!state) return;
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, state);
+    const html = yDocToPreviewHtml(doc);
+    if (html) {
+      maybeRecordPageVersion(this.sql, pageId, String(access.page.project_id), actorId, state, html, now());
+      if (html !== access.page.description_html) {
+        const page = access.page;
+        this.deliver([
+          this.sync.commitSystem(
+            actorId,
+            "page",
+            "update",
+            pageId,
+            { description_html: html },
+            String(page.project_id),
+            String(page.owned_by)
+          ),
+        ]);
+      }
+    }
+  }
+
+  /** A Hocuspocus message on a doc socket. Access is checked on authorisation and on every message. */
+  private docMessage(ws: WebSocket, attachment: TDocAttachment, raw: string | ArrayBuffer) {
+    if (typeof raw === "string") return;
+    if (this.roleOf(attachment.userId) === null) {
+      ws.close(4003, "not a member");
+      return;
+    }
+    const bytes = new Uint8Array(raw);
+    const reader = new Reader(bytes);
+    const send = (message: Uint8Array) => {
+      try {
+        ws.send(message);
+      } catch {
+        // socket closing; the close handler cleans up
+      }
+    };
+    let docName = "";
+    try {
+      docName = reader.string();
+      const type = reader.uint();
+      const access = pageAccess(this.sql, attachment.userId, docName);
+      if (type === MSG.AUTH) {
+        if (!access) {
+          send(encode(docName, MSG.AUTH, AUTH.PERMISSION_DENIED, "page_not_found"));
+          return;
+        }
+        this.setAttachment(ws, { ...attachment, pageId: docName } satisfies TDocAttachment);
+        send(encode(docName, MSG.AUTH, AUTH.AUTHENTICATED, access.canEdit ? "read-write" : "readonly"));
+        return;
+      }
+      // Only the doc this socket was authorised for; a doc made private or deleted closes it.
+      if (docName !== attachment.pageId) return;
+      if (!access) {
+        send(encode(docName, MSG.AUTH, AUTH.PERMISSION_DENIED, "page_not_found"));
+        ws.close(4003, "page_not_found");
+        return;
+      }
+      if (type === MSG.SYNC || type === MSG.SYNC_REPLY) {
+        const step = reader.uint();
+        const state = readPageState(this.sql, docName) ?? EMPTY_DOC;
+        if (step === SYNC.STEP1) {
+          // What the client lacks, then what the server lacks (the client answers with step 2).
+          send(encode(docName, MSG.SYNC, SYNC.STEP2, Y.diffUpdate(state, reader.bytesField())));
+          send(encode(docName, MSG.SYNC, SYNC.STEP1, Y.encodeStateVectorFromUpdate(state)));
+          return;
+        }
+        const update = reader.bytesField();
+        if (!access.canEdit) {
+          // Read-only: acknowledge only an update that adds nothing, as Hocuspocus does.
+          const doc = new Y.Doc();
+          Y.applyUpdate(doc, state);
+          send(encode(docName, MSG.SYNC_STATUS, Y.snapshotContainsUpdate(Y.snapshot(doc), update) ? 1 : 0));
+          return;
+        }
+        // ponytail: merges the whole document on every edit; fine for docs up to a few hundred KB.
+        // Append updates and compact on a timer if large docs make typing slow.
+        mergePageState(this.sql, docName, update, now());
+        this.toDocPeers(ws, docName, encode(docName, MSG.SYNC, SYNC.UPDATE, update));
+        send(encode(docName, MSG.SYNC_STATUS, 1));
+        this.schedulePagePreview(attachment.userId, docName);
+        return;
+      }
+      if (type === MSG.AWARENESS) {
+        this.awareness.set(ws, bytes);
+        this.toDocPeers(ws, docName, bytes);
+        return;
+      }
+      if (type === MSG.QUERY_AWARENESS) {
+        for (const [socket, message] of this.awareness) {
+          if (socket !== ws && (this.attachmentOf(socket) as TDocAttachment).pageId === docName) send(message);
+        }
+        return;
+      }
+      if (type === MSG.CLOSE) ws.close(1000, "provider_initiated");
+    } catch {
+      // A malformed message or update: nothing was stored. Tell the editor its change was not saved.
+      if (docName) send(encode(docName, MSG.SYNC_STATUS, 0));
+    }
+  }
+
+  /** Sends a doc message to the other sockets on that doc whose user may still see it. */
+  private toDocPeers(sender: WebSocket | null, pageId: string, message: Uint8Array) {
+    for (const socket of this.ctx.getWebSockets("doc")) {
+      if (sender && socket === sender) continue;
+      const attachment = this.attachmentOf(socket) as TDocAttachment;
+      if (attachment.pageId !== pageId || !pageAccess(this.sql, attachment.userId, pageId)) continue;
+      try {
+        socket.send(message);
+      } catch {
+        // closing
+      }
+    }
+  }
+
+  private catchUpMode(lastSeq: number | undefined, seq: number): "none" | "ops" | "snapshot" {
+    if (!lastSeq) return seq === 0 ? "none" : "snapshot";
+    if (lastSeq === seq) return "none";
+    // Ahead of the server (restored database) or behind the retained log: reload everything.
+    if (lastSeq > seq || this.sync.oldestSeq() > lastSeq + 1) return "snapshot";
+    // The client saw operations a restore rolled back.
+    if (this.restoredRanges().some(([after, upTo]) => lastSeq > after && lastSeq <= upTo)) return "snapshot";
+    return "ops";
+  }
+
+  private replay(ws: WebSocket, userId: string, fromSeq: number, toSeq: number) {
+    let after = fromSeq;
+    while (after < toSeq) {
+      const ops = this.sync.opsSince(userId, after, CATCH_UP_CHUNK);
+      this.sendOps(ws, ops);
+      after = this.sync.lastSeqOfPage(after, CATCH_UP_CHUNK);
+    }
+    this.send(ws, { type: "caught_up", seq: toSeq });
+  }
+
+  /**
+   * Sends committed operations to every connected socket allowed to see them, except the sender.
+   * Each operation is turned into JSON once, and each distinct message is built once however many
+   * sockets get it, so the cost of a change grows little as more people connect.
+   */
+  private deliver(committed: TCommitted[], sender?: WebSocket) {
+    if (committed.length === 0) return;
+    if (committed.some((c) => c.op.entity === "notification")) void this.scheduleDigest();
+    const json = committed.map((c) => JSON.stringify(c.op));
+    const built = new Map<string, string[]>();
+    for (const socket of this.ctx.getWebSockets()) {
+      if (socket === sender) continue;
+      const attachment = this.attachmentOf(socket) as TSocketAttachment | TDocAttachment | null;
+      if (!attachment || "kind" in attachment || !attachment.clientId) continue;
+      let key = "";
+      for (let i = 0; i < committed.length; i++) if (committed[i]!.audience.has(attachment.userId)) key += `${i},`;
+      if (!key) continue;
+      let texts = built.get(key);
+      if (!texts) {
+        texts = opsMessages(
+          key
+            .slice(0, -1)
+            .split(",")
+            .map((i) => json[Number(i)]!)
+        );
+        built.set(key, texts);
+      }
+      for (const text of texts) this.sendText(socket, text);
+    }
+  }
+
+  private sendOps(ws: WebSocket, ops: TCommittedOp[]) {
+    for (const text of opsMessages(ops.map((op) => JSON.stringify(op)))) this.sendText(ws, text);
+  }
+
+  private sendText(ws: WebSocket, text: string) {
+    try {
+      ws.send(text);
+    } catch {
+      // socket closing; the close handler cleans up
+    }
+  }
+
+  /** Socket attachments, cached: decoding one on every send costs more than the send. */
+  private readonly attachments = new WeakMap<WebSocket, unknown>();
+
+  private attachmentOf(ws: WebSocket): unknown {
+    if (!this.attachments.has(ws)) this.attachments.set(ws, ws.deserializeAttachment());
+    return this.attachments.get(ws);
+  }
+
+  private setAttachment(ws: WebSocket, value: TSocketAttachment | TDocAttachment) {
+    ws.serializeAttachment(value);
+    this.attachments.set(ws, value);
+  }
+
+  private presence(): TPresence[] {
+    const seen: TPresence[] = [];
+    for (const socket of this.ctx.getWebSockets()) {
+      const attachment = this.attachmentOf(socket) as TSocketAttachment | null;
+      if (attachment?.clientId) seen.push({ userId: attachment.userId, clientId: attachment.clientId });
+    }
+    return seen;
+  }
+
+  private send(ws: WebSocket, message: TServerMessage) {
+    try {
+      ws.send(JSON.stringify(message));
+    } catch {
+      // socket closing; the close handler cleans up
+    }
+  }
+
+  private broadcast(message: TServerMessage, except?: WebSocket) {
+    const text = JSON.stringify(message);
+    for (const socket of this.ctx.getWebSockets()) {
+      if (socket === except) continue;
+      const attachment = this.attachmentOf(socket) as TSocketAttachment | null;
+      if (!attachment?.clientId) continue;
+      try {
+        socket.send(text);
+      } catch {
+        // ignore; close handler runs separately
+      }
+    }
+  }
+
+  private sendToUser(userId: string, message: TServerMessage) {
+    for (const socket of this.ctx.getWebSockets(userId)) this.send(socket, message);
+  }
+
+  private disconnectUser(userId: string, reason: string) {
+    for (const socket of [...this.ctx.getWebSockets(userId), ...this.ctx.getWebSockets(`doc:${userId}`)]) {
+      // A server-side close does not run webSocketClose, so announce the departure here.
+      this.handleGone(socket);
+      try {
+        socket.close(4003, reason);
+      } catch {
+        // already closed
+      }
+    }
+  }
+}

@@ -1,12 +1,12 @@
 export const agileViews = [
-  { id: "backlog", name: "Backlog" },
-  { id: "board", name: "Kanban" },
-  { id: "sprints", name: "Sprints" },
-  { id: "reports", name: "Reports" },
-  { id: "activity", name: "Activity" },
-  { id: "wiki", name: "Wiki" },
-  { id: "archive", name: "Archive" },
-  { id: "settings", name: "Settings" },
+  { id: "backlog", name: "Backlog", i18nKey: "agile.workbench.view_backlog" },
+  { id: "board", name: "Kanban", i18nKey: "agile.workbench.view_kanban" },
+  { id: "sprints", name: "Sprints", i18nKey: "agile.workbench.sprints" },
+  { id: "reports", name: "Reports", i18nKey: "agile.workbench.view_reports" },
+  { id: "activity", name: "Timeline", i18nKey: "agile.workbench.view_timeline" },
+  { id: "wiki", name: "Wiki", i18nKey: "agile.workbench.view_wiki" },
+  { id: "archive", name: "Archive", i18nKey: "agile.workbench.view_archive" },
+  { id: "settings", name: "Agile settings", i18nKey: "agile.workbench.view_settings" },
 ] as const;
 
 export type AgileView = (typeof agileViews)[number]["id"];

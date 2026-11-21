@@ -4,7 +4,6 @@ import { observer } from "mobx-react";
 import { Link } from "react-router";
 import useSWR from "swr";
 import { portfolioService } from "@/services/portfolio.service";
-import { formatDuration } from "@/components/time-tracking/helpers";
 import { planningButton, planningInput, planningTab } from "@/components/planning/styles";
 import { AppSidebarToggleButton } from "@/components/sidebar/sidebar-toggle-button";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
@@ -30,7 +29,7 @@ export const WorkspacePortfolio = observer(function WorkspacePortfolio({ workspa
             <AppSidebarToggleButton />
           </div>
         )}
-        <nav aria-label={t("agile.portfolio.breadcrumb")} className="text-sm flex min-w-0 items-center gap-2">
+        <nav aria-label={t("agile.portfolio.breadcrumb")} className="flex min-w-0 items-center gap-2 text-13">
           <Link to={`/${workspaceSlug}/projects/`} className="text-secondary hover:text-primary">
             {t("agile.portfolio.projects")}
           </Link>
@@ -46,8 +45,8 @@ export const WorkspacePortfolio = observer(function WorkspacePortfolio({ workspa
       >
         <div className="mx-auto max-w-6xl space-y-5">
           <header>
-            <h1 className="text-xl font-semibold text-primary">{t("agile.portfolio.title")}</h1>
-            <p className="text-sm mt-1 text-secondary">{t("agile.portfolio.intro")}</p>
+            <h1 className="text-18 font-semibold text-primary">{t("agile.portfolio.title")}</h1>
+            <p className="mt-1 text-13 text-secondary">{t("agile.portfolio.intro")}</p>
           </header>
           <nav aria-label={t("agile.portfolio.views")} className="flex gap-6 border-b border-subtle">
             {(["projects", "workload"] as const).map((value) => (
@@ -66,10 +65,13 @@ export const WorkspacePortfolio = observer(function WorkspacePortfolio({ workspa
               </button>
             ))}
           </nav>
-          <label className="text-sm block max-w-md space-y-1 text-primary">
-            {view === "projects" ? t("agile.portfolio.find_projects") : t("agile.portfolio.find_members")}
+          <label className="block max-w-md">
+            <span className="sr-only">
+              {view === "projects" ? t("agile.portfolio.find_projects") : t("agile.portfolio.find_members")}
+            </span>
             <input
               type="search"
+              placeholder={view === "projects" ? t("agile.portfolio.find_projects") : t("agile.portfolio.find_members")}
               value={search}
               maxLength={255}
               onChange={(event) => {
@@ -79,17 +81,18 @@ export const WorkspacePortfolio = observer(function WorkspacePortfolio({ workspa
               className={planningInput}
             />
           </label>
-          <p className="text-sm text-secondary">
-            Archived projects and draft/archived/triage work items are excluded. Your project membership must be active.{" "}
-            {view === "workload" ? t("agile.portfolio.assignments_note") : t("agile.portfolio.projects_note")}
+          <p className="text-12 text-tertiary">
+            {view === "workload"
+              ? t("agile.portfolio.assignments_note")
+              : "Goals and risks include unarchived records."}
           </p>
           {active.isLoading && (
-            <p role="status" className="text-sm text-secondary">
+            <p role="status" className="text-13 text-secondary">
               {t("agile.portfolio.loading")}
             </p>
           )}
           {active.error ? (
-            <div role="alert" className="text-sm space-y-2 text-primary">
+            <div role="alert" className="space-y-2 text-13 text-primary">
               <p>{t("agile.portfolio.failed")}</p>
               <button type="button" className={planningButton} onClick={() => void active.mutate()}>
                 {t("agile.portfolio.retry")}
@@ -97,15 +100,10 @@ export const WorkspacePortfolio = observer(function WorkspacePortfolio({ workspa
             </div>
           ) : (
             <>
-              {active.data && (
-                <p className="text-sm text-secondary">
-                  Overdue means an unfinished work item due before {active.data.today}, using your device timezone.
-                </p>
-              )}
               {view === "projects" && projects.data && (
                 <>
                   {projects.data.count === 0 && (
-                    <p className="text-sm text-secondary">
+                    <p className="text-13 text-secondary">
                       {search ? t("agile.portfolio.no_matching_projects") : t("agile.portfolio.no_projects")}
                     </p>
                   )}
@@ -114,24 +112,32 @@ export const WorkspacePortfolio = observer(function WorkspacePortfolio({ workspa
                       <article
                         key={project.id}
                         aria-label={t("agile.portfolio.project_named", { name: project.name })}
-                        className="min-w-0 space-y-4 rounded border border-strong p-4"
+                        className="min-w-0 space-y-4 rounded-lg border border-subtle bg-layer-1 p-4"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="min-w-0">
                             <h2 className="font-semibold break-words text-primary">
                               <Link
                                 to={`/${workspaceSlug}/projects/${project.id}/issues`}
-                                className="text-accent-primary underline underline-offset-2"
+                                className="text-accent-primary hover:underline"
                               >
                                 {project.name}
                               </Link>
                             </h2>
-                            <p className="text-sm text-secondary">{project.identifier}</p>
+                            <p className="text-13 text-secondary">{project.identifier}</p>
                           </div>
-                          <p className="text-sm font-medium text-primary">{project.overdue_items} overdue</p>
+                          <span
+                            className={`rounded px-2 py-0.5 text-12 font-medium ${
+                              project.overdue_items > 0
+                                ? "bg-danger-subtle text-danger-primary"
+                                : "bg-layer-2 text-secondary"
+                            }`}
+                          >
+                            {t("agile.portfolio.overdue")}: {project.overdue_items}
+                          </span>
                         </div>
                         <div className="space-y-2">
-                          <p className="text-sm text-primary">
+                          <p className="text-13 text-primary">
                             {t("agile.portfolio.completion", {
                               done: project.completed_items,
                               total: project.work_items,
@@ -142,11 +148,11 @@ export const WorkspacePortfolio = observer(function WorkspacePortfolio({ workspa
                               aria-label={t("agile.portfolio.completion_label", { name: project.name })}
                               value={project.completed_items}
                               max={project.work_items}
-                              className="accent-accent-primary h-2 w-full"
+                              className="h-1.5 w-full appearance-none overflow-hidden rounded-full bg-layer-2 [&::-moz-progress-bar]:bg-accent-primary [&::-webkit-progress-bar]:bg-layer-2 [&::-webkit-progress-value]:bg-accent-primary"
                             />
                           )}
                         </div>
-                        <dl className="text-sm grid gap-3 sm:grid-cols-3">
+                        <dl className="grid gap-3 text-13 sm:grid-cols-3">
                           <div>
                             <dt className="text-secondary">{t("agile.portfolio.goals_achieved")}</dt>
                             <dd className="font-medium text-primary">
@@ -157,33 +163,19 @@ export const WorkspacePortfolio = observer(function WorkspacePortfolio({ workspa
                             <dt className="text-secondary">{t("agile.portfolio.open_risks")}</dt>
                             <dd className="font-medium text-primary">{project.open_risks}</dd>
                           </div>
-                          <div>
-                            <dt className="text-secondary">
-                              {project.time_scope === "project"
-                                ? t("agile.portfolio.project_time")
-                                : t("agile.portfolio.your_time")}
-                            </dt>
-                            <dd className="font-medium text-primary">{formatDuration(project.time_minutes)}</dd>
-                          </div>
                         </dl>
-                        <div className="text-sm flex flex-wrap gap-3">
+                        <div className="flex flex-wrap gap-3 text-13">
                           <Link
                             to={`/${workspaceSlug}/projects/${project.id}/planning`}
-                            className="text-accent-primary underline underline-offset-2"
+                            className="text-accent-primary hover:underline"
                           >
                             {t("agile.portfolio.goals_ideas")}
                           </Link>
                           <Link
                             to={`/${workspaceSlug}/projects/${project.id}/boards`}
-                            className="text-accent-primary underline underline-offset-2"
+                            className="text-accent-primary hover:underline"
                           >
                             {t("agile.portfolio.boards")}
-                          </Link>
-                          <Link
-                            to={`/${workspaceSlug}/projects/${project.id}/timesheets`}
-                            className="text-accent-primary underline underline-offset-2"
-                          >
-                            {t("agile.portfolio.time_tracking")}
                           </Link>
                         </div>
                       </article>
@@ -194,12 +186,12 @@ export const WorkspacePortfolio = observer(function WorkspacePortfolio({ workspa
               {view === "workload" && workload.data && (
                 <>
                   {workload.data.count === 0 && (
-                    <p className="text-sm text-secondary">
+                    <p className="text-13 text-secondary">
                       {search ? t("agile.portfolio.no_matching_members") : t("agile.portfolio.no_assignments")}
                     </p>
                   )}
                   <div className="overflow-x-auto rounded border border-strong">
-                    <table className="text-sm min-w-full text-left text-primary">
+                    <table className="min-w-full text-left text-13 text-primary">
                       <caption className="sr-only">{t("agile.portfolio.assignments_caption")}</caption>
                       <thead>
                         <tr className="border-b border-strong">
@@ -233,8 +225,8 @@ export const WorkspacePortfolio = observer(function WorkspacePortfolio({ workspa
                   </div>
                 </>
               )}
-              {active.data && active.data.count > 0 && (
-                <footer className="text-sm flex flex-wrap items-center justify-between gap-3 text-secondary">
+              {active.data && (page > 1 || active.data.next_page) && (
+                <footer className="flex flex-wrap items-center justify-between gap-3 text-13 text-secondary">
                   <p>
                     Page {page} · {active.data.count} total
                   </p>

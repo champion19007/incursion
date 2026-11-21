@@ -5,6 +5,9 @@
  */
 
 import { useEffect } from "react";
+import { observer } from "mobx-react";
+import { useTranslation } from "@plane/i18n";
+import { useProject } from "@/hooks/store/use-project";
 
 type PageHeadTitleProps = {
   title?: string;
@@ -22,3 +25,17 @@ export function PageHead(props: PageHeadTitleProps) {
 
   return null;
 }
+
+/** Sets "<Project> - <screen>" as the tab title for the project screens this fork adds. */
+export const ProjectPageHead = observer(function ProjectPageHead({
+  projectId,
+  titleKey,
+}: {
+  projectId: string;
+  titleKey: string;
+}) {
+  const { t } = useTranslation();
+  const { getPartialProjectById } = useProject();
+  const name = getPartialProjectById(projectId)?.name;
+  return <PageHead title={name ? `${name} - ${t(titleKey)}` : t(titleKey)} />;
+});

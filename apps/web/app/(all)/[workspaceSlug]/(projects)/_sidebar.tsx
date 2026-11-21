@@ -54,7 +54,8 @@ export const ProjectAppSidebar = observer(function ProjectAppSidebar() {
         defaultCollapsed={sidebarCollapsed}
         peekDuration={1500}
         onWidthChange={handleWidthChange}
-        onCollapsedChange={toggleSidebar}
+        // No onCollapsedChange: it echoed isCollapsed back into the store, and while the stored
+        // value is still undefined it defaults to false and reopened the sidebar on phones.
         isCollapsed={sidebarCollapsed}
         toggleCollapsed={toggleSidebar}
         togglePeek={toggleSidebarPeek}

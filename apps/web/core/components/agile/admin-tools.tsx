@@ -34,10 +34,10 @@ export function AgileRoles({
   return (
     <fieldset disabled={disabled} className="space-y-4">
       <legend className="font-medium">{t("agile.admin.roles_heading")}</legend>
-      <p className="text-xs leading-5 text-secondary">{t("agile.admin.roles_hint")}</p>
+      <p className="text-12 leading-5 text-secondary">{t("agile.admin.roles_hint")}</p>
       {config.roles.map((role, index) => (
         <details key={role.id} className="rounded border border-subtle p-3">
-          <summary className="min-h-11 cursor-pointer font-medium">
+          <summary className="min-h-8 cursor-pointer font-medium">
             {role.name}
             <span className="qa-count">{t("agile.admin.members_count", { count: role.members.length })}</span>
           </summary>
@@ -58,7 +58,7 @@ export function AgileRoles({
           </label>
           <div className="qa-form-grid mt-3">
             {permissions.map((permission) => (
-              <label className="text-sm flex min-h-11 items-center gap-2" key={permission}>
+              <label className="flex min-h-8 items-center gap-2 text-13" key={permission}>
                 <input
                   type="checkbox"
                   disabled={permission === "view_work"}
@@ -82,7 +82,7 @@ export function AgileRoles({
               </label>
             ))}
           </div>
-          <h4 className="text-sm mt-4 font-medium">{t("agile.admin.assigned_members")}</h4>
+          <h4 className="mt-4 text-13 font-medium">{t("agile.admin.assigned_members")}</h4>
           {config.members
             .filter((member) => member.role === 15)
             .map((member) => {
@@ -90,7 +90,7 @@ export function AgileRoles({
                 (other, position) => position !== index && other.members.includes(member.id)
               );
               return (
-                <label key={member.id} className="flex min-h-11 items-center gap-2">
+                <label key={member.id} className="flex min-h-8 items-center gap-2">
                   <input
                     type="checkbox"
                     disabled={assignedElsewhere}
@@ -116,7 +116,7 @@ export function AgileRoles({
               );
             })}
           {config.members.every((member) => member.role !== 15) && (
-            <p className="text-xs py-3 text-secondary">{t("agile.admin.invite_hint")}</p>
+            <p className="py-3 text-12 text-secondary">{t("agile.admin.invite_hint")}</p>
           )}
           <button
             type="button"
@@ -208,7 +208,7 @@ export function AgilePortability({ workspaceSlug, projectId, onChanged }: Props)
   return (
     <section className="space-y-4" aria-label={t("agile.admin.import_label")}>
       <h3 className="font-medium">{t("agile.admin.import_heading")}</h3>
-      <p className="text-xs leading-5 text-secondary">{t("agile.admin.import_hint")}</p>
+      <p className="text-12 leading-5 text-secondary">{t("agile.admin.import_hint")}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="qa-button" disabled={busy} onClick={() => void download(false)}>
           {t("agile.admin.export_pack")}
@@ -231,7 +231,7 @@ export function AgilePortability({ workspaceSlug, projectId, onChanged }: Props)
             setNotice("");
           }}
         />
-        <span className="text-xs text-secondary">{t("agile.admin.import_limits")}</span>
+        <span className="text-12 text-secondary">{t("agile.admin.import_limits")}</span>
       </label>
       <button type="button" className="qa-button" disabled={!file || busy} onClick={() => void upload(false)}>
         {busy ? t("agile.admin.working") : t("agile.admin.preview_import")}
@@ -247,7 +247,7 @@ export function AgilePortability({ workspaceSlug, projectId, onChanged }: Props)
               states: summary.states,
             })}
           </p>
-          <ul className="text-xs list-disc space-y-2 pl-4 text-secondary">
+          <ul className="list-disc space-y-2 pl-4 text-12 text-secondary">
             {[...new Set(summary.warnings)].map((warning) => (
               <li key={warning}>{warning}</li>
             ))}
@@ -263,12 +263,12 @@ export function AgilePortability({ workspaceSlug, projectId, onChanged }: Props)
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm qa-blocked">
+        <p role="alert" className="qa-blocked text-13">
           {error}
         </p>
       )}
       {notice && (
-        <p role="status" className="text-sm">
+        <p role="status" className="text-13">
           {notice}
         </p>
       )}
@@ -313,7 +313,7 @@ export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onCh
   return (
     <section className="space-y-4" aria-label={t("agile.admin.providers_label")}>
       <h3 className="font-medium">{t("agile.admin.providers_heading")}</h3>
-      <p className="text-xs leading-5 text-secondary">{t("agile.admin.providers_hint")}</p>
+      <p className="text-12 leading-5 text-secondary">{t("agile.admin.providers_hint")}</p>
       {connections.error && (
         <p role="alert">
           {t("agile.admin.connections_failed")}{" "}
@@ -324,15 +324,15 @@ export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onCh
       )}
       {connections.data?.map((connection) => (
         <details key={connection.id} className="rounded border border-subtle p-3">
-          <summary className="min-h-11 cursor-pointer font-medium">
+          <summary className="min-h-8 cursor-pointer font-medium">
             {connection.provider} {connection.repository}
           </summary>
           {connection.receiver_path && (
-            <p className="text-xs py-3 break-all">
+            <p className="py-3 text-12 break-all">
               {t("agile.admin.receiver", { url: receiver(connection.receiver_path) })}
             </p>
           )}
-          <div className="text-xs space-y-2 text-secondary">
+          <div className="space-y-2 text-12 text-secondary">
             {connection.deliveries.length === 0 ? (
               <p>{t("agile.admin.no_deliveries")}</p>
             ) : (
@@ -407,7 +407,7 @@ export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onCh
       {created?.secret && created.receiver_path && (
         <div className="space-y-3 rounded border border-accent-subtle p-4">
           <p className="font-medium">{t("agile.admin.configure_webhook")}</p>
-          <p className="text-xs break-all">{t("agile.admin.webhook_url", { url: receiver(created.receiver_path) })}</p>
+          <p className="text-12 break-all">{t("agile.admin.webhook_url", { url: receiver(created.receiver_path) })}</p>
           <label className="qa-field">
             {t("agile.admin.webhook_secret")}
             <input
@@ -417,14 +417,14 @@ export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onCh
               onFocus={(event) => event.currentTarget.select()}
             />
           </label>
-          <p className="text-xs text-secondary">{t("agile.admin.webhook_hint")}</p>
+          <p className="text-12 text-secondary">{t("agile.admin.webhook_hint")}</p>
           <button type="button" className="qa-button" onClick={() => setCreated(null)}>
             {t("agile.admin.done")}
           </button>
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm qa-blocked">
+        <p role="alert" className="qa-blocked text-13">
           {error}
         </p>
       )}
@@ -453,19 +453,19 @@ export function AgileTransfer({
   );
   return (
     <details className="mt-4 border-t border-subtle pt-3" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="text-sm min-h-11 cursor-pointer">{t("agile.admin.transfer_heading")}</summary>
-      <p className="text-xs leading-5 text-secondary">{t("agile.admin.transfer_hint")}</p>
+      <summary className="min-h-8 cursor-pointer text-13">{t("agile.admin.transfer_heading")}</summary>
+      <p className="text-12 leading-5 text-secondary">{t("agile.admin.transfer_hint")}</p>
       {targets.isLoading && (
-        <p role="status" className="text-xs py-3">
+        <p role="status" className="py-3 text-12">
           {t("agile.admin.loading_destinations")}
         </p>
       )}
       {targets.error && (
-        <p role="alert" className="text-xs py-3">
+        <p role="alert" className="py-3 text-12">
           {t("agile.admin.destinations_denied")}
         </p>
       )}
-      {targets.data?.length === 0 && <p className="text-xs py-3 text-secondary">{t("agile.admin.no_destinations")}</p>}
+      {targets.data?.length === 0 && <p className="py-3 text-12 text-secondary">{t("agile.admin.no_destinations")}</p>}
       {Boolean(targets.data?.length) && (
         <div className="mt-3 flex gap-2">
           <select
@@ -508,7 +508,7 @@ export function AgileTransfer({
         </div>
       )}
       {error && (
-        <p className="text-sm qa-blocked mt-3" role="alert">
+        <p className="qa-blocked mt-3 text-13" role="alert">
           {error}
         </p>
       )}

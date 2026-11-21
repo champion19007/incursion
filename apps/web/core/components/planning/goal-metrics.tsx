@@ -38,29 +38,29 @@ export function GoalMetrics({ workspaceSlug, projectId, goalId, canEdit }: Props
   }
   return (
     <details className="border-t border-subtle pt-3" onToggle={(event) => setExpanded(event.currentTarget.open)}>
-      <summary className="text-sm cursor-pointer font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2">
+      <summary className="cursor-pointer text-13 font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2">
         Measured key results{metrics.data ? ` (${metrics.data.length})` : ""}
       </summary>
       {expanded && (
         <div className="mt-3 space-y-4">
-          <p className="text-sm text-secondary">{t("agile.planning.metrics_intro")}</p>
+          <p className="text-13 text-secondary">{t("agile.planning.metrics_intro")}</p>
           {notice && (
-            <p role="status" className="text-sm text-primary">
+            <p role="status" className="text-13 text-primary">
               {notice}
             </p>
           )}
           {error && (
-            <p role="alert" className="text-sm text-primary">
+            <p role="alert" className="text-13 text-primary">
               {error}
             </p>
           )}
           {metrics.isLoading && (
-            <p role="status" className="text-sm text-secondary">
+            <p role="status" className="text-13 text-secondary">
               {t("agile.planning.loading_metrics")}
             </p>
           )}
           {metrics.error ? (
-            <div role="alert" className="text-sm space-y-2 text-primary">
+            <div role="alert" className="space-y-2 text-13 text-primary">
               <p>{t("agile.planning.metrics_failed")}</p>
               <button type="button" className={planningButton} onClick={() => void metrics.mutate()}>
                 {t("agile.planning.retry_metrics")}
@@ -70,7 +70,7 @@ export function GoalMetrics({ workspaceSlug, projectId, goalId, canEdit }: Props
             metrics.data && (
               <>
                 {metrics.data.length === 0 && (
-                  <p className="text-sm text-secondary">{t("agile.planning.no_metrics")}</p>
+                  <p className="text-13 text-secondary">{t("agile.planning.no_metrics")}</p>
                 )}
                 {metrics.data.map((metric) => (
                   <section
@@ -79,23 +79,23 @@ export function GoalMetrics({ workspaceSlug, projectId, goalId, canEdit }: Props
                     className="space-y-2 rounded border border-strong p-3"
                   >
                     <h3 className="font-medium break-words text-primary">{metric.name}</h3>
-                    <p className="text-sm text-primary">
+                    <p className="text-13 text-primary">
                       {measure(metric.current_value)} {metric.unit} · Target {measure(metric.target_value)}{" "}
                       {metric.unit} · {metric.progress_percent}%
                     </p>
-                    <p className="text-sm text-secondary">
+                    <p className="text-13 text-secondary">
                       Starting value: {measure(metric.start_value)} {metric.unit}
                     </p>
                     <progress
                       aria-label={t("agile.planning.metric_progress", { name: metric.name })}
                       value={metric.progress_percent}
                       max={100}
-                      className="accent-accent-primary h-2 w-full"
+                      className="h-1.5 w-full appearance-none overflow-hidden rounded-full bg-layer-2 [&::-moz-progress-bar]:bg-accent-primary [&::-webkit-progress-bar]:bg-layer-2 [&::-webkit-progress-value]:bg-accent-primary"
                     />
                     {canEdit &&
                       editing === undefined &&
                       (deleting === metric.id ? (
-                        <div className="text-sm flex flex-wrap items-center gap-2 text-primary">
+                        <div className="flex flex-wrap items-center gap-2 text-13 text-primary">
                           <p>{t("agile.planning.delete_metric_confirm")}</p>
                           <button
                             type="button"
@@ -214,11 +214,11 @@ function GoalMetricForm({
       className="space-y-3 rounded border border-strong p-3"
     >
       <fieldset disabled={saving} className="space-y-3">
-        <label className="text-sm block space-y-1 text-primary">
+        <label className="block space-y-1 text-13 text-primary">
           {t("agile.planning.measure_name")}
           <input name="name" required maxLength={255} defaultValue={initial?.name ?? ""} className={planningInput} />
         </label>
-        <label className="text-sm block space-y-1 text-primary">
+        <label className="block space-y-1 text-13 text-primary">
           {t("agile.planning.unit")}
           <input name="unit" maxLength={40} defaultValue={initial?.unit ?? ""} className={planningInput} />
         </label>
@@ -230,7 +230,7 @@ function GoalMetricForm({
               { key: "current_value", label: t("agile.planning.current_value"), value: initial?.current_value ?? "0" },
             ] as const
           ).map((field) => (
-            <label key={field.key} className="text-sm block min-w-0 space-y-1 text-primary">
+            <label key={field.key} className="block min-w-0 space-y-1 text-13 text-primary">
               {field.label}
               <input
                 name={field.key}
@@ -245,9 +245,9 @@ function GoalMetricForm({
             </label>
           ))}
         </div>
-        <p className="text-sm text-secondary">{t("agile.planning.metric_hint")}</p>
+        <p className="text-13 text-secondary">{t("agile.planning.metric_hint")}</p>
         {error && (
-          <p role="alert" className="text-sm text-primary">
+          <p role="alert" className="text-13 text-primary">
             {error}
           </p>
         )}

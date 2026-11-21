@@ -113,7 +113,7 @@ export const ContentOverflowWrapper = observer(function ContentOverflowWrapper(p
       className={cn(
         "relative",
         {
-          [`overflow-hidden transition-[height] duration-300 ease-in-out`]: containerHeight > maxHeight,
+          [`overflow-hidden transition-[height] duration-150 ease-in-out`]: containerHeight > maxHeight,
         },
         containerClassName
       )}
@@ -133,7 +133,7 @@ export const ContentOverflowWrapper = observer(function ContentOverflowWrapper(p
       {containerHeight > maxHeight && (
         <div
           className={cn(
-            "bottom-0 left-0 w-full transition-all duration-300 ease-in-out",
+            "bottom-0 left-0 w-full transition-all duration-150 ease-in-out",
             `flex flex-col items-center justify-end bg-gradient-to-t from-surface-1 to-transparent`,
             "text-center",
             {
@@ -148,7 +148,7 @@ export const ContentOverflowWrapper = observer(function ContentOverflowWrapper(p
           {customButton || (
             <button
               className={cn(
-                "w-full gap-1 text-13 font-medium text-accent-primary transition-opacity duration-300",
+                "w-full gap-1 text-13 font-medium text-accent-primary transition-opacity duration-150",
                 buttonClassName
               )}
               onClick={handleToggle}

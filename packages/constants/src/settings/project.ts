@@ -79,6 +79,15 @@ export const PROJECT_SETTINGS: Record<TProjectSettingsTabs, TProjectSettingsItem
     access: [EUserProjectRoles.ADMIN],
     highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/features/intake/`,
   },
+  // Optional modules (agile planning, goals, boards, budget). The label is plain English: i18next
+  // shows a missing key as written.
+  features_more: {
+    key: "features_more",
+    i18n_label: "More features",
+    href: `/features/more`,
+    access: [EUserProjectRoles.ADMIN],
+    highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/features/more/`,
+  },
   states: {
     key: "states",
     i18n_label: "common.states",
@@ -92,6 +101,14 @@ export const PROJECT_SETTINGS: Record<TProjectSettingsTabs, TProjectSettingsItem
     href: `/labels`,
     access: [EUserProjectRoles.ADMIN, EUserProjectRoles.MEMBER],
     highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/labels/`,
+  },
+  // Plain-English label: i18next renders a missing key verbatim (see features_more).
+  sections: {
+    key: "sections",
+    i18n_label: "Sections",
+    href: `/sections`,
+    access: [EUserProjectRoles.ADMIN, EUserProjectRoles.MEMBER],
+    highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/sections/`,
   },
   estimates: {
     key: "estimates",
@@ -119,10 +136,12 @@ export const GROUPED_PROJECT_SETTINGS: Record<PROJECT_SETTINGS_CATEGORY, TProjec
     PROJECT_SETTINGS["features_views"],
     PROJECT_SETTINGS["features_pages"],
     PROJECT_SETTINGS["features_intake"],
+    PROJECT_SETTINGS["features_more"],
   ],
   [PROJECT_SETTINGS_CATEGORY.WORK_STRUCTURE]: [
     PROJECT_SETTINGS["states"],
     PROJECT_SETTINGS["labels"],
+    PROJECT_SETTINGS["sections"],
     PROJECT_SETTINGS["estimates"],
   ],
   [PROJECT_SETTINGS_CATEGORY.EXECUTION]: [PROJECT_SETTINGS["automations"]],

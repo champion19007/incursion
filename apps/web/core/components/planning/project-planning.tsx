@@ -16,7 +16,7 @@ function WorkItemLink({ item, workspaceSlug }: { item: PlanningWorkItem; workspa
   return (
     <Link
       to={`/${workspaceSlug}/browse/${item.identifier}/`}
-      className="text-sm text-accent-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+      className="text-13 text-accent-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
     >
       {item.identifier} · {item.name}
     </Link>
@@ -78,8 +78,8 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
       <div className="mx-auto max-w-6xl space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold text-primary">{t("agile.planning.heading")}</h1>
-            <p className="text-sm mt-1 text-secondary">{t("agile.planning.intro")}</p>
+            <h1 className="text-18 font-semibold text-primary">{t("agile.planning.heading")}</h1>
+            <p className="mt-1 text-13 text-secondary">{t("agile.planning.intro")}</p>
           </div>
           {!editor && (
             <button
@@ -110,12 +110,12 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
           ))}
         </nav>
         {notice && (
-          <p role="status" className="text-sm text-primary">
+          <p role="status" className="text-13 text-primary">
             {notice}
           </p>
         )}
         {actionError && (
-          <p role="alert" className="text-sm text-primary">
+          <p role="alert" className="text-13 text-primary">
             {actionError}
           </p>
         )}
@@ -150,12 +150,12 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
           </FeatureDialog>
         )}
         {active.isLoading && (
-          <p role="status" className="text-sm text-secondary">
+          <p role="status" className="text-13 text-secondary">
             Loading {tab === "goals" ? "goals" : "ideas"}…
           </p>
         )}
         {active.error ? (
-          <div role="alert" className="text-sm space-y-2 text-primary">
+          <div role="alert" className="space-y-2 text-13 text-primary">
             <p>
               {tab === "goals" ? t("agile.planning.project_goals_failed") : t("agile.planning.project_ideas_failed")}
             </p>
@@ -170,7 +170,7 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
                 {goals.data.count === 0 && (
                   <div className="rounded border border-strong p-6">
                     <h2 className="font-medium text-primary">{t("agile.planning.no_goals_title")}</h2>
-                    <p className="text-sm mt-1 text-secondary">{t("agile.planning.no_goals_body")}</p>
+                    <p className="mt-1 text-13 text-secondary">{t("agile.planning.no_goals_body")}</p>
                   </div>
                 )}
                 {goals.data.results.map((item) => {
@@ -184,7 +184,7 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0 space-y-1">
                           <h2 className="font-semibold break-words text-primary">{item.title}</h2>
-                          <p className="text-sm text-secondary">
+                          <p className="text-13 text-secondary">
                             {t(`agile.planning.goal_status.${item.status}`)}
                             {item.target_date ? ` · Target ${item.target_date}` : " · No target date"}
                           </p>
@@ -202,10 +202,10 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
                         )}
                       </div>
                       {item.description && (
-                        <p className="text-sm break-words whitespace-pre-wrap text-primary">{item.description}</p>
+                        <p className="text-13 break-words whitespace-pre-wrap text-primary">{item.description}</p>
                       )}
                       <div className="space-y-2">
-                        <p className="text-sm font-medium text-primary">
+                        <p className="text-13 font-medium text-primary">
                           {completed} of {item.work_items.length} linked work items completed
                         </p>
                         {item.work_items.length > 0 && (
@@ -213,7 +213,7 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
                             aria-label={t("agile.planning.goal_progress", { title: item.title })}
                             value={completed}
                             max={item.work_items.length}
-                            className="accent-accent-primary h-2 w-full"
+                            className="h-1.5 w-full appearance-none overflow-hidden rounded-full bg-layer-2 [&::-moz-progress-bar]:bg-accent-primary [&::-webkit-progress-bar]:bg-layer-2 [&::-webkit-progress-value]:bg-accent-primary"
                           />
                         )}
                         <ul className="space-y-2">
@@ -221,7 +221,7 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
                             <li key={work.id} className="break-words">
                               <WorkItemLink item={work} workspaceSlug={workspaceSlug} />
                               {work.completed && (
-                                <span className="text-sm ml-2 text-secondary">{t("agile.planning.completed")}</span>
+                                <span className="ml-2 text-13 text-secondary">{t("agile.planning.completed")}</span>
                               )}
                             </li>
                           ))}
@@ -240,7 +240,7 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
             )}
             {tab === "ideas" && ideas.data && (
               <>
-                {ideas.data.count === 0 && <p className="text-sm text-secondary">{t("agile.planning.no_ideas")}</p>}
+                {ideas.data.count === 0 && <p className="text-13 text-secondary">{t("agile.planning.no_ideas")}</p>}
                 <section
                   aria-label={t("agile.planning.idea_board")}
                   className="flex items-start gap-4 overflow-x-auto pb-4"
@@ -254,11 +254,11 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
                         className="w-72 shrink-0 rounded-md bg-layer-1 p-3"
                         aria-label={t("agile.planning.status_ideas", { status: label })}
                       >
-                        <h2 className="text-sm mb-3 font-semibold text-primary">
+                        <h2 className="mb-3 text-13 font-semibold text-primary">
                           {t("agile.planning.status_count", { status: label, count: items.length })}
                         </h2>
                         {items.length === 0 && (
-                          <p className="text-sm text-secondary">
+                          <p className="text-13 text-secondary">
                             {t("agile.planning.status_empty", { status: label })}
                           </p>
                         )}
@@ -269,14 +269,14 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
                               aria-label={item.title}
                               className="min-w-0 space-y-3 rounded border border-strong bg-surface-1 p-3"
                             >
-                              <h3 className="text-sm font-semibold break-words text-primary">{item.title}</h3>
+                              <h3 className="text-13 font-semibold break-words text-primary">{item.title}</h3>
                               {item.description && (
-                                <p className="text-sm break-words whitespace-pre-wrap text-primary">
+                                <p className="text-13 break-words whitespace-pre-wrap text-primary">
                                   {item.description}
                                 </p>
                               )}
                               {item.goal_id && (
-                                <p className="text-sm text-secondary">{t("agile.planning.linked_to_goal")}</p>
+                                <p className="text-13 text-secondary">{t("agile.planning.linked_to_goal")}</p>
                               )}
                               {item.work_item && <WorkItemLink item={item.work_item} workspaceSlug={workspaceSlug} />}
                               {item.can_edit && (
@@ -313,8 +313,8 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
                 </section>
               </>
             )}
-            {active.data && active.data.count > 0 && (
-              <footer className="text-sm flex flex-wrap items-center justify-between gap-3 text-secondary">
+            {active.data && (page > 1 || active.data.next_page) && (
+              <footer className="flex flex-wrap items-center justify-between gap-3 text-13 text-secondary">
                 <p>
                   Page {page} · {active.data.count} {tab} total
                 </p>

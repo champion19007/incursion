@@ -30,12 +30,16 @@ export function formatModifierShortcut(e: KeyboardEvent): string {
 export function isTypingInInput(target: EventTarget | null): boolean {
   if (!target) return false;
 
-  if (target instanceof HTMLInputElement) return true;
-  if (target instanceof HTMLTextAreaElement) return true;
+  const targetAny = target as unknown as {
+    tagName?: string;
+    classList?: { contains: (cls: string) => boolean };
+    getAttribute?: (attr: string) => string | null;
+  };
+  const tag = typeof targetAny.tagName === "string" ? targetAny.tagName.toUpperCase() : "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
 
-  const element = target as Element;
-  if (element.classList?.contains("ProseMirror")) return true;
-  if (element.getAttribute?.("contenteditable") === "true") return true;
+  if (targetAny.classList?.contains?.("ProseMirror")) return true;
+  if (targetAny.getAttribute?.("contenteditable") === "true") return true;
 
   return false;
 }
@@ -46,7 +50,7 @@ export function isTypingInInput(target: EventTarget | null): boolean {
  */
 export class ShortcutHandler {
   private sequence = "";
-  private sequenceTimeout: number | null = null;
+  private sequenceTimeout: ReturnType<typeof setTimeout> | null = null;
   private registry: IPowerKCommandRegistry;
   private getContext: () => TPowerKContext;
   private openPalette: () => void;
@@ -72,9 +76,10 @@ export class ShortcutHandler {
     if (!this.isEnabled) return;
 
     const key = e.key.toLowerCase();
-    const hasModifier = e.metaKey || e.ctrlKey || e.altKey || e.shiftKey;
+    const isQuestionMark = e.key === "?" && !e.metaKey && !e.ctrlKey && !e.altKey;
+    const hasModifier = Boolean(e.metaKey || e.ctrlKey || e.altKey || (e.shiftKey && !isQuestionMark));
 
-    // Special: Cmd+K always opens command palette
+    // Special: Cmd+K or / (when not typing) opens command palette
     if ((e.metaKey || e.ctrlKey) && key === "k") {
       e.preventDefault();
       this.openPalette();
@@ -86,6 +91,13 @@ export class ShortcutHandler {
       return;
     }
 
+    // / opens palette / search when not typing in an input
+    if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      this.openPalette();
+      return;
+    }
+
     // Handle modifier shortcuts (Cmd+Delete, Cmd+Shift+,, etc.)
     if (hasModifier) {
       this.handleModifierShortcut(e);
@@ -93,7 +105,7 @@ export class ShortcutHandler {
     }
 
     // Handle single key shortcuts and sequences (c, p, gm, op, etc.)
-    this.handleKeyOrSequence(e, key);
+    this.handleKeyOrSequence(e, isQuestionMark ? "?" : key);
   };
 
   /**
@@ -145,10 +157,10 @@ export class ShortcutHandler {
    */
   private scheduleSequenceReset(): void {
     if (this.sequenceTimeout) {
-      window.clearTimeout(this.sequenceTimeout);
+      clearTimeout(this.sequenceTimeout);
     }
 
-    this.sequenceTimeout = window.setTimeout(() => {
+    this.sequenceTimeout = setTimeout(() => {
       this.resetSequence();
     }, 1000);
   }
@@ -159,7 +171,7 @@ export class ShortcutHandler {
   private resetSequence(): void {
     this.sequence = "";
     if (this.sequenceTimeout) {
-      window.clearTimeout(this.sequenceTimeout);
+      clearTimeout(this.sequenceTimeout);
       this.sequenceTimeout = null;
     }
   }

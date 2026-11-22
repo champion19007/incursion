@@ -524,7 +524,7 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
       return Promise.resolve(member);
     },
     webhookSecret: (_slug, integrationId) => Promise.resolve(`secret-for-${integrationId}`),
-    signupOpen: () => Promise.resolve(true),
+    authConfig: () => Promise.resolve({ allowSignup: true, googleEnabled: false }),
     setSlackWebhook: (_slug, integrationId, url) => {
       slackWebhooks.set(integrationId, url);
       return Promise.resolve();

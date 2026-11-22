@@ -16,6 +16,8 @@ type TCallOptions = {
   /** Defaults to the app origin; pass null to omit the header. */
   origin?: string | null;
   headers?: Record<string, string>;
+  /** "manual" returns a redirect instead of following it. */
+  redirect?: "follow" | "manual";
 };
 
 export const call = (path: string, options: TCallOptions = {}) => {
@@ -29,6 +31,7 @@ export const call = (path: string, options: TCallOptions = {}) => {
   // the per-IP rate limits; abuse.test.ts passes a fixed one to exercise them.
   if (!headers.has("cf-connecting-ip")) headers.set("cf-connecting-ip", `test-${crypto.randomUUID()}`);
   const init: RequestInit = { method: options.method ?? (options.body === undefined ? "GET" : "POST"), headers };
+  if (options.redirect) init.redirect = options.redirect;
   if (options.body !== undefined) init.body = JSON.stringify(options.body);
   return exports.default.fetch(new Request(`${ORIGIN}${path}`, init));
 };

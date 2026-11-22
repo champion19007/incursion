@@ -138,4 +138,21 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 6,
+    name: "Gmail sender",
+    up: (sql) => {
+      sql.exec(`
+        -- One row: the Gmail account app email is sent from, and its refresh token encrypted with a
+        -- key derived from SESSION_SECRET (seal.ts), so a backup holds nothing usable.
+        CREATE TABLE gmail_sender (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          email TEXT NOT NULL,
+          refresh_token TEXT NOT NULL,
+          connected_by TEXT NOT NULL,
+          connected_at INTEGER NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];

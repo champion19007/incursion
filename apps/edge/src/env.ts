@@ -22,7 +22,7 @@ export interface Env {
   SESSION_SECRET: string;
   /** "1" allows self sign-up. */
   ALLOW_SIGNUP?: string;
-  /** "resend" sends email, "console" logs it (local dev), "capture" keeps it for tests. */
+  /** "resend" or "gmail" sends email, "console" logs it (local dev), "capture" keeps it for tests. */
   MAIL_MODE?: string;
   /** Resend API key (secret). Needed when MAIL_MODE is "resend". */
   RESEND_API_KEY?: string;
@@ -36,6 +36,10 @@ export interface Env {
   CF_ANALYTICS_TOKEN?: string;
   /** Maximum emails sent per UTC day (default 90; Resend's free tier allows 100). */
   MAIL_DAILY_LIMIT?: string;
+  /** Google OAuth client (Google Cloud Console), for "Continue with Google" and Gmail sending. */
+  GOOGLE_CLIENT_ID?: string;
+  /** Its secret (wrangler secret). */
+  GOOGLE_CLIENT_SECRET?: string;
   /** PBKDF2 iterations for new password hashes. */
   PASSWORD_ITERATIONS?: string;
 

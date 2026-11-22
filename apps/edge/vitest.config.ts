@@ -17,6 +17,8 @@ export default defineConfig({
           R2_ACCOUNT_ID: "test-account",
           R2_ACCESS_KEY_ID: "test-access-key",
           R2_SECRET_ACCESS_KEY: "test-secret-key",
+          GOOGLE_CLIENT_ID: "test-client.apps.googleusercontent.com",
+          GOOGLE_CLIENT_SECRET: "test-google-secret",
         },
       },
     }),

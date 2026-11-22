@@ -10,39 +10,18 @@
 //   anywhere else.
 
 import type { TSqlLike } from "@plane/edge-sync";
+import { seal, unseal } from "../seal";
 import type { TCommittedOp } from "./sync/types";
 
 export const SLACK_URL = /^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9_/-]{10,200}$/;
 const MAX_EXCERPT = 200;
 
-const encoder = new TextEncoder();
-const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
-const unb64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+/** Encrypts a webhook address for one connection (see seal.ts). */
+export const sealSlackUrl = (sessionSecret: string, integrationId: string, url: string) =>
+  seal(sessionSecret, "slack-webhook:v1", integrationId, url);
 
-const keyFor = async (sessionSecret: string) => {
-  const base = await crypto.subtle.importKey("raw", encoder.encode(sessionSecret), "HKDF", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey(
-    { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(), info: encoder.encode("slack-webhook:v1") },
-    base,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["encrypt", "decrypt"]
-  );
-};
-
-/** Encrypts a webhook address for one connection: "iv.ciphertext" in base64. */
-export const sealSlackUrl = async (sessionSecret: string, integrationId: string, url: string) => {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const params = { name: "AES-GCM", iv, additionalData: encoder.encode(integrationId) };
-  const data = await crypto.subtle.encrypt(params, await keyFor(sessionSecret), encoder.encode(url));
-  return `${b64(iv)}.${b64(new Uint8Array(data))}`;
-};
-
-export const openSlackUrl = async (sessionSecret: string, integrationId: string, sealed: string) => {
-  const [iv = "", data = ""] = sealed.split(".");
-  const params = { name: "AES-GCM", iv: unb64(iv), additionalData: encoder.encode(integrationId) };
-  return new TextDecoder().decode(await crypto.subtle.decrypt(params, await keyFor(sessionSecret), unb64(data)));
-};
+export const openSlackUrl = (sessionSecret: string, integrationId: string, sealed: string) =>
+  unseal(sessionSecret, "slack-webhook:v1", integrationId, sealed);
 
 // ---------------------------------------------------------------- messages
 

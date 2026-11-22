@@ -75,6 +75,26 @@ Do these once, before any real data. `<env>` is `preview` or `production`; the b
    - Find the new name in the GraphQL API Explorer (graphql.cloudflare.com/explorer).
    - Fix it in `apps/edge/src/ops/alerts.ts`, with its test.
 
+## Google sign-in and Gmail sending
+
+One Google OAuth client gives "Continue with Google" on the sign-in screen and, optionally, sends
+app email (invites, digests, sign-in links) from a Gmail account instead of Resend. No domain is
+needed. Code: `apps/edge/src/auth/google.ts`.
+
+1. Google Cloud Console: create a project, then **APIs & Services → OAuth consent screen**
+   (External; add yourself as a test user while it is in testing).
+2. **Credentials → Create credentials → OAuth client ID**, type **Web application**. Authorized
+   redirect URI: `https://<host>/api/auth/google/callback` (the exact `APP_ORIGIN` plus that path).
+3. Put the client ID in `wrangler.jsonc` as `GOOGLE_CLIENT_ID` for the environment, and store the
+   secret yourself: `pnpm --filter=edge exec wrangler secret put GOOGLE_CLIENT_SECRET --env <env>`.
+   Deploy. The Google button appears once both are set.
+4. For Gmail sending, also enable the **Gmail API** in the project, then, signed in as an instance
+   admin, open `https://<host>/api/auth/google/start?purpose=gmail` and approve "send email".
+   Set `MAIL_MODE` to `"gmail"` and deploy. A personal Gmail account sends about 500 emails a day;
+   keep `MAIL_DAILY_LIMIT` below that.
+
+With sign-ups closed, Google signs in only addresses that already have an account.
+
 ## Admin calls
 
 The operations below are API calls by an instance admin. They work the same on preview and
@@ -166,6 +186,7 @@ Never paste a value into a file or a chat.
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `SESSION_SECRET`                           | Generate one with `openssl rand -base64 48 \| pnpm --filter=edge exec wrangler secret put SESSION_SECRET --env production` | Everyone is signed out at once, and every provider connection gets a new webhook secret: remove and re-add each connection, then paste its new secret into GitHub, GitLab or Bitbucket. Slack connections stop posting (their stored address can no longer be decrypted): remove and re-add each with its Slack webhook address. Single-key by choice (simpler; rule 6). |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Create a new R2 API token, set both secrets, check that an upload works, then delete the old token                         | None for users                                                                                                                                                                                                                                                                                                                                                           |
+| `GOOGLE_CLIENT_SECRET`                     | In Google Cloud, add a new client secret, set it, test "Continue with Google", then delete the old secret                  | None. Changing `SESSION_SECRET` instead disconnects Gmail sending: reconnect it (step 4 of Google sign-in above).                                                                                                                                                                                                                                                        |
 | `RESEND_API_KEY`                           | Create a new key in Resend, set it, send a test alert (`admin -d '{}' $HOST/api/admin/alerts/test`), delete the old key    | None                                                                                                                                                                                                                                                                                                                                                                     |
 | `CF_ANALYTICS_TOKEN`                       | Create a new read-only Account Analytics token, set it, wait for the next hourly check, delete the old token               | None                                                                                                                                                                                                                                                                                                                                                                     |
 | `CLOUDFLARE_API_TOKEN` (deploys)           | Create a new token, replace it wherever deploys run, delete the old one                                                    | None                                                                                                                                                                                                                                                                                                                                                                     |

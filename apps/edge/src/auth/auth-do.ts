@@ -16,6 +16,8 @@ import {
 } from "../ops/backup";
 import { R2_CEILINGS, type TR2WriteKind } from "../r2";
 import { fail, migrate, ok, type TResult } from "../sql";
+import { seal, unseal } from "../seal";
+import { googleEnabled, refreshAccessToken } from "./google";
 import { createMailer, MailNotConfiguredError, type TMail, type TMailer } from "./mailer";
 import { DEFAULT_PBKDF2_ITERATIONS, hashPassword, isAcceptablePassword, needsRehash, verifyPassword } from "./password";
 import { AUTH_MIGRATIONS } from "./schema";
@@ -51,7 +53,7 @@ export type TUser = { id: string; email: string; displayName: string; isInstance
 export type TSession = {
   id: string;
   userId: string;
-  method: "password" | "magic_link";
+  method: "password" | "magic_link" | "google";
   createdAt: number;
   expiresAt: number;
 };
@@ -134,7 +136,12 @@ export class AuthDO extends DurableObject<Env> {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.schemaVersion = migrate(ctx.storage, AUTH_MIGRATIONS);
-    this.mailer = createMailer(env, (mail) => this.capture(mail));
+    this.mailer = createMailer(
+      env,
+      (mail) => this.capture(mail),
+      fetch,
+      () => this.gmailAccess()
+    );
     // Housekeeping runs once a day; schedule it the first time the object wakes.
     void ctx.blockConcurrencyWhile(async () => {
       if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(Date.now() + CLEANUP_INTERVAL_MS);
@@ -530,6 +537,63 @@ export class AuthDO extends DurableObject<Env> {
       this.sql.exec("DELETE FROM login_failures WHERE email = ?", link.email);
       return ok({ user: toUser(row), session: this.createSession(row.id, "magic_link"), created });
     });
+  }
+
+  // ---------------------------------------------------------------- Google
+
+  /**
+   * "Continue with Google": Google has verified the address, so the person signs in to the account
+   * with that email, or gets a new one when sign-up is allowed. Like a magic link, it proves control
+   * of the inbox, so it clears a password lock-out.
+   */
+  async signInWithGoogle(input: {
+    email: string;
+    name: string;
+    allowSignup: boolean;
+    clientIp?: string;
+  }): Promise<TResult<{ user: TUser; session: TSession; created: boolean }>> {
+    let row = this.userByEmail(input.email);
+    let created = false;
+    if (!row) {
+      if (!input.allowSignup) return fail(403, "signup_disabled");
+      if (!this.allowIp("signup", input.clientIp)) return fail(429, "rate_limited");
+      row = this.insertUser(input.email, input.name.trim().slice(0, 80) || displayNameFromEmail(input.email), null);
+      created = true;
+    }
+    this.sql.exec("DELETE FROM login_failures WHERE email = ?", input.email);
+    return ok({ user: toUser(row), session: this.createSession(row.id, "google"), created });
+  }
+
+  /** Connects the Gmail account app email is sent from. Instance admins only. */
+  async setGmailSender(actorId: string, email: string, refreshToken: string): Promise<TResult<null>> {
+    if (this.userById(actorId)?.is_instance_admin !== 1) return fail(403, "instance_admin_required");
+    this.sql.exec(
+      `INSERT INTO gmail_sender (id, email, refresh_token, connected_by, connected_at) VALUES (1, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET email = excluded.email, refresh_token = excluded.refresh_token,
+       connected_by = excluded.connected_by, connected_at = excluded.connected_at`,
+      email,
+      await seal(this.env.SESSION_SECRET, "gmail-refresh:v1", email, refreshToken),
+      actorId,
+      now()
+    );
+    return ok(null);
+  }
+
+  async gmailSenderEmail(): Promise<string | null> {
+    return this.sql.exec<{ email: string }>("SELECT email FROM gmail_sender WHERE id = 1").toArray()[0]?.email ?? null;
+  }
+
+  private async gmailAccess() {
+    const row = this.sql
+      .exec<{ email: string; refresh_token: string }>("SELECT email, refresh_token FROM gmail_sender WHERE id = 1")
+      .toArray()[0];
+    if (!row || !googleEnabled(this.env)) return null;
+    const refreshToken = await unseal(this.env.SESSION_SECRET, "gmail-refresh:v1", row.email, row.refresh_token);
+    const accessToken = await refreshAccessToken(
+      { GOOGLE_CLIENT_ID: this.env.GOOGLE_CLIENT_ID!, GOOGLE_CLIENT_SECRET: this.env.GOOGLE_CLIENT_SECRET! },
+      refreshToken
+    );
+    return { email: row.email, accessToken };
   }
 
   // ---------------------------------------------------------------- sessions

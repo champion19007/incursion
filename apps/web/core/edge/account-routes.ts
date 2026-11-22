@@ -16,44 +16,47 @@ const bodyOf = (body: unknown): Record<string, unknown> =>
   body && typeof body === "object" ? (body as Record<string, unknown>) : {};
 const NOW = () => new Date().toISOString();
 
-route("GET", "/api/instances", async (_request, context) => ({
-  instance: {
-    id: "edge",
-    instance_name: "Qwertyqas",
-    is_setup_done: true,
-    is_activated: true,
-    is_signup_screen_visited: true,
-    is_telemetry_enabled: false,
-    is_support_required: false,
-    is_verified: true,
-    workspaces_exist: true,
-    current_version: "edge",
-    latest_version: "edge",
-  },
-  config: {
-    // The sign-in screen hides "Sign up" when the Worker takes no new accounts.
-    enable_signup: await context.api.signupOpen().catch(() => false),
-    is_workspace_creation_disabled: false,
-    is_google_enabled: false,
-    is_github_enabled: false,
-    is_gitlab_enabled: false,
-    is_gitea_enabled: false,
-    is_magic_login_enabled: false,
-    is_email_password_enabled: true,
-    is_smtp_configured: false,
-    has_unsplash_configured: false,
-    has_llm_configured: false,
-    is_self_managed: true,
-    github_app_name: undefined,
-    slack_client_id: undefined,
-    posthog_api_key: undefined,
-    posthog_host: undefined,
-    file_size_limit: 5_242_880,
-    app_base_url: undefined,
-    space_base_url: undefined,
-    admin_base_url: undefined,
-  },
-}));
+route("GET", "/api/instances", async (_request, context) => {
+  const auth = await context.api.authConfig().catch(() => ({ allowSignup: false, googleEnabled: false }));
+  return {
+    instance: {
+      id: "edge",
+      instance_name: "Qwertyqas",
+      is_setup_done: true,
+      is_activated: true,
+      is_signup_screen_visited: true,
+      is_telemetry_enabled: false,
+      is_support_required: false,
+      is_verified: true,
+      workspaces_exist: true,
+      current_version: "edge",
+      latest_version: "edge",
+    },
+    config: {
+      // The sign-in screen hides "Sign up" when the Worker takes no new accounts.
+      enable_signup: auth.allowSignup,
+      is_workspace_creation_disabled: false,
+      is_google_enabled: auth.googleEnabled,
+      is_github_enabled: false,
+      is_gitlab_enabled: false,
+      is_gitea_enabled: false,
+      is_magic_login_enabled: false,
+      is_email_password_enabled: true,
+      is_smtp_configured: false,
+      has_unsplash_configured: false,
+      has_llm_configured: false,
+      is_self_managed: true,
+      github_app_name: undefined,
+      slack_client_id: undefined,
+      posthog_api_key: undefined,
+      posthog_host: undefined,
+      file_size_limit: 5_242_880,
+      app_base_url: undefined,
+      space_base_url: undefined,
+      admin_base_url: undefined,
+    },
+  };
+});
 
 // Django's sign-in forms ask for a CSRF token; edge uses a same-origin check instead.
 route("GET", "/auth/get-csrf-token", () => ({ csrf_token: "edge" }));

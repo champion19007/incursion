@@ -18,7 +18,19 @@ import {
 } from "./auth/auth-do";
 import { authStub, workspaceStub } from "./auth/stub";
 import { SessionCache } from "./auth/session-cache";
-import { signSessionToken, verifySessionToken } from "./auth/tokens";
+import {
+  exchangeCode,
+  googleAuthUrl,
+  googleEnabled,
+  idTokenPerson,
+  OAUTH_COOKIE,
+  OAUTH_COOKIE_SECONDS,
+  oauthCookieValue,
+  parseOauthCookie,
+  safeNextPath,
+  type TGoogleClient,
+} from "./auth/google";
+import { randomToken, signSessionToken, verifySessionToken } from "./auth/tokens";
 import type { Env } from "./env";
 import {
   assertSameOrigin,
@@ -133,8 +145,10 @@ const route = (method: string, pathname: string, handler: TRoute) =>
 
 route("GET", "/api/health", () => json({ ok: true }));
 
-// Public: whether the sign-in screen should offer "Sign up".
-route("GET", "/api/auth/config", (_request, env) => json({ allowSignup: allowSignup(env) }));
+// Public: what the sign-in screen should offer.
+route("GET", "/api/auth/config", (_request, env) =>
+  json({ allowSignup: allowSignup(env), googleEnabled: googleEnabled(env) })
+);
 
 route("GET", "/api/source", (_request, env) =>
   json({
@@ -190,6 +204,93 @@ route("POST", "/api/auth/magic-link/verify", async (request, env) => {
   }
   const result = unwrap(await authStub(env).verifyMagicLink({ token: body.token, allowSignup: allowSignup(env) }));
   return signedIn(env, result, result.created ? 201 : 200);
+});
+
+// ---------------------------------------------------------------- Google (auth/google.ts)
+
+const googleClient = (env: Env): TGoogleClient => {
+  if (!googleEnabled(env)) throw new HttpError(404, "google_not_configured");
+  return { GOOGLE_CLIENT_ID: env.GOOGLE_CLIENT_ID!, GOOGLE_CLIENT_SECRET: env.GOOGLE_CLIENT_SECRET! };
+};
+
+const oauthCookie = (env: Env, value: string, maxAge: number) =>
+  `${OAUTH_COOKIE}=${encodeURIComponent(value)}; Path=/api/auth/google; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${env.APP_ORIGIN.startsWith("https://") ? "; Secure" : ""}`;
+
+/** A short page for the end of a Google round trip that could not finish. */
+const googleProblem = (env: Env, message: string, status = 400) =>
+  new Response(
+    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Qwertyqas</title>` +
+      `<body style="font-family:system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem;line-height:1.5">` +
+      `<h1 style="font-size:1.25rem">That did not work</h1><p>${message}</p><p><a href="/">Back to Qwertyqas</a></p>`,
+    { status, headers: { "content-type": "text/html; charset=utf-8", "set-cookie": oauthCookie(env, "", 0) } }
+  );
+
+// Starts "Continue with Google" (purpose=signin) or, for an instance admin, connecting the Gmail
+// account app email is sent from (purpose=gmail).
+route("GET", "/api/auth/google/start", async (request, env, _params, url) => {
+  const client = googleClient(env);
+  const purpose = url.searchParams.get("purpose") === "gmail" ? "gmail" : "signin";
+  if (purpose === "gmail") await requireInstanceAdmin(request, env);
+  const state = randomToken(24);
+  const value = oauthCookieValue(state, purpose, safeNextPath(url.searchParams.get("next_path")));
+  return new Response(null, {
+    status: 302,
+    headers: {
+      location: googleAuthUrl(client, env.APP_ORIGIN, purpose, state),
+      "set-cookie": oauthCookie(env, value, OAUTH_COOKIE_SECONDS),
+    },
+  });
+});
+
+route("GET", "/api/auth/google/callback", async (request, env, _params, url) => {
+  const client = googleClient(env);
+  const saved = parseOauthCookie(getCookie(request, OAUTH_COOKIE));
+  if (!saved || url.searchParams.get("state") !== saved.state) {
+    return googleProblem(env, "This Google sign-in expired or was started in another browser. Please start again.");
+  }
+  const code = url.searchParams.get("code");
+  if (url.searchParams.get("error") || !code) return googleProblem(env, "Google sign-in was cancelled.");
+  let person: ReturnType<typeof idTokenPerson>;
+  let refreshToken: string | undefined;
+  try {
+    const tokens = await exchangeCode(client, env.APP_ORIGIN, code);
+    person = idTokenPerson(tokens.id_token, client.GOOGLE_CLIENT_ID, Math.floor(Date.now() / 1000));
+    refreshToken = tokens.refresh_token;
+  } catch {
+    return googleProblem(env, "Google could not confirm the sign-in. Please try again.", 502);
+  }
+  if (!person) return googleProblem(env, "Google did not confirm a verified email address for this account.");
+
+  if (saved.purpose === "gmail") {
+    const admin = await requireInstanceAdmin(request, env);
+    if (!refreshToken) return googleProblem(env, "Google did not grant permission to send email. Please try again.");
+    unwrap(await authStub(env).setGmailSender(admin.id, person.email, refreshToken));
+    const headers = new Headers({ location: "/?gmail_connected=1" });
+    headers.append("set-cookie", oauthCookie(env, "", 0));
+    return new Response(null, { status: 302, headers });
+  }
+
+  const result = await authStub(env).signInWithGoogle({
+    email: person.email,
+    name: person.name,
+    allowSignup: allowSignup(env),
+    clientIp: clientIp(request),
+  });
+  if (!result.ok) {
+    return googleProblem(
+      env,
+      result.code === "signup_disabled"
+        ? "No account uses this Google address, and sign-ups are closed. Ask a workspace admin to let you in."
+        : "Too many sign-ups from this network. Please try again later.",
+      result.status
+    );
+  }
+  const { user, session } = result.value;
+  const token = await signSessionToken({ sid: session.id, uid: user.id, exp: session.expiresAt }, env.SESSION_SECRET);
+  const headers = new Headers({ location: saved.next });
+  headers.append("set-cookie", sessionCookie(env.APP_ORIGIN, token, session.expiresAt - Math.floor(Date.now() / 1000)));
+  headers.append("set-cookie", oauthCookie(env, "", 0));
+  return new Response(null, { status: 302, headers });
 });
 
 route("GET", "/api/auth/me", async (request, env) => {

@@ -16,6 +16,7 @@ import GithubDarkLogo from "@/app/assets/logos/github-dark.svg?url";
 import gitlabLogo from "@/app/assets/logos/gitlab-logo.svg?url";
 import googleLogo from "@/app/assets/logos/google-logo.svg?url";
 // hooks
+import { isEdgeBackend } from "@/edge/config";
 import { useInstance } from "@/hooks/store/use-instance";
 
 export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
@@ -41,7 +42,9 @@ export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
       text: `${oauthActionText} with Google`,
       icon: <img src={googleLogo} height={18} width={18} alt="Google Logo" />,
       onClick: () => {
-        window.location.assign(`${API_BASE_URL}/auth/google/${next_path ? `?next_path=${next_path}` : ``}`);
+        // The edge Worker runs Google sign-in at its own address (apps/edge/src/auth/google.ts).
+        const start = isEdgeBackend ? "/api/auth/google/start" : `${API_BASE_URL}/auth/google/`;
+        window.location.assign(`${start}${next_path ? `?next_path=${encodeURIComponent(next_path)}` : ``}`);
       },
       enabled: config?.is_google_enabled,
     },

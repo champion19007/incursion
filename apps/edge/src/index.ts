@@ -31,6 +31,7 @@ import {
   safeNextPath,
   type TGoogleClient,
 } from "./auth/google";
+import { messagePage } from "./auth/page";
 import { randomToken, signSessionToken, verifySessionToken } from "./auth/tokens";
 import type { Env } from "./env";
 import {
@@ -217,14 +218,9 @@ const googleClient = (env: Env): TGoogleClient => {
 const oauthCookie = (env: Env, value: string, maxAge: number) =>
   `${OAUTH_COOKIE}=${encodeURIComponent(value)}; Path=/api/auth/google; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${env.APP_ORIGIN.startsWith("https://") ? "; Secure" : ""}`;
 
-/** A short page for the end of a Google round trip that could not finish. */
+/** The end of a Google round trip that could not finish: a branded page, and the state cookie cleared. */
 const googleProblem = (env: Env, message: string, status = 400) =>
-  new Response(
-    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Qwertyqas</title>` +
-      `<body style="font-family:system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem;line-height:1.5">` +
-      `<h1 style="font-size:1.25rem">That did not work</h1><p>${message}</p><p><a href="/">Back to Qwertyqas</a></p>`,
-    { status, headers: { "content-type": "text/html; charset=utf-8", "set-cookie": oauthCookie(env, "", 0) } }
-  );
+  messagePage("Couldn't sign you in", message, status, { "set-cookie": oauthCookie(env, "", 0) });
 
 // Starts "Continue with Google" (purpose=signin) or, for an instance admin, connecting the Gmail
 // account app email is sent from (purpose=gmail).

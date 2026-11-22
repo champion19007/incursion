@@ -9,6 +9,7 @@ import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { googleSignupAllowed, idTokenPerson, rawEmail, safeNextPath } from "../src/auth/google";
 import { createMailer } from "../src/auth/mailer";
+import { messagePage } from "../src/auth/page";
 import { authStub } from "../src/auth/stub";
 import { call, callJson, signup, uniqueEmail, type TTestUser } from "./helpers";
 
@@ -78,6 +79,12 @@ describe("Google ID tokens and redirects", () => {
     expect(safeNextPath(undefined)).toBe("/");
   });
 
+  it("escapes the text of a message page", async () => {
+    const page = await messagePage("<b>Title</b>", 'Say "hi" & <script>x</script>', 400).text();
+    expect(page).not.toContain("<script>x</script>");
+    expect(page).toContain("&lt;b&gt;Title&lt;/b&gt;");
+  });
+
   it("keeps line breaks out of email headers", () => {
     const raw = rawEmail("me@gmail.com", "you@example.com\r\nBcc: x@example.com", "Hi\r\nBcc: y", "Body");
     const decoded = atob(raw.replaceAll("-", "+").replaceAll("_", "/"));
@@ -125,7 +132,13 @@ describe("Continue with Google", () => {
   it("refuses a reply whose state does not match the browser's cookie, or with no cookie at all", async () => {
     const fetchSpy = fakeGoogle({ id_token: idToken({ email: uniqueEmail() }) });
     const { cookie } = await start();
-    expect((await callback(cookie, "a-forged-state")).status).toBe(400);
+    const forged = await callback(cookie, "a-forged-state");
+    expect(forged.status).toBe(400);
+    // A branded page with a way back, not a bare error.
+    expect(forged.headers.get("content-type")).toContain("text/html");
+    const page = await forged.text();
+    expect(page).toContain("Couldn't sign you in");
+    expect(page).toContain('href="/"');
     expect((await callback("", "anything")).status).toBe(400);
     // Nothing was sent to Google for a forged reply.
     expect(fetchSpy).not.toHaveBeenCalled();

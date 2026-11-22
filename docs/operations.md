@@ -93,7 +93,7 @@ needed. Code: `apps/edge/src/auth/google.ts`.
    Set `MAIL_MODE` to `"gmail"` and deploy. A personal Gmail account sends about 500 emails a day;
    keep `MAIL_DAILY_LIMIT` below that.
 
-With sign-ups closed, Google signs in only addresses that already have an account.
+`ALLOW_GOOGLE_SIGNUP: "1"` lets any Google-verified address create an account even while `ALLOW_SIGNUP` is `"0"` (production does this). Set it to `"0"` to make Google sign in existing accounts only.
 
 ## Admin calls
 

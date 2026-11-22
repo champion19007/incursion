@@ -22,6 +22,7 @@ import {
   exchangeCode,
   googleAuthUrl,
   googleEnabled,
+  googleSignupAllowed,
   idTokenPerson,
   OAUTH_COOKIE,
   OAUTH_COOKIE_SECONDS,
@@ -273,7 +274,7 @@ route("GET", "/api/auth/google/callback", async (request, env, _params, url) => 
   const result = await authStub(env).signInWithGoogle({
     email: person.email,
     name: person.name,
-    allowSignup: allowSignup(env),
+    allowSignup: googleSignupAllowed(env),
     clientIp: clientIp(request),
   });
   if (!result.ok) {

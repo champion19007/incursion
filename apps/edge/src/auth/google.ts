@@ -24,6 +24,12 @@ export type TGoogleClient = { GOOGLE_CLIENT_ID: string; GOOGLE_CLIENT_SECRET: st
 
 export const googleEnabled = (env: TGoogleConfig) => Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 
+/** New accounts through Google: open when sign-up is open, or when Google sign-up alone is. */
+export const googleSignupAllowed = (env: {
+  ALLOW_SIGNUP?: string | undefined;
+  ALLOW_GOOGLE_SIGNUP?: string | undefined;
+}) => env.ALLOW_SIGNUP === "1" || env.ALLOW_GOOGLE_SIGNUP === "1";
+
 export const redirectUri = (appOrigin: string) => `${new URL(appOrigin).origin}/api/auth/google/callback`;
 
 /** Only a path on this site may be returned to after sign-in: never another origin. */

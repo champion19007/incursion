@@ -22,6 +22,8 @@ export interface Env {
   SESSION_SECRET: string;
   /** "1" allows self sign-up. */
   ALLOW_SIGNUP?: string;
+  /** "1" lets a new Google-verified address create an account even when ALLOW_SIGNUP is off. */
+  ALLOW_GOOGLE_SIGNUP?: string;
   /** "resend" or "gmail" sends email, "console" logs it (local dev), "capture" keeps it for tests. */
   MAIL_MODE?: string;
   /** Resend API key (secret). Needed when MAIL_MODE is "resend". */

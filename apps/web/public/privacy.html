@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy policy · Qwertyqas</title>
+    <meta name="description" content="What Qwertyqas stores about you, why, where, and for how long." />
+    <style>
+      :root {
+        --bg: #fafaf9;
+        --text: #1c1917;
+        --muted: #57534e;
+        --line: #e7e5e4;
+        --accent: #047857;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c0a09;
+          --text: #f5f5f4;
+          --muted: #a8a29e;
+          --line: #292524;
+          --accent: #34d399;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main {
+        max-width: 42rem;
+        margin: 0 auto;
+        padding: 3rem 1rem 4rem;
+      }
+      h1 {
+        font-size: 1.9rem;
+        line-height: 1.2;
+        margin: 0 0 0.25rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin: 2.25rem 0 0.5rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--line);
+      }
+      p,
+      li {
+        color: var(--text);
+      }
+      .muted {
+        color: var(--muted);
+      }
+      ul {
+        padding-left: 1.25rem;
+      }
+      li + li {
+        margin-top: 0.35rem;
+      }
+      a {
+        color: var(--accent);
+      }
+      code {
+        font-size: 0.9em;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Privacy policy</h1>
+      <p class="muted">Effective 22 November 2026</p>
+
+      <p>
+        Qwertyqas is a project management app run by the Qwertyqas team ("we"). This page says
+        what we store about you, why, where it lives, and for how long. Questions or requests:
+        <a href="mailto:lordtitan19007@gmail.com">lordtitan19007@gmail.com</a>.
+      </p>
+
+      <h2>What we store</h2>
+      <ul>
+        <li>
+          <strong>Your account:</strong> your email address and display name. If you sign in with a password, we keep
+          only a salted hash of it (PBKDF2), never the password itself.
+        </li>
+        <li>
+          <strong>Signing in with Google:</strong> Google tells us your email address, that Google has verified it, and
+          your name. We ask for nothing else (the scopes <code>openid email profile</code>), and we never see your
+          Google password.
+        </li>
+        <li>
+          <strong>Your work:</strong> what you and your teammates put into a workspace: projects, work items,
+          comments, documents, files you upload, and the history of changes.
+        </li>
+        <li>
+          <strong>Keeping you signed in:</strong> one cookie (<code>qq_session</code>), only for sign-in. It expires
+          after 30 days or when you sign out. A second, short-lived cookie protects the "Continue with Google" step
+          and expires after 10 minutes.
+        </li>
+        <li>
+          <strong>Abuse protection:</strong> your IP address, counted for a short time to limit sign-in attempts and
+          sign-ups, then deleted by daily housekeeping.
+        </li>
+      </ul>
+      <p>
+        We do not use advertising, tracking or analytics cookies, and we do not sell, rent or share your data for
+        marketing.
+      </p>
+
+      <h2>Connections you choose to make</h2>
+      <ul>
+        <li>
+          <strong>GitHub, GitLab or Bitbucket:</strong> if a project admin connects a repository, we store the issues,
+          comments, pull requests and commit messages those services send us for that project.
+        </li>
+        <li>
+          <strong>Slack:</strong> if a project admin connects a Slack channel, we post that project's new work items,
+          status changes and comments there. The Slack address is stored encrypted.
+        </li>
+        <li>
+          <strong>Sending email through Gmail:</strong> if an administrator connects a Gmail account, we use it only
+          to send this app's emails (sign-in links, invitations, notification digests). We ask Google only for
+          permission to send (<code>gmail.send</code>); we cannot read, change or delete anyone's email. The access
+          token is stored encrypted.
+        </li>
+      </ul>
+
+      <h2>Google user data</h2>
+      <p>
+        Qwertyqas's use and transfer of information received from Google APIs to any other app will adhere to the
+        <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data
+        Policy</a>, including the Limited Use requirements. We use Google data only for signing you in and, if an
+        administrator connects Gmail, for sending the app's own emails. We do not use it for advertising, and no
+        person reads it.
+      </p>
+
+      <h2>Where your data lives</h2>
+      <p>
+        Qwertyqas runs on Cloudflare (Workers, Durable Objects and R2 storage), which stores and processes data on our
+        behalf. Email is sent through Gmail (Google) or Resend, depending on how the app is set up. These providers
+        handle data only to run the service for us.
+      </p>
+
+      <h2>How long we keep it</h2>
+      <ul>
+        <li>Your account and your work, for as long as your account or workspace exists.</li>
+        <li>Nightly backups, for 14 days. After that they are deleted automatically.</li>
+        <li>Sign-in sessions, until they expire or you sign out; then they are removed by daily housekeeping.</li>
+      </ul>
+
+      <h2>Your choices</h2>
+      <p>
+        You can leave any workspace at any time. To correct your name or email, get a copy of your data, or delete your
+        account, email <a href="mailto:lordtitan19007@gmail.com">lordtitan19007@gmail.com</a>; we answer within 30 days. Doing these
+        yourself in the app is being built.
+      </p>
+
+      <h2>Security</h2>
+      <p>
+        All traffic is encrypted (HTTPS). Passwords are hashed, and stored secrets such as connection tokens are
+        encrypted. Access to each workspace is limited to its members, according to their role.
+      </p>
+
+      <h2>Children</h2>
+      <p>Qwertyqas is a work tool and is not meant for children under 16.</p>
+
+      <h2>Changes</h2>
+      <p>
+        If we change this policy, we update this page and its date. For a significant change, we let users know before
+        it applies.
+      </p>
+
+      <p class="muted"><a href="/">Back to Qwertyqas</a></p>
+    </main>
+  </body>
+</html>

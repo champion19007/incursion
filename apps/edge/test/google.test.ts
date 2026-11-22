@@ -7,7 +7,7 @@
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { idTokenPerson, rawEmail, safeNextPath } from "../src/auth/google";
+import { googleSignupAllowed, idTokenPerson, rawEmail, safeNextPath } from "../src/auth/google";
 import { createMailer } from "../src/auth/mailer";
 import { authStub } from "../src/auth/stub";
 import { call, callJson, signup, uniqueEmail, type TTestUser } from "./helpers";
@@ -61,6 +61,13 @@ describe("Google ID tokens and redirects", () => {
     expect(idTokenPerson(idToken({ email: "a@example.com", exp: now() - 1 }), CLIENT, now())).toBeNull();
     expect(idTokenPerson(idToken({ email: "a@example.com", email_verified: false }), CLIENT, now())).toBeNull();
     expect(idTokenPerson("not-a-token", CLIENT, now())).toBeNull();
+  });
+
+  it("lets Google create accounts when sign-up is open, or when only Google sign-up is", () => {
+    expect(googleSignupAllowed({ ALLOW_SIGNUP: "1" })).toBe(true);
+    expect(googleSignupAllowed({ ALLOW_SIGNUP: "0", ALLOW_GOOGLE_SIGNUP: "1" })).toBe(true);
+    expect(googleSignupAllowed({ ALLOW_SIGNUP: "0", ALLOW_GOOGLE_SIGNUP: "0" })).toBe(false);
+    expect(googleSignupAllowed({})).toBe(false);
   });
 
   it("returns only to a path on this site", () => {

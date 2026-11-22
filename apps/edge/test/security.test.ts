@@ -63,3 +63,15 @@ describe("sign-up setting", () => {
     expect(res).toMatchObject({ status: 200, body: { allowSignup: true } });
   });
 });
+
+describe("instance admins from the config", () => {
+  it("makes a listed address an instance admin when it signs up, and leaves others alone", async () => {
+    const listed = await callJson<{ user: { isInstanceAdmin: boolean } }>("/api/auth/signup", {
+      body: { email: "listed-admin@example.com", password: "a-strong-password", displayName: "Listed" },
+    });
+    expect(listed.body.user.isInstanceAdmin).toBe(true);
+    const other = await signup("not-listed");
+    const me = await callJson<{ user: { isInstanceAdmin: boolean } }>("/api/auth/me", { token: other.token });
+    expect(me.body.user.isInstanceAdmin).toBe(false);
+  });
+});

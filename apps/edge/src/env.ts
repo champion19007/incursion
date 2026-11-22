@@ -20,6 +20,11 @@ export interface Env {
   SOURCE_URL: string;
   /** HMAC key for session tokens. Secret; at least 32 random bytes. */
   SESSION_SECRET: string;
+  /**
+   * Comma-separated email addresses that are instance admins, whoever signed up first (secret, so
+   * the addresses are not in the repository). Applied when the auth object starts and on sign-up.
+   */
+  INSTANCE_ADMIN_EMAILS?: string;
   /** "1" allows self sign-up. */
   ALLOW_SIGNUP?: string;
   /** "1" lets a new Google-verified address create an account even when ALLOW_SIGNUP is off. */

@@ -102,7 +102,8 @@
         // Google Cloud project qwertyqas-515508, client "Qwertyqas web". Public by design; the
         // secret is a wrangler secret (GOOGLE_CLIENT_SECRET). See docs/operations.md.
         "GOOGLE_CLIENT_ID": "1050364392416-hi70qtscd4cfomadvsmhpqoc7juo3l6o.apps.googleusercontent.com",
-        "MAIL_MODE": "disabled",
+        // App email goes out from the Gmail account an instance admin connected (docs/operations.md).
+        "MAIL_MODE": "gmail",
         "PASSWORD_ITERATIONS": "600000",
         "R2_BUCKET_NAME": "qwertyqas-files",
       },

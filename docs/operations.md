@@ -95,6 +95,14 @@ needed. Code: `apps/edge/src/auth/google.ts`.
 
 `ALLOW_GOOGLE_SIGNUP: "1"` lets any Google-verified address create an account even while `ALLOW_SIGNUP` is `"0"` (production does this). Set it to `"0"` to make Google sign in existing accounts only.
 
+## Instance admins
+
+The first account on a fresh instance is the instance admin. To choose admins yourself, store a
+comma-separated list of addresses (a secret, so they stay out of the repository):
+`pnpm --filter=edge exec wrangler secret put INSTANCE_ADMIN_EMAILS --env <env>`, then deploy. Listed
+accounts become admins when the auth object next starts, and a listed address that signs up later
+is an admin from the start. Removing an address does not take admin away; do that in the database.
+
 ## Admin calls
 
 The operations below are API calls by an instance admin. They work the same on preview and

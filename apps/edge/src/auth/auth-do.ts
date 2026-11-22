@@ -136,6 +136,10 @@ export class AuthDO extends DurableObject<Env> {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.schemaVersion = migrate(ctx.storage, AUTH_MIGRATIONS);
+    // Listed addresses are instance admins (an addition: it never removes admin from anyone).
+    for (const email of this.listedAdmins()) {
+      this.sql.exec("UPDATE users SET is_instance_admin = 1 WHERE email = ?", email);
+    }
     this.mailer = createMailer(
       env,
       (mail) => this.capture(mail),
@@ -298,15 +302,25 @@ export class AuthDO extends DurableObject<Env> {
     return this.sql.exec<TUserRow>("SELECT * FROM users WHERE id = ?", id).toArray()[0];
   }
 
+  /** INSTANCE_ADMIN_EMAILS, normalised. */
+  private listedAdmins() {
+    return (this.env.INSTANCE_ADMIN_EMAILS ?? "")
+      .split(",")
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean);
+  }
+
   private insertUser(email: string, displayName: string, passwordHash: string | null): TUserRow {
     const isFirstUser = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM users").one().n === 0;
+    const listed = this.listedAdmins().includes(email);
     const row: TUserRow = {
       id: crypto.randomUUID(),
       email,
       display_name: displayName,
       password_hash: passwordHash,
       // The first account on a fresh instance administers it (same as Plane's instance setup).
-      is_instance_admin: isFirstUser ? 1 : 0,
+      // A listed address administers it too (INSTANCE_ADMIN_EMAILS).
+      is_instance_admin: isFirstUser || listed ? 1 : 0,
     };
     this.sql.exec(
       "INSERT INTO users (id, email, display_name, password_hash, is_instance_admin, created_at) VALUES (?, ?, ?, ?, ?, ?)",

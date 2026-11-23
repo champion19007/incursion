@@ -81,7 +81,24 @@ const allowSignup = (env: Env) => env.ALLOW_SIGNUP === "1";
 /** Set by Cloudflare on every request; clients cannot override it. Absent only in local tools. */
 const clientIp = (request: Request) => request.headers.get("cf-connecting-ip") ?? "unknown";
 
+/**
+ * Joins the workspaces this person was invited to by email (auth/auth-do.ts invitations). Runs on
+ * every sign-in; an invitation whose inviter is no longer an admin is dropped.
+ */
+const acceptInvitations = async (env: Env, user: TUser) => {
+  for (const invitation of await authStub(env).takeInvitations(user.email)) {
+    // oxlint-disable-next-line no-await-in-loop -- one workspace object at a time
+    const result = await workspaceStub(env, invitation.workspaceId).addMember(
+      invitation.invitedBy,
+      { id: user.id, email: user.email, displayName: user.displayName },
+      invitation.role
+    );
+    if (!result.ok && result.code !== "already_a_member") console.error("invitation not accepted", result.code);
+  }
+};
+
 const signedIn = async (env: Env, result: { user: TUser; session: TSession }, status = 200) => {
+  await acceptInvitations(env, result.user);
   const token = await signSessionToken(
     { sid: result.session.id, uid: result.user.id, exp: result.session.expiresAt },
     env.SESSION_SECRET
@@ -283,6 +300,7 @@ route("GET", "/api/auth/google/callback", async (request, env, _params, url) => 
     );
   }
   const { user, session } = result.value;
+  await acceptInvitations(env, user);
   const token = await signSessionToken({ sid: session.id, uid: user.id, exp: session.expiresAt }, env.SESSION_SECRET);
   const headers = new Headers({ location: saved.next });
   headers.append("set-cookie", sessionCookie(env.APP_ORIGIN, token, session.expiresAt - Math.floor(Date.now() / 1000)));
@@ -378,6 +396,74 @@ route("POST", "/api/users/api-tokens{/}?", async (request, env) => {
 route("DELETE", "/api/users/api-tokens/:id{/}?", async (request, env, params) => {
   const { user } = await authenticateSession(request, env);
   if (!(await authStub(env).deleteApiToken(user.id, params.id!))) throw new HttpError(404, "not_found");
+  return new Response(null, { status: 204 });
+});
+
+// ---------------------------------------------------------------- personal data and name
+
+// One person's own things (quick links, stickies, drafts, recents), stored per key as JSON text.
+route("GET", "/api/users/me/data/:key", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  return json({ value: await authStub(env).getUserData(user.id, decodeURIComponent(params.key!)) });
+});
+
+route("PUT", "/api/users/me/data/:key", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { value } = await readJson<{ value?: unknown }>(request);
+  if (typeof value !== "string") throw new HttpError(400, "value_required");
+  // The browser encodes the key (":" arrives as %3A); the path keeps it encoded.
+  unwrap(await authStub(env).setUserData(user.id, decodeURIComponent(params.key!), value));
+  return new Response(null, { status: 204 });
+});
+
+route("PATCH", "/api/users/me/name", async (request, env) => {
+  const { user, session } = await authenticate(request, env);
+  const { displayName } = await readJson<{ displayName?: unknown }>(request);
+  const result = unwrap(await authStub(env).renameUser(user.id, typeof displayName === "string" ? displayName : ""));
+  // The cached session holds the old name; best-effort on this isolate, others clear at the TTL.
+  if (session) sessionCache.delete(session.id);
+  // Every workspace shows the new name in its member list.
+  await Promise.all(
+    result.workspaceIds.map((id) => workspaceStub(env, id).renameMember(user.id, result.user.displayName))
+  );
+  return json({ user: result.user });
+});
+
+// ---------------------------------------------------------------- email invitations
+
+const requireWorkspaceAdmin = async (request: Request, env: Env, slug: string) => {
+  const { user } = await authenticate(request, env);
+  const { workspace, stub } = await resolveWorkspace(env, slug);
+  const role = await stub.roleFor(user.id);
+  if (role === null) throw new HttpError(403, "not_a_member");
+  if (role !== 20) throw new HttpError(403, "admin_required");
+  return { user, workspace, stub };
+};
+
+/** Invites an address with no account yet; it joins the workspace when it signs up or signs in. */
+route("POST", "/api/workspaces/:slug/invites", async (request, env, params) => {
+  const { user, workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const body = await readJson<{ email?: unknown; role?: unknown }>(request);
+  const invitation = unwrap(
+    await authStub(env).createInvitation({
+      workspace,
+      email: normaliseEmail(body.email),
+      role: Number(body.role ?? 15),
+      invitedBy: user.id,
+      appOrigin: env.APP_ORIGIN,
+    })
+  );
+  return json({ invitation }, { status: 201 });
+});
+
+route("GET", "/api/workspaces/:slug/invites", async (request, env, params) => {
+  const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  return json({ invitations: await authStub(env).listInvitations(workspace.id) });
+});
+
+route("DELETE", "/api/workspaces/:slug/invites/:id", async (request, env, params) => {
+  const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  if (!(await authStub(env).deleteInvitation(workspace.id, params.id!))) throw new HttpError(404, "not_found");
   return new Response(null, { status: 204 });
 });
 

@@ -27,11 +27,12 @@ export const PERSON_NAME_REGEX = /^[\p{L}\s'-]+$/u;
 
 /**
  * Display Name Pattern (for display_name, usernames)
- * Allows: Unicode letters (\p{L}), numbers (\p{N}), underscore, period, hyphen
- * Use case: International usernames like "josé_123", "李明.dev", "müller-2024"
- * Blocks: Spaces and injection-risk characters
+ * Allows: Unicode letters (\p{L}), numbers (\p{N}), underscore, period, hyphen, and single
+ * spaces between words (sign-up names such as a Google account's full name have spaces)
+ * Use case: "josé_123", "李明.dev", "Ada Lovelace"
+ * Blocks: Leading, trailing or repeated spaces, and injection-risk characters
  */
-export const DISPLAY_NAME_REGEX = /^[\p{L}\p{N}_.-]+$/u;
+export const DISPLAY_NAME_REGEX = /^[\p{L}\p{N}_.-]+(?: [\p{L}\p{N}_.-]+)*$/u;
 
 /**
  * Company/Organization Name Pattern (for company_name, workspace names)
@@ -96,7 +97,8 @@ export const validatePersonName = (name: string): boolean | string => {
  * @example
  * validateDisplayName("john_doe") // returns true
  * validateDisplayName("john.doe-123") // returns true
- * validateDisplayName("john doe") // returns error message (spaces not allowed)
+ * validateDisplayName("john doe") // returns true
+ * validateDisplayName(" john  doe") // returns error message (stray spaces)
  * validateDisplayName("john<>doe") // returns error message
  */
 export const validateDisplayName = (displayName: string): boolean | string => {

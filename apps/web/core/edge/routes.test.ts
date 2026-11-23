@@ -501,18 +501,21 @@ describe("edge routes: account", () => {
     expect((await call(context, "POST", "/auth/email-check/", { email: "x@example.com" })).data.existing).toBe(false);
   });
 
-  it("adds invited people who have an account and reports the rest", async () => {
+  it("adds invited people who have an account and invites the rest by email", async () => {
     const { context, members } = await createTestEdge();
     const ok = await call(context, "POST", "/api/workspaces/acme/invitations/", {
       emails: [{ email: "bob@example.com", role: 15 }],
     });
     expect(ok.status).toBe(201);
     expect(members.map((m) => m.email)).toContain("bob@example.com");
-    const failed = await call(context, "POST", "/api/workspaces/acme/invitations/", {
+    const invited = await call(context, "POST", "/api/workspaces/acme/invitations/", {
       emails: [{ email: "new@elsewhere.org", role: 15 }],
     });
-    expect(failed.status).toBe(400);
-    expect(String(failed.data.error)).toContain("no account yet");
+    expect(invited.status).toBe(201);
+    const pending = (await call(context, "GET", "/api/workspaces/acme/invitations/")).data as unknown as {
+      email: string;
+    }[];
+    expect(pending.map((i) => i.email)).toEqual(["new@elsewhere.org"]);
   });
 
   it("answers features that are not on edge yet with 404 not_available_yet", async () => {

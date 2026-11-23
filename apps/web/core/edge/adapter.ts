@@ -26,6 +26,8 @@ import "./analytics-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./profile-routes";
 // oxlint-disable-next-line import/no-unassigned-import
+import "./personal-routes";
+// oxlint-disable-next-line import/no-unassigned-import
 import "./view-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./search-routes";

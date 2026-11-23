@@ -24,6 +24,7 @@ import {
   createMemoryPrefs,
   EdgeHttpError,
   type IEdgeApi,
+  type TEdgeInvitation,
   type TEdgeMember,
   type TEdgeUser,
   type TEdgeWorkspace,
@@ -468,6 +469,9 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
   const members: TEdgeMember[] = [{ userId: me.id, displayName: "Alice", role: 20, email: me.email }];
   const server = new FakeServer(me.id);
   const slackWebhooks = new Map<string, string>();
+  /** A person's own stored values (the server's user_data), by key. */
+  const userData = new Map<string, string>();
+  const invitations: TEdgeInvitation[] = [];
   const copy = new LocalCopy();
   const client = new SyncClient({
     sql: fromSqliteWasm(new sqlite3.oo1.DB(":memory:") as unknown as TOo1Database),
@@ -525,6 +529,26 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
     },
     webhookSecret: (_slug, integrationId) => Promise.resolve(`secret-for-${integrationId}`),
     authConfig: () => Promise.resolve({ allowSignup: true, googleEnabled: false }),
+    userData: (key) => Promise.resolve(userData.get(key) ?? null),
+    setUserData: (key, value) => {
+      userData.set(key, value);
+      return Promise.resolve();
+    },
+    renameMe: (displayName) => {
+      me.displayName = displayName;
+      for (const member of members) if (member.userId === me.id) member.displayName = displayName;
+      return Promise.resolve(me);
+    },
+    inviteByEmail: (_slug, email, role) => {
+      invitations.push({ id: `invite-${invitations.length + 1}`, email, role, invitedBy: me.id, createdAt: 0 });
+      return Promise.resolve();
+    },
+    invitations: () => Promise.resolve([...invitations]),
+    cancelInvitation: (_slug, invitationId) => {
+      const index = invitations.findIndex((i) => i.id === invitationId);
+      if (index >= 0) invitations.splice(index, 1);
+      return Promise.resolve();
+    },
     setSlackWebhook: (_slug, integrationId, url) => {
       slackWebhooks.set(integrationId, url);
       return Promise.resolve();

@@ -8,7 +8,7 @@
 // preferences. Profile settings Plane keeps on the server (theme, last workspace, onboarding)
 // are per-browser on edge for now.
 
-import { notFound, notSupported, route, type TEdgeContext } from "./router";
+import { notFound, route, type TEdgeContext } from "./router";
 import { EdgeHttpError, type TEdgeMember, type TEdgeUser, type TEdgeWorkspace } from "./session";
 import { timezoneList } from "./timezones";
 
@@ -119,7 +119,19 @@ route("PATCH", "/api/users/me/profile", async (request, context) => {
   context.prefs.set("profile", { ...context.prefs.get<object>("profile"), ...bodyOf(request.body) });
   return profileOf(await context.api.me(), context);
 });
-route("PATCH", "/api/users/me", () => notSupported("Changing your name is not available yet."));
+// The profile form sends first, last and display names; edge keeps one name, so whichever of them
+// the person changed becomes it.
+route("PATCH", "/api/users/me", async (request, context) => {
+  const me = await context.api.me();
+  const input = bodyOf(request.body);
+  const full = [input.first_name, input.last_name]
+    .filter((v) => typeof v === "string")
+    .join(" ")
+    .trim();
+  const display = typeof input.display_name === "string" ? input.display_name.trim() : "";
+  const name = [display, full].find((candidate) => candidate && candidate !== me.displayName);
+  return toUser(name ? await context.api.renameMe(name) : me, context);
+});
 
 route("GET", "/api/users/me/settings", async (_r, context) => {
   const me = await context.api.me();
@@ -200,9 +212,29 @@ route("GET", "/api/workspaces/:slug/members", async (_r, context, { slug }) =>
   (await context.api.members(slug!)).map(toMember)
 );
 
-// The invite dialog: edge adds people who already have an account; email invitations to new
-// people come with email in phase 6.
-route("GET", "/api/workspaces/:slug/invitations", () => []);
+// The invite dialog: people with an account are added straight away; anyone else gets an email
+// invitation and joins when they sign up (apps/edge/src/index.ts).
+route("GET", "/api/workspaces/:slug/invitations", async (_r, context, { slug }) => {
+  const workspace = (await context.api.workspaces()).find((w) => w.slug === slug);
+  if (!workspace || workspace.role < 20) return [];
+  return (await context.api.invitations(slug!)).map((invitation) => ({
+    id: invitation.id,
+    email: invitation.email,
+    role: invitation.role,
+    accepted: false,
+    responded_at: null,
+    message: "",
+    token: "",
+    invite_link: "",
+    created_at: new Date(invitation.createdAt * 1000).toISOString(),
+    created_by: invitation.invitedBy,
+    workspace: { id: workspace.id, name: workspace.name, slug: workspace.slug, logo_url: "" },
+  }));
+});
+route("DELETE", "/api/workspaces/:slug/invitations/:invitationId", async (_r, context, { slug, invitationId }) => {
+  await context.api.cancelInvitation(slug!, invitationId!);
+  return null;
+});
 route("POST", "/api/workspaces/:slug/invitations", async (request, context, { slug }) => {
   const emails = bodyOf(request.body).emails;
   const failed: string[] = [];
@@ -212,15 +244,27 @@ route("POST", "/api/workspaces/:slug/invitations", async (request, context, { sl
       await context.api.addMember(slug!, String(entry.email ?? ""), Number(entry.role ?? 15));
     } catch (error) {
       if (!(error instanceof EdgeHttpError)) throw error;
-      failed.push(`${entry.email} (${error.status === 404 ? "no account yet" : String(error.data.error)})`);
+      if (error.status === 404) {
+        // No account yet: invite by email instead.
+        try {
+          // oxlint-disable-next-line no-await-in-loop -- one person at a time
+          await context.api.inviteByEmail(slug!, String(entry.email ?? ""), Number(entry.role ?? 15));
+          continue;
+        } catch (inviteError) {
+          if (!(inviteError instanceof EdgeHttpError)) throw inviteError;
+          failed.push(`${entry.email} (${String(inviteError.data.error)})`);
+          continue;
+        }
+      }
+      failed.push(`${entry.email} (${String(error.data.error)})`);
     }
   }
   if (failed.length > 0) {
     throw new EdgeHttpError(400, {
-      error: `Could not add: ${failed.join(", ")}. Only people with an account can be added for now.`,
+      error: `Could not add: ${failed.join(", ")}.`,
     });
   }
-  return { message: "Members added" };
+  return { message: "Members added or invited" };
 });
 
 route("GET", "/api/workspaces/:slug/workspace-members/me", async (_r, context, { slug }) => {
@@ -246,27 +290,8 @@ route("GET", "/api/workspaces/:slug/workspace-members/me", async (_r, context, {
 // ---------------------------------------------------------------- features not on edge yet
 // Answered empty so the screens around them work; each gains real data in its phase.
 
-route("GET", "/api/workspaces/:slug/recent-visits", () => []);
-// Drafts and stickies are not on edge yet: an empty page, so their screens show the empty state.
-const EMPTY_PAGE = {
-  next_cursor: undefined,
-  prev_cursor: undefined,
-  next_page_results: false,
-  prev_page_results: false,
-  total_pages: 0,
-  count: 0,
-  total_count: 0,
-  total_results: 0,
-  results: [],
-  extra_stats: undefined,
-  grouped_by: undefined,
-  sub_grouped_by: undefined,
-};
-route("GET", "/api/workspaces/:slug/draft-issues", () => EMPTY_PAGE);
-route("GET", "/api/workspaces/:slug/stickies", () => EMPTY_PAGE);
 // Stock cover images need an Unsplash key, which edge does not have; uploads still work.
 route("GET", "/api/unsplash", () => []);
-route("GET", "/api/workspaces/:slug/quick-links", () => []);
 // Settings > Notifications: which kinds of email digest this person gets (stored on the server).
 route("GET", "/api/users/me/notification-preferences", (_r, context) => context.api.emailPreferences());
 route("PATCH", "/api/users/me/notification-preferences", (request, context) =>

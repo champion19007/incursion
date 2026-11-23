@@ -155,4 +155,34 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 7,
+    name: "personal data and email invitations",
+    up: (sql) => {
+      sql.exec(`
+        -- One person's own things that follow them across devices: quick links, stickies, drafts,
+        -- recently visited items. A JSON value per key; only its owner reads or writes it.
+        CREATE TABLE user_data (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          key TEXT NOT NULL,
+          value TEXT NOT NULL,
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY (user_id, key)
+        ) STRICT;
+
+        -- An invitation to a workspace for an address with no account yet. Signing up with that
+        -- address (allowed even when sign-up is closed) joins the workspace.
+        CREATE TABLE invitations (
+          id TEXT PRIMARY KEY,
+          workspace_id TEXT NOT NULL,
+          email TEXT NOT NULL,
+          role INTEGER NOT NULL CHECK (role IN (5, 15, 20)),
+          invited_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          UNIQUE (workspace_id, email)
+        ) STRICT;
+        CREATE INDEX invitations_email ON invitations(email);
+      `);
+    },
+  },
 ];

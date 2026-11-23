@@ -242,6 +242,13 @@ export class WorkspaceDO extends DurableObject<Env> {
     return ok(this.memberView(user.id, true)!);
   }
 
+  /** Keeps a member's name in step with their account (the account changed it). */
+  async renameMember(userId: string, displayName: string): Promise<void> {
+    if (this.roleOf(userId) === null) return;
+    this.sql.exec("UPDATE members SET display_name = ?, updated_at = ? WHERE user_id = ?", displayName, now(), userId);
+    await this.pushMemberIndex();
+  }
+
   async updateMemberRole(actorId: string, targetId: string, role: unknown): Promise<TResult<TMemberView>> {
     const check = canChangeRole(actorId, this.roleOf(actorId), targetId, this.roleOf(targetId), role);
     if (check) return denied(check);

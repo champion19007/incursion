@@ -75,6 +75,35 @@ export const EMAIL_KINDS = ["property_change", "state_change", "comment", "menti
 export type TEmailKind = (typeof EMAIL_KINDS)[number];
 export type TEmailPreferences = Record<TEmailKind, boolean>;
 
+export type TInvitation = {
+  id: string;
+  workspaceId: string;
+  email: string;
+  role: number;
+  invitedBy: string;
+  createdAt: number;
+};
+type TInvitationRow = {
+  id: string;
+  workspace_id: string;
+  email: string;
+  role: number;
+  invited_by: string;
+  created_at: number;
+};
+const toInvitation = (row: TInvitationRow): TInvitation => ({
+  id: row.id,
+  workspaceId: row.workspace_id,
+  email: row.email,
+  role: row.role,
+  invitedBy: row.invited_by,
+  createdAt: row.created_at,
+});
+/** A person's own data: at most this many keys, each value at most this long. */
+const MAX_USER_DATA_KEYS = 300;
+const MAX_USER_DATA_CHARS = 200_000;
+const MAX_PENDING_INVITATIONS = 100;
+
 /** Personal API tokens start with this, so a request can tell them from session tokens. */
 export const API_TOKEN_PREFIX = "qq_";
 export const API_TOKEN_LIMIT = 50;
@@ -373,7 +402,7 @@ export class AuthDO extends DurableObject<Env> {
     allowSignup: boolean;
     clientIp?: string;
   }): Promise<TResult<{ user: TUser; session: TSession }>> {
-    if (!input.allowSignup) return fail(403, "signup_disabled");
+    if (!input.allowSignup && !this.invited(input.email)) return fail(403, "signup_disabled");
     if (!this.allowIp("signup", input.clientIp)) return fail(429, "rate_limited");
     if (!isAcceptablePassword(input.password)) return fail(400, "weak_password");
     if (this.userByEmail(input.email)) return fail(409, "email_taken");
@@ -493,7 +522,7 @@ export class AuthDO extends DurableObject<Env> {
     if (recent >= MAGIC_LINK_LIMIT) return fail(429, "too_many_requests");
 
     const exists = Boolean(this.userByEmail(input.email));
-    if (!exists && !input.allowSignup) return ok(null);
+    if (!exists && !input.allowSignup && !this.invited(input.email)) return ok(null);
 
     // Protect the email provider's daily quota (and the sending domain's reputation).
     const day = new Date(t * 1000).toISOString().slice(0, 10);
@@ -543,7 +572,7 @@ export class AuthDO extends DurableObject<Env> {
       let row = this.userByEmail(link.email);
       let created = false;
       if (!row) {
-        if (!input.allowSignup) return fail(403, "signup_disabled");
+        if (!input.allowSignup && !this.invited(link.email)) return fail(403, "signup_disabled");
         row = this.insertUser(link.email, displayNameFromEmail(link.email), null);
         created = true;
       }
@@ -569,7 +598,7 @@ export class AuthDO extends DurableObject<Env> {
     let row = this.userByEmail(input.email);
     let created = false;
     if (!row) {
-      if (!input.allowSignup) return fail(403, "signup_disabled");
+      if (!input.allowSignup && !this.invited(input.email)) return fail(403, "signup_disabled");
       if (!this.allowIp("signup", input.clientIp)) return fail(429, "rate_limited");
       row = this.insertUser(input.email, input.name.trim().slice(0, 80) || displayNameFromEmail(input.email), null);
       created = true;
@@ -608,6 +637,131 @@ export class AuthDO extends DurableObject<Env> {
       refreshToken
     );
     return { email: row.email, accessToken };
+  }
+
+  // ---------------------------------------------------------------- personal data
+
+  /** One person's own JSON value under a key (quick links, stickies, drafts, recents), or null. */
+  async getUserData(userId: string, key: string): Promise<string | null> {
+    return (
+      this.sql
+        .exec<{ value: string }>("SELECT value FROM user_data WHERE user_id = ? AND key = ?", userId, key)
+        .toArray()[0]?.value ?? null
+    );
+  }
+
+  async setUserData(userId: string, key: string, value: string): Promise<TResult<null>> {
+    if (!/^[a-z0-9:_-]{1,100}$/.test(key)) return fail(400, "invalid_key");
+    if (value.length > MAX_USER_DATA_CHARS) return fail(413, "too_large");
+    const exists = this.sql.exec("SELECT 1 FROM user_data WHERE user_id = ? AND key = ?", userId, key).toArray();
+    const count = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM user_data WHERE user_id = ?", userId).one().n;
+    if (exists.length === 0 && count >= MAX_USER_DATA_KEYS) return fail(400, "too_many_keys");
+    this.sql.exec(
+      `INSERT INTO user_data (user_id, key, value, updated_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      userId,
+      key,
+      value,
+      now()
+    );
+    return ok(null);
+  }
+
+  /** Changes a person's name; returns the workspaces whose member lists should follow. */
+  async renameUser(userId: string, displayName: string): Promise<TResult<{ user: TUser; workspaceIds: string[] }>> {
+    const name = displayName.trim();
+    if (name.length < 1 || name.length > 80) return fail(400, "invalid_name");
+    this.sql.exec("UPDATE users SET display_name = ? WHERE id = ?", name, userId);
+    const row = this.userById(userId);
+    if (!row) return fail(404, "not_found");
+    const workspaceIds = (await this.listWorkspaces(userId)).map((w) => w.id);
+    return ok({ user: toUser(row), workspaceIds });
+  }
+
+  // ---------------------------------------------------------------- invitations
+
+  private invited(email: string) {
+    return this.sql.exec("SELECT 1 FROM invitations WHERE email = ?", email).toArray().length > 0;
+  }
+
+  /**
+   * Invites an address with no account yet, and emails it. The workspace object has already
+   * checked the inviter is an admin. Inviting the same address again updates the role and resends.
+   */
+  async createInvitation(input: {
+    workspace: TWorkspaceRef;
+    email: string;
+    role: number;
+    invitedBy: string;
+    appOrigin: string;
+  }): Promise<TResult<TInvitation>> {
+    if (![5, 15, 20].includes(input.role)) return fail(400, "invalid_role");
+    if (this.userByEmail(input.email)) return fail(409, "has_account");
+    const pending = this.sql
+      .exec<{ n: number }>("SELECT count(*) AS n FROM invitations WHERE workspace_id = ?", input.workspace.id)
+      .one().n;
+    if (pending >= MAX_PENDING_INVITATIONS) return fail(400, "too_many_invitations");
+    const t = now();
+    const day = new Date(t * 1000).toISOString().slice(0, 10);
+    if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) return fail(503, "email_quota_exhausted");
+    this.sql.exec(
+      `INSERT INTO invitations (id, workspace_id, email, role, invited_by, created_at) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(workspace_id, email) DO UPDATE SET role = excluded.role, invited_by = excluded.invited_by, created_at = excluded.created_at`,
+      crypto.randomUUID(),
+      input.workspace.id,
+      input.email,
+      input.role,
+      input.invitedBy,
+      t
+    );
+    const inviter = this.userById(input.invitedBy)?.display_name ?? "Someone";
+    const site = new URL(input.appOrigin).origin;
+    try {
+      await this.mailer({
+        to: input.email,
+        subject: `${inviter} invited you to ${input.workspace.name} on Qwertyqas`,
+        text:
+          `${inviter} invited you to join the workspace "${input.workspace.name}" on Qwertyqas.\n\n` +
+          `Open ${site} and choose "Continue with Google" with this address (${input.email}), or sign up with it. ` +
+          `You will be added to the workspace as soon as you are in.\n\nIf you were not expecting this, ignore this email.`,
+      });
+    } catch (error) {
+      if (!(error instanceof MailNotConfiguredError)) console.error("invitation email failed", error);
+    }
+    return ok(this.invitationRows(input.workspace.id).find((i) => i.email === input.email)!);
+  }
+
+  async listInvitations(workspaceId: string): Promise<TInvitation[]> {
+    return this.invitationRows(workspaceId);
+  }
+
+  async deleteInvitation(workspaceId: string, invitationId: string): Promise<boolean> {
+    return (
+      this.sql
+        .exec("DELETE FROM invitations WHERE workspace_id = ? AND id = ? RETURNING id", workspaceId, invitationId)
+        .toArray().length > 0
+    );
+  }
+
+  /** The invitations waiting for this address, removed as they are handed over to be accepted. */
+  async takeInvitations(email: string): Promise<TInvitation[]> {
+    return this.sql
+      .exec<TInvitationRow>(
+        "DELETE FROM invitations WHERE email = ? RETURNING id, workspace_id, email, role, invited_by, created_at",
+        email
+      )
+      .toArray()
+      .map(toInvitation);
+  }
+
+  private invitationRows(workspaceId: string) {
+    return this.sql
+      .exec<TInvitationRow>(
+        "SELECT id, workspace_id, email, role, invited_by, created_at FROM invitations WHERE workspace_id = ? ORDER BY created_at",
+        workspaceId
+      )
+      .toArray()
+      .map(toInvitation);
   }
 
   // ---------------------------------------------------------------- sessions

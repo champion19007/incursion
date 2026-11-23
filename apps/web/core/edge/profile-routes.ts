@@ -157,6 +157,7 @@ route("GET", "/api/workspaces/:slug/user-issues/:userId", async (request, contex
 const WIDGETS = [
   { key: "quick_links", name: "Quick links", sort_order: 2000 },
   { key: "recents", name: "Recents", sort_order: 1000 },
+  { key: "my_stickies", name: "Your stickies", sort_order: 500 },
 ] as const;
 
 type TWidget = { key: string; name: string; is_enabled: boolean; sort_order: number };

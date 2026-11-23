@@ -17,6 +17,7 @@ export type TEdgeUser = {
 };
 export type TEdgeWorkspace = { id: string; slug: string; name: string; role: number };
 export type TEdgeMember = { userId: string; displayName: string; role: number; email?: string };
+export type TEdgeInvitation = { id: string; email: string; role: number; invitedBy: string; createdAt: number };
 
 /** An error with an HTTP status and the body the UI should see. */
 export class EdgeHttpError extends Error {
@@ -38,6 +39,15 @@ export interface IEdgeApi {
   /** A provider connection's signing secret. The server gives it only to the person who made the connection. */
   webhookSecret(slug: string, integrationId: string): Promise<string>;
   setSlackWebhook(slug: string, integrationId: string, url: string): Promise<void>;
+  /** One person's own stored value (quick links, stickies, drafts), JSON text or null. */
+  userData(key: string): Promise<string | null>;
+  setUserData(key: string, value: string): Promise<void>;
+  /** Changes the signed-in person's name, in every workspace they belong to. */
+  renameMe(displayName: string): Promise<TEdgeUser>;
+  /** Email invitations for addresses with no account yet (workspace admins). */
+  inviteByEmail(slug: string, email: string, role: number): Promise<void>;
+  invitations(slug: string): Promise<TEdgeInvitation[]>;
+  cancelInvitation(slug: string, invitationId: string): Promise<void>;
   /** What the sign-in screen offers: new sign-ups (ALLOW_SIGNUP) and Google sign-in. */
   authConfig(): Promise<{ allowSignup: boolean; googleEnabled: boolean }>;
   /** Which kinds of email notification this person gets (Plane's field names). */
@@ -134,6 +144,29 @@ export const createEdgeApi = (): IEdgeApi => {
           `/api/workspaces/${encodeURIComponent(slug)}/agile-hooks/${encodeURIComponent(integrationId)}/secret`
         )
       ).secret,
+    userData: async (key) =>
+      (await request<{ value: string | null }>(`/api/users/me/data/${encodeURIComponent(key)}`)).value,
+    setUserData: async (key, value) => {
+      await request(`/api/users/me/data/${encodeURIComponent(key)}`, { method: "PUT", body: { value } });
+    },
+    renameMe: async (displayName) => {
+      const data = await request<{ user: TEdgeUser }>("/api/users/me/name", { method: "PATCH", body: { displayName } });
+      me = Promise.resolve(data.user);
+      // Member lists show names; read them fresh.
+      members.clear();
+      return data.user;
+    },
+    inviteByEmail: async (slug, email, role) => {
+      await request(`/api/workspaces/${encodeURIComponent(slug)}/invites`, { method: "POST", body: { email, role } });
+    },
+    invitations: async (slug) =>
+      (await request<{ invitations: TEdgeInvitation[] }>(`/api/workspaces/${encodeURIComponent(slug)}/invites`))
+        .invitations,
+    cancelInvitation: async (slug, invitationId) => {
+      await request(`/api/workspaces/${encodeURIComponent(slug)}/invites/${encodeURIComponent(invitationId)}`, {
+        method: "DELETE",
+      });
+    },
     authConfig: async () => {
       const data = await request<{ allowSignup?: boolean; googleEnabled?: boolean }>("/api/auth/config");
       return { allowSignup: data.allowSignup === true, googleEnabled: data.googleEnabled === true };

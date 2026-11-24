@@ -26,6 +26,7 @@ import {
   canUploadFile,
   canViewWorkspace,
   isRole,
+  canSeeWorkItem,
   ROLE,
   type TDenied,
   type TRole,
@@ -134,6 +135,7 @@ const DIGEST_SENT_THROUGH = "digest_sent_through";
 const NEXT_DAILY = "next_daily_at";
 
 const now = () => Math.floor(Date.now() / 1000);
+const isoTime = (seconds: SqlStorageValue) => new Date(Number(seconds) * 1000).toISOString();
 const denied = (d: TDenied) => fail(d.status, d.code);
 
 export class WorkspaceDO extends DurableObject<Env> {
@@ -881,6 +883,114 @@ export class WorkspaceDO extends DurableObject<Env> {
     ]);
   }
 
+  // ---------------------------------------------------------------- description history
+
+  /**
+   * Keeps the new description of each work item a change touched. The same person's edits within
+   * ten minutes update one version, so autosaving while typing does not fill the history.
+   */
+  private recordDescriptionVersions(ops: TCommittedOp[]) {
+    const MERGE_SECONDS = 10 * 60;
+    const KEEP = 50;
+    for (const op of ops) {
+      if (op.entity !== "work_item" || op.type === "delete" || typeof op.fields.description_html !== "string") continue;
+      if (!op.projectId) continue;
+      const t = now();
+      const latest = this.sql
+        .exec<{ id: string; owned_by: string; last_saved_at: number }>(
+          "SELECT id, owned_by, last_saved_at FROM description_versions WHERE work_item_id = ? ORDER BY last_saved_at DESC LIMIT 1",
+          op.entityId
+        )
+        .toArray()[0];
+      if (latest && latest.owned_by === op.actorId && t - latest.last_saved_at < MERGE_SECONDS) {
+        this.sql.exec(
+          "UPDATE description_versions SET description_html = ?, last_saved_at = ? WHERE id = ?",
+          op.fields.description_html,
+          t,
+          latest.id
+        );
+        continue;
+      }
+      this.sql.exec(
+        "INSERT INTO description_versions (id, work_item_id, project_id, description_html, owned_by, created_at, last_saved_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        crypto.randomUUID(),
+        op.entityId,
+        op.projectId,
+        op.fields.description_html,
+        op.actorId,
+        t,
+        t
+      );
+      this.sql.exec(
+        `DELETE FROM description_versions WHERE work_item_id = ? AND id NOT IN (
+           SELECT id FROM description_versions WHERE work_item_id = ? ORDER BY last_saved_at DESC LIMIT ?)`,
+        op.entityId,
+        op.entityId,
+        KEEP
+      );
+    }
+  }
+
+  /** Whether this person may see the work item (and so its history). */
+  private canSeeItem(actorId: string, itemId: string) {
+    const item = this.sql
+      .exec<{ project_id: string; created_by: string }>(
+        "SELECT project_id, created_by FROM work_items WHERE id = ?",
+        itemId
+      )
+      .toArray()[0];
+    if (!item) return false;
+    const project = this.sql
+      .exec<{ guest_view_all_features: number }>(
+        "SELECT guest_view_all_features FROM projects WHERE id = ?",
+        item.project_id
+      )
+      .toArray()[0];
+    return canSeeWorkItem(
+      projectRole(this.sql, actorId, item.project_id),
+      project?.guest_view_all_features === 1,
+      item.created_by === actorId
+    );
+  }
+
+  private versionView(row: Record<string, SqlStorageValue>, withHtml: boolean) {
+    return {
+      id: String(row.id),
+      project: String(row.project_id),
+      owned_by: String(row.owned_by),
+      created_by: String(row.owned_by),
+      updated_by: String(row.owned_by),
+      created_at: isoTime(row.created_at),
+      updated_at: isoTime(row.last_saved_at),
+      last_saved_at: isoTime(row.last_saved_at),
+      ...(withHtml
+        ? {
+            description_html: String(row.description_html),
+            description_binary: null,
+            description_json: null,
+            description_stripped: null,
+          }
+        : {}),
+    };
+  }
+
+  /** A work item's earlier descriptions, newest first, for anyone who may see the item. */
+  async descriptionVersions(actorId: string, itemId: string) {
+    if (!this.canSeeItem(actorId, itemId)) return fail(404, "not_found");
+    const rows = this.sql
+      .exec("SELECT * FROM description_versions WHERE work_item_id = ? ORDER BY last_saved_at DESC", itemId)
+      .toArray();
+    return ok(rows.map((row) => this.versionView(row, false)));
+  }
+
+  async descriptionVersion(actorId: string, itemId: string, versionId: string) {
+    if (!this.canSeeItem(actorId, itemId)) return fail(404, "not_found");
+    const row = this.sql
+      .exec("SELECT * FROM description_versions WHERE work_item_id = ? AND id = ?", itemId, versionId)
+      .toArray()[0];
+    return row ? ok(this.versionView(row, true)) : fail(404, "not_found");
+  }
+
   // ---------------------------------------------------------------- published projects
 
   /** Workspace admins and the project's admins may publish it (Plane: project admins). */
@@ -1626,6 +1736,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (committed.some((c) => c.op.entity === "notification")) void this.scheduleDigest();
     if (committed.some((c) => isSlackWorthy(c.op))) this.notifySlack(committed.map((c) => c.op));
     this.notifyWebhooks(committed.map((c) => c.op));
+    this.recordDescriptionVersions(committed.map((c) => c.op));
     const json = committed.map((c) => JSON.stringify(c.op));
     const built = new Map<string, string[]>();
     for (const socket of this.ctx.getWebSockets()) {

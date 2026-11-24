@@ -294,7 +294,7 @@ const COLUMNS = [
 ] as const;
 
 /** One CSV cell. Text a spreadsheet would run as a formula gets a leading apostrophe. */
-const csvCell = (value: unknown) => {
+export const csvCell = (value: unknown) => {
   let cell = value === null || value === undefined ? "" : String(value);
   if (/^[=+\-@\t\r]/.test(cell)) cell = `'${cell}`;
   return /[",\r\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell;

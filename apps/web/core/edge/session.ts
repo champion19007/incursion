@@ -56,6 +56,7 @@ export interface IEdgeApi {
   inviteByEmail(slug: string, email: string, role: number): Promise<void>;
   invitations(slug: string): Promise<TEdgeInvitation[]>;
   cancelInvitation(slug: string, invitationId: string): Promise<void>;
+  updateInvitationRole(slug: string, invitationId: string, role: number): Promise<void>;
   /** Workspace admin: change a member's role or remove them; anyone: leave. */
   updateMemberRole(slug: string, userId: string, role: number): Promise<TEdgeMember>;
   removeMember(slug: string, userId: string): Promise<void>;
@@ -68,6 +69,9 @@ export interface IEdgeApi {
   publishProject(slug: string, projectId: string, input: Record<string, unknown>): Promise<Record<string, unknown>>;
   updatePublish(slug: string, projectId: string, input: Record<string, unknown>): Promise<Record<string, unknown>>;
   unpublishProject(slug: string, projectId: string): Promise<void>;
+  /** A work item's earlier descriptions, newest first (without their text), and one version with it. */
+  descriptionVersions(slug: string, itemId: string): Promise<Record<string, unknown>[]>;
+  descriptionVersion(slug: string, itemId: string, versionId: string): Promise<Record<string, unknown>>;
   /** The AI assistant (Workers AI on the server): an instruction, and optionally the content it is about. */
   askAi(slug: string, prompt: string, context?: string): Promise<string>;
   /** Webhooks in Plane's shape (workspace admins); the secret comes back only on create and regenerate. */
@@ -234,6 +238,12 @@ export const createEdgeApi = (): IEdgeApi => {
     invitations: async (slug) =>
       (await request<{ invitations: TEdgeInvitation[] }>(`/api/workspaces/${encodeURIComponent(slug)}/invites`))
         .invitations,
+    updateInvitationRole: async (slug, invitationId, role) => {
+      await request(`/api/workspaces/${encodeURIComponent(slug)}/invites/${encodeURIComponent(invitationId)}`, {
+        method: "PATCH",
+        body: { role },
+      });
+    },
     cancelInvitation: async (slug, invitationId) => {
       await request(`/api/workspaces/${encodeURIComponent(slug)}/invites/${encodeURIComponent(invitationId)}`, {
         method: "DELETE",
@@ -264,6 +274,18 @@ export const createEdgeApi = (): IEdgeApi => {
         method: "DELETE",
       });
     },
+    descriptionVersions: async (slug, itemId) =>
+      (
+        await request<{ versions: Record<string, unknown>[] }>(
+          `/api/workspaces/${encodeURIComponent(slug)}/work-items/${encodeURIComponent(itemId)}/description-versions`
+        )
+      ).versions,
+    descriptionVersion: async (slug, itemId, versionId) =>
+      (
+        await request<{ version: Record<string, unknown> }>(
+          `/api/workspaces/${encodeURIComponent(slug)}/work-items/${encodeURIComponent(itemId)}/description-versions/${encodeURIComponent(versionId)}`
+        )
+      ).version,
     askAi: async (slug, prompt, context) =>
       (
         await request<{ response: string }>(`/api/workspaces/${encodeURIComponent(slug)}/ai`, {

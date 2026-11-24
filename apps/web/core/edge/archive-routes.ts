@@ -121,3 +121,26 @@ route("DELETE", `${P}/bulk-delete-issues`, async (request, context, { slug, proj
     await write(context, s.copy, "work_item", "delete", id);
   return { message: `${unique.length} work items deleted` };
 });
+
+// ---------------------------------------------------------------- joining public projects
+
+/**
+ * The project card's "Join": { project_ids }. Each becomes this person's own project membership
+ * as a member; the server allows it only for projects open to the workspace (sync/model.ts).
+ */
+route("POST", "/api/users/me/workspaces/:slug/projects/invitations", async (request, context, { slug }) => {
+  const ids = bodyOf(request.body).project_ids;
+  if (!Array.isArray(ids) || ids.length === 0) throw new EdgeHttpError(400, { error: "Choose a project to join." });
+  const s = await scope(context, slug!);
+  const projectIds = [...new Set(ids.map(String))];
+  const found = await Promise.all(projectIds.map((id) => one(s.copy, "SELECT id FROM projects WHERE id = ?", id)));
+  if (found.some((row) => !row)) return notFound("project");
+  for (const projectId of projectIds)
+    // oxlint-disable-next-line no-await-in-loop -- one project at a time, so a refusal stops the rest
+    await write(context, s.copy, "project_member", "create", context.newId(), {
+      project_id: projectId,
+      user_id: s.me.id,
+      role: 15,
+    });
+  return { message: "Joined" };
+});

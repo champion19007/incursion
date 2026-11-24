@@ -12,6 +12,8 @@
 import type { TRow } from "@plane/edge-sync";
 import { route, rows } from "./router";
 import { queryWorkItems } from "./issue-query";
+import { csvCell } from "./personal-routes";
+import { EdgeHttpError } from "./session";
 import { OUT_OF_INTAKE, scope, toActivity, toItem, WORK_ITEM_SELECT } from "./routes";
 
 const PER_PAGE = 50;
@@ -128,6 +130,39 @@ route("GET", "/api/workspaces/:slug/user-activity/:userId", async (request, cont
     total_pages: pages,
     total_results: all.length,
   };
+});
+
+/**
+ * Profile > Activity > Download: the person's changes on one day (UTC, as Plane's server does) as
+ * CSV text, which the page saves as a file. Cells that a spreadsheet would run are neutralised.
+ */
+route("POST", "/api/workspaces/:slug/user-activity/:userId/export", async (request, context, params) => {
+  const s = await scope(context, params.slug!);
+  const date = String((request.body as { date?: unknown } | undefined)?.date ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new EdgeHttpError(400, { error: "Choose a date." });
+  const start = Date.parse(`${date}T00:00:00Z`) / 1000;
+  const found = await rows(
+    s.copy,
+    `SELECT a.verb, a.field, a.old_value, a.new_value, a.created_at, w.name AS item_name, w.sequence_id,
+       p.identifier, p.name AS project_name
+     FROM work_item_activities a JOIN work_items w ON w.id = a.work_item_id JOIN projects p ON p.id = a.project_id
+     WHERE a.actor_id = ? AND a.created_at >= ? AND a.created_at < ? ORDER BY a.created_at, a.id`,
+    params.userId!,
+    start,
+    start + 24 * 60 * 60
+  );
+  const header = ["Project", "Work item", "Title", "Action", "Field", "Old value", "New value", "Time (UTC)"];
+  const lines = found.map((row) => [
+    row.project_name,
+    `${String(row.identifier)}-${String(row.sequence_id)}`,
+    row.item_name,
+    row.verb,
+    row.field ?? "",
+    row.old_value,
+    row.new_value,
+    new Date(Number(row.created_at) * 1000).toISOString(),
+  ]);
+  return [header, ...lines].map((line) => line.map(csvCell).join(",")).join("\r\n");
 });
 
 /** The Assigned, Created and Subscribed tabs: the person's work items, filtered like any list. */

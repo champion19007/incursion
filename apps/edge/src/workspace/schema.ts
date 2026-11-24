@@ -1020,6 +1020,26 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 34,
+    name: "description history",
+    up: (sql) => {
+      sql.exec(`
+        -- Server only, never synced: earlier versions of work item descriptions (version history).
+        -- One person's edits within ten minutes are kept as one version; 50 are kept per item.
+        CREATE TABLE description_versions (
+          id TEXT PRIMARY KEY,
+          work_item_id TEXT NOT NULL REFERENCES work_items(id) ON DELETE CASCADE,
+          project_id TEXT NOT NULL,
+          description_html TEXT NOT NULL,
+          owned_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          last_saved_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX description_versions_item ON description_versions(work_item_id, last_saved_at);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

@@ -96,6 +96,17 @@ export const canSeeProject = (ws: TRole | null, pr: TRole | null, network: numbe
 /** Anything inside a project (members, states, labels) is visible to its members. */
 export const canSeeProjectContent = (pr: TRole | null) => pr !== null;
 
+/**
+ * Joining a public project yourself (Plane's "Join"): workspace members and admins may add
+ * themselves to a project open to the workspace, as a member. Guests may not.
+ */
+export const canJoinProject = (ws: TRole | null, network: number, role: unknown): TDenied | null => {
+  if (network !== 2) return deny(403, "project_not_public");
+  if (ws === null || ws < ROLE.MEMBER) return deny(403, "member_required");
+  if (role !== ROLE.MEMBER) return deny(400, "join_as_member");
+  return null;
+};
+
 /** project/member.py create: project admin. The new role may not exceed the person's workspace role. */
 export const canAddProjectMember = (pr: TRole | null, targetWs: TRole | null, role: TRole): TDenied | null => {
   if (pr !== ROLE.ADMIN) return deny(403, "project_admin_required");

@@ -40,7 +40,11 @@
         padding: 1.5rem 1rem;
         background: var(--bg);
         color: var(--text);
-        font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+        font:
+          16px/1.55 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
       }
       main {
         width: 100%;
@@ -129,7 +133,8 @@
       const back = document.getElementById("back");
       const REASONS = {
         invalid_or_expired_link: "This link has expired or was already used. Sign in from the sign-in page instead.",
-        signup_disabled: "There is no account for this address, and new sign-ups are closed. Ask a workspace admin to let you in.",
+        signup_disabled:
+          "There is no account for this address, and new sign-ups are closed. Ask a workspace admin to let you in.",
         too_many_requests: "Too many attempts. Wait a few minutes, then try again.",
       };
       const fail = (reason) => {

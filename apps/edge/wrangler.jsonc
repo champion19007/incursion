@@ -40,8 +40,6 @@
 
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "qwertyqas-files-dev" }],
 
-
-
   "vars": {
     "APP_ORIGIN": "http://localhost:8787",
     "SOURCE_URL": "https://github.com/champion19007/qwertyqas",

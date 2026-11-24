@@ -329,3 +329,51 @@ describe("publish, AI, logo and account deletion on edge", () => {
     });
   });
 });
+
+describe("joining, invite roles, activity download and version history on edge", () => {
+  it("joins a project as yourself, as a member", async () => {
+    const { context } = await createTestEdge();
+    const project = await call(context, "POST", `${W}/projects/`, { name: "Launch", identifier: "LCH" });
+    const JOIN = "/api/users/me/workspaces/acme/projects/invitations/";
+    expect((await call(context, "POST", JOIN, { project_ids: [] })).status).toBe(400);
+    expect((await call(context, "POST", JOIN, { project_ids: ["missing"] })).status).toBe(404);
+    // The server decides who may join (apps/edge test/join-and-history.test.ts); here the request
+    // is sent as the person's own membership.
+    const joined = await call(context, "POST", JOIN, { project_ids: [String(project.data.id)] });
+    expect(joined).toMatchObject({ status: 201, data: { message: "Joined" } });
+  });
+
+  it("changes a waiting invitation's role", async () => {
+    const { context } = await createTestEdge();
+    await call(context, "POST", `${W}/invitations/`, { emails: [{ email: "new.person@elsewhere.test", role: 15 }] });
+    const [invite] = (await call(context, "GET", `${W}/invitations/`)).data as unknown as { id: string }[];
+    expect((await call(context, "PATCH", `${W}/invitations/${invite!.id}/`, { role: 5 })).data).toMatchObject({
+      role: 5,
+    });
+    expect((await call(context, "GET", `${W}/invitations/`)).data).toEqual([expect.objectContaining({ role: 5 })]);
+  });
+
+  it("downloads a day's activity as CSV", async () => {
+    const { context } = await createTestEdge();
+    const me = (await call(context, "GET", "/api/users/me/")).data;
+    const today = new Date().toISOString().slice(0, 10);
+    const csv = (await call(context, "POST", `${W}/user-activity/${String(me.id)}/export/`, { date: today }))
+      .data as unknown as string;
+    expect(csv.split("\r\n")[0]).toBe("Project,Work item,Title,Action,Field,Old value,New value,Time (UTC)");
+    expect(
+      (await call(context, "POST", `${W}/user-activity/${String(me.id)}/export/`, { date: "yesterday" })).status
+    ).toBe(400);
+  });
+
+  it("shows version history for work items and intake items", async () => {
+    const { context } = await createTestEdge();
+    for (const kind of ["work-items", "intake-work-items"]) {
+      const base = `${W}/projects/p1/${kind}/item-1/description-versions`;
+      // oxlint-disable-next-line no-await-in-loop -- one kind at a time
+      const list = await call(context, "GET", `${base}/`);
+      expect(list.data).toMatchObject({ total_results: 1, results: [expect.objectContaining({ id: "v1" })] });
+      // oxlint-disable-next-line no-await-in-loop
+      expect((await call(context, "GET", `${base}/v1/`)).data).toMatchObject({ description_html: "<p>Earlier</p>" });
+    }
+  });
+});

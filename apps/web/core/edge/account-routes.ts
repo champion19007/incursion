@@ -292,6 +292,11 @@ route("GET", "/api/workspaces/:slug/invitations", async (_r, context, { slug }) 
     workspace: { id: workspace.id, name: workspace.name, slug: workspace.slug, logo_url: "" },
   }));
 });
+route("PATCH", "/api/workspaces/:slug/invitations/:invitationId", async (request, context, { slug, invitationId }) => {
+  const role = Number(bodyOf(request.body).role);
+  await context.api.updateInvitationRole(slug!, invitationId!, role);
+  return { id: invitationId, role };
+});
 route("DELETE", "/api/workspaces/:slug/invitations/:invitationId", async (_r, context, { slug, invitationId }) => {
   await context.api.cancelInvitation(slug!, invitationId!);
   return null;

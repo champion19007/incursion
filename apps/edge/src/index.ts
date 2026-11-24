@@ -548,11 +548,39 @@ route("GET", "/api/workspaces/:slug/invites", async (request, env, params) => {
   return json({ invitations: await authStub(env).listInvitations(workspace.id) });
 });
 
+route("PATCH", "/api/workspaces/:slug/invites/:id", async (request, env, params) => {
+  const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const { role } = await readJson<{ role?: unknown }>(request);
+  unwrap(await authStub(env).updateInvitationRole(workspace.id, params.id!, role));
+  return new Response(null, { status: 204 });
+});
+
 route("DELETE", "/api/workspaces/:slug/invites/:id", async (request, env, params) => {
   const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
   if (!(await authStub(env).deleteInvitation(workspace.id, params.id!))) throw new HttpError(404, "not_found");
   return new Response(null, { status: 204 });
 });
+
+// ---------------------------------------------------------------- description history
+
+// A work item's earlier descriptions (workspace-do.ts descriptionVersions), for anyone who may see it.
+route("GET", "/api/workspaces/:slug/work-items/:itemId/description-versions", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  if (!isId(params.itemId)) throw new HttpError(404, "not_found");
+  return json({ versions: unwrap(await stub.descriptionVersions(user.id, params.itemId)) });
+});
+
+route(
+  "GET",
+  "/api/workspaces/:slug/work-items/:itemId/description-versions/:versionId",
+  async (request, env, params) => {
+    const { user } = await authenticate(request, env);
+    const { stub } = await resolveWorkspace(env, params.slug!);
+    if (!isId(params.itemId) || !isId(params.versionId)) throw new HttpError(404, "not_found");
+    return json({ version: unwrap(await stub.descriptionVersion(user.id, params.itemId, params.versionId)) });
+  }
+);
 
 // ---------------------------------------------------------------- AI assistant
 

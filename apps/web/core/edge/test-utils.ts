@@ -559,6 +559,12 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
       return Promise.resolve();
     },
     invitations: () => Promise.resolve([...invitations]),
+    updateInvitationRole: (_slug, invitationId, role) => {
+      const invitation = invitations.find((i) => i.id === invitationId);
+      if (!invitation) return Promise.reject(new EdgeHttpError(404, { error: "not_found" }));
+      invitation.role = role;
+      return Promise.resolve();
+    },
     cancelInvitation: (_slug, invitationId) => {
       const index = invitations.findIndex((i) => i.id === invitationId);
       if (index >= 0) invitations.splice(index, 1);
@@ -593,6 +599,12 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
       deleted = true;
       return Promise.resolve();
     },
+    descriptionVersions: (_slug, itemId) =>
+      Promise.resolve([
+        { id: "v1", project: "p", owned_by: me.id, last_saved_at: "2026-01-01T00:00:00.000Z", item: itemId },
+      ]),
+    descriptionVersion: (_slug, _itemId, versionId) =>
+      Promise.resolve({ id: versionId, description_html: "<p>Earlier</p>", owned_by: me.id }),
     askAi: (_slug, prompt, context) => Promise.resolve(`Answer to "${prompt}"${context ? ` about "${context}"` : ""}`),
     publishSettings: (_slug, projectId) => Promise.resolve(published.get(projectId) ?? null),
     publishProject: (_slug, projectId, input) => {

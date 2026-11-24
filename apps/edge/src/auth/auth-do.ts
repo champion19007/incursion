@@ -750,6 +750,20 @@ export class AuthDO extends DurableObject<Env> {
     return this.invitationRows(workspaceId);
   }
 
+  /** Changes the role a waiting invitation will join with (index.ts checks the admin). */
+  async updateInvitationRole(workspaceId: string, invitationId: string, role: unknown): Promise<TResult<null>> {
+    if (role !== 5 && role !== 15 && role !== 20) return fail(400, "invalid_role");
+    const changed = this.sql
+      .exec(
+        "UPDATE invitations SET role = ? WHERE workspace_id = ? AND id = ? RETURNING id",
+        role,
+        workspaceId,
+        invitationId
+      )
+      .toArray().length;
+    return changed > 0 ? ok(null) : fail(404, "not_found");
+  }
+
   async deleteInvitation(workspaceId: string, invitationId: string): Promise<boolean> {
     return (
       this.sql

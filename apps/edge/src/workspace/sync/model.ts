@@ -16,6 +16,7 @@ import {
   canDeletePlanning,
   canManagePlanning,
   canAddProjectMember,
+  canJoinProject,
   canChangeProjectRole,
   canComment,
   canCreateProject,
@@ -490,7 +491,15 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
       const targetId = String(existing?.user_id ?? fields.user_id);
       const targetWs = workspaceRole(sql, targetId);
       if (op.type === "create") {
-        reject(canAddProjectMember(pr, targetWs, fields.role as TRole));
+        // Adding yourself is joining (only a public project, only as a member); adding anyone
+        // else needs a project admin. The permission check comes first, so a refused request
+        // never learns whether someone is already in the project.
+        // Your own membership is yours to know about.
+        if (targetId === actorId && pr !== null) throw new Rejection(409, "already_a_member");
+        if (targetId === actorId) {
+          const network = Number(one(sql, "SELECT network FROM projects WHERE id = ?", projectId)?.network);
+          reject(canJoinProject(targetWs, network, fields.role));
+        } else reject(canAddProjectMember(pr, targetWs, fields.role as TRole));
         if (projectRole(sql, targetId, projectId) !== null) throw new Rejection(409, "already_a_member");
       } else if (op.type === "update") {
         reject(canChangeProjectRole(actorId, ws, pr, targetId, targetWs, fields.role as TRole));

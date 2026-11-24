@@ -173,6 +173,25 @@ describe("schema versions and migrations", () => {
     });
   });
 
+  it("adds description history that goes with its work item (workspace v34)", async () => {
+    const p = await setupProject();
+    const { itemId } = await p.createItem(p.member);
+    const history = WORKSPACE_MIGRATIONS.find((m) => m.version === 34)!;
+    await runInDurableObject(p.stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("DROP TABLE description_versions");
+      state.storage.transactionSync(() => history.up(sql));
+      expect(sql.exec("SELECT count(*) AS n FROM work_items").one().n).toBe(1);
+      sql.exec(
+        "INSERT INTO description_versions (id, work_item_id, project_id, description_html, owned_by, created_at, last_saved_at) VALUES ('v1', ?, ?, '<p>x</p>', 'u1', 0, 0)",
+        itemId,
+        p.projectId
+      );
+      sql.exec("DELETE FROM work_items WHERE id = ?", itemId);
+      expect(sql.exec("SELECT count(*) AS n FROM description_versions").one().n).toBe(0);
+    });
+  });
+
   it("gives existing members an empty picture, keeping them (workspace v31)", async () => {
     const p = await setupProject();
     const pictures = WORKSPACE_MIGRATIONS.find((m) => m.version === 31)!;

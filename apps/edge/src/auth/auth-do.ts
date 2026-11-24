@@ -49,7 +49,16 @@ export const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 /** Revoked sessions are kept this long for audit before cleanup. */
 const REVOKED_SESSION_RETENTION_SECONDS = 7 * 24 * 60 * 60;
 
-export type TUser = { id: string; email: string; displayName: string; isInstanceAdmin: boolean; hasPassword: boolean };
+export type TUser = {
+  id: string;
+  email: string;
+  displayName: string;
+  isInstanceAdmin: boolean;
+  hasPassword: boolean;
+  /** The person's own uploaded images (/api/users/images/...), or "". */
+  avatarUrl: string;
+  coverUrl: string;
+};
 export type TSession = {
   id: string;
   userId: string;
@@ -66,6 +75,8 @@ type TUserRow = {
   display_name: string;
   password_hash: string | null;
   is_instance_admin: number;
+  avatar_url: string;
+  cover_url: string;
 };
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -146,6 +157,8 @@ const toUser = (row: TUserRow): TUser => ({
   displayName: row.display_name,
   isInstanceAdmin: row.is_instance_admin === 1,
   hasPassword: row.password_hash !== null,
+  avatarUrl: row.avatar_url ?? "",
+  coverUrl: row.cover_url ?? "",
 });
 
 const displayNameFromEmail = (email: string) => email.split("@")[0]!.slice(0, 64);
@@ -350,6 +363,8 @@ export class AuthDO extends DurableObject<Env> {
       // The first account on a fresh instance administers it (same as Plane's instance setup).
       // A listed address administers it too (INSTANCE_ADMIN_EMAILS).
       is_instance_admin: isFirstUser || listed ? 1 : 0,
+      avatar_url: "",
+      cover_url: "",
     };
     this.sql.exec(
       "INSERT INTO users (id, email, display_name, password_hash, is_instance_admin, created_at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -946,6 +961,52 @@ export class AuthDO extends DurableObject<Env> {
       now()
     );
     return ok(workspace);
+  }
+
+  /**
+   * Sets or clears the person's profile picture and cover. Only their own uploaded images are
+   * accepted. Returns the images that were replaced, so their files can be removed.
+   */
+  async setUserImages(
+    userId: string,
+    images: { avatarUrl?: string; coverUrl?: string }
+  ): Promise<TResult<{ user: TUser; workspaceIds: string[]; replaced: string[] }>> {
+    const row = this.userById(userId);
+    if (!row) return fail(404, "not_found");
+    const own = `/api/users/images/${userId}/`;
+    const valid = (url: string) => url === "" || (url.startsWith(own) && url.length < 300 && !url.includes(".."));
+    const replaced: string[] = [];
+    for (const [column, url] of [
+      ["avatar_url", images.avatarUrl],
+      ["cover_url", images.coverUrl],
+    ] as const) {
+      if (url === undefined) continue;
+      if (!valid(url)) return fail(400, "invalid_image");
+      const before = row[column] ?? "";
+      if (before === url) continue;
+      if (before) replaced.push(before);
+      this.sql.exec(`UPDATE users SET ${column} = ? WHERE id = ?`, url, userId);
+    }
+    const workspaceIds = (await this.listWorkspaces(userId)).map((w) => w.id);
+    return ok({ user: toUser(this.userById(userId)!), workspaceIds, replaced });
+  }
+
+  /** Keeps the registry's name in step with the workspace object's (workspace-do.ts renameWorkspace). */
+  async renameWorkspace(workspaceId: string, name: string): Promise<void> {
+    this.sql.exec("UPDATE workspaces SET name = ? WHERE id = ?", name, workspaceId);
+  }
+
+  /**
+   * Forgets a deleted workspace: its slug (so it can be used again), the member index, waiting
+   * invitations, and each person's own data for it (keys end in ":<workspace id>").
+   */
+  async forgetWorkspace(workspaceId: string): Promise<void> {
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec("DELETE FROM invitations WHERE workspace_id = ?", workspaceId);
+      this.sql.exec("DELETE FROM user_data WHERE substr(key, -?) = ?", workspaceId.length + 1, `:${workspaceId}`);
+      // Cascades to workspace_members.
+      this.sql.exec("DELETE FROM workspaces WHERE id = ?", workspaceId);
+    });
   }
 
   /** Removes a slug reservation whose workspace object could not be created. */

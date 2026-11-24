@@ -11,11 +11,12 @@
 
 import type { TRow } from "@plane/edge-sync";
 import { iso } from "./planning-tools";
+import { queryWorkItems } from "./issue-query";
 import { match, route, rows, type TEdgeContext } from "./router";
-import { scope, type TScope } from "./routes";
+import { scope, workItemsOf, type TScope } from "./routes";
 import { EdgeHttpError } from "./session";
 
-const LIMIT = { "quick-links": 50, stickies: 200, drafts: 200 } as const;
+const LIMIT = { "quick-links": 50, stickies: 200, drafts: 200, views: 100, exports: 20 } as const;
 type TKind = keyof typeof LIMIT;
 type TItem = Record<string, unknown> & { id: string };
 
@@ -233,6 +234,178 @@ route("POST", "/api/workspaces/:slug/draft-to-issue/:id", async (request, contex
     drafts.filter((d) => d.id !== id)
   );
   return created;
+});
+
+// ---------------------------------------------------------------- workspace views
+
+// Saved views across every project (Views in the sidebar). Kept per person, so each view is its
+// owner's alone (Plane's "private"); the filters run on the synced copy like All work items.
+// ponytail: personal only; shared workspace views need a synced table.
+const VIEWS = "/api/workspaces/:slug/views";
+const objectOf = (value: unknown) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
+
+route("GET", VIEWS, async (_r, context, { slug }) => load(context, "views", await scope(context, slug!)));
+
+crud("views", VIEWS, (input, s) => {
+  const now = new Date().toISOString();
+  return {
+    id: crypto.randomUUID(),
+    name: text(input.name, 255).trim() || "Untitled view",
+    description: text(input.description, 2000),
+    access: 0,
+    rich_filters: objectOf(input.rich_filters),
+    display_filters: objectOf(input.display_filters),
+    display_properties: objectOf(input.display_properties),
+    query: {},
+    query_data: {},
+    project: "",
+    workspace: s.workspace.id,
+    is_locked: false,
+    is_favorite: false,
+    owned_by: s.me.id,
+    created_by: s.me.id,
+    updated_by: s.me.id,
+    created_at: now,
+    updated_at: now,
+  };
+});
+
+// ---------------------------------------------------------------- exports
+
+// Settings > Exports: the work items this person can see, built in the browser from the synced
+// copy and downloaded at once. The server keeps only a short history; the file itself lives in
+// this tab, so after a reload an old export shows as expired and is simply run again.
+const EXPORTS = "/api/workspaces/:slug/export-issues";
+const files = new Map<string, string>();
+
+const COLUMNS = [
+  ["ID", "id"],
+  ["Project", "project"],
+  ["Name", "name"],
+  ["State", "state"],
+  ["Priority", "priority"],
+  ["Assignees", "assignees"],
+  ["Labels", "labels"],
+  ["Start date", "start_date"],
+  ["Due date", "target_date"],
+  ["Created by", "created_by"],
+  ["Created at", "created_at"],
+  ["Updated at", "updated_at"],
+] as const;
+
+/** One CSV cell. Text a spreadsheet would run as a formula gets a leading apostrophe. */
+const csvCell = (value: unknown) => {
+  let cell = value === null || value === undefined ? "" : String(value);
+  if (/^[=+\-@\t\r]/.test(cell)) cell = `'${cell}`;
+  return /[",\r\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell;
+};
+
+const nameOf = (map: Map<string, TRow>, id: unknown) => String(map.get(String(id))?.name ?? "");
+
+/** The export's rows: the chosen projects (all of them when none are chosen), filtered like a view. */
+const exportRows = async (context: TEdgeContext, s: TScope, projectIds: string[], richFilters: unknown) => {
+  const lookup = async (query: string) =>
+    new Map((await rows(s.copy, query)).map((row) => [String(row.id), row] as const));
+  const [projects, states, labels, members] = await Promise.all([
+    lookup("SELECT id, name, identifier FROM projects WHERE archived_at IS NULL"),
+    lookup("SELECT id, name FROM states"),
+    lookup("SELECT id, name FROM labels"),
+    context.api.members(s.workspace.slug),
+  ]);
+  const people = new Map<string, TRow>(members.map((m) => [m.userId, { name: m.displayName }]));
+  const filters = richFilters && typeof richFilters === "object" ? JSON.stringify(richFilters) : undefined;
+  const out: Record<string, unknown>[] = [];
+  for (const projectId of projectIds.length > 0 ? projectIds : [...projects.keys()]) {
+    const project = projects.get(projectId);
+    if (!project) continue;
+    // oxlint-disable-next-line no-await-in-loop -- one project at a time keeps memory flat
+    const all = await workItemsOf(s.copy, projectId);
+    const items = (filters ? queryWorkItems(all, { filters }).results : all) as typeof all;
+    for (const item of items)
+      out.push({
+        id: `${String(project.identifier)}-${item.sequence_id}`,
+        project: project.name,
+        name: item.name,
+        state: nameOf(states, item.state_id),
+        priority: item.priority,
+        assignees: item.assignee_ids.map((id) => nameOf(people, id)).join(", "),
+        labels: item.label_ids.map((id) => nameOf(labels, id)).join(", "),
+        start_date: item.start_date ?? "",
+        target_date: item.target_date ?? "",
+        created_by: nameOf(people, item.created_by),
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+      });
+  }
+  return out;
+};
+
+/** The export file: CSV (opens in Excel) or JSON. */
+export const exportFile = async (context: TEdgeContext, s: TScope, input: Record<string, unknown>) => {
+  const provider = input.provider;
+  if (provider !== "csv" && provider !== "json")
+    throw new EdgeHttpError(400, { error: "Excel files are not available yet. Choose CSV, which opens in Excel." });
+  const projectIds = Array.isArray(input.project) ? input.project.map(String) : [];
+  const data = await exportRows(context, s, projectIds, input.rich_filters);
+  const body =
+    provider === "json"
+      ? JSON.stringify(data, null, 2)
+      : [COLUMNS.map(([title]) => title), ...data.map((row) => COLUMNS.map(([, key]) => row[key]))]
+          .map((line) => line.map(csvCell).join(","))
+          .join("\r\n");
+  const date = new Date().toISOString().slice(0, 10);
+  return { provider, body, name: `${s.workspace.slug}-work-items-${date}.${provider}` };
+};
+
+route("POST", EXPORTS, async (request, context, { slug }) => {
+  const s = await scope(context, slug!);
+  const input = bodyOf(request.body);
+  const file = await exportFile(context, s, input);
+  const id = crypto.randomUUID();
+  // Start the download (not in tests, which have no page).
+  if (typeof document !== "undefined") {
+    const type = file.provider === "json" ? "application/json" : "text/csv;charset=utf-8";
+    // The byte-order mark makes Excel read the CSV as UTF-8.
+    const url = URL.createObjectURL(new Blob([file.provider === "csv" ? `﻿${file.body}` : file.body], { type }));
+    files.set(id, url);
+    const link = Object.assign(document.createElement("a"), { href: url, download: file.name });
+    link.click();
+  }
+  const now = new Date().toISOString();
+  const entry: TItem = {
+    id,
+    created_at: now,
+    updated_at: now,
+    project: Array.isArray(input.project) ? input.project.map(String) : [],
+    provider: file.provider,
+    status: "completed",
+    url: "",
+    token: "",
+    created_by: s.me.id,
+    updated_by: s.me.id,
+    initiated_by_detail: { id: s.me.id, display_name: s.me.displayName, email: s.me.email, avatar_url: "" },
+  };
+  // The newest 20 are kept.
+  await save(context, "exports", s, [entry, ...(await load(context, "exports", s))].slice(0, LIMIT.exports));
+  return entry;
+});
+
+route("GET", EXPORTS, async (_r, context, { slug }) => {
+  const results = await load(context, "exports", await scope(context, slug!));
+  for (const entry of results) {
+    entry.url = files.get(entry.id) ?? "";
+    entry.status = entry.url ? "completed" : "expired";
+  }
+  return {
+    count: results.length,
+    extra_stats: null,
+    next_cursor: "",
+    next_page_results: false,
+    prev_cursor: "",
+    prev_page_results: false,
+    results,
+    total_pages: 1,
+  };
 });
 
 // ---------------------------------------------------------------- recents

@@ -1,0 +1,88 @@
+/**
+ * Copyright (c) 2023-present Plane Software, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+// Archiving work items and dragging their dates on the timeline, on the edge backend. Both are
+// ordinary work item updates; the server checks the role and records the archive in the item's
+// history (apps/edge: sync/model.ts). Shapes follow Plane's server
+// (apps/api/plane/app/views/issue/archive.py, issue/base.py IssueDateEndpoint).
+
+import { iso } from "./planning-tools";
+import { notFound, one, route, write } from "./router";
+import { bodyOf, scope, workItemView, type TScope } from "./routes";
+import { EdgeHttpError } from "./session";
+
+const P = "/api/workspaces/:slug/projects/:projectId";
+const ARCHIVABLE = new Set(["completed", "cancelled"]);
+
+/** Plane archives only finished work: done or cancelled. */
+const checkArchivable = async (s: TScope, projectId: string, itemId: string) => {
+  const row = await one(
+    s.copy,
+    `SELECT w.id, s.state_group FROM work_items w LEFT JOIN states s ON s.id = w.state_id
+     WHERE w.id = ? AND w.project_id = ?`,
+    itemId,
+    projectId
+  );
+  if (!row) return notFound("work_item");
+  if (!ARCHIVABLE.has(String(row.state_group)))
+    throw new EdgeHttpError(400, { error: "Only completed or cancelled work items can be archived." });
+};
+
+const archive = async (s: TScope, context: Parameters<typeof write>[0], projectId: string, itemIds: string[]) => {
+  // Every item is checked before any is changed, so a refused batch changes nothing.
+  await Promise.all(itemIds.map((itemId) => checkArchivable(s, projectId, itemId)));
+  const archivedAt = Math.floor(Date.now() / 1000);
+  // The server sets the exact time; this is what the screen shows until it syncs.
+  for (const itemId of itemIds)
+    // oxlint-disable-next-line no-await-in-loop -- one write at a time, in order
+    await write(context, s.copy, "work_item", "update", itemId, { archived_at: archivedAt });
+  return { archived_at: iso(archivedAt) };
+};
+
+for (const kind of ["issues", "epics"]) {
+  const ITEM = `${P}/${kind}/:issueId/archive`;
+  route("POST", ITEM, async (_r, context, { slug, projectId, issueId }) =>
+    archive(await scope(context, slug!), context, projectId!, [issueId!])
+  );
+  route("DELETE", ITEM, async (_r, context, { slug, issueId }) => {
+    const s = await scope(context, slug!);
+    if (!(await one(s.copy, "SELECT id FROM work_items WHERE id = ?", issueId))) return notFound("work_item");
+    await write(context, s.copy, "work_item", "update", issueId!, { archived_at: null });
+    return null;
+  });
+  // An archived work item's own page.
+  route("GET", ITEM, async (_r, context, { slug, issueId }) => workItemView(await scope(context, slug!), issueId!));
+}
+
+route("POST", `${P}/bulk-archive-issues`, async (request, context, { slug, projectId }) => {
+  const ids = bodyOf(request.body).issue_ids;
+  if (!Array.isArray(ids) || ids.length === 0) throw new EdgeHttpError(400, { error: "Choose work items to archive." });
+  return archive(await scope(context, slug!), context, projectId!, [...new Set(ids.map(String))]);
+});
+
+/** Timeline drag: { updates: [{ id, start_date?, target_date? }] }. */
+route("POST", `${P}/issue-dates`, async (request, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  const updates = bodyOf(request.body).updates;
+  if (!Array.isArray(updates)) throw new EdgeHttpError(400, { error: "updates_required" });
+  const changes = (updates as Record<string, unknown>[])
+    .map((update) => {
+      const fields: Record<string, unknown> = {};
+      for (const key of ["start_date", "target_date"] as const)
+        if (typeof update[key] === "string" || update[key] === null) fields[key] = update[key];
+      return { id: String(update.id ?? ""), fields };
+    })
+    .filter((change) => Object.keys(change.fields).length > 0);
+  // All items must be in this project before any date moves.
+  const found = await Promise.all(
+    changes.map(({ id }) => one(s.copy, "SELECT id FROM work_items WHERE id = ? AND project_id = ?", id, projectId))
+  );
+  if (found.some((row) => !row)) return notFound("work_item");
+  for (const { id, fields } of changes)
+    // oxlint-disable-next-line no-await-in-loop -- one write at a time, in order
+    await write(context, s.copy, "work_item", "update", id, fields);
+  return null;
+});

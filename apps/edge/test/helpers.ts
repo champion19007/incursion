@@ -11,6 +11,8 @@ export const ORIGIN = "http://localhost:8787";
 type TCallOptions = {
   method?: string;
   body?: unknown;
+  /** A body sent as is (a file upload), instead of JSON. */
+  raw?: BodyInit;
   token?: string;
   cookie?: string;
   /** Defaults to the app origin; pass null to omit the header. */
@@ -33,6 +35,7 @@ export const call = (path: string, options: TCallOptions = {}) => {
   const init: RequestInit = { method: options.method ?? (options.body === undefined ? "GET" : "POST"), headers };
   if (options.redirect) init.redirect = options.redirect;
   if (options.body !== undefined) init.body = JSON.stringify(options.body);
+  if (options.raw !== undefined) init.body = options.raw;
   return exports.default.fetch(new Request(`${ORIGIN}${path}`, init));
 };
 

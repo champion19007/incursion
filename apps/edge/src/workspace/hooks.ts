@@ -64,7 +64,7 @@ const encoder = new TextEncoder();
 const hex = (bytes: ArrayBuffer) =>
   Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
 
-const hmacHex = async (key: string, message: BufferSource) => {
+export const hmacHex = async (key: string, message: BufferSource) => {
   const imported = await crypto.subtle.importKey("raw", encoder.encode(key), { name: "HMAC", hash: "SHA-256" }, false, [
     "sign",
   ]);

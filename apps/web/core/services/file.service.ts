@@ -9,7 +9,8 @@ import type { AxiosRequestConfig } from "axios";
 // plane types
 import { API_BASE_URL } from "@plane/constants";
 import { getFileMetaDataForUpload, generateFileUploadPayload } from "@plane/services";
-import type { EFileAssetType, TFileEntityInfo, TFileSignedURLResponse } from "@plane/types";
+import { EFileAssetType } from "@plane/types";
+import type { TFileEntityInfo, TFileSignedURLResponse } from "@plane/types";
 import { getAssetIdFromUrl } from "@plane/utils";
 // helpers
 // services
@@ -76,6 +77,36 @@ const uploadEditorAssetToEdge = async (
   return {
     asset_id: assetId,
     asset_url: `/api/assets/v2/workspaces/${workspaceSlug}/${assetId}/`,
+    upload_data: { url: "", fields: {} },
+  } as unknown as TFileSignedURLResponse;
+};
+
+/**
+ * Edge: a profile picture or cover goes to the app's own server under the person's account. It
+ * shows once the profile form is saved with the address returned here.
+ */
+const uploadUserImageToEdge = async (data: TFileEntityInfo, file: File): Promise<TFileSignedURLResponse> => {
+  const kind = data.entity_type === EFileAssetType.USER_COVER ? "cover" : "avatar";
+  const stored = await axios
+    .put<{ url: string }>("/api/users/me/images", file, {
+      params: { kind },
+      headers: { "content-type": file.type || "application/octet-stream" },
+      withCredentials: true,
+    })
+    .catch((error: { response?: { data?: { error?: string } } }) => {
+      const code = error.response?.data?.error;
+      throw {
+        error:
+          code === "image_required"
+            ? "Choose a PNG, JPEG, GIF or WebP image."
+            : code === "file_too_large"
+              ? "Images can be up to 5 MB."
+              : "The image could not be uploaded.",
+      };
+    });
+  return {
+    asset_id: stored.data.url.split("/").at(-1) ?? "",
+    asset_url: stored.data.url,
     upload_data: { url: "", fields: {} },
   } as unknown as TFileSignedURLResponse;
 };
@@ -214,6 +245,7 @@ export class FileService extends APIService {
   }
 
   async uploadUserAsset(data: TFileEntityInfo, file: File): Promise<TFileSignedURLResponse> {
+    if (isEdgeBackend) return uploadUserImageToEdge(data, file);
     const fileMetaData = await getFileMetaDataForUpload(file);
     return this.post(`/api/assets/v2/user-assets/`, {
       ...data,

@@ -963,6 +963,35 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 30,
+    name: "webhooks",
+    up: (sql) => {
+      sql.exec(`
+        -- Server only, never synced: Settings > Webhooks (workspace/webhooks.ts). config holds the
+        -- address and signing secret, encrypted with a key derived from SESSION_SECRET; events is
+        -- JSON flags by Plane event name (project, issue, cycle, module, issue_comment).
+        CREATE TABLE webhooks (
+          id TEXT PRIMARY KEY,
+          config TEXT NOT NULL,
+          events TEXT NOT NULL,
+          is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
+  {
+    version: 31,
+    name: "member profile pictures",
+    up: (sql) => {
+      // A copy of the person's profile picture address (auth-do.ts users.avatar_url), kept in step
+      // when they change it, so member lists show it without asking the account object.
+      sql.exec("ALTER TABLE members ADD COLUMN avatar_url TEXT NOT NULL DEFAULT ''");
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

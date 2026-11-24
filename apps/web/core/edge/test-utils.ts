@@ -25,6 +25,7 @@ import {
   EdgeHttpError,
   type IEdgeApi,
   type TEdgeInvitation,
+  type TEdgeWebhook,
   type TEdgeMember,
   type TEdgeUser,
   type TEdgeWorkspace,
@@ -467,11 +468,13 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
   };
   const workspace: TEdgeWorkspace = { id: "ws-1", slug: "acme", name: "Acme", role: 20 };
   const members: TEdgeMember[] = [{ userId: me.id, displayName: "Alice", role: 20, email: me.email }];
+  let deleted = false;
   const server = new FakeServer(me.id);
   const slackWebhooks = new Map<string, string>();
   /** A person's own stored values (the server's user_data), by key. */
   const userData = new Map<string, string>();
   const invitations: TEdgeInvitation[] = [];
+  const webhooks: TEdgeWebhook[] = [];
   const copy = new LocalCopy();
   const client = new SyncClient({
     sql: fromSqliteWasm(new sqlite3.oo1.DB(":memory:") as unknown as TOo1Database),
@@ -518,7 +521,7 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
   };
   const api: IEdgeApi = {
     me: () => Promise.resolve(me),
-    workspaces: () => Promise.resolve([workspace]),
+    workspaces: () => Promise.resolve(deleted ? [] : [workspace]),
     createWorkspace: (slug, name) => Promise.resolve({ id: "ws-new", slug, name, role: 20 }),
     members: () => Promise.resolve(members),
     addMember: (_slug, email, role) => {
@@ -533,6 +536,12 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
     setUserData: (key, value) => {
       userData.set(key, value);
       return Promise.resolve();
+    },
+    setMyImages: (images) => {
+      if (images.avatarUrl !== undefined) me.avatarUrl = images.avatarUrl;
+      if (images.coverUrl !== undefined) me.coverUrl = images.coverUrl;
+      for (const member of members) if (member.userId === me.id) member.avatarUrl = me.avatarUrl;
+      return Promise.resolve(me);
     },
     renameMe: (displayName) => {
       me.displayName = displayName;
@@ -549,6 +558,57 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
       if (index >= 0) invitations.splice(index, 1);
       return Promise.resolve();
     },
+    updateMemberRole: (_slug, userId, role) => {
+      const member = members.find((m) => m.userId === userId);
+      if (!member) return Promise.reject(new EdgeHttpError(404, { error: "not_a_member" }));
+      member.role = role;
+      return Promise.resolve(member);
+    },
+    removeMember: (_slug, userId) => {
+      members.splice(
+        members.findIndex((m) => m.userId === userId),
+        1
+      );
+      return Promise.resolve();
+    },
+    leaveWorkspace: () => {
+      members.splice(
+        members.findIndex((m) => m.userId === me.id),
+        1
+      );
+      return Promise.resolve();
+    },
+    renameWorkspace: (_slug, name) => {
+      workspace.name = name.trim();
+      return Promise.resolve(workspace);
+    },
+    deleteWorkspace: () => {
+      deleted = true;
+      return Promise.resolve();
+    },
+    webhooks: () => Promise.resolve(webhooks.map(({ secret_key: _secret, ...hook }) => hook)),
+    createWebhook: (_slug, input) => {
+      if (!String(input.url ?? "").startsWith("https://"))
+        return Promise.reject(new EdgeHttpError(400, { error: "invalid_webhook_url" }));
+      const hook = { ...input, id: `hook-${webhooks.length + 1}`, secret_key: "plane_wh_test" };
+      webhooks.push(hook);
+      return Promise.resolve(hook);
+    },
+    updateWebhook: (_slug, webhookId, input) => {
+      const hook = webhooks.find((h) => h.id === webhookId);
+      if (!hook) return Promise.reject(new EdgeHttpError(404, { error: "not_found" }));
+      Object.assign(hook, input);
+      return Promise.resolve(hook);
+    },
+    deleteWebhook: (_slug, webhookId) => {
+      webhooks.splice(
+        webhooks.findIndex((h) => h.id === webhookId),
+        1
+      );
+      return Promise.resolve();
+    },
+    regenerateWebhookSecret: (_slug, webhookId) =>
+      Promise.resolve({ ...webhooks.find((h) => h.id === webhookId)!, secret_key: "plane_wh_new" }),
     setSlackWebhook: (_slug, integrationId, url) => {
       slackWebhooks.set(integrationId, url);
       return Promise.resolve();

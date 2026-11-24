@@ -113,6 +113,50 @@ describe("schema versions and migrations", () => {
     });
   });
 
+  it("gives existing accounts an empty picture and cover (auth v8)", async () => {
+    const images = AUTH_MIGRATIONS.find((m) => m.version === 8)!;
+    // Any spare database will do: the migration only needs a users table with people in it.
+    await runInDurableObject(workspaceStub(env, crypto.randomUUID()), (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT NOT NULL) STRICT");
+      sql.exec("INSERT INTO users (id, email) VALUES ('u1', 'a@example.com')");
+      state.storage.transactionSync(() => images.up(sql));
+      expect(sql.exec("SELECT avatar_url, cover_url FROM users").toArray()).toEqual([
+        { avatar_url: "", cover_url: "" },
+      ]);
+    });
+  });
+
+  it("gives existing members an empty picture, keeping them (workspace v31)", async () => {
+    const p = await setupProject();
+    const pictures = WORKSPACE_MIGRATIONS.find((m) => m.version === 31)!;
+    await runInDurableObject(p.stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      const before = sql.exec("SELECT count(*) AS n FROM members").one().n;
+      sql.exec("ALTER TABLE members DROP COLUMN avatar_url");
+      state.storage.transactionSync(() => pictures.up(sql));
+      expect(sql.exec("SELECT count(*) AS n FROM members").one().n).toBe(before);
+      expect(sql.exec("SELECT DISTINCT avatar_url FROM members").toArray()).toEqual([{ avatar_url: "" }]);
+    });
+  });
+
+  it("adds the webhooks table to a database that already has work, keeping that work", async () => {
+    const p = await setupProject();
+    await p.createItem(p.member);
+    const webhooks = WORKSPACE_MIGRATIONS.find((m) => m.version === 30)!;
+    await runInDurableObject(p.stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("DROP TABLE webhooks");
+      state.storage.transactionSync(() => webhooks.up(sql));
+      expect(sql.exec("SELECT count(*) AS n FROM work_items").one().n).toBe(1);
+      sql.exec(
+        "INSERT INTO webhooks (id, config, events, created_by, created_at, updated_at) VALUES ('h1', 'sealed', '{}', 'u1', 0, 0)"
+      );
+      expect(sql.exec("SELECT is_active FROM webhooks").one().is_active).toBe(1);
+      expect(() => sql.exec("UPDATE webhooks SET is_active = 2")).toThrow();
+    });
+  });
+
   it("adds reactions to a database that already has work items, one per person and emoji", async () => {
     const p = await setupProject();
     const { itemId } = await p.createItem(p.member);

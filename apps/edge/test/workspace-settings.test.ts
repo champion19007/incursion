@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+
+// Settings > General: renaming and deleting a workspace (workspace-do.ts, auth-do.ts).
+
+import { env } from "cloudflare:workers";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { call, callJson, signup, uniqueEmail } from "./helpers";
+import { setupProject } from "./sync-helpers";
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("renaming a workspace", () => {
+  it("lets admins rename it everywhere, and refuses others and blank names", async () => {
+    const p = await setupProject();
+    const path = `/api/workspaces/${p.workspace.slug}`;
+    expect((await call(path, { method: "PATCH", token: p.member.token, body: { name: "Mine now" } })).status).toBe(403);
+    expect(await callJson(path, { method: "PATCH", token: p.admin.token, body: { name: "   " } })).toMatchObject({
+      status: 400,
+      body: { error: "invalid_name" },
+    });
+
+    const renamed = await callJson<{ workspace: { name: string; slug: string } }>(path, {
+      method: "PATCH",
+      token: p.admin.token,
+      body: { name: "  Acme Labs " },
+    });
+    expect(renamed.body.workspace).toMatchObject({ name: "Acme Labs", slug: p.workspace.slug });
+    // Every member's workspace list shows the new name.
+    const listed = await callJson<{ workspaces: { slug: string; name: string }[] }>("/api/workspaces", {
+      token: p.member.token,
+    });
+    expect(listed.body.workspaces.find((w) => w.slug === p.workspace.slug)?.name).toBe("Acme Labs");
+  });
+});
+
+describe("deleting a workspace", () => {
+  it("lets only admins delete, then removes it, its files, invites and people's data for it, keeping a backup", async () => {
+    const p = await setupProject();
+    const path = `/api/workspaces/${p.workspace.slug}`;
+    const id = p.workspace.id;
+    await env.FILES.put(`ws/${id}/upload/a.txt`, "attachment");
+    await call(`${path}/invites`, { token: p.admin.token, body: { email: uniqueEmail("later"), role: 15 } });
+    const put = (key: string) =>
+      call(`/api/users/me/data/${encodeURIComponent(key)}`, {
+        method: "PUT",
+        token: p.admin.token,
+        body: { value: "[]" },
+      });
+    await put(`quick-links:${id}`);
+    await put("quick-links:some-other-workspace");
+
+    expect((await call(path, { method: "DELETE", token: p.member.token })).status).toBe(403);
+    expect((await call(path, { method: "DELETE", token: p.admin.token })).status).toBe(204);
+
+    // Gone for everyone, and the name can be used again.
+    expect((await call(path, { token: p.admin.token })).status).toBe(404);
+    expect((await call(`${path}/members`, { token: p.member.token })).status).toBe(404);
+    const listed = await callJson<{ workspaces: { id: string }[] }>("/api/workspaces", { token: p.member.token });
+    expect(listed.body.workspaces.map((w) => w.id)).not.toContain(id);
+    // Files are removed; the final export stays with the backups.
+    expect((await env.FILES.list({ prefix: `ws/${id}/` })).objects).toEqual([]);
+    expect((await env.FILES.list({ prefix: `backups/workspaces/${id}/` })).objects.length).toBe(1);
+    // Data for this workspace is forgotten; data for others is kept.
+    const read = (key: string) =>
+      callJson<{ value: string | null }>(`/api/users/me/data/${encodeURIComponent(key)}`, { token: p.admin.token });
+    expect((await read(`quick-links:${id}`)).body.value).toBeNull();
+    expect((await read("quick-links:some-other-workspace")).body.value).toBe("[]");
+
+    const again = await callJson<{ workspace: { slug: string } }>("/api/workspaces", {
+      token: (await signup("again")).token,
+      body: { slug: p.workspace.slug, name: "Fresh start" },
+    });
+    expect(again.status).toBe(201);
+  });
+
+  it("deletes nothing if the final backup cannot be written", async () => {
+    const p = await setupProject();
+    const path = `/api/workspaces/${p.workspace.slug}`;
+    vi.spyOn(env.FILES, "put").mockRejectedValue(new Error("R2 is down"));
+    expect(await callJson(path, { method: "DELETE", token: p.admin.token })).toMatchObject({
+      status: 503,
+      body: { error: "backup_failed" },
+    });
+    vi.restoreAllMocks();
+    expect((await call(path, { token: p.admin.token })).status).toBe(200);
+    expect((await p.sql("SELECT count(*) AS n FROM projects"))[0]!.n).toBe(1);
+  });
+});

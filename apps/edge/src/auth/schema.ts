@@ -185,4 +185,15 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 8,
+    name: "profile pictures and covers",
+    up: (sql) => {
+      sql.exec(`
+        -- Addresses of the person's own uploaded images (/api/users/images/<user id>/...), or ''.
+        ALTER TABLE users ADD COLUMN avatar_url TEXT NOT NULL DEFAULT '';
+        ALTER TABLE users ADD COLUMN cover_url TEXT NOT NULL DEFAULT '';
+      `);
+    },
+  },
 ];

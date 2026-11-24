@@ -51,6 +51,17 @@ import { projectRole, snapshotFor, type TRow } from "./sync/model";
 import { snapshotWrites } from "./sync/snapshots";
 import { digestsFor, DIGEST_DELAY_MS } from "./email-digest";
 import { isSlackWorthy, openSlackUrl, sealSlackUrl, SLACK_URL, slackLines } from "./slack";
+import {
+  checkWebhookUrl,
+  eventsOf,
+  MAX_WEBHOOKS,
+  newWebhookSecret,
+  openWebhook,
+  sealWebhook,
+  signWebhook,
+  webhookEvents,
+  type TWebhookEvents,
+} from "./webhooks";
 import { applyDelivery, hookAnswer, hookRowId, normalize, type THookRequest, type TProvider } from "./hooks";
 import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
 import { TABLE, type TOpType } from "@plane/edge-sync";
@@ -98,8 +109,8 @@ export const opsMessages = (parts: string[]): string[] => {
 
 export type TSnapshot = { schemaVersion: number; seq: number; entities: Record<TEntity, TRow[]> };
 
-export type TMemberUser = { id: string; email: string; displayName: string };
-export type TMemberView = { userId: string; displayName: string; email?: string; role: TRole };
+export type TMemberUser = { id: string; email: string; displayName: string; avatarUrl?: string };
+export type TMemberView = { userId: string; displayName: string; email?: string; role: TRole; avatarUrl: string };
 
 type TSocketAttachment = { userId: string; clientId: string | null };
 /** A live docs socket (collab.ts). pageId is set once the doc is authorised. */
@@ -160,13 +171,18 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   private memberView(userId: string, withEmail: boolean): TMemberView | undefined {
     const row = this.sql
-      .exec<{ user_id: string; email: string; display_name: string; role: number }>(
-        "SELECT user_id, email, display_name, role FROM members WHERE user_id = ?",
+      .exec<{ user_id: string; email: string; display_name: string; role: number; avatar_url: string }>(
+        "SELECT user_id, email, display_name, role, avatar_url FROM members WHERE user_id = ?",
         userId
       )
       .toArray()[0];
     if (!row || !isRole(row.role)) return undefined;
-    const view: TMemberView = { userId: row.user_id, displayName: row.display_name, role: row.role };
+    const view: TMemberView = {
+      userId: row.user_id,
+      displayName: row.display_name,
+      role: row.role,
+      avatarUrl: row.avatar_url,
+    };
     if (withEmail) view.email = row.email;
     return view;
   }
@@ -188,13 +204,14 @@ export class WorkspaceDO extends DurableObject<Env> {
         t
       );
       this.sql.exec(
-        "INSERT INTO members (user_id, email, display_name, role, joined_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO members (user_id, email, display_name, role, joined_at, updated_at, avatar_url) VALUES (?, ?, ?, ?, ?, ?, ?)",
         input.owner.id,
         input.owner.email,
         input.owner.displayName,
         ROLE.ADMIN,
         t,
-        t
+        t,
+        input.owner.avatarUrl ?? ""
       );
     });
     await this.pushMemberIndex();
@@ -230,13 +247,14 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (this.roleOf(user.id) !== null) return fail(409, "already_a_member");
     const t = now();
     this.sql.exec(
-      "INSERT INTO members (user_id, email, display_name, role, joined_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO members (user_id, email, display_name, role, joined_at, updated_at, avatar_url) VALUES (?, ?, ?, ?, ?, ?, ?)",
       user.id,
       user.email,
       user.displayName,
       role,
       t,
-      t
+      t,
+      user.avatarUrl ?? ""
     );
     await this.pushMemberIndex();
     return ok(this.memberView(user.id, true)!);
@@ -247,6 +265,11 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (this.roleOf(userId) === null) return;
     this.sql.exec("UPDATE members SET display_name = ?, updated_at = ? WHERE user_id = ?", displayName, now(), userId);
     await this.pushMemberIndex();
+  }
+
+  /** Keeps a member's profile picture in step with their account (the account changed it). */
+  async setMemberAvatar(userId: string, avatarUrl: string): Promise<void> {
+    this.sql.exec("UPDATE members SET avatar_url = ?, updated_at = ? WHERE user_id = ?", avatarUrl, now(), userId);
   }
 
   async updateMemberRole(actorId: string, targetId: string, role: unknown): Promise<TResult<TMemberView>> {
@@ -297,6 +320,56 @@ export class WorkspaceDO extends DurableObject<Env> {
     this.sql.exec("DELETE FROM members WHERE user_id = ?", actorId);
     this.disconnectUser(actorId, "left");
     await this.pushMemberIndex();
+    return ok(null);
+  }
+
+  /** Renames the workspace here and in the account registry (admins). */
+  async renameWorkspace(actorId: string, name: string): Promise<TResult<TWorkspaceRef>> {
+    const workspace = this.workspace();
+    if (!workspace) return fail(404, "workspace_not_found");
+    if (this.roleOf(actorId) !== ROLE.ADMIN) return fail(403, "admin_required");
+    const trimmed = name.trim();
+    if (trimmed.length < 1 || trimmed.length > 80) return fail(400, "invalid_name");
+    this.sql.exec("UPDATE workspace SET name = ? WHERE singleton = 1", trimmed);
+    await authStub(this.env).renameWorkspace(workspace.id, trimmed);
+    return ok({ ...workspace, name: trimmed });
+  }
+
+  /**
+   * Deletes the workspace and everything in it (admins). A final export is written first and
+   * kept with the daily backups (cleared by the R2 lifecycle rule after 14 days); if it cannot be
+   * written, nothing is deleted. Then the account registry forgets it, its files are removed,
+   * everyone connected is sent away, and this object's storage is wiped.
+   */
+  async deleteWorkspace(actorId: string): Promise<TResult<null>> {
+    const workspace = this.workspace();
+    if (!workspace || !this.isWorkspaceObject(workspace.id)) return fail(404, "workspace_not_found");
+    if (this.roleOf(actorId) !== ROLE.ADMIN) return fail(403, "admin_required");
+    try {
+      const backup = await this.writeBackup();
+      if (!backup.ok) return fail(503, "backup_failed");
+    } catch {
+      return fail(503, "backup_failed");
+    }
+    await authStub(this.env).forgetWorkspace(workspace.id);
+    const prefix = workspacePrefix(workspace.id);
+    let cursor: string | undefined;
+    do {
+      // oxlint-disable-next-line no-await-in-loop -- pagination needs the cursor from the previous page
+      const page = await this.env.FILES.list(cursor ? { prefix, cursor } : { prefix });
+      // oxlint-disable-next-line no-await-in-loop
+      if (page.objects.length > 0) await this.env.FILES.delete(page.objects.map((o) => o.key));
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+    for (const socket of this.ctx.getWebSockets()) {
+      try {
+        socket.close(4004, "workspace_deleted");
+      } catch {
+        // already closed
+      }
+    }
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
     return ok(null);
   }
 
@@ -803,6 +876,135 @@ export class WorkspaceDO extends DurableObject<Env> {
     ]);
   }
 
+  // ---------------------------------------------------------------- webhooks
+
+  /** A webhook in Plane's shape; the secret only when asked (just made or regenerated). */
+  private async webhookView(row: Record<string, SqlStorageValue>, withSecret = false) {
+    const config = await openWebhook(this.env.SESSION_SECRET, String(row.id), String(row.config));
+    return {
+      id: String(row.id),
+      url: config.url,
+      is_active: row.is_active === 1,
+      ...(JSON.parse(String(row.events)) as TWebhookEvents),
+      created_at: new Date(Number(row.created_at) * 1000).toISOString(),
+      updated_at: new Date(Number(row.updated_at) * 1000).toISOString(),
+      ...(withSecret ? { secret_key: config.secret } : {}),
+    };
+  }
+
+  private webhookRow(id: string) {
+    return this.sql.exec("SELECT * FROM webhooks WHERE id = ?", id).toArray()[0];
+  }
+
+  /** Every webhook, for workspace admins (index.ts checks the role). */
+  async listWebhooks() {
+    const rows = this.sql.exec("SELECT * FROM webhooks ORDER BY created_at").toArray();
+    return Promise.all(rows.map((row) => this.webhookView(row)));
+  }
+
+  async createWebhook(actorId: string, input: Record<string, unknown>) {
+    const url = checkWebhookUrl(input.url);
+    if (!url) return fail(400, "invalid_webhook_url");
+    if (Number(this.sql.exec("SELECT count(*) AS n FROM webhooks").one().n) >= MAX_WEBHOOKS)
+      return fail(400, "too_many_webhooks");
+    const id = crypto.randomUUID();
+    const t = Math.floor(Date.now() / 1000);
+    this.sql.exec(
+      "INSERT INTO webhooks (id, config, events, is_active, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      id,
+      await sealWebhook(this.env.SESSION_SECRET, id, { url, secret: newWebhookSecret() }),
+      JSON.stringify(eventsOf(input)),
+      input.is_active === false ? 0 : 1,
+      actorId,
+      t,
+      t
+    );
+    return ok(await this.webhookView(this.webhookRow(id)!, true));
+  }
+
+  async updateWebhook(id: string, input: Record<string, unknown>) {
+    const row = this.webhookRow(id);
+    if (!row) return fail(404, "not_found");
+    const config = await openWebhook(this.env.SESSION_SECRET, id, String(row.config));
+    if (input.url !== undefined) {
+      const url = checkWebhookUrl(input.url);
+      if (!url) return fail(400, "invalid_webhook_url");
+      config.url = url;
+    }
+    const events = eventsOf(input, JSON.parse(String(row.events)) as TWebhookEvents);
+    const active = typeof input.is_active === "boolean" ? Number(input.is_active) : row.is_active;
+    this.sql.exec(
+      "UPDATE webhooks SET config = ?, events = ?, is_active = ?, updated_at = ? WHERE id = ?",
+      await sealWebhook(this.env.SESSION_SECRET, id, config),
+      JSON.stringify(events),
+      active,
+      Math.floor(Date.now() / 1000),
+      id
+    );
+    return ok(await this.webhookView(this.webhookRow(id)!));
+  }
+
+  deleteWebhook(id: string) {
+    return this.sql.exec("DELETE FROM webhooks WHERE id = ?", id).rowsWritten > 0;
+  }
+
+  /** A new signing secret; the old one stops working at once. */
+  async regenerateWebhookSecret(id: string) {
+    const row = this.webhookRow(id);
+    if (!row) return fail(404, "not_found");
+    const config = await openWebhook(this.env.SESSION_SECRET, id, String(row.config));
+    this.sql.exec(
+      "UPDATE webhooks SET config = ?, updated_at = ? WHERE id = ?",
+      await sealWebhook(this.env.SESSION_SECRET, id, { url: config.url, secret: newWebhookSecret() }),
+      Math.floor(Date.now() / 1000),
+      id
+    );
+    return ok(await this.webhookView(this.webhookRow(id)!, true));
+  }
+
+  /** One signed POST per active webhook that cares about something in this batch. */
+  private notifyWebhooks(ops: TCommittedOp[]) {
+    const hooks = this.sql
+      .exec<{ id: string; config: string; events: string }>(
+        "SELECT id, config, events FROM webhooks WHERE is_active = 1"
+      )
+      .toArray();
+    const workspace = this.workspace();
+    if (hooks.length === 0 || !workspace) return;
+    for (const hook of hooks) {
+      const events = webhookEvents(this.sql, ops, JSON.parse(hook.events) as TWebhookEvents);
+      if (events.length > 0)
+        this.ctx.waitUntil(
+          this.postWebhook(
+            hook.id,
+            hook.config,
+            JSON.stringify({ webhook_id: hook.id, workspace_id: workspace.id, events })
+          )
+        );
+    }
+  }
+
+  private async postWebhook(webhookId: string, sealed: string, body: string) {
+    try {
+      const { url, secret } = await openWebhook(this.env.SESSION_SECRET, webhookId, sealed);
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "user-agent": "Qwertyqas-Webhook/1",
+          "x-plane-signature": await signWebhook(secret, body),
+        },
+        body,
+        redirect: "manual",
+        signal: AbortSignal.timeout(10_000),
+      });
+      // ponytail: failures are logged, not retried or shown in settings; add a delivery log if asked.
+      if (!response.ok) console.warn("webhook not delivered", webhookId, response.status);
+    } catch {
+      console.warn("webhook unreachable", webhookId);
+    }
+  }
+
   // ---------------------------------------------------------------- agile report snapshots
 
   /** Records each project's agile totals for the burndown, once a day (Django: a daily task). */
@@ -1247,6 +1449,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (committed.length === 0) return;
     if (committed.some((c) => c.op.entity === "notification")) void this.scheduleDigest();
     if (committed.some((c) => isSlackWorthy(c.op))) this.notifySlack(committed.map((c) => c.op));
+    this.notifyWebhooks(committed.map((c) => c.op));
     const json = committed.map((c) => JSON.stringify(c.op));
     const built = new Map<string, string[]>();
     for (const socket of this.ctx.getWebSockets()) {

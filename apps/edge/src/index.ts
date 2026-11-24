@@ -90,7 +90,7 @@ const acceptInvitations = async (env: Env, user: TUser) => {
     // oxlint-disable-next-line no-await-in-loop -- one workspace object at a time
     const result = await workspaceStub(env, invitation.workspaceId).addMember(
       invitation.invitedBy,
-      { id: user.id, email: user.email, displayName: user.displayName },
+      { id: user.id, email: user.email, displayName: user.displayName, avatarUrl: user.avatarUrl },
       invitation.role
     );
     if (!result.ok && result.code !== "already_a_member") console.error("invitation not accepted", result.code);
@@ -429,6 +429,65 @@ route("PATCH", "/api/users/me/name", async (request, env) => {
   return json({ user: result.user });
 });
 
+// ---------------------------------------------------------------- profile pictures and covers
+
+const IMAGE_KINDS = new Set(["avatar", "cover"]);
+const IMAGE_TYPES = /^image\/(png|jpeg|gif|webp)$/;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+/** Stores an image for the signed-in person; it shows once the profile is saved with its address. */
+route("PUT", "/api/users/me/images", async (request, env, _params, url) => {
+  const { user } = await authenticate(request, env);
+  const kind = url.searchParams.get("kind") ?? "";
+  if (!IMAGE_KINDS.has(kind)) throw new HttpError(400, "invalid_kind");
+  const contentType = request.headers.get("content-type") ?? "";
+  if (!IMAGE_TYPES.test(contentType)) throw new HttpError(415, "image_required");
+  const size = Number(request.headers.get("content-length"));
+  if (!Number.isInteger(size) || size <= 0) throw new HttpError(411, "length_required");
+  if (size > MAX_IMAGE_BYTES) throw new HttpError(413, "file_too_large");
+  // Refused near R2's free amounts, so storage never bills.
+  if (!(await authStub(env).reserveR2Write(size, "upload"))) throw new HttpError(507, "storage_full");
+  const path = `${user.id}/${kind}/${crypto.randomUUID()}`;
+  await env.FILES.put(`users/${path}`, request.body, { httpMetadata: { contentType } });
+  return json({ url: `/api/users/images/${path}` }, { status: 201 });
+});
+
+/** Profile images, for anyone signed in (teammates see each other's pictures). */
+route("GET", "/api/users/images/:userId/:kind/:file", async (request, env, params) => {
+  await authenticate(request, env);
+  if (!isId(params.userId) || !IMAGE_KINDS.has(params.kind!) || !isId(params.file))
+    throw new HttpError(404, "not_found");
+  const file = await env.FILES.get(`users/${params.userId}/${params.kind}/${params.file}`);
+  if (!file || !IMAGE_TYPES.test(file.httpMetadata?.contentType ?? "")) throw new HttpError(404, "not_found");
+  return new Response(file.body, {
+    headers: {
+      "content-type": file.httpMetadata!.contentType!,
+      // The address changes with every upload, so a long private cache is safe.
+      "cache-control": "private, max-age=604800, immutable",
+      "x-content-type-options": "nosniff",
+    },
+  });
+});
+
+/** Sets or clears the picture and cover ("" clears); member lists everywhere follow. */
+route("PATCH", "/api/users/me/images", async (request, env) => {
+  const { user, session } = await authenticate(request, env);
+  const body = await readJson<{ avatarUrl?: unknown; coverUrl?: unknown }>(request);
+  const images: { avatarUrl?: string; coverUrl?: string } = {};
+  if (typeof body.avatarUrl === "string") images.avatarUrl = body.avatarUrl;
+  if (typeof body.coverUrl === "string") images.coverUrl = body.coverUrl;
+  const result = unwrap(await authStub(env).setUserImages(user.id, images));
+  if (session) sessionCache.delete(session.id);
+  if (images.avatarUrl !== undefined)
+    await Promise.all(
+      result.workspaceIds.map((id) => workspaceStub(env, id).setMemberAvatar(user.id, result.user.avatarUrl))
+    );
+  // Replaced images are no longer shown anywhere.
+  const keys = result.replaced.map((old) => `users/${old.slice("/api/users/images/".length)}`);
+  if (keys.length > 0) await env.FILES.delete(keys);
+  return json({ user: result.user });
+});
+
 // ---------------------------------------------------------------- email invitations
 
 const requireWorkspaceAdmin = async (request: Request, env: Env, slug: string) => {
@@ -467,6 +526,40 @@ route("DELETE", "/api/workspaces/:slug/invites/:id", async (request, env, params
   return new Response(null, { status: 204 });
 });
 
+// ---------------------------------------------------------------- webhooks
+
+// Settings > Webhooks (workspace/webhooks.ts), workspace admins only.
+route("GET", "/api/workspaces/:slug/webhooks", async (request, env, params) => {
+  const { stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  return json({ webhooks: await stub.listWebhooks() });
+});
+
+route("POST", "/api/workspaces/:slug/webhooks", async (request, env, params) => {
+  const { user, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const webhook = unwrap(await stub.createWebhook(user.id, await readJson<Record<string, unknown>>(request)));
+  return json({ webhook }, { status: 201 });
+});
+
+route("PATCH", "/api/workspaces/:slug/webhooks/:id", async (request, env, params) => {
+  const { stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  if (!isId(params.id)) throw new HttpError(404, "not_found");
+  return json({
+    webhook: unwrap(await stub.updateWebhook(params.id, await readJson<Record<string, unknown>>(request))),
+  });
+});
+
+route("DELETE", "/api/workspaces/:slug/webhooks/:id", async (request, env, params) => {
+  const { stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  if (!isId(params.id) || !(await stub.deleteWebhook(params.id))) throw new HttpError(404, "not_found");
+  return new Response(null, { status: 204 });
+});
+
+route("POST", "/api/workspaces/:slug/webhooks/:id/regenerate", async (request, env, params) => {
+  const { stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  if (!isId(params.id)) throw new HttpError(404, "not_found");
+  return json({ webhook: unwrap(await stub.regenerateWebhookSecret(params.id)) });
+});
+
 // ---------------------------------------------------------------- workspaces
 
 route("GET", "/api/workspaces", async (request, env) => {
@@ -485,7 +578,7 @@ route("POST", "/api/workspaces", async (request, env) => {
     unwrap(
       await workspaceStub(env, workspace.id).init({
         workspace,
-        owner: { id: user.id, email: user.email, displayName: user.displayName },
+        owner: { id: user.id, email: user.email, displayName: user.displayName, avatarUrl: user.avatarUrl },
       })
     );
   } catch (error) {
@@ -499,6 +592,22 @@ route("GET", "/api/workspaces/:slug", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
   return json(unwrap(await stub.info(user.id)));
+});
+
+route("PATCH", "/api/workspaces/:slug", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const { name } = await readJson<{ name?: unknown }>(request);
+  const workspace = unwrap(await stub.renameWorkspace(user.id, typeof name === "string" ? name : ""));
+  return json({ workspace: { ...workspace, role: 20 } });
+});
+
+/** Deletes the workspace and everything in it (workspace-do.ts deleteWorkspace). */
+route("DELETE", "/api/workspaces/:slug", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  unwrap(await stub.deleteWorkspace(user.id));
+  return new Response(null, { status: 204 });
 });
 
 route("GET", "/api/workspaces/:slug/members", async (request, env, params) => {
@@ -519,7 +628,11 @@ route("POST", "/api/workspaces/:slug/members", async (request, env, params) => {
   // Phase 1 adds existing accounts only; email invitations for new people come with phase 6.
   if (!invitee) throw new HttpError(404, "user_not_found");
   const member = unwrap(
-    await stub.addMember(user.id, { id: invitee.id, email: invitee.email, displayName: invitee.displayName }, body.role)
+    await stub.addMember(
+      user.id,
+      { id: invitee.id, email: invitee.email, displayName: invitee.displayName, avatarUrl: invitee.avatarUrl },
+      body.role
+    )
   );
   return json({ member }, { status: 201 });
 });

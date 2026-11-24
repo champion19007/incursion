@@ -75,9 +75,9 @@ const toUser = (me: TEdgeUser, context: TEdgeContext) => ({
   display_name: me.displayName,
   first_name: me.displayName,
   last_name: "",
-  avatar: "",
-  avatar_url: "",
-  cover_image_url: null,
+  avatar: me.avatarUrl ?? "",
+  avatar_url: me.avatarUrl ?? "",
+  cover_image_url: me.coverUrl || null,
   date_joined: NOW(),
   is_active: true,
   is_bot: false,
@@ -130,7 +130,15 @@ route("PATCH", "/api/users/me", async (request, context) => {
     .trim();
   const display = typeof input.display_name === "string" ? input.display_name.trim() : "";
   const name = [display, full].find((candidate) => candidate && candidate !== me.displayName);
-  return toUser(name ? await context.api.renameMe(name) : me, context);
+  let user = name ? await context.api.renameMe(name) : me;
+  // Picture and cover: the form sends the uploaded image's address, or null/"" to remove it.
+  const images: { avatarUrl?: string; coverUrl?: string } = {};
+  if ("avatar_url" in input && (input.avatar_url ?? "") !== (me.avatarUrl ?? ""))
+    images.avatarUrl = String(input.avatar_url ?? "");
+  if ("cover_image_url" in input && (input.cover_image_url ?? "") !== (me.coverUrl ?? ""))
+    images.coverUrl = String(input.cover_image_url ?? "");
+  if (Object.keys(images).length > 0) user = await context.api.setMyImages(images);
+  return toUser(user, context);
 });
 
 route("GET", "/api/users/me/settings", async (_r, context) => {
@@ -197,8 +205,8 @@ const toMember = (member: TEdgeMember) => ({
     display_name: member.displayName,
     first_name: member.displayName,
     last_name: "",
-    avatar: "",
-    avatar_url: "",
+    avatar: member.avatarUrl ?? "",
+    avatar_url: member.avatarUrl ?? "",
     email: member.email,
     is_bot: false,
   },
@@ -211,6 +219,37 @@ const toMember = (member: TEdgeMember) => ({
 route("GET", "/api/workspaces/:slug/members", async (_r, context, { slug }) =>
   (await context.api.members(slug!)).map(toMember)
 );
+
+// Removing a picture: the file goes when the profile stops pointing at it (PATCH /api/users/me).
+route("DELETE", "/api/assets/v2/user-assets/:assetId", () => null);
+
+// Settings > Members: change a role or remove someone (admins), or leave. The server checks who
+// may do what, such as keeping at least one admin (apps/edge workspace/permissions.ts).
+route("PATCH", "/api/workspaces/:slug/members/:userId", async (request, context, { slug, userId }) =>
+  toMember(await context.api.updateMemberRole(slug!, userId!, Number(bodyOf(request.body).role)))
+);
+route("DELETE", "/api/workspaces/:slug/members/:userId", async (_r, context, { slug, userId }) => {
+  await context.api.removeMember(slug!, userId!);
+  return null;
+});
+route("POST", "/api/workspaces/:slug/members/leave", async (_r, context, { slug }) => {
+  await context.api.leaveWorkspace(slug!);
+  return null;
+});
+
+// Settings > General: rename the workspace, or delete it (admins).
+route("PATCH", "/api/workspaces/:slug", async (request, context, { slug }) => {
+  const name = bodyOf(request.body).name;
+  const workspace =
+    typeof name === "string"
+      ? await context.api.renameWorkspace(slug!, name)
+      : ((await context.api.workspaces()).find((w) => w.slug === slug) ?? notFound("workspace"));
+  return toWorkspace(workspace);
+});
+route("DELETE", "/api/workspaces/:slug", async (_r, context, { slug }) => {
+  await context.api.deleteWorkspace(slug!);
+  return null;
+});
 
 // The invite dialog: people with an account are added straight away; anyone else gets an email
 // invitation and joins when they sign up (apps/edge/src/index.ts).
@@ -297,20 +336,45 @@ route("GET", "/api/users/me/notification-preferences", (_r, context) => context.
 route("PATCH", "/api/users/me/notification-preferences", (request, context) =>
   context.api.setEmailPreferences((request.body ?? {}) as Record<string, unknown>)
 );
-// Without these the screens show their loading placeholders forever.
-route("GET", "/api/workspaces/:slug/webhooks", () => []);
-route("GET", "/api/workspaces/:slug/views", () => []);
-route("GET", "/api/workspaces/:slug/export-issues", () => ({
-  count: 0,
-  extra_stats: null,
-  next_cursor: "",
-  next_page_results: false,
-  prev_cursor: "",
-  prev_page_results: false,
-  results: [],
-  total_pages: 0,
-}));
 route("GET", "/api/timezones", () => timezoneList());
+
+// ---------------------------------------------------------------- webhooks
+
+// Settings > Webhooks: kept and sent by the server (apps/edge workspace/webhooks.ts), admins only.
+const WEBHOOK_ERRORS: Record<string, string> = {
+  invalid_webhook_url: "Enter an https:// address with a host name, such as https://example.com/hooks.",
+  too_many_webhooks: "A workspace can have up to 10 webhooks.",
+  admin_required: "Only workspace admins can manage webhooks.",
+};
+/** The server's error codes as sentences the settings screen can show. */
+const readable = async <T>(call: Promise<T>) => {
+  try {
+    return await call;
+  } catch (error) {
+    if (!(error instanceof EdgeHttpError)) throw error;
+    const code = String(error.data.error ?? "");
+    throw new EdgeHttpError(error.status, { error: WEBHOOK_ERRORS[code] ?? code });
+  }
+};
+const HOOKS = "/api/workspaces/:slug/webhooks";
+route("GET", HOOKS, (_r, context, { slug }) => readable(context.api.webhooks(slug!)));
+route(
+  "GET",
+  `${HOOKS}/:id`,
+  async (_r, context, { slug, id }) =>
+    (await readable(context.api.webhooks(slug!))).find((hook) => hook.id === id) ?? notFound("webhook")
+);
+route("POST", HOOKS, (request, context, { slug }) => readable(context.api.createWebhook(slug!, bodyOf(request.body))));
+route("PATCH", `${HOOKS}/:id`, (request, context, { slug, id }) =>
+  readable(context.api.updateWebhook(slug!, id!, bodyOf(request.body)))
+);
+route("DELETE", `${HOOKS}/:id`, async (_r, context, { slug, id }) => {
+  await readable(context.api.deleteWebhook(slug!, id!));
+  return null;
+});
+route("POST", `${HOOKS}/:id/regenerate`, (_r, context, { slug, id }) =>
+  readable(context.api.regenerateWebhookSecret(slug!, id!))
+);
 
 // Sidebar layout is a per-user preference: kept in this browser.
 route(

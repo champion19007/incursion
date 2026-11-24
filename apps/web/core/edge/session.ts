@@ -14,10 +14,14 @@ export type TEdgeUser = {
   displayName: string;
   isInstanceAdmin: boolean;
   hasPassword: boolean;
+  /** The person's own uploaded images, or "" (older servers send nothing). */
+  avatarUrl?: string;
+  coverUrl?: string;
 };
 export type TEdgeWorkspace = { id: string; slug: string; name: string; role: number };
-export type TEdgeMember = { userId: string; displayName: string; role: number; email?: string };
+export type TEdgeMember = { userId: string; displayName: string; role: number; email?: string; avatarUrl?: string };
 export type TEdgeInvitation = { id: string; email: string; role: number; invitedBy: string; createdAt: number };
+export type TEdgeWebhook = Record<string, unknown> & { id: string };
 
 /** An error with an HTTP status and the body the UI should see. */
 export class EdgeHttpError extends Error {
@@ -42,12 +46,27 @@ export interface IEdgeApi {
   /** One person's own stored value (quick links, stickies, drafts), JSON text or null. */
   userData(key: string): Promise<string | null>;
   setUserData(key: string, value: string): Promise<void>;
+  /** Sets or clears ("") the signed-in person's profile picture and cover (their own uploads). */
+  setMyImages(images: { avatarUrl?: string; coverUrl?: string }): Promise<TEdgeUser>;
   /** Changes the signed-in person's name, in every workspace they belong to. */
   renameMe(displayName: string): Promise<TEdgeUser>;
   /** Email invitations for addresses with no account yet (workspace admins). */
   inviteByEmail(slug: string, email: string, role: number): Promise<void>;
   invitations(slug: string): Promise<TEdgeInvitation[]>;
   cancelInvitation(slug: string, invitationId: string): Promise<void>;
+  /** Workspace admin: change a member's role or remove them; anyone: leave. */
+  updateMemberRole(slug: string, userId: string, role: number): Promise<TEdgeMember>;
+  removeMember(slug: string, userId: string): Promise<void>;
+  leaveWorkspace(slug: string): Promise<void>;
+  /** Workspace admin: rename the workspace, or delete it with everything in it. */
+  renameWorkspace(slug: string, name: string): Promise<TEdgeWorkspace>;
+  deleteWorkspace(slug: string): Promise<void>;
+  /** Webhooks in Plane's shape (workspace admins); the secret comes back only on create and regenerate. */
+  webhooks(slug: string): Promise<TEdgeWebhook[]>;
+  createWebhook(slug: string, input: Record<string, unknown>): Promise<TEdgeWebhook>;
+  updateWebhook(slug: string, webhookId: string, input: Record<string, unknown>): Promise<TEdgeWebhook>;
+  deleteWebhook(slug: string, webhookId: string): Promise<void>;
+  regenerateWebhookSecret(slug: string, webhookId: string): Promise<TEdgeWebhook>;
   /** What the sign-in screen offers: new sign-ups (ALLOW_SIGNUP) and Google sign-in. */
   authConfig(): Promise<{ allowSignup: boolean; googleEnabled: boolean }>;
   /** Which kinds of email notification this person gets (Plane's field names). */
@@ -134,6 +153,38 @@ export const createEdgeApi = (): IEdgeApi => {
       members.delete(slug);
       return data.member;
     },
+    updateMemberRole: async (slug, userId, role) => {
+      const data = await request<{ member: TEdgeMember }>(
+        `/api/workspaces/${encodeURIComponent(slug)}/members/${encodeURIComponent(userId)}`,
+        { method: "PATCH", body: { role } }
+      );
+      members.delete(slug);
+      return data.member;
+    },
+    removeMember: async (slug, userId) => {
+      await request(`/api/workspaces/${encodeURIComponent(slug)}/members/${encodeURIComponent(userId)}`, {
+        method: "DELETE",
+      });
+      members.delete(slug);
+    },
+    leaveWorkspace: async (slug) => {
+      await request(`/api/workspaces/${encodeURIComponent(slug)}/leave`, { method: "POST" });
+      members.delete(slug);
+      workspaces = undefined;
+    },
+    renameWorkspace: async (slug, name) => {
+      const data = await request<{ workspace: TEdgeWorkspace }>(`/api/workspaces/${encodeURIComponent(slug)}`, {
+        method: "PATCH",
+        body: { name },
+      });
+      workspaces = undefined;
+      return data.workspace;
+    },
+    deleteWorkspace: async (slug) => {
+      await request(`/api/workspaces/${encodeURIComponent(slug)}`, { method: "DELETE" });
+      members.delete(slug);
+      workspaces = undefined;
+    },
     // Never cached: it is shown once and then forgotten.
     emailPreferences: () => request<Record<string, boolean>>("/api/auth/email-preferences"),
     setEmailPreferences: (changes) =>
@@ -148,6 +199,12 @@ export const createEdgeApi = (): IEdgeApi => {
       (await request<{ value: string | null }>(`/api/users/me/data/${encodeURIComponent(key)}`)).value,
     setUserData: async (key, value) => {
       await request(`/api/users/me/data/${encodeURIComponent(key)}`, { method: "PUT", body: { value } });
+    },
+    setMyImages: async (images) => {
+      const data = await request<{ user: TEdgeUser }>("/api/users/me/images", { method: "PATCH", body: images });
+      me = Promise.resolve(data.user);
+      members.clear();
+      return data.user;
     },
     renameMe: async (displayName) => {
       const data = await request<{ user: TEdgeUser }>("/api/users/me/name", { method: "PATCH", body: { displayName } });
@@ -167,6 +224,33 @@ export const createEdgeApi = (): IEdgeApi => {
         method: "DELETE",
       });
     },
+    webhooks: async (slug) =>
+      (await request<{ webhooks: TEdgeWebhook[] }>(`/api/workspaces/${encodeURIComponent(slug)}/webhooks`)).webhooks,
+    createWebhook: async (slug, input) =>
+      (
+        await request<{ webhook: TEdgeWebhook }>(`/api/workspaces/${encodeURIComponent(slug)}/webhooks`, {
+          body: input,
+        })
+      ).webhook,
+    updateWebhook: async (slug, webhookId, input) =>
+      (
+        await request<{ webhook: TEdgeWebhook }>(
+          `/api/workspaces/${encodeURIComponent(slug)}/webhooks/${encodeURIComponent(webhookId)}`,
+          { method: "PATCH", body: input }
+        )
+      ).webhook,
+    deleteWebhook: async (slug, webhookId) => {
+      await request(`/api/workspaces/${encodeURIComponent(slug)}/webhooks/${encodeURIComponent(webhookId)}`, {
+        method: "DELETE",
+      });
+    },
+    regenerateWebhookSecret: async (slug, webhookId) =>
+      (
+        await request<{ webhook: TEdgeWebhook }>(
+          `/api/workspaces/${encodeURIComponent(slug)}/webhooks/${encodeURIComponent(webhookId)}/regenerate`,
+          { method: "POST" }
+        )
+      ).webhook,
     authConfig: async () => {
       const data = await request<{ allowSignup?: boolean; googleEnabled?: boolean }>("/api/auth/config");
       return { allowSignup: data.allowSignup === true, googleEnabled: data.googleEnabled === true };

@@ -6,7 +6,9 @@
 
 import { describe, expect, it } from "vitest";
 import { handleEdgeRequest, toEdgeRequest } from "./adapter";
+import { exportFile } from "./personal-routes";
 import type { TEdgeContext } from "./router";
+import { scope } from "./routes";
 import { createTestEdge } from "./test-utils";
 
 const call = async (context: TEdgeContext, method: string, url: string, body?: unknown) => {
@@ -74,6 +76,138 @@ describe("a person's own things on edge", () => {
   });
 });
 
+describe("workspace views, exports and webhooks on edge", () => {
+  it("saves a workspace view with its filters, renames it and deletes it", async () => {
+    const { context } = await createTestEdge();
+    const made = await call(context, "POST", `${W}/views/`, {
+      name: "Urgent everywhere",
+      rich_filters: { priority: "urgent" },
+    });
+    expect(made.status).toBe(201);
+    expect(made.data).toMatchObject({ name: "Urgent everywhere", rich_filters: { priority: "urgent" }, access: 0 });
+    const id = String(made.data.id);
+    await call(context, "PATCH", `${W}/views/${id}/`, { name: "Urgent" });
+    expect((await call(context, "GET", `${W}/views/${id}/`)).data).toMatchObject({ name: "Urgent" });
+    await call(context, "DELETE", `${W}/views/${id}/`);
+    expect((await call(context, "GET", `${W}/views/`)).data).toEqual([]);
+  });
+
+  it("exports work items as CSV, with formulas made harmless, and keeps a history", async () => {
+    const { context } = await createTestEdge();
+    const project = await call(context, "POST", `${W}/projects/`, { name: "Launch", identifier: "LCH" });
+    const projectId = String(project.data.id);
+    await call(context, "POST", `${W}/projects/${projectId}/issues/`, { name: "Write, then ship" });
+    await call(context, "POST", `${W}/projects/${projectId}/issues/`, { name: "=HYPERLINK(1)" });
+
+    const s = await scope(context, "acme");
+    const csv = await exportFile(context, s, { provider: "csv", project: [projectId] });
+    const lines = csv.body.split("\r\n");
+    expect(lines[0]).toBe(
+      "ID,Project,Name,State,Priority,Assignees,Labels,Start date,Due date,Created by,Created at,Updated at"
+    );
+    expect(lines).toHaveLength(3);
+    expect(csv.body).toContain('"Write, then ship"');
+    expect(csv.body).toContain("'=HYPERLINK(1)");
+    const json = JSON.parse((await exportFile(context, s, { provider: "json", project: [] })).body) as { id: string }[];
+    expect(new Set(json.map((row) => row.id))).toEqual(new Set(["LCH-1", "LCH-2"]));
+    expect((await call(context, "POST", `${W}/export-issues/`, { provider: "xlsx", project: [] })).status).toBe(400);
+
+    expect((await call(context, "POST", `${W}/export-issues/`, { provider: "csv", project: [projectId] })).status).toBe(
+      201
+    );
+    const history = (await call(context, "GET", `${W}/export-issues/`)).data.results as { provider: string }[];
+    expect(history.map((h) => h.provider)).toEqual(["csv"]);
+  });
+
+  it("writes CSV cells safely: quotes, line breaks, formula signs, blanks and any language", async () => {
+    const { context } = await createTestEdge();
+    const project = await call(context, "POST", `${W}/projects/`, { name: 'The "big" one', identifier: "BIG" });
+    const projectId = String(project.data.id);
+    for (const name of ['Say "hi"', "line one\nline two", "+1 vote", "-minus", "@mention", "日本語のタスク"])
+      // oxlint-disable-next-line no-await-in-loop -- items keep their numbers in order
+      await call(context, "POST", `${W}/projects/${projectId}/issues/`, { name });
+    const csv = (await exportFile(context, await scope(context, "acme"), { provider: "csv", project: [projectId] }))
+      .body;
+    expect(csv).toContain('"Say ""hi"""');
+    expect(csv).toContain('"line one\nline two"');
+    expect(csv).toContain(",'+1 vote,");
+    expect(csv).toContain(",'-minus,");
+    expect(csv).toContain(",'@mention,");
+    expect(csv).toContain("日本語のタスク");
+    expect(csv).toContain('"The ""big"" one"');
+    // Blank start and due dates stay empty cells, not "null".
+    expect(csv).not.toContain("null");
+  });
+
+  it("exports only the work items a filter keeps, and skips projects it cannot see", async () => {
+    const { context } = await createTestEdge();
+    const project = await call(context, "POST", `${W}/projects/`, { name: "Launch", identifier: "LCH" });
+    const projectId = String(project.data.id);
+    await call(context, "POST", `${W}/projects/${projectId}/issues/`, { name: "Fire", priority: "urgent" });
+    await call(context, "POST", `${W}/projects/${projectId}/issues/`, { name: "Someday", priority: "low" });
+    const s = await scope(context, "acme");
+    const rows = async (input: Record<string, unknown>) =>
+      (JSON.parse((await exportFile(context, s, { provider: "json", ...input })).body) as { name: string }[]).map(
+        (row) => row.name
+      );
+    expect(await rows({ project: [projectId], rich_filters: { priority__in: "urgent" } })).toEqual(["Fire"]);
+    expect(await rows({ project: ["not-a-project-I-can-see"] })).toEqual([]);
+  });
+
+  it("keeps the newest 20 exports, newest first, and marks files from an earlier visit as expired", async () => {
+    const { context } = await createTestEdge();
+    for (let n = 0; n < 22; n += 1)
+      // oxlint-disable-next-line no-await-in-loop -- history order is the point
+      await call(context, "POST", `${W}/export-issues/`, { provider: n === 21 ? "json" : "csv", project: [] });
+    const history = (await call(context, "GET", `${W}/export-issues/`)).data.results as {
+      provider: string;
+      status: string;
+      url: string;
+    }[];
+    expect(history).toHaveLength(20);
+    expect(history[0]!.provider).toBe("json");
+    // Tests have no page, so no file is kept: exactly what a reload looks like.
+    expect(history.every((h) => h.status === "expired" && h.url === "")).toBe(true);
+  });
+
+  it("keeps a view's id, owner and dates when it is edited", async () => {
+    const { context } = await createTestEdge();
+    const made = await call(context, "POST", `${W}/views/`, { name: "Mine" });
+    const id = String(made.data.id);
+    const edited = await call(context, "PATCH", `${W}/views/${id}/`, {
+      id: "stolen",
+      created_by: "someone-else",
+      created_at: "2000-01-01",
+      display_filters: { layout: "kanban" },
+    });
+    expect(edited.data).toMatchObject({
+      id,
+      created_by: made.data.created_by,
+      created_at: made.data.created_at,
+      display_filters: { layout: "kanban" },
+    });
+    expect((await call(context, "GET", `${W}/views/missing/`)).status).toBe(404);
+  });
+
+  it("passes webhooks to the server and shows its errors as sentences", async () => {
+    const { context } = await createTestEdge();
+    const bad = await call(context, "POST", `${W}/webhooks/`, { url: "http://insecure.example" });
+    expect(bad).toMatchObject({ status: 400, data: { error: expect.stringContaining("https://") as unknown } });
+    const made = await call(context, "POST", `${W}/webhooks/`, { url: "https://hooks.example.com/x", issue: true });
+    expect(made.data).toMatchObject({ url: "https://hooks.example.com/x", secret_key: "plane_wh_test" });
+    const id = String(made.data.id);
+    // The secret is shown once.
+    expect((await call(context, "GET", `${W}/webhooks/${id}/`)).data.secret_key).toBeUndefined();
+    await call(context, "PATCH", `${W}/webhooks/${id}/`, { is_active: false });
+    expect((await call(context, "GET", `${W}/webhooks/`)).data).toEqual([
+      expect.objectContaining({ id, is_active: false }),
+    ]);
+    expect((await call(context, "POST", `${W}/webhooks/${id}/regenerate/`)).data.secret_key).toBe("plane_wh_new");
+    await call(context, "DELETE", `${W}/webhooks/${id}/`);
+    expect((await call(context, "GET", `${W}/webhooks/`)).data).toEqual([]);
+  });
+});
+
 describe("account changes on edge", () => {
   it("changes your name from the profile form", async () => {
     const { context } = await createTestEdge();
@@ -94,5 +228,58 @@ describe("account changes on edge", () => {
     ]);
     await call(context, "DELETE", `${W}/invitations/${String(pending[0]!.id)}/`);
     expect((await call(context, "GET", `${W}/invitations/`)).data).toEqual([]);
+  });
+});
+
+describe("workspace settings and members on edge", () => {
+  it("changes a member's role, removes them, and lets you leave", async () => {
+    const { context } = await createTestEdge();
+    await call(context, "POST", `${W}/invitations/`, { emails: [{ email: "bob@example.com", role: 15 }] });
+    const bob = "user-bob@example.com";
+    const promoted = await call(context, "PATCH", `${W}/members/${bob}/`, { role: 20 });
+    expect(promoted.data).toMatchObject({ id: bob, role: 20 });
+    expect((await call(context, "DELETE", `${W}/members/${bob}/`)).status).toBe(204);
+    const ids = async () =>
+      ((await call(context, "GET", `${W}/members/`)).data as unknown as { id: string }[]).map((m) => m.id);
+    expect(await ids()).not.toContain(bob);
+    expect((await call(context, "POST", `${W}/members/leave/`)).status).toBe(201);
+    expect(await ids()).toEqual([]);
+  });
+
+  it("renames the workspace and deletes it", async () => {
+    const { context } = await createTestEdge();
+    const renamed = await call(context, "PATCH", `${W}/`, { name: "Acme Labs" });
+    expect(renamed.data).toMatchObject({ name: "Acme Labs", slug: "acme" });
+    // Fields edge does not keep (organization size, logo) leave the name alone.
+    expect((await call(context, "PATCH", `${W}/`, { organization_size: "2-10" })).data).toMatchObject({
+      name: "Acme Labs",
+    });
+    expect((await call(context, "DELETE", `${W}/`)).status).toBe(204);
+    expect((await call(context, "GET", "/api/users/me/workspaces/")).data).toEqual([]);
+  });
+});
+
+describe("profile picture and cover on edge", () => {
+  it("saves the uploaded picture and cover with the profile, shows them, and removes them", async () => {
+    const { context } = await createTestEdge();
+    const me = (await call(context, "GET", "/api/users/me/")).data;
+    const avatar = `/api/users/images/${String(me.id)}/avatar/a1`;
+    const saved = await call(context, "PATCH", "/api/users/me/", {
+      avatar_url: avatar,
+      cover_image_url: `/api/users/images/${String(me.id)}/cover/c1`,
+    });
+    expect(saved.data).toMatchObject({
+      avatar_url: avatar,
+      cover_image_url: expect.stringContaining("/cover/") as unknown,
+    });
+    // Teammates see the picture in the member list.
+    const members = (await call(context, "GET", `${W}/members/`)).data as unknown as {
+      member: { avatar_url: string };
+    }[];
+    expect(members[0]!.member.avatar_url).toBe(avatar);
+    // Removing: the old upload is let go, and the profile clears.
+    expect((await call(context, "DELETE", "/api/assets/v2/user-assets/a1/")).status).toBe(204);
+    const cleared = await call(context, "PATCH", "/api/users/me/", { avatar_url: "", cover_image_url: null });
+    expect(cleared.data).toMatchObject({ avatar_url: "", cover_image_url: null });
   });
 });

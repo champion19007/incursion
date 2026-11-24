@@ -14,6 +14,7 @@ import {
   CYCLE_FIELDS,
   MODULE_FIELDS,
   emptyProgress,
+  moduleLinksOf,
   toCycle,
   toModule,
   type TProgress,
@@ -421,6 +422,75 @@ route("POST", `${P}/modules/:moduleId/archive`, async (_r, context, { slug, modu
 route("DELETE", `${P}/modules/:moduleId/archive`, async (_r, context, { slug, moduleId }) => {
   const s = await scope(context, slug!);
   await write(context, s.copy, "module", "update", moduleId!, { archived_at: null });
+  return null;
+});
+
+// ---------------------------------------------------------------- module links
+// Kept on the module itself (modules.links, apps/edge workspace schema v32); the server checks
+// each address and who may change the module.
+
+type TStoredLink = { id: string; title: string; url: string; created_by: string; created_at: number };
+const LINKS = `${P}/modules/:moduleId/module-links`;
+
+const storedLinks = async (s: TScope, moduleId: string): Promise<TStoredLink[]> => {
+  const row = await one(s.copy, "SELECT id, links FROM modules WHERE id = ?", moduleId);
+  if (!row) return notFound("module");
+  return moduleLinksOf(row).map((link) => ({
+    id: link.id,
+    title: link.title,
+    url: link.url,
+    created_by: link.created_by,
+    created_at: Math.floor(Date.parse(link.created_at) / 1000),
+  }));
+};
+
+const saveLinks = async (context: TEdgeContext, s: TScope, moduleId: string, links: TStoredLink[]) => {
+  await write(context, s.copy, "module", "update", moduleId, { links });
+  return moduleLinksOf({ id: moduleId, links: JSON.stringify(links) });
+};
+
+const linkInput = (body: unknown) => {
+  const input = bodyOf(body);
+  const url = typeof input.url === "string" ? input.url.trim() : "";
+  if (!/^https?:\/\/\S+$/i.test(url))
+    throw new EdgeHttpError(400, { url: ["Enter a web address starting with http:// or https://"] });
+  return { url, title: typeof input.title === "string" ? input.title.trim().slice(0, 255) : "" };
+};
+
+route("POST", LINKS, async (request, context, { slug, moduleId }) => {
+  const s = await scope(context, slug!);
+  const links = await storedLinks(s, moduleId!);
+  const link = {
+    id: context.newId(),
+    ...linkInput(request.body),
+    created_by: s.me.id,
+    created_at: Math.floor(Date.now() / 1000),
+  };
+  return (await saveLinks(context, s, moduleId!, [...links, link])).at(-1)!;
+});
+
+route("PATCH", `${LINKS}/:linkId`, async (request, context, { slug, moduleId, linkId }) => {
+  const s = await scope(context, slug!);
+  const links = await storedLinks(s, moduleId!);
+  const index = links.findIndex((link) => link.id === linkId);
+  if (index < 0) return notFound("link");
+  links[index] = {
+    ...links[index]!,
+    ...linkInput({ url: links[index]!.url, title: links[index]!.title, ...bodyOf(request.body) }),
+  };
+  return (await saveLinks(context, s, moduleId!, links))[index]!;
+});
+
+route("DELETE", `${LINKS}/:linkId`, async (_r, context, { slug, moduleId, linkId }) => {
+  const s = await scope(context, slug!);
+  const links = await storedLinks(s, moduleId!);
+  if (!links.some((link) => link.id === linkId)) return notFound("link");
+  await saveLinks(
+    context,
+    s,
+    moduleId!,
+    links.filter((link) => link.id !== linkId)
+  );
   return null;
 });
 

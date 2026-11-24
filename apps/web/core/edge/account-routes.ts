@@ -44,7 +44,8 @@ route("GET", "/api/instances", async (_request, context) => {
       is_email_password_enabled: true,
       is_smtp_configured: false,
       has_unsplash_configured: false,
-      has_llm_configured: false,
+      // The AI assistant runs on Workers AI (apps/edge index.ts), within its free daily allowance.
+      has_llm_configured: true,
       is_self_managed: true,
       github_app_name: undefined,
       slack_client_id: undefined,
@@ -119,6 +120,23 @@ route("PATCH", "/api/users/me/profile", async (request, context) => {
   context.prefs.set("profile", { ...context.prefs.get<object>("profile"), ...bodyOf(request.body) });
   return profileOf(await context.api.me(), context);
 });
+// Settings > Deactivate account. The server refuses while you are a workspace's only admin; the
+// dialog shows `error`, so it names those workspaces.
+route("DELETE", "/api/users/me", async (_r, context) => {
+  try {
+    await context.api.deleteMe();
+  } catch (error) {
+    if (error instanceof EdgeHttpError && error.data.error === "sole_admin") {
+      const names = (error.data.workspaces as string[] | undefined)?.join(", ") ?? "a workspace";
+      throw new EdgeHttpError(409, {
+        error: `You are the only admin of ${names}. Make someone else an admin there, or delete it, first.`,
+      });
+    }
+    throw error;
+  }
+  return null;
+});
+
 // The profile form sends first, last and display names; edge keeps one name, so whichever of them
 // the person changed becomes it.
 route("PATCH", "/api/users/me", async (request, context) => {
@@ -168,7 +186,7 @@ const toWorkspace = (workspace: TEdgeWorkspace) => ({
   slug: workspace.slug,
   name: workspace.name,
   url: "",
-  logo_url: null,
+  logo_url: workspace.logoUrl || null,
   owner: {},
   created_at: NOW(),
   updated_at: NOW(),
@@ -239,10 +257,14 @@ route("POST", "/api/workspaces/:slug/members/leave", async (_r, context, { slug 
 
 // Settings > General: rename the workspace, or delete it (admins).
 route("PATCH", "/api/workspaces/:slug", async (request, context, { slug }) => {
-  const name = bodyOf(request.body).name;
+  const input = bodyOf(request.body);
+  const changes: { name?: string; logoUrl?: string } = {};
+  if (typeof input.name === "string") changes.name = input.name;
+  // The logo is the uploaded image's address; null or "" removes it.
+  if ("logo_url" in input) changes.logoUrl = typeof input.logo_url === "string" ? input.logo_url : "";
   const workspace =
-    typeof name === "string"
-      ? await context.api.renameWorkspace(slug!, name)
+    Object.keys(changes).length > 0
+      ? await context.api.updateWorkspace(slug!, changes)
       : ((await context.api.workspaces()).find((w) => w.slug === slug) ?? notFound("workspace"));
   return toWorkspace(workspace);
 });
@@ -337,6 +359,85 @@ route("PATCH", "/api/users/me/notification-preferences", (request, context) =>
   context.api.setEmailPreferences((request.body ?? {}) as Record<string, unknown>)
 );
 route("GET", "/api/timezones", () => timezoneList());
+
+// ---------------------------------------------------------------- AI assistant
+
+const AI_ERRORS: Record<string, string> = {
+  ai_resting: "The AI assistant has done enough for now. Try again in a while.",
+  ai_unavailable: "The AI assistant is not available here.",
+};
+
+const askAi = async (context: TEdgeContext, slug: string, prompt: string, about?: string) => {
+  try {
+    return await context.api.askAi(slug, prompt, about);
+  } catch (error) {
+    if (error instanceof EdgeHttpError) {
+      const code = String(error.data.error ?? "");
+      throw new EdgeHttpError(error.status, { error: AI_ERRORS[code] ?? code });
+    }
+    throw error;
+  }
+};
+
+/**
+ * The editor inserts response_html as is: the AI's text is escaped first, then simple Markdown
+ * (paragraphs, line breaks, "- " lists, **bold**) becomes HTML, so nothing it says can run.
+ */
+const boldOf = (line: string) => line.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+
+export const aiTextToHtml = (text: string) => {
+  const escaped = text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+  return escaped
+    .split(/\n{2,}/)
+    .map((block) => {
+      const lines = block.split("\n").filter((line) => line.trim() !== "");
+      if (lines.length > 0 && lines.every((line) => /^\s*[-*] /.test(line)))
+        return `<ul>${lines.map((line) => `<li>${boldOf(line.replace(/^\s*[-*] /, ""))}</li>`).join("")}</ul>`;
+      return lines.length > 0 ? `<p>${lines.map(boldOf).join("<br>")}</p>` : "";
+    })
+    .join("");
+};
+
+// Plane sends the instruction as `task` and the content it is about as `prompt`.
+route("POST", "/api/workspaces/:slug/ai-assistant", async (request, context, { slug }) => {
+  const input = bodyOf(request.body);
+  const response = await askAi(context, slug!, String(input.task ?? ""), String(input.prompt ?? ""));
+  return { response, response_html: aiTextToHtml(response) };
+});
+
+// The doc editor's "Ask AI": text_input is the request.
+route("POST", "/api/workspaces/:slug/rephrase-grammar", async (request, context, { slug }) => ({
+  response: await askAi(context, slug!, String(bodyOf(request.body).text_input ?? "")),
+}));
+
+// ---------------------------------------------------------------- publishing
+
+// Project > Publish: kept and served by the server (apps/edge public-board.ts). One publish per
+// project, so the publish id in the address is not needed.
+const DEPLOY = "/api/workspaces/:slug/projects/:projectId/project-deploy-boards";
+route("GET", DEPLOY, async (_r, context, { slug, projectId }) => {
+  try {
+    return (await context.api.publishSettings(slug!, projectId!)) ?? {};
+  } catch (error) {
+    // Only admins manage publishing; for everyone else the project simply is not published.
+    if (error instanceof EdgeHttpError && error.status === 403) return {};
+    throw error;
+  }
+});
+route("POST", DEPLOY, (request, context, { slug, projectId }) =>
+  context.api.publishProject(slug!, projectId!, bodyOf(request.body))
+);
+route("PATCH", `${DEPLOY}/:publishId`, (request, context, { slug, projectId }) =>
+  context.api.updatePublish(slug!, projectId!, bodyOf(request.body))
+);
+route("DELETE", `${DEPLOY}/:publishId`, async (_r, context, { slug, projectId }) => {
+  await context.api.unpublishProject(slug!, projectId!);
+  return null;
+});
 
 // ---------------------------------------------------------------- webhooks
 

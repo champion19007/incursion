@@ -127,6 +127,52 @@ describe("schema versions and migrations", () => {
     });
   });
 
+  it("gives existing workspaces an empty logo, and adds public page addresses (auth v9, v10)", async () => {
+    const logos = AUTH_MIGRATIONS.find((m) => m.version === 9)!;
+    const anchors = AUTH_MIGRATIONS.find((m) => m.version === 10)!;
+    await runInDurableObject(workspaceStub(env, crypto.randomUUID()), (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("CREATE TABLE workspaces (id TEXT PRIMARY KEY, slug TEXT NOT NULL) STRICT");
+      sql.exec("INSERT INTO workspaces (id, slug) VALUES ('w1', 'acme')");
+      state.storage.transactionSync(() => {
+        logos.up(sql);
+        anchors.up(sql);
+      });
+      expect(sql.exec("SELECT logo_url FROM workspaces").one().logo_url).toBe("");
+      sql.exec("INSERT INTO public_anchors (anchor, workspace_id, project_id) VALUES ('a1', 'w1', 'p1')");
+      // An address goes with its workspace.
+      sql.exec("PRAGMA foreign_keys = ON");
+      sql.exec("DELETE FROM workspaces WHERE id = 'w1'");
+      expect(sql.exec("SELECT count(*) AS n FROM public_anchors").one().n).toBe(0);
+    });
+  });
+
+  it("gives existing modules no links, and adds publishing that goes with its project (workspace v32, v33)", async () => {
+    const p = await setupProject();
+    const links = WORKSPACE_MIGRATIONS.find((m) => m.version === 32)!;
+    const publishing = WORKSPACE_MIGRATIONS.find((m) => m.version === 33)!;
+    await runInDurableObject(p.stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec(
+        "INSERT INTO modules (id, project_id, name, sort_order, created_by, created_at, updated_at) VALUES ('m1', ?, 'M', 1, 'u1', 0, 0)",
+        p.projectId
+      );
+      sql.exec("ALTER TABLE modules DROP COLUMN links");
+      sql.exec("DROP TABLE published_projects");
+      state.storage.transactionSync(() => {
+        links.up(sql);
+        publishing.up(sql);
+      });
+      expect(sql.exec("SELECT links FROM modules WHERE id = 'm1'").one().links).toBe("[]");
+      sql.exec(
+        "INSERT INTO published_projects (project_id, id, anchor, settings, created_by, created_at, updated_at) VALUES (?, 'x', 'a', '{}', 'u1', 0, 0)",
+        p.projectId
+      );
+      sql.exec("DELETE FROM projects WHERE id = ?", p.projectId);
+      expect(sql.exec("SELECT count(*) AS n FROM published_projects").one().n).toBe(0);
+    });
+  });
+
   it("gives existing members an empty picture, keeping them (workspace v31)", async () => {
     const p = await setupProject();
     const pictures = WORKSPACE_MIGRATIONS.find((m) => m.version === 31)!;

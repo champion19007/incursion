@@ -349,3 +349,34 @@ once every required check passes.
    that browser's copy, and signing in loads a fresh one. Unsent offline edits in that browser are
    lost, so do this only after it has been online.
 5. Turn logging off with `localStorage.removeItem("qwertyqas:edge-debug")`.
+
+## AI assistant (Workers AI)
+
+The editor's AI buttons call `POST /api/workspaces/<slug>/ai`, which runs `AI_MODEL` in
+`apps/edge/src/index.ts` through the `AI` binding (preview and production only; tests and local
+dev have none and answer `ai_unavailable`).
+
+- It stays inside Workers AI's free 10,000 neurons a day: at most 120 requests a day for the whole
+  app and 20 an hour per person (`allowAiCall` in `auth-do.ts`). Past that, people see "The AI
+  assistant has done enough for now" until the window resets. Raise the caps only together with
+  the per-request cost from the Workers AI pricing page.
+- Every answer fails with "model was deprecated": Cloudflare retired the model. Pick a current
+  one in the Workers AI model catalog, set `AI_MODEL`, redo the cap arithmetic, deploy.
+
+## Published projects (public pages)
+
+Project admins publish a project from its menu (Publish). The public page is
+`<origin>/spaces/issues/<anchor>`: read-only titles, states, priorities, labels and dates, with no
+descriptions, comments or people. Anyone with the link can open it.
+
+- Unpublishing takes it down at once. Pages are cached for a minute; unpublishing clears the
+  cache in the data centre that served the request, so a far-away visitor may see it for up to a
+  minute longer.
+- Archiving the project hides the page too.
+
+## Deleting an account
+
+Settings > Deactivate account deletes the person's account, sessions, tokens, images and own
+data, and takes them out of every workspace. It is refused while they are the only admin of a
+workspace (the message names it): make someone else an admin there, or delete that workspace,
+first.

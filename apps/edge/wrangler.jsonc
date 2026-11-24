@@ -23,7 +23,7 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/collaboration"],
+    "run_worker_first": ["/api/*", "/collaboration", "/spaces/*"],
   },
 
   // One hourly trigger: usage and error alerts every hour, the restore test at 03:xx UTC.
@@ -39,6 +39,8 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AuthDO", "WorkspaceDO"] }],
 
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "qwertyqas-files-dev" }],
+
+
 
   "vars": {
     "APP_ORIGIN": "http://localhost:8787",
@@ -56,7 +58,7 @@
         "directory": "../web/build/client",
         "binding": "ASSETS",
         "not_found_handling": "single-page-application",
-        "run_worker_first": ["/api/*", "/collaboration"],
+        "run_worker_first": ["/api/*", "/collaboration", "/spaces/*"],
       },
       "durable_objects": {
         "bindings": [
@@ -66,6 +68,8 @@
       },
       "triggers": { "crons": ["7 * * * *"] },
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "qwertyqas-files-preview" }],
+
+      "ai": { "binding": "AI" },
       "vars": {
         "APP_ORIGIN": "https://qwertyqas-edge-preview.champion19007.workers.dev",
         "SOURCE_URL": "https://github.com/champion19007/qwertyqas",
@@ -81,7 +85,7 @@
         "directory": "../web/build/client",
         "binding": "ASSETS",
         "not_found_handling": "single-page-application",
-        "run_worker_first": ["/api/*", "/collaboration"],
+        "run_worker_first": ["/api/*", "/collaboration", "/spaces/*"],
       },
       "durable_objects": {
         "bindings": [
@@ -91,6 +95,8 @@
       },
       "triggers": { "crons": ["7 * * * *"] },
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "qwertyqas-files" }],
+
+      "ai": { "binding": "AI" },
       "vars": {
         "APP_ORIGIN": "https://qwertyqas-edge.champion19007.workers.dev",
         "SOURCE_URL": "https://github.com/champion19007/qwertyqas",

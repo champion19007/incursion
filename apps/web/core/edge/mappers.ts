@@ -217,6 +217,27 @@ export const toCycle = (row: TRow, context: TMapContext & { progress: TProgress;
   ...context.progress,
 });
 
+/** A module's stored links (modules.links, JSON) in Plane's shape. */
+export const moduleLinksOf = (row: TRow) => {
+  let links: { id: string; title: string; url: string; created_by: string; created_at: number }[] = [];
+  try {
+    const parsed: unknown = JSON.parse(String(row.links ?? "[]"));
+    if (Array.isArray(parsed)) links = parsed as typeof links;
+  } catch {
+    // An unreadable value shows no links.
+  }
+  return links.map((link) => ({
+    id: link.id,
+    title: link.title,
+    url: link.url,
+    metadata: {},
+    module: String(row.id),
+    created_by: link.created_by,
+    created_by_id: link.created_by,
+    created_at: iso(link.created_at),
+  }));
+};
+
 export const toModule = (row: TRow, context: TMapContext & { progress: TProgress }) => ({
   id: String(row.id),
   name: String(row.name),
@@ -237,7 +258,7 @@ export const toModule = (row: TRow, context: TMapContext & { progress: TProgress
   created_by: String(row.created_by),
   updated_by: String(row.created_by),
   is_favorite: Boolean(context.favorite),
-  link_module: [],
+  link_module: moduleLinksOf(row),
   view_props: { filters: {} },
   sub_issues: 0,
   ...context.progress,

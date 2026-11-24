@@ -11,6 +11,8 @@ export interface Env {
   WORKSPACE: DurableObjectNamespace<WorkspaceDO>;
   /** File storage. Browsers upload/download with signed URLs; bytes never pass through the Worker. */
   FILES: R2Bucket;
+  /** Workers AI (the AI assistant). Absent in tests and local dev, where AI answers "unavailable". */
+  AI?: Ai;
   /** Static web app (apps/web build). */
   ASSETS?: Fetcher;
 

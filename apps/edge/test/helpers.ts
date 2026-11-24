@@ -60,10 +60,13 @@ export const signup = async (label = "user", password = "a-strong-password"): Pr
 
 export const createWorkspace = async (owner: TTestUser, label = "ws") => {
   const slug = uniqueSlug(label);
-  const { status, body } = await callJson<{ workspace: { id: string; slug: string } }>("/api/workspaces", {
-    token: owner.token,
-    body: { slug, name: `Workspace ${label}` },
-  });
+  const { status, body } = await callJson<{ workspace: { id: string; slug: string; name: string } }>(
+    "/api/workspaces",
+    {
+      token: owner.token,
+      body: { slug, name: `Workspace ${label}` },
+    }
+  );
   expect(status).toBe(201);
   return body.workspace;
 };

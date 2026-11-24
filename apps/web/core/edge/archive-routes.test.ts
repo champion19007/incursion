@@ -92,3 +92,46 @@ describe("timeline dates on edge", () => {
     expect((await call(context, "POST", `${P}/issue-dates/`, {})).status).toBe(400);
   });
 });
+
+describe("projects, bulk delete and module links on edge", () => {
+  it("archives a project out of the list and restores it", async () => {
+    const { context, P } = await setup();
+    const projectId = P.split("/").at(-1)!;
+    const archived = await call(context, "POST", `${P}/archive/`);
+    expect(typeof archived.data.archived_at).toBe("string");
+    const project = async () =>
+      (
+        (await call(context, "GET", `${W}/projects/`)).data as unknown as { id: string; archived_at: string | null }[]
+      ).find((p) => p.id === projectId);
+    expect((await project())?.archived_at).not.toBeNull();
+    expect((await call(context, "DELETE", `${P}/archive/`)).status).toBe(204);
+    expect((await project())?.archived_at).toBeNull();
+  });
+
+  it("deletes several work items at once, and nothing if one is not in the project", async () => {
+    const { context, P, finished, open, names } = await setup();
+    expect((await call(context, "DELETE", `${P}/bulk-delete-issues/`, { issue_ids: [finished, "nope"] })).status).toBe(
+      404
+    );
+    expect(new Set(await names("issues"))).toEqual(new Set(["Finished", "Open"]));
+    expect((await call(context, "DELETE", `${P}/bulk-delete-issues/`, { issue_ids: [finished, open] })).status).toBe(
+      204
+    );
+    expect(await names("issues")).toEqual([]);
+  });
+
+  it("adds, edits and removes module links, keeping only web addresses", async () => {
+    const { context, P } = await setup();
+    const module = await call(context, "POST", `${P}/modules/`, { name: "Launch" });
+    const M = `${P}/modules/${String(module.data.id)}`;
+    const made = await call(context, "POST", `${M}/module-links/`, { url: "https://example.com/spec", title: "Spec" });
+    expect(made.data).toMatchObject({ url: "https://example.com/spec", title: "Spec" });
+    expect((await call(context, "POST", `${M}/module-links/`, { url: "javascript:alert(1)" })).status).toBe(400);
+    await call(context, "PATCH", `${M}/module-links/${String(made.data.id)}/`, { title: "The spec" });
+    expect((await call(context, "GET", `${M}/`)).data.link_module).toEqual([
+      expect.objectContaining({ id: made.data.id, title: "The spec", url: "https://example.com/spec" }),
+    ]);
+    expect((await call(context, "DELETE", `${M}/module-links/${String(made.data.id)}/`)).status).toBe(204);
+    expect((await call(context, "GET", `${M}/`)).data.link_module).toEqual([]);
+  });
+});

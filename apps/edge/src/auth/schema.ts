@@ -196,4 +196,27 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 9,
+    name: "workspace logos",
+    up: (sql) => {
+      // The workspace's own uploaded image (/api/assets/v2/workspaces/<slug>/...), or ''.
+      sql.exec("ALTER TABLE workspaces ADD COLUMN logo_url TEXT NOT NULL DEFAULT ''");
+    },
+  },
+  {
+    version: 10,
+    name: "public page addresses",
+    up: (sql) => {
+      sql.exec(`
+        -- Which workspace holds a published project's public page (/spaces/issues/<anchor>), so
+        -- the page is found without signing in. The workspace object decides what it shows.
+        CREATE TABLE public_anchors (
+          anchor TEXT PRIMARY KEY,
+          workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+          project_id TEXT NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];

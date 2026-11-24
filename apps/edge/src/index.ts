@@ -67,6 +67,7 @@ import { isId } from "./workspace/sync/validate";
 import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/rest";
 import { handleMcpMessage, MAX_MCP_BATCH, type TMcpRequest } from "./mcp/handler";
 import { USER_HEADER } from "./workspace/workspace-do";
+import { PUBLIC_PAGE_HEADERS, renderBoard } from "./public-board";
 
 export { AuthDO } from "./auth/auth-do";
 export { WorkspaceDO } from "./workspace/workspace-do";
@@ -429,6 +430,33 @@ route("PATCH", "/api/users/me/name", async (request, env) => {
   return json({ user: result.user });
 });
 
+/**
+ * Deletes the signed-in person's account (Settings > Account > Deactivate). Refused while they are
+ * the only admin of a workspace, which is named so they can hand it over or delete it first.
+ */
+route("DELETE", "/api/users/me", async (request, env) => {
+  const { user, session } = await authenticateSession(request, env);
+  const workspaces = await authStub(env).listWorkspaces(user.id);
+  const sole = await Promise.all(workspaces.map((w) => workspaceStub(env, w.id).isSoleAdmin(user.id)));
+  const blocking = workspaces.filter((_w, index) => sole[index]).map((w) => w.name);
+  if (blocking.length > 0) return json({ error: "sole_admin", workspaces: blocking }, { status: 409 });
+  for (const workspace of workspaces)
+    // oxlint-disable-next-line no-await-in-loop -- one workspace object at a time
+    unwrap(await workspaceStub(env, workspace.id).leave(user.id));
+  const prefix = `users/${user.id}/`;
+  let cursor: string | undefined;
+  do {
+    // oxlint-disable-next-line no-await-in-loop -- pagination needs the cursor from the previous page
+    const page = await env.FILES.list(cursor ? { prefix, cursor } : { prefix });
+    // oxlint-disable-next-line no-await-in-loop
+    if (page.objects.length > 0) await env.FILES.delete(page.objects.map((o) => o.key));
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  await authStub(env).deleteUser(user.id);
+  sessionCache.delete(session.id);
+  return new Response(null, { status: 204, headers: { "set-cookie": sessionCookie(env.APP_ORIGIN, "", 0) } });
+});
+
 // ---------------------------------------------------------------- profile pictures and covers
 
 const IMAGE_KINDS = new Set(["avatar", "cover"]);
@@ -526,6 +554,96 @@ route("DELETE", "/api/workspaces/:slug/invites/:id", async (request, env, params
   return new Response(null, { status: 204 });
 });
 
+// ---------------------------------------------------------------- AI assistant
+
+// Llama 3.x models were retired in 2026; Llama 4 Scout has no retirement date yet.
+const AI_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
+const AI_SYSTEM =
+  "You help people write and improve project-management content: work items, descriptions and docs. " +
+  "Answer the request directly in plain text or simple Markdown. Be concise and practical. " +
+  "Never invent facts about the person's project.";
+
+/** { prompt, context? } from a workspace member; answers { response }. */
+route("POST", "/api/workspaces/:slug/ai", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  unwrap(await stub.info(user.id));
+  const body = await readJson<{ prompt?: unknown; context?: unknown }>(request);
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 4000) : "";
+  const context = typeof body.context === "string" ? body.context.trim().slice(0, 8000) : "";
+  if (!prompt) throw new HttpError(400, "prompt_required");
+  if (!env.AI) throw new HttpError(503, "ai_unavailable");
+  if (!(await authStub(env).allowAiCall(user.id))) throw new HttpError(429, "ai_resting");
+  const result = (await env.AI.run(AI_MODEL, {
+    messages: [
+      { role: "system", content: AI_SYSTEM },
+      { role: "user", content: context ? `${prompt}\n\nContent:\n${context}` : prompt },
+    ],
+    max_tokens: 600,
+  })) as { response?: string };
+  return json({ response: (result.response ?? "").trim() });
+});
+
+// ---------------------------------------------------------------- publishing
+
+// Project > Publish (project or workspace admins): settings in Plane's shape, and the public,
+// read-only page at /spaces/issues/<anchor> (public-board.ts).
+const PUBLISH = "/api/workspaces/:slug/projects/:projectId/publish";
+
+route("GET", PUBLISH, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
+  return json({ publish: unwrap(await stub.publishSettings(user.id, params.projectId)) });
+});
+
+route("POST", PUBLISH, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
+  const input = await readJson<Record<string, unknown>>(request);
+  return json({ publish: unwrap(await stub.publishProject(user.id, params.projectId, input)) }, { status: 201 });
+});
+
+route("PATCH", PUBLISH, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
+  const input = await readJson<Record<string, unknown>>(request);
+  return json({ publish: unwrap(await stub.updatePublish(user.id, params.projectId, input)) });
+});
+
+route("DELETE", PUBLISH, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
+  const { anchor } = unwrap(await stub.unpublishProject(user.id, params.projectId));
+  // The page is cached for a minute; drop it now so the address stops working at once.
+  const page = `${new URL(env.APP_ORIGIN).origin}/spaces/issues/${anchor}`;
+  await Promise.all([caches.default.delete(page), caches.default.delete(`${page}/`)]);
+  return new Response(null, { status: 204 });
+});
+
+const notFoundPage = () =>
+  new Response("This page is not published.", {
+    status: 404,
+    headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" },
+  });
+
+/** A published project's public page: no sign-in. Cached for a minute at the edge. */
+route("GET", "/spaces/issues/:anchor{/}?", async (request, env, params) => {
+  if (!/^[0-9a-f]{32}$/.test(params.anchor ?? "")) return notFoundPage();
+  const cache = caches.default;
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const workspaceId = await authStub(env).resolveAnchor(params.anchor!);
+  const board = workspaceId ? await workspaceStub(env, workspaceId).publicBoard(params.anchor!) : null;
+  if (!board) return notFoundPage();
+  const response = new Response(renderBoard(board), { headers: PUBLIC_PAGE_HEADERS });
+  await cache.put(request, response.clone());
+  return response;
+});
+
 // ---------------------------------------------------------------- webhooks
 
 // Settings > Webhooks (workspace/webhooks.ts), workspace admins only.
@@ -562,6 +680,8 @@ route("POST", "/api/workspaces/:slug/webhooks/:id/regenerate", async (request, e
 
 // ---------------------------------------------------------------- workspaces
 
+const RESERVED_SLUGS = new Set(["api", "spaces", "collaboration"]);
+
 route("GET", "/api/workspaces", async (request, env) => {
   const { user } = await authenticate(request, env);
   return json({ workspaces: await authStub(env).listWorkspaces(user.id) });
@@ -571,6 +691,8 @@ route("POST", "/api/workspaces", async (request, env) => {
   const { user } = await authenticate(request, env);
   const body = await readJson<{ slug?: unknown; name?: unknown }>(request);
   const slug = normaliseSlug(body.slug);
+  // Addresses the server itself answers can never be workspace names.
+  if (RESERVED_SLUGS.has(slug)) throw new HttpError(400, "slug_reserved");
   const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 80) : slug;
   const auth = authStub(env);
   const workspace = unwrap(await auth.registerWorkspace({ slug, name, ownerId: user.id }));
@@ -594,12 +716,26 @@ route("GET", "/api/workspaces/:slug", async (request, env, params) => {
   return json(unwrap(await stub.info(user.id)));
 });
 
+/** Settings > General (admins): { name?, logoUrl? }; the logo must be this workspace's own upload. */
 route("PATCH", "/api/workspaces/:slug", async (request, env, params) => {
   const { user } = await authenticate(request, env);
-  const { stub } = await resolveWorkspace(env, params.slug!);
-  const { name } = await readJson<{ name?: unknown }>(request);
-  const workspace = unwrap(await stub.renameWorkspace(user.id, typeof name === "string" ? name : ""));
-  return json({ workspace: { ...workspace, role: 20 } });
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
+  const role = await stub.roleFor(user.id);
+  if (role === null) throw new HttpError(403, "not_a_member");
+  if (role !== 20) throw new HttpError(403, "admin_required");
+  const body = await readJson<{ name?: unknown; logoUrl?: unknown }>(request);
+  const updated = typeof body.name === "string" ? unwrap(await stub.renameWorkspace(user.id, body.name)) : workspace;
+  if (typeof body.logoUrl === "string") {
+    const own = `/api/assets/v2/workspaces/${workspace.slug}/`;
+    if (
+      body.logoUrl !== "" &&
+      !(body.logoUrl.startsWith(own) && body.logoUrl.length < 400 && !body.logoUrl.includes(".."))
+    )
+      throw new HttpError(400, "invalid_logo");
+    await authStub(env).setWorkspaceLogo(workspace.id, body.logoUrl);
+  }
+  const listed = (await authStub(env).listWorkspaces(user.id)).find((w) => w.id === workspace.id);
+  return json({ workspace: { ...updated, logoUrl: listed?.logoUrl ?? "", role: 20 } });
 });
 
 /** Deletes the workspace and everything in it (workspace-do.ts deleteWorkspace). */
@@ -1325,6 +1461,14 @@ const withSecurityHeaders = (response: Response) => {
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
+    // Published projects' public pages set their own headers (public-board.ts).
+    if (url.pathname.startsWith("/spaces/")) {
+      try {
+        return await handleApi(request, env, url);
+      } catch (error) {
+        return withSecurityHeaders(errorResponse(error));
+      }
+    }
     if (!url.pathname.startsWith("/api/") && url.pathname !== "/collaboration") {
       return env.ASSETS ? env.ASSETS.fetch(request) : new Response("not found", { status: 404 });
     }

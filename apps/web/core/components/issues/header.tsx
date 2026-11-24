@@ -16,6 +16,7 @@ import {
   SPACE_BASE_URL,
   WORK_ITEM_TRACKER_ELEMENTS,
 } from "@plane/constants";
+import { spaceBasePath } from "@/edge/config";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import { NewTabIcon, WorkItemsIcon } from "@plane/propel/icons";
@@ -57,7 +58,7 @@ export const IssuesHeader = observer(function IssuesHeader() {
 
   const SPACE_APP_URL =
     (SPACE_BASE_URL.trim() === "" && typeof window !== "undefined" ? window.location.origin : SPACE_BASE_URL) +
-    SPACE_BASE_PATH;
+    spaceBasePath(SPACE_BASE_PATH);
   const publishedURL = `${SPACE_APP_URL}/issues/${currentProjectDetails?.anchor}`;
 
   const issuesCount = getGroupIssueCount(undefined, undefined, false);

@@ -222,6 +222,11 @@ export class WorkspaceDO extends DurableObject<Env> {
     return this.roleOf(userId);
   }
 
+  /** Whether this person is the workspace's only admin (so they cannot leave or delete their account). */
+  async isSoleAdmin(userId: string): Promise<boolean> {
+    return this.roleOf(userId) === ROLE.ADMIN && this.adminCount() === 1;
+  }
+
   async info(actorId: string): Promise<TResult<{ workspace: TWorkspaceRef; role: TRole; schemaVersion: number }>> {
     const role = this.roleOf(actorId);
     const check = canViewWorkspace(role);
@@ -874,6 +879,177 @@ export class WorkspaceDO extends DurableObject<Env> {
         projectId
       ),
     ]);
+  }
+
+  // ---------------------------------------------------------------- published projects
+
+  /** Workspace admins and the project's admins may publish it (Plane: project admins). */
+  private canPublish(actorId: string, projectId: string) {
+    if (!this.sql.exec("SELECT 1 FROM projects WHERE id = ?", projectId).toArray().length) return false;
+    return this.roleOf(actorId) === ROLE.ADMIN || projectRole(this.sql, actorId, projectId) === ROLE.ADMIN;
+  }
+
+  /** The publish settings in Plane's shape (TProjectPublishSettings). */
+  private publishView(row: Record<string, SqlStorageValue>) {
+    const settings = JSON.parse(String(row.settings)) as Record<string, unknown>;
+    return {
+      id: String(row.id),
+      anchor: String(row.anchor),
+      project: String(row.project_id),
+      entity_identifier: String(row.project_id),
+      entity_name: "project",
+      workspace: this.workspace()?.id,
+      inbox: null,
+      is_comments_enabled: settings.is_comments_enabled === true,
+      is_reactions_enabled: settings.is_reactions_enabled === true,
+      is_votes_enabled: settings.is_votes_enabled === true,
+      view_props: settings.view_props ?? { list: true, kanban: true },
+      created_by: String(row.created_by),
+      updated_by: String(row.created_by),
+      created_at: new Date(Number(row.created_at) * 1000).toISOString(),
+      updated_at: new Date(Number(row.updated_at) * 1000).toISOString(),
+    };
+  }
+
+  private publishSettingsOf(input: Record<string, unknown>, current: Record<string, unknown> = {}) {
+    const flag = (key: string) => (typeof input[key] === "boolean" ? input[key] : current[key] === true);
+    const layouts = (input.view_props ?? current.view_props ?? { list: true, kanban: true }) as Record<string, unknown>;
+    return JSON.stringify({
+      is_comments_enabled: flag("is_comments_enabled"),
+      is_reactions_enabled: flag("is_reactions_enabled"),
+      is_votes_enabled: flag("is_votes_enabled"),
+      view_props: Object.fromEntries(
+        ["list", "kanban", "calendar", "gantt", "spreadsheet"].map((key) => [key, layouts[key] === true])
+      ),
+    });
+  }
+
+  private publishedRow(projectId: string) {
+    return this.sql.exec("SELECT * FROM published_projects WHERE project_id = ?", projectId).toArray()[0];
+  }
+
+  /** The project's publish settings, or null when it is not published. */
+  async publishSettings(actorId: string, projectId: string) {
+    if (!this.canPublish(actorId, projectId)) return fail(403, "admin_required");
+    const row = this.publishedRow(projectId);
+    return ok(row ? this.publishView(row) : null);
+  }
+
+  /** Publishes the project at a new unguessable address, or updates its settings if already published. */
+  async publishProject(actorId: string, projectId: string, input: Record<string, unknown>) {
+    const workspace = this.workspace();
+    if (!workspace) return fail(404, "workspace_not_found");
+    if (!this.canPublish(actorId, projectId)) return fail(403, "admin_required");
+    const existing = this.publishedRow(projectId);
+    if (existing) return this.updatePublish(actorId, projectId, input);
+    const anchor = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join(
+      ""
+    );
+    const t = now();
+    this.sql.exec(
+      "INSERT INTO published_projects (project_id, id, anchor, settings, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      projectId,
+      crypto.randomUUID(),
+      anchor,
+      this.publishSettingsOf(input),
+      actorId,
+      t,
+      t
+    );
+    await authStub(this.env).registerAnchor(anchor, workspace.id, projectId);
+    return ok(this.publishView(this.publishedRow(projectId)!));
+  }
+
+  async updatePublish(actorId: string, projectId: string, input: Record<string, unknown>) {
+    if (!this.canPublish(actorId, projectId)) return fail(403, "admin_required");
+    const row = this.publishedRow(projectId);
+    if (!row) return fail(404, "not_published");
+    this.sql.exec(
+      "UPDATE published_projects SET settings = ?, updated_at = ? WHERE project_id = ?",
+      this.publishSettingsOf(input, JSON.parse(String(row.settings)) as Record<string, unknown>),
+      now(),
+      projectId
+    );
+    return ok(this.publishView(this.publishedRow(projectId)!));
+  }
+
+  /** Takes the public page down; its address stops working at once. */
+  async unpublishProject(actorId: string, projectId: string) {
+    if (!this.canPublish(actorId, projectId)) return fail(403, "admin_required");
+    const row = this.publishedRow(projectId);
+    if (!row) return fail(404, "not_published");
+    this.sql.exec("DELETE FROM published_projects WHERE project_id = ?", projectId);
+    await authStub(this.env).forgetAnchor(String(row.anchor));
+    return ok({ anchor: String(row.anchor) });
+  }
+
+  /**
+   * What a published page shows, to anyone with its address: the project's name, its states and
+   * its open (not archived, not waiting in intake) work items' titles, states, priorities, labels
+   * and dates. No descriptions, comments or people. Null once unpublished or archived.
+   */
+  async publicBoard(anchor: string) {
+    const row = this.sql
+      .exec<{ project_id: string; settings: string }>(
+        "SELECT project_id, settings FROM published_projects WHERE anchor = ?",
+        anchor
+      )
+      .toArray()[0];
+    if (!row) return null;
+    const project = this.sql
+      .exec<{ name: string; identifier: string; archived_at: number | null }>(
+        "SELECT name, identifier, archived_at FROM projects WHERE id = ?",
+        row.project_id
+      )
+      .toArray()[0];
+    if (!project || project.archived_at !== null) return null;
+    const states = this.sql
+      .exec<{ id: string; name: string; state_group: string; color: string }>(
+        "SELECT id, name, state_group, color FROM states WHERE project_id = ? AND is_triage = 0 ORDER BY sort_order",
+        row.project_id
+      )
+      .toArray();
+    const labels = new Map(
+      this.sql
+        .exec<{ id: string; name: string }>("SELECT id, name FROM labels WHERE project_id = ?", row.project_id)
+        .toArray()
+        .map((label) => [label.id, label.name])
+    );
+    const items = this.sql
+      .exec<{
+        sequence_id: number;
+        name: string;
+        state_id: string;
+        priority: string;
+        label_ids: string;
+        target_date: string | null;
+      }>(
+        `SELECT sequence_id, name, state_id, priority, label_ids, target_date FROM work_items
+         WHERE project_id = ? AND archived_at IS NULL
+           AND id NOT IN (SELECT work_item_id FROM intake_items WHERE status IN (-2, -1, 0, 2))
+         ORDER BY sort_order`,
+        row.project_id
+      )
+      .toArray()
+      .map((item) => ({
+        key: `${project.identifier}-${item.sequence_id}`,
+        name: item.name,
+        stateId: item.state_id,
+        priority: item.priority,
+        labels: (JSON.parse(item.label_ids) as string[])
+          .map((id) => labels.get(id))
+          .filter((name) => name !== undefined),
+        targetDate: item.target_date,
+      }));
+    const settings = JSON.parse(row.settings) as { view_props?: Record<string, boolean> };
+    return {
+      project: { name: project.name, identifier: project.identifier },
+      layout: (settings.view_props?.kanban === false && settings.view_props?.list ? "list" : "kanban") as
+        | "kanban"
+        | "list",
+      states,
+      items,
+    };
   }
 
   // ---------------------------------------------------------------- webhooks

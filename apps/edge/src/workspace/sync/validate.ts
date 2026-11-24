@@ -195,3 +195,25 @@ export const jsonArray =
     if (json.length > maxChars) throw new InvalidField(field, `must be at most ${maxChars} characters`);
     return json;
   };
+
+/**
+ * A module's links: up to 50 of { id, title, url, created_by, created_at }, each address http(s).
+ * Stored as JSON text, like id lists.
+ */
+export const linkList: TParser = (value, field) => {
+  if (!Array.isArray(value) || value.length > 50) throw new InvalidField(field, "must be a list of at most 50 links");
+  const links = value.map((entry: unknown) => {
+    const link = (entry ?? {}) as Record<string, unknown>;
+    const url = typeof link.url === "string" ? link.url.trim() : "";
+    if (
+      !isId(link.id) ||
+      !/^https?:\/\/\S{1,1990}$/i.test(url) ||
+      !isId(link.created_by) ||
+      !Number.isFinite(link.created_at)
+    )
+      throw new InvalidField(field, "each link needs an id, an http(s) address, an author and a time");
+    const title = typeof link.title === "string" ? link.title.trim().slice(0, 255) : "";
+    return { id: link.id, title, url, created_by: link.created_by, created_at: link.created_at };
+  });
+  return JSON.stringify(links);
+};

@@ -992,6 +992,34 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       sql.exec("ALTER TABLE members ADD COLUMN avatar_url TEXT NOT NULL DEFAULT ''");
     },
   },
+  {
+    version: 32,
+    name: "module links",
+    up: (sql) => {
+      // A module's links (Plane's module_links), as a JSON list checked by sync/validate.ts linkList.
+      sql.exec("ALTER TABLE modules ADD COLUMN links TEXT NOT NULL DEFAULT '[]'");
+    },
+  },
+  {
+    version: 33,
+    name: "published projects",
+    up: (sql) => {
+      sql.exec(`
+        -- Server only, never synced: a project published as a public read-only page (Publish).
+        -- anchor is the unguessable part of the public address; settings is Plane's publish
+        -- options as JSON (comments, reactions, votes, layouts).
+        CREATE TABLE published_projects (
+          project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+          id TEXT NOT NULL UNIQUE,
+          anchor TEXT NOT NULL UNIQUE,
+          settings TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

@@ -67,7 +67,7 @@ export type TSession = {
   expiresAt: number;
 };
 export type TWorkspaceRef = { id: string; slug: string; name: string };
-export type TWorkspaceListItem = TWorkspaceRef & { role: number };
+export type TWorkspaceListItem = TWorkspaceRef & { role: number; logoUrl: string };
 
 type TUserRow = {
   id: string;
@@ -991,6 +991,54 @@ export class AuthDO extends DurableObject<Env> {
     return ok({ user: toUser(this.userById(userId)!), workspaceIds, replaced });
   }
 
+  /** Sets or clears ("") the workspace logo; index.ts checks the admin and the address. */
+  async setWorkspaceLogo(workspaceId: string, logoUrl: string): Promise<void> {
+    this.sql.exec("UPDATE workspaces SET logo_url = ? WHERE id = ?", logoUrl, workspaceId);
+  }
+
+  /**
+   * Deletes an account: sessions, tokens, preferences and personal data go with it (foreign keys),
+   * and any unused sign-in links. index.ts has already taken them out of their workspaces.
+   */
+  async deleteUser(userId: string): Promise<void> {
+    const row = this.userById(userId);
+    if (!row) return;
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec("DELETE FROM magic_links WHERE email = ?", row.email);
+      this.sql.exec("DELETE FROM users WHERE id = ?", userId);
+    });
+  }
+
+  /** Records where a published project's public page lives (workspace-do.ts publishProject). */
+  async registerAnchor(anchor: string, workspaceId: string, projectId: string): Promise<void> {
+    this.sql.exec(
+      "INSERT INTO public_anchors (anchor, workspace_id, project_id) VALUES (?, ?, ?)",
+      anchor,
+      workspaceId,
+      projectId
+    );
+  }
+
+  async forgetAnchor(anchor: string): Promise<void> {
+    this.sql.exec("DELETE FROM public_anchors WHERE anchor = ?", anchor);
+  }
+
+  async resolveAnchor(anchor: string): Promise<string | null> {
+    const row = this.sql
+      .exec<{ workspace_id: string }>("SELECT workspace_id FROM public_anchors WHERE anchor = ?", anchor)
+      .toArray()[0];
+    return row?.workspace_id ?? null;
+  }
+
+  /**
+   * One AI request: at most 20 an hour per person and 120 a day for the whole app, which keeps
+   * Workers AI inside its free daily allowance (10,000 neurons; a Llama 4 Scout request of about
+   * 800 tokens in and 600 out uses about 66).
+   */
+  async allowAiCall(userId: string): Promise<boolean> {
+    return this.allow(`ai:user:${userId}`, 20, 60 * 60) && this.allow("ai:all", 120, 24 * 60 * 60);
+  }
+
   /** Keeps the registry's name in step with the workspace object's (workspace-do.ts renameWorkspace). */
   async renameWorkspace(workspaceId: string, name: string): Promise<void> {
     this.sql.exec("UPDATE workspaces SET name = ? WHERE id = ?", name, workspaceId);
@@ -1023,7 +1071,7 @@ export class AuthDO extends DurableObject<Env> {
   async listWorkspaces(userId: string): Promise<TWorkspaceListItem[]> {
     return this.sql
       .exec<TWorkspaceListItem>(
-        `SELECT w.id, w.slug, w.name, m.role FROM workspace_members m
+        `SELECT w.id, w.slug, w.name, w.logo_url AS logoUrl, m.role FROM workspace_members m
          JOIN workspaces w ON w.id = m.workspace_id WHERE m.user_id = ? ORDER BY w.name`,
         userId
       )

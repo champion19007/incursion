@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { handleEdgeRequest, toEdgeRequest } from "./adapter";
+import { aiTextToHtml } from "./account-routes";
 import { exportFile } from "./personal-routes";
 import type { TEdgeContext } from "./router";
 import { scope } from "./routes";
@@ -281,5 +282,50 @@ describe("profile picture and cover on edge", () => {
     expect((await call(context, "DELETE", "/api/assets/v2/user-assets/a1/")).status).toBe(204);
     const cleared = await call(context, "PATCH", "/api/users/me/", { avatar_url: "", cover_image_url: null });
     expect(cleared.data).toMatchObject({ avatar_url: "", cover_image_url: null });
+  });
+});
+
+describe("publish, AI, logo and account deletion on edge", () => {
+  it("publishes a project, updates it and takes it down", async () => {
+    const { context } = await createTestEdge();
+    const project = await call(context, "POST", `${W}/projects/`, { name: "Launch", identifier: "LCH" });
+    const D = `${W}/projects/${String(project.data.id)}/project-deploy-boards`;
+    expect((await call(context, "GET", `${D}/`)).data).toEqual({});
+    const made = await call(context, "POST", `${D}/`, { is_comments_enabled: false, view_props: { kanban: true } });
+    expect(made.data.anchor).toMatch(/^[0-9a-f]{32}$/);
+    await call(context, "PATCH", `${D}/${String(made.data.id)}/`, { view_props: { list: true } });
+    expect((await call(context, "GET", `${D}/`)).data).toMatchObject({ view_props: { list: true } });
+    expect((await call(context, "DELETE", `${D}/${String(made.data.id)}/`)).status).toBe(204);
+    expect((await call(context, "GET", `${D}/`)).data).toEqual({});
+  });
+
+  it("asks the AI with Plane's fields, and makes its answer safe to insert", async () => {
+    const { context } = await createTestEdge();
+    const asked = await call(context, "POST", `${W}/ai-assistant/`, { prompt: "Login page", task: "Describe it" });
+    expect(asked.data.response).toBe('Answer to "Describe it" about "Login page"');
+    expect(
+      (await call(context, "POST", `${W}/rephrase-grammar/`, { task: "ASK_ANYTHING", text_input: "Hi" })).data
+    ).toEqual({
+      response: 'Answer to "Hi"',
+    });
+    expect(aiTextToHtml('Plan:\n\n- **First** <img src=x onerror=alert(1)>\n- Second\n\nDone & "dusted"')).toBe(
+      "<p>Plan:</p><ul><li><strong>First</strong> &lt;img src=x onerror=alert(1)&gt;</li><li>Second</li></ul><p>Done &amp; &quot;dusted&quot;</p>"
+    );
+  });
+
+  it("saves the workspace logo and removes it", async () => {
+    const { context } = await createTestEdge();
+    const logo = "/api/assets/v2/workspaces/acme/abc/";
+    expect((await call(context, "PATCH", `${W}/`, { logo_url: logo })).data).toMatchObject({ logo_url: logo });
+    expect((await call(context, "PATCH", `${W}/`, { logo_url: null })).data).toMatchObject({ logo_url: null });
+  });
+
+  it("explains why your account cannot be deleted while you are the only admin", async () => {
+    const { context } = await createTestEdge();
+    const refused = await call(context, "DELETE", "/api/users/me/");
+    expect(refused).toMatchObject({
+      status: 409,
+      data: { error: expect.stringContaining("only admin of Acme") as unknown },
+    });
   });
 });

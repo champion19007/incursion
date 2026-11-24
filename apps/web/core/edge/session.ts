@@ -18,7 +18,7 @@ export type TEdgeUser = {
   avatarUrl?: string;
   coverUrl?: string;
 };
-export type TEdgeWorkspace = { id: string; slug: string; name: string; role: number };
+export type TEdgeWorkspace = { id: string; slug: string; name: string; role: number; logoUrl?: string };
 export type TEdgeMember = { userId: string; displayName: string; role: number; email?: string; avatarUrl?: string };
 export type TEdgeInvitation = { id: string; email: string; role: number; invitedBy: string; createdAt: number };
 export type TEdgeWebhook = Record<string, unknown> & { id: string };
@@ -48,6 +48,8 @@ export interface IEdgeApi {
   setUserData(key: string, value: string): Promise<void>;
   /** Sets or clears ("") the signed-in person's profile picture and cover (their own uploads). */
   setMyImages(images: { avatarUrl?: string; coverUrl?: string }): Promise<TEdgeUser>;
+  /** Deletes the signed-in person's account; refused (409 sole_admin) while they are a workspace's only admin. */
+  deleteMe(): Promise<void>;
   /** Changes the signed-in person's name, in every workspace they belong to. */
   renameMe(displayName: string): Promise<TEdgeUser>;
   /** Email invitations for addresses with no account yet (workspace admins). */
@@ -58,9 +60,16 @@ export interface IEdgeApi {
   updateMemberRole(slug: string, userId: string, role: number): Promise<TEdgeMember>;
   removeMember(slug: string, userId: string): Promise<void>;
   leaveWorkspace(slug: string): Promise<void>;
-  /** Workspace admin: rename the workspace, or delete it with everything in it. */
-  renameWorkspace(slug: string, name: string): Promise<TEdgeWorkspace>;
+  /** Workspace admin: rename it or change its logo ("" removes it), or delete it with everything in it. */
+  updateWorkspace(slug: string, changes: { name?: string; logoUrl?: string }): Promise<TEdgeWorkspace>;
   deleteWorkspace(slug: string): Promise<void>;
+  /** Publish (project or workspace admins): settings in Plane's shape, null when not published. */
+  publishSettings(slug: string, projectId: string): Promise<Record<string, unknown> | null>;
+  publishProject(slug: string, projectId: string, input: Record<string, unknown>): Promise<Record<string, unknown>>;
+  updatePublish(slug: string, projectId: string, input: Record<string, unknown>): Promise<Record<string, unknown>>;
+  unpublishProject(slug: string, projectId: string): Promise<void>;
+  /** The AI assistant (Workers AI on the server): an instruction, and optionally the content it is about. */
+  askAi(slug: string, prompt: string, context?: string): Promise<string>;
   /** Webhooks in Plane's shape (workspace admins); the secret comes back only on create and regenerate. */
   webhooks(slug: string): Promise<TEdgeWebhook[]>;
   createWebhook(slug: string, input: Record<string, unknown>): Promise<TEdgeWebhook>;
@@ -172,10 +181,10 @@ export const createEdgeApi = (): IEdgeApi => {
       members.delete(slug);
       workspaces = undefined;
     },
-    renameWorkspace: async (slug, name) => {
+    updateWorkspace: async (slug, changes) => {
       const data = await request<{ workspace: TEdgeWorkspace }>(`/api/workspaces/${encodeURIComponent(slug)}`, {
         method: "PATCH",
-        body: { name },
+        body: changes,
       });
       workspaces = undefined;
       return data.workspace;
@@ -206,6 +215,12 @@ export const createEdgeApi = (): IEdgeApi => {
       members.clear();
       return data.user;
     },
+    deleteMe: async () => {
+      await request("/api/users/me", { method: "DELETE" });
+      me = undefined;
+      workspaces = undefined;
+      members.clear();
+    },
     renameMe: async (displayName) => {
       const data = await request<{ user: TEdgeUser }>("/api/users/me/name", { method: "PATCH", body: { displayName } });
       me = Promise.resolve(data.user);
@@ -224,6 +239,37 @@ export const createEdgeApi = (): IEdgeApi => {
         method: "DELETE",
       });
     },
+    publishSettings: async (slug, projectId) =>
+      (
+        await request<{ publish: Record<string, unknown> | null }>(
+          `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/publish`
+        )
+      ).publish,
+    publishProject: async (slug, projectId, input) =>
+      (
+        await request<{ publish: Record<string, unknown> }>(
+          `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/publish`,
+          { body: input }
+        )
+      ).publish,
+    updatePublish: async (slug, projectId, input) =>
+      (
+        await request<{ publish: Record<string, unknown> }>(
+          `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/publish`,
+          { method: "PATCH", body: input }
+        )
+      ).publish,
+    unpublishProject: async (slug, projectId) => {
+      await request(`/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/publish`, {
+        method: "DELETE",
+      });
+    },
+    askAi: async (slug, prompt, context) =>
+      (
+        await request<{ response: string }>(`/api/workspaces/${encodeURIComponent(slug)}/ai`, {
+          body: { prompt, context },
+        })
+      ).response,
     webhooks: async (slug) =>
       (await request<{ webhooks: TEdgeWebhook[] }>(`/api/workspaces/${encodeURIComponent(slug)}/webhooks`)).webhooks,
     createWebhook: async (slug, input) =>

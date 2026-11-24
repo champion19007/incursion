@@ -6,7 +6,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { call, callJson, signup, uniqueEmail } from "./helpers";
-import { setupProject } from "./sync-helpers";
+import { expectCommitted, op, setupProject, uuid } from "./sync-helpers";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -85,5 +85,72 @@ describe("deleting a workspace", () => {
     vi.restoreAllMocks();
     expect((await call(path, { token: p.admin.token })).status).toBe(200);
     expect((await p.sql("SELECT count(*) AS n FROM projects"))[0]!.n).toBe(1);
+  });
+});
+
+/** A change the server turned down with this status, whatever the reason given. */
+const refused = (result: unknown, status: number) => expect(result).toMatchObject({ kind: "rejected", status });
+
+describe("project archive, module links, logo and reserved names", () => {
+  it("lets project admins archive a project, with the server's time, but not members", async () => {
+    const p = await setupProject();
+    refused(await p.run(p.member2, op("project", "update", p.projectId, { archived_at: 5 })), 403);
+    expectCommitted(await p.run(p.member, op("project", "update", p.projectId, { archived_at: 5 })));
+    const [row] = await p.sql("SELECT archived_at FROM projects WHERE id = ?", p.projectId);
+    expect(Number(row!.archived_at)).toBeGreaterThan(1_000_000_000);
+    expectCommitted(await p.run(p.member, op("project", "update", p.projectId, { archived_at: null })));
+    expect((await p.sql("SELECT archived_at FROM projects WHERE id = ?", p.projectId))[0]!.archived_at).toBeNull();
+  });
+
+  it("keeps only well-formed module links", async () => {
+    const p = await setupProject();
+    const moduleId = uuid();
+    expectCommitted(
+      await p.run(p.member, op("module", "create", moduleId, { project_id: p.projectId, name: "Launch" }))
+    );
+    const link = (url: string) => ({ id: uuid(), title: "Spec", url, created_by: p.member.id, created_at: 1 });
+    expectCommitted(
+      await p.run(p.member, op("module", "update", moduleId, { links: [link("https://example.com/spec")] }))
+    );
+    expect(
+      JSON.parse(String((await p.sql("SELECT links FROM modules WHERE id = ?", moduleId))[0]!.links))
+    ).toHaveLength(1);
+    refused(await p.run(p.member, op("module", "update", moduleId, { links: [link("javascript:alert(1)")] })), 400);
+    const tooMany = Array.from({ length: 51 }, () => link("https://example.com/x"));
+    refused(await p.run(p.member, op("module", "update", moduleId, { links: tooMany })), 400);
+  });
+
+  it("sets the workspace logo to its own upload only, for admins", async () => {
+    const p = await setupProject();
+    const path = `/api/workspaces/${p.workspace.slug}`;
+    const own = `/api/assets/v2/workspaces/${p.workspace.slug}/abc/`;
+    expect((await call(path, { method: "PATCH", token: p.member.token, body: { logoUrl: own } })).status).toBe(403);
+    expect(
+      await callJson(path, {
+        method: "PATCH",
+        token: p.admin.token,
+        body: { logoUrl: "https://evil.example/logo.png" },
+      })
+    ).toMatchObject({ status: 400, body: { error: "invalid_logo" } });
+    const saved = await callJson<{ workspace: { logoUrl: string; name: string } }>(path, {
+      method: "PATCH",
+      token: p.admin.token,
+      body: { logoUrl: own },
+    });
+    expect(saved.body.workspace).toMatchObject({ logoUrl: own, name: p.workspace.name });
+    const listed = await callJson<{ workspaces: { slug: string; logoUrl: string }[] }>("/api/workspaces", {
+      token: p.member.token,
+    });
+    expect(listed.body.workspaces.find((w) => w.slug === p.workspace.slug)?.logoUrl).toBe(own);
+  });
+
+  it("never lets a workspace take an address the server answers itself", async () => {
+    const ana = await signup("ana");
+    for (const slug of ["spaces", "api"])
+      // oxlint-disable-next-line no-await-in-loop -- each refusal checked on its own
+      expect(await callJson("/api/workspaces", { token: ana.token, body: { slug, name: "Taken" } })).toMatchObject({
+        status: 400,
+        body: { error: "slug_reserved" },
+      });
   });
 });

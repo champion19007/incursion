@@ -475,6 +475,7 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
   const userData = new Map<string, string>();
   const invitations: TEdgeInvitation[] = [];
   const webhooks: TEdgeWebhook[] = [];
+  const published = new Map<string, Record<string, unknown>>();
   const copy = new LocalCopy();
   const client = new SyncClient({
     sql: fromSqliteWasm(new sqlite3.oo1.DB(":memory:") as unknown as TOo1Database),
@@ -543,6 +544,11 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
       for (const member of members) if (member.userId === me.id) member.avatarUrl = me.avatarUrl;
       return Promise.resolve(me);
     },
+    deleteMe: () => {
+      if (members.some((m) => m.userId === me.id && m.role === 20) && members.filter((m) => m.role === 20).length === 1)
+        return Promise.reject(new EdgeHttpError(409, { error: "sole_admin", workspaces: [workspace.name] }));
+      return Promise.resolve();
+    },
     renameMe: (displayName) => {
       me.displayName = displayName;
       for (const member of members) if (member.userId === me.id) member.displayName = displayName;
@@ -578,12 +584,34 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
       );
       return Promise.resolve();
     },
-    renameWorkspace: (_slug, name) => {
-      workspace.name = name.trim();
+    updateWorkspace: (_slug, changes) => {
+      if (changes.name !== undefined) workspace.name = changes.name.trim();
+      if (changes.logoUrl !== undefined) workspace.logoUrl = changes.logoUrl;
       return Promise.resolve(workspace);
     },
     deleteWorkspace: () => {
       deleted = true;
+      return Promise.resolve();
+    },
+    askAi: (_slug, prompt, context) => Promise.resolve(`Answer to "${prompt}"${context ? ` about "${context}"` : ""}`),
+    publishSettings: (_slug, projectId) => Promise.resolve(published.get(projectId) ?? null),
+    publishProject: (_slug, projectId, input) => {
+      const settings = {
+        ...input,
+        id: `pub-${projectId}`,
+        anchor: "0123456789abcdef0123456789abcdef",
+        project: projectId,
+      };
+      published.set(projectId, settings);
+      return Promise.resolve(settings);
+    },
+    updatePublish: (_slug, projectId, input) => {
+      const settings = { ...published.get(projectId), ...input };
+      published.set(projectId, settings);
+      return Promise.resolve(settings);
+    },
+    unpublishProject: (_slug, projectId) => {
+      published.delete(projectId);
       return Promise.resolve();
     },
     webhooks: () => Promise.resolve(webhooks.map(({ secret_key: _secret, ...hook }) => hook)),

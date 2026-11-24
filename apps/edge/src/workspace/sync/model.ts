@@ -63,6 +63,7 @@ import {
   idList,
   InvalidField,
   jsonArray,
+  linkList,
   jsonObject,
   nullable,
   integer,
@@ -107,6 +108,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     estimate: { parse: nullable(id) },
     inbox_view: { parse: flag },
     page_view: { parse: flag },
+    archived_at: { parse: nullable(finite) },
   },
   project_member: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -166,6 +168,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     target_date: { parse: nullable(date) },
     sort_order: { parse: finite },
     archived_at: { parse: nullable(finite) },
+    links: { parse: linkList },
   },
   section: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -429,6 +432,9 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
     case "project": {
       if (op.type === "create") reject(canCreateProject(ws));
       else reject(canEditProject(ws, projectRole(sql, actorId, op.entityId)));
+      // Archiving (project/base.py ProjectArchiveUnarchiveEndpoint): the server sets the time.
+      if (op.type === "update" && fields.archived_at !== undefined && fields.archived_at !== null)
+        fields.archived_at = nowSeconds;
       if (
         typeof fields.identifier === "string" &&
         one(sql, "SELECT 1 FROM projects WHERE identifier = ? AND id <> ?", fields.identifier, op.entityId)

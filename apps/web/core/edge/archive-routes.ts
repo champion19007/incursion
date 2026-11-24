@@ -86,3 +86,38 @@ route("POST", `${P}/issue-dates`, async (request, context, { slug, projectId }) 
     await write(context, s.copy, "work_item", "update", id, fields);
   return null;
 });
+
+// ---------------------------------------------------------------- projects
+
+// Project settings > Archive: the server checks the role and sets the time.
+route("POST", `${P}/archive`, async (_r, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  if (!(await one(s.copy, "SELECT id FROM projects WHERE id = ?", projectId))) return notFound("project");
+  const archivedAt = Math.floor(Date.now() / 1000);
+  await write(context, s.copy, "project", "update", projectId!, { archived_at: archivedAt });
+  return { archived_at: iso(archivedAt) };
+});
+route("DELETE", `${P}/archive`, async (_r, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  if (!(await one(s.copy, "SELECT id FROM projects WHERE id = ?", projectId))) return notFound("project");
+  await write(context, s.copy, "project", "update", projectId!, { archived_at: null });
+  return null;
+});
+
+// ---------------------------------------------------------------- bulk delete
+
+/** The list's bulk delete: { issue_ids }. Each item is deleted with the usual permission check. */
+route("DELETE", `${P}/bulk-delete-issues`, async (request, context, { slug, projectId }) => {
+  const ids = bodyOf(request.body).issue_ids;
+  if (!Array.isArray(ids) || ids.length === 0) throw new EdgeHttpError(400, { error: "Choose work items to delete." });
+  const s = await scope(context, slug!);
+  const unique = [...new Set(ids.map(String))];
+  const found = await Promise.all(
+    unique.map((id) => one(s.copy, "SELECT id FROM work_items WHERE id = ? AND project_id = ?", id, projectId))
+  );
+  if (found.some((row) => !row)) return notFound("work_item");
+  for (const id of unique)
+    // oxlint-disable-next-line no-await-in-loop -- one delete at a time, so a refusal stops the rest
+    await write(context, s.copy, "work_item", "delete", id);
+  return { message: `${unique.length} work items deleted` };
+});

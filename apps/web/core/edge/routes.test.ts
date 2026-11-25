@@ -380,10 +380,9 @@ describe("edge routes: work items", () => {
     const b = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "B" });
     const path = `${P}/${projectId}/issues/${String(parent.data.id)}/sub-issues/`;
     const added = await call(context, "POST", path, { sub_issue_ids: [a.data.id, b.data.id] });
-    expect((added.data.sub_issues as unknown as { name: string }[]).map((item) => item.name).toSorted()).toEqual([
-      "A",
-      "B",
-    ]);
+    expect(new Set((added.data.sub_issues as unknown as { name: string }[]).map((item) => item.name))).toEqual(
+      new Set(["A", "B"])
+    );
     expect((added.data.state_distribution as unknown as Record<string, string[]>).backlog).toHaveLength(2);
     expect((await call(context, "GET", path)).data.sub_issues).toHaveLength(2);
     // Nothing chosen, or a work item from elsewhere: refused before anything changes.

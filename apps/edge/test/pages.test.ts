@@ -215,7 +215,11 @@ describe("moving a doc to another project", () => {
     const result = expectCommitted(await p.move(p.member, root));
 
     expect(
-      await p.sql("SELECT id, project_id, parent_id FROM pages WHERE id IN (?, ?) ORDER BY created_at", root, child)
+      await p.sql(
+        "SELECT id, project_id, parent_id FROM pages WHERE id IN (?, ?) ORDER BY parent_id IS NOT NULL",
+        root,
+        child
+      )
     ).toEqual([
       { id: root, project_id: p.targetId, parent_id: null },
       { id: child, project_id: p.targetId, parent_id: root },

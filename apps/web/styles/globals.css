@@ -210,3 +210,24 @@ select:not([multiple], [size]) {
   padding-right: 28px;
   cursor: pointer;
 }
+
+/* Settings > Preferences (core/edge/preferences.ts sets these on <html>). Sizes are in rem, so the
+   root font size scales text and spacing together. */
+html[data-font-size="small"] {
+  font-size: 90%;
+}
+html[data-font-size="large"] {
+  font-size: 112.5%;
+}
+html[data-pointer-cursors="true"]
+  :is(button, [role="button"], [role="menuitem"], [role="option"], summary, label[for]):not(:disabled) {
+  cursor: pointer;
+}
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

@@ -50,6 +50,26 @@ export const links: LinksFunction = () => [
   },
 ];
 
+/**
+ * Right after a deploy, a page can arrive referring to the previous build's scripts. Those are gone,
+ * the server answers with the app's HTML, the browser refuses it as a script, and none of the app's
+ * code (including its own stale-asset reload) ever runs: the page stays on "Loading". This plain
+ * inline script reloads once instead, sharing the 30-second guard key of lib/stale-asset-error.ts.
+ */
+const STALE_SCRIPT_RECOVERY = `addEventListener("error", function (event) {
+  var target = event.target;
+  var url = target && (target.src || target.href);
+  if (!url || url.indexOf("/assets/") === -1) return;
+  try {
+    var last = Number(sessionStorage.getItem("__plane_chunk_reload"));
+    if (last && Date.now() - last < 30000) return;
+    sessionStorage.setItem("__plane_chunk_reload", String(Date.now()));
+  } catch (error) {
+    return;
+  }
+  location.reload();
+}, true);`;
+
 export function Layout({ children }: { children: ReactNode }) {
   const isSessionRecorderEnabled = parseInt(process.env.VITE_ENABLE_SESSION_RECORDER || "0");
 
@@ -66,6 +86,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="apple-mobile-web-app-title" content={SITE_NAME} />
         <meta name="format-detection" content="telephone=no" />
         <meta name="mobile-web-app-capable" content="yes" />
+        {/* Before any module loads: see STALE_SCRIPT_RECOVERY. */}
+        <script dangerouslySetInnerHTML={{ __html: STALE_SCRIPT_RECOVERY }} />
         <Meta />
         <Links />
       </head>

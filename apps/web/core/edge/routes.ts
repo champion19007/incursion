@@ -112,9 +112,18 @@ route("GET", "/api/workspaces/:slug/projects/:projectId", async (_r, context, { 
   projectView(await scope(context, slug!), projectId!)
 );
 
+/** New projects start with every feature on (Linear-style); admins switch off what they do not use. */
+const NEW_PROJECT_FEATURES = {
+  agile_view: true,
+  planning_view: true,
+  boards_view: true,
+  costs_view: true,
+  inbox_view: true,
+};
+
 route("POST", "/api/workspaces/:slug/projects", async (request, context, { slug }) => {
   const s = await scope(context, slug!);
-  const fields = fieldsFor(request.body, PROJECT_FIELDS);
+  const fields: Record<string, unknown> = { ...NEW_PROJECT_FEATURES, ...fieldsFor(request.body, PROJECT_FIELDS) };
   if (typeof fields.identifier === "string") fields.identifier = fields.identifier.toUpperCase();
   const id = context.newId();
   try {

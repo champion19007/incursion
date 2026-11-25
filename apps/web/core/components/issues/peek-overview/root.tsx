@@ -4,9 +4,9 @@
  * See the LICENSE file for details.
  */
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { observer } from "mobx-react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 // Plane imports
 import useSWR from "swr";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
@@ -15,6 +15,7 @@ import { TOAST_TYPE, setPromiseToast, setToast } from "@plane/propel/toast";
 import type { IWorkItemPeekOverview, TIssue } from "@plane/types";
 import { EIssueServiceType, EIssuesStoreType } from "@plane/types";
 // hooks
+import { preferences } from "@/edge/preferences";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useUserPermissions } from "@/hooks/store/user";
@@ -57,7 +58,17 @@ export const IssuePeekOverview = observer(function IssuePeekOverview(props: IWor
     storeType === EIssuesStoreType.EPIC ? EIssueServiceType.EPICS : EIssueServiceType.ISSUES
   );
   // state
-  const [error, setError] = useState(false);
+  const [fetchFailed, setError] = useState(false);
+  const router = useRouter();
+
+  // Settings > Preferences > Open work items in: Full page. Every layout opens the peek, so the
+  // choice is made here once (not in the inbox, where the peek is the page's own panel).
+  useEffect(() => {
+    if (embedIssue || !peekIssue?.issueId || preferences().openItemsIn !== "page") return;
+    const { workspaceSlug, projectId, issueId, isArchived } = peekIssue;
+    setPeekIssue(undefined);
+    router.push(`/${workspaceSlug}/projects/${projectId}/${isArchived ? "archives/" : ""}issues/${issueId}`);
+  }, [embedIssue, peekIssue, setPeekIssue, router]);
 
   const removeRoutePeekId = useCallback(() => {
     setPeekIssue(undefined);
@@ -241,7 +252,7 @@ export const IssuePeekOverview = observer(function IssuePeekOverview(props: IWor
       projectId={peekIssue.projectId}
       issueId={peekIssue.issueId}
       isLoading={isLoading}
-      isError={error}
+      isError={fetchFailed}
       is_archived={!!peekIssue.isArchived}
       disabled={!isEditable}
       embedIssue={embedIssue}

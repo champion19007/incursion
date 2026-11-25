@@ -68,13 +68,16 @@ describe("edge routes: projects", () => {
     expect(response.data.error).toBe("not_available_yet");
   });
 
-  it("reports the optional modules off until switched on", async () => {
+  it("starts new projects with every optional feature on, and each can be switched off", async () => {
     const { context, projectId } = await withProject();
     expect((await call(context, "GET", `${P}/${projectId}/`)).data).toMatchObject({
-      agile_view: false,
-      costs_view: false,
+      agile_view: true,
+      planning_view: true,
+      boards_view: true,
+      costs_view: true,
+      inbox_view: true,
     });
-    await call(context, "PATCH", `${P}/${projectId}/`, { agile_view: true });
+    await call(context, "PATCH", `${P}/${projectId}/`, { costs_view: false });
     expect((await call(context, "GET", `${P}/${projectId}/`)).data).toMatchObject({
       agile_view: true,
       costs_view: false,

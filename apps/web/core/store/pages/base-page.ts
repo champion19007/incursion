@@ -91,6 +91,7 @@ export class BasePage extends ExtendedBasePage implements TBasePage {
   color: string | undefined;
   label_ids: string[] | undefined;
   owned_by: string | undefined;
+  shared_access: "view" | "edit" | null;
   access: EPageAccess | undefined;
   is_favorite: boolean;
   is_locked: boolean;
@@ -128,6 +129,7 @@ export class BasePage extends ExtendedBasePage implements TBasePage {
     this.color = page?.color || undefined;
     this.label_ids = page?.label_ids || undefined;
     this.owned_by = page?.owned_by || undefined;
+    this.shared_access = page?.shared_access ?? null;
     this.access = page?.access || EPageAccess.PUBLIC;
     this.is_favorite = page?.is_favorite || false;
     this.is_locked = page?.is_locked || false;
@@ -153,6 +155,7 @@ export class BasePage extends ExtendedBasePage implements TBasePage {
       color: observable.ref,
       label_ids: observable,
       owned_by: observable.ref,
+      shared_access: observable.ref,
       access: observable.ref,
       is_favorite: observable.ref,
       is_locked: observable.ref,

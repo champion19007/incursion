@@ -10,7 +10,7 @@
 import { TABLE, type TSqlLike } from "./apply";
 
 /** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
-export const CLIENT_SCHEMA_VERSION = 26;
+export const CLIENT_SCHEMA_VERSION = 27;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -128,7 +128,8 @@ export const clientEntityTables = (p: string) => `
     color TEXT NOT NULL DEFAULT '', logo_props TEXT NOT NULL DEFAULT '{}', is_locked INTEGER NOT NULL DEFAULT 0,
     archived_at INTEGER, owned_by TEXT NOT NULL, parent_id TEXT, sort_order REAL NOT NULL DEFAULT 65535,
     description_html TEXT NOT NULL DEFAULT '<p></p>',
-    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+    shared_with TEXT NOT NULL DEFAULT '{}'
   );
   CREATE TABLE IF NOT EXISTS ${p}time_entries (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, user_id TEXT NOT NULL,

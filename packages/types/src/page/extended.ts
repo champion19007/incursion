@@ -4,4 +4,7 @@
  * See the LICENSE file for details.
  */
 
-export type TPageExtended = object;
+export type TPageExtended = {
+  /** What a private doc's owner shared with the current user (edge backend). */
+  shared_access?: "view" | "edit" | null;
+};

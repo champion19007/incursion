@@ -144,6 +144,7 @@ export const PageOptionsDropdown = observer(function PageOptionsDropdown(props: 
           "archive-restore",
           "delete",
           "toggle-access",
+          "share",
           "export",
         ]}
         page={page}

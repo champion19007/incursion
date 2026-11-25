@@ -255,3 +255,48 @@ describe("moving a doc to another project", () => {
     expect(await p.sql("SELECT DISTINCT project_id FROM pages")).toEqual([{ project_id: p.projectId }]);
   });
 });
+
+describe("sharing a private doc", () => {
+  it("lets the owner share it to view or to edit, and takes it back", async () => {
+    const p = await setupProject();
+    const pageId = await makePage(p, p.member, { access: 1 });
+    const share = (actor: TTestUser, sharedWith: Record<string, string>) =>
+      p.run(actor, op("page", "update", pageId, { shared_with: JSON.stringify(sharedWith) }));
+    const update = Y.encodeStateAsUpdate(new Y.Doc());
+    const seen = async () => {
+      const snapshot = await p.snapshot(p.member2);
+      return snapshot.ok ? snapshot.value.entities.page.map((row) => row.id) : [];
+    };
+    expect((await load(p, p.member2, pageId)).status).toBe(404);
+
+    // To view: member2 sees the doc in their copy and reads it, but changes nothing.
+    const viewing = expectCommitted(await share(p.member, { [p.member2.id]: "view" }));
+    expect(viewing.resync).toContain(p.member2.id);
+    expect(await seen()).toContain(pageId);
+    expect(await load(p, p.member2, pageId)).toMatchObject({ status: 200, canEdit: "0" });
+    expect((await save(p, p.member2, pageId, update)).status).toBe(403);
+    expectRejected(await p.run(p.member2, op("page", "update", pageId, { name: "Mine" })), 403, "page_read_only");
+
+    // To edit: member2 writes the document and its title, but only the owner shares further.
+    expectCommitted(await share(p.member, { [p.member2.id]: "edit" }));
+    expect((await load(p, p.member2, pageId)).canEdit).toBe("1");
+    expect((await save(p, p.member2, pageId, update)).status).toBe(200);
+    expectCommitted(await p.run(p.member2, op("page", "update", pageId, { name: "Ours" })));
+    expectRejected(await share(p.member2, { [p.member2.id]: "edit", [p.guest.id]: "view" }), 403, "owner_required");
+
+    // Taken back: gone again.
+    expectCommitted(await share(p.member, {}));
+    expect(await seen()).not.toContain(pageId);
+    expect((await load(p, p.member2, pageId)).status).toBe(404);
+  });
+
+  it("shares only with other members of the project, with a known access", async () => {
+    const p = await setupProject();
+    const pageId = await makePage(p, p.member, { access: 1 });
+    const share = (sharedWith: Record<string, string>) =>
+      p.run(p.member, op("page", "update", pageId, { shared_with: JSON.stringify(sharedWith) }));
+    expectRejected(await share({ [p.outsider.id]: "view" }), 400, "invalid_field");
+    expectRejected(await share({ [p.member.id]: "edit" }), 400, "invalid_field");
+    expectRejected(await share({ [p.member2.id]: "own" }), 400, "invalid_field");
+  });
+});

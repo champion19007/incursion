@@ -1080,6 +1080,14 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 36,
+    name: "doc sharing",
+    up: (sql) => {
+      // A private doc's owner shares it with project members: { userId: "view" | "edit" }.
+      sql.exec("ALTER TABLE pages ADD COLUMN shared_with TEXT NOT NULL DEFAULT '{}'");
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

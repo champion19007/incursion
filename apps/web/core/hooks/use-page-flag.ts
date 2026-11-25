@@ -4,6 +4,9 @@
  * See the LICENSE file for details.
  */
 
+import { isEdgeBackend } from "@/edge/config";
+
+// Moving a doc to another project is built on the edge backend (apps/edge sync/transfer.ts).
 export type TPageFlagHookArgs = {
   workspaceSlug: string;
 };
@@ -13,10 +16,7 @@ export type TPageFlagHookReturnType = {
   isPageSharingEnabled: boolean;
 };
 
-export const usePageFlag = (args: TPageFlagHookArgs): TPageFlagHookReturnType => {
-  const {} = args;
-  return {
-    isMovePageEnabled: false,
-    isPageSharingEnabled: false,
-  };
-};
+export const usePageFlag = (_args: TPageFlagHookArgs): TPageFlagHookReturnType => ({
+  isMovePageEnabled: isEdgeBackend,
+  isPageSharingEnabled: false,
+});

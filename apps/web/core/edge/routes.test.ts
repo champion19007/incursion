@@ -372,6 +372,23 @@ describe("edge routes: work items", () => {
     expect((sub.data.sub_issues as unknown as { name: string }[]).map((item) => item.name)).toEqual(["Child"]);
     expect((sub.data.state_distribution as unknown as Record<string, string[]>).backlog).toHaveLength(1);
   });
+
+  it("adds existing work items as sub-items, answering with just those", async () => {
+    const { context, projectId } = await withProject();
+    const parent = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "Parent" });
+    const a = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "A" });
+    const b = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "B" });
+    const path = `${P}/${projectId}/issues/${String(parent.data.id)}/sub-issues/`;
+    const added = await call(context, "POST", path, { sub_issue_ids: [a.data.id, b.data.id] });
+    expect(new Set((added.data.sub_issues as unknown as { name: string }[]).map((item) => item.name))).toEqual(
+      new Set(["A", "B"])
+    );
+    expect((added.data.state_distribution as unknown as Record<string, string[]>).backlog).toHaveLength(2);
+    expect((await call(context, "GET", path)).data.sub_issues).toHaveLength(2);
+    // Nothing chosen, or a work item from elsewhere: refused before anything changes.
+    expect((await call(context, "POST", path, { sub_issue_ids: [] })).status).toBe(400);
+    expect((await call(context, "POST", path, { sub_issue_ids: ["not-here"] })).status).toBe(400);
+  });
 });
 
 describe("edge routes: reactions", () => {

@@ -18,6 +18,7 @@ import { ContextMenu, CustomMenu } from "@plane/ui";
 // components
 import { cn } from "@plane/utils";
 import { DeletePageModal } from "@/components/pages/modals/delete-page-modal";
+import { MovePageModal } from "@/components/pages/modals/move-page-modal";
 // hooks
 import { usePageOperations } from "@/hooks/use-page-operations";
 // plane web hooks
@@ -144,7 +145,7 @@ export const PageActions = observer(function PageActions(props: Props) {
           action: () => setMovePageModal(true),
           title: "Move",
           icon: FileOutput,
-          shouldRender: canCurrentUserMovePage && isMovePageEnabled,
+          shouldRender: canCurrentUserMovePage && isMovePageEnabled && !archived_at && !is_locked,
         },
       ];
       if (extraOptions) {
@@ -184,6 +185,14 @@ export const PageActions = observer(function PageActions(props: Props) {
         page={page}
         storeType={storeType}
       />
+      {isMovePageEnabled && (
+        <MovePageModal
+          isOpen={movePageModal}
+          onClose={() => setMovePageModal(false)}
+          page={page}
+          storeType={storeType}
+        />
+      )}
       {parentRef && <ContextMenu parentRef={parentRef} items={arrangedOptions} />}
       <CustomMenu placement="bottom-end" optionsClassName="max-h-[90vh]" ellipsis closeOnSelect>
         {arrangedOptions.map((item) => {

@@ -93,4 +93,26 @@ describe("docs on edge", () => {
       ...new Uint8Array((await call(context, "GET", `${pages}/description/`)).data as unknown as ArrayBuffer),
     ]).toEqual([1, 2, 3]);
   });
+
+  it("moves a doc to another project, explaining a refusal", async () => {
+    const { context, server } = await createTestEdge();
+    const make = async (name: string, identifier: string) =>
+      String((await call(context, "POST", "/api/workspaces/acme/projects/", { name, identifier })).data.id);
+    const from = await make("Launch", "LCH");
+    const to = await make("Ops", "OPS");
+    const base = `/api/workspaces/acme/projects/${from}`;
+    const page = await call(context, "POST", `${base}/pages/`, { name: "Spec" });
+    const move = `${base}/pages/${String(page.data.id)}/move/`;
+
+    server.refuseNext = { status: 400, code: "owner_not_in_target" };
+    expect(await call(context, "POST", move, { new_project_id: to })).toMatchObject({
+      status: 400,
+      data: { detail: expect.stringContaining("not in that project") },
+    });
+    expect((await call(context, "POST", move, { new_project_id: to })).status).toBe(201);
+    expect((await call(context, "GET", `${base}/pages/`)).data).toEqual([]);
+    expect((await call(context, "GET", `/api/workspaces/acme/projects/${to}/pages/`)).data).toEqual([
+      expect.objectContaining({ name: "Spec" }),
+    ]);
+  });
 });

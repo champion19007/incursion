@@ -10,7 +10,8 @@
 
 import type { TRow } from "@plane/edge-sync";
 import { iso, isoOrNull } from "./mappers";
-import { favoriteIds, notFound, notSupported, one, route, rows, write } from "./router";
+import { favoriteIds, notFound, one, route, rows, write, writeExplained } from "./router";
+import { EdgeHttpError } from "./session";
 import { bodyOf, scope, type TScope } from "./routes";
 import type { TEdgeContext } from "./router";
 
@@ -206,7 +207,28 @@ route("POST", `${P}/pages/:pageId/duplicate`, async (_r, context, { slug, projec
   return pageById(context, s, id);
 });
 
-route("POST", `${P}/pages/:pageId/move`, () => notSupported("Moving a doc to another project is not available yet."));
+const MOVE_REFUSALS = {
+  codes: {
+    move_same_project: "Choose another project.",
+    owner_or_admin_required: "Only the doc's owner or a project admin can move it.",
+    member_required: "You can move docs only into projects where you can write docs.",
+    project_not_found: "That project is not available.",
+    page_locked: "Unlock the doc before moving it.",
+    page_archived: "Restore the doc before moving it.",
+    move_too_many: "Move at most 100 docs, including sub-docs, at a time.",
+    owner_not_in_target: "Someone who owns this doc or one of its sub-docs is not in that project.",
+  },
+};
+
+/** Moves a doc, with its sub-docs, to another project: { new_project_id } (sync/transfer.ts). */
+route("POST", `${P}/pages/:pageId/move`, async (request, context, { slug, pageId }) => {
+  const s = await scope(context, slug!);
+  if (!(await one(s.copy, "SELECT id FROM pages WHERE id = ?", pageId))) return notFound("page");
+  if ((await s.copy.status()) !== "live") throw new EdgeHttpError(400, { detail: "Go online to move a doc." });
+  const projectId = String(bodyOf(request.body).new_project_id ?? "");
+  await writeExplained(MOVE_REFUSALS, context, s.copy, "page", "update", pageId!, { project_id: projectId });
+  return null;
+});
 
 route("GET", `${P}/pages/:pageId/versions`, async (_r, context, { slug, projectId, pageId }) =>
   context.api.pageVersions(slug!, projectId!, pageId!)

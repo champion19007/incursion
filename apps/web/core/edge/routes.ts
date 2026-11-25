@@ -688,9 +688,7 @@ route(
 );
 
 // Sub-items: edge has parent links, so these are real.
-route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId/sub-issues", async (_r, context, params) => {
-  const s = await scope(context, params.slug!);
-  const children = (await rows(s.copy, `${WORK_ITEM_SELECT} WHERE w.parent_id = ?`, params.issueId!)).map(toItem);
+const subItems = (children: ReturnType<typeof toItem>[]) => {
   const distribution: Record<string, string[]> = {
     backlog: [],
     unstarted: [],
@@ -700,6 +698,34 @@ route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId/sub-issu
   };
   for (const child of children) if (child.state__group) (distribution[child.state__group] ??= []).push(child.id);
   return { sub_issues: children, state_distribution: distribution };
+};
+
+const SUB_ITEMS = "/api/workspaces/:slug/projects/:projectId/issues/:issueId/sub-issues";
+route("GET", SUB_ITEMS, async (_r, context, params) => {
+  const s = await scope(context, params.slug!);
+  return subItems((await rows(s.copy, `${WORK_ITEM_SELECT} WHERE w.parent_id = ?`, params.issueId!)).map(toItem));
+});
+
+/**
+ * "Add existing work item" as sub-items: { sub_issue_ids }. Each becomes a child of this one; the
+ * server refuses work items of other projects and loops (apps/edge sync/model.ts). Answers with
+ * just the added items, which the screen appends to the list it has.
+ */
+route("POST", SUB_ITEMS, async (request, context, { slug, projectId, issueId }) => {
+  const ids = bodyOf(request.body).sub_issue_ids;
+  if (!Array.isArray(ids) || ids.length === 0) throw new EdgeHttpError(400, { error: "Choose work items to add." });
+  const s = await scope(context, slug!);
+  const unique = [...new Set(ids.map(String))];
+  const found = await Promise.all(
+    unique.map((id) => one(s.copy, "SELECT id FROM work_items WHERE id = ? AND project_id = ?", id, projectId))
+  );
+  if (found.some((row) => !row))
+    throw new EdgeHttpError(400, { error: "Only work items of this project can be added as sub-items." });
+  for (const id of unique)
+    // oxlint-disable-next-line no-await-in-loop -- one write at a time, so a refusal stops the rest
+    await write(context, s.copy, "work_item", "update", id, { parent_id: issueId });
+  const marks = unique.map(() => "?").join(", ");
+  return subItems((await rows(s.copy, `${WORK_ITEM_SELECT} WHERE w.id IN (${marks})`, ...unique)).map(toItem));
 });
 
 // ---------------------------------------------------------------- relations

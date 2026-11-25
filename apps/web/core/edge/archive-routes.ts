@@ -9,6 +9,7 @@
 // history (apps/edge: sync/model.ts). Shapes follow Plane's server
 // (apps/api/plane/app/views/issue/archive.py, issue/base.py IssueDateEndpoint).
 
+import { toFields, WORK_ITEM_FIELDS } from "./mappers";
 import { iso } from "./planning-tools";
 import { notFound, one, route, write } from "./router";
 import { bodyOf, scope, workItemView, type TScope } from "./routes";
@@ -143,4 +144,62 @@ route("POST", "/api/users/me/workspaces/:slug/projects/invitations", async (requ
       role: 15,
     });
   return { message: "Joined" };
+});
+
+// ---------------------------------------------------------------- bulk edit
+
+/** What a list's bulk edit may change (Plane: TBulkIssueProperties). */
+const BULK_FIELDS = Object.fromEntries(
+  [
+    "state_id",
+    "priority",
+    "label_ids",
+    "assignee_ids",
+    "start_date",
+    "target_date",
+    "module_ids",
+    "cycle_id",
+    "estimate_point",
+  ].map((key) => [key, WORK_ITEM_FIELDS[key as keyof typeof WORK_ITEM_FIELDS]])
+);
+/** Lists gain the chosen values rather than being replaced, as the screen shows them. */
+const ADDED_TO = ["label_ids", "assignee_ids", "module_ids"];
+
+const listOf = (value: unknown) => {
+  try {
+    const parsed: unknown = JSON.parse(String(value ?? "[]"));
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * Bulk edit from a list's selection: { issue_ids, properties }. Each work item is one ordinary
+ * update, so the server checks every value and role as usual; all items are found before any
+ * changes, and a refusal stops the rest.
+ */
+route("POST", `${P}/bulk-operation-issues`, async (request, context, { slug, projectId }) => {
+  const body = bodyOf(request.body);
+  const ids = body.issue_ids;
+  if (!Array.isArray(ids) || ids.length === 0) throw new EdgeHttpError(400, { error: "Choose work items to change." });
+  const { fields: chosen } = toFields(bodyOf(body.properties), BULK_FIELDS);
+  if (Object.keys(chosen).length === 0) throw new EdgeHttpError(400, { error: "Choose what to change." });
+  const s = await scope(context, slug!);
+  const rows = await Promise.all(
+    [...new Set(ids.map(String))].map((id) =>
+      one(s.copy, "SELECT * FROM work_items WHERE id = ? AND project_id = ?", id, projectId)
+    )
+  );
+  if (rows.some((row) => !row)) return notFound("work_item");
+  for (const row of rows) {
+    const fields: Record<string, unknown> = { ...chosen };
+    for (const key of ADDED_TO) {
+      const added = fields[key];
+      if (Array.isArray(added)) fields[key] = [...new Set([...listOf(row![key]), ...added.map(String)])];
+    }
+    // oxlint-disable-next-line no-await-in-loop -- one write at a time, so a refusal stops the rest
+    await write(context, s.copy, "work_item", "update", String(row!.id), fields);
+  }
+  return null;
 });

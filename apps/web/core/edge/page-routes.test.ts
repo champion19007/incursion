@@ -115,4 +115,25 @@ describe("docs on edge", () => {
       expect.objectContaining({ name: "Spec" }),
     ]);
   });
+
+  it("shares a private doc with project members and tells each what they have", async () => {
+    const { context } = await createTestEdge();
+    const project = await call(context, "POST", "/api/workspaces/acme/projects/", {
+      name: "Launch",
+      identifier: "LCH",
+    });
+    const base = `/api/workspaces/acme/projects/${String(project.data.id)}`;
+    const page = await call(context, "POST", `${base}/pages/`, { name: "Plan", access: 1 });
+    const shares = `${base}/pages/${String(page.data.id)}/shares/`;
+    expect((await call(context, "GET", shares)).data).toEqual([]);
+    expect(page.data.shared_access).toBeNull();
+
+    await call(context, "PUT", shares, {
+      shares: [
+        { user_id: "user-bob", access: "edit" },
+        { user_id: "user-carol", access: "none" },
+      ],
+    });
+    expect((await call(context, "GET", shares)).data).toEqual([{ user_id: "user-bob", access: "edit" }]);
+  });
 });

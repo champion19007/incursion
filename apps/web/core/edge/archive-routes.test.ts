@@ -135,3 +135,33 @@ describe("projects, bulk delete and module links on edge", () => {
     expect((await call(context, "GET", `${M}/`)).data.link_module).toEqual([]);
   });
 });
+
+describe("bulk editing work items on edge", () => {
+  it("sets single values and adds to lists on every chosen item", async () => {
+    const { context, P, finished, open } = await setup();
+    const label = async (name: string) =>
+      String((await call(context, "POST", `${P}/issue-labels/`, { name, color: "#ff0000" })).data.id);
+    const first = await label("First");
+    const second = await label("Second");
+    await call(context, "PATCH", `${P}/issues/${open}/`, { label_ids: [first] });
+
+    const changed = await call(context, "POST", `${P}/bulk-operation-issues/`, {
+      issue_ids: [finished, open],
+      properties: { priority: "high", label_ids: [second] },
+    });
+    expect(changed.status).toBe(201);
+    const item = async (id: string) => (await call(context, "GET", `${P}/issues/${id}/`)).data;
+    expect(await item(finished)).toMatchObject({ priority: "high", label_ids: [second] });
+    // The label already there stays; the chosen one is added.
+    expect(new Set((await item(open)).label_ids as string[])).toEqual(new Set([first, second]));
+  });
+
+  it("refuses an empty choice, or a work item from elsewhere, before changing anything", async () => {
+    const { context, P, open } = await setup();
+    const bulk = (body: unknown) => call(context, "POST", `${P}/bulk-operation-issues/`, body);
+    expect((await bulk({ issue_ids: [], properties: { priority: "low" } })).status).toBe(400);
+    expect((await bulk({ issue_ids: [open], properties: {} })).status).toBe(400);
+    expect((await bulk({ issue_ids: [open, "elsewhere"], properties: { priority: "low" } })).status).toBe(404);
+    expect((await call(context, "GET", `${P}/issues/${open}/`)).data.priority).not.toBe("low");
+  });
+});

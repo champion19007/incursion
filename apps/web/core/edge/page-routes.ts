@@ -38,7 +38,18 @@ const setFavorite = async (context: TEdgeContext, s: TScope, projectId: string, 
   if (!on && existing) await write(context, s.copy, "favorite", "delete", String(existing.id), {});
 };
 
+/** A private doc's sharing as stored: { userId: "view" | "edit" }. */
+const sharesOf = (row: TRow): Record<string, "view" | "edit"> => {
+  const parsed = parseJson(row.shared_with) as Record<string, unknown>;
+  return Object.fromEntries(
+    Object.entries(parsed).filter(
+      (entry): entry is [string, "view" | "edit"] => entry[1] === "view" || entry[1] === "edit"
+    )
+  );
+};
+
 const toPage = (row: TRow, s: TScope, favorite: Set<string>) => ({
+  shared_access: sharesOf(row)[s.me.id] ?? null,
   id: String(row.id),
   name: String(row.name),
   access: Number(row.access),
@@ -129,6 +140,38 @@ route("POST", `${P}/pages/:pageId/access`, async (request, context, { slug, page
   const s = await scope(context, slug!);
   await write(context, s.copy, "page", "update", pageId!, { access: bodyOf(request.body).access === 1 ? 1 : 0 });
   return pageById(context, s, pageId!);
+});
+
+// Sharing a private doc with project members, to view or to edit (apps/edge sync/model.ts).
+const SHARES = `${P}/pages/:pageId/shares`;
+route("GET", SHARES, async (_r, context, { slug, pageId }) => {
+  const s = await scope(context, slug!);
+  const row = (await one(s.copy, "SELECT shared_with FROM pages WHERE id = ?", pageId)) ?? notFound("page");
+  return Object.entries(sharesOf(row)).map(([user_id, access]) => ({ user_id, access }));
+});
+/** Replaces who the doc is shared with: { shares: [{ user_id, access }] }; the owner only. */
+route("PUT", SHARES, async (request, context, { slug, pageId }) => {
+  const s = await scope(context, slug!);
+  if (!(await one(s.copy, "SELECT id FROM pages WHERE id = ?", pageId))) return notFound("page");
+  const shares = bodyOf(request.body).shares;
+  const sharedWith = Object.fromEntries(
+    (Array.isArray(shares) ? (shares as Record<string, unknown>[]) : [])
+      .filter((share) => share.access === "view" || share.access === "edit")
+      .map((share) => [String(share.user_id), share.access])
+  );
+  await writeExplained(
+    {
+      codes: { owner_required: "Only the doc's owner can share it." },
+      fields: { shared_with: "Share only with other members of this project." },
+    },
+    context,
+    s.copy,
+    "page",
+    "update",
+    pageId!,
+    { shared_with: JSON.stringify(sharedWith) }
+  );
+  return null;
 });
 
 route("POST", `${P}/pages/:pageId/archive`, async (_r, context, { slug, pageId }) => {

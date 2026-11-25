@@ -108,7 +108,7 @@ export class ProjectPage extends BasePage implements TProjectPage {
     const isPagePublic = this.access === EPageAccess.PUBLIC;
     return (
       (isPagePublic && !!highestRole && highestRole >= EUserPermissions.MEMBER) ||
-      (!isPagePublic && this.isCurrentUserOwner)
+      (!isPagePublic && (this.isCurrentUserOwner || this.shared_access === "edit"))
     );
   }
 
@@ -179,7 +179,11 @@ export class ProjectPage extends BasePage implements TProjectPage {
     const isLocked = this.is_locked;
 
     return (
-      !isArchived && !isLocked && (isOwner || (isPublic && !!highestRole && highestRole >= EUserPermissions.MEMBER))
+      !isArchived &&
+      !isLocked &&
+      (isOwner ||
+        this.shared_access === "edit" ||
+        (isPublic && !!highestRole && highestRole >= EUserPermissions.MEMBER))
     );
   }
 

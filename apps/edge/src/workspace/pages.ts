@@ -9,6 +9,7 @@
 import * as Y from "yjs";
 import { canSeeView, ROLE, type TRole } from "./permissions";
 import { projectRole, rowOf, type TRow, type TSqlLike } from "./sync/model";
+import { pageShare } from "./sync/rows";
 
 /** At most this much document per page (merged Yjs state). */
 export const MAX_PAGE_BYTES = 2 * 1024 * 1024;
@@ -17,7 +18,8 @@ export type TPageAccess = { page: TRow; canEdit: boolean };
 
 /**
  * What someone may do with a page's document, or null when the page does not exist for them.
- * Admins and members edit docs they can see unless the doc is locked or archived; guests read.
+ * Admins and members edit docs they can see unless the doc is locked or archived, or is a private
+ * doc shared with them to view; guests read.
  */
 export const pageAccess = (sql: TSqlLike, userId: string, pageId: string): TPageAccess | null => {
   const page = rowOf(sql, "page", pageId);
@@ -25,10 +27,14 @@ export const pageAccess = (sql: TSqlLike, userId: string, pageId: string): TPage
   const projectId = String(page.project_id);
   const project = rowOf(sql, "project", projectId);
   const pr: TRole | null = projectRole(sql, userId, projectId);
-  if (!canSeeView(pr, project?.guest_view_all_features === 1, page.access === 0, page.owned_by === userId)) {
+  const isOwner = page.owned_by === userId;
+  const share = pageShare(page, userId);
+  if (!canSeeView(pr, project?.guest_view_all_features === 1, page.access === 0, isOwner || !!share)) {
     return null;
   }
-  const canEdit = pr !== null && pr >= ROLE.MEMBER && page.is_locked !== 1 && page.archived_at === null;
+  // A private doc is edited by its owner and those it was shared with to edit.
+  const mayWrite = page.access === 0 || isOwner || share === "edit";
+  const canEdit = pr !== null && pr >= ROLE.MEMBER && mayWrite && page.is_locked !== 1 && page.archived_at === null;
   return { page, canEdit };
 };
 

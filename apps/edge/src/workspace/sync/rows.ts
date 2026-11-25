@@ -72,3 +72,13 @@ export const projectRole = (sql: TSqlLike, userId: string, projectId: string): T
 
 /** The UTC date of a time in seconds, as YYYY-MM-DD. */
 export const utcDate = (seconds: number) => new Date(seconds * 1000).toISOString().slice(0, 10);
+
+/** What a private doc's owner shared with this person: "view", "edit", or null. */
+export const pageShare = (page: TRow | undefined, userId: string): "view" | "edit" | null => {
+  try {
+    const access = (JSON.parse(String(page?.shared_with ?? "{}")) as Record<string, unknown>)[userId];
+    return access === "view" || access === "edit" ? access : null;
+  } catch {
+    return null;
+  }
+};

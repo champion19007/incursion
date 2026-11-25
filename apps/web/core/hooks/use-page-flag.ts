@@ -6,7 +6,7 @@
 
 import { isEdgeBackend } from "@/edge/config";
 
-// Moving a doc to another project is built on the edge backend (apps/edge sync/transfer.ts).
+// Moving a doc to another project and sharing a private doc are built on the edge backend.
 export type TPageFlagHookArgs = {
   workspaceSlug: string;
 };
@@ -18,5 +18,5 @@ export type TPageFlagHookReturnType = {
 
 export const usePageFlag = (_args: TPageFlagHookArgs): TPageFlagHookReturnType => ({
   isMovePageEnabled: isEdgeBackend,
-  isPageSharingEnabled: false,
+  isPageSharingEnabled: isEdgeBackend,
 });

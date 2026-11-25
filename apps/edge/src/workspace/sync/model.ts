@@ -47,6 +47,7 @@ import {
   workspaceRole,
   type TFieldSpec,
   type TPrepared,
+  pageShare,
 } from "./rows";
 import type { TEntity, TOperation, TRow } from "./types";
 
@@ -71,6 +72,7 @@ import {
   oneOf,
   text,
   webUrl,
+  shareMap,
 } from "./validate";
 import { MAX_UPLOAD_BYTES, workspacePrefix } from "../../r2";
 import { preparePageMove, prepareTransfer } from "./transfer";
@@ -236,6 +238,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     archived_at: { parse: nullable(finite) },
     parent_id: { parse: nullable(id) },
     sort_order: { parse: finite },
+    shared_with: { parse: shareMap },
   },
   intake_item: {
     work_item_id: { parse: id, required: true, createOnly: true },
@@ -794,9 +797,10 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
       };
     }
     case "page": {
-      // page.py: admins and members write docs; a private doc is its owner's alone; a locked doc
-      // changes only to be unlocked; the owner sets access; the owner or an admin locks,
-      // archives and deletes, and only an archived doc is deleted.
+      // page.py: admins and members write docs; a private doc is its owner's and the people they
+      // share it with (to view or to edit); a locked doc changes only to be unlocked; the owner
+      // sets access and sharing; the owner or an admin locks, archives and deletes, and only an
+      // archived doc is deleted.
       const projectId = String(existing?.project_id ?? fields.project_id);
       const project = rowOf(sql, "project", projectId);
       if (!project) throw new Rejection(404, "project_not_found");
@@ -807,10 +811,13 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         reject(canCreateWorkItem(pr));
         fields.owned_by = actorId;
       } else {
-        if (!canSeeView(pr, project.guest_view_all_features === 1, existing?.access === 0, isOwner)) {
+        const share = pageShare(existing, actorId);
+        if (!canSeeView(pr, project.guest_view_all_features === 1, existing?.access === 0, isOwner || !!share)) {
           throw new Rejection(404, "page_not_found");
         }
         reject(canCreateWorkItem(pr));
+        // Someone a private doc was shared with to view reads it only.
+        if (existing?.access !== 0 && !isOwner && share !== "edit") throw new Rejection(403, "page_read_only");
         const ownerOrAdmin = isOwner || pr === ROLE.ADMIN;
         if (op.type === "delete") {
           if (!ownerOrAdmin) throw new Rejection(403, "owner_or_admin_required");
@@ -821,14 +828,24 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
           if (("is_locked" in fields || "archived_at" in fields) && !ownerOrAdmin) {
             throw new Rejection(403, "owner_or_admin_required");
           }
-          if ("access" in fields && fields.access !== existing?.access) {
+          const sharing = "shared_with" in fields && fields.shared_with !== existing?.shared_with;
+          if (("access" in fields && fields.access !== existing?.access) || sharing) {
             if (!isOwner) throw new Rejection(403, "owner_required");
-            // Public to private or back: the doc appears or disappears for others.
+            // Public to private or back, or shared with someone else: the doc appears or
+            // disappears for others.
             for (const row of sql
               .exec("SELECT user_id FROM project_members WHERE project_id = ?", projectId)
               .toArray()) {
               if (row.user_id !== actorId) resync.push(String(row.user_id));
             }
+          }
+        }
+      }
+      // Only members of the doc's project, other than its owner, are shared with.
+      if (typeof fields.shared_with === "string") {
+        for (const userId of Object.keys(JSON.parse(fields.shared_with) as object)) {
+          if (userId === ownerId || projectRole(sql, userId, projectId) === null) {
+            throw new InvalidField("shared_with", "must name other members of this project");
           }
         }
       }
@@ -1146,7 +1163,7 @@ export const audienceOf = (
         : entity === "view"
           ? canSeeView(pr, guestViewAll, view?.access === 1, ownerId === userId)
           : entity === "page"
-            ? canSeeView(pr, guestViewAll, page?.access === 0, ownerId === userId)
+            ? canSeeView(pr, guestViewAll, page?.access === 0, ownerId === userId || !!pageShare(page, userId))
             : entity === "automation_rule"
               ? pr !== null && pr >= ROLE.MEMBER
               : isFeature(entity)
@@ -1190,7 +1207,9 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
       ...sql
         .exec("SELECT * FROM pages WHERE project_id = ?", projectId)
         .toArray()
-        .filter((page) => canSeeView(pr, guestViewAll, page.access === 0, page.owned_by === userId))
+        .filter((page) =>
+          canSeeView(pr, guestViewAll, page.access === 0, page.owned_by === userId || !!pageShare(page, userId))
+        )
     );
     const items = sql
       .exec("SELECT * FROM work_items WHERE project_id = ?", projectId)
@@ -1277,7 +1296,12 @@ export const mayReplay = (
     const page = entityId ? rowOf(sql, "page", entityId) : undefined;
     // Gone since: replaying its operations reveals nothing and lets the copy drop it.
     if (!page) return true;
-    return canSeeView(pr, project.guest_view_all_features === 1, page.access === 0, ownerId === userId);
+    return canSeeView(
+      pr,
+      project.guest_view_all_features === 1,
+      page.access === 0,
+      ownerId === userId || !!pageShare(page, userId)
+    );
   }
   if (entity === "view") {
     const view = entityId ? rowOf(sql, "view", entityId) : undefined;

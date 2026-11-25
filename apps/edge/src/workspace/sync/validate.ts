@@ -217,3 +217,15 @@ export const linkList: TParser = (value, field) => {
   });
   return JSON.stringify(links);
 };
+
+/** A private doc's sharing: { userId: "view" | "edit" }, for at most 50 people. */
+export const shareMap: TParser = (value, field) => {
+  const json = String(jsonObject(4_000)(value, field));
+  const entries = Object.entries(JSON.parse(json) as Record<string, unknown>);
+  if (entries.length > 50) throw new InvalidField(field, "must name at most 50 people");
+  for (const [userId, access] of entries) {
+    id(userId, field);
+    if (access !== "view" && access !== "edit") throw new InvalidField(field, "access must be view or edit");
+  }
+  return json;
+};

@@ -7,7 +7,7 @@
 import { useMemo, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { ArchiveRestoreIcon, FileOutput, LockKeyhole, LockKeyholeOpen } from "lucide-react";
+import { ArchiveRestoreIcon, FileOutput, LockKeyhole, LockKeyholeOpen, Share2 } from "lucide-react";
 // constants
 import { EPageAccess } from "@plane/constants";
 // plane editor
@@ -19,6 +19,7 @@ import { ContextMenu, CustomMenu } from "@plane/ui";
 import { cn } from "@plane/utils";
 import { DeletePageModal } from "@/components/pages/modals/delete-page-modal";
 import { MovePageModal } from "@/components/pages/modals/move-page-modal";
+import { SharePageModal } from "@/components/pages/modals/share-page-modal";
 // hooks
 import { usePageOperations } from "@/hooks/use-page-operations";
 // plane web hooks
@@ -40,7 +41,8 @@ export type TPageActions =
   | "delete"
   | "version-history"
   | "export"
-  | "move";
+  | "move"
+  | "share";
 
 type Props = {
   extraOptions?: (TContextMenuItem & { key: TPageActions })[];
@@ -55,10 +57,11 @@ export const PageActions = observer(function PageActions(props: Props) {
   // states
   const [deletePageModal, setDeletePageModal] = useState(false);
   const [movePageModal, setMovePageModal] = useState(false);
+  const [sharePageModal, setSharePageModal] = useState(false);
   // params
   const { workspaceSlug } = useParams();
   // page flag
-  const { isMovePageEnabled } = usePageFlag({
+  const { isMovePageEnabled, isPageSharingEnabled } = usePageFlag({
     workspaceSlug: workspaceSlug?.toString() ?? "",
   });
   // page operations
@@ -76,6 +79,7 @@ export const PageActions = observer(function PageActions(props: Props) {
     canCurrentUserDuplicatePage,
     canCurrentUserLockPage,
     canCurrentUserMovePage,
+    isCurrentUserOwner,
   } = page;
   // menu items
   const MENU_ITEMS = useMemo(
@@ -147,6 +151,13 @@ export const PageActions = observer(function PageActions(props: Props) {
           icon: FileOutput,
           shouldRender: canCurrentUserMovePage && isMovePageEnabled && !archived_at && !is_locked,
         },
+        {
+          key: "share",
+          action: () => setSharePageModal(true),
+          title: "Share",
+          icon: Share2,
+          shouldRender: isPageSharingEnabled && isCurrentUserOwner && access === EPageAccess.PRIVATE && !archived_at,
+        },
       ];
       if (extraOptions) {
         menuItems.push(...extraOptions);
@@ -165,6 +176,8 @@ export const PageActions = observer(function PageActions(props: Props) {
       canCurrentUserDeletePage,
       canCurrentUserMovePage,
       isMovePageEnabled,
+      isPageSharingEnabled,
+      isCurrentUserOwner,
       pageOperations,
     ]
   );
@@ -192,6 +205,9 @@ export const PageActions = observer(function PageActions(props: Props) {
           page={page}
           storeType={storeType}
         />
+      )}
+      {isPageSharingEnabled && (
+        <SharePageModal isOpen={sharePageModal} onClose={() => setSharePageModal(false)} page={page} />
       )}
       {parentRef && <ContextMenu parentRef={parentRef} items={arrangedOptions} />}
       <CustomMenu placement="bottom-end" optionsClassName="max-h-[90vh]" ellipsis closeOnSelect>

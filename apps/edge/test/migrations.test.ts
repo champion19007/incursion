@@ -174,6 +174,19 @@ describe("schema versions and migrations", () => {
     });
   });
 
+  it("gives existing docs no sharing, keeping them (workspace v36)", async () => {
+    const p = await setupProject();
+    const pageId = uuid();
+    expectCommitted(await p.run(p.member, op("page", "create", pageId, { project_id: p.projectId, name: "Doc" })));
+    const sharing = WORKSPACE_MIGRATIONS.find((m) => m.version === 36)!;
+    await runInDurableObject(p.stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("ALTER TABLE pages DROP COLUMN shared_with");
+      state.storage.transactionSync(() => sharing.up(sql));
+      expect(sql.exec("SELECT id, shared_with FROM pages").toArray()).toEqual([{ id: pageId, shared_with: "{}" }]);
+    });
+  });
+
   it("keeps history through moves, leaving the clean-up to remove orphans (workspace v35)", async () => {
     const p = await setupProject();
     const { itemId } = await p.createItem(p.member);

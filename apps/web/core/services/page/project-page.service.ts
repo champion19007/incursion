@@ -191,4 +191,29 @@ export class ProjectPageService extends APIService {
         throw error?.response?.data;
       });
   }
+  /** Who a private doc is shared with (edge backend). */
+  async fetchShares(
+    workspaceSlug: string,
+    projectId: string,
+    pageId: string
+  ): Promise<{ user_id: string; access: "view" | "edit" }[]> {
+    return this.get(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/shares/`)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async updateShares(
+    workspaceSlug: string,
+    projectId: string,
+    pageId: string,
+    shares: { user_id: string; access: "view" | "edit" }[]
+  ): Promise<void> {
+    return this.put(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/shares/`, { shares })
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
 }

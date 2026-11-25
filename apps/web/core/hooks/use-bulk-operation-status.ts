@@ -4,4 +4,11 @@
  * See the LICENSE file for details.
  */
 
-export const useBulkOperationStatus = () => false;
+import { useParams } from "next/navigation";
+import { isEdgeBackend } from "@/edge/config";
+
+/** Selecting several work items to edit at once: on edge, inside a project (the bulk edit is per project). */
+export const useBulkOperationStatus = () => {
+  const { projectId } = useParams();
+  return isEdgeBackend && !!projectId;
+};

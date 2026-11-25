@@ -39,9 +39,12 @@ export const FRESH_SESSION_SECONDS = 15 * 60;
  * cannot tie up this single global object. Fixed windows: simple, and precise enough for abuse.
  */
 export const IP_LIMITS = {
-  login: { limit: 30, windowSeconds: 15 * 60 },
-  signup: { limit: 10, windowSeconds: 60 * 60 },
+  // A whole team on one office network shares one address, so these leave room for that.
+  login: { limit: 60, windowSeconds: 15 * 60 },
+  signup: { limit: 30, windowSeconds: 60 * 60 },
   magicLink: { limit: 10, windowSeconds: 15 * 60 },
+  // A public project's contact form, per sender's network.
+  contact: { limit: 5, windowSeconds: 60 * 60 },
 } as const;
 /** Default daily cap on outgoing email (Resend's free tier allows 100 a day). */
 export const DEFAULT_MAIL_DAILY_LIMIT = 90;
@@ -67,7 +70,7 @@ export type TSession = {
   expiresAt: number;
 };
 export type TWorkspaceRef = { id: string; slug: string; name: string };
-export type TWorkspaceListItem = TWorkspaceRef & { role: number; logoUrl: string };
+export type TWorkspaceListItem = TWorkspaceRef & { role: number; logoUrl: string; ownerId: string };
 
 type TUserRow = {
   id: string;
@@ -114,6 +117,38 @@ const toInvitation = (row: TInvitationRow): TInvitation => ({
 const MAX_USER_DATA_KEYS = 300;
 const MAX_USER_DATA_CHARS = 200_000;
 const MAX_PENDING_INVITATIONS = 100;
+const FEEDBACK_KINDS = ["bug", "idea", "question", "other"] as const;
+export type TDirectoryInput = {
+  anchor: string;
+  workspaceId: string;
+  name: string;
+  description: string;
+  lookingForPeople: boolean;
+  lookingNote: string;
+  activity: number;
+};
+export type TDirectoryEntry = {
+  anchor: string;
+  name: string;
+  description: string;
+  lookingForPeople: number;
+  lookingNote: string;
+  featured: number;
+  activity: number;
+  likes: number;
+};
+/** How long an ownership transfer link works. */
+const OWNERSHIP_TRANSFER_SECONDS = 7 * 24 * 60 * 60;
+
+export type TFeedback = {
+  id: string;
+  email: string;
+  kind: string;
+  message: string;
+  page: string;
+  workspace_slug: string;
+  created_at: number;
+};
 
 /** Personal API tokens start with this, so a request can tell them from session tokens. */
 export const API_TOKEN_PREFIX = "qq_";
@@ -637,6 +672,29 @@ export class AuthDO extends DurableObject<Env> {
     return ok(null);
   }
 
+  /**
+   * Sends an operator email (ops/alerts.ts) with this object's mailer, which is the one that can
+   * use the connected Gmail sender. Counts toward the daily mail cap like any other email.
+   */
+  async sendOperatorMail(mail: TMail): Promise<TResult<null>> {
+    const day = new Date(now() * 1000).toISOString().slice(0, 10);
+    if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) return fail(503, "email_quota_exhausted");
+    try {
+      await this.mailer(mail);
+    } catch (error) {
+      if (error instanceof MailNotConfiguredError) return fail(503, "email_not_configured");
+      throw error;
+    }
+    return ok(null);
+  }
+
+  /** Whether email can go out now: Resend keys set, or a Gmail sender connected. */
+  async mailReady(): Promise<boolean> {
+    if (this.env.MAIL_MODE === "resend") return Boolean(this.env.RESEND_API_KEY && this.env.MAIL_FROM);
+    if (this.env.MAIL_MODE === "gmail") return (await this.gmailSenderEmail()) !== null;
+    return false;
+  }
+
   async gmailSenderEmail(): Promise<string | null> {
     return this.sql.exec<{ email: string }>("SELECT email FROM gmail_sender WHERE id = 1").toArray()[0]?.email ?? null;
   }
@@ -709,7 +767,7 @@ export class AuthDO extends DurableObject<Env> {
     role: number;
     invitedBy: string;
     appOrigin: string;
-  }): Promise<TResult<TInvitation>> {
+  }): Promise<TResult<TInvitation & { emailSent: boolean }>> {
     if (![5, 15, 20].includes(input.role)) return fail(400, "invalid_role");
     if (this.userByEmail(input.email)) return fail(409, "has_account");
     const pending = this.sql
@@ -731,19 +789,23 @@ export class AuthDO extends DurableObject<Env> {
     );
     const inviter = this.userById(input.invitedBy)?.display_name ?? "Someone";
     const site = new URL(input.appOrigin).origin;
+    const signUp = `${site}/sign-up?email=${encodeURIComponent(input.email)}`;
+    // The invitation stands either way; when no email goes out, the inviter shares the link.
+    let emailSent = false;
     try {
       await this.mailer({
         to: input.email,
         subject: `${inviter} invited you to ${input.workspace.name} on Qwertyqas`,
         text:
           `${inviter} invited you to join the workspace "${input.workspace.name}" on Qwertyqas.\n\n` +
-          `Open ${site} and choose "Continue with Google" with this address (${input.email}), or sign up with it. ` +
+          `Sign up at ${signUp} with this address, or choose "Continue with Google" there with it. ` +
           `You will be added to the workspace as soon as you are in.\n\nIf you were not expecting this, ignore this email.`,
       });
+      emailSent = true;
     } catch (error) {
-      if (!(error instanceof MailNotConfiguredError)) console.error("invitation email failed", error);
+      console.error("invitation email failed", error instanceof MailNotConfiguredError ? "not configured" : error);
     }
-    return ok(this.invitationRows(input.workspace.id).find((i) => i.email === input.email)!);
+    return ok({ ...this.invitationRows(input.workspace.id).find((i) => i.email === input.email)!, emailSent });
   }
 
   async listInvitations(workspaceId: string): Promise<TInvitation[]> {
@@ -1014,6 +1076,307 @@ export class AuthDO extends DurableObject<Env> {
    * Deletes an account: sessions, tokens, preferences and personal data go with it (foreign keys),
    * and any unused sign-in links. index.ts has already taken them out of their workspaces.
    */
+  /**
+   * Feedback from the help menu: kept for instance admins, and emailed to them (best effort,
+   * within the daily mail cap). At most 20 a day per person.
+   */
+  async submitFeedback(
+    userId: string,
+    input: { kind?: unknown; message?: unknown; page?: unknown; workspaceSlug?: unknown }
+  ): Promise<TResult<{ id: string }>> {
+    const user = this.userById(userId);
+    if (!user) return fail(401, "unauthenticated");
+    const kind = String(input.kind ?? "");
+    if (!FEEDBACK_KINDS.includes(kind as (typeof FEEDBACK_KINDS)[number])) return fail(400, "invalid_kind");
+    const message = typeof input.message === "string" ? input.message.trim() : "";
+    if (message.length === 0 || message.length > 5000) return fail(400, "message_required");
+    const page = String(input.page ?? "").slice(0, 500);
+    const workspaceSlug = String(input.workspaceSlug ?? "").slice(0, 100);
+    if (!this.allow(`feedback:${userId}`, 20, 24 * 60 * 60)) return fail(429, "feedback_limit");
+    const id = crypto.randomUUID();
+    const t = now();
+    this.sql.exec(
+      "INSERT INTO feedback (id, user_id, email, kind, message, page, workspace_slug, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      id,
+      userId,
+      user.email,
+      kind,
+      message,
+      page,
+      workspaceSlug,
+      t
+    );
+    const day = new Date(t * 1000).toISOString().slice(0, 10);
+    const admins = this.sql
+      .exec<{ email: string }>("SELECT email FROM users WHERE is_instance_admin = 1 ORDER BY created_at")
+      .toArray();
+    for (const admin of admins) {
+      if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) break;
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- a few admins, one email each
+        await this.mailer({
+          to: admin.email,
+          subject: `Qwertyqas feedback (${kind}) from ${user.email}`,
+          text:
+            `${user.display_name} (${user.email}) sent ${kind === "bug" ? "a bug report" : `a ${kind}`}` +
+            `${workspaceSlug ? ` from workspace "${workspaceSlug}"` : ""}${page ? ` on ${page}` : ""}:\n\n` +
+            `${message}\n\nReply to ${user.email} to answer.`,
+        });
+      } catch (error) {
+        if (!(error instanceof MailNotConfiguredError)) console.error("feedback email failed", error);
+      }
+    }
+    return ok({ id });
+  }
+
+  /** All feedback, newest first, for instance admins. */
+  async listFeedback(actorId: string): Promise<TResult<TFeedback[]>> {
+    if (this.userById(actorId)?.is_instance_admin !== 1) return fail(403, "instance_admin_required");
+    return ok(
+      this.sql
+        .exec<TFeedback>(
+          "SELECT id, email, kind, message, page, workspace_slug, created_at FROM feedback ORDER BY created_at DESC LIMIT 1000"
+        )
+        .toArray()
+    );
+  }
+
+  // ---------------------------------------------------------------- Discover, likes, contact
+
+  /** A workspace reports one of its published projects for Discover (or replaces its entry). */
+  async upsertDirectory(entry: TDirectoryInput): Promise<void> {
+    if (this.sql.exec("SELECT 1 FROM public_anchors WHERE anchor = ?", entry.anchor).toArray().length === 0) return;
+    this.sql.exec(
+      `INSERT INTO public_directory (anchor, workspace_id, name, description, looking_for_people, looking_note, activity, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(anchor) DO UPDATE SET name = excluded.name, description = excluded.description,
+         looking_for_people = excluded.looking_for_people, looking_note = excluded.looking_note,
+         activity = excluded.activity, updated_at = excluded.updated_at`,
+      entry.anchor,
+      entry.workspaceId,
+      entry.name.slice(0, 255),
+      entry.description.slice(0, 500),
+      entry.lookingForPeople ? 1 : 0,
+      entry.lookingNote.slice(0, 280),
+      Math.max(0, Math.floor(entry.activity)),
+      now()
+    );
+  }
+
+  async removeDirectory(anchor: string): Promise<void> {
+    this.sql.exec("DELETE FROM public_directory WHERE anchor = ?", anchor);
+  }
+
+  /** Discover: listed projects, optionally searched, sorted (featured first by default). */
+  async listDirectory(input: { search?: string; sort?: string }): Promise<TDirectoryEntry[]> {
+    const order =
+      input.sort === "liked"
+        ? "likes DESC, d.name"
+        : input.sort === "active"
+          ? "d.activity DESC, d.name"
+          : input.sort === "new"
+            ? "d.updated_at DESC"
+            : "d.featured DESC, likes DESC, d.activity DESC, d.name";
+    const search = `%${(input.search ?? "").trim().toLowerCase().slice(0, 100)}%`;
+    return this.sql
+      .exec<TDirectoryEntry>(
+        `SELECT d.anchor, d.name, d.description, d.looking_for_people AS lookingForPeople, d.looking_note AS lookingNote,
+           d.featured, d.activity, (SELECT count(*) FROM project_likes l WHERE l.anchor = d.anchor) AS likes
+         FROM public_directory d
+         WHERE lower(d.name) LIKE ? OR lower(d.description) LIKE ? OR lower(d.looking_note) LIKE ?
+         ORDER BY ${order} LIMIT 100`,
+        search,
+        search,
+        search
+      )
+      .toArray();
+  }
+
+  async likesOf(anchor: string): Promise<number> {
+    return this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM project_likes WHERE anchor = ?", anchor).one().n;
+  }
+
+  /** Likes a public project, or takes the like back. */
+  async toggleLike(anchor: string, userId: string): Promise<TResult<{ liked: boolean; likes: number }>> {
+    if (this.sql.exec("SELECT 1 FROM public_anchors WHERE anchor = ?", anchor).toArray().length === 0) {
+      return fail(404, "not_published");
+    }
+    if (!this.userById(userId)) return fail(401, "unauthenticated");
+    const had =
+      this.sql.exec("SELECT 1 FROM project_likes WHERE anchor = ? AND user_id = ?", anchor, userId).toArray().length >
+      0;
+    if (had) this.sql.exec("DELETE FROM project_likes WHERE anchor = ? AND user_id = ?", anchor, userId);
+    else
+      this.sql.exec("INSERT INTO project_likes (anchor, user_id, created_at) VALUES (?, ?, ?)", anchor, userId, now());
+    return ok({ liked: !had, likes: await this.likesOf(anchor) });
+  }
+
+  /** Instance admins feature (or stop featuring) a listed project at the top of Discover. */
+  async setFeatured(actorId: string, anchor: string, featured: boolean): Promise<TResult<null>> {
+    if (this.userById(actorId)?.is_instance_admin !== 1) return fail(403, "instance_admin_required");
+    this.sql.exec("UPDATE public_directory SET featured = ? WHERE anchor = ?", featured ? 1 : 0, anchor);
+    return ok(null);
+  }
+
+  /**
+   * A visitor's message from a public project's contact form, emailed to its admins (whose
+   * addresses the visitor never sees). Limited per network and by the daily mail cap.
+   */
+  async sendContact(input: {
+    projectName: string;
+    to: string[];
+    fromName: string;
+    fromEmail: string;
+    message: string;
+    clientIp: string | undefined;
+  }): Promise<TResult<null>> {
+    if (!this.allowIp("contact", input.clientIp)) return fail(429, "too_many_requests");
+    const day = new Date(now() * 1000).toISOString().slice(0, 10);
+    let sent = 0;
+    for (const address of input.to.slice(0, 5)) {
+      if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) break;
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- a few admins, one email each
+        await this.mailer({
+          to: address,
+          subject: `Message about ${input.projectName} from its public page`,
+          text:
+            `${input.fromName || "A visitor"} (${input.fromEmail}) wrote through the public page of "${input.projectName}":` +
+            `\n\n${input.message}\n\nReply to ${input.fromEmail} to answer. They typed this address themselves; it is not verified.`,
+        });
+        sent += 1;
+      } catch (error) {
+        console.error("contact email failed", error instanceof MailNotConfiguredError ? "not configured" : error);
+      }
+    }
+    return sent > 0 ? ok(null) : fail(503, "email_not_sent");
+  }
+
+  /** A project export's download link, emailed to the admin who asked for it. */
+  async sendExportMail(input: { to: string; projectName: string; link: string }): Promise<TResult<null>> {
+    const day = new Date(now() * 1000).toISOString().slice(0, 10);
+    if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) return fail(429, "too_many_requests");
+    try {
+      await this.mailer({
+        to: input.to,
+        subject: `Your export of ${input.projectName} is ready`,
+        text:
+          `The full export of "${input.projectName}" you asked for is ready:\n\n${input.link}\n\n` +
+          `The link works for 7 days; anyone who has it can download the export, so keep it to yourself.`,
+      });
+      return ok(null);
+    } catch (error) {
+      console.error("export email failed", error instanceof MailNotConfiguredError ? "not configured" : error);
+      return fail(503, "email_not_sent");
+    }
+  }
+
+  // ---------------------------------------------------------------- ownership transfer
+
+  /**
+   * The owner hands the workspace to another person (whom the caller checked is a workspace
+   * admin). They get an email link that works for 7 days; a new request replaces the old one.
+   */
+  async requestOwnershipTransfer(input: {
+    workspaceId: string;
+    actorId: string;
+    toUserId: string;
+    appOrigin: string;
+  }): Promise<TResult<{ emailSent: boolean; expiresAt: number }>> {
+    const workspace = this.sql
+      .exec<{ name: string; owner_id: string }>("SELECT name, owner_id FROM workspaces WHERE id = ?", input.workspaceId)
+      .toArray()[0];
+    if (!workspace) return fail(404, "workspace_not_found");
+    if (workspace.owner_id !== input.actorId) return fail(403, "owner_required");
+    const to = this.userById(input.toUserId);
+    if (!to || input.toUserId === input.actorId) return fail(400, "invalid_new_owner");
+    const token = randomToken(32);
+    const t = now();
+    const expiresAt = t + OWNERSHIP_TRANSFER_SECONDS;
+    this.sql.exec(
+      `INSERT INTO ownership_transfers (workspace_id, from_user, to_user, token_hash, expires_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(workspace_id) DO UPDATE SET from_user = excluded.from_user, to_user = excluded.to_user,
+         token_hash = excluded.token_hash, expires_at = excluded.expires_at, created_at = excluded.created_at`,
+      input.workspaceId,
+      input.actorId,
+      input.toUserId,
+      await sha256Hex(token),
+      expiresAt,
+      t
+    );
+    const from = this.userById(input.actorId)?.display_name ?? "The owner";
+    const link = `${new URL(input.appOrigin).origin}/accept-ownership?token=${encodeURIComponent(token)}`;
+    let emailSent = false;
+    const day = new Date(t * 1000).toISOString().slice(0, 10);
+    if (this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) {
+      try {
+        await this.mailer({
+          to: to.email,
+          subject: `${from} wants to make you the owner of ${workspace.name} on Qwertyqas`,
+          text:
+            `${from} asked to hand the workspace "${workspace.name}" over to you.\n\n` +
+            `To accept, open this link while signed in as ${to.email}:\n${link}\n\n` +
+            `It works for 7 days. ${from} stays an admin. If you do not want this, ignore this email.`,
+        });
+        emailSent = true;
+      } catch (error) {
+        console.error("ownership email failed", error instanceof MailNotConfiguredError ? "not configured" : error);
+      }
+    }
+    return ok({ emailSent, expiresAt });
+  }
+
+  /** The transfer waiting for this workspace, if any. */
+  async pendingOwnershipTransfer(workspaceId: string): Promise<{ toUserId: string; expiresAt: number } | null> {
+    const row = this.sql
+      .exec<{ to_user: string; expires_at: number }>(
+        "SELECT to_user, expires_at FROM ownership_transfers WHERE workspace_id = ? AND expires_at > ?",
+        workspaceId,
+        now()
+      )
+      .toArray()[0];
+    return row ? { toUserId: row.to_user, expiresAt: row.expires_at } : null;
+  }
+
+  async cancelOwnershipTransfer(workspaceId: string, actorId: string): Promise<TResult<null>> {
+    const owner = this.sql
+      .exec<{ owner_id: string }>("SELECT owner_id FROM workspaces WHERE id = ?", workspaceId)
+      .toArray()[0];
+    if (!owner) return fail(404, "workspace_not_found");
+    if (owner.owner_id !== actorId) return fail(403, "owner_required");
+    this.sql.exec("DELETE FROM ownership_transfers WHERE workspace_id = ?", workspaceId);
+    return ok(null);
+  }
+
+  /** The new owner accepts with the emailed token, signed in as themselves. */
+  async acceptOwnershipTransfer(
+    token: string,
+    actorId: string
+  ): Promise<TResult<{ workspaceId: string; slug: string }>> {
+    const row = this.sql
+      .exec<{ workspace_id: string; to_user: string; expires_at: number }>(
+        "SELECT workspace_id, to_user, expires_at FROM ownership_transfers WHERE token_hash = ?",
+        await sha256Hex(token)
+      )
+      .toArray()[0];
+    if (!row || row.expires_at <= now()) return fail(400, "invalid_or_expired_link");
+    if (row.to_user !== actorId) return fail(403, "wrong_account");
+    const owned = this.sql
+      .exec<{ n: number }>("SELECT count(*) AS n FROM workspaces WHERE owner_id = ?", actorId)
+      .one().n;
+    if (owned >= MAX_OWNED_WORKSPACES) return fail(400, "too_many_workspaces");
+    const workspace = this.sql
+      .exec<{ slug: string }>("SELECT slug FROM workspaces WHERE id = ?", row.workspace_id)
+      .toArray()[0];
+    if (!workspace) return fail(404, "workspace_not_found");
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec("UPDATE workspaces SET owner_id = ? WHERE id = ?", actorId, row.workspace_id);
+      this.sql.exec("DELETE FROM ownership_transfers WHERE workspace_id = ?", row.workspace_id);
+    });
+    return ok({ workspaceId: row.workspace_id, slug: workspace.slug });
+  }
+
   async deleteUser(userId: string): Promise<void> {
     const row = this.userById(userId);
     if (!row) return;
@@ -1085,7 +1448,7 @@ export class AuthDO extends DurableObject<Env> {
   async listWorkspaces(userId: string): Promise<TWorkspaceListItem[]> {
     return this.sql
       .exec<TWorkspaceListItem>(
-        `SELECT w.id, w.slug, w.name, w.logo_url AS logoUrl, m.role FROM workspace_members m
+        `SELECT w.id, w.slug, w.name, w.logo_url AS logoUrl, w.owner_id AS ownerId, m.role FROM workspace_members m
          JOIN workspaces w ON w.id = m.workspace_id WHERE m.user_id = ? ORDER BY w.name`,
         userId
       )

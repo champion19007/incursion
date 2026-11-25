@@ -366,6 +366,11 @@ export const preparePageMove = (
       ...without(page, "id"),
       project_id: targetId,
       parent_id: page === root ? null : page.parent_id,
+      // A wiki address already used in the target is dropped rather than duplicated.
+      slug:
+        page.slug !== null && one(sql, "SELECT 1 FROM pages WHERE project_id = ? AND slug = ?", targetId, page.slug)
+          ? null
+          : page.slug,
       updated_at: nowSeconds,
     },
     projectId: targetId,

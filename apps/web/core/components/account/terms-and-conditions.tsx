@@ -15,7 +15,8 @@ interface TermsAndConditionsProps {
 // Constants for better maintainability
 const LEGAL_LINKS = {
   termsOfService: process.env.VITE_TERMS_URL || "",
-  privacyPolicy: process.env.VITE_PRIVACY_URL || "",
+  // The privacy policy ships with the app (public/privacy.html).
+  privacyPolicy: process.env.VITE_PRIVACY_URL || "/privacy.html",
 } as const;
 
 const MESSAGES = {
@@ -33,8 +34,13 @@ function LegalLink({ href, children }: { href: string; children: React.ReactNode
 }
 
 export function TermsAndConditions({ authType = EAuthModes.SIGN_IN }: TermsAndConditionsProps) {
-  if (!LEGAL_LINKS.termsOfService || !LEGAL_LINKS.privacyPolicy)
-    return <p className="text-center text-13 text-secondary">You are accessing this Qwertyqas instance.</p>;
+  // No terms of service yet: point to the privacy policy alone.
+  if (!LEGAL_LINKS.termsOfService)
+    return (
+      <p className="text-center text-13 text-secondary">
+        Read how we handle your data in our <LegalLink href={LEGAL_LINKS.privacyPolicy}>Privacy Policy</LegalLink>.
+      </p>
+    );
   return (
     <div className="flex items-center justify-center">
       <p className="text-center text-13 whitespace-pre-line text-tertiary">

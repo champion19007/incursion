@@ -168,7 +168,7 @@ route("POST", "/api/workspaces/:slug/user-activity/:userId/export", async (reque
 /** The Assigned, Created and Subscribed tabs: the person's work items, filtered like any list. */
 route("GET", "/api/workspaces/:slug/user-issues/:userId", async (request, context, params) => {
   const s = await scope(context, params.slug!);
-  const { assignees, created_by: createdBy, subscriber, ...listParams } = request.params;
+  const { assignees, created_by: createdBy, subscriber, voter, ...listParams } = request.params;
   let query = `${WORK_ITEM_SELECT} WHERE w.archived_at IS NULL AND ${OUT_OF_INTAKE}`;
   const bindings: string[] = [];
   if (assignees) {
@@ -182,6 +182,11 @@ route("GET", "/api/workspaces/:slug/user-issues/:userId", async (request, contex
   if (subscriber) {
     query += " AND w.id IN (SELECT work_item_id FROM work_item_subscriptions WHERE user_id = ? AND subscribed = 1)";
     bindings.push(subscriber);
+  }
+  // The Voted tab (Taiga's "voted"): work items the person voted for.
+  if (voter) {
+    query += " AND w.id IN (SELECT work_item_id FROM votes WHERE user_id = ?)";
+    bindings.push(voter);
   }
   return queryWorkItems((await rows(s.copy, query, ...bindings)).map(toItem), listParams);
 });

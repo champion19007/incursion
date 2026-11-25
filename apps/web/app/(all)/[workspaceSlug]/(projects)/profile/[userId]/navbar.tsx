@@ -38,7 +38,7 @@ export function ProfileNavbar(props: Props) {
                 }`
               )}
             >
-              {t(tab.i18n_label)}
+              {"label" in tab && t(tab.i18n_label) === tab.i18n_label ? String(tab.label) : t(tab.i18n_label)}
             </span>
           </Link>
         ))}

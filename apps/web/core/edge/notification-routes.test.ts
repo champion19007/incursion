@@ -103,4 +103,21 @@ describe("inbox on edge", () => {
     await call(context, "POST", `${N}/mark-all-read/`, { archived: false });
     expect((await call(context, "GET", `${N}/unread/`)).data.total_unread_notifications_count).toBe(0);
   });
+
+  it("snoozes a notification out of the count until its time, and unsnoozes it", async () => {
+    const { context, first } = await setup();
+    const unread = async () => (await call(context, "GET", `${N}/unread/`)).data.total_unread_notifications_count;
+    expect(await unread()).toBe(2);
+    const later = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const snoozed = await call(context, "PATCH", `${N}/${first}/`, { snoozed_till: later });
+    expect(typeof snoozed.data.snoozed_till).toBe("string");
+    expect(await unread()).toBe(1);
+    // A snooze that has passed counts as none.
+    await call(context, "PATCH", `${N}/${first}/`, { snoozed_till: new Date(Date.now() - 1000).toISOString() });
+    expect(await unread()).toBe(2);
+    await call(context, "PATCH", `${N}/${first}/`, { snoozed_till: later });
+    expect((await call(context, "PATCH", `${N}/${first}/`, {})).data.snoozed_till).toBeUndefined();
+    expect(await unread()).toBe(2);
+    expect((await call(context, "PATCH", `${N}/${first}/`, { snoozed_till: "soon" })).status).toBe(400);
+  });
 });

@@ -391,6 +391,15 @@ describe("edge routes: work items", () => {
   });
 });
 
+describe("edge routes: due date warning", () => {
+  it("keeps a project's due-soon days and returns them with the project", async () => {
+    const { context, projectId } = await withProject();
+    expect((await call(context, "GET", `${P}/${projectId}/`)).data.due_soon_days).toBe(0);
+    await call(context, "PATCH", `${P}/${projectId}/`, { due_soon_days: 3 });
+    expect((await call(context, "GET", `${P}/${projectId}/`)).data.due_soon_days).toBe(3);
+  });
+});
+
 describe("edge routes: reactions", () => {
   it("reacts to a work item and a comment, shows them where the UI reads them, removes by emoji", async () => {
     const { context, projectId } = await withProject();

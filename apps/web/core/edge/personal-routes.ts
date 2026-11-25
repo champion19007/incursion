@@ -15,6 +15,7 @@ import { queryWorkItems } from "./issue-query";
 import { match, route, rows, type TEdgeContext } from "./router";
 import { scope, workItemsOf, type TScope } from "./routes";
 import { EdgeHttpError } from "./session";
+import { xlsxWorkbook } from "./xlsx";
 
 const LIMIT = { "quick-links": 50, stickies: 200, drafts: 200, views: 100, exports: 20 } as const;
 type TKind = keyof typeof LIMIT;
@@ -340,19 +341,20 @@ const exportRows = async (context: TEdgeContext, s: TScope, projectIds: string[]
   return out;
 };
 
-/** The export file: CSV (opens in Excel) or JSON. */
+/** The export file: CSV, Excel (.xlsx) or JSON. */
 export const exportFile = async (context: TEdgeContext, s: TScope, input: Record<string, unknown>) => {
   const provider = input.provider;
-  if (provider !== "csv" && provider !== "json")
-    throw new EdgeHttpError(400, { error: "Excel files are not available yet. Choose CSV, which opens in Excel." });
+  if (provider !== "csv" && provider !== "json" && provider !== "xlsx")
+    throw new EdgeHttpError(400, { error: "Choose CSV, Excel or JSON." });
   const projectIds = Array.isArray(input.project) ? input.project.map(String) : [];
   const data = await exportRows(context, s, projectIds, input.rich_filters);
-  const body =
+  const table = [COLUMNS.map(([title]) => title), ...data.map((row) => COLUMNS.map(([, key]) => row[key]))];
+  const body: string | Uint8Array =
     provider === "json"
       ? JSON.stringify(data, null, 2)
-      : [COLUMNS.map(([title]) => title), ...data.map((row) => COLUMNS.map(([, key]) => row[key]))]
-          .map((line) => line.map(csvCell).join(","))
-          .join("\r\n");
+      : provider === "xlsx"
+        ? xlsxWorkbook(table)
+        : table.map((line) => line.map(csvCell).join(",")).join("\r\n");
   const date = new Date().toISOString().slice(0, 10);
   return { provider, body, name: `${s.workspace.slug}-work-items-${date}.${provider}` };
 };
@@ -364,7 +366,12 @@ route("POST", EXPORTS, async (request, context, { slug }) => {
   const id = crypto.randomUUID();
   // Start the download (not in tests, which have no page).
   if (typeof document !== "undefined") {
-    const type = file.provider === "json" ? "application/json" : "text/csv;charset=utf-8";
+    const type =
+      file.provider === "json"
+        ? "application/json"
+        : file.provider === "xlsx"
+          ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          : "text/csv;charset=utf-8";
     // The byte-order mark makes Excel read the CSV as UTF-8.
     const url = URL.createObjectURL(new Blob([file.provider === "csv" ? `﻿${file.body}` : file.body], { type }));
     files.set(id, url);

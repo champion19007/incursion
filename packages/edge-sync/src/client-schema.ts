@@ -10,7 +10,7 @@
 import { TABLE, type TSqlLike } from "./apply";
 
 /** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
-export const CLIENT_SCHEMA_VERSION = 27;
+export const CLIENT_SCHEMA_VERSION = 32;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -21,11 +21,12 @@ export const clientEntityTables = (p: string) => `
     cycle_view INTEGER NOT NULL DEFAULT 1, module_view INTEGER NOT NULL DEFAULT 1, issue_views_view INTEGER NOT NULL DEFAULT 1,
     agile_view INTEGER NOT NULL DEFAULT 0, planning_view INTEGER NOT NULL DEFAULT 0, boards_view INTEGER NOT NULL DEFAULT 0,
     costs_view INTEGER NOT NULL DEFAULT 0, estimate TEXT, inbox_view INTEGER NOT NULL DEFAULT 0,
-    page_view INTEGER NOT NULL DEFAULT 1
+    page_view INTEGER NOT NULL DEFAULT 1, wiki_links TEXT NOT NULL DEFAULT '[]', due_soon_days INTEGER NOT NULL DEFAULT 0
   );
   CREATE TABLE IF NOT EXISTS ${p}project_members (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, user_id TEXT NOT NULL, role INTEGER NOT NULL,
-    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+    watch_level TEXT NOT NULL DEFAULT 'involved'
   );
   CREATE TABLE IF NOT EXISTS ${p}states (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, color TEXT NOT NULL, state_group TEXT NOT NULL,
@@ -50,7 +51,7 @@ export const clientEntityTables = (p: string) => `
   CREATE TABLE IF NOT EXISTS ${p}cycles (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
     start_date TEXT, end_date TEXT, sort_order REAL NOT NULL, archived_at INTEGER,
-    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, availability REAL
   );
   CREATE TABLE IF NOT EXISTS ${p}modules (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
@@ -74,7 +75,7 @@ export const clientEntityTables = (p: string) => `
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, receiver_id TEXT NOT NULL, work_item_id TEXT NOT NULL,
     field TEXT NOT NULL, verb TEXT NOT NULL, actor_id TEXT NOT NULL, new_value TEXT, old_value TEXT, comment_id TEXT,
     read_at INTEGER, archived_at INTEGER, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
-    is_mention INTEGER NOT NULL DEFAULT 0
+    is_mention INTEGER NOT NULL DEFAULT 0, snoozed_till INTEGER
   );
   CREATE TABLE IF NOT EXISTS ${p}work_item_relations (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, related_id TEXT NOT NULL,
@@ -129,7 +130,7 @@ export const clientEntityTables = (p: string) => `
     archived_at INTEGER, owned_by TEXT NOT NULL, parent_id TEXT, sort_order REAL NOT NULL DEFAULT 65535,
     description_html TEXT NOT NULL DEFAULT '<p></p>',
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
-    shared_with TEXT NOT NULL DEFAULT '{}'
+    shared_with TEXT NOT NULL DEFAULT '{}', slug TEXT
   );
   CREATE TABLE IF NOT EXISTS ${p}time_entries (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, user_id TEXT NOT NULL,

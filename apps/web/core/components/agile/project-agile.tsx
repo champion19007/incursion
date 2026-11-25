@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import useSWR from "swr";
 import { planningError } from "@/components/planning/styles";
-import { agileViews, agileViewParams, getAgileView } from "@/helpers/agile-navigation";
+import { agileViewLabel, agileViews, agileViewParams, getAgileView } from "@/helpers/agile-navigation";
 import { useProjectNavigationPreferences } from "@/hooks/use-navigation-preferences";
 import type { AgileView as View } from "@/helpers/agile-navigation";
 import { useTranslation } from "@plane/i18n";
@@ -31,7 +31,9 @@ import { AgileDialog, EmptyState, StateLabel } from "./primitives";
 import { AgileReports, AgileTimeline } from "./reports";
 import { AgileVote } from "./vote";
 import { AgileTransfer } from "./admin-tools";
+import { AgileTeam } from "./team";
 import { AgileWiki } from "./wiki";
+import { SprintAvailability } from "./sprint-availability";
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect font/style registration
 import "./workbench.css";
 
@@ -231,6 +233,15 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
             {dateLabel(cycle.start_date, t("agile.workbench.unscheduled"))} —{" "}
             {dateLabel(cycle.end_date, t("agile.workbench.unscheduled"))}
           </p>
+          <SprintAvailability
+            key={`${cycle.id}-${cycle.availability ?? ""}`}
+            cycle={cycle}
+            disabled={busy}
+            save={async (availability) => {
+              await agileService.setAvailability(workspaceSlug, projectId, cycle.id, availability);
+              await cycles.mutate();
+            }}
+          />
           <div
             className="qa-progress"
             role="progressbar"
@@ -310,7 +321,7 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
     <section className="qa-workbench" aria-label={t("agile.workbench.agile_planning")}>
       <header className="qa-heading">
         <div>
-          <h1>{t(agileViews.find((option) => option.id === view)?.i18nKey ?? "agile.workbench.view_backlog")}</h1>
+          <h1>{agileViewLabel(agileViews.find((option) => option.id === view) ?? agileViews[0], t)}</h1>
         </div>
         <div className="flex items-center gap-2">
           {navigationPreferences.navigationMode === "TABBED" && (
@@ -322,7 +333,7 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
             >
               {agileViews.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {t(item.i18nKey)}
+                  {agileViewLabel(item, t)}
                 </option>
               ))}
             </select>
@@ -894,6 +905,11 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
           {view === "activity" && (
             <div className="qa-body">
               <AgileTimeline workspaceSlug={workspaceSlug} projectId={projectId} />
+            </div>
+          )}
+          {view === "team" && (
+            <div className="qa-body">
+              <AgileTeam workspaceSlug={workspaceSlug} projectId={projectId} />
             </div>
           )}
           {view === "wiki" && (

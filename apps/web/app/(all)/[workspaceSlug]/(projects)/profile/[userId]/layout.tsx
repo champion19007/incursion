@@ -49,8 +49,15 @@ function UseProfileLayout({ params }: Route.ComponentProps) {
   );
   // derived values
   const isAuthorizedPath =
-    pathname.includes("assigned") || pathname.includes("created") || pathname.includes("subscribed");
-  const isIssuesTab = pathname.includes("assigned") || pathname.includes("created") || pathname.includes("subscribed");
+    pathname.includes("assigned") ||
+    pathname.includes("created") ||
+    pathname.includes("subscribed") ||
+    pathname.includes("voted");
+  const isIssuesTab =
+    pathname.includes("assigned") ||
+    pathname.includes("created") ||
+    pathname.includes("subscribed") ||
+    pathname.includes("voted");
 
   const tabsList = isAuthorized ? [...PROFILE_VIEWER_TAB, ...PROFILE_ADMINS_TAB] : PROFILE_VIEWER_TAB;
   const currentTab = tabsList.find((tab) => pathname === `/${workspaceSlug}/profile/${userId}${tab.selected}`);

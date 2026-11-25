@@ -102,16 +102,25 @@ describe("workspace views, exports and webhooks on edge", () => {
 
     const s = await scope(context, "acme");
     const csv = await exportFile(context, s, { provider: "csv", project: [projectId] });
-    const lines = csv.body.split("\r\n");
+    const csvText = String(csv.body);
+    const lines = csvText.split("\r\n");
     expect(lines[0]).toBe(
       "ID,Project,Name,State,Priority,Assignees,Labels,Start date,Due date,Created by,Created at,Updated at"
     );
     expect(lines).toHaveLength(3);
-    expect(csv.body).toContain('"Write, then ship"');
-    expect(csv.body).toContain("'=HYPERLINK(1)");
-    const json = JSON.parse((await exportFile(context, s, { provider: "json", project: [] })).body) as { id: string }[];
+    expect(csvText).toContain('"Write, then ship"');
+    expect(csvText).toContain("'=HYPERLINK(1)");
+    const json = JSON.parse(String((await exportFile(context, s, { provider: "json", project: [] })).body)) as {
+      id: string;
+    }[];
     expect(new Set(json.map((row) => row.id))).toEqual(new Set(["LCH-1", "LCH-2"]));
-    expect((await call(context, "POST", `${W}/export-issues/`, { provider: "xlsx", project: [] })).status).toBe(400);
+    // Excel: a zip (PK) holding the sheet, where the formula stays plain text.
+    const xlsx = (await exportFile(context, s, { provider: "xlsx", project: [projectId] })).body as Uint8Array;
+    expect(String.fromCharCode(xlsx[0]!, xlsx[1]!)).toBe("PK");
+    const content = new TextDecoder().decode(xlsx);
+    expect(content).toContain("xl/worksheets/sheet1.xml");
+    expect(content).toContain('t="inlineStr"><is><t xml:space="preserve">=HYPERLINK(1)</t>');
+    expect((await call(context, "POST", `${W}/export-issues/`, { provider: "pdf", project: [] })).status).toBe(400);
 
     expect((await call(context, "POST", `${W}/export-issues/`, { provider: "csv", project: [projectId] })).status).toBe(
       201
@@ -148,9 +157,9 @@ describe("workspace views, exports and webhooks on edge", () => {
     await call(context, "POST", `${W}/projects/${projectId}/issues/`, { name: "Someday", priority: "low" });
     const s = await scope(context, "acme");
     const rows = async (input: Record<string, unknown>) =>
-      (JSON.parse((await exportFile(context, s, { provider: "json", ...input })).body) as { name: string }[]).map(
-        (row) => row.name
-      );
+      (
+        JSON.parse(String((await exportFile(context, s, { provider: "json", ...input })).body)) as { name: string }[]
+      ).map((row) => row.name);
     expect(await rows({ project: [projectId], rich_filters: { priority__in: "urgent" } })).toEqual(["Fire"]);
     expect(await rows({ project: ["not-a-project-I-can-see"] })).toEqual([]);
   });

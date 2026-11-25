@@ -219,4 +219,71 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 11,
+    name: "feedback",
+    up: (sql) => {
+      sql.exec(`
+        -- Bug reports, ideas and questions sent from the app's help menu. Instance admins read
+        -- them; they go with the account that sent them.
+        CREATE TABLE feedback (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          email TEXT NOT NULL,
+          kind TEXT NOT NULL CHECK (kind IN ('bug', 'idea', 'question', 'other')),
+          message TEXT NOT NULL,
+          page TEXT NOT NULL DEFAULT '',
+          workspace_slug TEXT NOT NULL DEFAULT '',
+          created_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX feedback_created ON feedback(created_at DESC);
+      `);
+    },
+  },
+  {
+    version: 12,
+    name: "ownership transfers",
+    up: (sql) => {
+      sql.exec(`
+        -- A workspace owner handing the workspace to another admin, waiting for them to accept
+        -- with the emailed link (only the token's hash is kept). One at a time per workspace.
+        CREATE TABLE ownership_transfers (
+          workspace_id TEXT PRIMARY KEY REFERENCES workspaces(id) ON DELETE CASCADE,
+          from_user TEXT NOT NULL,
+          to_user TEXT NOT NULL,
+          token_hash TEXT NOT NULL UNIQUE,
+          expires_at INTEGER NOT NULL,
+          created_at INTEGER NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
+  {
+    version: 13,
+    name: "discover and likes",
+    up: (sql) => {
+      sql.exec(`
+        -- Published projects their admins chose to list on Discover (/spaces/discover), as each
+        -- workspace last reported them. They go when the page is unpublished.
+        CREATE TABLE public_directory (
+          anchor TEXT PRIMARY KEY REFERENCES public_anchors(anchor) ON DELETE CASCADE,
+          workspace_id TEXT NOT NULL,
+          name TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          looking_for_people INTEGER NOT NULL DEFAULT 0,
+          looking_note TEXT NOT NULL DEFAULT '',
+          featured INTEGER NOT NULL DEFAULT 0,
+          activity INTEGER NOT NULL DEFAULT 0,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        -- Signed-in people's likes of public projects ("fans"), one per person per project.
+        CREATE TABLE project_likes (
+          anchor TEXT NOT NULL REFERENCES public_anchors(anchor) ON DELETE CASCADE,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          created_at INTEGER NOT NULL,
+          PRIMARY KEY (anchor, user_id)
+        ) STRICT;
+      `);
+    },
+  },
 ];

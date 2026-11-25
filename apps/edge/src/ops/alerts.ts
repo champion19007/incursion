@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Qwertyqas contributors
 
-// Operator alerts by email (Resend), and the hourly checks that raise them: usage against the
+// Operator alerts by email (through the auth object's mailer: Resend or Gmail), and the hourly checks that raise them: usage against the
 // Cloudflare free-plan limits, and error spikes. Each alert is sent at most once per UTC day
 // per key, and at most MAX_ALERTS_PER_DAY a day in total, so a stuck problem cannot use up the
 // email quota that sign-in links share. Sent alerts are marked in R2 under backups/alerts/,
 // which the backups lifecycle rule clears after 14 days.
 
-import { createMailer, type TMailer } from "../auth/mailer";
+import type { TMailer } from "../auth/mailer";
+import { authStub } from "../auth/stub";
 import type { Env } from "../env";
 import { utcDay } from "./backup";
 
@@ -39,7 +40,13 @@ export const sendAlert = async (
     console.error(`[alert] ALERT_EMAIL_TO is not set; not sent: ${subject}\n${text}`);
     return "not_configured";
   }
-  const mailer = deps.mailer ?? createMailer(env, () => undefined, deps.fetch);
+  // The auth object sends it: it holds the Gmail sender that production mail uses.
+  const mailer: TMailer =
+    deps.mailer ??
+    (async (mail) => {
+      const result = await authStub(env).sendOperatorMail(mail);
+      if (!result.ok) throw new Error(`alert email not sent: ${result.code}`);
+    });
   await mailer({
     to: env.ALERT_EMAIL_TO,
     subject: `[Qwertyqas] ${subject}`,

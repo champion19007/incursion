@@ -7,6 +7,7 @@ import { runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { dropOrphanContents } from "../src/workspace/pages";
+import { WORKSPACE_MIGRATIONS } from "../src/workspace/schema";
 import { call, callJson, type TTestUser } from "./helpers";
 import { expectCommitted, expectRejected, op, setupProject, uuid } from "./sync-helpers";
 
@@ -302,5 +303,57 @@ describe("sharing a private doc", () => {
     expectRejected(await share({ [p.outsider.id]: "view" }), 400, "invalid_field");
     expectRejected(await share({ [p.member.id]: "edit" }), 400, "invalid_field");
     expectRejected(await share({ [p.member2.id]: "own" }), 400, "invalid_field");
+  });
+});
+
+describe("wiki addresses and links", () => {
+  it("keeps a page's address unique in its project, and drops a clashing one when a doc moves", async () => {
+    const p = await setupProject();
+    const first = await makePage(p, p.member, { slug: "home" });
+    expectRejected(
+      await p.run(p.member, op("page", "create", uuid(), { project_id: p.projectId, name: "Two", slug: "home" })),
+      409,
+      "slug_taken"
+    );
+    expectRejected(await p.run(p.member, op("page", "update", first, { slug: "has space" })), 400, "invalid_field");
+
+    const targetId = uuid();
+    expectCommitted(await p.run(p.member, op("project", "create", targetId, { name: "Beta", identifier: "BET" })));
+    expectCommitted(
+      await p.run(p.member, op("page", "create", uuid(), { project_id: targetId, name: "Their home", slug: "home" }))
+    );
+    expectCommitted(await p.run(p.member, op("page", "update", first, { project_id: targetId })));
+    expect(await p.sql("SELECT project_id, slug FROM pages WHERE id = ?", first)).toEqual([
+      { project_id: targetId, slug: null },
+    ]);
+  });
+
+  it("lets project admins keep the wiki links, with http(s) addresses only", async () => {
+    const p = await setupProject();
+    const link = (url: string) => ({ id: uuid(), title: "Docs", url, created_by: p.member.id, created_at: 1 });
+    expectCommitted(
+      await p.run(p.member, op("project", "update", p.projectId, { wiki_links: [link("https://example.com")] }))
+    );
+    expectRejected(
+      await p.run(p.member, op("project", "update", p.projectId, { wiki_links: [link("javascript:alert(1)")] })),
+      400,
+      "invalid_field"
+    );
+    const [row] = await p.sql("SELECT wiki_links FROM projects WHERE id = ?", p.projectId);
+    expect(JSON.parse(String(row!.wiki_links))).toMatchObject([{ title: "Docs", url: "https://example.com" }]);
+  });
+
+  it("adds empty addresses and links to existing docs and projects (workspace v39)", async () => {
+    const p = await setupProject();
+    const pageId = await makePage(p, p.member);
+    const wiki = WORKSPACE_MIGRATIONS.find((m) => m.version === 39)!;
+    await runInDurableObject(p.stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("ALTER TABLE pages DROP COLUMN slug");
+      sql.exec("ALTER TABLE projects DROP COLUMN wiki_links");
+      state.storage.transactionSync(() => wiki.up(sql));
+      expect(sql.exec("SELECT slug FROM pages WHERE id = ?", pageId).toArray()).toEqual([{ slug: null }]);
+      expect(sql.exec("SELECT DISTINCT wiki_links FROM projects").toArray()).toEqual([{ wiki_links: "[]" }]);
+    });
   });
 });

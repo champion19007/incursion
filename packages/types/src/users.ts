@@ -189,7 +189,7 @@ export interface IUserEmailNotificationSettings {
   issue_completed: boolean;
 }
 
-export type TProfileViews = "assigned" | "created" | "subscribed";
+export type TProfileViews = "assigned" | "created" | "subscribed" | "voted";
 
 export type TPublicMember = {
   id: string;

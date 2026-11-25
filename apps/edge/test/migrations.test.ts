@@ -114,6 +114,49 @@ describe("schema versions and migrations", () => {
     });
   });
 
+  it("adds Discover entries and likes that go when the page is unpublished (auth v13)", async () => {
+    const discover = AUTH_MIGRATIONS.find((m) => m.version === 13)!;
+    await runInDurableObject(workspaceStub(env, crypto.randomUUID()), (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("CREATE TABLE users (id TEXT PRIMARY KEY) STRICT");
+      sql.exec("CREATE TABLE public_anchors (anchor TEXT PRIMARY KEY) STRICT");
+      sql.exec("INSERT INTO users (id) VALUES ('u1')");
+      sql.exec("INSERT INTO public_anchors (anchor) VALUES ('a1')");
+      state.storage.transactionSync(() => discover.up(sql));
+      sql.exec("INSERT INTO public_directory (anchor, workspace_id, name, updated_at) VALUES ('a1', 'w1', 'Alpha', 0)");
+      sql.exec("INSERT INTO project_likes (anchor, user_id, created_at) VALUES ('a1', 'u1', 0)");
+      // One like per person per project.
+      expect(() =>
+        sql.exec("INSERT INTO project_likes (anchor, user_id, created_at) VALUES ('a1', 'u1', 1)")
+      ).toThrow();
+      sql.exec("PRAGMA foreign_keys = ON");
+      sql.exec("DELETE FROM public_anchors WHERE anchor = 'a1'");
+      expect(sql.exec("SELECT count(*) AS n FROM public_directory").one().n).toBe(0);
+      expect(sql.exec("SELECT count(*) AS n FROM project_likes").one().n).toBe(0);
+    });
+  });
+
+  it("adds feedback that goes with the account that sent it (auth v11)", async () => {
+    const feedback = AUTH_MIGRATIONS.find((m) => m.version === 11)!;
+    await runInDurableObject(workspaceStub(env, crypto.randomUUID()), (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT NOT NULL) STRICT");
+      sql.exec("INSERT INTO users (id, email) VALUES ('u1', 'a@example.com')");
+      state.storage.transactionSync(() => feedback.up(sql));
+      sql.exec(
+        "INSERT INTO feedback (id, user_id, email, kind, message, created_at) VALUES ('f1', 'u1', 'a@example.com', 'bug', 'Broken', 0)"
+      );
+      expect(() =>
+        sql.exec(
+          "INSERT INTO feedback (id, user_id, email, kind, message, created_at) VALUES ('f2', 'u1', 'a@example.com', 'rant', 'x', 0)"
+        )
+      ).toThrow();
+      sql.exec("PRAGMA foreign_keys = ON");
+      sql.exec("DELETE FROM users WHERE id = 'u1'");
+      expect(sql.exec("SELECT count(*) AS n FROM feedback").one().n).toBe(0);
+    });
+  });
+
   it("gives existing accounts an empty picture and cover (auth v8)", async () => {
     const images = AUTH_MIGRATIONS.find((m) => m.version === 8)!;
     // Any spare database will do: the migration only needs a users table with people in it.
@@ -184,6 +227,37 @@ describe("schema versions and migrations", () => {
       sql.exec("ALTER TABLE pages DROP COLUMN shared_with");
       state.storage.transactionSync(() => sharing.up(sql));
       expect(sql.exec("SELECT id, shared_with FROM pages").toArray()).toEqual([{ id: pageId, shared_with: "{}" }]);
+    });
+  });
+
+  it("lets connections be Gogs, keeping existing connections, deliveries and secrets (workspace v40)", async () => {
+    const p = await setupProject();
+    const gogs = WORKSPACE_MIGRATIONS.find((m) => m.version === 40)!;
+    await runInDurableObject(p.stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec(
+        "INSERT INTO agile_integrations (id, project_id, provider, repository, created_by, created_at, updated_at) VALUES ('i1', ?, 'slack', 'chan', 'u1', 0, 0)",
+        p.projectId
+      );
+      sql.exec(
+        "INSERT INTO agile_deliveries (id, project_id, integration_id, event_key, event, result, created_by, created_at, updated_at) VALUES ('d1', ?, 'i1', 'k', 'e', 'ok', 'u1', 0, 0)",
+        p.projectId
+      );
+      sql.exec("INSERT INTO integration_secrets (integration_id, value) VALUES ('i1', 'sealed')");
+      // Back to the v29 tables (which refuse 'gogs'), then forward again.
+      sql.exec("PRAGMA foreign_keys = OFF");
+      sql.exec("UPDATE agile_integrations SET provider = provider");
+      state.storage.transactionSync(() => gogs.up(sql));
+      expect(sql.exec("SELECT count(*) AS n FROM agile_deliveries").one().n).toBe(1);
+      expect(sql.exec("SELECT value FROM integration_secrets").one().value).toBe("sealed");
+      sql.exec(
+        "INSERT INTO agile_integrations (id, project_id, provider, repository, created_by, created_at, updated_at) VALUES ('i2', ?, 'gogs', 'acme/shop', 'u1', 0, 0)",
+        p.projectId
+      );
+      expect(sql.exec("SELECT provider FROM agile_integrations ORDER BY id").toArray()).toEqual([
+        { provider: "slack" },
+        { provider: "gogs" },
+      ]);
     });
   });
 

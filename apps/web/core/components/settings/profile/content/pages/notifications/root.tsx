@@ -14,6 +14,8 @@ import { EmailSettingsLoader } from "@/components/ui/loader/settings/email";
 // services
 import { UserService } from "@/services/user.service";
 // local imports
+import { isEdgeBackend } from "@/edge/config";
+import { DesktopNotificationsToggle } from "./desktop-notifications-toggle";
 import { NotificationsProfileSettingsForm } from "./email-notification-form";
 
 const userService = new UserService();
@@ -38,6 +40,11 @@ export const NotificationsProfileSettings = observer(function NotificationsProfi
       <div className="mt-7">
         <NotificationsProfileSettingsForm data={data} />
       </div>
+      {isEdgeBackend && (
+        <div className="mt-4">
+          <DesktopNotificationsToggle />
+        </div>
+      )}
     </div>
   );
 });

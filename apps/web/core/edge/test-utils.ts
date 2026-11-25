@@ -454,6 +454,8 @@ export type TTestEdge = {
   path: { value: string };
   /** Slack webhook addresses handed to the server, by connection id. */
   slackWebhooks: Map<string, string>;
+  /** Addresses a sign-in link was requested for. */
+  signInLinks: string[];
 };
 
 /** A ready local copy for one workspace and a context for calling routes. */
@@ -474,6 +476,7 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
   /** A person's own stored values (the server's user_data), by key. */
   const userData = new Map<string, string>();
   const invitations: TEdgeInvitation[] = [];
+  const signInLinks: string[] = [];
   const webhooks: TEdgeWebhook[] = [];
   const published = new Map<string, Record<string, unknown>>();
   const copy = new LocalCopy();
@@ -533,6 +536,10 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
     },
     webhookSecret: (_slug, integrationId) => Promise.resolve(`secret-for-${integrationId}`),
     authConfig: () => Promise.resolve({ allowSignup: true, googleEnabled: false }),
+    requestSignInLink: (email: string) => {
+      signInLinks.push(email);
+      return Promise.resolve();
+    },
     userData: (key) => Promise.resolve(userData.get(key) ?? null),
     setUserData: (key, value) => {
       userData.set(key, value);
@@ -556,7 +563,8 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
     },
     inviteByEmail: (_slug, email, role) => {
       invitations.push({ id: `invite-${invitations.length + 1}`, email, role, invitedBy: me.id, createdAt: 0 });
-      return Promise.resolve();
+      // An address with "nomail" in it stands for an email that could not be sent.
+      return Promise.resolve({ emailSent: !email.includes("nomail") });
     },
     invitations: () => Promise.resolve([...invitations]),
     updateInvitationRole: (_slug, invitationId, role) => {
@@ -714,5 +722,5 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
     writeWaitMs: options.writeWaitMs ?? 1000,
     currentPath: () => path.value,
   };
-  return { context, copy, client, server, me, workspace, members, path, slackWebhooks };
+  return { context, copy, client, server, me, workspace, members, path, slackWebhooks, signInLinks };
 };

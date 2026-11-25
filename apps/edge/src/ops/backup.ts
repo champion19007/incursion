@@ -12,7 +12,9 @@
 
 export const BACKUP_FORMAT = 1;
 
-export type TBackupKind = "workspace" | "auth";
+export type TBackupKind = "workspace" | "auth" | "project";
+/** Which rows of a table an export keeps (a WHERE clause), or null to leave the table out. */
+export type TRowFilter = (table: string, columns: string[]) => { where: string; args: SqlStorageValue[] } | null;
 
 export type TBackupTable = { columns: string[]; rows: unknown[][] };
 
@@ -73,15 +75,20 @@ const decodeValue = (value: unknown) => {
 
 export const exportDatabase = (
   sql: SqlStorage,
-  meta: { kind: TBackupKind; id: string; schemaVersion: number; now?: Date }
+  meta: { kind: TBackupKind; id: string; schemaVersion: number; now?: Date },
+  filter: TRowFilter = () => ({ where: "1", args: [] })
 ): TBackup => {
   const tables: Record<string, TBackupTable> = {};
   const counts: Record<string, number> = {};
   for (const table of backupTables(sql)) {
     const columns = columnsOf(sql, table);
-    const rows = [...sql.exec(`SELECT ${columns.map(quote).join(", ")} FROM ${quote(table)}`).raw()].map((row) =>
-      row.map(encodeValue)
-    );
+    const only = filter(table, columns);
+    if (!only) continue;
+    const rows = [
+      ...sql
+        .exec(`SELECT ${columns.map(quote).join(", ")} FROM ${quote(table)} WHERE ${only.where}`, ...only.args)
+        .raw(),
+    ].map((row) => row.map(encodeValue));
     tables[table] = { columns, rows };
     counts[table] = rows.length;
   }
@@ -148,6 +155,9 @@ export const utcDay = (date: Date) => date.toISOString().slice(0, 10);
 export const workspaceBackupKey = (workspaceId: string, day: string) =>
   `backups/workspaces/${workspaceId}/${day}.json.gz`;
 export const authBackupKey = (day: string) => `backups/auth/${day}.json.gz`;
+/** A project export, downloadable at /api/exports/<workspace>/<token> for EXPORT_DAYS. */
+export const exportKey = (workspaceId: string, token: string) => `exports/${workspaceId}/${token}.json.gz`;
+export const EXPORT_DAYS = 7;
 
 /**
  * Writes an export to R2 and returns its key, size and row counts. `reserve` is asked first, so

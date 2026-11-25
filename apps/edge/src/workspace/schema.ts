@@ -1088,6 +1088,98 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       sql.exec("ALTER TABLE pages ADD COLUMN shared_with TEXT NOT NULL DEFAULT '{}'");
     },
   },
+  {
+    version: 37,
+    name: "sprint availability",
+    up: (sql) => {
+      // Taiga's sprint "disponibility": how many points the team can take on in this sprint.
+      sql.exec("ALTER TABLE cycles ADD COLUMN availability REAL");
+    },
+  },
+  {
+    version: 38,
+    name: "snoozed notifications",
+    up: (sql) => {
+      // Until when a notification stays out of the inbox; it comes back on its own after that.
+      sql.exec("ALTER TABLE notifications ADD COLUMN snoozed_till INTEGER");
+    },
+  },
+  {
+    version: 39,
+    name: "wiki addresses and links",
+    up: (sql) => {
+      sql.exec(`
+        -- A doc's wiki address (Agile > Wiki, ?wiki=<slug>), unique within its project.
+        ALTER TABLE pages ADD COLUMN slug TEXT;
+        -- Taiga's wiki links sidebar: an ordered list of { id, title, url, created_by, created_at }.
+        ALTER TABLE projects ADD COLUMN wiki_links TEXT NOT NULL DEFAULT '[]';
+      `);
+    },
+  },
+  {
+    version: 40,
+    name: "gogs connections",
+    // As in v29, the provider CHECK changes, so the connections table is rebuilt; its deliveries
+    // and secrets move to copies first so dropping it cascades nothing away.
+    up: (sql) => {
+      sql.exec(`
+        CREATE TABLE agile_integrations_v40 (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          provider TEXT NOT NULL CHECK (provider IN ('github', 'gitlab', 'bitbucket', 'gogs', 'slack')),
+          repository TEXT NOT NULL,
+          is_active INTEGER NOT NULL DEFAULT 1,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        INSERT INTO agile_integrations_v40 SELECT * FROM agile_integrations;
+        CREATE TABLE agile_deliveries_v40 (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          integration_id TEXT NOT NULL REFERENCES agile_integrations_v40(id) ON DELETE CASCADE,
+          event_key TEXT NOT NULL,
+          event TEXT NOT NULL,
+          result TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          UNIQUE (integration_id, event_key)
+        ) STRICT;
+        INSERT INTO agile_deliveries_v40 SELECT * FROM agile_deliveries;
+        CREATE TABLE integration_secrets_v40 (
+          integration_id TEXT PRIMARY KEY REFERENCES agile_integrations_v40(id) ON DELETE CASCADE,
+          value TEXT NOT NULL
+        ) STRICT;
+        INSERT INTO integration_secrets_v40 SELECT * FROM integration_secrets;
+        DROP TABLE integration_secrets;
+        DROP TABLE agile_deliveries;
+        DROP TABLE agile_integrations;
+        ALTER TABLE agile_integrations_v40 RENAME TO agile_integrations;
+        ALTER TABLE agile_deliveries_v40 RENAME TO agile_deliveries;
+        ALTER TABLE integration_secrets_v40 RENAME TO integration_secrets;
+        CREATE INDEX agile_integrations_project ON agile_integrations(project_id);
+      `);
+    },
+  },
+  {
+    version: 41,
+    name: "due soon warning",
+    up: (sql) => {
+      // Due dates within this many days show as "due soon" (0: only overdue ones stand out).
+      sql.exec("ALTER TABLE projects ADD COLUMN due_soon_days INTEGER NOT NULL DEFAULT 0");
+    },
+  },
+  {
+    version: 42,
+    name: "project watch level",
+    up: (sql) => {
+      // Taiga's watch level: notifications when involved (the default), for all activity, or none.
+      sql.exec(
+        "ALTER TABLE project_members ADD COLUMN watch_level TEXT NOT NULL DEFAULT 'involved' CHECK (watch_level IN ('involved', 'all', 'none'))"
+      );
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

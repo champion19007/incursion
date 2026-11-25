@@ -53,14 +53,19 @@ const WorkspaceMembersSettingsPage = observer(function WorkspaceMembersSettingsP
 
   const handleWorkspaceInvite = async (data: IWorkspaceBulkInviteFormData) => {
     try {
-      await inviteMembersToWorkspace(workspaceSlug, data);
+      const response = (await inviteMembersToWorkspace(workspaceSlug, data)) as unknown as
+        | { message?: string; email_not_sent?: boolean }
+        | undefined;
 
       setInviteModal(false);
 
+      // On edge an invitation stands even when its email could not go out; say so, with the link to share.
       setToast({
-        type: TOAST_TYPE.SUCCESS,
-        title: "Success!",
-        message: t("workspace_settings.settings.members.invitations_sent_successfully"),
+        type: response?.email_not_sent ? TOAST_TYPE.WARNING : TOAST_TYPE.SUCCESS,
+        title: response?.email_not_sent ? "Invited, but not emailed" : "Success!",
+        message: response?.email_not_sent
+          ? (response.message ?? "")
+          : t("workspace_settings.settings.members.invitations_sent_successfully"),
       });
     } catch (error: unknown) {
       let message = undefined;

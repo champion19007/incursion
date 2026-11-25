@@ -87,6 +87,16 @@ export const finite: TParser = (value, field) => {
   return value;
 };
 
+/** A number from 0 to `max`, decimals allowed (points, for example). */
+export const nonNegative =
+  (max: number): TParser =>
+  (value, field) => {
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > max) {
+      throw new InvalidField(field, `must be a number from 0 to ${max}`);
+    }
+    return value;
+  };
+
 export const integer =
   (min: number, max: number): TParser =>
   (value, field) => {
@@ -216,6 +226,14 @@ export const linkList: TParser = (value, field) => {
     return { id: link.id, title, url, created_by: link.created_by, created_at: link.created_at };
   });
   return JSON.stringify(links);
+};
+
+/** A wiki address: letters, digits, - and _, at most 255. */
+export const slug: TParser = (value, field) => {
+  if (typeof value !== "string" || !/^[-a-zA-Z0-9_]{1,255}$/.test(value)) {
+    throw new InvalidField(field, "must be 1-255 letters, digits, - or _");
+  }
+  return value;
 };
 
 /** A private doc's sharing: { userId: "view" | "edit" }, for at most 50 people. */

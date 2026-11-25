@@ -98,10 +98,9 @@
       "vars": {
         "APP_ORIGIN": "https://qwertyqas-edge.champion19007.workers.dev",
         "SOURCE_URL": "https://github.com/champion19007/qwertyqas",
-        // Closed: nobody can create an account. Admins add people who already have one, so to bring
-        // in someone new, set "1", deploy, let them sign up, then set "0" again.
-        "ALLOW_SIGNUP": "0",
-        // Except through Google: a Google-verified address may create an account.
+        // Open for the startup pilot: anyone may create an account (and a workspace) with email and
+        // password or with Google. Set "0" to close it again; invited addresses can still sign up.
+        "ALLOW_SIGNUP": "1",
         "ALLOW_GOOGLE_SIGNUP": "1",
         // Google Cloud project qwertyqas-515508, client "Qwertyqas web". Public by design; the
         // secret is a wrangler secret (GOOGLE_CLIENT_SECRET). See docs/operations.md.

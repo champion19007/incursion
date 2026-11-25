@@ -68,6 +68,7 @@ export type TIssueParams =
   | "mentions"
   | "created_by"
   | "subscriber"
+  | "voter"
   | "labels"
   | "cycle"
   | "module"

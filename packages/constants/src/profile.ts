@@ -36,6 +36,14 @@ export const PROFILE_ADMINS_TAB = [
     selected: "/subscribed/",
   },
   {
+    key: "voted",
+    route: "voted",
+    i18n_label: "profile.tabs.voted",
+    // Shown where the translation is missing.
+    label: "Voted",
+    selected: "/voted/",
+  },
+  {
     key: "activity",
     route: "activity",
     i18n_label: "profile.tabs.activity",

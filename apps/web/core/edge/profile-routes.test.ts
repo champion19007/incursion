@@ -26,7 +26,11 @@ describe("Your work on edge", () => {
     });
     const base = `/api/workspaces/acme/projects/${String(project.data.id)}`;
     const done = await call(context, "POST", `${base}/states/`, { name: "Done", group: "completed", color: "#0a0" });
-    await call(context, "POST", `${base}/issues/`, { name: "Mine", assignee_ids: [me.id], priority: "high" });
+    const first = await call(context, "POST", `${base}/issues/`, {
+      name: "Mine",
+      assignee_ids: [me.id],
+      priority: "high",
+    });
     await call(context, "POST", `${base}/issues/`, {
       name: "Finished",
       assignee_ids: [me.id],
@@ -60,6 +64,10 @@ describe("Your work on edge", () => {
     expect((await list(`assignees=${me.id}`)).total_count).toBe(2);
     expect((await list(`created_by=${me.id}`)).total_count).toBe(3);
     expect((await list(`subscriber=${me.id}`)).results).toEqual([]);
+    // The Voted tab: work items the person voted for.
+    expect((await list(`voter=${me.id}`)).total_count).toBe(0);
+    await call(context, "POST", `${base}/agile/items/${String(first.data.id)}/vote/`);
+    expect((await list(`voter=${me.id}`)).total_count).toBe(1);
 
     const activity = await call(context, "GET", `/api/workspaces/acme/user-activity/${me.id}/?per_page=50`);
     expect(activity.status).toBe(200);

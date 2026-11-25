@@ -75,7 +75,8 @@ const toNotification = (row: TRow, s: TScope, names: Map<string, string>) => {
     },
     read_at: row.read_at === null ? undefined : iso(row.read_at),
     archived_at: row.archived_at === null ? undefined : iso(row.archived_at),
-    snoozed_till: undefined,
+    // Shown only while the snooze lasts: once it has passed, the notification is back in the inbox.
+    snoozed_till: Number(row.snoozed_till ?? 0) > Date.now() / 1000 ? iso(row.snoozed_till) : undefined,
     is_inbox_issue: false,
     is_mentioned_notification: row.is_mention === 1,
     workspace: s.workspace.id,
@@ -134,7 +135,11 @@ route("GET", N, async (request, context, { slug }) => {
 
 route("GET", `${N}/unread`, async (_r, context, { slug }) => {
   const s = await scope(context, slug!);
-  const unread = (await mine(s)).filter((row) => row.read_at === null && row.archived_at === null);
+  // A snoozed notification is not counted until it comes back.
+  const now = Date.now() / 1000;
+  const unread = (await mine(s)).filter(
+    (row) => row.read_at === null && row.archived_at === null && !(Number(row.snoozed_till ?? 0) > now)
+  );
   const mentions = unread.filter((row) => row.is_mention === 1).length;
   return {
     total_unread_notifications_count: unread.length - mentions,
@@ -157,8 +162,19 @@ route("DELETE", `${N}/:notificationId/read`, mark("read_at", false));
 route("POST", `${N}/:notificationId/archive`, mark("archived_at", true));
 route("DELETE", `${N}/:notificationId/archive`, mark("archived_at", false));
 
-route("PATCH", `${N}/:notificationId`, () => {
-  throw new EdgeHttpError(400, { error: "not_available_yet", detail: "Snoozing notifications is not available yet." });
+/** Snooze: { snoozed_till: ISO time }; without it (Plane's "unsnooze"), the snooze ends. */
+route("PATCH", `${N}/:notificationId`, async (request, context, params) => {
+  const s = await scope(context, params.slug!);
+  const until = bodyOf(request.body).snoozed_till;
+  const seconds = typeof until === "string" ? Math.floor(Date.parse(until) / 1000) : NaN;
+  if (typeof until === "string" && !Number.isFinite(seconds)) {
+    throw new EdgeHttpError(400, { error: "invalid_time", detail: "Choose when the notification should come back." });
+  }
+  await write(context, s.copy, "notification", "update", params.notificationId!, {
+    snoozed_till: Number.isFinite(seconds) ? seconds : null,
+  });
+  const [row] = await rows(s.copy, `${NOTIFICATION_SELECT} WHERE n.id = ?`, params.notificationId);
+  return row ? toNotification(row, s, new Map()) : null;
 });
 
 route("POST", `${N}/mark-all-read`, async (request, context, { slug }) => {

@@ -42,4 +42,9 @@ export type TPublishSettings = {
 
 export type TProjectPublishSettings = TPublishSettings & {
   view_props: TProjectPublishViewProps | undefined;
+  // Edge only: listed on Discover, a contact form on the page, and a "looking for people" note.
+  is_discoverable?: boolean;
+  is_contact_enabled?: boolean;
+  looking_for_people?: boolean;
+  looking_note?: string;
 };

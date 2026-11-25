@@ -73,7 +73,7 @@ import {
   webUrl,
 } from "./validate";
 import { MAX_UPLOAD_BYTES, workspacePrefix } from "../../r2";
-import { prepareTransfer } from "./transfer";
+import { preparePageMove, prepareTransfer } from "./transfer";
 
 const PRIORITIES = ["urgent", "high", "medium", "low", "none"] as const;
 const STATE_GROUPS = ["backlog", "unstarted", "started", "completed", "cancelled"] as const;
@@ -421,6 +421,10 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
   // Changing a work item's project is a transfer, with rules of its own.
   if (op.entity === "work_item" && op.type === "update" && "project_id" in op.fields) {
     return prepareTransfer(sql, actorId, op, existing!, nowSeconds);
+  }
+  // Changing a doc's project moves it, with the docs beneath it.
+  if (op.entity === "page" && op.type === "update" && "project_id" in op.fields) {
+    return preparePageMove(sql, actorId, op, existing!, nowSeconds);
   }
   const fields = op.type === "delete" ? {} : parseFields(op.entity, op.type, op.fields);
   const stamp =

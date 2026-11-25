@@ -185,3 +185,73 @@ describe("pages", () => {
     ]);
   });
 });
+
+describe("moving a doc to another project", () => {
+  /** setupProject's Alpha, plus Beta made by member: member is admin of both, member2 is in Alpha only. */
+  const withTarget = async () => {
+    const p = await setupProject();
+    const targetId = uuid();
+    expectCommitted(await p.run(p.member, op("project", "create", targetId, { name: "Beta", identifier: "BET" })));
+    const move = (actor: TTestUser, pageId: string, to = targetId) =>
+      p.run(actor, op("page", "update", pageId, { project_id: to }));
+    return { ...p, targetId, move };
+  };
+
+  it("moves a doc and its sub-docs with their document, history and favourites", async () => {
+    const p = await withTarget();
+    const root = await makePage(p, p.member);
+    const child = await makePage(p, p.member, { parent_id: root });
+    const doc = new Y.Doc();
+    doc.getText("t").insert(0, "kept");
+    expect((await save(p, p.member, root, Y.encodeStateAsUpdate(doc))).status).toBe(200);
+    const favouriteId = uuid();
+    expectCommitted(
+      await p.run(
+        p.member,
+        op("favorite", "create", favouriteId, { entity_type: "page", entity_identifier: root, project_id: p.projectId })
+      )
+    );
+
+    const result = expectCommitted(await p.move(p.member, root));
+
+    expect(
+      await p.sql("SELECT id, project_id, parent_id FROM pages WHERE id IN (?, ?) ORDER BY created_at", root, child)
+    ).toEqual([
+      { id: root, project_id: p.targetId, parent_id: null },
+      { id: child, project_id: p.targetId, parent_id: root },
+    ]);
+    const after = new Y.Doc();
+    Y.applyUpdate(after, (await load(p, p.member, root)).bytes);
+    expect(after.getText("t").toString()).toBe("kept");
+    expect(await p.sql("SELECT count(*) AS n FROM page_versions WHERE page_id = ?", root)).toEqual([{ n: 1 }]);
+    expect(await p.sql("SELECT id, project_id FROM favorites WHERE entity_identifier = ?", root)).toEqual([
+      { id: favouriteId, project_id: p.targetId },
+    ]);
+    // member2 is in Alpha only: told the docs are gone, and nothing of Beta.
+    const forSourceOnly = result.ops.filter((o) => o.audience.has(p.member2.id)).map((o) => o.op);
+    expect(forSourceOnly.filter((o) => o.type === "delete").map((o) => o.entityId)).toEqual([child, root]);
+    expect(forSourceOnly.some((o) => o.projectId === p.targetId)).toBe(false);
+    expect((await load(p, p.member2, root)).status).toBe(404);
+  });
+
+  it("needs the owner or an admin, a writer in the target, and owners who are in it", async () => {
+    const p = await withTarget();
+    const mine = await makePage(p, p.member);
+    expectRejected(await p.move(p.member2, mine), 403, "owner_or_admin_required");
+    expectRejected(await p.move(p.member, mine, p.projectId), 400, "move_same_project");
+    expectRejected(await p.move(p.member, mine, uuid()), 404, "project_not_found");
+    expectRejected(
+      await p.run(p.member, op("page", "update", mine, { project_id: p.targetId, name: "Renamed" })),
+      400,
+      "invalid_field"
+    );
+    expectCommitted(await p.run(p.member, op("page", "update", mine, { is_locked: 1 })));
+    expectRejected(await p.move(p.member, mine), 400, "page_locked");
+
+    const theirs = await makePage(p, p.member2);
+    // member2 owns it but cannot write in Beta; the admin can move it, but member2 would lose it.
+    expectRejected(await p.move(p.member2, theirs), 403, "member_required");
+    expectRejected(await p.move(p.member, theirs), 400, "owner_not_in_target");
+    expect(await p.sql("SELECT DISTINCT project_id FROM pages")).toEqual([{ project_id: p.projectId }]);
+  });
+});

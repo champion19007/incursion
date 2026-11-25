@@ -92,6 +92,16 @@ describe("moving work to another project", () => {
     expect(created.every((o) => o.op.projectId === p.targetId && o.audience.has(p.member.id))).toBe(true);
   });
 
+  it("keeps a work item's description history", async () => {
+    const p = await setup();
+    const { itemId } = await p.createItem(p.member, { description_html: "<p>one</p>" });
+    expectCommitted(await p.run(p.member2, op("work_item", "update", itemId, { description_html: "<p>two</p>" })));
+    expectCommitted(await p.transfer(p.member, itemId));
+    expect(await p.sql("SELECT count(*) AS n FROM description_versions WHERE work_item_id = ?", itemId)).toEqual([
+      { n: 2 },
+    ]);
+  });
+
   it("needs a project admin of both projects, and another project", async () => {
     const p = await setup();
     const { itemId } = await p.createItem(p.member);

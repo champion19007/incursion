@@ -8,7 +8,8 @@ import { AUTH_MIGRATIONS } from "../src/auth/schema";
 import { authStub, workspaceStub } from "../src/auth/stub";
 import { migrate, readSchemaVersion, type TMigration } from "../src/sql";
 import { WORKSPACE_MIGRATIONS, WORKSPACE_SCHEMA_VERSION } from "../src/workspace/schema";
-import { setupProject } from "./sync-helpers";
+import { dropOrphanContents } from "../src/workspace/pages";
+import { expectCommitted, op, setupProject, uuid } from "./sync-helpers";
 
 // A hypothetical next migration, one past the real latest version.
 const NEXT = WORKSPACE_SCHEMA_VERSION + 1;
@@ -170,6 +171,45 @@ describe("schema versions and migrations", () => {
       );
       sql.exec("DELETE FROM projects WHERE id = ?", p.projectId);
       expect(sql.exec("SELECT count(*) AS n FROM published_projects").one().n).toBe(0);
+    });
+  });
+
+  it("keeps history through moves, leaving the clean-up to remove orphans (workspace v35)", async () => {
+    const p = await setupProject();
+    const { itemId } = await p.createItem(p.member);
+    const pageId = uuid();
+    expectCommitted(await p.run(p.member, op("page", "create", pageId, { project_id: p.projectId, name: "Doc" })));
+    const [pageVersions, descriptionHistory, survives] = [26, 34, 35].map(
+      (version) => WORKSPACE_MIGRATIONS.find((m) => m.version === version)!
+    );
+    await runInDurableObject(p.stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      // The tables as v26 and v34 made them, with a row each.
+      sql.exec("DROP TABLE page_versions");
+      sql.exec("DROP TABLE description_versions");
+      state.storage.transactionSync(() => {
+        pageVersions!.up(sql);
+        descriptionHistory!.up(sql);
+      });
+      sql.exec(
+        "INSERT INTO page_versions (id, page_id, project_id, state, owned_by, created_at) VALUES ('pv', ?, ?, x'00', 'u1', 0)",
+        pageId,
+        p.projectId
+      );
+      sql.exec(
+        "INSERT INTO description_versions (id, work_item_id, project_id, description_html, owned_by, created_at, last_saved_at) VALUES ('dv', ?, ?, '<p>x</p>', 'u1', 0, 0)",
+        itemId,
+        p.projectId
+      );
+      state.storage.transactionSync(() => survives!.up(sql));
+      // Deleting the rows (as a move does, before creating them again) keeps their history.
+      sql.exec("DELETE FROM pages WHERE id = ?", pageId);
+      sql.exec("DELETE FROM work_items WHERE id = ?", itemId);
+      expect(sql.exec("SELECT id FROM page_versions").toArray()).toEqual([{ id: "pv" }]);
+      expect(sql.exec("SELECT id FROM description_versions").toArray()).toEqual([{ id: "dv" }]);
+      dropOrphanContents(sql);
+      expect(sql.exec("SELECT count(*) AS n FROM page_versions").one().n).toBe(0);
+      expect(sql.exec("SELECT count(*) AS n FROM description_versions").one().n).toBe(0);
     });
   });
 

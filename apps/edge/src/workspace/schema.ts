@@ -1040,6 +1040,46 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 35,
+    name: "history survives moves",
+    up: (sql) => {
+      // Moving a work item or a doc to another project deletes it and creates it again with the
+      // same id (sync/transfer.ts), which a cascading foreign key would take its history with.
+      // The nightly clean-up (pages.ts dropOrphanContents) removes history whose row is gone.
+      sql.exec(`
+        CREATE TABLE page_versions_new (
+          id TEXT PRIMARY KEY,
+          page_id TEXT NOT NULL,
+          project_id TEXT NOT NULL,
+          state BLOB NOT NULL,
+          description_html TEXT NOT NULL DEFAULT '<p></p>',
+          owned_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        ) STRICT;
+        INSERT INTO page_versions_new SELECT id, page_id, project_id, state, description_html, owned_by, created_at
+          FROM page_versions;
+        DROP TABLE page_versions;
+        ALTER TABLE page_versions_new RENAME TO page_versions;
+        CREATE INDEX page_versions_page ON page_versions(page_id, created_at DESC);
+
+        CREATE TABLE description_versions_new (
+          id TEXT PRIMARY KEY,
+          work_item_id TEXT NOT NULL,
+          project_id TEXT NOT NULL,
+          description_html TEXT NOT NULL,
+          owned_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          last_saved_at INTEGER NOT NULL
+        ) STRICT;
+        INSERT INTO description_versions_new SELECT id, work_item_id, project_id, description_html, owned_by,
+          created_at, last_saved_at FROM description_versions;
+        DROP TABLE description_versions;
+        ALTER TABLE description_versions_new RENAME TO description_versions;
+        CREATE INDEX description_versions_item ON description_versions(work_item_id, last_saved_at);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

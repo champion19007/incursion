@@ -57,10 +57,11 @@ export const mergePageState = (sql: SqlStorage, pageId: string, update: Uint8Arr
   return merged;
 };
 
-/** Removes documents whose page is gone (deleted, or its project deleted). */
+/** Removes documents and history whose page or work item is gone (deleted, or its project deleted). */
 export const dropOrphanContents = (sql: SqlStorage) => {
   sql.exec("DELETE FROM page_contents WHERE page_id NOT IN (SELECT id FROM pages)");
   sql.exec("DELETE FROM page_versions WHERE page_id NOT IN (SELECT id FROM pages)");
+  sql.exec("DELETE FROM description_versions WHERE work_item_id NOT IN (SELECT id FROM work_items)");
 };
 
 /** Minimum interval between auto-saved versions for a page (5 minutes). */

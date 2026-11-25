@@ -897,11 +897,13 @@ export class WorkspaceDO extends DurableObject<Env> {
       if (!op.projectId) continue;
       const t = now();
       const latest = this.sql
-        .exec<{ id: string; owned_by: string; last_saved_at: number }>(
-          "SELECT id, owned_by, last_saved_at FROM description_versions WHERE work_item_id = ? ORDER BY last_saved_at DESC LIMIT 1",
+        .exec<{ id: string; owned_by: string; last_saved_at: number; description_html: string }>(
+          "SELECT id, owned_by, last_saved_at, description_html FROM description_versions WHERE work_item_id = ? ORDER BY last_saved_at DESC LIMIT 1",
           op.entityId
         )
         .toArray()[0];
+      // The same text again (a work item moved to another project is created anew) adds nothing.
+      if (latest?.description_html === op.fields.description_html) continue;
       if (latest && latest.owned_by === op.actorId && t - latest.last_saved_at < MERGE_SECONDS) {
         this.sql.exec(
           "UPDATE description_versions SET description_html = ?, last_saved_at = ? WHERE id = ?",

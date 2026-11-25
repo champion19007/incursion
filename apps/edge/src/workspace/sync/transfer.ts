@@ -12,7 +12,7 @@
 // epic links drop the item, and its sprint, modules and notifications go.
 
 import type { TSqlLike } from "@plane/edge-sync";
-import { ROLE } from "../permissions";
+import { canSeeView, ROLE } from "../permissions";
 import { one, projectRole, Rejection, rowOf, type TPrepared } from "./rows";
 import type { TOperation, TRow } from "./types";
 import { InvalidField } from "./validate";
@@ -287,6 +287,105 @@ export const prepareTransfer = (
     fields: { updated_at: nowSeconds },
     projectId: sourceId,
     ownerId: String(root.created_by),
+    resync: [],
+    followUps: [...deletes, ...creates],
+  };
+};
+
+const MAX_PAGES = 100;
+
+/**
+ * Moving a doc, with the docs beneath it, to another project (Plane: page move). A client asks
+ * for it by updating the doc's project_id and nothing else. As with work items, the docs are
+ * deleted in the source project and created again, with the same ids, in the target. Their
+ * documents and saved versions are kept by page id, so they come along; so do favourites.
+ */
+export const preparePageMove = (
+  sql: TSqlLike,
+  actorId: string,
+  op: TOperation,
+  root: TRow,
+  nowSeconds: number
+): TPrepared => {
+  if (Object.keys(op.fields).length !== 1) throw new InvalidField("project_id", "a move changes nothing else");
+  const sourceId = String(root.project_id);
+  const targetId = String(op.fields.project_id);
+  if (targetId === sourceId) throw new Rejection(400, "move_same_project");
+  const source = rowOf(sql, "project", sourceId);
+  const sourceRole = projectRole(sql, actorId, sourceId);
+  if (!canSeeView(sourceRole, source?.guest_view_all_features === 1, root.access === 0, root.owned_by === actorId)) {
+    throw new Rejection(404, "page_not_found");
+  }
+  // The doc's owner or a project admin moves it, into a project where they may write docs.
+  const writes = sourceRole !== null && sourceRole >= ROLE.MEMBER;
+  if (!writes || (root.owned_by !== actorId && sourceRole !== ROLE.ADMIN)) {
+    throw new Rejection(403, "owner_or_admin_required");
+  }
+  const target = rowOf(sql, "project", targetId);
+  if (!target || target.archived_at !== null) throw new Rejection(404, "project_not_found");
+  const targetRole = projectRole(sql, actorId, targetId);
+  if (targetRole === null || targetRole < ROLE.MEMBER) throw new Rejection(403, "member_required");
+  if (root.is_locked === 1) throw new Rejection(400, "page_locked");
+  if (root.archived_at !== null) throw new Rejection(400, "page_archived");
+
+  // The doc and the docs beneath it, parents before children.
+  const pages = [root];
+  for (const page of pages) {
+    pages.push(
+      ...sql
+        .exec("SELECT * FROM pages WHERE project_id = ? AND parent_id = ? ORDER BY created_at, id", sourceId, page.id)
+        .toArray()
+    );
+    if (pages.length > MAX_PAGES) throw new Rejection(400, "move_too_many");
+  }
+  // A doc whose owner is not in the target would be lost to them.
+  if (pages.some((page) => projectRole(sql, String(page.owned_by), targetId) === null)) {
+    throw new Rejection(400, "owner_not_in_target");
+  }
+  const ids = pages.map((page) => String(page.id));
+  const favourites = sql
+    .exec(
+      `SELECT * FROM favorites WHERE entity_type = 'page' AND entity_identifier IN (${ids.map(() => "?").join(", ")})`,
+      ...ids
+    )
+    .toArray();
+
+  // Children first, so no parent is cleared on a row that is about to go anyway.
+  const deletes: TFollowUp[] = pages.toReversed().map((page) => ({
+    type: "delete",
+    entity: "page",
+    entityId: String(page.id),
+    fields: {},
+    ownerId: String(page.owned_by),
+  }));
+  const creates: TFollowUp[] = pages.map((page) => ({
+    type: "create",
+    entity: "page",
+    entityId: String(page.id),
+    fields: {
+      ...without(page, "id"),
+      project_id: targetId,
+      parent_id: page === root ? null : page.parent_id,
+      updated_at: nowSeconds,
+    },
+    projectId: targetId,
+    ownerId: String(page.owned_by),
+  }));
+  // Favourites are their owner's alone, wherever they are logged.
+  for (const row of favourites) {
+    creates.push({
+      type: "create",
+      entity: "favorite",
+      entityId: String(row.id),
+      fields: { ...without(row, "id"), project_id: targetId },
+      projectId: targetId,
+      ownerId: String(row.user_id),
+    });
+  }
+  return {
+    fields: { updated_at: nowSeconds },
+    projectId: sourceId,
+    ownerId: String(root.owned_by),
     resync: [],
     followUps: [...deletes, ...creates],
   };

@@ -167,6 +167,8 @@ export function AgilePortability({ workspaceSlug, projectId, onChanged }: Props)
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [repository, setRepository] = useState("");
+  const [token, setToken] = useState("");
   async function download(template: boolean) {
     setBusy(true);
     setError("");
@@ -187,12 +189,14 @@ export function AgilePortability({ workspaceSlug, projectId, onChanged }: Props)
     }
   }
   async function upload(apply: boolean) {
-    if (!file) return;
+    if (!file && !repository) return;
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      const result = await agileService.importPack(workspaceSlug, projectId, file, apply);
+      const result = file
+        ? await agileService.importPack(workspaceSlug, projectId, file, apply)
+        : await agileService.importGithub(workspaceSlug, projectId, repository.trim(), token.trim(), apply);
       if (apply) {
         setSummary(null);
         setNotice(t("agile.admin.imported", { items: result.items, sprints: result.sprints, pages: result.pages }));
@@ -221,7 +225,7 @@ export function AgilePortability({ workspaceSlug, projectId, onChanged }: Props)
         {t("agile.admin.import_file")}
         <input
           type="file"
-          accept=".json,application/json"
+          accept=".json,.csv,application/json,text/csv"
           className="qa-input"
           disabled={busy}
           onChange={(event) => {
@@ -232,8 +236,45 @@ export function AgilePortability({ workspaceSlug, projectId, onChanged }: Props)
           }}
         />
         <span className="text-12 text-secondary">{t("agile.admin.import_limits")}</span>
+        <span className="text-12 text-secondary">
+          Also reads a Trello board export (JSON), and CSV exports from Jira, Asana and Pivotal Tracker.
+        </span>
       </label>
-      <button type="button" className="qa-button" disabled={!file || busy} onClick={() => void upload(false)}>
+      <details className="text-13">
+        <summary className="cursor-pointer text-secondary">Import issues from GitHub</summary>
+        <div className="mt-2 flex flex-col gap-2">
+          <input
+            className="qa-input"
+            aria-label="GitHub repository"
+            placeholder="owner/name"
+            value={repository}
+            disabled={busy || Boolean(file)}
+            onChange={(event) => {
+              setRepository(event.target.value);
+              setSummary(null);
+            }}
+          />
+          <input
+            className="qa-input"
+            aria-label="GitHub personal access token"
+            type="password"
+            autoComplete="off"
+            placeholder="Personal access token with read access to issues"
+            value={token}
+            disabled={busy || Boolean(file)}
+            onChange={(event) => setToken(event.target.value)}
+          />
+          <span className="text-12 text-secondary">
+            The token is sent only to GitHub, from this browser, for this import. It is not saved.
+          </span>
+        </div>
+      </details>
+      <button
+        type="button"
+        className="qa-button"
+        disabled={(!file && !(repository && token)) || busy}
+        onClick={() => void upload(false)}
+      >
         {busy ? t("agile.admin.working") : t("agile.admin.preview_import")}
       </button>
       {summary && (
@@ -379,7 +420,7 @@ export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onCh
           <label className="qa-field">
             {t("agile.admin.provider")}
             <select className="qa-input" value={provider} onChange={(event) => setProvider(event.target.value)}>
-              {["github", "gitlab", "bitbucket", "slack"].map((value) => (
+              {["github", "gitlab", "bitbucket", "gogs", "slack"].map((value) => (
                 <option key={value} value={value}>
                   {value}
                 </option>

@@ -4,12 +4,19 @@ export const agileViews = [
   { id: "sprints", name: "Sprints", i18nKey: "agile.workbench.sprints" },
   { id: "reports", name: "Reports", i18nKey: "agile.workbench.view_reports" },
   { id: "activity", name: "Timeline", i18nKey: "agile.workbench.view_timeline" },
+  { id: "team", name: "Team", i18nKey: "agile.workbench.view_team" },
   { id: "wiki", name: "Wiki", i18nKey: "agile.workbench.view_wiki" },
   { id: "archive", name: "Archive", i18nKey: "agile.workbench.view_archive" },
   { id: "settings", name: "Agile settings", i18nKey: "agile.workbench.view_settings" },
 ] as const;
 
 export type AgileView = (typeof agileViews)[number]["id"];
+
+/** A view's label: its translation, or its English name where no translation exists yet. */
+export const agileViewLabel = (view: (typeof agileViews)[number], t: (key: string) => string) => {
+  const text = t(view.i18nKey);
+  return text && text !== view.i18nKey ? text : view.name;
+};
 
 export function getAgileView(params: URLSearchParams): AgileView {
   if (params.has("wiki")) return "wiki";

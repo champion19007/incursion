@@ -72,7 +72,9 @@ import {
   oneOf,
   text,
   webUrl,
+  nonNegative,
   shareMap,
+  slug,
 } from "./validate";
 import { MAX_UPLOAD_BYTES, workspacePrefix } from "../../r2";
 import { preparePageMove, prepareTransfer } from "./transfer";
@@ -112,11 +114,14 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     inbox_view: { parse: flag },
     page_view: { parse: flag },
     archived_at: { parse: nullable(finite) },
+    wiki_links: { parse: linkList },
+    due_soon_days: { parse: integer(0, 365) },
   },
   project_member: {
     project_id: { parse: id, required: true, createOnly: true },
     user_id: { parse: id, required: true, createOnly: true },
     role: { parse: oneOf(ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST), required: true },
+    watch_level: { parse: oneOf("involved", "all", "none") },
   },
   state: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -159,6 +164,8 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     sort_order: { parse: finite },
     // Any non-null value archives; the server records the time.
     archived_at: { parse: nullable(finite) },
+    // Points the team can take on in this sprint (Taiga's "disponibility").
+    availability: { parse: nullable(nonNegative(100_000)) },
   },
   module: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -192,6 +199,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
   notification: {
     read_at: { parse: nullable(finite) },
     archived_at: { parse: nullable(finite) },
+    snoozed_till: { parse: nullable(finite) },
   },
   comment: {
     work_item_id: { parse: id, required: true, createOnly: true },
@@ -239,6 +247,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     parent_id: { parse: nullable(id) },
     sort_order: { parse: finite },
     shared_with: { parse: shareMap },
+    slug: { parse: nullable(slug) },
   },
   intake_item: {
     work_item_id: { parse: id, required: true, createOnly: true },
@@ -508,6 +517,10 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
           reject(canJoinProject(targetWs, network, fields.role));
         } else reject(canAddProjectMember(pr, targetWs, fields.role as TRole));
         if (projectRole(sql, targetId, projectId) !== null) throw new Rejection(409, "already_a_member");
+      } else if (op.type === "update" && Object.keys(fields).every((field) => field === "watch_level")) {
+        // A watch level is each person's own choice, and changes nothing anyone else sees.
+        if (targetId !== actorId) throw new Rejection(403, "own_watch_level_only");
+        return { fields: { ...fields, ...stamp }, projectId, ownerId: null, resync };
       } else if (op.type === "update") {
         reject(canChangeProjectRole(actorId, ws, pr, targetId, targetWs, fields.role as TRole));
         if (existing?.role === ROLE.ADMIN && fields.role !== ROLE.ADMIN && projectAdmins(sql, projectId) <= 1) {
@@ -840,6 +853,18 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
             }
           }
         }
+      }
+      if (
+        typeof fields.slug === "string" &&
+        one(
+          sql,
+          "SELECT 1 FROM pages WHERE project_id = ? AND slug = ? AND id <> ?",
+          projectId,
+          fields.slug,
+          op.entityId
+        )
+      ) {
+        throw new Rejection(409, "slug_taken");
       }
       // Only members of the doc's project, other than its owner, are shared with.
       if (typeof fields.shared_with === "string") {

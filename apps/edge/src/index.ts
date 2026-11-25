@@ -47,7 +47,7 @@ import {
   sessionCookie,
 } from "./http";
 import { defaultDeps, sendAlert } from "./ops/alerts";
-import { authBackupKey, workspaceBackupKey } from "./ops/backup";
+import { authBackupKey, EXPORT_DAYS, exportKey, workspaceBackupKey } from "./ops/backup";
 import { runRestoreTest } from "./ops/restore-test";
 import { runScheduled } from "./ops/scheduled";
 import {
@@ -67,7 +67,7 @@ import { isId } from "./workspace/sync/validate";
 import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/rest";
 import { handleMcpMessage, MAX_MCP_BATCH, type TMcpRequest } from "./mcp/handler";
 import { USER_HEADER } from "./workspace/workspace-do";
-import { PUBLIC_PAGE_HEADERS, renderBoard } from "./public-board";
+import { PUBLIC_PAGE_HEADERS, renderBoard, renderDiscover, renderItem } from "./public-board";
 
 export { AuthDO } from "./auth/auth-do";
 export { WorkspaceDO } from "./workspace/workspace-do";
@@ -527,6 +527,54 @@ const requireWorkspaceAdmin = async (request: Request, env: Env, slug: string) =
   return { user, workspace, stub };
 };
 
+// ---------------------------------------------------------------- ownership transfer
+
+const OWNERSHIP = "/api/workspaces/:slug/ownership";
+
+/** Who owns the workspace, and the transfer waiting to be accepted, if any. */
+route("GET", OWNERSHIP, async (request, env, params) => {
+  const { user, workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const auth = authStub(env);
+  const listed = (await auth.listWorkspaces(user.id)).find((w) => w.id === workspace.id);
+  return json({ ownerId: listed?.ownerId ?? null, pending: await auth.pendingOwnershipTransfer(workspace.id) });
+});
+
+/** The owner offers the workspace to another of its admins: { userId }. They accept by email. */
+route("POST", OWNERSHIP, async (request, env, params) => {
+  const { user, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const { userId } = await readJson<{ userId?: unknown }>(request);
+  if (typeof userId !== "string" || (await stub.roleFor(userId)) !== 20) {
+    throw new HttpError(400, "new_owner_must_be_admin");
+  }
+  const result = unwrap(
+    await authStub(env).requestOwnershipTransfer({
+      workspaceId: workspace.id,
+      actorId: user.id,
+      toUserId: userId,
+      appOrigin: env.APP_ORIGIN,
+    })
+  );
+  return json(result, { status: 201 });
+});
+
+route("DELETE", OWNERSHIP, async (request, env, params) => {
+  const { user, workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  unwrap(await authStub(env).cancelOwnershipTransfer(workspace.id, user.id));
+  return new Response(null, { status: 204 });
+});
+
+/** The emailed link's page (public/accept-ownership.html) posts here: { token }. */
+route("POST", "/api/ownership/accept", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  const { token } = await readJson<{ token?: unknown }>(request);
+  if (typeof token !== "string" || token.length < 20 || token.length > 100) {
+    throw new HttpError(400, "invalid_or_expired_link");
+  }
+  const accepted = unwrap(await authStub(env).acceptOwnershipTransfer(token, user.id));
+  await workspaceStub(env, accepted.workspaceId).setOwner(user.id);
+  return json(accepted);
+});
+
 /** Invites an address with no account yet; it joins the workspace when it signs up or signs in. */
 route("POST", "/api/workspaces/:slug/invites", async (request, env, params) => {
   const { user, workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
@@ -633,6 +681,31 @@ route("POST", PUBLISH, async (request, env, params) => {
   return json({ publish: unwrap(await stub.publishProject(user.id, params.projectId, input)) }, { status: 201 });
 });
 
+/** Project settings > Email me a full export: built now, emailed as a link that works 7 days. */
+route("POST", "/api/workspaces/:slug/projects/:projectId/export", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
+  return json(unwrap(await stub.exportProject(user.id, params.projectId)), { status: 202 });
+});
+
+/** The emailed link: the export as a .json download, for EXPORT_DAYS after it was made. */
+route("GET", "/api/exports/:workspaceId/:token", async (_request, env, params) => {
+  if (!isId(params.workspaceId) || !ANCHOR.test(params.token ?? "")) return notFoundPage();
+  const object = await env.FILES.get(exportKey(params.workspaceId!, params.token!));
+  if (!object || Date.now() - object.uploaded.getTime() > EXPORT_DAYS * 24 * 60 * 60 * 1000) return notFoundPage();
+  return new Response(object.body, {
+    encodeBody: "manual",
+    headers: {
+      "content-type": "application/json",
+      "content-encoding": "gzip",
+      "content-disposition": `attachment; filename="project-export-${object.uploaded.toISOString().slice(0, 10)}.json"`,
+      "cache-control": "private, no-store",
+      "x-robots-tag": "noindex",
+    },
+  });
+});
+
 route("PATCH", PUBLISH, async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
@@ -647,8 +720,7 @@ route("DELETE", PUBLISH, async (request, env, params) => {
   if (!isId(params.projectId)) throw new HttpError(404, "not_found");
   const { anchor } = unwrap(await stub.unpublishProject(user.id, params.projectId));
   // The page is cached for a minute; drop it now so the address stops working at once.
-  const page = `${new URL(env.APP_ORIGIN).origin}/spaces/issues/${anchor}`;
-  await Promise.all([caches.default.delete(page), caches.default.delete(`${page}/`)]);
+  await forgetPublicPages(env, anchor);
   return new Response(null, { status: 204 });
 });
 
@@ -658,18 +730,131 @@ const notFoundPage = () =>
     headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" },
   });
 
+const ANCHOR = /^[0-9a-f]{32}$/;
+
+/** A public page from the edge cache, or made and cached for a minute. */
+const cachedPage = async (request: Request, make: () => Promise<string | null>, cache = true) => {
+  const cached = cache ? await caches.default.match(request) : undefined;
+  if (cached) return cached;
+  const html = await make();
+  if (html === null) return notFoundPage();
+  const response = new Response(html, { headers: PUBLIC_PAGE_HEADERS });
+  if (cache) await caches.default.put(request, response.clone());
+  return response;
+};
+
+/**
+ * Drops a project's cached public pages (after a like or an unpublish) and Discover's.
+ * ponytail: searched or sorted Discover pages (?q=, ?sort=) stay up to their minute; purge by tag if that matters.
+ */
+const forgetPublicPages = async (env: Env, anchor: string) => {
+  const origin = new URL(env.APP_ORIGIN).origin;
+  const page = `${origin}/spaces/issues/${anchor}`;
+  await Promise.all([page, `${page}/`, `${origin}/spaces/discover`].map((url) => caches.default.delete(url)));
+};
+
+const boardOf = async (env: Env, anchor: string) => {
+  const workspaceId = await authStub(env).resolveAnchor(anchor);
+  return workspaceId ? { workspaceId, board: await workspaceStub(env, workspaceId).publicBoard(anchor) } : null;
+};
+
 /** A published project's public page: no sign-in. Cached for a minute at the edge. */
 route("GET", "/spaces/issues/:anchor{/}?", async (request, env, params) => {
-  if (!/^[0-9a-f]{32}$/.test(params.anchor ?? "")) return notFoundPage();
-  const cache = caches.default;
-  const cached = await cache.match(request);
-  if (cached) return cached;
+  if (!ANCHOR.test(params.anchor ?? "")) return notFoundPage();
+  // A page right after a like or a message ("?notice=") shows fresh counts, so it is not cached.
+  const notice = new URL(request.url).searchParams.get("notice") ?? "";
+  return cachedPage(
+    request,
+    async () => {
+      const found = await boardOf(env, params.anchor!);
+      return found?.board ? renderBoard(found.board, await authStub(env).likesOf(params.anchor!), notice) : null;
+    },
+    notice === ""
+  );
+});
+
+/** One work item of a published project: /spaces/issues/<anchor>/LCH-12. */
+route("GET", "/spaces/issues/:anchor/:key", async (request, env, params) => {
+  const sequence = Number(/^[A-Za-z0-9]+-(\d+)$/.exec(params.key ?? "")?.[1]);
+  if (!ANCHOR.test(params.anchor ?? "") || !Number.isInteger(sequence)) return notFoundPage();
+  return cachedPage(request, async () => {
+    const workspaceId = await authStub(env).resolveAnchor(params.anchor!);
+    const item = workspaceId ? await workspaceStub(env, workspaceId).publicItem(params.anchor!, sequence) : null;
+    return item ? renderItem(item) : null;
+  });
+});
+
+/** Discover: the published projects their admins listed (?q= search, ?sort=liked|active|new). */
+route("GET", "/spaces/discover{/}?", async (request, env) =>
+  cachedPage(request, async () => {
+    const url = new URL(request.url);
+    const search = (url.searchParams.get("q") ?? "").slice(0, 100);
+    const sort = url.searchParams.get("sort") ?? "";
+    return renderDiscover(await authStub(env).listDirectory({ search, sort }), search, sort);
+  })
+);
+
+/** A form posted from our own public page; anything else is refused. */
+const fromOurPage = (request: Request, env: Env) => request.headers.get("origin") === new URL(env.APP_ORIGIN).origin;
+
+const backTo = (env: Env, anchor: string, notice: string) =>
+  Response.redirect(`${new URL(env.APP_ORIGIN).origin}/spaces/issues/${anchor}?notice=${notice}`, 303);
+
+/** The like button: signed-in people like a public project, or take the like back. */
+route("POST", "/spaces/like/:anchor", async (request, env, params) => {
+  if (!ANCHOR.test(params.anchor ?? "") || !fromOurPage(request, env)) return notFoundPage();
+  let userId: string;
+  try {
+    userId = (await authenticate(request, env)).user.id;
+  } catch {
+    // Not signed in: sign in, then come back to the page.
+    const origin = new URL(env.APP_ORIGIN).origin;
+    return Response.redirect(`${origin}/?next_path=${encodeURIComponent(`/spaces/issues/${params.anchor}`)}`, 303);
+  }
+  const result = unwrap(await authStub(env).toggleLike(params.anchor!, userId));
+  await forgetPublicPages(env, params.anchor!);
+  return backTo(env, params.anchor!, result.liked ? "liked" : "unliked");
+});
+
+/** The contact form: a visitor's message, emailed to the project's admins. */
+route("POST", "/spaces/contact/:anchor", async (request, env, params) => {
+  if (!ANCHOR.test(params.anchor ?? "") || !fromOurPage(request, env)) return notFoundPage();
+  const form = await request.formData().catch(() => new FormData());
+  // The hidden field only bots fill in: pretend it worked.
+  if (String(form.get("website") ?? "") !== "") return backTo(env, params.anchor!, "sent");
+  const fromEmail = String(form.get("email") ?? "")
+    .trim()
+    .slice(0, 254);
+  const message = String(form.get("message") ?? "")
+    .trim()
+    .slice(0, 4000);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fromEmail) || message.length === 0) {
+    return backTo(env, params.anchor!, "invalid");
+  }
   const workspaceId = await authStub(env).resolveAnchor(params.anchor!);
-  const board = workspaceId ? await workspaceStub(env, workspaceId).publicBoard(params.anchor!) : null;
-  if (!board) return notFoundPage();
-  const response = new Response(renderBoard(board), { headers: PUBLIC_PAGE_HEADERS });
-  await cache.put(request, response.clone());
-  return response;
+  const target = workspaceId ? await workspaceStub(env, workspaceId).contactTarget(params.anchor!) : null;
+  if (!target) return notFoundPage();
+  const result = await authStub(env).sendContact({
+    projectName: target.projectName,
+    to: target.to,
+    fromName: String(form.get("name") ?? "")
+      .trim()
+      .slice(0, 100),
+    fromEmail,
+    message,
+    clientIp: clientIp(request),
+  });
+  if (!result.ok) return backTo(env, params.anchor!, result.code === "too_many_requests" ? "limit" : "failed");
+  return backTo(env, params.anchor!, "sent");
+});
+
+/** Instance admins feature a listed project at the top of Discover: { featured }. */
+route("POST", "/api/admin/discover/:anchor", async (request, env, params) => {
+  const user = await requireInstanceAdmin(request, env);
+  const { featured } = await readJson<{ featured?: unknown }>(request);
+  unwrap(await authStub(env).setFeatured(user.id, params.anchor ?? "", featured === true));
+  await forgetPublicPages(env, params.anchor ?? "");
+  return new Response(null, { status: 204 });
 });
 
 // ---------------------------------------------------------------- webhooks
@@ -1376,7 +1561,11 @@ route("POST", "/api/agile-hooks/:workspaceId/:integrationId{/}?", async (request
   const result = await workspaceStub(env, workspaceId).receiveHook({
     integrationId,
     verified,
-    event: request.headers.get("x-github-event") ?? request.headers.get("x-event-key") ?? "",
+    event:
+      request.headers.get("x-github-event") ??
+      request.headers.get("x-gogs-event") ??
+      request.headers.get("x-event-key") ??
+      "",
     body: new TextDecoder().decode(body),
     eventKey: await sha256Hex(body),
   });
@@ -1437,6 +1626,43 @@ route("POST", "/api/admin/alerts/test", async (request, env) => {
   return json({ result });
 });
 
+// ---------------------------------------------------------------- feedback
+
+/** Help menu > Send feedback: { kind: bug | idea | question | other, message, page?, workspaceSlug? }. */
+route("POST", "/api/feedback", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  const body = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await authStub(env).submitFeedback(user.id, body)), { status: 201 });
+});
+
+/** One CSV cell. A leading = + - @ would run as a formula in a spreadsheet; an apostrophe keeps it text. */
+const csvCell = (value: unknown) => {
+  const text = String(value ?? "");
+  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return `"${safe.replaceAll('"', '""')}"`;
+};
+
+/** Everything people sent, newest first; ?format=csv downloads it as a spreadsheet. */
+route("GET", "/api/admin/feedback", async (request, env) => {
+  const user = await requireInstanceAdmin(request, env);
+  const feedback = unwrap(await authStub(env).listFeedback(user.id));
+  if (new URL(request.url).searchParams.get("format") !== "csv") return json({ feedback });
+  const cell = csvCell;
+  const rows = feedback.map((f) =>
+    [new Date(f.created_at * 1000).toISOString(), f.email, f.kind, f.workspace_slug, f.page, f.message].map(cell)
+  );
+  const csv = [["Time (UTC)", "From", "Kind", "Workspace", "Page", "Message"].map(cell), ...rows]
+    .map((row) => row.join(","))
+    .join("\r\n");
+  return new Response(csv, {
+    headers: {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": 'attachment; filename="qwertyqas-feedback.csv"',
+      "cache-control": "no-store",
+    },
+  });
+});
+
 route("GET", "/api/admin/safety-nets", async (request, env) => {
   await requireInstanceAdmin(request, env);
   const tests = await env.FILES.list({ prefix: "backups/restore-tests/" });
@@ -1444,7 +1670,7 @@ route("GET", "/api/admin/safety-nets", async (request, env) => {
   const auth = await env.FILES.list({ prefix: "backups/auth/" });
   return json({
     configured: {
-      email: env.MAIL_MODE === "resend" && Boolean(env.RESEND_API_KEY && env.MAIL_FROM),
+      email: await authStub(env).mailReady(),
       alertRecipient: Boolean(env.ALERT_EMAIL_TO),
       analytics: Boolean(env.CF_ACCOUNT_ID && env.CF_ANALYTICS_TOKEN),
     },

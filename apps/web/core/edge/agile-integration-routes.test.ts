@@ -83,7 +83,7 @@ describe("provider connections on edge", () => {
     expect(await post({ provider: "slack", webhook_url: "https://evil.example.com/services/T/B/x" })).toEqual({
       detail: "Paste a Slack incoming-webhook address: https://hooks.slack.com/services/…",
     });
-    expect(await post({ provider: "gogs", repository: "acme/shop" })).toEqual({
+    expect(await post({ provider: "gitea", repository: "acme/shop" })).toEqual({
       provider: ["Choose GitHub, GitLab, Bitbucket or Slack."],
     });
     const hint = { detail: "Enter the exact provider repository path, such as owner/repository." };

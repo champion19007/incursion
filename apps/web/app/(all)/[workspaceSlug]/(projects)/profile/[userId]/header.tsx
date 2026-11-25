@@ -91,7 +91,9 @@ export const UserProfileHeader = observer(function UserProfileHeader(props: TUse
                 key={tab.route}
                 onClick={() => router.push(`/${workspaceSlug}/profile/${userId}/${tab.route}`)}
               >
-                <span className="w-full text-tertiary">{t(tab.i18n_label)}</span>
+                <span className="w-full text-tertiary">
+                  {"label" in tab && t(tab.i18n_label) === tab.i18n_label ? String(tab.label) : t(tab.i18n_label)}
+                </span>
               </CustomMenu.MenuItem>
             ))}
           </CustomMenu>

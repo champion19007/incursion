@@ -9,7 +9,7 @@
 // kanban lists, item details, history, votes, epics, sprint planning, reordering and board
 // moves. The server checks every change (apps/edge/src/workspace/sync/agile-items.ts).
 
-import type { TRow } from "@plane/edge-sync";
+import { agileTotals, type TRow } from "@plane/edge-sync";
 import { recordSnapshot } from "./agile-report-routes";
 import { agileConfig, type TAgileOption } from "./agile-routes";
 import { iso, MEMBER_REQUIRED, planningRole } from "./planning-tools";
@@ -529,9 +529,34 @@ route("GET", `${A}/cycles`, async (request, context, { slug, projectId }) => {
         total: inside.length,
         completed: inside.filter((item) => item.state_group === "completed").length,
         blocked: inside.filter((item) => String(item.blocked_note ?? "") !== "").length,
+        // Planned points against what the team can take on (Taiga's sprint "disponibility").
+        points: agileTotals(inside, []).points,
+        availability:
+          cycle.availability === null || cycle.availability === undefined ? null : Number(cycle.availability),
       };
     }),
   };
+});
+
+/** Sets how many points the team can take on in a sprint: { availability: number | null }. */
+route("POST", `${A}/cycles/:cycleId/availability`, async (request, context, { slug, projectId, cycleId }) => {
+  const s = await scope(context, slug!);
+  await planningRole(s, projectId!);
+  if (!(await one(s.copy, "SELECT id FROM cycles WHERE id = ? AND project_id = ?", cycleId, projectId))) {
+    throw new EdgeHttpError(404, { detail: "Not found." });
+  }
+  const value = bodyOf(request.body).availability;
+  const availability = value === null || value === "" || value === undefined ? null : Number(value);
+  await writeExplained(
+    { codes: {}, fields: { availability: "Enter a number of points from 0 to 100,000." } },
+    context,
+    s.copy,
+    "cycle",
+    "update",
+    cycleId!,
+    { availability }
+  );
+  return { availability };
 });
 
 /** Sprint planning: puts work items (and their tasks) in a cycle, or back in the backlog. */

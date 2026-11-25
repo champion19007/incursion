@@ -11,6 +11,8 @@ import { useTranslation } from "@plane/i18n";
 import { PageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { WorkspaceDetails } from "@/components/workspace/settings/workspace-details";
+import { WorkspaceOwnershipTransfer } from "@/components/workspace/settings/ownership-transfer";
+import { isEdgeBackend } from "@/edge/config";
 // hooks
 import { useWorkspace } from "@/hooks/store/use-workspace";
 // local imports
@@ -29,6 +31,7 @@ function GeneralWorkspaceSettingsPage() {
     <SettingsContentWrapper header={<GeneralWorkspaceSettingsHeader />}>
       <PageHead title={pageTitle} />
       <WorkspaceDetails />
+      {isEdgeBackend && <WorkspaceOwnershipTransfer />}
     </SettingsContentWrapper>
   );
 }

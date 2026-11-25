@@ -21,7 +21,7 @@ import { EdgeHttpError } from "./session";
 
 const PATH = "/api/workspaces/:slug/projects/:projectId/agile/integrations";
 const ADMIN = 20;
-const PROVIDERS = new Set(["github", "gitlab", "bitbucket", "slack"]);
+const PROVIDERS = new Set(["github", "gitlab", "bitbucket", "gogs", "slack"]);
 const SLACK_URL = /^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9_/-]{10,200}$/;
 const REPOSITORY_HINT = "Enter the exact provider repository path, such as owner/repository.";
 

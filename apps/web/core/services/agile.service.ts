@@ -64,6 +64,19 @@ export type AgileCycle = AgileOption & {
   total: number;
   completed: number;
   blocked: number;
+  /** Planned points (stories and issues), and the points the team can take on, if set. */
+  points?: string;
+  availability?: number | null;
+};
+export type AgileTeamMember = {
+  user_id: string;
+  display_name: string;
+  role: number;
+  open: number;
+  closed: number;
+  created: number;
+  iocaine: number;
+  comments: number;
 };
 export type AgilePage<T> = { results: T[]; count: number; next_page: number | null };
 export type AgileChange = {
@@ -127,6 +140,7 @@ export type AgileActivity = {
   identifier: string;
 };
 export type AgileArchivedItem = AgileOption & { identifier: string; archived_at: string };
+export type AgileWikiLink = { id: string; title: string; url: string };
 export type AgileWikiPage = AgileOption & { slug: string | null; html?: string; updated_at: string };
 
 class AgileService extends APIService {
@@ -189,6 +203,14 @@ class AgileService extends APIService {
   async cycles(slug: string, projectId: string, search = "", page = 1): Promise<AgilePage<AgileCycle>> {
     return (await this.get(`${this.path(slug, projectId)}cycles/`, { params: { search, page } })).data;
   }
+  async team(slug: string, projectId: string) {
+    return (await this.get(`${this.path(slug, projectId)}team/`)).data as AgileTeamMember[];
+  }
+  async setAvailability(slug: string, projectId: string, cycleId: string, availability: number | null) {
+    return (await this.post(`${this.path(slug, projectId)}cycles/${cycleId}/availability/`, { availability })).data as {
+      availability: number | null;
+    };
+  }
   async assign(slug: string, projectId: string, ids: string[], cycleId: string | null, includeChildren: boolean) {
     return (
       await this.post(`${this.path(slug, projectId)}assign/`, {
@@ -247,6 +269,20 @@ class AgileService extends APIService {
     data.set("apply", String(apply));
     return (await this.post(`${this.path(slug, projectId)}portability/`, data)).data;
   }
+  /** GitHub issues, read with a personal token that is used once and not stored. */
+  async importGithub(
+    slug: string,
+    projectId: string,
+    repository: string,
+    token: string,
+    apply: boolean
+  ): Promise<AgileImportSummary> {
+    const data = new FormData();
+    data.set("github_repository", repository);
+    data.set("github_token", token);
+    data.set("apply", String(apply));
+    return (await this.post(`${this.path(slug, projectId)}portability/`, data)).data;
+  }
   async transferTargets(
     slug: string,
     projectId: string,
@@ -286,6 +322,12 @@ class AgileService extends APIService {
     params: { page?: number; search?: string; slug?: string }
   ): Promise<AgilePage<AgileWikiPage>> {
     return (await this.get(`${this.path(slug, projectId)}wiki/`, { params })).data;
+  }
+  async wikiLinks(slug: string, projectId: string): Promise<AgileWikiLink[]> {
+    return (await this.get(`${this.path(slug, projectId)}wiki-links/`)).data;
+  }
+  async saveWikiLinks(slug: string, projectId: string, links: Partial<AgileWikiLink>[]): Promise<AgileWikiLink[]> {
+    return (await this.put(`${this.path(slug, projectId)}wiki-links/`, { links })).data;
   }
   async createWiki(slug: string, projectId: string, name: string, wikiSlug: string): Promise<AgileWikiPage> {
     return (await this.post(`${this.path(slug, projectId)}wiki/`, { name, slug: wikiSlug })).data;

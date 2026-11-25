@@ -16,6 +16,21 @@ const bodyOf = (body: unknown): Record<string, unknown> =>
   body && typeof body === "object" ? (body as Record<string, unknown>) : {};
 const NOW = () => new Date().toISOString();
 
+/** A refused invitation in words rather than the server's code. */
+const INVITE_REFUSALS: Record<string, string> = {
+  email_quota_exhausted: "today's email limit is reached; try again tomorrow",
+  too_many_invitations: "this workspace has 100 invitations waiting already",
+  invalid_email: "not a valid email address",
+  admin_required: "only workspace admins can invite",
+  already_a_member: "already in this workspace",
+  has_account: "already has an account; add them by email instead",
+  invalid_role: "that role does not exist",
+};
+const inviteRefusal = (error: EdgeHttpError) => {
+  const code = String(error.data.error ?? "");
+  return INVITE_REFUSALS[code] ?? code;
+};
+
 route("GET", "/api/instances", async (_request, context) => {
   const auth = await context.api.authConfig().catch(() => ({ allowSignup: false, googleEnabled: false }));
   return {
@@ -42,7 +57,8 @@ route("GET", "/api/instances", async (_request, context) => {
       is_gitea_enabled: false,
       is_magic_login_enabled: false,
       is_email_password_enabled: true,
-      is_smtp_configured: false,
+      // Email goes out from the Worker (Gmail or Resend); "Forgot password" sends a sign-in link.
+      is_smtp_configured: true,
       has_unsplash_configured: false,
       // The AI assistant runs on Workers AI (apps/edge index.ts), within its free daily allowance.
       has_llm_configured: true,
@@ -51,7 +67,8 @@ route("GET", "/api/instances", async (_request, context) => {
       slack_client_id: undefined,
       posthog_api_key: undefined,
       posthog_host: undefined,
-      file_size_limit: 5_242_880,
+      // The Worker takes uploads up to 25 MB (apps/edge r2.ts MAX_UPLOAD_BYTES).
+      file_size_limit: 26_214_400,
       app_base_url: undefined,
       space_base_url: undefined,
       admin_base_url: undefined,
@@ -115,6 +132,20 @@ const profileOf = (me: TEdgeUser, context: TEdgeContext) => ({
 });
 
 route("GET", "/api/users/me", async (_r, context) => toUser(await context.api.me(), context));
+route("GET", "/api/users/me/instance-admin", async (_r, context) => ({
+  is_instance_admin: (await context.api.me()).isInstanceAdmin,
+}));
+
+/**
+ * "Forgot password": emails a one-time sign-in link. Signed in by it, the person sets a new
+ * password in their profile without the old one (apps/edge auth-do.ts).
+ */
+route("POST", "/auth/forgot-password", async (request, context) => {
+  const email = String(bodyOf(request.body).email ?? "").trim();
+  if (!email) throw new EdgeHttpError(400, { error: "Enter your email address." });
+  await context.api.requestSignInLink(email);
+  return { message: "If that address has an account, a sign-in link is on its way." };
+});
 route("GET", "/api/users/me/profile", async (_r, context) => profileOf(await context.api.me(), context));
 route("PATCH", "/api/users/me/profile", async (request, context) => {
   context.prefs.set("profile", { ...context.prefs.get<object>("profile"), ...bodyOf(request.body) });
@@ -304,6 +335,7 @@ route("DELETE", "/api/workspaces/:slug/invitations/:invitationId", async (_r, co
 route("POST", "/api/workspaces/:slug/invitations", async (request, context, { slug }) => {
   const emails = bodyOf(request.body).emails;
   const failed: string[] = [];
+  const notEmailed: string[] = [];
   for (const entry of Array.isArray(emails) ? (emails as { email?: string; role?: number }[]) : []) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- one person at a time, each checked by the server
@@ -314,21 +346,33 @@ route("POST", "/api/workspaces/:slug/invitations", async (request, context, { sl
         // No account yet: invite by email instead.
         try {
           // oxlint-disable-next-line no-await-in-loop -- one person at a time
-          await context.api.inviteByEmail(slug!, String(entry.email ?? ""), Number(entry.role ?? 15));
+          const { emailSent } = await context.api.inviteByEmail(
+            slug!,
+            String(entry.email ?? ""),
+            Number(entry.role ?? 15)
+          );
+          if (!emailSent) notEmailed.push(String(entry.email));
           continue;
         } catch (inviteError) {
           if (!(inviteError instanceof EdgeHttpError)) throw inviteError;
-          failed.push(`${entry.email} (${String(inviteError.data.error)})`);
+          failed.push(`${entry.email} (${inviteRefusal(inviteError)})`);
           continue;
         }
       }
-      failed.push(`${entry.email} (${String(error.data.error)})`);
+      failed.push(`${entry.email} (${inviteRefusal(error)})`);
     }
   }
   if (failed.length > 0) {
     throw new EdgeHttpError(400, {
       error: `Could not add: ${failed.join(", ")}.`,
     });
+  }
+  // The invitation stands; they join as soon as they sign up with that address.
+  if (notEmailed.length > 0) {
+    return {
+      email_not_sent: true,
+      message: `No email could be sent to ${notEmailed.join(", ")}. Send them this link to sign up with that address: ${globalThis.location?.origin ?? ""}/sign-up`,
+    };
   }
   return { message: "Members added or invited" };
 });

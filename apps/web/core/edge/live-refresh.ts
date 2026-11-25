@@ -16,6 +16,7 @@ import type { TEntity, TRejection } from "@plane/edge-sync";
 import { ENotificationLoader, ENotificationQueryParamType } from "@plane/constants";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { RootStore } from "@/store/root.store";
+import { showDesktopNotifications } from "./desktop-notifications";
 import { edgeContext, onEdgeEvent } from "./index";
 
 const DEBOUNCE_MS = 150;
@@ -122,6 +123,7 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
   if (plan.portfolio) reloadSwr(SWR_SCREENS.portfolio);
   if (plan.agile) reloadSwr(SWR_SCREENS.agile);
   if (plan.notifications) {
+    quietly(showDesktopNotifications(edgeContext, slug));
     quietly(store.workspaceNotification.getUnreadNotificationsCount(slug));
     quietly(
       store.workspaceNotification.getNotifications(

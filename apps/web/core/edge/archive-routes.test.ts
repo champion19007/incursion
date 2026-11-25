@@ -165,3 +165,13 @@ describe("bulk editing work items on edge", () => {
     expect((await call(context, "GET", `${P}/issues/${open}/`)).data.priority).not.toBe("low");
   });
 });
+
+describe("watch level on edge", () => {
+  it("reads and changes my own notifications level for a project", async () => {
+    const { context, P } = await setup();
+    expect((await call(context, "GET", `${P}/watch/`)).data).toEqual({ watch_level: "involved" });
+    expect((await call(context, "PATCH", `${P}/watch/`, { watch_level: "all" })).data).toEqual({ watch_level: "all" });
+    expect((await call(context, "GET", `${P}/watch/`)).data).toEqual({ watch_level: "all" });
+    expect((await call(context, "PATCH", `${P}/watch/`, { watch_level: "loud" })).status).toBe(400);
+  });
+});

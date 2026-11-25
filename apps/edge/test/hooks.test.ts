@@ -88,7 +88,7 @@ describe("provider connections", () => {
       403,
       "project_admin_required"
     );
-    expectRejected(await create(p.member, { provider: "gogs", repository: "acme/api" }), 400, "invalid_field");
+    expectRejected(await create(p.member, { provider: "gitea", repository: "acme/api" }), 400, "invalid_field");
     expectRejected(await create(p.member, { provider: "github", repository: "not a path!" }), 400, "invalid_field");
     expectRejected(
       await p.run(p.member, op("agile_integration", "update", p.integrationId, { repository: "acme/other" })),
@@ -270,6 +270,26 @@ describe("provider connections", () => {
       )[0]!.state_group;
     expect(await groupOf(named)).toBe("completed");
     expect(await groupOf(branch)).toBe("completed");
+  });
+
+  it("accepts Gogs deliveries signed with its plain hex signature, read like GitHub's", async () => {
+    const p = await setup("gogs");
+    const gogsHeaders = async (event: string, payload: unknown, secret = p.secret) => ({
+      "x-gogs-event": event,
+      "x-gogs-signature": (await sign(secret, JSON.stringify(payload))).replace("sha256=", ""),
+    });
+    const made = await p.deliver("issues", issueEvent(), await gogsHeaders("issues", issueEvent()));
+    expect(made.status).toBe(200);
+    expect(await p.sql("SELECT name FROM work_items WHERE project_id = ?", p.projectId)).toEqual([
+      { name: "Checkout fails" },
+    ]);
+    // A forged Gogs signature is refused like any other.
+    const forged = await p.deliver(
+      "issues",
+      issueEvent("closed"),
+      await gogsHeaders("issues", issueEvent("closed"), "x")
+    );
+    expect([forged.status, forged.body.error]).toEqual([403, "invalid_webhook_signature"]);
   });
 
   it("reads GitLab merge requests and Bitbucket pull requests the same way", async () => {

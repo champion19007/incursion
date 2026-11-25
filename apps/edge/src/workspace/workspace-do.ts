@@ -8,6 +8,8 @@ import type { Env } from "../env";
 import { sendAlert, defaultDeps } from "../ops/alerts";
 import {
   exportDatabase,
+  EXPORT_DAYS,
+  exportKey,
   loadBackup,
   readMeta,
   restoreDatabase,
@@ -85,6 +87,16 @@ export const USER_HEADER = "x-qq-user-id";
 export const MAX_SOCKETS_PER_USER = 20;
 const INDEX_RETRY_MS = 30_000;
 const DAILY_MS = 24 * 60 * 60 * 1000;
+/** One emailed export per project every ten minutes. */
+const EXPORT_GAP_MS = 10 * 60 * 1000;
+const EXPORT_SKIPPED = new Set([
+  "oplog",
+  "notifications",
+  "favorites",
+  "integration_secrets",
+  "agile_integrations",
+  "agile_deliveries",
+]);
 /** The synced preview of a doc; the document itself may be larger. */
 const MAX_PAGE_HTML_CHARS = 200_000;
 /** Keep each outgoing ops message well under the 1 MiB WebSocket frame limit. */
@@ -222,6 +234,11 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   async roleFor(userId: string): Promise<TRole | null> {
     return this.roleOf(userId);
+  }
+
+  /** Records a new owner after an accepted ownership transfer (auth-do.ts acceptOwnershipTransfer). */
+  async setOwner(userId: string): Promise<void> {
+    this.sql.exec("UPDATE workspace SET owner_id = ? WHERE singleton = 1", userId);
   }
 
   /** Whether this person is the workspace's only admin (so they cannot leave or delete their account). */
@@ -678,6 +695,8 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (dailyDue) {
       this.dailySnapshots();
       await this.dailyBackup();
+      await this.refreshDiscover();
+      await this.deleteOldExports();
     }
     await this.syncIndexNow();
   }
@@ -1015,6 +1034,10 @@ export class WorkspaceDO extends DurableObject<Env> {
       is_comments_enabled: settings.is_comments_enabled === true,
       is_reactions_enabled: settings.is_reactions_enabled === true,
       is_votes_enabled: settings.is_votes_enabled === true,
+      is_discoverable: settings.is_discoverable === true,
+      is_contact_enabled: settings.is_contact_enabled === true,
+      looking_for_people: settings.looking_for_people === true,
+      looking_note: typeof settings.looking_note === "string" ? settings.looking_note : "",
       view_props: settings.view_props ?? { list: true, kanban: true },
       created_by: String(row.created_by),
       updated_by: String(row.created_by),
@@ -1030,6 +1053,18 @@ export class WorkspaceDO extends DurableObject<Env> {
       is_comments_enabled: flag("is_comments_enabled"),
       is_reactions_enabled: flag("is_reactions_enabled"),
       is_votes_enabled: flag("is_votes_enabled"),
+      // Listed on Discover, a contact form on the page, and Taiga's "looking for people".
+      is_discoverable: flag("is_discoverable"),
+      is_contact_enabled: flag("is_contact_enabled"),
+      looking_for_people: flag("looking_for_people"),
+      looking_note: (typeof input.looking_note === "string"
+        ? input.looking_note
+        : typeof current.looking_note === "string"
+          ? current.looking_note
+          : ""
+      )
+        .trim()
+        .slice(0, 280),
       view_props: Object.fromEntries(
         ["list", "kanban", "calendar", "gantt", "spreadsheet"].map((key) => [key, layouts[key] === true])
       ),
@@ -1069,6 +1104,7 @@ export class WorkspaceDO extends DurableObject<Env> {
       t
     );
     await authStub(this.env).registerAnchor(anchor, workspace.id, projectId);
+    await this.reportToDiscover(projectId);
     return ok(this.publishView(this.publishedRow(projectId)!));
   }
 
@@ -1082,7 +1118,134 @@ export class WorkspaceDO extends DurableObject<Env> {
       now(),
       projectId
     );
+    await this.reportToDiscover(projectId);
     return ok(this.publishView(this.publishedRow(projectId)!));
+  }
+
+  /**
+   * Keeps Discover's entry for a published project current: listed when its admins chose so
+   * (with its name, description, "looking for people" note and last-30-days activity), gone
+   * otherwise. Also run by the daily housekeeping, so renames and activity follow.
+   */
+  private async reportToDiscover(projectId: string) {
+    const workspace = this.workspace();
+    const row = this.publishedRow(projectId);
+    if (!workspace || !row) return;
+    const settings = JSON.parse(String(row.settings)) as Record<string, unknown>;
+    const project = this.sql
+      .exec<{ name: string; description: string; archived_at: number | null }>(
+        "SELECT name, description, archived_at FROM projects WHERE id = ?",
+        projectId
+      )
+      .toArray()[0];
+    const auth = authStub(this.env);
+    if (!project || project.archived_at !== null || settings.is_discoverable !== true) {
+      await auth.removeDirectory(String(row.anchor));
+      return;
+    }
+    const activity = this.sql
+      .exec<{ n: number }>(
+        "SELECT count(*) AS n FROM work_items WHERE project_id = ? AND updated_at > ?",
+        projectId,
+        now() - 30 * 24 * 60 * 60
+      )
+      .one().n;
+    await auth.upsertDirectory({
+      anchor: String(row.anchor),
+      workspaceId: workspace.id,
+      name: project.name,
+      description: project.description,
+      lookingForPeople: settings.looking_for_people === true,
+      lookingNote: typeof settings.looking_note === "string" ? settings.looking_note : "",
+      activity,
+    });
+  }
+
+  /**
+   * Project settings > Email me a full export: every row of the project (work items, comments,
+   * pages, cycles, history...) in the backup format, stored in R2 for 7 days and emailed as a
+   * link. Uploaded files are listed, not copied, so R2 stays inside its free amounts.
+   */
+  async exportProject(actorId: string, projectId: string): Promise<TResult<{ emailed: true }>> {
+    const workspace = this.workspace();
+    if (!workspace) return fail(404, "workspace_not_found");
+    if (!this.canPublish(actorId, projectId)) return fail(403, "admin_required");
+    const metaKey = `last_export:${projectId}`;
+    if (Date.now() - Number(readMeta(this.sql, metaKey) || 0) < EXPORT_GAP_MS) return fail(429, "export_too_soon");
+    const actor = this.sql.exec<{ email: string }>("SELECT email FROM members WHERE user_id = ?", actorId).toArray()[0];
+    const project = this.sql.exec<{ name: string }>("SELECT name FROM projects WHERE id = ?", projectId).one();
+    const backup = exportDatabase(
+      this.sql,
+      { kind: "project", id: projectId, schemaVersion: this.schemaVersion },
+      (table, columns) => {
+        // Sync internals, other people's own rows (notifications, favourites) and integration secrets stay home.
+        if (EXPORT_SKIPPED.has(table)) return null;
+        if (table === "projects") return { where: "id = ?", args: [projectId] };
+        if (table === "page_contents") {
+          return { where: "page_id IN (SELECT id FROM pages WHERE project_id = ?)", args: [projectId] };
+        }
+        if (table === "members") {
+          return { where: "user_id IN (SELECT user_id FROM project_members WHERE project_id = ?)", args: [projectId] };
+        }
+        return columns.includes("project_id") ? { where: "project_id = ?", args: [projectId] } : null;
+      }
+    );
+    const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join(
+      ""
+    );
+    try {
+      await storeBackup(this.env.FILES, exportKey(workspace.id, token), backup, (bytes) =>
+        authStub(this.env).reserveR2Write(bytes, "backup")
+      );
+    } catch {
+      return fail(507, "storage_full");
+    }
+    writeMeta(this.sql, metaKey, String(Date.now()));
+    const link = `${new URL(this.env.APP_ORIGIN).origin}/api/exports/${workspace.id}/${token}`;
+    const sent = await authStub(this.env).sendExportMail({ to: actor?.email ?? "", projectName: project.name, link });
+    return sent.ok ? ok({ emailed: true }) : sent;
+  }
+
+  /** Exports older than 7 days: their links stopped working; the files go too. */
+  private async deleteOldExports() {
+    const workspace = this.workspace();
+    if (!workspace) return;
+    const cutoff = Date.now() - EXPORT_DAYS * 24 * 60 * 60 * 1000;
+    const page = await this.env.FILES.list({ prefix: `exports/${workspace.id}/` });
+    const old = page.objects.filter((object) => object.uploaded.getTime() < cutoff).map((object) => object.key);
+    if (old.length > 0) await this.env.FILES.delete(old);
+  }
+
+  /** The daily refresh of every published project's Discover entry. */
+  private async refreshDiscover() {
+    for (const row of this.sql.exec<{ project_id: string }>("SELECT project_id FROM published_projects").toArray()) {
+      // oxlint-disable-next-line no-await-in-loop -- a handful of published projects, one call each
+      await this.reportToDiscover(row.project_id);
+    }
+  }
+
+  /** A published project's contact form: its name and admins' addresses, or null when the form is off. */
+  async contactTarget(anchor: string): Promise<{ projectName: string; to: string[] } | null> {
+    const row = this.sql
+      .exec<{ project_id: string; settings: string }>(
+        "SELECT project_id, settings FROM published_projects WHERE anchor = ?",
+        anchor
+      )
+      .toArray()[0];
+    if (!row || (JSON.parse(row.settings) as Record<string, unknown>).is_contact_enabled !== true) return null;
+    const project = this.sql
+      .exec<{ name: string }>("SELECT name FROM projects WHERE id = ? AND archived_at IS NULL", row.project_id)
+      .toArray()[0];
+    if (!project) return null;
+    const to = this.sql
+      .exec<{ email: string }>(
+        `SELECT m.email FROM project_members p JOIN members m ON m.user_id = p.user_id
+         WHERE p.project_id = ? AND p.role = 20 ORDER BY p.created_at`,
+        row.project_id
+      )
+      .toArray()
+      .map((admin) => admin.email);
+    return { projectName: project.name, to };
   }
 
   /** Takes the public page down; its address stops working at once. */
@@ -1109,8 +1272,8 @@ export class WorkspaceDO extends DurableObject<Env> {
       .toArray()[0];
     if (!row) return null;
     const project = this.sql
-      .exec<{ name: string; identifier: string; archived_at: number | null }>(
-        "SELECT name, identifier, archived_at FROM projects WHERE id = ?",
+      .exec<{ name: string; identifier: string; description: string; archived_at: number | null }>(
+        "SELECT name, identifier, description, archived_at FROM projects WHERE id = ?",
         row.project_id
       )
       .toArray()[0];
@@ -1153,15 +1316,59 @@ export class WorkspaceDO extends DurableObject<Env> {
           .filter((name) => name !== undefined),
         targetDate: item.target_date,
       }));
-    const settings = JSON.parse(row.settings) as { view_props?: Record<string, boolean> };
+    const settings = JSON.parse(row.settings) as {
+      view_props?: Record<string, boolean>;
+      is_contact_enabled?: boolean;
+      looking_for_people?: boolean;
+      looking_note?: string;
+    };
     return {
-      project: { name: project.name, identifier: project.identifier },
+      anchor,
+      project: { name: project.name, identifier: project.identifier, description: project.description },
+      contact: settings.is_contact_enabled === true,
+      lookingForPeople: settings.looking_for_people === true ? (settings.looking_note ?? "") || "Yes" : null,
       layout: (settings.view_props?.kanban === false && settings.view_props?.list ? "list" : "kanban") as
         | "kanban"
         | "list",
       states,
       items,
     };
+  }
+
+  /**
+   * One work item of a published project, by its number (LCH-12): what the board shows, plus its
+   * description as plain text. Null when unpublished, archived or not on the board.
+   */
+  async publicItem(anchor: string, sequence: number) {
+    const board = await this.publicBoard(anchor);
+    if (!board) return null;
+    const key = `${board.project.identifier}-${sequence}`;
+    const item = board.items.find((entry) => entry.key === key);
+    if (!item) return null;
+    const projectId = this.sql
+      .exec<{ project_id: string }>("SELECT project_id FROM published_projects WHERE anchor = ?", anchor)
+      .one().project_id;
+    const row = this.sql
+      .exec<{ description_html: string }>(
+        "SELECT description_html FROM work_items WHERE project_id = ? AND sequence_id = ?",
+        projectId,
+        sequence
+      )
+      .toArray()[0];
+    const state = board.states.find((entry) => entry.id === item.stateId);
+    // Tags are stripped (block ends become line breaks); the page escapes what is left.
+    const description = String(row?.description_html ?? "")
+      .replaceAll(/<\/(p|li|h[1-6]|div|blockquote)>|<br\s*\/?>/gi, "\n")
+      .replaceAll(/<[^>]*>/g, "")
+      .replaceAll("&nbsp;", " ")
+      .replaceAll("&lt;", "<")
+      .replaceAll("&gt;", ">")
+      .replaceAll("&quot;", '"')
+      .replaceAll("&#39;", "'")
+      .replaceAll("&amp;", "&")
+      .replaceAll(/\n{3,}/g, "\n\n")
+      .trim();
+    return { anchor, project: board.project, item, state: state?.name ?? "", description };
   }
 
   // ---------------------------------------------------------------- webhooks

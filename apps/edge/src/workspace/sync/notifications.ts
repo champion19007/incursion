@@ -27,11 +27,20 @@ const ids = (value: unknown): string[] => {
   }
 };
 
-/** The creator, assignees and commenters, plus whoever subscribed, minus whoever unsubscribed. */
+/**
+ * The creator, assignees and commenters; then each project member's watch level (all activity
+ * adds them, none takes them out); then each person's own choice on this work item, which wins.
+ */
 const followers = (sql: TSqlLike, item: TRow) => {
   const people = new Set<string>([String(item.created_by), ...ids(item.assignee_ids)]);
   for (const row of sql.exec("SELECT DISTINCT created_by FROM comments WHERE work_item_id = ?", item.id).toArray()) {
     people.add(String(row.created_by));
+  }
+  for (const row of sql
+    .exec("SELECT user_id, watch_level FROM project_members WHERE project_id = ?", item.project_id)
+    .toArray()) {
+    if (row.watch_level === "all") people.add(String(row.user_id));
+    if (row.watch_level === "none") people.delete(String(row.user_id));
   }
   for (const row of sql
     .exec("SELECT user_id, subscribed FROM work_item_subscriptions WHERE work_item_id = ?", item.id)

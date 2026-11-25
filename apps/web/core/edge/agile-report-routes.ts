@@ -92,6 +92,15 @@ const report = async (s: TScope, projectId: string, cycleParam: string) => {
   };
 };
 
+const assigneesOf = (item: TRow) => {
+  try {
+    return JSON.parse(String(item.assignee_ids ?? "[]")) as string[];
+  } catch {
+    return [];
+  }
+};
+const isClosed = (item: TRow) => item.state_group === "completed" || item.state_group === "cancelled";
+
 route("GET", `${A}/reports`, async (request, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
   await planningRole(s, projectId!);
@@ -160,4 +169,52 @@ route("GET", `${A}/timeline`, async (request, context, { slug, projectId }) => {
     next_page: offset + 50 < entries.length ? number + 1 : null,
     results: entries.slice(offset, offset + 50),
   };
+});
+
+// ---------------------------------------------------------------- team
+
+/**
+ * The team page (Taiga's project team): each project member with their work here, counted from
+ * the synced copy: open and closed work assigned to them, items they created, "iocaine" items
+ * (hard work they took on) and comments they wrote.
+ */
+route("GET", `${A}/team`, async (_r, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  await planningRole(s, projectId!);
+  const members = await rows(s.copy, "SELECT user_id, role FROM project_members WHERE project_id = ?", projectId);
+  const names = new Map(
+    (await context.api.members(slug!).catch(() => [])).map((member) => [member.userId, member.displayName])
+  );
+  const items = await rows(
+    s.copy,
+    `SELECT w.created_by, w.assignee_ids, st.state_group, a.is_iocaine
+     FROM work_items w LEFT JOIN states st ON st.id = w.state_id LEFT JOIN agile_items a ON a.id = w.id
+     WHERE w.project_id = ? AND w.archived_at IS NULL`,
+    projectId
+  );
+  const comments = await rows(
+    s.copy,
+    "SELECT created_by, count(*) AS n FROM comments WHERE project_id = ? GROUP BY created_by",
+    projectId
+  );
+  const commentCount = new Map(comments.map((row) => [String(row.created_by), Number(row.n)]));
+  return (
+    members
+      .map((member) => {
+        const userId = String(member.user_id);
+        const mine = items.filter((item) => assigneesOf(item).includes(userId));
+        return {
+          user_id: userId,
+          display_name: names.get(userId) ?? "",
+          role: Number(member.role),
+          open: mine.filter((item) => !isClosed(item)).length,
+          closed: mine.filter((item) => item.state_group === "completed").length,
+          created: items.filter((item) => item.created_by === userId).length,
+          iocaine: mine.filter((item) => item.is_iocaine === 1).length,
+          comments: commentCount.get(userId) ?? 0,
+        };
+      })
+      // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is not available in this target
+      .sort((a, b) => b.closed - a.closed || a.display_name.localeCompare(b.display_name))
+  );
 });

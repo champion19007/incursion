@@ -15,6 +15,7 @@
 // - Wiki pages are not on edge yet: none are exported, and an archive's pages are skipped.
 
 import type { TEntity, TOpType, TRow } from "@plane/edge-sync";
+import { csvPack, fetchGithubIssues, githubPack, isTrello, trelloPack } from "./importers";
 import { planningRole } from "./planning-tools";
 import { one, route, roleRefusal, rows, type TEdgeContext } from "./router";
 import { scope, type TScope } from "./routes";
@@ -347,7 +348,9 @@ const readPack = async (raw: unknown): Promise<TPack> => {
     }
   }
   if (source.format !== FORMAT) {
-    fail("Unsupported archive format. Use a Taiga JSON project export or Qwertyqas planning pack.");
+    fail(
+      "Unsupported archive format. Use a Taiga or Trello JSON export, a Jira, Asana or Pivotal CSV export, or a Qwertyqas planning pack."
+    );
   }
   const states = rowsOf(source, "states", 200).map((row) => {
     if (!GROUPS.has(String(row.group))) fail(`State '${String(row.name)}' has an unknown group.`);
@@ -632,10 +635,24 @@ route("POST", `${A}/portability`, async (request, context, { slug, projectId }) 
   const form = request.body instanceof FormData ? request.body : undefined;
   const file = form?.get("file");
   let raw: unknown = form ? undefined : record(request.body).archive;
-  if (file instanceof Blob) {
-    if (file.size > MAX_BYTES) fail("Choose a JSON file of at most 10 MB.");
-    raw = parsed<unknown>(await file.text(), undefined);
-    if (raw === undefined) fail("The file is not valid JSON.");
+  try {
+    if (file instanceof Blob) {
+      if (file.size > MAX_BYTES) fail("Choose a file of at most 10 MB.");
+      const content = await file.text();
+      raw = parsed<unknown>(content, undefined);
+      // Not JSON: a CSV export from Jira, Asana or Pivotal Tracker (importers.ts).
+      if (raw === undefined) raw = csvPack(content) ?? fail("Choose a JSON export, or a Jira, Asana or Pivotal CSV.");
+      else if (isTrello(record(raw))) raw = trelloPack(record(raw));
+    }
+    // GitHub issues, read with a token the person pasted; it is not stored.
+    const repository = String(form?.get("github_repository") ?? record(record(request.body).github).repository ?? "");
+    if (repository) {
+      const token = String(form?.get("github_token") ?? record(record(request.body).github).token ?? "");
+      raw = githubPack(repository, await fetchGithubIssues(repository, token));
+    }
+  } catch (error) {
+    if (error instanceof EdgeHttpError) throw error;
+    fail(error instanceof Error ? error.message : "The file could not be read.");
   }
   const pack = await readPack(raw);
   const summary = {

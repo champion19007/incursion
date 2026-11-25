@@ -186,6 +186,24 @@ export const shouldHighlightIssueDueDate = (
   return targetDateDistance <= 0;
 };
 
+/**
+ * How a due date should stand out: "overdue" (today or earlier), "soon" (within `soonDays`
+ * days), or null. Finished work never stands out.
+ */
+export const dueDateTone = (
+  date: string | Date | null | undefined,
+  stateGroup: TStateGroups | undefined,
+  soonDays = 0
+): "overdue" | "soon" | null => {
+  if (!date || !stateGroup) return null;
+  if ([STATE_GROUPS.completed.key, STATE_GROUPS.cancelled.key].includes(stateGroup)) return null;
+  const parsedDate = getDate(date);
+  if (!parsedDate) return null;
+  const distance = differenceInCalendarDays(parsedDate, new Date());
+  if (distance <= 0) return "overdue";
+  return soonDays > 0 && distance <= soonDays ? "soon" : null;
+};
+
 export const getIssueBlocksStructure = (block: TIssue): IGanttBlock => ({
   data: block,
   id: block?.id,

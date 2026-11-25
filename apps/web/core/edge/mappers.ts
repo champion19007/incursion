@@ -73,6 +73,7 @@ export const toProject = (
   default_assignee: null,
   default_state: context.defaultStateId,
   estimate: row.estimate ? String(row.estimate) : null,
+  due_soon_days: Number(row.due_soon_days ?? 0),
   intake_count: context.intakeCount ?? 0,
   archive_in: 0,
   close_in: 0,
@@ -386,6 +387,7 @@ export const PROJECT_FIELDS = {
   estimate: "estimate",
   inbox_view: "inbox_view",
   page_view: "page_view",
+  due_soon_days: "due_soon_days",
 };
 export const STATE_FIELDS = {
   name: "name",

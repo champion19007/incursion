@@ -8,6 +8,7 @@ import { planningError } from "@/components/planning/styles";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { agileService } from "@/services/agile.service";
 import { AgileDialog, EmptyState } from "./primitives";
+import { WikiLinks } from "./wiki-links";
 
 export const AgileWiki = observer(function AgileWiki({
   workspaceSlug,
@@ -50,6 +51,7 @@ export const AgileWiki = observer(function AgileWiki({
       </div>
       <div className="qa-wiki-layout">
         <aside className="min-w-0">
+          <WikiLinks workspaceSlug={workspaceSlug} projectId={projectId} />
           <label className="qa-field mt-4">
             <span className="sr-only">{t("agile.wiki.search_label")}</span>
             <input

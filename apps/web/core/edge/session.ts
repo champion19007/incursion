@@ -53,7 +53,8 @@ export interface IEdgeApi {
   /** Changes the signed-in person's name, in every workspace they belong to. */
   renameMe(displayName: string): Promise<TEdgeUser>;
   /** Email invitations for addresses with no account yet (workspace admins). */
-  inviteByEmail(slug: string, email: string, role: number): Promise<void>;
+  /** Whether the invitation email went out: when not, the inviter shares the sign-up link. */
+  inviteByEmail(slug: string, email: string, role: number): Promise<{ emailSent: boolean }>;
   invitations(slug: string): Promise<TEdgeInvitation[]>;
   cancelInvitation(slug: string, invitationId: string): Promise<void>;
   updateInvitationRole(slug: string, invitationId: string, role: number): Promise<void>;
@@ -82,6 +83,8 @@ export interface IEdgeApi {
   regenerateWebhookSecret(slug: string, webhookId: string): Promise<TEdgeWebhook>;
   /** What the sign-in screen offers: new sign-ups (ALLOW_SIGNUP) and Google sign-in. */
   authConfig(): Promise<{ allowSignup: boolean; googleEnabled: boolean }>;
+  /** Emails a one-time sign-in link (also the way back in after a forgotten password). */
+  requestSignInLink(email: string): Promise<void>;
   /** Which kinds of email notification this person gets (Plane's field names). */
   emailPreferences(): Promise<Record<string, boolean>>;
   setEmailPreferences(changes: Record<string, unknown>): Promise<Record<string, boolean>>;
@@ -233,7 +236,11 @@ export const createEdgeApi = (): IEdgeApi => {
       return data.user;
     },
     inviteByEmail: async (slug, email, role) => {
-      await request(`/api/workspaces/${encodeURIComponent(slug)}/invites`, { method: "POST", body: { email, role } });
+      const data = await request<{ invitation?: { emailSent?: boolean } }>(
+        `/api/workspaces/${encodeURIComponent(slug)}/invites`,
+        { method: "POST", body: { email, role } }
+      );
+      return { emailSent: data.invitation?.emailSent !== false };
     },
     invitations: async (slug) =>
       (await request<{ invitations: TEdgeInvitation[] }>(`/api/workspaces/${encodeURIComponent(slug)}/invites`))
@@ -322,6 +329,9 @@ export const createEdgeApi = (): IEdgeApi => {
     authConfig: async () => {
       const data = await request<{ allowSignup?: boolean; googleEnabled?: boolean }>("/api/auth/config");
       return { allowSignup: data.allowSignup === true, googleEnabled: data.googleEnabled === true };
+    },
+    requestSignInLink: async (email) => {
+      await request("/api/auth/magic-link", { method: "POST", body: { email } });
     },
     setSlackWebhook: async (slug, integrationId, url) => {
       await request(

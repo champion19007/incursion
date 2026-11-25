@@ -225,4 +225,44 @@ describe("agile work items on edge", () => {
     expect(text.split("\r\n")[0]).toMatch(/^Reference,Title,Classification/);
     expect(text).toContain("LCH-4,'=SUM(A1),issue");
   });
+
+  it("shows a sprint's planned points and sets how many the team can take on", async () => {
+    const { context, base, agile } = await setup();
+    const cycle = await call(context, "POST", `${base}/cycles/`, { name: "Sprint A" });
+    const cycleId = String(cycle.data.id);
+    const sprint = async () =>
+      (
+        (await call(context, "GET", `${agile}/cycles/`)).data as unknown as { results: Record<string, unknown>[] }
+      ).results.find((row) => row.id === cycleId);
+    expect(await sprint()).toMatchObject({ points: "0", availability: null });
+    expect(
+      (await call(context, "POST", `${agile}/cycles/${cycleId}/availability/`, { availability: 20 })).data
+    ).toEqual({
+      availability: 20,
+    });
+    expect(await sprint()).toMatchObject({ availability: 20 });
+    await call(context, "POST", `${agile}/cycles/${cycleId}/availability/`, { availability: "" });
+    expect(await sprint()).toMatchObject({ availability: null });
+    expect((await call(context, "POST", `${agile}/cycles/elsewhere/availability/`, { availability: 3 })).status).toBe(
+      404
+    );
+  });
+
+  it("lists the team with what each member has open, closed and created", async () => {
+    const { context, agile, base, items } = await setup();
+    const states = (await call(context, "GET", `${base}/states/`)).data as unknown as { id: string; group: string }[];
+    const done = states.find((state) => state.group === "completed");
+    await call(context, "PATCH", `${base}/issues/${items[0]!.id}/`, { assignee_ids: ["user-alice"] });
+    await call(context, "PATCH", `${base}/issues/${items[1]!.id}/`, {
+      assignee_ids: ["user-alice"],
+      ...(done ? { state_id: done.id } : {}),
+    });
+    const team = (await call(context, "GET", `${agile}/team/`)).data as unknown as Record<string, unknown>[];
+    expect(team.find((member) => member.user_id === "user-alice")).toMatchObject({
+      display_name: "Alice",
+      open: done ? 1 : 2,
+      closed: done ? 1 : 0,
+      created: 3,
+    });
+  });
 });

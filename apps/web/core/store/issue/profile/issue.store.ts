@@ -88,7 +88,7 @@ export class ProfileIssues extends BaseIssuesStore implements IProfileIssues {
   }
 
   get viewFlags() {
-    if (this.currentView === "subscribed")
+    if (this.currentView === "subscribed" || this.currentView === "voted")
       return {
         enableQuickAdd: false,
         enableIssueCreation: false,
@@ -144,11 +144,13 @@ export class ProfileIssues extends BaseIssuesStore implements IProfileIssues {
         assignees: undefined,
         created_by: undefined,
         subscriber: undefined,
+        voter: undefined,
       };
       // modify params based on view
       if (this.currentView === "assigned") params = { ...params, assignees: userId };
       else if (this.currentView === "created") params = { ...params, created_by: userId };
       else if (this.currentView === "subscribed") params = { ...params, subscriber: userId };
+      else if (this.currentView === "voted") params = { ...params, voter: userId };
 
       // call the fetch issues API with the params
       const response = await this.userService.getUserProfileIssues(workspaceSlug, userId, params, {
@@ -196,10 +198,12 @@ export class ProfileIssues extends BaseIssuesStore implements IProfileIssues {
         assignees: undefined,
         created_by: undefined,
         subscriber: undefined,
+        voter: undefined,
       };
       if (this.currentView === "assigned") params = { ...params, assignees: userId };
       else if (this.currentView === "created") params = { ...params, created_by: userId };
       else if (this.currentView === "subscribed") params = { ...params, subscriber: userId };
+      else if (this.currentView === "voted") params = { ...params, voter: userId };
 
       // call the fetch issues API with the params for next page in issues
       const response = await this.userService.getUserProfileIssues(workspaceSlug, userId, params);

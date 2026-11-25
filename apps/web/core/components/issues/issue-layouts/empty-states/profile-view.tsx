@@ -10,6 +10,13 @@ import { useParams } from "next/navigation";
 import { useTranslation } from "@plane/i18n";
 import { EmptyStateDetailed } from "@plane/propel/empty-state";
 
+const FALLBACK: Record<string, { title: string; description: string }> = {
+  voted: {
+    title: "No votes yet",
+    description: "Work items this person voted for show up here.",
+  },
+};
+
 // TODO: If projectViewId changes, everything breaks. Figure out a better way to handle this.
 export const ProfileViewEmptyState = observer(function ProfileViewEmptyState() {
   // plane hooks
@@ -18,12 +25,12 @@ export const ProfileViewEmptyState = observer(function ProfileViewEmptyState() {
   const { profileViewId } = useParams();
 
   if (!profileViewId) return null;
+  // A view without translations (Voted) falls back to English rather than showing the key.
+  const text = (part: "title" | "description") => {
+    const key = `profile.empty_state.${profileViewId.toString()}.${part}`;
+    const translated = t(key);
+    return translated === key ? (FALLBACK[profileViewId.toString()]?.[part] ?? "") : translated;
+  };
 
-  return (
-    <EmptyStateDetailed
-      assetKey="work-item"
-      title={t(`profile.empty_state.${profileViewId.toString()}.title`)}
-      description={t(`profile.empty_state.${profileViewId.toString()}.description`)}
-    />
-  );
+  return <EmptyStateDetailed assetKey="work-item" title={text("title")} description={text("description")} />;
 });

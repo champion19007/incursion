@@ -18,7 +18,7 @@ import { one, projectRole, reject, Rejection, rowOf, type TFieldSpec, type TPrep
 import type { TOperation, TRow } from "./sync/types";
 import { id, InvalidField, oneOf, type TParser } from "./sync/validate";
 
-export const PROVIDERS = ["github", "gitlab", "bitbucket"] as const;
+export const PROVIDERS = ["github", "gitlab", "bitbucket", "gogs"] as const;
 export type TProvider = (typeof PROVIDERS)[number];
 /** Slack connections post out (workspace/slack.ts); they receive no webhooks. */
 const CONNECTION_PROVIDERS = [...PROVIDERS, "slack"] as const;
@@ -90,13 +90,19 @@ const sameText = (a: string, b: string) => {
   return difference === 0;
 };
 
-/** Which providers' signature the request carries correctly (GitHub and Bitbucket sign the body; GitLab sends the secret). */
+/**
+ * Which providers' signature the request carries correctly (GitHub, Bitbucket and Gogs sign the
+ * body; GitLab sends the secret).
+ */
 export const verifiedProviders = async (secret: string, headers: Headers, body: ArrayBuffer): Promise<TProvider[]> => {
-  const expected = `sha256=${await hmacHex(secret, body)}`;
+  const digest = await hmacHex(secret, body);
+  const expected = `sha256=${digest}`;
   const verified: TProvider[] = [];
   if (sameText(headers.get("x-hub-signature-256") ?? "", expected)) verified.push("github");
   if (sameText(headers.get("x-hub-signature") ?? "", expected)) verified.push("bitbucket");
   if (sameText(headers.get("x-gitlab-token") ?? "", secret)) verified.push("gitlab");
+  // Gogs: the same HMAC-SHA256 of the body, as plain hex.
+  if (sameText(headers.get("x-gogs-signature") ?? "", digest)) verified.push("gogs");
   return verified;
 };
 
@@ -146,7 +152,8 @@ const kindOf = (event: string, names: Record<string, TDelivery["kind"]>): TDeliv
 
 /** A provider's payload in one shape. `event` is the X-GitHub-Event or X-Event-Key header. */
 export const normalize = (provider: TProvider, payload: TJson, event: string): TDelivery => {
-  if (provider === "github") {
+  // Gogs sends GitHub's payloads, with the pull request's branch as head_branch.
+  if (provider === "github" || provider === "gogs") {
     const kind = kindOf(event, {
       issue_comment: "comment",
       issues: "issue",
@@ -167,7 +174,7 @@ export const normalize = (provider: TProvider, payload: TJson, event: string): T
               pr.merged === true ? "merged" : pr.state === "closed" ? "closed" : "open",
               pr.title,
               pr.body,
-              record(pr.head).ref
+              record(pr.head).ref ?? pr.head_branch
             )
           : null,
       repository: text(record(payload.repository).full_name),

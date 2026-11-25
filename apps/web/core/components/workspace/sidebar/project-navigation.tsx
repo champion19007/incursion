@@ -22,7 +22,7 @@ import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
-import { agileViews, getAgileView } from "@/helpers/agile-navigation";
+import { agileViewLabel, agileViews, getAgileView } from "@/helpers/agile-navigation";
 
 export type TNavigationItem = {
   name: string;
@@ -265,7 +265,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
                       aria-current={agileActive && currentAgileView === view.id ? "page" : undefined}
                     >
                       <SidebarNavItem isActive={agileActive && currentAgileView === view.id}>
-                        <span className="py-0.5 text-11 font-medium">{t(view.i18nKey)}</span>
+                        <span className="py-0.5 text-11 font-medium">{agileViewLabel(view, t)}</span>
                       </SidebarNavItem>
                     </Link>
                   ))}

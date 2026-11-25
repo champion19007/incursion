@@ -48,6 +48,8 @@ export interface IPartialProject {
 }
 
 export interface IProject extends IPartialProject {
+  /** Due dates within this many days show as "due soon" (edge backend; 0 turns it off). */
+  due_soon_days?: number;
   archive_in?: number;
   close_in?: number;
   // only for uploading the cover image

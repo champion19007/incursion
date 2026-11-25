@@ -93,7 +93,13 @@ needed. Code: `apps/edge/src/auth/google.ts`.
    Set `MAIL_MODE` to `"gmail"` and deploy. A personal Gmail account sends about 500 emails a day;
    keep `MAIL_DAILY_LIMIT` below that.
 
-`ALLOW_GOOGLE_SIGNUP: "1"` lets any Google-verified address create an account even while `ALLOW_SIGNUP` is `"0"` (production does this). Set it to `"0"` to make Google sign in existing accounts only.
+`ALLOW_GOOGLE_SIGNUP: "1"` lets any Google-verified address create an account even while `ALLOW_SIGNUP` is `"0"`. Set it to `"0"` to make Google sign in existing accounts only.
+
+**Sign-up for the startup pilot:** production has `ALLOW_SIGNUP: "1"`, so anyone can create an account
+and workspace with email and password or with Google. To close it, set `"ALLOW_SIGNUP": "0"` in the
+production `vars` of `apps/edge/wrangler.jsonc` and deploy; invited addresses can still sign up.
+"Forgot password" emails a one-time sign-in link; signed in by it, the person sets a new password in
+their profile.
 
 ## Instance admins
 
@@ -214,7 +220,9 @@ Rotate immediately if a secret may have leaked. Otherwise, once a year.
 
 ## Alerts
 
-Each alert is one email from Resend to `ALERT_EMAIL_TO`.
+Each alert is one email to `ALERT_EMAIL_TO`, sent by the auth object's mailer (Gmail in production,
+or Resend), so it counts toward `MAIL_DAILY_LIMIT`. Without a connected Gmail sender (or Resend keys),
+alerts are only logged; `/api/admin/safety-nets` shows `"email": false` then.
 
 - The checks run hourly, from one Cron Trigger at minute 7.
 - The same alert is sent at most once a UTC day, and at most 10 alerts go out a day. Sign-in
@@ -321,8 +329,9 @@ once every required check passes.
   notifications they already read. A failed send is not retried, so nobody gets the same email twice.
 - Digests may use at most half of `MAIL_DAILY_LIMIT` a day, so sign-in links always have room. Once
   that half is used, the rest of the day's digests are skipped; in-app notifications still arrive.
-- Without Resend configured (`MAIL_MODE` is not `resend`), digests are skipped quietly.
-- **People say they get no emails:** check their Settings > Notifications, then Resend's dashboard,
+- Without email configured (no connected Gmail sender in `gmail` mode, or no Resend keys), digests are
+  skipped quietly.
+- **People say they get no emails:** check their Settings > Notifications, then the sender's sent mail,
   then whether the day's half of the cap was used up (raise `MAIL_DAILY_LIMIT` as described below).
 
 ## Personal API tokens
@@ -367,12 +376,41 @@ dev have none and answer `ai_unavailable`).
 
 Project admins publish a project from its menu (Publish). The public page is
 `<origin>/spaces/issues/<anchor>`: read-only titles, states, priorities, labels and dates, with no
-descriptions, comments or people. Anyone with the link can open it.
+comments or people. Each work item has its own page, `<anchor>/<KEY-12>`, which adds its
+description as plain text. Anyone with the link can open them.
 
 - Unpublishing takes it down at once. Pages are cached for a minute; unpublishing clears the
   cache in the data centre that served the request, so a far-away visitor may see it for up to a
   minute longer.
 - Archiving the project hides the page too.
+- In the Publish dialog, admins can also:
+  - **List on Discover:** `<origin>/spaces/discover` (also under Help) lists these projects with
+    their description, likes and activity; it is refreshed on each publish change and daily.
+  - **Show a contact form:** visitors' messages are emailed to the project's admins, whose
+    addresses stay hidden. At most 5 an hour per network, within `MAIL_DAILY_LIMIT`. The sender's
+    address is typed by them and not checked.
+  - **Looking for people:** a note shown on the page and on Discover.
+- Signed-in people can like a public project (one like each); visitors who are not signed in are
+  sent to sign in first.
+- Instance admins put a listed project at the top of Discover:
+  `admin -d '{"featured":true}' "$HOST/api/admin/discover/<anchor>"` (`false` undoes it).
+
+## Workspace ownership
+
+The owner hands a workspace to another workspace admin under **Settings > General > Ownership**.
+The new owner accepts from the emailed link within 7 days; until then the owner can cancel. The
+old owner stays an admin.
+
+## Emailed project exports
+
+Project admins use **Project settings > General > Email me a full export**: every row of the
+project (work items, comments, pages, cycles, history), in the backup format, as a link emailed to
+them. One per project every ten minutes.
+
+- Files are stored under `exports/<workspace-id>/` in R2 and counted against the backup budget.
+  Uploaded files are listed, not copied.
+- The link stops working after 7 days, and the daily housekeeping deletes older exports. Anyone
+  with the link can download it until then.
 
 ## Deleting an account
 
@@ -380,3 +418,12 @@ Settings > Deactivate account deletes the person's account, sessions, tokens, im
 data, and takes them out of every workspace. It is refused while they are the only admin of a
 workspace (the message names it): make someone else an admin there, or delete that workspace,
 first.
+
+## Feedback from users
+
+- Everyone has **Help > Send feedback** (also Ctrl+K > "Report bug"). Each message is kept in the auth
+  object and emailed to every instance admin (best effort, within `MAIL_DAILY_LIMIT`). A person can send
+  at most 20 a day.
+- Instance admins read them under **Help > Feedback from users**, or download them:
+  `curl -H "authorization: Bearer $TOKEN" "$HOST/api/admin/feedback?format=csv" -o feedback.csv`.
+- Deleting an account deletes the feedback it sent.

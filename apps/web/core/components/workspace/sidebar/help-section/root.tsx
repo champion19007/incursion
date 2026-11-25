@@ -6,17 +6,21 @@
 
 import React, { useState } from "react";
 import { observer } from "mobx-react";
-import { HelpCircle, User } from "lucide-react";
+import { Compass, HelpCircle, Inbox, MessageSquare, Shield } from "lucide-react";
+import useSWR from "swr";
 import { useTranslation } from "@plane/i18n";
-import { PageIcon } from "@plane/propel/icons";
 // ui
 import { CustomMenu } from "@plane/ui";
 // components
-import { ProductUpdatesModal } from "@/components/global";
+import { FeedbackInboxModal } from "@/components/feedback/feedback-inbox-modal";
+import { FeedbackModal, openFeedback } from "@/components/feedback/feedback-modal";
 import { AppSidebarItem } from "@/components/sidebar/sidebar-item";
 import { PlaneVersionNumber } from "@/components/global/version-number";
 // hooks
 import { usePowerK } from "@/hooks/store/use-power-k";
+import { UserService } from "@/services/user.service";
+
+const userService = new UserService();
 
 export const HelpMenuRoot = observer(function HelpMenuRoot() {
   // store hooks
@@ -24,11 +28,18 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
   const { toggleShortcutsListModal } = usePowerK();
   // states
   const [isNeedHelpOpen, setIsNeedHelpOpen] = useState(false);
-  const [isProductUpdatesModalOpen, setProductUpdatesModalOpen] = useState(false);
+  const [isInboxOpen, setIsInboxOpen] = useState(false);
+  // Instance admins also read what everyone sent.
+  const { data: adminStatus } = useSWR("CURRENT_USER_INSTANCE_ADMIN", () =>
+    userService.currentUserInstanceAdminStatus()
+  );
 
   return (
     <>
-      <ProductUpdatesModal isOpen={isProductUpdatesModalOpen} handleClose={() => setProductUpdatesModalOpen(false)} />
+      <FeedbackModal />
+      {adminStatus?.is_instance_admin && (
+        <FeedbackInboxModal isOpen={isInboxOpen} onClose={() => setIsInboxOpen(false)} />
+      )}
 
       <CustomMenu
         customButton={
@@ -47,16 +58,30 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
         maxHeight="lg"
         closeOnSelect
       >
-        <CustomMenu.MenuItem onClick={() => window.open("https://go.plane.so/p-docs", "_blank")}>
+        <CustomMenu.MenuItem onClick={() => openFeedback("bug")}>
           <div className="flex items-center gap-x-2 rounded-sm text-11">
-            <PageIcon className="h-3.5 w-3.5 text-secondary" height={14} width={14} />
-            <span className="text-11">{t("documentation")}</span>
+            <MessageSquare className="h-3.5 w-3.5 text-secondary" size={14} />
+            <span className="text-11">Send feedback</span>
           </div>
         </CustomMenu.MenuItem>
-        <CustomMenu.MenuItem onClick={() => window.open("mailto:sales@plane.so", "_blank")}>
+        {adminStatus?.is_instance_admin && (
+          <CustomMenu.MenuItem onClick={() => setIsInboxOpen(true)}>
+            <div className="flex items-center gap-x-2 rounded-sm text-11">
+              <Inbox className="h-3.5 w-3.5 text-secondary" size={14} />
+              <span className="text-11">Feedback from users</span>
+            </div>
+          </CustomMenu.MenuItem>
+        )}
+        <CustomMenu.MenuItem onClick={() => window.open("/spaces/discover", "_blank", "noopener,noreferrer")}>
           <div className="flex items-center gap-x-2 rounded-sm text-11">
-            <User className="h-3.5 w-3.5 text-secondary" size={14} />
-            <span className="text-11">{t("contact_sales")}</span>
+            <Compass className="h-3.5 w-3.5 text-secondary" size={14} />
+            <span className="text-11">Discover public projects</span>
+          </div>
+        </CustomMenu.MenuItem>
+        <CustomMenu.MenuItem onClick={() => window.open("/privacy.html", "_blank", "noopener,noreferrer")}>
+          <div className="flex items-center gap-x-2 rounded-sm text-11">
+            <Shield className="h-3.5 w-3.5 text-secondary" size={14} />
+            <span className="text-11">Privacy policy</span>
           </div>
         </CustomMenu.MenuItem>
         <div className="my-1 border-t border-subtle" />
@@ -68,20 +93,6 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
           >
             <span className="text-11">{t("keyboard_shortcuts")}</span>
           </button>
-        </CustomMenu.MenuItem>
-        <CustomMenu.MenuItem>
-          <button
-            type="button"
-            onClick={() => setProductUpdatesModalOpen(true)}
-            className="justify-sbg-layer-211 flex w-full items-center hover:bg-layer-1"
-          >
-            <span className="text-11">{t("whats_new")}</span>
-          </button>
-        </CustomMenu.MenuItem>
-        <CustomMenu.MenuItem onClick={() => window.open("https://forum.plane.so", "_blank", "noopener,noreferrer")}>
-          <div className="flex items-center gap-x-2 rounded-sm text-11">
-            <span className="text-11">Forum</span>
-          </div>
         </CustomMenu.MenuItem>
         <div className="mt-1 border-t border-subtle px-1 pt-2 text-11 text-secondary">
           <PlaneVersionNumber />

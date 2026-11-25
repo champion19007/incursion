@@ -11,7 +11,7 @@ import { Controller, useForm } from "react-hook-form";
 
 // types
 import { SPACE_BASE_PATH, SPACE_BASE_URL } from "@plane/constants";
-import { spaceBasePath } from "@/edge/config";
+import { isEdgeBackend, spaceBasePath } from "@/edge/config";
 import { Button } from "@plane/propel/button";
 import { GlobeIcon, NewTabIcon, CheckIcon } from "@plane/propel/icons";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
@@ -33,12 +33,29 @@ const defaultValues: Partial<TProjectPublishSettings> = {
   is_comments_enabled: false,
   is_reactions_enabled: false,
   is_votes_enabled: false,
+  is_discoverable: false,
+  is_contact_enabled: false,
+  looking_for_people: false,
+  looking_note: "",
   inbox: null,
   view_props: {
     list: true,
     kanban: true,
   },
 };
+
+// The edge public page has no comments, reactions or votes; it has these instead.
+const TOGGLES: { name: keyof TProjectPublishSettings; label: string }[] = isEdgeBackend
+  ? [
+      { name: "is_discoverable", label: "List on Discover" },
+      { name: "is_contact_enabled", label: "Show a contact form" },
+      { name: "looking_for_people", label: "Looking for people" },
+    ]
+  : [
+      { name: "is_comments_enabled", label: "Allow comments" },
+      { name: "is_reactions_enabled", label: "Allow reactions" },
+      { name: "is_votes_enabled", label: "Allow voting" },
+    ];
 
 const VIEW_OPTIONS: {
   key: TProjectPublishLayouts;
@@ -149,6 +166,12 @@ export const PublishProjectModal = observer(function PublishProjectModal(props: 
       is_reactions_enabled: formData.is_reactions_enabled,
       is_votes_enabled: formData.is_votes_enabled,
       view_props: formData.view_props,
+      ...(isEdgeBackend && {
+        is_discoverable: formData.is_discoverable,
+        is_contact_enabled: formData.is_contact_enabled,
+        looking_for_people: formData.looking_for_people,
+        looking_note: formData.looking_note,
+      }),
     };
 
     if (formData.id && isProjectPublished) await handleUpdatePublishSettings(payload);
@@ -279,36 +302,35 @@ export const PublishProjectModal = observer(function PublishProjectModal(props: 
                   )}
                 />
               </div>
-              <div className="relative flex items-center justify-between gap-2">
-                <div className="text-13">Allow comments</div>
+              {TOGGLES.map((toggle) => (
+                <div key={toggle.name} className="relative flex items-center justify-between gap-2">
+                  <div className="text-13">{toggle.label}</div>
+                  <Controller
+                    control={control}
+                    name={toggle.name}
+                    render={({ field: { onChange, value } }) => (
+                      <ToggleSwitch value={!!value} onChange={onChange} size="sm" />
+                    )}
+                  />
+                </div>
+              ))}
+              {isEdgeBackend && watch("looking_for_people") && (
                 <Controller
                   control={control}
-                  name="is_comments_enabled"
+                  name="looking_note"
                   render={({ field: { onChange, value } }) => (
-                    <ToggleSwitch value={!!value} onChange={onChange} size="sm" />
+                    <input
+                      type="text"
+                      value={typeof value === "string" ? value : ""}
+                      onChange={onChange}
+                      maxLength={280}
+                      aria-label="Who you are looking for"
+                      placeholder="Who you are looking for, e.g. a designer for two days a week"
+                      className="w-full rounded-md border border-subtle bg-transparent px-3 py-2 text-13"
+                    />
                   )}
                 />
-              </div>
-              <div className="relative flex items-center justify-between gap-2">
-                <div className="text-13">Allow reactions</div>
-                <Controller
-                  control={control}
-                  name="is_reactions_enabled"
-                  render={({ field: { onChange, value } }) => (
-                    <ToggleSwitch value={!!value} onChange={onChange} size="sm" />
-                  )}
-                />
-              </div>
-              <div className="relative flex items-center justify-between gap-2">
-                <div className="text-13">Allow voting</div>
-                <Controller
-                  control={control}
-                  name="is_votes_enabled"
-                  render={({ field: { onChange, value } }) => (
-                    <ToggleSwitch value={!!value} onChange={onChange} size="sm" />
-                  )}
-                />
-              </div>
+              )}
             </div>
           </div>
         )}

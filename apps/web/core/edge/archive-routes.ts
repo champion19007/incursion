@@ -203,3 +203,35 @@ route("POST", `${P}/bulk-operation-issues`, async (request, context, { slug, pro
   }
   return null;
 });
+
+// ---------------------------------------------------------------- watch level
+
+/** My watch level in a project: involved (the default), all activity, or none (Taiga). */
+const WATCH = `${P}/watch`;
+route("GET", WATCH, async (_r, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  const row = await one(
+    s.copy,
+    "SELECT watch_level FROM project_members WHERE project_id = ? AND user_id = ?",
+    projectId,
+    s.me.id
+  );
+  if (!row) return notFound("project_member");
+  return { watch_level: String(row.watch_level ?? "involved") };
+});
+route("PATCH", WATCH, async (request, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  const row = await one(
+    s.copy,
+    "SELECT id FROM project_members WHERE project_id = ? AND user_id = ?",
+    projectId,
+    s.me.id
+  );
+  if (!row) return notFound("project_member");
+  const level = String(bodyOf(request.body).watch_level ?? "");
+  if (!["involved", "all", "none"].includes(level)) {
+    throw new EdgeHttpError(400, { error: "Choose involved, all or none." });
+  }
+  await write(context, s.copy, "project_member", "update", String(row.id), { watch_level: level });
+  return { watch_level: level };
+});

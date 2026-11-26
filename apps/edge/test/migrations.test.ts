@@ -114,6 +114,22 @@ describe("schema versions and migrations", () => {
     });
   });
 
+  it("turns every project feature on (workspace v43)", async () => {
+    const features = WORKSPACE_MIGRATIONS.find((m) => m.version === 43)!;
+    // A real project, switched off the way projects made before v43 were.
+    const p = await setupProject();
+    await runInDurableObject(workspaceStub(env, p.workspace.id), (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec(
+        "UPDATE projects SET agile_view = 0, planning_view = 0, boards_view = 0, costs_view = 0, inbox_view = 0"
+      );
+      state.storage.transactionSync(() => features.up(sql));
+      expect(
+        sql.exec("SELECT agile_view + planning_view + boards_view + costs_view + inbox_view AS n FROM projects").one().n
+      ).toBe(5);
+    });
+  });
+
   it("adds Discover entries and likes that go when the page is unpublished (auth v13)", async () => {
     const discover = AUTH_MIGRATIONS.find((m) => m.version === 13)!;
     await runInDurableObject(workspaceStub(env, crypto.randomUUID()), (_instance, state) => {

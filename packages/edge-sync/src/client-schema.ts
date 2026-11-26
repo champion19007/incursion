@@ -10,7 +10,8 @@
 import { TABLE, type TSqlLike } from "./apply";
 
 /** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
-export const CLIENT_SCHEMA_VERSION = 32;
+// 33: no table change; reloads copies so they get the features workspace v43 switched on.
+export const CLIENT_SCHEMA_VERSION = 33;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `

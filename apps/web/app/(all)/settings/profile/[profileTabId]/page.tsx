@@ -6,7 +6,7 @@
 
 import { observer } from "mobx-react";
 // plane imports
-import { PROFILE_SETTINGS_TABS } from "@plane/constants";
+import { PROFILE_SETTINGS, PROFILE_SETTINGS_TABS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import type { TProfileSettingsTabs } from "@plane/types";
 // components
@@ -40,7 +40,7 @@ function ProfileSettingsPage(props: Route.ComponentProps) {
 
   return (
     <>
-      <PageHead title={`${t("profile.label")} - ${t("general_settings")}`} />
+      <PageHead title={`${t(PROFILE_SETTINGS[profileTabId as TProfileSettingsTabs].i18n_label)} - Settings`} />
       <div className="relative size-full">
         <div className="flex size-full">
           <ProfileSettingsSidebarRoot

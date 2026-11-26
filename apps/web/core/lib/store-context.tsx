@@ -8,6 +8,7 @@ import type { ReactElement } from "react";
 import { createContext } from "react";
 import { isEdgeBackend } from "@/edge/config";
 import { startEdgeLiveRefresh } from "@/edge/live-refresh";
+import { loadPreferences } from "@/edge/preferences";
 // plane web store
 import { RootStore } from "@/store/root.store";
 
@@ -26,6 +27,8 @@ export const store = initializeStore();
 
 // On the edge backend, other people's changes arrive over the sync connection.
 if (isEdgeBackend && typeof window !== "undefined") startEdgeLiveRefresh(store);
+// Settings > Preferences: size, motion and cursors before the first paint, the server copy after.
+if (typeof window !== "undefined") void loadPreferences();
 
 export function StoreProvider({ children }: { children: ReactElement }) {
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;

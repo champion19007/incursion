@@ -1180,6 +1180,17 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       );
     },
   },
+  {
+    version: 43,
+    name: "features on by default",
+    up: (sql) => {
+      // Agile planning, goals, boards, costs and intake were off unless an admin found the switch,
+      // so most people never saw them. They start on now (admins can still turn each one off).
+      sql.exec(
+        "UPDATE projects SET agile_view = 1, planning_view = 1, boards_view = 1, costs_view = 1, inbox_view = 1"
+      );
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

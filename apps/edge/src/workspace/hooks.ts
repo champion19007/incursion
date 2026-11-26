@@ -537,6 +537,21 @@ export const applyDelivery = ({ sql, submit, record: store, nowSeconds }: TDeps,
         continue;
       }
       changed += 1;
+      // An open pull request means work has started (as in Linear): a not-yet-started item moves to In Progress.
+      if (pr.status === "open" && (item.state_group === "backlog" || item.state_group === "unstarted")) {
+        const startedId = one(
+          sql,
+          "SELECT id FROM states WHERE project_id = ? AND state_group = 'started' ORDER BY sort_order, id",
+          projectId
+        )?.id;
+        const allowed = workflows[String(item.kind ?? (item.parent_id ? "task" : "story"))] ?? [];
+        if (startedId !== undefined && (allowed.length === 0 || allowed.includes(String(startedId)))) {
+          if (!submit(ownerId, "work_item", "update", itemId, { state_id: startedId })) {
+            skipped.push({ reference, reason: "refused" });
+          }
+        }
+        continue;
+      }
       if (pr.status !== "merged") continue;
       // A merge finishes the work, unless it is already finished or was cancelled on purpose.
       if (item.state_group === "completed" || item.state_group === "cancelled") continue;

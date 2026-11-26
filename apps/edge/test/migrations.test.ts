@@ -114,6 +114,92 @@ describe("schema versions and migrations", () => {
     });
   });
 
+  it("adds security events for the audit log (workspace v49)", async () => {
+    const p = await setupProject();
+    await runInDurableObject(workspaceStub(env, p.workspace.id), (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("INSERT INTO security_events (actor_id, action, at) VALUES ('u', 'Turned SCIM off', 1)");
+      expect(sql.exec("SELECT detail FROM security_events").one().detail).toBe("");
+    });
+  });
+
+  it("adds inbound webhooks that go with their project (workspace v48)", async () => {
+    const p = await setupProject();
+    await runInDurableObject(workspaceStub(env, p.workspace.id), (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec(
+        "INSERT INTO inbound_hooks (project_id, token_hash, created_by, created_at) VALUES (?, 'h', 'u', 0)",
+        p.projectId
+      );
+      expect(sql.exec("SELECT window_count FROM inbound_hooks").one().window_count).toBe(0);
+      sql.exec("DELETE FROM inbound_hooks");
+    });
+  });
+
+  it("adds work item templates that go with their project (workspace v47)", async () => {
+    const p = await setupProject();
+    await runInDurableObject(workspaceStub(env, p.workspace.id), (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("PRAGMA foreign_keys = ON");
+      sql.exec(
+        "INSERT INTO work_item_templates (id, project_id, name, created_by, created_at, updated_at) VALUES ('t1', ?, 'Bug', 'u', 0, 0)",
+        p.projectId
+      );
+      expect(() =>
+        sql.exec(
+          "INSERT INTO work_item_templates (id, project_id, name, priority, created_by, created_at, updated_at) VALUES ('t2', ?, 'X', 'asap', 'u', 0, 0)",
+          p.projectId
+        )
+      ).toThrow();
+      sql.exec("DELETE FROM work_item_templates WHERE id = 't1'");
+    });
+  });
+
+  it("adds initiative updates and milestones that go with their initiative (workspace v46)", async () => {
+    const p = await setupProject();
+    await runInDurableObject(workspaceStub(env, p.workspace.id), (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("PRAGMA foreign_keys = ON");
+      sql.exec("INSERT INTO initiatives (id, name, created_by, created_at, updated_at) VALUES ('i9', 'G', 'u', 0, 0)");
+      sql.exec(
+        "INSERT INTO initiative_updates (id, initiative_id, health, created_by, created_at) VALUES ('u1', 'i9', 'on_track', 'u', 0)"
+      );
+      expect(() =>
+        sql.exec(
+          "INSERT INTO initiative_updates (id, initiative_id, health, created_by, created_at) VALUES ('u2', 'i9', 'fine', 'u', 0)"
+        )
+      ).toThrow();
+      sql.exec(
+        "INSERT INTO initiative_milestones (id, initiative_id, name, created_at) VALUES ('m1', 'i9', 'Beta', 0)"
+      );
+      sql.exec("DELETE FROM initiatives WHERE id = 'i9'");
+      expect(sql.exec("SELECT count(*) AS n FROM initiative_updates").one().n).toBe(0);
+      expect(sql.exec("SELECT count(*) AS n FROM initiative_milestones").one().n).toBe(0);
+    });
+  });
+
+  it("adds initiatives whose module links go with the module or the initiative (workspace v45)", async () => {
+    const p = await setupProject();
+    const moduleId = uuid();
+    expectCommitted(await p.run(p.member, op("module", "create", moduleId, { project_id: p.projectId, name: "M" })));
+    await runInDurableObject(workspaceStub(env, p.workspace.id), (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("PRAGMA foreign_keys = ON");
+      sql.exec(
+        "INSERT INTO initiatives (id, name, created_by, created_at, updated_at) VALUES ('i1', 'Goal', 'u', 0, 0)"
+      );
+      sql.exec("INSERT INTO initiative_modules (initiative_id, module_id) VALUES ('i1', ?)", moduleId);
+      expect(() =>
+        sql.exec(
+          "INSERT INTO initiatives (id, name, status, created_by, created_at, updated_at) VALUES ('i2', 'X', 'someday', 'u', 0, 0)"
+        )
+      ).toThrow();
+      sql.exec("DELETE FROM modules WHERE id = ?", moduleId);
+      expect(sql.exec("SELECT count(*) AS n FROM initiative_modules").one().n).toBe(0);
+      sql.exec("DELETE FROM initiatives WHERE id = 'i1'");
+    });
+  });
+
   it("adds cycle rollover, leaving cycles that already ended alone (workspace v44)", async () => {
     const rollover = WORKSPACE_MIGRATIONS.find((m) => m.version === 44)!;
     await runInDurableObject(workspaceStub(env, crypto.randomUUID()), (_instance, state) => {
@@ -151,6 +237,25 @@ describe("schema versions and migrations", () => {
       expect(
         sql.exec("SELECT agile_view + planning_view + boards_view + costs_view + inbox_view AS n FROM projects").one().n
       ).toBe(5);
+    });
+  });
+
+  it("adds single sign-on and SCIM settings that go with their workspace (auth v15)", async () => {
+    const sso = AUTH_MIGRATIONS.find((m) => m.version === 15)!;
+    await runInDurableObject(workspaceStub(env, crypto.randomUUID()), (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("CREATE TABLE workspaces (id TEXT PRIMARY KEY) STRICT");
+      sql.exec("INSERT INTO workspaces (id) VALUES ('w1')");
+      state.storage.transactionSync(() => sso.up(sql));
+      sql.exec(
+        "INSERT INTO sso_connections (workspace_id, issuer, client_id, client_secret, updated_by, updated_at) VALUES ('w1', 'https://idp.test', 'c', 'sealed', 'u', 0)"
+      );
+      sql.exec("INSERT INTO scim_tokens (workspace_id, token_hash, created_at) VALUES ('w1', 'h', 0)");
+      expect(() => sql.exec("UPDATE sso_connections SET enforced = 2")).toThrow();
+      sql.exec("PRAGMA foreign_keys = ON");
+      sql.exec("DELETE FROM workspaces WHERE id = 'w1'");
+      expect(sql.exec("SELECT count(*) AS n FROM sso_connections").one().n).toBe(0);
+      expect(sql.exec("SELECT count(*) AS n FROM scim_tokens").one().n).toBe(0);
     });
   });
 

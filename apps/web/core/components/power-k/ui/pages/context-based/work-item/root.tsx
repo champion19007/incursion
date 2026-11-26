@@ -5,7 +5,7 @@
  */
 
 import { observer } from "mobx-react";
-import { useParams } from "next/navigation";
+import { useTargetWorkItemId } from "@/components/power-k/core/work-item-target";
 // plane imports
 import { EIssueServiceType } from "@plane/types";
 // components
@@ -29,17 +29,16 @@ type Props = {
 
 export const PowerKWorkItemContextBasedPages = observer(function PowerKWorkItemContextBasedPages(props: Props) {
   const { activePage, handleSelection } = props;
-  // navigation
-  const { workItem: entityIdentifier } = useParams();
   // store hooks
   const {
-    issue: { getIssueById, getIssueIdByIdentifier },
+    issue: { getIssueById },
   } = useIssueDetail(EIssueServiceType.ISSUES);
   const {
     project: { getProjectMemberIds },
   } = useMember();
   // derived values
-  const entityId = entityIdentifier ? getIssueIdByIdentifier(entityIdentifier.toString()) : null;
+  // Its own page, the open peek, or the row last pointed at (as in Linear).
+  const entityId = useTargetWorkItemId();
   const entityDetails = entityId ? getIssueById(entityId) : null;
   const projectMemberIds = entityDetails?.project_id ? getProjectMemberIds(entityDetails.project_id, false) : [];
 

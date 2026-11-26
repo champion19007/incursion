@@ -305,4 +305,29 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 15,
+    name: "single sign-on and SCIM",
+    up: (sql) => {
+      sql.exec(`
+        -- A workspace's OpenID Connect provider, for the people at its approved email domains. The
+        -- client secret is sealed (seal.ts). Enforced: those people sign in only through it.
+        CREATE TABLE sso_connections (
+          workspace_id TEXT PRIMARY KEY REFERENCES workspaces(id) ON DELETE CASCADE,
+          issuer TEXT NOT NULL,
+          client_id TEXT NOT NULL,
+          client_secret TEXT NOT NULL,
+          enforced INTEGER NOT NULL DEFAULT 0 CHECK (enforced IN (0, 1)),
+          updated_by TEXT NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        -- The bearer token a directory (Okta, Entra ID) provisions people with (its hash only).
+        CREATE TABLE scim_tokens (
+          workspace_id TEXT PRIMARY KEY REFERENCES workspaces(id) ON DELETE CASCADE,
+          token_hash TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];

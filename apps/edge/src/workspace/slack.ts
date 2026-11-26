@@ -14,6 +14,24 @@ import { seal, unseal } from "../seal";
 import type { TCommittedOp } from "./sync/types";
 
 export const SLACK_URL = /^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9_/-]{10,200}$/;
+const DISCORD_URL = /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d{5,30}\/[A-Za-z0-9_-]{20,100}$/;
+const TEAMS_URL = /^https:\/\/[a-z0-9-]+\.webhook\.office\.com\/webhookb2\/[A-Za-z0-9@/_-]{20,500}$/;
+
+/** A chat connection's address: Slack, Discord or Microsoft Teams incoming webhooks. */
+export const isChatUrl = (url: string) => SLACK_URL.test(url) || DISCORD_URL.test(url) || TEAMS_URL.test(url);
+
+/**
+ * Where and what to post for one message. Discord takes Slack's format at its /slack address;
+ * Teams reads Markdown, so Slack's <url|text> links become [text](url).
+ */
+export const chatRequest = (url: string, text: string): { url: string; body: string } | null => {
+  if (SLACK_URL.test(url)) return { url, body: JSON.stringify({ text }) };
+  if (DISCORD_URL.test(url)) return { url: `${url}/slack`, body: JSON.stringify({ text }) };
+  if (TEAMS_URL.test(url)) {
+    return { url, body: JSON.stringify({ text: text.replaceAll(/<([^|>]+)\|([^>]+)>/g, "[$2]($1)") }) };
+  }
+  return null;
+};
 const MAX_EXCERPT = 200;
 
 /** Encrypts a webhook address for one connection (see seal.ts). */

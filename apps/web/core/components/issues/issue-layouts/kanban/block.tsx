@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { pointAtWorkItem } from "@/components/power-k/core/work-item-target";
 import type { MutableRefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
@@ -242,6 +243,7 @@ export const KanbanIssueBlock = observer(function KanbanIssueBlock(props: IssueB
       <DropIndicator isVisible={!isCurrentBlockDragging && isDraggingOverBlock} />
       <div
         id={`issue-${issueId}`}
+        onMouseEnter={() => pointAtWorkItem(issueId)}
         // make Z-index higher at the beginning of drag, to have a issue drag image of issue block without any overlaps
         className={cn("group/kanban-block relative mb-2", { "z-[1]": isCurrentBlockDragging })}
         onDragStart={() => {

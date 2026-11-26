@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { pointAtWorkItem } from "@/components/power-k/core/work-item-target";
 import type { Dispatch, MouseEvent, SetStateAction } from "react";
 import { useEffect, useRef } from "react";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
@@ -178,6 +179,7 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
     >
       <Row
         ref={issueRef}
+        onMouseEnter={() => pointAtWorkItem(issue.id)}
         className={cn(
           "group/list-block relative flex min-h-11 flex-col gap-3 bg-layer-transparent py-3 text-13 transition-colors hover:bg-layer-transparent-hover",
           {

@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Command } from "cmdk";
 import { observer } from "mobx-react";
 import { Dialog, Transition } from "@headlessui/react";
@@ -116,6 +116,34 @@ export const ProjectsAppPowerKModalWrapper = observer(function ProjectsAppPowerK
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
+  // Each opening takes keyboard focus (the input's autoFocus only runs on its first mount), so arrows,
+  // Enter and Escape work also when a shortcut such as S or P opens the palette on a picker.
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    // The panel mounts during the opening animation: keep trying for a few frames until the input exists.
+    let frame = 0;
+    let tries = 0;
+    const focusInput = () => {
+      const input = panelRef.current?.querySelector<HTMLInputElement>("input");
+      if (input) input.focus();
+      else if (tries++ < 30) frame = requestAnimationFrame(focusInput);
+    };
+    frame = requestAnimationFrame(focusInput);
+    // Escape always closes, also while focus is still outside the palette (inside, the palette's own
+    // handler runs: Escape first clears the search).
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || panelRef.current?.contains(document.activeElement)) return;
+      event.preventDefault();
+      onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isOpen, activePage, onClose]);
+
   return (
     <Transition.Root show={isOpen} as={React.Fragment}>
       <Dialog as="div" className="relative z-50" onClose={onClose}>
@@ -143,7 +171,10 @@ export const ProjectsAppPowerKModalWrapper = observer(function ProjectsAppPowerK
               leaveFrom="opacity-100 translate-y-0 sm:scale-100"
               leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
             >
-              <Dialog.Panel className="divide-opacity-10 relative flex w-full max-w-2xl transform flex-col items-center justify-center divide-y divide-subtle-1 rounded-lg bg-surface-1 shadow-raised-200 transition-all">
+              <Dialog.Panel
+                ref={panelRef}
+                className="divide-opacity-10 relative flex w-full max-w-2xl transform flex-col items-center justify-center divide-y divide-subtle-1 rounded-lg bg-surface-1 shadow-raised-200 transition-all"
+              >
                 <Command
                   filter={(i18nValue: string, search: string) => {
                     if (i18nValue === "no-results") return 1;

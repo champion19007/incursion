@@ -401,6 +401,40 @@ The owner hands a workspace to another workspace admin under **Settings > Genera
 The new owner accepts from the emailed link within 7 days; until then the owner can cancel. The
 old owner stays an admin.
 
+## Planning, audit log, rollover and offline
+
+- **Initiatives** (sidebar > More > Initiatives): goals above modules from any project, with a status,
+  target date and progress (completed of not-cancelled work). Kept by the workspace object, not synced.
+  Members and admins edit; the creator or an admin deletes. The **Roadmap** view draws dated modules
+  on a timeline. People see only modules of projects they are in.
+- Initiatives also take **health updates** (on track, at risk, off track, with a note; newest shown)
+  and **milestones** (dated, ticked off when reached; diamonds on the roadmap).
+- **Project settings > Templates** (members): ready-made work items; "New work item" opens the create
+  form filled in. Kept by the workspace object, not synced.
+- **Workspace settings > Labels** (admins): label names across projects; "Add to all projects" creates
+  the label where a project lacks one of that name (any case).
+- **Workspace settings > Integrations**: where each integration is set up.
+- **Keyboard**: J/K move through work items on screen, Enter opens one, X selects it; S, P, A, I and L
+  act on the open peek or the row last pointed at.
+- **Workspace settings > Audit log** (admins): who changed what in the last 30 days (the sync log's
+  retention), with field names but not values, filtered by person, kind and project, and downloadable
+  as CSV (up to 5,000 changes). **Security events** list every change to approved domains, single
+  sign-on and SCIM, and what the directory did, for a year (`security_events`, workspace v49).
+- **Insights** (sidebar > More > Insights): completed per week, cycle time (started to done) and lead
+  time (created to done) as median and 85th percentile over 90 days, open work by state, priority and
+  assignee, stale work (open, untouched 30+ days) and cycle velocity. Computed on request from the
+  workspace object for projects the person is in; CSV of completed work.
+- **Inbound webhook** (project settings, admins): a secret address that turns any JSON POST into a
+  work item, in Intake when the project uses it (Zapier, Make, n8n, Sentry, forms). Up to 60 an hour
+  per project. Making a new address stops the old one.
+- **Chat notifications**: the Slack webhook setting also takes Discord and Microsoft Teams
+  incoming-webhook addresses. **Pull requests**: opening one that names a work item moves it to
+  the project's first started state; merging moves it to done.
+- **Cycle rollover**: each day, work that is not completed or cancelled in a cycle that has ended
+  moves to the project's next cycle. With no next cycle, nothing moves until one exists.
+- **Offline**: `public/sw.js` keeps the app shell and build files; account reads fall back to their
+  last reply. To switch it off, deploy a `sw.js` that calls `self.registration.unregister()`.
+
 ## Approved email domains and sessions
 
 - **Workspace settings > Security** (admins): approved email domains. Someone whose address is at one
@@ -410,6 +444,25 @@ old owner stays an admin.
 - **Profile > Security > Active sessions**: each person sees where they are signed in (browser and
   method) and can sign out one session or all others. Servers cache sessions for up to 30 seconds,
   so a signed-out device can keep working that long.
+
+## Single sign-on (OpenID Connect) and SCIM
+
+- **Workspace settings > Security > Single sign-on** (admins): issuer URL, client ID and client
+  secret of a web app made at the identity provider (Okta, Microsoft Entra ID, Google Workspace,
+  Auth0, OneLogin, JumpCloud) with the redirect URI shown there. Sign-in uses the authorization code
+  flow with PKCE, state and nonce; the ID token's issuer, audience, expiry and nonce are checked, and
+  the address must be at an approved domain. The client secret is sealed with `SESSION_SECRET`, so
+  rotating that secret means entering the client secret again. SAML is not supported; every provider
+  above also speaks OpenID Connect.
+- **Require single sign-on**: needs an approved domain. People at those domains are refused password,
+  email-link and Google sign-in (`sso_required`) and sent to the provider instead. The workspace owner
+  is exempt, so a broken provider cannot lock everyone out. To undo it without the owner, delete the
+  row from `sso_connections` in the account database.
+- **Sign-in page > Sign in with single sign-on (SSO)**: finds the workspace by the email's domain.
+- **SCIM 2.0** (Security > User provisioning): makes a bearer token (shown once, only its hash kept)
+  and the base URL `/api/scim/v2/<workspace id>`. The directory can create, list, filter
+  (`userName eq`), read, activate and deactivate users. Deactivating removes the person from the
+  workspace and ends all of their sessions; the last admin cannot be removed. Groups are not supported.
 
 ## Emailed project exports
 

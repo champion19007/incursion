@@ -62,6 +62,8 @@ export const coreRoutes: RouteConfigEntry[] = [
         // Workspace Home
         route(":workspaceSlug", "./(all)/[workspaceSlug]/(projects)/page.tsx"),
         route(":workspaceSlug/portfolio", "./(all)/[workspaceSlug]/(projects)/portfolio/page.tsx"),
+        route(":workspaceSlug/initiatives", "./(all)/[workspaceSlug]/(projects)/initiatives/page.tsx"),
+        route(":workspaceSlug/insights", "./(all)/[workspaceSlug]/(projects)/insights/page.tsx"),
 
         // Active Cycles
         layout("./(all)/[workspaceSlug]/(projects)/active-cycles/layout.tsx", [
@@ -292,6 +294,18 @@ export const coreRoutes: RouteConfigEntry[] = [
             "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/security/page.tsx"
           ),
           route(
+            ":workspaceSlug/settings/labels",
+            "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/labels/page.tsx"
+          ),
+          route(
+            ":workspaceSlug/settings/integrations",
+            "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/integrations/page.tsx"
+          ),
+          route(
+            ":workspaceSlug/settings/audit-log",
+            "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/audit-log/page.tsx"
+          ),
+          route(
             ":workspaceSlug/settings/imports",
             "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/imports/page.tsx"
           ),
@@ -370,6 +384,10 @@ export const coreRoutes: RouteConfigEntry[] = [
             ),
             // Project Automations
             layout("./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/automations/layout.tsx", [
+              route(
+                ":workspaceSlug/settings/projects/:projectId/templates",
+                "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/templates/page.tsx"
+              ),
               route(
                 ":workspaceSlug/settings/projects/:projectId/automations",
                 "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/automations/page.tsx"

@@ -1203,6 +1203,117 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       );
     },
   },
+  {
+    version: 45,
+    name: "initiatives",
+    up: (sql) => {
+      sql.exec(`
+        -- Linear's initiatives: a goal above modules (Linear's projects) from any project, with an
+        -- owner, a status and a target date. Kept by this object, not synced.
+        CREATE TABLE initiatives (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          owner_id TEXT,
+          status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'active', 'completed')),
+          target_date TEXT,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE TABLE initiative_modules (
+          initiative_id TEXT NOT NULL REFERENCES initiatives(id) ON DELETE CASCADE,
+          module_id TEXT NOT NULL REFERENCES modules(id) ON DELETE CASCADE,
+          PRIMARY KEY (initiative_id, module_id)
+        ) STRICT;
+      `);
+    },
+  },
+  {
+    version: 46,
+    name: "initiative updates and milestones",
+    up: (sql) => {
+      sql.exec(`
+        -- Linear's updates: how an initiative is going (on track, at risk, off track) and why.
+        CREATE TABLE initiative_updates (
+          id TEXT PRIMARY KEY,
+          initiative_id TEXT NOT NULL REFERENCES initiatives(id) ON DELETE CASCADE,
+          health TEXT NOT NULL CHECK (health IN ('on_track', 'at_risk', 'off_track')),
+          body TEXT NOT NULL DEFAULT '',
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX initiative_updates_initiative ON initiative_updates(initiative_id, created_at);
+        -- Named dates inside an initiative, ticked off when reached.
+        CREATE TABLE initiative_milestones (
+          id TEXT PRIMARY KEY,
+          initiative_id TEXT NOT NULL REFERENCES initiatives(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          target_date TEXT,
+          done INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1)),
+          created_at INTEGER NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
+  {
+    version: 47,
+    name: "work item templates",
+    up: (sql) => {
+      sql.exec(`
+        -- Linear's templates: a project's ready-made work item (title, description, priority,
+        -- labels) that pre-fills the create form. Kept by this object, not synced.
+        CREATE TABLE work_item_templates (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          title TEXT NOT NULL DEFAULT '',
+          description_html TEXT NOT NULL DEFAULT '',
+          priority TEXT NOT NULL DEFAULT 'none' CHECK (priority IN ('urgent', 'high', 'medium', 'low', 'none')),
+          label_ids TEXT NOT NULL DEFAULT '[]',
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX work_item_templates_project ON work_item_templates(project_id);
+      `);
+    },
+  },
+  {
+    version: 48,
+    name: "inbound webhooks",
+    up: (sql) => {
+      sql.exec(`
+        -- A project's secret address that creates work items from anything that can POST JSON
+        -- (Zapier, Make, n8n, Sentry, forms). Only the token's hash is kept; it acts as its creator.
+        CREATE TABLE inbound_hooks (
+          project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+          token_hash TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          window_start INTEGER NOT NULL DEFAULT 0,
+          window_count INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+      `);
+    },
+  },
+  {
+    version: 49,
+    name: "security events",
+    up: (sql) => {
+      sql.exec(`
+        -- Changes to how people join and sign in (approved domains, single sign-on, SCIM) and what a
+        -- directory did, for the audit log: the oplog holds only synced work. Kept for a year.
+        CREATE TABLE security_events (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          actor_id TEXT NOT NULL,
+          action TEXT NOT NULL,
+          detail TEXT NOT NULL DEFAULT '',
+          at INTEGER NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

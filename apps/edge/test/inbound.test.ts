@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Qwertyqas contributors
+
+// Inbound webhooks (workspace-do.ts receiveInbound) and chat targets (slack.ts chatRequest).
+
+import { describe, expect, it } from "vitest";
+import { chatRequest, isChatUrl } from "../src/workspace/slack";
+import { call, callJson } from "./helpers";
+import { expectCommitted, op, setupProject } from "./sync-helpers";
+
+describe("inbound webhooks", () => {
+  it("creates a work item from a POST to the secret address, into intake, for project admins only to set up", async () => {
+    const p = await setupProject();
+    expectCommitted(await p.run(p.member, op("project", "update", p.projectId, { inbox_view: true })));
+    const setup = `/api/workspaces/${p.workspace.slug}/projects/${p.projectId}/inbound`;
+    expect((await call(setup, { method: "POST", token: p.member2.token })).status).toBe(403);
+    const made = await callJson<{ url: string }>(setup, { method: "POST", token: p.member.token });
+    expect(made.status).toBe(201);
+    const path = new URL(made.body.url).pathname;
+
+    const posted = await callJson<{ key: string }>(path, {
+      origin: null,
+      body: { title: "Checkout fails on Safari", description: "Line one\n<script>x</script>", priority: "high" },
+    });
+    expect(posted.status).toBe(201);
+    expect(posted.body.key).toMatch(/^[A-Z]+-\d+$/);
+    const rows = await p.sql(
+      "SELECT w.name, w.priority, w.description_html, i.status, i.source FROM work_items w JOIN intake_items i ON i.work_item_id = w.id WHERE w.name = ?",
+      "Checkout fails on Safari"
+    );
+    expect(rows).toEqual([
+      {
+        name: "Checkout fails on Safari",
+        priority: "high",
+        description_html: "<p>Line one</p><p>&lt;script&gt;x&lt;/script&gt;</p>",
+        status: -2,
+        source: "FORMS",
+      },
+    ]);
+
+    expect((await call(path, { origin: null, body: {} })).status).toBe(400);
+    expect(
+      (await call(path.replace(/[0-9a-f]{48}$/, "0".repeat(48)), { origin: null, body: { title: "x" } })).status
+    ).toBe(404);
+    // Turning it off stops the old address.
+    expect((await call(setup, { method: "DELETE", token: p.member.token })).status).toBe(204);
+    expect((await call(path, { origin: null, body: { title: "x" } })).status).toBe(404);
+  });
+
+  it("posts to Slack, Discord (its Slack-style address) and Teams (with Markdown links)", () => {
+    const text = "Done: <https://app.test/i/1|LCH-1>";
+    expect(chatRequest("https://hooks.slack.com/services/T000/B000/XXXXXXXX", text)?.body).toBe(
+      JSON.stringify({ text })
+    );
+    const discord = "https://discord.com/api/webhooks/123456789012/abcdefghijklmnopqrstuvwxyz";
+    expect(chatRequest(discord, text)?.url).toBe(`${discord}/slack`);
+    const teams = "https://acme.webhook.office.com/webhookb2/abcdefghijklmnopqrstuvwxyz0123456789";
+    expect(JSON.parse(chatRequest(teams, text)!.body)).toEqual({ text: "Done: [LCH-1](https://app.test/i/1)" });
+    expect(isChatUrl("https://evil.example/webhook")).toBe(false);
+  });
+});

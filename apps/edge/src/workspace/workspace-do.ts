@@ -50,10 +50,10 @@ import {
 } from "./pages";
 import { WORKSPACE_MIGRATIONS } from "./schema";
 import { SyncEngine, type TCommitted } from "./sync/engine";
-import { projectRole, snapshotFor, type TRow } from "./sync/model";
+import { nextSortOrder, projectRole, snapshotFor, type TRow } from "./sync/model";
 import { snapshotWrites } from "./sync/snapshots";
 import { digestsFor, DIGEST_DELAY_MS } from "./email-digest";
-import { isSlackWorthy, openSlackUrl, sealSlackUrl, SLACK_URL, slackLines } from "./slack";
+import { chatRequest, isChatUrl, isSlackWorthy, openSlackUrl, sealSlackUrl, slackLines } from "./slack";
 import {
   checkWebhookUrl,
   eventsOf,
@@ -65,7 +65,7 @@ import {
   webhookEvents,
   type TWebhookEvents,
 } from "./webhooks";
-import { applyDelivery, hookAnswer, hookRowId, normalize, type THookRequest, type TProvider } from "./hooks";
+import { applyDelivery, hookAnswer, hookRowId, normalize, sha256Hex, type THookRequest, type TProvider } from "./hooks";
 import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
 import { TABLE, type TOpType } from "@plane/edge-sync";
 import {
@@ -123,6 +123,58 @@ export const opsMessages = (parts: string[]): string[] => {
 export type TSnapshot = { schemaVersion: number; seq: number; entities: Record<TEntity, TRow[]> };
 
 export type TMemberUser = { id: string; email: string; displayName: string; avatarUrl?: string };
+/** Insights: the value at a share (0.5 median, 0.85) of the sorted values, to one decimal. */
+const percentile = (values: number[], share: number) => {
+  if (values.length === 0) return null;
+  const sorted = values.toSorted((a, b) => a - b);
+  return Math.round(sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))]! * 10) / 10;
+};
+
+/** Insights: how often each key occurs, most first. */
+const count = (keys: string[]) => {
+  const counts = new Map<string, number>();
+  for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
+  return [...counts].map(([key, n]) => ({ key, count: n })).toSorted((a, b) => b.count - a.count);
+};
+
+/** Text for HTML: the three characters that matter. */
+const escapeText = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+export type TAuditEntry = {
+  seq: number;
+  actor: string;
+  action: string;
+  entity: string;
+  entity_id: string;
+  project: string | null;
+  fields: string[];
+  at: number;
+};
+export type TRoadmapModule = {
+  id: string;
+  name: string;
+  project_id: string;
+  identifier: string;
+  status: string;
+  start_date: string | null;
+  target_date: string | null;
+  done: number;
+  total: number;
+};
+export type TInitiativeView = {
+  id: string;
+  name: string;
+  description: string;
+  owner_id: string | null;
+  status: string;
+  target_date: string | null;
+  created_by: string;
+  module_ids: string[];
+  done: number;
+  total: number;
+  latest_update?: { health: string; body: string; created_at: number; author: string | null } | null;
+  milestones?: { id: string; name: string; target_date: string | null; done: number }[];
+};
 export type TMemberView = { userId: string; displayName: string; email?: string; role: TRole; avatarUrl: string };
 
 type TSocketAttachment = { userId: string; clientId: string | null };
@@ -347,6 +399,30 @@ export class WorkspaceDO extends DurableObject<Env> {
     this.disconnectUser(targetId, "removed");
     await this.pushMemberIndex();
     return ok(null);
+  }
+
+  /**
+   * A directory (SCIM) deactivated or removed someone: they leave the workspace. The last admin
+   * stays, so the workspace always has someone who can manage it.
+   */
+  async removeMemberBySystem(userId: string): Promise<TResult<null>> {
+    const role = this.roleOf(userId);
+    if (role === null) return ok(null);
+    if (role === ROLE.ADMIN && this.adminCount() <= 1) return fail(409, "last_admin");
+    this.removeFromProjects("system", userId);
+    this.sql.exec("DELETE FROM members WHERE user_id = ?", userId);
+    this.disconnectUser(userId, "removed");
+    await this.pushMemberIndex();
+    return ok(null);
+  }
+
+  /** Members as a directory sees them (SCIM). */
+  scimMembers() {
+    return this.sql
+      .exec<{ user_id: string; email: string; display_name: string; role: number }>(
+        "SELECT user_id, email, display_name, role FROM members ORDER BY joined_at"
+      )
+      .toArray();
   }
 
   async leave(actorId: string): Promise<TResult<null>> {
@@ -849,7 +925,7 @@ export class WorkspaceDO extends DurableObject<Env> {
       .exec("SELECT created_by, provider FROM agile_integrations WHERE id = ?", integrationId)
       .toArray()[0];
     if (!row || row.created_by !== actorId || row.provider !== "slack") return fail(404, "not_found");
-    if (!SLACK_URL.test(url)) return fail(400, "invalid_slack_url");
+    if (!isChatUrl(url)) return fail(400, "invalid_slack_url");
     this.sql.exec(
       "INSERT INTO integration_secrets (integration_id, value) VALUES (?, ?) ON CONFLICT(integration_id) DO UPDATE SET value = excluded.value",
       integrationId,
@@ -880,12 +956,12 @@ export class WorkspaceDO extends DurableObject<Env> {
   private async postToSlack(integrationId: string, projectId: string, sealed: string, text: string) {
     let result: Record<string, unknown>;
     try {
-      const url = await openSlackUrl(this.env.SESSION_SECRET, integrationId, sealed);
-      if (!SLACK_URL.test(url)) throw new Error("invalid_slack_url");
-      const response = await fetch(url, {
+      const target = chatRequest(await openSlackUrl(this.env.SESSION_SECRET, integrationId, sealed), text);
+      if (!target) throw new Error("invalid_slack_url");
+      const response = await fetch(target.url, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: target.body,
       });
       if (response.ok) return;
       result = { sent: false, status: response.status };
@@ -1271,6 +1347,749 @@ export class WorkspaceDO extends DurableObject<Env> {
     }
     if (moved.length > 0) this.deliver(moved);
     return moved.length;
+  }
+
+  // ---------------------------------------------------------------- initiatives and roadmap
+
+  /** Projects whose work this person can see (project members only, as in the snapshot). */
+  private contentProjects(actorId: string): Set<string> {
+    return new Set(
+      this.sql
+        .exec<{ project_id: string }>("SELECT project_id FROM project_members WHERE user_id = ?", actorId)
+        .toArray()
+        .map((row) => row.project_id)
+    );
+  }
+
+  /** Modules this person can see, with dates, status and progress (completed of not-cancelled work). */
+  private visibleModules(actorId: string) {
+    const projects = this.contentProjects(actorId);
+    return this.sql
+      .exec<{
+        id: string;
+        name: string;
+        project_id: string;
+        identifier: string;
+        status: string;
+        start_date: string | null;
+        target_date: string | null;
+        done: number;
+        total: number;
+      }>(
+        `SELECT m.id, m.name, m.project_id, p.identifier, m.status, m.start_date, m.target_date,
+           (SELECT count(*) FROM work_items w JOIN states s ON s.id = w.state_id
+              WHERE w.archived_at IS NULL AND s.state_group = 'completed'
+                AND EXISTS (SELECT 1 FROM json_each(w.module_ids) WHERE value = m.id)) AS done,
+           (SELECT count(*) FROM work_items w JOIN states s ON s.id = w.state_id
+              WHERE w.archived_at IS NULL AND s.state_group != 'cancelled'
+                AND EXISTS (SELECT 1 FROM json_each(w.module_ids) WHERE value = m.id)) AS total
+         FROM modules m JOIN projects p ON p.id = m.project_id
+         WHERE m.archived_at IS NULL AND p.archived_at IS NULL
+         ORDER BY coalesce(m.start_date, m.target_date, '9999'), m.name`
+      )
+      .toArray()
+      .filter((module) => projects.has(module.project_id));
+  }
+
+  /** Initiatives with the modules this person can see in each, and their combined progress. */
+  listInitiatives(actorId: string): TResult<{ initiatives: TInitiativeView[]; modules: TRoadmapModule[] }> {
+    const role = this.roleOf(actorId);
+    if (role === null || role < ROLE.MEMBER) return fail(403, "member_required");
+    const modules = this.visibleModules(actorId);
+    const byId = new Map(modules.map((module) => [module.id, module]));
+    const links = this.sql
+      .exec<{ initiative_id: string; module_id: string }>("SELECT initiative_id, module_id FROM initiative_modules")
+      .toArray();
+    const initiatives = this.sql
+      .exec<{
+        id: string;
+        name: string;
+        description: string;
+        owner_id: string | null;
+        status: string;
+        target_date: string | null;
+        created_by: string;
+      }>("SELECT id, name, description, owner_id, status, target_date, created_by FROM initiatives ORDER BY created_at")
+      .toArray()
+      .map((initiative) => {
+        const mine = links
+          .filter((link) => link.initiative_id === initiative.id)
+          .map((link) => byId.get(link.module_id))
+          .filter((module) => module !== undefined);
+        const latest = this.sql
+          .exec<{ health: string; body: string; created_at: number; author: string | null }>(
+            `SELECT u.health, u.body, u.created_at, m.display_name AS author FROM initiative_updates u
+             LEFT JOIN members m ON m.user_id = u.created_by
+             WHERE u.initiative_id = ? ORDER BY u.created_at DESC, u.rowid DESC LIMIT 1`,
+            initiative.id
+          )
+          .toArray()[0];
+        const milestones = this.sql
+          .exec<{ id: string; name: string; target_date: string | null; done: number }>(
+            `SELECT id, name, target_date, done FROM initiative_milestones
+             WHERE initiative_id = ? ORDER BY coalesce(target_date, '9999'), created_at`,
+            initiative.id
+          )
+          .toArray();
+        // The row is this query's own object, so the totals go straight onto it.
+        return Object.assign(initiative, {
+          module_ids: mine.map((module) => module.id),
+          done: mine.reduce((sum, module) => sum + module.done, 0),
+          total: mine.reduce((sum, module) => sum + module.total, 0),
+          latest_update: latest ?? null,
+          milestones,
+        });
+      });
+    return ok({ initiatives, modules });
+  }
+
+  /** Creates (no id) or updates an initiative. Members and admins; guests cannot. */
+  saveInitiative(actorId: string, id: string | null, input: Record<string, unknown>): TResult<{ id: string }> {
+    const role = this.roleOf(actorId);
+    if (role === null || role < ROLE.MEMBER) return fail(403, "member_required");
+    const existing = id ? this.sql.exec("SELECT id FROM initiatives WHERE id = ?", id).toArray()[0] : undefined;
+    if (id && !existing) return fail(404, "initiative_not_found");
+    const name = typeof input.name === "string" ? input.name.trim().slice(0, 255) : undefined;
+    if (!id && !name) return fail(400, "name_required");
+    if ("status" in input && !["planned", "active", "completed"].includes(String(input.status)))
+      return fail(400, "invalid_status");
+    const targetDate = input.target_date;
+    if (targetDate !== undefined && targetDate !== null && !/^\d{4}-\d{2}-\d{2}$/.test(String(targetDate)))
+      return fail(400, "invalid_target_date");
+    const ownerId = input.owner_id;
+    if (ownerId !== undefined && ownerId !== null && this.roleOf(String(ownerId)) === null)
+      return fail(400, "owner_not_a_member");
+    // Linking needs to see the module; links to modules the person cannot see are kept as they are.
+    const visible = new Set(this.visibleModules(actorId).map((module) => module.id));
+    const moduleIds = Array.isArray(input.module_ids) ? [...new Set(input.module_ids.map(String))] : undefined;
+    if (moduleIds?.some((moduleId) => !visible.has(moduleId))) return fail(400, "module_not_found");
+
+    const initiativeId = id ?? crypto.randomUUID();
+    const t = now();
+    this.ctx.storage.transactionSync(() => {
+      if (!id) {
+        this.sql.exec(
+          "INSERT INTO initiatives (id, name, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+          initiativeId,
+          name,
+          actorId,
+          t,
+          t
+        );
+      }
+      const set = (column: string, value: unknown) =>
+        this.sql.exec(`UPDATE initiatives SET ${column} = ?, updated_at = ? WHERE id = ?`, value, t, initiativeId);
+      if (name) set("name", name);
+      if (typeof input.description === "string") set("description", input.description.slice(0, 5000));
+      if ("status" in input) set("status", String(input.status));
+      if (targetDate !== undefined) set("target_date", targetDate);
+      if (ownerId !== undefined) set("owner_id", ownerId);
+      if (moduleIds) {
+        for (const moduleId of visible) {
+          this.sql.exec(
+            "DELETE FROM initiative_modules WHERE initiative_id = ? AND module_id = ?",
+            initiativeId,
+            moduleId
+          );
+        }
+        for (const moduleId of moduleIds) {
+          this.sql.exec(
+            "INSERT INTO initiative_modules (initiative_id, module_id) VALUES (?, ?)",
+            initiativeId,
+            moduleId
+          );
+        }
+      }
+    });
+    return ok({ id: initiativeId });
+  }
+
+  private initiativeExists(id: string) {
+    return this.sql.exec("SELECT 1 FROM initiatives WHERE id = ?", id).toArray().length > 0;
+  }
+
+  /** Members post how an initiative is going: on track, at risk or off track, with a note. */
+  postInitiativeUpdate(actorId: string, initiativeId: string, input: Record<string, unknown>): TResult<{ id: string }> {
+    const role = this.roleOf(actorId);
+    if (role === null || role < ROLE.MEMBER) return fail(403, "member_required");
+    if (!this.initiativeExists(initiativeId)) return fail(404, "initiative_not_found");
+    if (!["on_track", "at_risk", "off_track"].includes(String(input.health))) return fail(400, "invalid_health");
+    const id = crypto.randomUUID();
+    this.sql.exec(
+      "INSERT INTO initiative_updates (id, initiative_id, health, body, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      id,
+      initiativeId,
+      String(input.health),
+      typeof input.body === "string" ? input.body.slice(0, 5000) : "",
+      actorId,
+      now()
+    );
+    return ok({ id });
+  }
+
+  /** An initiative's updates, newest first. */
+  initiativeUpdates(actorId: string, initiativeId: string) {
+    const role = this.roleOf(actorId);
+    if (role === null || role < ROLE.MEMBER) return fail(403, "member_required");
+    if (!this.initiativeExists(initiativeId)) return fail(404, "initiative_not_found");
+    return ok(
+      this.sql
+        .exec<{ id: string; health: string; body: string; created_at: number; author: string | null }>(
+          `SELECT u.id, u.health, u.body, u.created_at, m.display_name AS author FROM initiative_updates u
+           LEFT JOIN members m ON m.user_id = u.created_by
+           WHERE u.initiative_id = ? ORDER BY u.created_at DESC, u.rowid DESC LIMIT 100`,
+          initiativeId
+        )
+        .toArray()
+    );
+  }
+
+  /** Adds (no id), changes or ticks off a milestone. Members and admins. */
+  saveMilestone(
+    actorId: string,
+    initiativeId: string,
+    milestoneId: string | null,
+    input: Record<string, unknown>
+  ): TResult<{ id: string }> {
+    const role = this.roleOf(actorId);
+    if (role === null || role < ROLE.MEMBER) return fail(403, "member_required");
+    if (!this.initiativeExists(initiativeId)) return fail(404, "initiative_not_found");
+    if (
+      milestoneId &&
+      this.sql
+        .exec("SELECT 1 FROM initiative_milestones WHERE id = ? AND initiative_id = ?", milestoneId, initiativeId)
+        .toArray().length === 0
+    )
+      return fail(404, "milestone_not_found");
+    const name = typeof input.name === "string" ? input.name.trim().slice(0, 255) : undefined;
+    if (!milestoneId && !name) return fail(400, "name_required");
+    const targetDate = input.target_date;
+    if (targetDate !== undefined && targetDate !== null && !/^\d{4}-\d{2}-\d{2}$/.test(String(targetDate)))
+      return fail(400, "invalid_target_date");
+    const id = milestoneId ?? crypto.randomUUID();
+    this.ctx.storage.transactionSync(() => {
+      if (!milestoneId) {
+        this.sql.exec(
+          "INSERT INTO initiative_milestones (id, initiative_id, name, created_at) VALUES (?, ?, ?, ?)",
+          id,
+          initiativeId,
+          name,
+          now()
+        );
+      }
+      if (name) this.sql.exec("UPDATE initiative_milestones SET name = ? WHERE id = ?", name, id);
+      if (targetDate !== undefined)
+        this.sql.exec("UPDATE initiative_milestones SET target_date = ? WHERE id = ?", targetDate, id);
+      if (typeof input.done === "boolean")
+        this.sql.exec("UPDATE initiative_milestones SET done = ? WHERE id = ?", input.done ? 1 : 0, id);
+    });
+    return ok({ id });
+  }
+
+  deleteMilestone(actorId: string, initiativeId: string, milestoneId: string): TResult<null> {
+    const role = this.roleOf(actorId);
+    if (role === null || role < ROLE.MEMBER) return fail(403, "member_required");
+    this.sql.exec("DELETE FROM initiative_milestones WHERE id = ? AND initiative_id = ?", milestoneId, initiativeId);
+    return ok(null);
+  }
+
+  // ---------------------------------------------------------------- workspace labels
+
+  /** Workspace settings > Labels (admins): every label name in use, with its colour and how many projects have it. */
+  workspaceLabels(actorId: string) {
+    if (this.roleOf(actorId) !== ROLE.ADMIN) return fail(403, "admin_required");
+    const projects = this.sql
+      .exec<{ n: number }>("SELECT count(*) AS n FROM projects WHERE archived_at IS NULL")
+      .one().n;
+    const labels = this.sql
+      .exec<{ name: string; color: string; projects: number }>(
+        `SELECT min(l.name) AS name, min(l.color) AS color, count(DISTINCT l.project_id) AS projects
+         FROM labels l JOIN projects p ON p.id = l.project_id WHERE p.archived_at IS NULL
+         GROUP BY lower(l.name) ORDER BY lower(l.name)`
+      )
+      .toArray();
+    return ok({ labels, projects });
+  }
+
+  /** Adds a label to every project that lacks one of that name (any case), as system changes everyone receives. */
+  addLabelEverywhere(actorId: string, input: Record<string, unknown>): TResult<{ added: number }> {
+    if (this.roleOf(actorId) !== ROLE.ADMIN) return fail(403, "admin_required");
+    const name = typeof input.name === "string" ? input.name.trim().slice(0, 255) : "";
+    if (!name) return fail(400, "name_required");
+    const color = typeof input.color === "string" && /^#[0-9a-fA-F]{6}$/.test(input.color) ? input.color : "#858e96";
+    const missing = this.sql
+      .exec<{ id: string }>(
+        `SELECT id FROM projects WHERE archived_at IS NULL
+         AND id NOT IN (SELECT project_id FROM labels WHERE lower(name) = lower(?))`,
+        name
+      )
+      .toArray();
+    const t = now();
+    const added = missing.map((project) =>
+      this.sync.commitSystem(
+        actorId,
+        "label",
+        "create",
+        crypto.randomUUID(),
+        {
+          project_id: project.id,
+          name,
+          color,
+          sort_order: nextSortOrder(this.sql, "labels", project.id),
+          created_by: actorId,
+          created_at: t,
+          updated_at: t,
+        },
+        project.id
+      )
+    );
+    if (added.length > 0) this.deliver(added);
+    return ok({ added: added.length });
+  }
+
+  // ---------------------------------------------------------------- insights
+
+  /**
+   * Insights (as in Linear, and a little more): weekly created and completed work, cycle and lead
+   * times (median and 85th percentile, last 90 days), open work by state, priority and assignee,
+   * cycle velocity and stale work. Projects the person is in; optionally one project.
+   */
+  insights(actorId: string, projectId: string | null, nowSeconds = now()) {
+    if (this.roleOf(actorId) === null) return fail(403, "not_a_member");
+    const mine = this.contentProjects(actorId);
+    if (projectId && !mine.has(projectId)) return fail(404, "project_not_found");
+    const projects = projectId ? [projectId] : [...mine];
+    const marks = projects.map(() => "?").join(", ") || "''";
+    const DAY = 24 * 60 * 60;
+    const items = this.sql
+      .exec<{
+        id: string;
+        name: string;
+        project_id: string;
+        identifier: string;
+        sequence_id: number;
+        created_at: number;
+        updated_at: number;
+        priority: string;
+        assignee_ids: string;
+        cycle_id: string | null;
+        state_group: string;
+      }>(
+        `SELECT w.id, w.name, w.project_id, p.identifier, w.sequence_id, w.created_at, w.updated_at, w.priority,
+           w.assignee_ids, w.cycle_id, s.state_group
+         FROM work_items w JOIN states s ON s.id = w.state_id JOIN projects p ON p.id = w.project_id
+         WHERE w.project_id IN (${marks})`,
+        ...projects
+      )
+      .toArray();
+    // When each item entered a started and a completed state (from its history).
+    const entered = new Map<string, { started?: number; completed?: number }>();
+    for (const row of this.sql
+      .exec<{ work_item_id: string; created_at: number; state_group: string }>(
+        `SELECT a.work_item_id, a.created_at, s.state_group FROM work_item_activities a
+         JOIN states s ON s.id = a.new_identifier
+         WHERE a.field = 'state' AND a.project_id IN (${marks}) ORDER BY a.created_at`,
+        ...projects
+      )
+      .toArray()) {
+      const times = entered.get(row.work_item_id) ?? {};
+      if (row.state_group === "started" && times.started === undefined) times.started = row.created_at;
+      if (row.state_group === "completed") times.completed = row.created_at;
+      entered.set(row.work_item_id, times);
+    }
+    const completedAt = (item: (typeof items)[number]) =>
+      item.state_group === "completed" ? (entered.get(item.id)?.completed ?? item.updated_at) : undefined;
+
+    // Twelve weeks, Monday to Sunday (UTC), oldest first.
+    const today = new Date(nowSeconds * 1000);
+    const monday =
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - ((today.getUTCDay() + 6) % 7)) / 1000;
+    const weeks = Array.from({ length: 12 }, (_, index) => monday - (11 - index) * 7 * DAY);
+    const weekOf = (at: number) => weeks.findLastIndex((start) => at >= start);
+    const created = weeks.map(() => 0);
+    const completed = weeks.map(() => 0);
+    for (const item of items) {
+      const c = weekOf(item.created_at);
+      if (c >= 0) created[c]! += 1;
+      const done = completedAt(item);
+      const d = done === undefined ? -1 : weekOf(done);
+      if (d >= 0) completed[d]! += 1;
+    }
+
+    const recent = items
+      .map((item) => ({ item, done: completedAt(item) }))
+      .filter(
+        (entry): entry is { item: (typeof items)[number]; done: number } =>
+          entry.done !== undefined && entry.done >= nowSeconds - 90 * DAY
+      );
+    const leadDays = recent.map(({ item, done }) => (done - item.created_at) / DAY);
+    const cycleDays = recent
+      .map(({ item, done }) => {
+        const started = entered.get(item.id)?.started;
+        return started === undefined || started > done ? undefined : (done - started) / DAY;
+      })
+      .filter((days): days is number => days !== undefined);
+
+    const open = items.filter((item) => item.state_group !== "completed" && item.state_group !== "cancelled");
+    const names = new Map(
+      this.sql
+        .exec<{ user_id: string; display_name: string }>("SELECT user_id, display_name FROM members")
+        .toArray()
+        .map((member) => [member.user_id, member.display_name])
+    );
+    const assignees = open.flatMap((item) => {
+      const ids = JSON.parse(item.assignee_ids || "[]") as string[];
+      return ids.length === 0 ? ["Unassigned"] : ids.map((id) => names.get(id) ?? "Former member");
+    });
+
+    const cycles = this.sql
+      .exec<{ id: string; name: string; start_date: string | null; end_date: string | null }>(
+        `SELECT id, name, start_date, end_date FROM cycles
+         WHERE project_id IN (${marks}) AND archived_at IS NULL AND start_date IS NOT NULL
+           AND substr(start_date, 1, 10) <= ? ORDER BY start_date DESC LIMIT 6`,
+        ...projects,
+        today.toISOString().slice(0, 10)
+      )
+      .toArray()
+      .toReversed()
+      .map((cycle) => {
+        const inCycle = items.filter((item) => item.cycle_id === cycle.id && item.state_group !== "cancelled");
+        return {
+          name: cycle.name,
+          start_date: cycle.start_date,
+          end_date: cycle.end_date,
+          scope: inCycle.length,
+          completed: inCycle.filter((item) => item.state_group === "completed").length,
+        };
+      });
+
+    return ok({
+      weeks: weeks.map((start, index) => ({
+        start: new Date(start * 1000).toISOString().slice(0, 10),
+        created: created[index]!,
+        completed: completed[index]!,
+      })),
+      cycle_time: { median: percentile(cycleDays, 0.5), p85: percentile(cycleDays, 0.85), items: cycleDays.length },
+      lead_time: { median: percentile(leadDays, 0.5), p85: percentile(leadDays, 0.85), items: leadDays.length },
+      open: {
+        total: open.length,
+        by_state: count(open.map((item) => item.state_group)),
+        by_priority: count(open.map((item) => item.priority)),
+        by_assignee: count(assignees),
+        stale: open.filter((item) => item.updated_at < nowSeconds - 30 * DAY).length,
+      },
+      cycles,
+      completed_items: recent.map(({ item, done }) => ({
+        key: `${item.identifier}-${item.sequence_id}`,
+        name: item.name,
+        created_at: item.created_at,
+        completed_at: done,
+        lead_days: Math.round(((done - item.created_at) / DAY) * 10) / 10,
+      })),
+    });
+  }
+
+  // ---------------------------------------------------------------- inbound webhooks
+
+  /** Whether a project has an inbound address (its token is never shown again). */
+  inboundHook(actorId: string, projectId: string): TResult<{ enabled: boolean }> {
+    if (projectRole(this.sql, actorId, projectId) !== ROLE.ADMIN && this.roleOf(actorId) !== ROLE.ADMIN)
+      return fail(403, "admin_required");
+    return ok({
+      enabled: this.sql.exec("SELECT 1 FROM inbound_hooks WHERE project_id = ?", projectId).toArray().length > 0,
+    });
+  }
+
+  /** Makes (or replaces) a project's inbound token and returns it once. Project or workspace admins. */
+  async createInboundHook(actorId: string, projectId: string): Promise<TResult<{ token: string }>> {
+    if (projectRole(this.sql, actorId, projectId) !== ROLE.ADMIN && this.roleOf(actorId) !== ROLE.ADMIN)
+      return fail(403, "admin_required");
+    const token = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join(
+      ""
+    );
+    this.sql.exec(
+      `INSERT INTO inbound_hooks (project_id, token_hash, created_by, created_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT(project_id) DO UPDATE SET token_hash = excluded.token_hash, created_by = excluded.created_by,
+         created_at = excluded.created_at, window_start = 0, window_count = 0`,
+      projectId,
+      await sha256Hex(token),
+      actorId,
+      now()
+    );
+    return ok({ token });
+  }
+
+  deleteInboundHook(actorId: string, projectId: string): TResult<null> {
+    if (projectRole(this.sql, actorId, projectId) !== ROLE.ADMIN && this.roleOf(actorId) !== ROLE.ADMIN)
+      return fail(403, "admin_required");
+    this.sql.exec("DELETE FROM inbound_hooks WHERE project_id = ?", projectId);
+    return ok(null);
+  }
+
+  /**
+   * A POST to the inbound address: a work item made as the address's creator, into intake when the
+   * project uses it (its admins are told). At most 60 an hour per project.
+   */
+  async receiveInbound(
+    projectId: string,
+    token: string,
+    input: Record<string, unknown>
+  ): Promise<TResult<{ id: string; key: string }>> {
+    const hook = this.sql
+      .exec<{ token_hash: string; created_by: string; window_start: number; window_count: number }>(
+        "SELECT token_hash, created_by, window_start, window_count FROM inbound_hooks WHERE project_id = ?",
+        projectId
+      )
+      .toArray()[0];
+    if (!hook || hook.token_hash !== (await sha256Hex(token))) return fail(404, "not_found");
+    const t = now();
+    const fresh = t - hook.window_start >= 3600;
+    if (!fresh && hook.window_count >= 60) return fail(429, "too_many_requests");
+    const title = String(input.title ?? input.name ?? "")
+      .trim()
+      .slice(0, 255);
+    if (!title) return fail(400, "title_required");
+    const text = String(input.description ?? input.body ?? "").slice(0, 20_000);
+    const descriptionHtml = text.trim()
+      ? text
+          .split("\n")
+          .map((line) => `<p>${escapeText(line)}</p>`)
+          .join("")
+      : "";
+    const priority = ["urgent", "high", "medium", "low", "none"].includes(String(input.priority))
+      ? String(input.priority)
+      : "none";
+    const project = this.sql
+      .exec<{ inbox_view: number; identifier: string }>(
+        "SELECT inbox_view, identifier FROM projects WHERE id = ? AND archived_at IS NULL",
+        projectId
+      )
+      .toArray()[0];
+    if (!project) return fail(404, "not_found");
+    const itemId = crypto.randomUUID();
+    const make = (entity: TOperation["entity"], entityId: string, fields: Record<string, unknown>) =>
+      this.submit(hook.created_by, {
+        id: crypto.randomUUID(),
+        clientId: "inbound-webhook",
+        type: "create",
+        entity,
+        entityId,
+        fields,
+        ts: Date.now(),
+      });
+    const created = make("work_item", itemId, {
+      project_id: projectId,
+      name: title,
+      description_html: descriptionHtml,
+      priority,
+    });
+    if (created.kind !== "committed") return fail(400, "work_item_refused");
+    if (project.inbox_view === 1) make("intake_item", crypto.randomUUID(), { work_item_id: itemId, source: "FORMS" });
+    this.sql.exec(
+      "UPDATE inbound_hooks SET window_start = ?, window_count = ? WHERE project_id = ?",
+      fresh ? t : hook.window_start,
+      fresh ? 1 : hook.window_count + 1,
+      projectId
+    );
+    const sequence = this.sql
+      .exec<{ sequence_id: number }>("SELECT sequence_id FROM work_items WHERE id = ?", itemId)
+      .one().sequence_id;
+    return ok({ id: itemId, key: `${project.identifier}-${sequence}` });
+  }
+
+  // ---------------------------------------------------------------- work item templates
+
+  /** A project's templates, for its members. */
+  listTemplates(actorId: string, projectId: string) {
+    if (projectRole(this.sql, actorId, projectId) === null) return fail(404, "project_not_found");
+    return ok(
+      this.sql
+        .exec<{
+          id: string;
+          name: string;
+          title: string;
+          description_html: string;
+          priority: string;
+          label_ids: string;
+        }>(
+          "SELECT id, name, title, description_html, priority, label_ids FROM work_item_templates WHERE project_id = ? ORDER BY name",
+          projectId
+        )
+        .toArray()
+        .map((row) => Object.assign(row, { label_ids: JSON.parse(row.label_ids) as string[] }))
+    );
+  }
+
+  /** Creates (no id) or updates a template. Project members and admins; guests cannot. */
+  saveTemplate(
+    actorId: string,
+    projectId: string,
+    templateId: string | null,
+    input: Record<string, unknown>
+  ): TResult<{ id: string }> {
+    const role = projectRole(this.sql, actorId, projectId);
+    if (role === null) return fail(404, "project_not_found");
+    if (role < ROLE.MEMBER) return fail(403, "member_required");
+    if (
+      templateId &&
+      this.sql
+        .exec("SELECT 1 FROM work_item_templates WHERE id = ? AND project_id = ?", templateId, projectId)
+        .toArray().length === 0
+    )
+      return fail(404, "template_not_found");
+    const name = typeof input.name === "string" ? input.name.trim().slice(0, 255) : undefined;
+    if (!templateId && !name) return fail(400, "name_required");
+    if ("priority" in input && !["urgent", "high", "medium", "low", "none"].includes(String(input.priority)))
+      return fail(400, "invalid_priority");
+    let labelIds: string[] | undefined;
+    if (Array.isArray(input.label_ids)) {
+      labelIds = [...new Set(input.label_ids.map(String))];
+      const known = new Set(
+        this.sql
+          .exec<{ id: string }>("SELECT id FROM labels WHERE project_id = ?", projectId)
+          .toArray()
+          .map((row) => row.id)
+      );
+      if (labelIds.some((id) => !known.has(id))) return fail(400, "label_not_found");
+    }
+    const id = templateId ?? crypto.randomUUID();
+    const t = now();
+    this.ctx.storage.transactionSync(() => {
+      if (!templateId) {
+        this.sql.exec(
+          "INSERT INTO work_item_templates (id, project_id, name, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+          id,
+          projectId,
+          name,
+          actorId,
+          t,
+          t
+        );
+      }
+      const set = (column: string, value: unknown) =>
+        this.sql.exec(`UPDATE work_item_templates SET ${column} = ?, updated_at = ? WHERE id = ?`, value, t, id);
+      if (name) set("name", name);
+      if (typeof input.title === "string") set("title", input.title.slice(0, 255));
+      if (typeof input.description_html === "string") set("description_html", input.description_html.slice(0, 50_000));
+      if ("priority" in input) set("priority", String(input.priority));
+      if (labelIds) set("label_ids", JSON.stringify(labelIds));
+    });
+    return ok({ id });
+  }
+
+  deleteTemplate(actorId: string, projectId: string, templateId: string): TResult<null> {
+    const role = projectRole(this.sql, actorId, projectId);
+    if (role === null) return fail(404, "project_not_found");
+    if (role < ROLE.MEMBER) return fail(403, "member_required");
+    this.sql.exec("DELETE FROM work_item_templates WHERE id = ? AND project_id = ?", templateId, projectId);
+    return ok(null);
+  }
+
+  /** Its creator or a workspace admin deletes an initiative (its modules stay). */
+  deleteInitiative(actorId: string, id: string): TResult<null> {
+    const row = this.sql
+      .exec<{ created_by: string }>("SELECT created_by FROM initiatives WHERE id = ?", id)
+      .toArray()[0];
+    if (!row) return fail(404, "initiative_not_found");
+    if (row.created_by !== actorId && this.roleOf(actorId) !== ROLE.ADMIN) return fail(403, "admin_required");
+    this.sql.exec("DELETE FROM initiatives WHERE id = ?", id);
+    return ok(null);
+  }
+
+  /**
+   * Workspace settings > Audit log (admins): who changed what and when, newest first, from the sync
+   * log (kept 30 days). Field names only, not their values; people's own rows and rows the server
+   * derives from a change (activity history, snapshots, deliveries) are left out.
+   */
+  auditLog(
+    actorId: string,
+    before: number | null,
+    filter: { actor?: string; entity?: string; project?: string } = {}
+  ): TResult<{ entries: TAuditEntry[]; more: boolean }> {
+    if (this.roleOf(actorId) !== ROLE.ADMIN) return fail(403, "admin_required");
+    const rows = this.sql
+      .exec<{
+        seq: number;
+        actor_id: string;
+        type: string;
+        entity: string;
+        entity_id: string;
+        identifier: string | null;
+        server_ts: number;
+        fields: string;
+        actor_name: string | null;
+      }>(
+        `SELECT o.seq, o.actor_id, o.type, o.entity, o.entity_id, p.identifier, o.server_ts, o.fields,
+           m.display_name AS actor_name
+         FROM oplog o LEFT JOIN projects p ON p.id = o.project_id LEFT JOIN members m ON m.user_id = o.actor_id
+         WHERE o.seq < ?1 AND o.entity NOT IN (
+           'notification', 'favorite', 'work_item_subscription',
+           'work_item_activity', 'agile_snapshot', 'agile_delivery'
+         )
+           AND (?2 = '' OR o.actor_id = ?2) AND (?3 = '' OR o.entity = ?3) AND (?4 = '' OR o.project_id = ?4)
+         ORDER BY o.seq DESC LIMIT 101`,
+        before ?? Number.MAX_SAFE_INTEGER,
+        filter.actor ?? "",
+        filter.entity ?? "",
+        filter.project ?? ""
+      )
+      .toArray();
+    const entries = rows.slice(0, 100).map((row) => {
+      let fields: string[] = [];
+      try {
+        fields = Object.keys(JSON.parse(row.fields) as Record<string, unknown>).filter(
+          (field) => !["created_at", "updated_at", "created_by", "updated_by"].includes(field)
+        );
+      } catch {
+        // An unreadable entry still shows who did what.
+      }
+      return {
+        seq: row.seq,
+        actor: row.actor_id === "system" ? "System" : (row.actor_name ?? "Former member"),
+        action: row.type,
+        entity: row.entity,
+        entity_id: row.entity_id,
+        project: row.identifier,
+        fields,
+        at: Math.floor(row.server_ts / 1000),
+      };
+    });
+    return ok({ entries, more: rows.length > 100 });
+  }
+
+  /** Notes a change to how people join or sign in (index.ts), for the audit log. */
+  recordSecurityEvent(actorId: string, action: string, detail = ""): void {
+    const t = Date.now();
+    this.sql.exec(
+      "INSERT INTO security_events (actor_id, action, detail, at) VALUES (?, ?, ?, ?)",
+      actorId,
+      action,
+      detail.slice(0, 500),
+      t
+    );
+    this.sql.exec("DELETE FROM security_events WHERE at < ?", t - 365 * 24 * 60 * 60 * 1000);
+  }
+
+  securityEvents(
+    actorId: string
+  ): TResult<{ events: { actor: string; action: string; detail: string; at: number }[] }> {
+    if (this.roleOf(actorId) !== ROLE.ADMIN) return fail(403, "admin_required");
+    const rows = this.sql
+      .exec<{ id: number; actor_id: string; action: string; detail: string; at: number; actor_name: string | null }>(
+        `SELECT e.id, e.actor_id, e.action, e.detail, e.at, m.display_name AS actor_name
+         FROM security_events e LEFT JOIN members m ON m.user_id = e.actor_id
+         ORDER BY e.id DESC LIMIT 500`
+      )
+      .toArray();
+    return ok({
+      events: rows.map((row) => ({
+        id: row.id,
+        actor: row.actor_id === "scim" ? "Directory (SCIM)" : (row.actor_name ?? "Former member"),
+        action: row.action,
+        detail: row.detail,
+        at: Math.floor(row.at / 1000),
+      })),
+    });
   }
 
   /** The daily refresh of every published project's Discover entry. */

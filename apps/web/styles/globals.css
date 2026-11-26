@@ -231,3 +231,12 @@ html[data-reduce-motion="true"] *::after {
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
+
+/* J/K keyboard highlight on work item rows and cards (core/components/power-k/core/work-item-target.ts). */
+/* List rows are inline links around a block row, so the row inside gets the outline; cards are blocks. */
+a[data-keyboard-focus="true"] > :first-child,
+div[data-keyboard-focus="true"] {
+  outline: 2px solid var(--border-accent-strong);
+  outline-offset: -2px;
+  border-radius: 4px;
+}

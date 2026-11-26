@@ -18,6 +18,7 @@ import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { RootStore } from "@/store/root.store";
 import { showDesktopNotifications } from "./desktop-notifications";
 import { edgeContext, onEdgeEvent } from "./index";
+import { isAwaited, roleRefusal } from "./router";
 
 const DEBOUNCE_MS = 150;
 
@@ -173,13 +174,13 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
   }
 };
 
-/** Refusals the UI was still waiting for were already shown as request errors. */
+/** A refused change nobody was waiting for (an instant edit, or one made offline): it is undone, and said so. */
 const reportLateRejection = (rejection: TRejection) => {
-  if (Date.now() - rejection.op.ts < edgeContext.writeWaitMs) return;
+  if (isAwaited(rejection.op.id)) return;
   setToast({
     type: TOAST_TYPE.ERROR,
     title: "A change was not saved",
-    message: `The server refused an offline change (${rejection.code}). It has been undone.`,
+    message: `${roleRefusal(rejection.code) ?? `The server refused it (${rejection.code}).`} It has been undone.`,
   });
 };
 

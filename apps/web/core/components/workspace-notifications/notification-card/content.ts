@@ -24,8 +24,16 @@ export const renderAdditionalValue = (
 ) => newValue;
 
 export const shouldShowConnector = (notificationField: string | undefined) =>
-  !["comment", "archived_at", "None", "assignees", "labels", "start_date", "target_date", "parent"].includes(
-    notificationField || ""
-  );
+  ![
+    "comment",
+    "archived_at",
+    "None",
+    "assignees",
+    "labels",
+    "start_date",
+    "target_date",
+    "parent",
+    "intake_request",
+  ].includes(notificationField || "");
 
 export const shouldRender = (notificationField: string | undefined, verb: string | undefined) => verb !== "deleted";

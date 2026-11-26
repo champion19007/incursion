@@ -286,4 +286,23 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 14,
+    name: "approved domains and session devices",
+    up: (sql) => {
+      sql.exec(`
+        -- Workspace settings > Security: people whose verified email is at one of these domains
+        -- may join without an invitation.
+        CREATE TABLE workspace_domains (
+          workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+          domain TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          PRIMARY KEY (workspace_id, domain)
+        ) STRICT;
+        CREATE INDEX workspace_domains_domain ON workspace_domains(domain);
+        -- Profile > Security lists sessions by the browser they were made in.
+        ALTER TABLE sessions ADD COLUMN user_agent TEXT NOT NULL DEFAULT '';
+      `);
+    },
+  },
 ];

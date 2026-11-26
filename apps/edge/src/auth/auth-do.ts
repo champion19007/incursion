@@ -137,6 +137,60 @@ export type TDirectoryEntry = {
   activity: number;
   likes: number;
 };
+/** Providers anyone can sign up with: an approved domain must belong to the company. */
+const PUBLIC_EMAIL_DOMAINS = new Set([
+  "gmail.com",
+  "googlemail.com",
+  "outlook.com",
+  "hotmail.com",
+  "live.com",
+  "msn.com",
+  "yahoo.com",
+  "icloud.com",
+  "me.com",
+  "aol.com",
+  "proton.me",
+  "protonmail.com",
+  "gmx.com",
+  "mail.com",
+  "yandex.com",
+  "zoho.com",
+  "qq.com",
+  "163.com",
+]);
+const DOMAIN = /^(?=.{3,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+const MAX_DOMAINS = 10;
+
+const emailDomain = (email: string) => email.slice(email.lastIndexOf("@") + 1).toLowerCase();
+
+/** "Chrome on Windows" from a User-Agent header; good enough to tell one's own devices apart. */
+export const describeDevice = (userAgent: string) => {
+  if (!userAgent) return "Unknown device";
+  const browser = /Edg\//.test(userAgent)
+    ? "Edge"
+    : /Firefox\//.test(userAgent)
+      ? "Firefox"
+      : /Chrome\//.test(userAgent)
+        ? "Chrome"
+        : /Safari\//.test(userAgent)
+          ? "Safari"
+          : /curl|node|python/i.test(userAgent)
+            ? "Script"
+            : "Browser";
+  const system = /Windows/.test(userAgent)
+    ? "Windows"
+    : /Android/.test(userAgent)
+      ? "Android"
+      : /iPhone|iPad/.test(userAgent)
+        ? "iOS"
+        : /Mac OS X/.test(userAgent)
+          ? "macOS"
+          : /Linux/.test(userAgent)
+            ? "Linux"
+            : "";
+  return system ? `${browser} on ${system}` : browser;
+};
+
 /** How long an ownership transfer link works. */
 const OWNERSHIP_TRANSFER_SECONDS = 7 * 24 * 60 * 60;
 
@@ -1138,6 +1192,107 @@ export class AuthDO extends DurableObject<Env> {
           "SELECT id, email, kind, message, page, workspace_slug, created_at FROM feedback ORDER BY created_at DESC LIMIT 1000"
         )
         .toArray()
+    );
+  }
+
+  // ---------------------------------------------------------------- approved domains
+
+  async workspaceDomains(workspaceId: string): Promise<string[]> {
+    return this.sql
+      .exec<{ domain: string }>(
+        "SELECT domain FROM workspace_domains WHERE workspace_id = ? ORDER BY domain",
+        workspaceId
+      )
+      .toArray()
+      .map((row) => row.domain);
+  }
+
+  /** Replaces a workspace's approved domains (the caller checked the actor is an admin). */
+  async setWorkspaceDomains(workspaceId: string, input: unknown): Promise<TResult<string[]>> {
+    if (!Array.isArray(input)) return fail(400, "domains_required");
+    const domains = [...new Set(input.map((value) => String(value).trim().toLowerCase().replace(/^@/, "")))].filter(
+      Boolean
+    );
+    if (domains.length > MAX_DOMAINS) return fail(400, "too_many_domains");
+    if (domains.some((domain) => !DOMAIN.test(domain))) return fail(400, "invalid_domain");
+    if (domains.some((domain) => PUBLIC_EMAIL_DOMAINS.has(domain))) return fail(400, "public_email_domain");
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec("DELETE FROM workspace_domains WHERE workspace_id = ?", workspaceId);
+      for (const domain of domains) {
+        this.sql.exec(
+          "INSERT INTO workspace_domains (workspace_id, domain, created_at) VALUES (?, ?, ?)",
+          workspaceId,
+          domain,
+          now()
+        );
+      }
+    });
+    return ok(domains.toSorted());
+  }
+
+  /** Workspaces this person may join by their email's domain, and is not in yet. */
+  async joinableWorkspaces(userId: string): Promise<{ id: string; slug: string; name: string }[]> {
+    const user = this.userById(userId);
+    if (!user) return [];
+    return this.sql
+      .exec<{ id: string; slug: string; name: string }>(
+        `SELECT w.id, w.slug, w.name FROM workspace_domains d JOIN workspaces w ON w.id = d.workspace_id
+         WHERE d.domain = ? AND NOT EXISTS (
+           SELECT 1 FROM workspace_members m WHERE m.workspace_id = w.id AND m.user_id = ?
+         ) ORDER BY w.name`,
+        emailDomain(String(user.email)),
+        userId
+      )
+      .toArray();
+  }
+
+  async canJoinByDomain(userId: string, workspaceId: string): Promise<boolean> {
+    return (await this.joinableWorkspaces(userId)).some((workspace) => workspace.id === workspaceId);
+  }
+
+  // ---------------------------------------------------------------- sessions
+
+  /** Remembers which browser a new session was made in. */
+  async tagSession(sessionId: string, userAgent: string): Promise<void> {
+    this.sql.exec("UPDATE sessions SET user_agent = ? WHERE id = ?", userAgent.slice(0, 300), sessionId);
+  }
+
+  async listSessions(userId: string, currentId: string) {
+    return this.sql
+      .exec<{ id: string; method: string; created_at: number; expires_at: number; user_agent: string }>(
+        `SELECT id, method, created_at, expires_at, user_agent FROM sessions
+         WHERE user_id = ? AND revoked_at IS NULL AND expires_at > ? ORDER BY created_at DESC`,
+        userId,
+        now()
+      )
+      .toArray()
+      .map((row) => ({
+        id: row.id,
+        method: row.method,
+        device: describeDevice(row.user_agent),
+        createdAt: row.created_at,
+        expiresAt: row.expires_at,
+        current: row.id === currentId,
+      }));
+  }
+
+  /** Signs out one of this person's sessions (only their own). */
+  async revokeSession(userId: string, sessionId: string): Promise<TResult<null>> {
+    const changed = this.sql.exec(
+      "UPDATE sessions SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL",
+      now(),
+      sessionId,
+      userId
+    ).rowsWritten;
+    return changed > 0 ? ok(null) : fail(404, "session_not_found");
+  }
+
+  async revokeOtherSessions(userId: string, currentId: string): Promise<void> {
+    this.sql.exec(
+      "UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND id != ? AND revoked_at IS NULL",
+      now(),
+      userId,
+      currentId
     );
   }
 

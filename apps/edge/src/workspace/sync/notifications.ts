@@ -105,7 +105,9 @@ export const notificationRows = (
       ? op.entityId
       : op.entity === "comment"
         ? String(fields.work_item_id ?? before?.work_item_id)
-        : null;
+        : op.entity === "intake_item" && op.type === "create"
+          ? String(fields.work_item_id ?? "")
+          : null;
   if (!itemId) return [];
   const item = rowOf(sql, "work_item", itemId);
   if (!item) return [];
@@ -153,6 +155,18 @@ export const notificationRows = (
     }
   };
 
+  if (op.entity === "intake_item") {
+    // A new request waits for triage: the project's admins hear about it (as in Linear's triage).
+    // Their watch level "none" still applies.
+    const admins = sql
+      .exec(
+        "SELECT user_id FROM project_members WHERE project_id = ? AND role = 20 AND watch_level != 'none'",
+        projectId
+      )
+      .toArray()
+      .map((row) => String(row.user_id));
+    notify(admins, { field: "intake_request", verb: "filed", new_value: String(item.name ?? "") });
+  }
   if (op.entity === "work_item" && "assignee_ids" in fields) {
     const previous = new Set(op.type === "create" ? [] : ids(before?.assignee_ids));
     for (const assignee of ids(fields.assignee_ids).filter((userId) => !previous.has(userId))) {

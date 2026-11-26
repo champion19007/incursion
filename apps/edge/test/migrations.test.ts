@@ -114,6 +114,30 @@ describe("schema versions and migrations", () => {
     });
   });
 
+  it("adds cycle rollover, leaving cycles that already ended alone (workspace v44)", async () => {
+    const rollover = WORKSPACE_MIGRATIONS.find((m) => m.version === 44)!;
+    await runInDurableObject(workspaceStub(env, crypto.randomUUID()), (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("CREATE TABLE cycles_v44 (id TEXT PRIMARY KEY, end_date TEXT) STRICT");
+      sql.exec("ALTER TABLE cycles RENAME TO cycles_real");
+      sql.exec("ALTER TABLE cycles_v44 RENAME TO cycles");
+      sql.exec(
+        "INSERT INTO cycles (id, end_date) VALUES ('old', '2000-01-01'), ('later', '2999-01-01'), ('open', NULL)"
+      );
+      state.storage.transactionSync(() => rollover.up(sql));
+      const rolled = sql
+        .exec<{ id: string; rolled_over_at: number | null }>("SELECT id, rolled_over_at FROM cycles ORDER BY id")
+        .toArray();
+      expect(rolled).toEqual([
+        { id: "later", rolled_over_at: null },
+        { id: "old", rolled_over_at: 0 },
+        { id: "open", rolled_over_at: null },
+      ]);
+      sql.exec("DROP TABLE cycles");
+      sql.exec("ALTER TABLE cycles_real RENAME TO cycles");
+    });
+  });
+
   it("turns every project feature on (workspace v43)", async () => {
     const features = WORKSPACE_MIGRATIONS.find((m) => m.version === 43)!;
     // A real project, switched off the way projects made before v43 were.
@@ -127,6 +151,26 @@ describe("schema versions and migrations", () => {
       expect(
         sql.exec("SELECT agile_view + planning_view + boards_view + costs_view + inbox_view AS n FROM projects").one().n
       ).toBe(5);
+    });
+  });
+
+  it("adds approved domains that go with their workspace, and session devices (auth v14)", async () => {
+    const domains = AUTH_MIGRATIONS.find((m) => m.version === 14)!;
+    await runInDurableObject(workspaceStub(env, crypto.randomUUID()), (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("CREATE TABLE workspaces (id TEXT PRIMARY KEY) STRICT");
+      sql.exec("CREATE TABLE sessions (id TEXT PRIMARY KEY) STRICT");
+      sql.exec("INSERT INTO workspaces (id) VALUES ('w1')");
+      sql.exec("INSERT INTO sessions (id) VALUES ('s1')");
+      state.storage.transactionSync(() => domains.up(sql));
+      expect(sql.exec("SELECT user_agent FROM sessions").one().user_agent).toBe("");
+      sql.exec("INSERT INTO workspace_domains (workspace_id, domain, created_at) VALUES ('w1', 'acme.test', 0)");
+      expect(() =>
+        sql.exec("INSERT INTO workspace_domains (workspace_id, domain, created_at) VALUES ('w1', 'acme.test', 1)")
+      ).toThrow();
+      sql.exec("PRAGMA foreign_keys = ON");
+      sql.exec("DELETE FROM workspaces WHERE id = 'w1'");
+      expect(sql.exec("SELECT count(*) AS n FROM workspace_domains").one().n).toBe(0);
     });
   });
 

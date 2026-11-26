@@ -5,6 +5,9 @@ import { API_BASE_URL } from "@plane/constants";
 import { planningError } from "@/components/planning/styles";
 import { agileService } from "@/services/agile.service";
 import type { AgileConfiguration, AgileImportSummary, AgileItem } from "@/services/agile.service";
+// Its buttons and fields are styled here, wherever the panel is shown (Agile page, Workspace settings > Import).
+// oxlint-disable-next-line import/no-unassigned-import -- side-effect style registration
+import "./workbench.css";
 
 type Props = { workspaceSlug: string; projectId: string; onChanged: () => void };
 const permissions = [

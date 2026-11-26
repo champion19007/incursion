@@ -1,102 +1,60 @@
-/**
- * Copyright 2018 Google Inc. All Rights Reserved.
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *     http://www.apache.org/licenses/LICENSE-2.0
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+// SPDX-License-Identifier: AGPL-3.0-only
+// Qwertyqas offline shell (registered by app/entry.client.tsx in production).
+//
+// - Page loads: the network first; with no network, the last app shell. The work itself comes from
+//   the local copy in the browser, and edits made offline are queued and sent on reconnect.
+// - Build files (/assets/*, named by their content): kept once loaded, so a page from an earlier
+//   build can still load the files it was built with after a deploy.
+// - Never touches /api/, public pages (/spaces/), or other origins.
 
-// If the loader is already loaded, just stop.
-if (!self.define) {
-  let registry = {};
+const SHELL = "qq-shell-v1";
+const ASSETS = "qq-assets-v1";
+const MAX_ASSETS = 800;
 
-  // Used for `eval` and `importScripts` where we can't get script URL by other means.
-  // In both cases, it's safe to use a global var because those functions are synchronous.
-  let nextDefineUri;
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
-  const singleRequire = (uri, parentUri) => {
-    uri = new URL(uri + ".js", parentUri).href;
-    return (
-      registry[uri] ||
-      new Promise((resolve) => {
-        if ("document" in self) {
-          const script = document.createElement("script");
-          script.src = uri;
-          script.onload = resolve;
-          document.head.appendChild(script);
-        } else {
-          nextDefineUri = uri;
-          importScripts(uri);
-          resolve();
-        }
-      }).then(() => {
-        let promise = registry[uri];
-        if (!promise) {
-          throw new Error(`Module ${uri} didn’t register its module`);
-        }
-        return promise;
-      })
+const keepShell = async (response) => {
+  const cache = await caches.open(SHELL);
+  await cache.put("/", response);
+};
+
+const assetFromCacheOrNetwork = async (request) => {
+  const cache = await caches.open(ASSETS);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const response = await fetch(request);
+  // A missing file comes back as the app's HTML page; never keep that as a script.
+  const type = response.headers.get("content-type") || "";
+  if (response.ok && !type.includes("text/html")) {
+    await cache.put(request, response.clone());
+    const keys = await cache.keys();
+    if (keys.length > MAX_ASSETS)
+      await Promise.all(keys.slice(0, keys.length - MAX_ASSETS).map((key) => cache.delete(key)));
+  }
+  return response;
+};
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  const path = url.pathname;
+  if (path.startsWith("/api/") || path.startsWith("/spaces/") || path === "/collaboration") return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          // The app shell only (not the static pages such as /privacy.html).
+          if (response.ok && !path.endsWith(".html")) event.waitUntil(keepShell(response.clone()));
+          return response;
+        })
+        .catch(async () => (await caches.match("/", { cacheName: SHELL })) || Response.error())
     );
-  };
+    return;
+  }
 
-  self.define = (depsNames, factory) => {
-    const uri = nextDefineUri || ("document" in self ? document.currentScript.src : "") || location.href;
-    if (registry[uri]) {
-      // Module is already loading or loaded.
-      return;
-    }
-    let exports = {};
-    const require = (depUri) => singleRequire(depUri, uri);
-    const specialDeps = {
-      module: { uri },
-      exports,
-      require,
-    };
-    registry[uri] = Promise.all(depsNames.map((depName) => specialDeps[depName] || require(depName))).then((deps) => {
-      factory(...deps);
-      return exports;
-    });
-  };
-}
-define(["./workbox-9f2f79cf"], function (workbox) {
-  "use strict";
-
-  importScripts();
-  self.skipWaiting();
-  workbox.clientsClaim();
-  workbox.registerRoute(
-    "/",
-    new workbox.NetworkFirst({
-      cacheName: "start-url",
-      plugins: [
-        {
-          cacheWillUpdate: async ({ request, response, event, state }) => {
-            if (response && response.type === "opaqueredirect") {
-              return new Response(response.body, {
-                status: 200,
-                statusText: "OK",
-                headers: response.headers,
-              });
-            }
-            return response;
-          },
-        },
-      ],
-    }),
-    "GET"
-  );
-  workbox.registerRoute(
-    /.*/i,
-    new workbox.NetworkOnly({
-      cacheName: "dev",
-      plugins: [],
-    }),
-    "GET"
-  );
+  if (path.startsWith("/assets/")) event.respondWith(assetFromCacheOrNetwork(request));
 });
-//# sourceMappingURL=sw.js.map

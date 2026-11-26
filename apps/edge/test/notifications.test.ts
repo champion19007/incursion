@@ -22,6 +22,18 @@ const notificationsOf = async (p: TProject, user: TTestUser) => {
 };
 
 describe("notifications", () => {
+  it("tells a project's admins about a new intake request, not the person who filed it", async () => {
+    const p = await setupProject();
+    expectCommitted(await p.run(p.member, op("project", "update", p.projectId, { inbox_view: true })));
+    const { itemId } = await p.createItem(p.member2, { name: "Export fails" });
+    expectCommitted(await p.run(p.member2, op("intake_item", "create", uuid(), { work_item_id: itemId })));
+    // member is the project's admin; member2 filed it.
+    expect((await notificationsOf(p, p.member)).filter((n) => n.field === "intake_request")).toEqual([
+      { field: "intake_request", new_value: "Export fails", old_value: null, actor: p.member2.id },
+    ]);
+    expect((await notificationsOf(p, p.member2)).some((n) => n.field === "intake_request")).toBe(false);
+  });
+
   it("tells a new assignee, but not the person who assigned them", async () => {
     const p = await setupProject();
     const { itemId } = await p.createItem(p.member);

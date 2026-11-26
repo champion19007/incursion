@@ -109,15 +109,57 @@ export interface IPrefs {
   set(key: string, value: unknown): void;
 }
 
+// Offline: account reads (who you are, your workspaces, members, your stored values) answer from
+// their last good reply in this browser, so the app opens and reads with no network. The work
+// itself comes from the local copy. Cleared whenever the account cache is (sign-in, sign-out).
+const OFFLINE_PREFIX = "qwertyqas:offline:";
+const OFFLINE_MAX_CHARS = 100_000;
+
+const saveOffline = (path: string, data: unknown) => {
+  try {
+    const text = JSON.stringify(data);
+    if (text.length <= OFFLINE_MAX_CHARS) localStorage.setItem(OFFLINE_PREFIX + path, text);
+  } catch {
+    // Storage full or blocked: this reply just is not available offline.
+  }
+};
+
+const readOffline = (path: string): unknown => {
+  try {
+    const text = localStorage.getItem(OFFLINE_PREFIX + path);
+    return text === null ? undefined : JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+
+export const forgetOfflineReplies = () => {
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith(OFFLINE_PREFIX)) localStorage.removeItem(key);
+  } catch {
+    // Storage blocked: nothing was saved.
+  }
+};
+
 const request = async <T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> => {
-  const response = await fetch(path, {
-    method: init.method ?? (init.body === undefined ? "GET" : "POST"),
-    credentials: "same-origin",
-    headers: init.body === undefined ? {} : { "content-type": "application/json" },
-    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
-  });
+  const method = init.method ?? (init.body === undefined ? "GET" : "POST");
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      credentials: "same-origin",
+      headers: init.body === undefined ? {} : { "content-type": "application/json" },
+      ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+    });
+  } catch (error) {
+    // No network (fetch only throws then): a read answers from its last good reply.
+    const saved = method === "GET" ? readOffline(path) : undefined;
+    if (saved !== undefined) return saved as T;
+    throw error;
+  }
   const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (!response.ok) throw new EdgeHttpError(response.status, data);
+  if (method === "GET") saveOffline(path, data);
   return data as T;
 };
 
@@ -371,6 +413,7 @@ export const createEdgeApi = (): IEdgeApi => {
         { method: "POST" }
       ),
     invalidate: () => {
+      forgetOfflineReplies();
       me = undefined;
       workspaces = undefined;
       members.clear();

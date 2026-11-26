@@ -157,6 +157,8 @@ export class ProjectIssues extends BaseIssuesStore implements IProjectIssues {
       }
       return response;
     } catch (error) {
+      // A newer load cancelled this one (clear() aborts its request) and owns the loader now.
+      if (!isCurrentLoad()) return undefined;
       this.setLoader(undefined);
       throw error;
     }

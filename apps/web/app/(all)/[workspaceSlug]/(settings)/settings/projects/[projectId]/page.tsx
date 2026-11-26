@@ -21,6 +21,7 @@ import { GeneralProjectSettingsHeader } from "./header";
 import { GeneralProjectSettingsControlSection } from "@/components/project/settings/control-section";
 import { DueSoonSetting } from "@/components/project/settings/due-soon-setting";
 import { ProjectExportEmail } from "@/components/project/settings/export-email";
+import { ProjectInboundWebhook } from "@/components/project/settings/inbound-webhook";
 import { ProjectWatchSetting } from "@/components/project/settings/watch-setting";
 import { isEdgeBackend } from "@/edge/config";
 
@@ -53,6 +54,7 @@ function ProjectSettingsPage({ params }: Route.ComponentProps) {
           <DueSoonSetting workspaceSlug={workspaceSlug} projectId={projectId} disabled={!isAdmin} />
         )}
         {isEdgeBackend && isAdmin && <ProjectExportEmail workspaceSlug={workspaceSlug} projectId={projectId} />}
+        {isEdgeBackend && isAdmin && <ProjectInboundWebhook workspaceSlug={workspaceSlug} projectId={projectId} />}
         {isAdmin && <GeneralProjectSettingsControlSection projectId={projectId} />}
       </div>
       {/* Each member's own choice, so never dimmed for non-admins. */}

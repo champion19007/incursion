@@ -44,6 +44,7 @@ export const WorkItemLevelModals = observer(function WorkItemLevelModals(props: 
   const {
     isCreateIssueModalOpen,
     toggleCreateIssueModal,
+    createIssueTemplate,
     isDeleteIssueModalOpen,
     toggleDeleteIssueModal,
     isBulkDeleteIssueModalOpen,
@@ -76,6 +77,8 @@ export const WorkItemLevelModals = observer(function WorkItemLevelModals(props: 
   };
 
   const getCreateIssueModalData = () => {
+    // A work item template's values (Project settings > Templates), otherwise the page's cycle or module.
+    if (createIssueTemplate) return createIssueTemplate;
     if (cycleId) return { cycle_id: cycleId.toString() };
     if (moduleId) return { module_ids: [moduleId.toString()] };
     return undefined;

@@ -46,6 +46,9 @@ export interface IBaseCommandPaletteStore {
   toggleCreateViewModal: (value?: boolean) => void;
   toggleCreatePageModal: (value?: TCreatePageModal) => void;
   toggleCreateIssueModal: (value?: boolean, storeType?: TCreateModalStoreTypes, allowedProjectIds?: string[]) => void;
+  /** Starting values for the next create form (a work item template); cleared when it closes. */
+  createIssueTemplate: Record<string, unknown> | undefined;
+  openCreateIssueFromTemplate: (data: Record<string, unknown>) => void;
   toggleCreateModuleModal: (value?: boolean) => void;
   toggleDeleteIssueModal: (value?: boolean) => void;
   toggleBulkDeleteIssueModal: (value?: boolean) => void;
@@ -65,6 +68,7 @@ export class BaseCommandPaletteStore implements IBaseCommandPaletteStore {
   isBulkDeleteIssueModalOpen: boolean = false;
   createPageModal: TCreatePageModal = DEFAULT_CREATE_PAGE_MODAL_DATA;
   createIssueStoreType: TCreateModalStoreTypes = EIssuesStoreType.PROJECT;
+  createIssueTemplate: Record<string, unknown> | undefined = undefined;
   createWorkItemAllowedProjectIds: IBaseCommandPaletteStore["createWorkItemAllowedProjectIds"] = undefined;
   profileSettingsModal: IBaseCommandPaletteStore["profileSettingsModal"] = {
     activeTab: "general",
@@ -85,6 +89,8 @@ export class BaseCommandPaletteStore implements IBaseCommandPaletteStore {
       isBulkDeleteIssueModalOpen: observable.ref,
       createPageModal: observable,
       createIssueStoreType: observable,
+      createIssueTemplate: observable.ref,
+      openCreateIssueFromTemplate: action,
       createWorkItemAllowedProjectIds: observable,
       profileSettingsModal: observable,
       allStickiesModal: observable,
@@ -204,7 +210,13 @@ export class BaseCommandPaletteStore implements IBaseCommandPaletteStore {
    * @param storeType
    * @returns
    */
+  openCreateIssueFromTemplate = (data: Record<string, unknown>) => {
+    this.createIssueTemplate = data;
+    this.toggleCreateIssueModal(true);
+  };
+
   toggleCreateIssueModal = (value?: boolean, storeType?: TCreateModalStoreTypes, allowedProjectIds?: string[]) => {
+    if (value === false) this.createIssueTemplate = undefined;
     if (value !== undefined) {
       this.isCreateIssueModalOpen = value;
       this.createIssueStoreType = storeType || EIssuesStoreType.PROJECT;

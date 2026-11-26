@@ -31,13 +31,25 @@ import type { TPowerKCommandConfig } from "@/components/power-k/core/types";
 // hooks
 import { useProjectEstimates } from "@/hooks/store/estimates";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
+import { branchName } from "@/components/power-k/core/branch-name";
+import { useTargetWorkItemId } from "@/components/power-k/core/work-item-target";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
 
+/** Copies text and says whether it worked. */
+const copyWithToast = async (text: string, success: string, failure: string): Promise<void> => {
+  try {
+    await copyTextToClipboard(text);
+    setToast({ type: TOAST_TYPE.SUCCESS, title: success });
+  } catch {
+    setToast({ type: TOAST_TYPE.ERROR, title: failure });
+  }
+};
+
 export const usePowerKWorkItemContextBasedCommands = (): TPowerKCommandConfig[] => {
   // params
-  const { workspaceSlug, workItem: entityIdentifier } = useParams();
+  const { workspaceSlug } = useParams();
   // store
   const {
     data: currentUser,
@@ -47,7 +59,7 @@ export const usePowerKWorkItemContextBasedCommands = (): TPowerKCommandConfig[] 
   const { getProjectById } = useProject();
   const { areEstimateEnabledByProjectId } = useProjectEstimates();
   const {
-    issue: { getIssueById, getIssueIdByIdentifier, addCycleToIssue, removeIssueFromCycle, changeModulesInIssue },
+    issue: { getIssueById, addCycleToIssue, removeIssueFromCycle, changeModulesInIssue },
     subscription: { getSubscriptionByIssueId, createSubscription, removeSubscription },
     updateIssue,
   } = useIssueDetail(EIssueServiceType.ISSUES);
@@ -61,7 +73,8 @@ export const usePowerKWorkItemContextBasedCommands = (): TPowerKCommandConfig[] 
     updateIssue: updateEpic,
   } = useIssueDetail(EIssueServiceType.EPICS);
   // derived values
-  const entityId = entityIdentifier ? getIssueIdByIdentifier(entityIdentifier.toString()) : null;
+  // Its own page first; otherwise the open peek; otherwise the row last pointed at (as in Linear).
+  const entityId = useTargetWorkItemId();
   const entityDetails = entityId ? getIssueById(entityId) : null;
   const isEpic = !!entityDetails?.is_epic;
   const projectDetails = entityDetails?.project_id ? getProjectById(entityDetails?.project_id) : undefined;
@@ -142,58 +155,33 @@ export const usePowerKWorkItemContextBasedCommands = (): TPowerKCommandConfig[] 
     toggleDeleteIssueModal(true);
   }, [toggleDeleteIssueModal]);
 
-  const copyWorkItemIdToClipboard = useCallback(() => {
-    const id = `${projectDetails?.identifier}-${entityDetails?.sequence_id}`;
-    copyTextToClipboard(id)
-      .then(() => {
-        setToast({
-          type: TOAST_TYPE.SUCCESS,
-          title: t("power_k.contextual_actions.work_item.copy_id_toast_success"),
-        });
-      })
-      .catch(() => {
-        setToast({
-          type: TOAST_TYPE.ERROR,
-          title: t("power_k.contextual_actions.work_item.copy_id_toast_error"),
-        });
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entityDetails?.sequence_id, projectDetails?.identifier]);
+  const workItemKey = `${projectDetails?.identifier}-${entityDetails?.sequence_id}`;
 
-  const copyWorkItemTitleToClipboard = useCallback(() => {
-    copyTextToClipboard(entityDetails?.name ?? "")
-      .then(() => {
-        setToast({
-          type: TOAST_TYPE.SUCCESS,
-          title: t("power_k.contextual_actions.work_item.copy_title_toast_success"),
-        });
-      })
-      .catch(() => {
-        setToast({
-          type: TOAST_TYPE.ERROR,
-          title: t("power_k.contextual_actions.work_item.copy_title_toast_error"),
-        });
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entityDetails?.name]);
+  const copyWorkItemIdToClipboard = () =>
+    copyWithToast(
+      workItemKey,
+      t("power_k.contextual_actions.work_item.copy_id_toast_success"),
+      t("power_k.contextual_actions.work_item.copy_id_toast_error")
+    );
 
-  const copyWorkItemUrlToClipboard = useCallback(() => {
-    const url = new URL(window.location.href);
-    copyTextToClipboard(url.href)
-      .then(() => {
-        setToast({
-          type: TOAST_TYPE.SUCCESS,
-          title: t("power_k.contextual_actions.work_item.copy_url_toast_success"),
-        });
-      })
-      .catch(() => {
-        setToast({
-          type: TOAST_TYPE.ERROR,
-          title: t("power_k.contextual_actions.work_item.copy_url_toast_error"),
-        });
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const copyWorkItemTitleToClipboard = () =>
+    copyWithToast(
+      entityDetails?.name ?? "",
+      t("power_k.contextual_actions.work_item.copy_title_toast_success"),
+      t("power_k.contextual_actions.work_item.copy_title_toast_error")
+    );
+
+  // The work item's own address, also when it is acted on from a list, board or peek.
+  const copyWorkItemUrlToClipboard = () =>
+    copyWithToast(
+      `${window.location.origin}/${workspaceSlug?.toString()}/browse/${workItemKey}/`,
+      t("power_k.contextual_actions.work_item.copy_url_toast_success"),
+      t("power_k.contextual_actions.work_item.copy_url_toast_error")
+    );
+
+  // Linear's "copy git branch name": lch-12-fix-the-export.
+  const copyBranchName = () =>
+    copyWithToast(branchName(workItemKey, entityDetails?.name ?? ""), "Branch name copied", "Could not copy");
 
   return [
     {
@@ -449,6 +437,20 @@ export const usePowerKWorkItemContextBasedCommands = (): TPowerKCommandConfig[] 
       type: "action",
       action: copyWorkItemUrlToClipboard,
       modifierShortcut: "cmd+shift+,",
+      isEnabled: () => true,
+      isVisible: () => true,
+      closeOnSelect: true,
+    },
+    {
+      id: "copy_work_item_branch_name",
+      // Plain title: t() returns it unchanged (no translation yet).
+      i18n_title: "Copy git branch name",
+      icon: LinkIcon,
+      group: "contextual",
+      contextType: "work-item",
+      type: "action",
+      action: copyBranchName,
+      modifierShortcut: "cmd+shift+.",
       isEnabled: () => true,
       isVisible: () => true,
       closeOnSelect: true,

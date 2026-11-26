@@ -5,55 +5,78 @@
  */
 
 import { observer } from "mobx-react";
-import useSWR from "swr";
-// components
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
+import { useParams } from "next/navigation";
+import { Link } from "react-router";
 import { PageHead } from "@/components/core/page-title";
-import { SingleIntegrationCard } from "@/components/integration/single-integration-card";
-import { IntegrationAndImportExportBanner } from "@/components/ui/integration-and-import-export-banner";
-import { IntegrationsSettingsLoader } from "@/components/ui/loader/settings/integration";
-// constants
-import { APP_INTEGRATIONS } from "@plane/constants";
-// hooks
-import { useWorkspace } from "@/hooks/store/use-workspace";
-import { useUserPermissions } from "@/hooks/store/user";
-// services
-import { IntegrationService } from "@/services/integrations";
+import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
+import { SettingsHeading } from "@/components/settings/heading";
+import { WorkspaceSettingsTabHeader } from "@/components/settings/workspace/tab-header";
 
-const integrationService = new IntegrationService();
-
-function WorkspaceIntegrationsPage() {
-  // store hooks
-  const { currentWorkspace } = useWorkspace();
-  const { allowPermissions } = useUserPermissions();
-
-  // derived values
-  const isAdmin = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.WORKSPACE);
-  const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - Integrations` : undefined;
-  const { data: appIntegrations } = useSWR(isAdmin ? APP_INTEGRATIONS : null, () =>
-    isAdmin ? integrationService.getAppIntegrationsList() : null
-  );
-
-  if (!isAdmin) return <NotAuthorizedView section="settings" className="h-auto" />;
-
+/** Workspace settings > Integrations: what connects to Qwertyqas, and where each one is set up. */
+function IntegrationsPage() {
+  const { workspaceSlug } = useParams();
+  const slug = workspaceSlug?.toString() ?? "";
+  const items: { name: string; what: string; where: string; href?: string }[] = [
+    {
+      name: "GitHub, GitLab, Gitea and Gogs",
+      what: "Pull requests that mention a work item link back, move it to In Progress when opened and Done when merged.",
+      where: "Each project: Agile planning > Connections",
+    },
+    {
+      name: "Slack, Discord and Microsoft Teams",
+      what: "Posts a project's changes to a channel.",
+      where: "Each project: Agile planning > Connections",
+    },
+    {
+      name: "Zapier, Make, n8n, Sentry and forms",
+      what: "A secret address per project creates work items from anything that can send a web request.",
+      where: "Each project: Project settings > General > Create work items from other tools",
+    },
+    {
+      name: "Webhooks",
+      what: "Sends workspace events to any address you choose.",
+      where: "Workspace settings > Webhooks",
+      href: `/${slug}/settings/webhooks`,
+    },
+    {
+      name: "Import from Trello, Jira, Asana, Pivotal, CSV or GitHub",
+      what: "Brings existing work into a project.",
+      where: "Workspace settings > Import",
+      href: `/${slug}/settings/imports`,
+    },
+    {
+      name: "API and MCP",
+      what: "Scripts and AI assistants work with your data using a personal access token.",
+      where: "Profile > Personal Access Tokens",
+      href: "/settings/profile/api-tokens",
+    },
+  ];
   return (
-    <>
-      <PageHead title={pageTitle} />
-      <section className="w-full overflow-y-auto">
-        <IntegrationAndImportExportBanner bannerName="Integrations" />
-        <div>
-          {appIntegrations ? (
-            appIntegrations.map((integration) => (
-              <SingleIntegrationCard key={integration.id} integration={integration} />
-            ))
-          ) : (
-            <IntegrationsSettingsLoader />
-          )}
-        </div>
-      </section>
-    </>
+    <SettingsContentWrapper header={<WorkspaceSettingsTabHeader tab="integrations" />} hugging>
+      <PageHead title="Integrations" />
+      <div className="flex w-full flex-col gap-y-4">
+        <SettingsHeading
+          title="Integrations"
+          description="What connects to this workspace, and where to set each one up."
+        />
+        <ul className="flex flex-col divide-y divide-subtle rounded-md border border-subtle">
+          {items.map((item) => (
+            <li key={item.name} className="flex flex-col gap-0.5 px-4 py-3">
+              <span className="text-13 font-medium">{item.name}</span>
+              <span className="text-12 text-secondary">{item.what}</span>
+              {item.href ? (
+                <Link to={item.href} className="text-12 text-accent-primary hover:underline">
+                  {item.where}
+                </Link>
+              ) : (
+                <span className="text-12 text-tertiary">{item.where}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </SettingsContentWrapper>
   );
 }
 
-export default observer(WorkspaceIntegrationsPage);
+export default observer(IntegrationsPage);

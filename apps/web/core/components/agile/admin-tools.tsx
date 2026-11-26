@@ -439,9 +439,12 @@ export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onCh
                 autoComplete="off"
                 required
                 className="qa-input"
-                placeholder="https://hooks.slack.com/services/…"
+                placeholder="https://hooks.slack.com/services/… (or a Discord or Teams webhook)"
               />
               <span className="text-12 leading-5 text-secondary">{t("agile.admin.slack_url_hint")}</span>
+              <span className="text-12 leading-5 text-secondary">
+                Discord channel webhooks and Microsoft Teams incoming webhooks work here too.
+              </span>
             </label>
           ) : (
             <label className="qa-field">

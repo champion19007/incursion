@@ -328,7 +328,7 @@ const parseFields = (entity: TEntity, type: "create" | "update", raw: Record<str
   return out;
 };
 
-const nextSortOrder = (sql: TSqlLike, table: string, projectId: string) =>
+export const nextSortOrder = (sql: TSqlLike, table: string, projectId: string) =>
   Number(one(sql, `SELECT coalesce(max(sort_order), 0) AS m FROM ${table} WHERE project_id = ?`, projectId)?.m) +
   65_535;
 

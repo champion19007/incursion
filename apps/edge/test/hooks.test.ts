@@ -258,6 +258,12 @@ describe("provider connections", () => {
       { title: "PR #7 · open · Fix ALP-1 and more", url: "https://github.com/acme/shop/pull/7" },
     ]);
     expect(await linksOf(branch)).toHaveLength(1);
+    // An open pull request starts the work it names (as in Linear).
+    const startedOf = async (itemId: string) =>
+      (
+        await p.sql("SELECT s.state_group FROM work_items w JOIN states s ON s.id = w.state_id WHERE w.id = ?", itemId)
+      )[0]!.state_group;
+    expect(await startedOf(named)).toBe("started");
 
     await p.deliver("pull_request", pr("closed", true, "closed"));
     // The same link is updated, not added again.

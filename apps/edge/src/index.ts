@@ -31,7 +31,18 @@ import {
   safeNextPath,
   type TGoogleClient,
 } from "./auth/google";
+import {
+  authorizeUrl,
+  discover,
+  exchangeCode as exchangeOidcCode,
+  idTokenPerson as oidcPerson,
+  pkceChallenge,
+  randomToken as oidcRandom,
+  SSO_COOKIE,
+  SSO_COOKIE_SECONDS,
+} from "./auth/oidc";
 import { messagePage } from "./auth/page";
+import { seal, unseal } from "./seal";
 import { randomToken, signSessionToken, verifySessionToken } from "./auth/tokens";
 import type { Env } from "./env";
 import {
@@ -553,6 +564,488 @@ const requireWorkspaceAdmin = async (request: Request, env: Env, slug: string) =
   return { user, workspace, stub };
 };
 
+// ---------------------------------------------------------------- workspace labels
+
+route("GET", "/api/workspaces/:slug/labels/everywhere", async (request, env, params) => {
+  const { user, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  return json(unwrap(await stub.workspaceLabels(user.id)));
+});
+
+route("POST", "/api/workspaces/:slug/labels/everywhere", async (request, env, params) => {
+  const { user, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const input = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.addLabelEverywhere(user.id, input)));
+});
+
+// ---------------------------------------------------------------- insights
+
+route("GET", "/api/workspaces/:slug/insights", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const project = new URL(request.url).searchParams.get("project");
+  if (project && !isId(project)) throw new HttpError(404, "not_found");
+  return json(unwrap(await stub.insights(user.id, project || null)));
+});
+
+// ---------------------------------------------------------------- inbound webhooks
+
+const INBOUND = "/api/workspaces/:slug/projects/:projectId/inbound";
+
+route("GET", INBOUND, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
+  return json(unwrap(await stub.inboundHook(user.id, params.projectId)));
+});
+
+route("POST", INBOUND, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
+  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
+  const { token } = unwrap(await stub.createInboundHook(user.id, params.projectId));
+  const origin = new URL(env.APP_ORIGIN).origin;
+  return json({ url: `${origin}/api/inbound/${workspace.id}/${params.projectId}/${token}` }, { status: 201 });
+});
+
+route("DELETE", INBOUND, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
+  unwrap(await stub.deleteInboundHook(user.id, params.projectId));
+  return new Response(null, { status: 204 });
+});
+
+/** The secret address itself: no sign-in, no Origin (called by Zapier, Make, Sentry, forms...). */
+route("POST", "/api/inbound/:workspaceId/:projectId/:token", async (request, env, params) => {
+  if (!isId(params.workspaceId) || !isId(params.projectId) || !/^[0-9a-f]{48}$/.test(params.token ?? "")) {
+    throw new HttpError(404, "not_found");
+  }
+  const input = await readJson<Record<string, unknown>>(request).catch(() => ({}) as Record<string, unknown>);
+  const result = unwrap(
+    await workspaceStub(env, params.workspaceId!).receiveInbound(params.projectId!, params.token!, input)
+  );
+  return json(result, { status: 201 });
+});
+
+// ---------------------------------------------------------------- work item templates
+
+const TEMPLATES = "/api/workspaces/:slug/projects/:projectId/templates";
+
+route("GET", TEMPLATES, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
+  return json({ templates: unwrap(await stub.listTemplates(user.id, params.projectId)) });
+});
+
+route("POST", TEMPLATES, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
+  const input = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.saveTemplate(user.id, params.projectId, null, input)), { status: 201 });
+});
+
+route("PATCH", `${TEMPLATES}/:templateId`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
+  const input = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.saveTemplate(user.id, params.projectId, params.templateId ?? "", input)));
+});
+
+route("DELETE", `${TEMPLATES}/:templateId`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
+  unwrap(await stub.deleteTemplate(user.id, params.projectId, params.templateId ?? ""));
+  return new Response(null, { status: 204 });
+});
+
+// ---------------------------------------------------------------- audit log
+
+route("GET", "/api/workspaces/:slug/audit-log", async (request, env, params) => {
+  const { user, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const query = new URL(request.url).searchParams;
+  const before = Number(query.get("before"));
+  const filter = {
+    actor: query.get("actor") ?? "",
+    entity: query.get("entity") ?? "",
+    project: query.get("project") ?? "",
+  };
+  return json(unwrap(await stub.auditLog(user.id, Number.isInteger(before) && before > 0 ? before : null, filter)));
+});
+
+route("GET", "/api/workspaces/:slug/security-events", async (request, env, params) => {
+  const { user, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  return json(unwrap(await stub.securityEvents(user.id)));
+});
+
+// ---------------------------------------------------------------- initiatives and roadmap
+
+const INITIATIVES = "/api/workspaces/:slug/initiatives";
+
+/** Initiatives and every module the caller can see (the roadmap draws both). */
+route("GET", INITIATIVES, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.listInitiatives(user.id)));
+});
+
+route("POST", INITIATIVES, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const input = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.saveInitiative(user.id, null, input)), { status: 201 });
+});
+
+route("PATCH", `${INITIATIVES}/:initiativeId`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const input = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.saveInitiative(user.id, params.initiativeId ?? "", input)));
+});
+
+route("GET", `${INITIATIVES}/:initiativeId/updates`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json({ updates: unwrap(await stub.initiativeUpdates(user.id, params.initiativeId ?? "")) });
+});
+
+route("POST", `${INITIATIVES}/:initiativeId/updates`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const input = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.postInitiativeUpdate(user.id, params.initiativeId ?? "", input)), { status: 201 });
+});
+
+route("POST", `${INITIATIVES}/:initiativeId/milestones`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const input = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.saveMilestone(user.id, params.initiativeId ?? "", null, input)), { status: 201 });
+});
+
+route("PATCH", `${INITIATIVES}/:initiativeId/milestones/:milestoneId`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const input = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.saveMilestone(user.id, params.initiativeId ?? "", params.milestoneId ?? "", input)));
+});
+
+route("DELETE", `${INITIATIVES}/:initiativeId/milestones/:milestoneId`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  unwrap(await stub.deleteMilestone(user.id, params.initiativeId ?? "", params.milestoneId ?? ""));
+  return new Response(null, { status: 204 });
+});
+
+route("DELETE", `${INITIATIVES}/:initiativeId`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  unwrap(await stub.deleteInitiative(user.id, params.initiativeId ?? ""));
+  return new Response(null, { status: 204 });
+});
+
+// ---------------------------------------------------------------- single sign-on (OpenID Connect)
+
+const SSO = "/api/workspaces/:slug/sso";
+
+route("GET", SSO, async (request, env, params) => {
+  const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const origin = new URL(env.APP_ORIGIN).origin;
+  return json({
+    ...(await authStub(env).ssoConnection(workspace.id)),
+    redirect_uri: `${origin}/api/auth/sso/callback`,
+  });
+});
+
+route("PUT", SSO, async (request, env, params) => {
+  const { user, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const input = await readJson<Record<string, unknown>>(request);
+  unwrap(await authStub(env).setSsoConnection(workspace.id, user.id, input));
+  const secret = typeof input.client_secret === "string" && input.client_secret.trim() ? ", new client secret" : "";
+  const required = input.enforced === true ? "required" : "optional";
+  await stub.recordSecurityEvent(user.id, "Saved single sign-on", `${String(input.issuer)}, ${required}${secret}`);
+  return new Response(null, { status: 204 });
+});
+
+route("DELETE", SSO, async (request, env, params) => {
+  const { user, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  await authStub(env).deleteSsoConnection(workspace.id);
+  await stub.recordSecurityEvent(user.id, "Turned single sign-on off");
+  return new Response(null, { status: 204 });
+});
+
+const ssoCookie = (env: Env, value: string, maxAge: number) =>
+  `${SSO_COOKIE}=${encodeURIComponent(value)}; Path=/api/auth/sso; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${env.APP_ORIGIN.startsWith("https://") ? "; Secure" : ""}`;
+
+const ssoProblem = (env: Env, message: string, status = 400) =>
+  messagePage("Couldn't sign you in", message, status, { "set-cookie": ssoCookie(env, "", 0) });
+
+/** Starts SSO for an address: its workspace's provider, a sealed state cookie, and where to go. */
+route("POST", "/api/auth/sso/start", async (request, env) => {
+  const { email } = await readJson<{ email?: unknown }>(request);
+  const address = normaliseEmail(email);
+  const connection = await authStub(env).ssoForEmail(address);
+  if (!connection) throw new HttpError(404, "sso_not_configured");
+  let provider: Awaited<ReturnType<typeof discover>>;
+  try {
+    provider = await discover(connection.issuer);
+  } catch {
+    throw new HttpError(502, "sso_provider_unreachable");
+  }
+  const state = oidcRandom();
+  const nonce = oidcRandom();
+  const verifier = oidcRandom(48);
+  const flow = JSON.stringify({ state, nonce, verifier, workspaceId: connection.workspaceId });
+  const sealed = await seal(env.SESSION_SECRET, "sso-flow:v1", "sso", flow);
+  const origin = new URL(env.APP_ORIGIN).origin;
+  const url = authorizeUrl(provider, {
+    clientId: connection.clientId,
+    redirectUri: `${origin}/api/auth/sso/callback`,
+    state,
+    nonce,
+    challenge: await pkceChallenge(verifier),
+    loginHint: address,
+  });
+  return json({ url }, { headers: { "set-cookie": ssoCookie(env, sealed, SSO_COOKIE_SECONDS) } });
+});
+
+/** The provider's answer: check everything, sign the person in, put them in the workspace. */
+route("GET", "/api/auth/sso/callback", async (request, env, _params, url) => {
+  let flow: { state: string; nonce: string; verifier: string; workspaceId: string };
+  try {
+    const cookie = getCookie(request, SSO_COOKIE);
+    if (!cookie) throw new Error("no cookie");
+    flow = JSON.parse(await unseal(env.SESSION_SECRET, "sso-flow:v1", "sso", cookie)) as typeof flow;
+  } catch {
+    return ssoProblem(env, "This sign-in expired or was started in another browser. Please start again.");
+  }
+  if (url.searchParams.get("state") !== flow.state) {
+    return ssoProblem(env, "This sign-in expired or was started in another browser. Please start again.");
+  }
+  const code = url.searchParams.get("code");
+  if (url.searchParams.get("error") || !code)
+    return ssoProblem(env, "The sign-in was cancelled at your company's login page.");
+  const connection = await authStub(env).ssoConnection(flow.workspaceId);
+  const secret = await authStub(env).ssoClientSecret(flow.workspaceId);
+  if (!connection.configured || !secret)
+    return ssoProblem(env, "Single sign-on is no longer set up for this workspace.");
+  const origin = new URL(env.APP_ORIGIN).origin;
+  let person: ReturnType<typeof oidcPerson>;
+  try {
+    const provider = await discover(connection.issuer);
+    const tokens = await exchangeOidcCode(provider, {
+      clientId: connection.client_id,
+      clientSecret: secret,
+      code,
+      redirectUri: `${origin}/api/auth/sso/callback`,
+      verifier: flow.verifier,
+    });
+    person = oidcPerson(tokens.id_token, {
+      issuer: connection.issuer,
+      clientId: connection.client_id,
+      nonce: flow.nonce,
+      nowSeconds: Math.floor(Date.now() / 1000),
+    });
+  } catch {
+    return ssoProblem(env, "Your company's login could not confirm the sign-in. Please try again.", 502);
+  }
+  if ("error" in person)
+    return ssoProblem(env, `Your company's login answered in a way we cannot accept (${person.error}).`);
+  const result = await authStub(env).signInWithSso({ workspaceId: flow.workspaceId, ...person });
+  if (!result.ok) return ssoProblem(env, "Your address is not at one of this workspace's approved domains.", 403);
+  const { user, session } = result.value;
+  await afterSignIn(request, env, user, session);
+  const joined = await workspaceStub(env, flow.workspaceId).joinByDomain({
+    id: user.id,
+    email: user.email,
+    displayName: user.displayName,
+    avatarUrl: user.avatarUrl,
+  });
+  if (!joined.ok && joined.code !== "already_a_member") console.error("sso join failed", joined.code);
+  const slug = (await authStub(env).listWorkspaces(user.id)).find((w) => w.id === flow.workspaceId)?.slug ?? "";
+  const token = await signSessionToken({ sid: session.id, uid: user.id, exp: session.expiresAt }, env.SESSION_SECRET);
+  const headers = new Headers({ location: `${origin}/${slug}` });
+  headers.append("set-cookie", sessionCookie(env.APP_ORIGIN, token, session.expiresAt - Math.floor(Date.now() / 1000)));
+  headers.append("set-cookie", ssoCookie(env, "", 0));
+  return new Response(null, { status: 302, headers });
+});
+
+// ---------------------------------------------------------------- SCIM 2.0 (user provisioning)
+
+const SCIM_TOKEN = "/api/workspaces/:slug/scim";
+
+route("GET", SCIM_TOKEN, async (request, env, params) => {
+  const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  return json({ enabled: await authStub(env).hasScimToken(workspace.id) });
+});
+
+route("POST", SCIM_TOKEN, async (request, env, params) => {
+  const { user, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const token = await authStub(env).createScimToken(workspace.id);
+  await stub.recordSecurityEvent(user.id, "Made a new SCIM token");
+  const origin = new URL(env.APP_ORIGIN).origin;
+  return json({ url: `${origin}/api/scim/v2/${workspace.id}`, token }, { status: 201 });
+});
+
+route("DELETE", SCIM_TOKEN, async (request, env, params) => {
+  const { user, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  await authStub(env).deleteScimToken(workspace.id);
+  await stub.recordSecurityEvent(user.id, "Turned SCIM off");
+  return new Response(null, { status: 204 });
+});
+
+const SCIM_USER = "urn:ietf:params:scim:schemas:core:2.0:User";
+const scimJson = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/scim+json" } });
+const scimError = (status: number, detail: string) =>
+  scimJson({ schemas: ["urn:ietf:params:scim:api:messages:2.0:Error"], status: String(status), detail }, status);
+
+const scimUserView = (user: { id: string; email: string; displayName: string }, active: boolean) => ({
+  schemas: [SCIM_USER],
+  id: user.id,
+  userName: user.email,
+  displayName: user.displayName,
+  name: { formatted: user.displayName },
+  emails: [{ value: user.email, primary: true }],
+  active,
+  meta: { resourceType: "User" },
+});
+
+/** The directory's bearer token for this workspace, or a SCIM error response. */
+const scimScope = async (request: Request, env: Env, workspaceId: string | undefined) => {
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  if (!isId(workspaceId) || !token || !(await authStub(env).checkScimToken(workspaceId!, token))) return null;
+  return workspaceStub(env, workspaceId!);
+};
+
+const scimNameOf = (input: Record<string, unknown>) => {
+  const name = (input.name ?? {}) as Record<string, unknown>;
+  return String(
+    input.displayName ?? name.formatted ?? [name.givenName, name.familyName].filter(Boolean).join(" ") ?? ""
+  );
+};
+
+route("GET", "/api/scim/v2/:workspaceId/ServiceProviderConfig", async (request, env, params) => {
+  if (!(await scimScope(request, env, params.workspaceId))) return scimError(401, "Invalid token");
+  return scimJson({
+    schemas: ["urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig"],
+    patch: { supported: true },
+    bulk: { supported: false, maxOperations: 0, maxPayloadSize: 0 },
+    filter: { supported: true, maxResults: 200 },
+    changePassword: { supported: false },
+    sort: { supported: false },
+    etag: { supported: false },
+    authenticationSchemes: [{ type: "oauthbearertoken", name: "Bearer token", description: "Workspace SCIM token" }],
+  });
+});
+
+route("GET", "/api/scim/v2/:workspaceId/Users", async (request, env, params, url) => {
+  const stub = await scimScope(request, env, params.workspaceId);
+  if (!stub) return scimError(401, "Invalid token");
+  const filter = /^userName eq "([^"]+)"$/i.exec(url.searchParams.get("filter") ?? "")?.[1]?.toLowerCase();
+  const members = (await stub.scimMembers()).filter((member) => !filter || member.email.toLowerCase() === filter);
+  const start = Math.max(1, Number(url.searchParams.get("startIndex")) || 1);
+  const count = Math.min(200, Math.max(0, Number(url.searchParams.get("count") ?? 100)));
+  const page = members.slice(start - 1, start - 1 + count);
+  return scimJson({
+    schemas: ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
+    totalResults: members.length,
+    startIndex: start,
+    itemsPerPage: page.length,
+    Resources: page.map((member) =>
+      scimUserView({ id: member.user_id, email: member.email, displayName: member.display_name }, true)
+    ),
+  });
+});
+
+route("GET", "/api/scim/v2/:workspaceId/Users/:userId", async (request, env, params) => {
+  const stub = await scimScope(request, env, params.workspaceId);
+  if (!stub) return scimError(401, "Invalid token");
+  const member = (await stub.scimMembers()).find((row) => row.user_id === params.userId);
+  if (member)
+    return scimJson(scimUserView({ id: member.user_id, email: member.email, displayName: member.display_name }, true));
+  const user = await authStub(env).userForScim(params.userId ?? "");
+  return user ? scimJson(scimUserView(user, false)) : scimError(404, "User not found");
+});
+
+route("POST", "/api/scim/v2/:workspaceId/Users", async (request, env, params) => {
+  const stub = await scimScope(request, env, params.workspaceId);
+  if (!stub) return scimError(401, "Invalid token");
+  const input = await readJson<Record<string, unknown>>(request);
+  const email = normaliseEmail(input.userName ?? (input.emails as { value?: string }[] | undefined)?.[0]?.value);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return scimError(400, "userName must be an email address");
+  const user = await authStub(env).scimUser(email, scimNameOf(input));
+  if (input.active === false) return scimJson(scimUserView(user, false), 201);
+  const joined = await stub.joinByDomain({
+    id: user.id,
+    email: user.email,
+    displayName: user.displayName,
+    avatarUrl: user.avatarUrl,
+  });
+  if (!joined.ok && joined.code === "already_a_member") return scimError(409, "User already exists");
+  await stub.recordSecurityEvent("scim", "Added a person", user.email);
+  return scimJson(scimUserView(user, true), 201);
+});
+
+/** Activates or deactivates someone (PATCH and PUT both end here). */
+const scimSetActive = async (env: Env, stub: ReturnType<typeof workspaceStub>, userId: string, active: boolean) => {
+  const user = await authStub(env).userForScim(userId);
+  if (!user) return scimError(404, "User not found");
+  if (active) {
+    await stub.joinByDomain({
+      id: user.id,
+      email: user.email,
+      displayName: user.displayName,
+      avatarUrl: user.avatarUrl,
+    });
+    await stub.recordSecurityEvent("scim", "Activated a person", user.email);
+  } else {
+    const removed = await stub.removeMemberBySystem(user.id);
+    if (!removed.ok) return scimError(409, "The workspace's last admin cannot be deactivated");
+    await authStub(env).revokeAllSessions(user.id);
+    await stub.recordSecurityEvent("scim", "Deactivated a person and ended their sessions", user.email);
+  }
+  return scimJson(scimUserView(user, active));
+};
+
+route("PATCH", "/api/scim/v2/:workspaceId/Users/:userId", async (request, env, params) => {
+  const stub = await scimScope(request, env, params.workspaceId);
+  if (!stub) return scimError(401, "Invalid token");
+  const input = await readJson<{ Operations?: { op?: string; path?: string; value?: unknown }[] }>(request);
+  let active: boolean | undefined;
+  for (const operation of input.Operations ?? []) {
+    const value = operation.value;
+    if (operation.path?.toLowerCase() === "active") active = value === true || value === "true" || value === "True";
+    else if (value && typeof value === "object" && "active" in value) {
+      const flag = (value as { active: unknown }).active;
+      active = flag === true || flag === "true" || flag === "True";
+    }
+  }
+  if (active === undefined) {
+    const member = (await stub.scimMembers()).find((row) => row.user_id === params.userId);
+    const user = await authStub(env).userForScim(params.userId ?? "");
+    return user ? scimJson(scimUserView(user, !!member)) : scimError(404, "User not found");
+  }
+  return scimSetActive(env, stub, params.userId ?? "", active);
+});
+
+route("PUT", "/api/scim/v2/:workspaceId/Users/:userId", async (request, env, params) => {
+  const stub = await scimScope(request, env, params.workspaceId);
+  if (!stub) return scimError(401, "Invalid token");
+  const input = await readJson<Record<string, unknown>>(request);
+  return scimSetActive(env, stub, params.userId ?? "", input.active !== false);
+});
+
+route("DELETE", "/api/scim/v2/:workspaceId/Users/:userId", async (request, env, params) => {
+  const stub = await scimScope(request, env, params.workspaceId);
+  if (!stub) return scimError(401, "Invalid token");
+  const response = await scimSetActive(env, stub, params.userId ?? "", false);
+  return response.status === 200 ? new Response(null, { status: 204 }) : response;
+});
+
 // ---------------------------------------------------------------- approved domains
 
 route("GET", "/api/workspaces/:slug/domains", async (request, env, params) => {
@@ -561,13 +1054,16 @@ route("GET", "/api/workspaces/:slug/domains", async (request, env, params) => {
 });
 
 route("PUT", "/api/workspaces/:slug/domains", async (request, env, params) => {
-  const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const { user, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
   const { domains } = await readJson<{ domains?: unknown }>(request);
-  return json({ domains: unwrap(await authStub(env).setWorkspaceDomains(workspace.id, domains)) });
+  const saved = unwrap(await authStub(env).setWorkspaceDomains(workspace.id, domains));
+  await stub.recordSecurityEvent(user.id, "Changed approved email domains", saved.join(", ") || "none");
+  return json({ domains: saved });
 });
 
 /** A sign-in by email link or Google proved the address; a password alone did not. */
-const provedEmail = (session: TSession | null) => session?.method === "magic_link" || session?.method === "google";
+const provedEmail = (session: TSession | null) =>
+  session?.method === "magic_link" || session?.method === "google" || session?.method === "sso";
 
 route("GET", "/api/users/me/joinable-workspaces", async (request, env) => {
   const { user, session } = await authenticate(request, env);

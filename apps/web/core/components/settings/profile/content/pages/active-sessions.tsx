@@ -11,7 +11,12 @@ import { ProfileSettingsHeading } from "@/components/settings/profile/heading";
 
 type TSession = { id: string; method: string; device: string; createdAt: number; current: boolean };
 
-const METHOD: Record<string, string> = { password: "Password", magic_link: "Email link", google: "Google" };
+const METHOD: Record<string, string> = {
+  password: "Password",
+  magic_link: "Email link",
+  google: "Google",
+  sso: "Single sign-on",
+};
 
 const request = async (path: string, method = "GET") => {
   const response = await fetch(path, { method, credentials: "same-origin" });

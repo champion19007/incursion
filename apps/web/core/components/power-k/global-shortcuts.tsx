@@ -4,6 +4,14 @@
  * See the LICENSE file for details.
  */
 
+import { useIssueDetail } from "@/hooks/store/use-issue-detail";
+import {
+  moveWorkItemFocus,
+  openPointedWorkItem,
+  pointedWorkItem,
+  togglePointedSelection,
+} from "./core/work-item-target";
+import { isTypingInInput } from "./core/shortcut-handler";
 import { useEffect, useRef } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
@@ -32,11 +40,39 @@ export const GlobalShortcutsProvider = observer(function GlobalShortcutsProvider
   const { commandRegistry, isShortcutsListModalOpen, setActiveContext, togglePowerKModal, toggleShortcutsListModal } =
     usePowerK();
 
-  // Detect context from URL and update store
+  // Detect context from URL and update store. Outside a work item's own page, the work item keys
+  // still act on the open peek or the row last pointed at (as in Linear).
+  const { peekIssue } = useIssueDetail();
+  const pointed = pointedWorkItem();
   useEffect(() => {
-    const detected = detectContextFromURL(params);
+    const detected = detectContextFromURL(params) ?? (peekIssue?.issueId || pointed ? "work-item" : null);
     setActiveContext(detected);
-  }, [params, setActiveContext]);
+  }, [params, setActiveContext, peekIssue?.issueId, pointed]);
+
+  // J/K move through the work items on screen, Enter opens the highlighted one, X selects it (Linear).
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || isTypingInInput(event.target)) return;
+      if (document.querySelector('[role="dialog"]:not([style*="display: none"]) input:focus')) return;
+      const key = event.key.toLowerCase();
+      // Enter and X act on the highlight only when nothing else (a button, a menu) has focus.
+      const free = document.activeElement === document.body || !!document.activeElement?.closest('[id^="issue-"]');
+      const highlighted = free && !!document.querySelector("[data-keyboard-focus]");
+      const handled =
+        key === "j"
+          ? moveWorkItemFocus(1)
+          : key === "k"
+            ? moveWorkItemFocus(-1)
+            : key === "enter" && highlighted
+              ? openPointedWorkItem()
+              : key === "x" && highlighted
+                ? togglePointedSelection()
+                : false;
+      if (handled) event.preventDefault();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   // Register commands on mount
   useEffect(() => {

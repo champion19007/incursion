@@ -237,7 +237,9 @@ export const useWorkspaceNavigationPreferences = () => {
   );
 
   const getWorkspaceItemState = useCallback(
-    (key: string): TWorkspaceNavigationItemState => preferences.items[key] || { is_pinned: false, sort_order: 0 },
+    // An item nobody has pinned or unpinned yet is shown (edge keeps no server defaults, so new
+    // items such as Initiatives and Insights would otherwise hide under More).
+    (key: string): TWorkspaceNavigationItemState => preferences.items[key] || { is_pinned: true, sort_order: 0 },
     [preferences]
   );
 

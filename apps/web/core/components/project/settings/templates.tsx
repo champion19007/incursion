@@ -113,7 +113,9 @@ export const ProjectTemplates = observer(function ProjectTemplates(props: {
               <span className="text-13 font-medium">{template.name}</span>
               <span className="text-12 text-secondary">
                 {template.title || "No title"} · {template.priority} priority
-                {template.label_ids.length > 0 ? ` · ${template.label_ids.length} labels` : ""}
+                {template.label_ids.length > 0
+                  ? ` · ${template.label_ids.length} ${template.label_ids.length === 1 ? "label" : "labels"}`
+                  : ""}
               </span>
             </div>
             <Button variant="primary" size="sm" onClick={() => use(template)}>
@@ -126,7 +128,14 @@ export const ProjectTemplates = observer(function ProjectTemplates(props: {
             >
               Edit
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => void send(`${base}/${template.id}`, "DELETE")}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                if (window.confirm(`Delete the template "${template.name}"? Work items made from it stay.`))
+                  void send(`${base}/${template.id}`, "DELETE");
+              }}
+            >
               Delete
             </Button>
           </li>

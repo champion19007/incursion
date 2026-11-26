@@ -160,6 +160,12 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
     });
 
   const remove = async (id: string) => {
+    if (
+      !window.confirm(
+        "Delete this initiative with its updates and milestones? Its modules stay. This cannot be undone."
+      )
+    )
+      return;
     try {
       await api(`${base}/${id}`, "DELETE");
       await refresh();

@@ -11,13 +11,11 @@ export const getRelationActivityContent = (activity: TIssueActivity | undefined)
 
   switch (activity.field) {
     case "blocking":
-      return activity.old_value === ""
-        ? `marked this work item is blocking work item `
-        : `removed the blocking work item `;
+      return activity.old_value === "" ? `marked this work item as blocking ` : `removed the blocking work item `;
     case "blocked_by":
       return activity.old_value === ""
-        ? `marked this work item is being blocked by `
-        : `removed this work item being blocked by work item `;
+        ? `marked this work item as blocked by `
+        : `marked this work item as no longer blocked by `;
     case "duplicate":
       return activity.old_value === ""
         ? `marked this work item as duplicate of `

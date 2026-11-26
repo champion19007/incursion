@@ -57,6 +57,18 @@ describe("work-item list query", () => {
     expect(filter({ cycle_id__in: "c1" })).toEqual([]);
   });
 
+  it("keeps only a cycle's or a module's work items when the page names one", () => {
+    const scoped = [
+      item("i1", { cycle_id: "c1", module_ids: '["m1"]' }),
+      item("i2", { cycle_id: "c2", module_ids: '["m1","m2"]' }),
+      item("i3", { cycle_id: null, module_ids: "[]" }),
+    ];
+    expect(names(queryWorkItems(scoped, { cycle: "c1" }).results)).toEqual(["i1"]);
+    expect(names(queryWorkItems(scoped, { module: "m1" }).results).toSorted()).toEqual(["i1", "i2"]);
+    expect(names(queryWorkItems(scoped, { cycle: "c-empty" }).results)).toEqual([]);
+    expect(queryWorkItems(scoped, {}).total_count).toBe(3);
+  });
+
   it("can leave sub-items out", () => {
     expect(new Set(names(queryWorkItems(items, { sub_issue: "false" }).results))).toEqual(new Set(["i1", "i2"]));
   });

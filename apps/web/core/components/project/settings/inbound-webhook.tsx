@@ -32,6 +32,8 @@ export function ProjectInboundWebhook({ workspaceSlug, projectId }: Props) {
   };
 
   const turnOff = async () => {
+    if (!window.confirm("Turn the inbound webhook off? Anything posting to its address will stop creating work items."))
+      return;
     await fetch(base, { method: "DELETE", credentials: "same-origin" });
     setUrl("");
     await state.mutate();

@@ -213,6 +213,25 @@ describe("edge routes: work items", () => {
     expect(relatedNames((await relations(a)).data, "blocking")).toEqual(["B"]);
   });
 
+  it("offers neither the item itself nor items already related to it when relating", async () => {
+    const { context, projectId } = await withProject();
+    const make = async (name: string) =>
+      String((await call(context, "POST", `${P}/${projectId}/issues/`, { name })).data.id);
+    const [a, b, c] = [await make("A"), await make("B"), await make("C")];
+    // b blocks a: related from the other side.
+    await call(context, "POST", `${P}/${projectId}/issues/${b}/issue-relation/`, {
+      relation_type: "blocking",
+      issues: [a],
+    });
+    const offered = async (params: string) =>
+      ((await call(context, "GET", `${P}/${projectId}/search-issues/?${params}`)).data as unknown as { id: string }[])
+        .map((item) => item.id)
+        .sort();
+    expect(await offered(`issue_relation=true&issue_id=${a}`)).toEqual([c]);
+    // Other searches are unchanged.
+    expect(await offered("")).toEqual([a, b, c].toSorted());
+  });
+
   it("returns the server's activity for a work item in Plane's shape", async () => {
     const { context, server, projectId } = await withProject();
     const itemId = String((await call(context, "POST", `${P}/${projectId}/issues/`, { name: "A" })).data.id);

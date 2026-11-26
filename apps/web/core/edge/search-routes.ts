@@ -117,8 +117,24 @@ route(
 
     const issueId = p.issue_id;
     const issue = issueId ? (await byId(s.copy, "work_items", [issueId])).get(issueId) : undefined;
+    // Relating: not the item itself, nor anything already related to it either way (Django's
+    // filter_issues_excluding_related_issues).
+    const related =
+      p.issue_relation === "true" && issue
+        ? new Set(
+            (
+              await rows(
+                s.copy,
+                "SELECT work_item_id, related_id FROM work_item_relations WHERE work_item_id = ? OR related_id = ?",
+                issue.id,
+                issue.id
+              )
+            ).flatMap((row) => [String(row.work_item_id), String(row.related_id)])
+          ).add(String(issue.id))
+        : null;
     const keep = candidates.filter((row) => {
       if (row.archived_at !== null && row.archived_at !== undefined) return false;
+      if (related?.has(String(row.id))) return false;
       if (p.parent === "true" && issue) {
         // Not itself, not its current parent, not its own children.
         if (row.id === issue.id || row.id === issue.parent_id || row.parent_id === issue.id) return false;

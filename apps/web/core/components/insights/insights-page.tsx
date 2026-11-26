@@ -8,6 +8,9 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
 import { Button } from "@plane/propel/button";
+import { planningButton } from "@/components/planning/styles";
+import { AppSidebarToggleButton } from "@/components/sidebar/sidebar-toggle-button";
+import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useProject } from "@/hooks/store/use-project";
 
 type TCount = { key: string; count: number };
@@ -32,6 +35,9 @@ const LABEL: Record<string, string> = {
 };
 
 const days = (value: number | null) => (value === null ? "–" : `${value} d`);
+/** "2026-09-07" as "Sep 7". */
+const weekLabel = (start: string) =>
+  new Date(`${start}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const csvCell = (value: unknown) => `"${String(value).replaceAll('"', '""')}"`;
 
 /** One headline number. */
@@ -77,6 +83,7 @@ function Breakdown({ title, rows }: { title: string; rows: TCount[] }) {
 /** Workspace > Insights: how fast work moves, what is open, and how cycles went (as in Linear's Insights). */
 export const InsightsPage = observer(function InsightsPage({ workspaceSlug }: { workspaceSlug: string }) {
   const { joinedProjectIds, getProjectById } = useProject();
+  const { sidebarCollapsed } = useAppTheme();
   const [project, setProject] = useState("");
   const [asTable, setAsTable] = useState(false);
   const url = `/api/workspaces/${encodeURIComponent(workspaceSlug)}/insights${project ? `?project=${project}` : ""}`;
@@ -112,12 +119,17 @@ export const InsightsPage = observer(function InsightsPage({ workspaceSlug }: { 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
       <header className="flex h-header shrink-0 items-center gap-3 border-b border-subtle px-4">
+        {sidebarCollapsed && (
+          <div className="-ml-2 shrink-0 [&>button]:size-11 md:[&>button]:size-6">
+            <AppSidebarToggleButton />
+          </div>
+        )}
         <h1 className="text-14 font-medium">Insights</h1>
         <select
           value={project}
           onChange={(event) => setProject(event.target.value)}
           aria-label="Project"
-          className="rounded-md border border-subtle bg-transparent px-2 py-1 text-13"
+          className={`${planningButton} font-normal max-w-48 min-w-0 truncate`}
         >
           <option value="">All my projects</option>
           {(joinedProjectIds ?? []).map((id) => (
@@ -143,19 +155,27 @@ export const InsightsPage = observer(function InsightsPage({ workspaceSlug }: { 
               <Tile
                 title="Cycle time (median)"
                 value={days(insights.cycle_time.median)}
-                note={`started → done · 85% within ${days(insights.cycle_time.p85)} · ${insights.cycle_time.items} items, 90 days`}
+                note={
+                  insights.cycle_time.items
+                    ? `started → done · 85% within ${days(insights.cycle_time.p85)}`
+                    : "nothing finished in 90 days"
+                }
               />
               <Tile
                 title="Lead time (median)"
                 value={days(insights.lead_time.median)}
-                note={`created → done · 85% within ${days(insights.lead_time.p85)}`}
+                note={
+                  insights.lead_time.items
+                    ? `created → done · 85% within ${days(insights.lead_time.p85)}`
+                    : "nothing finished in 90 days"
+                }
               />
               <Tile title="Open" value={String(insights.open.total)} note="not done or cancelled" />
               <Tile title="Stale" value={String(insights.open.stale)} note="open, untouched for 30+ days" />
             </div>
 
             <section className="flex flex-col gap-3 rounded-md border border-subtle p-4">
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <h3 className="text-13 font-medium">Created and completed, by week</h3>
                 <span className="flex items-center gap-1.5 text-12 text-secondary">
                   <span className="size-2.5 rounded-sm bg-layer-3" aria-hidden="true" /> Created
@@ -171,7 +191,11 @@ export const InsightsPage = observer(function InsightsPage({ workspaceSlug }: { 
                   {asTable ? "Show chart" : "Show table"}
                 </button>
               </div>
-              {asTable ? (
+              {!asTable && insights.weeks.every((week) => week.created + week.completed === 0) ? (
+                <p className="py-6 text-center text-12 text-secondary">
+                  Nothing was created or completed in the last {insights.weeks.length} weeks.
+                </p>
+              ) : asTable ? (
                 <table className="text-left text-12">
                   <thead className="text-secondary">
                     <tr>
@@ -183,7 +207,7 @@ export const InsightsPage = observer(function InsightsPage({ workspaceSlug }: { 
                   <tbody>
                     {insights.weeks.map((week) => (
                       <tr key={week.start}>
-                        <td className="py-0.5 pr-4">{week.start}</td>
+                        <td className="py-0.5 pr-4">{weekLabel(week.start)}</td>
                         <td className="py-0.5 pr-4">{week.created}</td>
                         <td className="py-0.5">{week.completed}</td>
                       </tr>
@@ -210,11 +234,11 @@ export const InsightsPage = observer(function InsightsPage({ workspaceSlug }: { 
                   ))}
                 </div>
               )}
-              {!asTable && (
+              {!asTable && insights.weeks.some((week) => week.created + week.completed > 0) && (
                 <div className="flex gap-3 text-11 text-tertiary">
                   {insights.weeks.map((week, index) => (
-                    <span key={week.start} className="flex-1 text-center">
-                      {index % 2 === 0 ? week.start.slice(5) : ""}
+                    <span key={week.start} className="flex-1 overflow-visible text-center whitespace-nowrap">
+                      {index % 3 === 0 ? weekLabel(week.start) : ""}
                     </span>
                   ))}
                 </div>
@@ -237,7 +261,7 @@ export const InsightsPage = observer(function InsightsPage({ workspaceSlug }: { 
                     className="flex items-center gap-2 text-12"
                     title={`${cycle.name}: ${cycle.completed} of ${cycle.scope} done`}
                   >
-                    <span className="w-40 shrink-0 truncate text-secondary">{cycle.name}</span>
+                    <span className="w-28 shrink-0 truncate text-secondary sm:w-40">{cycle.name}</span>
                     <span className="h-2.5 flex-1 overflow-hidden rounded-sm bg-layer-3">
                       <span
                         className="block h-full bg-accent-primary"

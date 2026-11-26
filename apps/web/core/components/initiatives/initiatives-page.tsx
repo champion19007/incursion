@@ -9,6 +9,8 @@ import { observer } from "mobx-react";
 import useSWR from "swr";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { AppSidebarToggleButton } from "@/components/sidebar/sidebar-toggle-button";
+import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useMember } from "@/hooks/store/use-member";
 
 type TModule = {
@@ -73,6 +75,7 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
     workspace: { workspaceMemberIds, getWorkspaceMemberDetails },
   } = useMember();
   const [view, setView] = useState<"list" | "roadmap">("list");
+  const { sidebarCollapsed } = useAppTheme();
   const [editing, setEditing] = useState<Partial<TInitiative> | null>(null);
   const [updating, setUpdating] = useState<{ id: string; health: THealth; body: string } | null>(null);
   const [history, setHistory] = useState<{ id: string; updates: TUpdate[] } | null>(null);
@@ -176,7 +179,12 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
       <header className="flex h-header shrink-0 items-center gap-3 border-b border-subtle px-4">
-        <h1 className="text-14 font-medium">Initiatives</h1>
+        {sidebarCollapsed && (
+          <div className="-ml-2 shrink-0 [&>button]:size-11 md:[&>button]:size-6">
+            <AppSidebarToggleButton />
+          </div>
+        )}
+        <h1 className="hidden text-14 font-medium sm:block">Initiatives</h1>
         <div className="flex gap-1">
           {(["list", "roadmap"] as const).map((option) => (
             <button
@@ -186,7 +194,7 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
               onClick={() => setView(option)}
               className={`rounded-sm px-2 py-1 text-13 ${view === option ? "bg-layer-1 text-primary" : "text-secondary hover:text-primary"}`}
             >
-              {option === "list" ? "Initiatives" : "Roadmap"}
+              {option === "list" ? "List" : "Roadmap"}
             </button>
           ))}
         </div>
@@ -201,10 +209,16 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
         {view === "roadmap" ? (
           <Roadmap modules={modules} initiatives={initiatives} />
         ) : initiatives.length === 0 ? (
-          <p className="text-13 text-secondary">
-            No initiatives yet. An initiative groups modules from any project under one goal, with an owner, a status, a
-            target date, health updates and milestones.
-          </p>
+          <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center">
+            <h2 className="text-16 font-semibold text-primary">Plan the big goals</h2>
+            <p className="text-13 text-secondary">
+              An initiative groups modules from any project under one goal, with an owner, a status, a target date,
+              health updates and milestones.
+            </p>
+            <Button variant="primary" size="sm" onClick={() => setEditing({ status: "planned", module_ids: [] })}>
+              Create the first initiative
+            </Button>
+          </div>
         ) : (
           <ul className="flex flex-col gap-3">
             {initiatives.map((initiative) => (

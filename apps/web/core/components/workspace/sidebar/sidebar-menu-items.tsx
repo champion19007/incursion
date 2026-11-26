@@ -97,11 +97,7 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
             type="button"
             className="flex w-full items-center gap-1 text-left text-13 font-semibold whitespace-nowrap text-placeholder"
             onClick={() => toggleListDisclosure(!isWorkspaceMenuOpen)}
-            aria-label={t(
-              isWorkspaceMenuOpen
-                ? "aria_labels.app_sidebar.close_workspace_menu"
-                : "aria_labels.app_sidebar.open_workspace_menu"
-            )}
+            aria-label={t(isWorkspaceMenuOpen ? "Collapse workspace menu" : "Expand workspace menu")}
           >
             <span className="text-13 font-semibold">{t("common.workspace")}</span>
           </Disclosure.Button>
@@ -111,11 +107,7 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
               type="button"
               className="flex-shrink-0 rounded-sm p-0.5 hover:bg-layer-1"
               onClick={() => toggleListDisclosure(!isWorkspaceMenuOpen)}
-              aria-label={t(
-                isWorkspaceMenuOpen
-                  ? "aria_labels.app_sidebar.close_workspace_menu"
-                  : "aria_labels.app_sidebar.open_workspace_menu"
-              )}
+              aria-label={t(isWorkspaceMenuOpen ? "Collapse workspace menu" : "Expand workspace menu")}
             >
               <ChevronRightIcon
                 className={cn("size-3 flex-shrink-0 transition-all", {
@@ -151,11 +143,7 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
                     onClick={() => toggleExtendedSidebar()}
                     className="flex flex-grow items-center gap-1.5 text-13 font-medium text-tertiary"
                     id="extended-sidebar-toggle"
-                    aria-label={t(
-                      isExtendedSidebarOpened
-                        ? "aria_labels.app_sidebar.close_extended_sidebar"
-                        : "aria_labels.app_sidebar.open_extended_sidebar"
-                    )}
+                    aria-label={t(isExtendedSidebarOpened ? "Hide more items" : "Show more items")}
                   >
                     <Ellipsis className="size-4 flex-shrink-0" />
                     <span>{isExtendedSidebarOpened ? "Hide" : "More"}</span>

@@ -53,8 +53,8 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
       <div className="flex-1 shrink-0">
         <WorkspaceMenuRoot variant="top-navigation" />
       </div>
-      {/* Power K Search */}
-      <div className="shrink-0">
+      {/* Power K Search: shrinks on phones so the actions stay on screen */}
+      <div className="min-w-0 shrink px-2">
         <TopNavPowerK />
       </div>
       {/* Additional Actions */}

@@ -234,6 +234,19 @@ html[data-reduce-motion="true"] *::after {
 
 /* J/K keyboard highlight on work item rows and cards (core/components/power-k/core/work-item-target.ts). */
 /* List rows are inline links around a block row, so the row inside gets the outline; cards are blocks. */
+/* Phones and tablets: property chips tall enough to tap, and form fields at 16px so iOS Safari
+   does not zoom the page when one is focused. */
+@media (pointer: coarse) {
+  button.clickable {
+    min-height: 28px;
+  }
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 a[data-keyboard-focus="true"] > :first-child,
 div[data-keyboard-focus="true"] {
   outline: 2px solid var(--border-accent-strong);

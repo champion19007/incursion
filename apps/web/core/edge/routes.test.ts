@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createEdgeAdapter, handleEdgeRequest, toEdgeRequest } from "./adapter";
 import type { TEdgeContext } from "./router";
 import { createTestEdge } from "./test-utils";
@@ -164,13 +164,15 @@ describe("edge routes: work items", () => {
     expect(patched.data.priority).toBe("urgent");
   });
 
-  it("passes the server's refusal to the UI and rolls the change back", async () => {
+  it("applies an edit at once, and undoes it when the server refuses", async () => {
     const { context, projectId, server } = await withProject();
     const item = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "A" });
+    const path = `${P}/${projectId}/issues/${String(item.data.id)}/`;
     server.refuseNext = { status: 403, code: "member_required" };
-    const refused = await call(context, "PATCH", `${P}/${projectId}/issues/${String(item.data.id)}/`, { name: "B" });
-    expect(refused).toMatchObject({ status: 403, data: { error: "member_required" } });
-    expect((await call(context, "GET", `${P}/${projectId}/issues/${String(item.data.id)}/`)).data.name).toBe("A");
+    // Answered from the local copy, not held for the server's verdict (Linear-style). The fake
+    // server answers within microseconds, so the reply may already show the undo.
+    expect((await call(context, "PATCH", path, { name: "B" })).status).toBe(200);
+    await vi.waitFor(async () => expect((await call(context, "GET", path)).data.name).toBe("A"));
   });
 
   it("answers at once while offline, with the edit queued", async () => {

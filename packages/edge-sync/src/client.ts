@@ -415,6 +415,11 @@ export class SyncClient {
           ...stamp,
         };
       }
+      case "intake_item": {
+        // A new request is pending triage, in its work item's project (the server decides the same).
+        const item = this.sql.exec("SELECT project_id FROM work_items WHERE id = ?", fields.work_item_id).toArray()[0];
+        return { project_id: item?.project_id ?? "", status: -2, source: "IN_APP", ...stamp };
+      }
       case "cycle":
         return { description: "", sort_order: nextSort("cycles"), ...stamp };
       case "view":

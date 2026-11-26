@@ -13,6 +13,8 @@ import { isStaleAssetErrorMessage, recoverFromStaleAsset } from "@/lib/stale-ass
 
 void polyfills;
 
+const registerOfflineShell = () => void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+
 // Production-only: in dev these errors come from the dev server itself (restarts,
 // stale optimized deps) and auto-reloading would mask them.
 if (import.meta.env.PROD) {
@@ -23,6 +25,13 @@ if (import.meta.env.PROD) {
   window.addEventListener("error", (event) => {
     if (isStaleAssetErrorMessage(event.message || "")) recoverFromStaleAsset();
   });
+
+  // The offline shell (public/sw.js): the app opens with no network, from its last visit.
+  // This module can run after the page's load event, so register now if that already happened.
+  if ("serviceWorker" in navigator) {
+    if (document.readyState === "complete") registerOfflineShell();
+    else window.addEventListener("load", registerOfflineShell, { once: true });
+  }
 
   window.addEventListener("unhandledrejection", (event) => {
     const reason = event.reason instanceof Error ? event.reason.message : String(event.reason ?? "");

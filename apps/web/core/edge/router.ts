@@ -110,6 +110,29 @@ export const writeExplained = async (
   }
 };
 
+/**
+ * Everyday actions apply to the local copy and return at once; the server confirms behind (as in
+ * Linear). If it refuses, the change is undone and live-refresh says so. Forms for settings-like
+ * things (cycles, labels, states...) still wait, so their errors show in the form.
+ */
+const INSTANT: ReadonlySet<TEntity> = new Set<TEntity>([
+  "work_item",
+  "comment",
+  "reaction",
+  "vote",
+  "work_item_relation",
+  "work_item_link",
+  "work_item_subscription",
+  "notification",
+  "favorite",
+  "board_card",
+  "intake_item",
+]);
+
+/** Edits a request is still waiting for: their refusal reaches the screen as that request's error. */
+const awaited = new Set<string>();
+export const isAwaited = (opId: string) => awaited.has(opId);
+
 export const write = async (
   context: TEdgeContext,
   copy: ILocalCopy,
@@ -117,11 +140,18 @@ export const write = async (
   type: TOpType,
   entityId: string,
   fields: Record<string, unknown> = {},
-  waitMs = context.writeWaitMs
+  waitMs?: number
 ) => {
   const op = await copy.mutate(entity, type, entityId, fields);
-  if ((await copy.status()) !== "live") return;
-  const outcome = await copy.outcome(op.id, waitMs);
+  const wait = waitMs ?? (INSTANT.has(entity) ? 0 : context.writeWaitMs);
+  if (wait <= 0 || (await copy.status()) !== "live") return;
+  awaited.add(op.id);
+  let outcome: Awaited<ReturnType<ILocalCopy["outcome"]>>;
+  try {
+    outcome = await copy.outcome(op.id, wait);
+  } finally {
+    awaited.delete(op.id);
+  }
   if (outcome.state === "rejected") {
     const { status, code, field } = outcome.rejection;
     // Plane's screens show `error`: a role refusal gives Django's sentence there, with the code apart.

@@ -401,6 +401,16 @@ The owner hands a workspace to another workspace admin under **Settings > Genera
 The new owner accepts from the emailed link within 7 days; until then the owner can cancel. The
 old owner stays an admin.
 
+## Approved email domains and sessions
+
+- **Workspace settings > Security** (admins): approved email domains. Someone whose address is at one
+  can join from **Workspace invites** as a member, without an invitation, but only in a session that
+  proved the address (signed in with an email link or Google; a password alone does not). Public
+  providers such as gmail.com are refused. Up to 10 domains.
+- **Profile > Security > Active sessions**: each person sees where they are signed in (browser and
+  method) and can sign out one session or all others. Servers cache sessions for up to 30 seconds,
+  so a signed-out device can keep working that long.
+
 ## Emailed project exports
 
 Project admins use **Project settings > General > Email me a full export**: every row of the

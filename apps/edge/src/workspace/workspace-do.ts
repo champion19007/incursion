@@ -268,6 +268,18 @@ export class WorkspaceDO extends DurableObject<Env> {
     const check = canAddMember(this.roleOf(actorId), role);
     if (check) return denied(check);
     if (!isRole(role)) return fail(400, "invalid_role");
+    return this.insertMember(user, role);
+  }
+
+  /**
+   * Joining by an approved email domain, as a member. The auth object has checked the domain and
+   * that the person proved the address, so no admin acts here.
+   */
+  async joinByDomain(user: TMemberUser): Promise<TResult<TMemberView>> {
+    return this.insertMember(user, ROLE.MEMBER);
+  }
+
+  private async insertMember(user: TMemberUser, role: TRole): Promise<TResult<TMemberView>> {
     if (this.roleOf(user.id) !== null) return fail(409, "already_a_member");
     const t = now();
     this.sql.exec(
@@ -697,6 +709,7 @@ export class WorkspaceDO extends DurableObject<Env> {
       await this.dailyBackup();
       await this.refreshDiscover();
       await this.deleteOldExports();
+      this.rollOverCycles();
     }
     await this.syncIndexNow();
   }
@@ -1214,6 +1227,50 @@ export class WorkspaceDO extends DurableObject<Env> {
     const page = await this.env.FILES.list({ prefix: `exports/${workspace.id}/` });
     const old = page.objects.filter((object) => object.uploaded.getTime() < cutoff).map((object) => object.key);
     if (old.length > 0) await this.env.FILES.delete(old);
+  }
+
+  /**
+   * Cycle rollover (as in Linear): once a cycle has ended, its work that is not completed or
+   * cancelled moves to the project's next cycle, as system changes every open copy receives.
+   * With no next cycle yet, it waits and tries again the next day. Returns how many items moved.
+   */
+  rollOverCycles(today = new Date().toISOString().slice(0, 10)): number {
+    const ended = this.sql
+      .exec<{ id: string; project_id: string; end_date: string }>(
+        `SELECT id, project_id, end_date FROM cycles
+         WHERE archived_at IS NULL AND rolled_over_at IS NULL AND end_date IS NOT NULL AND substr(end_date, 1, 10) < ?`,
+        today
+      )
+      .toArray();
+    const moved = [];
+    for (const cycle of ended) {
+      const next = this.sql
+        .exec<{ id: string }>(
+          `SELECT id FROM cycles WHERE project_id = ? AND id != ? AND archived_at IS NULL AND start_date IS NOT NULL
+             AND substr(start_date, 1, 10) >= substr(?, 1, 10)
+           ORDER BY start_date LIMIT 1`,
+          cycle.project_id,
+          cycle.id,
+          cycle.end_date
+        )
+        .toArray()[0];
+      if (!next) continue;
+      const open = this.sql
+        .exec<{ id: string }>(
+          `SELECT w.id FROM work_items w JOIN states s ON s.id = w.state_id
+           WHERE w.cycle_id = ? AND w.archived_at IS NULL AND s.state_group NOT IN ('completed', 'cancelled')`,
+          cycle.id
+        )
+        .toArray();
+      for (const item of open) {
+        moved.push(
+          this.sync.commitSystem("system", "work_item", "update", item.id, { cycle_id: next.id }, cycle.project_id)
+        );
+      }
+      this.sql.exec("UPDATE cycles SET rolled_over_at = ? WHERE id = ?", now(), cycle.id);
+    }
+    if (moved.length > 0) this.deliver(moved);
+    return moved.length;
   }
 
   /** The daily refresh of every published project's Discover entry. */

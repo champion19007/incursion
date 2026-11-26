@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { handleEdgeRequest, toEdgeRequest } from "./adapter";
 import { roleRefusal, type TEdgeContext } from "./router";
 import { createTestEdge } from "./test-utils";
@@ -74,17 +74,15 @@ describe("agile configuration on edge", () => {
 });
 
 describe("role refusals on Plane's own screens", () => {
-  it("put Django's sentence where Plane's toasts read it", async () => {
+  it("undo a refused instant edit, and say why in a sentence", async () => {
     const { context, server, base } = await setup();
     server.refuseNext = { status: 403, code: "role_forbids_create_work" };
-    const refused = await call(context, "POST", `${base}/issues/`, { name: "Not allowed" });
-    expect(refused).toEqual({
-      status: 403,
-      data: {
-        error: "Your project role does not permit create work.",
-        code: "role_forbids_create_work",
-        detail: "Your project role does not permit create work.",
-      },
-    });
+    // Not refused as a request error any more (the fake server's instant undo can beat the reply).
+    expect((await call(context, "POST", `${base}/issues/`, { name: "Not allowed" })).status).not.toBe(403);
+    const names = async () =>
+      ((await call(context, "GET", `${base}/issues/`)).data.results as { name: string }[]).map((item) => item.name);
+    await vi.waitFor(async () => expect(await names()).not.toContain("Not allowed"));
+    // live-refresh shows this sentence in its "A change was not saved" toast.
+    expect(roleRefusal("role_forbids_create_work")).toBe("Your project role does not permit create work.");
   });
 });

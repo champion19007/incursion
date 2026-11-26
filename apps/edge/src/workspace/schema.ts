@@ -1191,6 +1191,18 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       );
     },
   },
+  {
+    version: 44,
+    name: "cycle rollover",
+    up: (sql) => {
+      // When a finished cycle's unfinished work moved on to the next cycle (server only, not synced).
+      sql.exec("ALTER TABLE cycles ADD COLUMN rolled_over_at INTEGER");
+      // Cycles that ended before this release are left as they are.
+      sql.exec(
+        "UPDATE cycles SET rolled_over_at = 0 WHERE end_date IS NOT NULL AND substr(end_date, 1, 10) < date('now')"
+      );
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

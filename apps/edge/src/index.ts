@@ -98,8 +98,14 @@ const acceptInvitations = async (env: Env, user: TUser) => {
   }
 };
 
-const signedIn = async (env: Env, result: { user: TUser; session: TSession }, status = 200) => {
-  await acceptInvitations(env, result.user);
+/** After any sign-in: pending invitations are joined and the session notes its browser. */
+const afterSignIn = async (request: Request, env: Env, user: TUser, session: TSession) => {
+  await acceptInvitations(env, user);
+  await authStub(env).tagSession(session.id, request.headers.get("user-agent") ?? "");
+};
+
+const signedIn = async (request: Request, env: Env, result: { user: TUser; session: TSession }, status = 200) => {
+  await afterSignIn(request, env, result.user, result.session);
   const token = await signSessionToken(
     { sid: result.session.id, uid: result.user.id, exp: result.session.expiresAt },
     env.SESSION_SECRET
@@ -190,7 +196,7 @@ route("POST", "/api/auth/signup", async (request, env) => {
     clientIp: clientIp(request),
   };
   if (typeof body.displayName === "string") input.displayName = body.displayName;
-  return signedIn(env, unwrap(await authStub(env).signup(input)), 201);
+  return signedIn(request, env, unwrap(await authStub(env).signup(input)), 201);
 });
 
 route("POST", "/api/auth/login", async (request, env) => {
@@ -198,6 +204,7 @@ route("POST", "/api/auth/login", async (request, env) => {
   const password = typeof body.password === "string" ? body.password : "";
   if (!password) throw new HttpError(400, "password_required");
   return signedIn(
+    request,
     env,
     unwrap(await authStub(env).login({ email: normaliseEmail(body.email), password, clientIp: clientIp(request) }))
   );
@@ -223,7 +230,7 @@ route("POST", "/api/auth/magic-link/verify", async (request, env) => {
     throw new HttpError(400, "invalid_or_expired_link");
   }
   const result = unwrap(await authStub(env).verifyMagicLink({ token: body.token, allowSignup: allowSignup(env) }));
-  return signedIn(env, result, result.created ? 201 : 200);
+  return signedIn(request, env, result, result.created ? 201 : 200);
 });
 
 // ---------------------------------------------------------------- Google (auth/google.ts)
@@ -301,12 +308,31 @@ route("GET", "/api/auth/google/callback", async (request, env, _params, url) => 
     );
   }
   const { user, session } = result.value;
-  await acceptInvitations(env, user);
+  await afterSignIn(request, env, user, session);
   const token = await signSessionToken({ sid: session.id, uid: user.id, exp: session.expiresAt }, env.SESSION_SECRET);
   const headers = new Headers({ location: saved.next });
   headers.append("set-cookie", sessionCookie(env.APP_ORIGIN, token, session.expiresAt - Math.floor(Date.now() / 1000)));
   headers.append("set-cookie", oauthCookie(env, "", 0));
   return new Response(null, { status: 302, headers });
+});
+
+// ---------------------------------------------------------------- sessions (Profile > Security)
+
+route("GET", "/api/auth/sessions", async (request, env) => {
+  const { user, session } = await authenticateSession(request, env);
+  return json({ sessions: await authStub(env).listSessions(user.id, session.id) });
+});
+
+route("POST", "/api/auth/sessions/revoke-others", async (request, env) => {
+  const { user, session } = await authenticateSession(request, env);
+  await authStub(env).revokeOtherSessions(user.id, session.id);
+  return new Response(null, { status: 204 });
+});
+
+route("DELETE", "/api/auth/sessions/:sessionId", async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  unwrap(await authStub(env).revokeSession(user.id, params.sessionId ?? ""));
+  return new Response(null, { status: 204 });
 });
 
 route("GET", "/api/auth/me", async (request, env) => {
@@ -526,6 +552,43 @@ const requireWorkspaceAdmin = async (request: Request, env: Env, slug: string) =
   if (role !== 20) throw new HttpError(403, "admin_required");
   return { user, workspace, stub };
 };
+
+// ---------------------------------------------------------------- approved domains
+
+route("GET", "/api/workspaces/:slug/domains", async (request, env, params) => {
+  const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  return json({ domains: await authStub(env).workspaceDomains(workspace.id) });
+});
+
+route("PUT", "/api/workspaces/:slug/domains", async (request, env, params) => {
+  const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const { domains } = await readJson<{ domains?: unknown }>(request);
+  return json({ domains: unwrap(await authStub(env).setWorkspaceDomains(workspace.id, domains)) });
+});
+
+/** A sign-in by email link or Google proved the address; a password alone did not. */
+const provedEmail = (session: TSession | null) => session?.method === "magic_link" || session?.method === "google";
+
+route("GET", "/api/users/me/joinable-workspaces", async (request, env) => {
+  const { user, session } = await authenticate(request, env);
+  return json({ workspaces: await authStub(env).joinableWorkspaces(user.id), emailProved: provedEmail(session) });
+});
+
+route("POST", "/api/workspaces/:slug/join", async (request, env, params) => {
+  const { user, session } = await authenticateSession(request, env);
+  if (!provedEmail(session)) throw new HttpError(403, "email_not_proved");
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
+  if (!(await authStub(env).canJoinByDomain(user.id, workspace.id))) throw new HttpError(403, "domain_not_approved");
+  unwrap(
+    await stub.joinByDomain({
+      id: user.id,
+      email: user.email,
+      displayName: user.displayName,
+      avatarUrl: user.avatarUrl,
+    })
+  );
+  return json({ joined: true, slug: workspace.slug }, { status: 201 });
+});
 
 // ---------------------------------------------------------------- ownership transfer
 

@@ -11,7 +11,8 @@ import { TABLE, type TSqlLike } from "./apply";
 
 /** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
 // 33: no table change; reloads copies so they get the features workspace v43 switched on.
-export const CLIENT_SCHEMA_VERSION = 33;
+// 34: cycles.rolled_over_at (workspace v44).
+export const CLIENT_SCHEMA_VERSION = 34;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -52,7 +53,8 @@ export const clientEntityTables = (p: string) => `
   CREATE TABLE IF NOT EXISTS ${p}cycles (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
     start_date TEXT, end_date TEXT, sort_order REAL NOT NULL, archived_at INTEGER,
-    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, availability REAL
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, availability REAL,
+    rolled_over_at INTEGER
   );
   CREATE TABLE IF NOT EXISTS ${p}modules (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',

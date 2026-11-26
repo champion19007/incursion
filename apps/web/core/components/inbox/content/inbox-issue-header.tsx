@@ -159,9 +159,8 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
 
   const handleInboxIssueDelete = async () => {
     if (!inboxIssue || !currentInboxIssueId) return;
-    await deleteInboxIssue(workspaceSlug, projectId, currentInboxIssueId).then(() => {
-      if (!isNotificationEmbed) router.push(`/${workspaceSlug}/projects/${projectId}/intake`);
-    });
+    await deleteInboxIssue(workspaceSlug, projectId, currentInboxIssueId);
+    if (!isNotificationEmbed) router.push(`/${workspaceSlug}/projects/${projectId}/intake`);
   };
 
   const handleIssueSnoozeAction = async () => {
@@ -201,15 +200,26 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
     [currentInboxIssueId, currentIssueIndex, filteredInboxIssueIds, projectId, router, workspaceSlug]
   );
 
+  // Triage from the keyboard, as in Linear: 1 accept, 2 duplicate, 3 decline, H snooze, J/K or arrows to move.
   const onKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (e.key === "ArrowUp") {
-        handleInboxIssueNavigation("prev");
-      } else if (e.key === "ArrowDown") {
-        handleInboxIssueNavigation("next");
-      }
+      const target = e.target as HTMLElement | null;
+      const typing =
+        !!target &&
+        (target.isContentEditable ||
+          ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+          target.closest(".tiptap"));
+      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "arrowup" || key === "k") handleInboxIssueNavigation("prev");
+      else if (key === "arrowdown" || key === "j") handleInboxIssueNavigation("next");
+      else if (key === "1" && canMarkAsAccepted) setAcceptIssueModal(true);
+      else if (key === "2" && canMarkAsDuplicate) setSelectDuplicateIssue(true);
+      else if (key === "3" && canMarkAsDeclined) setDeclineIssueModal(true);
+      else if (key === "h" && isAllowed) void handleIssueSnoozeAction();
     },
-    [handleInboxIssueNavigation]
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the snooze action reads current state each render
+    [handleInboxIssueNavigation, canMarkAsAccepted, canMarkAsDuplicate, canMarkAsDeclined, isAllowed]
   );
 
   const handleActionWithPermission = (isAdmin: boolean, action: () => void, errorMessage: string) => {

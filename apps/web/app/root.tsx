@@ -40,6 +40,8 @@ const APP_TITLE = "Qwertyqas | Simple, extensible, open-source project managemen
 export const links: LinksFunction = () => [
   { rel: "icon", type: "image/svg+xml", href: brandIcon },
   { rel: "manifest", href: "/manifest.json" },
+  // iPhones ignore SVG icons: this PNG is what "Add to Home Screen" shows.
+  { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
   { rel: "stylesheet", href: globalStyles },
   {
     rel: "preload",

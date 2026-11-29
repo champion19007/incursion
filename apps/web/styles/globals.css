@@ -5,6 +5,14 @@
 @import "./emoji.css";
 @plugin "@tailwindcss/typography";
 
+/* The date picker's month and year menus are native selects with a transparent background. The
+   open list took the inherited light text but fell back to a white background, so month names
+   were unreadable in the dark theme. Give the options the theme's own colours. */
+.rdp-dropdown option {
+  background-color: var(--bg-surface-1);
+  color: var(--txt-primary);
+}
+
 /* stickies and editor colors */
 :root {
   /* text colors */

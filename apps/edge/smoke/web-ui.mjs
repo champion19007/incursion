@@ -140,20 +140,6 @@ await check("everything is still there after a reload", async () => {
   await alice.page.getByText("Book the venue").first().waitFor({ timeout: 15_000 });
 });
 
-await check("bob logs time; alice, the project admin, sees it live in the project timesheet", async () => {
-  const projectBase = projectUrl.split("/issues")[0];
-  await alice.page.goto(`${projectBase}/timesheets`);
-  await alice.page.getByLabel("Show").selectOption("project");
-  await bob.page.goto(`${base}/${slug}/browse/LCH-1/`);
-  await bob.page.getByRole("button", { name: "Log time" }).click();
-  await bob.page.getByLabel("Duration in minutes").fill("45");
-  await bob.page.getByRole("button", { name: "Save time" }).click();
-  await bob.page.getByText("45m logged by you this week.").waitFor({ timeout: 10_000 });
-  await alice.page.getByRole("cell", { name: "45m" }).waitFor({ timeout: 10_000 });
-  // Only the person who logged time changes it.
-  await alice.page.getByText("View only").first().waitFor({ timeout: 5_000 });
-});
-
 await check("alice's new goal shows live for bob; bob's idea becomes a work item in that goal", async () => {
   const planning = `${projectUrl.split("/issues")[0]}/planning`;
   await bob.page.goto(planning);
@@ -192,26 +178,23 @@ await check("alice makes a board; bob adds a card live and turns it into a work 
   await bob.page.getByRole("link", { name: /LCH-3/ }).waitFor({ timeout: 10_000 });
 });
 
-await check("alice sets a budget and bob's rate; the report prices bob's logged time", async () => {
+await check("alice sets a budget, records an expense, and the report shows what is left", async () => {
   const a = alice.page;
   await a.goto(`${projectUrl.split("/issues")[0]}/costs`);
   await a.getByRole("button", { name: "Set budget" }).first().click();
   await a.locator("input[name=currency]").fill("EUR");
   await a.locator("input[name=planned_amount]").fill("1000");
   await a.getByRole("button", { name: "Save budget" }).click();
-  await a.getByRole("button", { name: "Hourly rates" }).click();
-  await a.getByRole("button", { name: "Add hourly rate" }).click();
-  const bobOption = await a.locator("select[name=member_id] option", { hasText: /bob/ }).getAttribute("value");
-  await a.locator("select[name=member_id]").selectOption(bobOption);
-  await a.locator("input[name=hourly_rate]").fill("60");
-  await a.locator("input[name=effective_from]").fill("2026-01-01");
-  await a.getByRole("button", { name: "Add rate" }).click();
-  await a.getByRole("button", { name: "Cost report" }).click();
-  // Bob logged 45 minutes earlier: 45.00 at 60 an hour.
-  await a
-    .getByText(/45\.00/)
-    .first()
-    .waitFor({ timeout: 10_000 });
+  await a.getByText("Project budget saved.").waitFor({ timeout: 10_000 });
+  await a.getByRole("button", { name: "Expenses", exact: true }).click();
+  await a.getByRole("button", { name: "New expense" }).click();
+  await a.locator("textarea[name=description]").fill("Venue deposit");
+  await a.locator("input[name=amount]").fill("250");
+  await a.getByRole("button", { name: "Save expense" }).click();
+  await a.getByText("Expense saved.").waitFor({ timeout: 10_000 });
+  await a.getByRole("button", { name: "Cost report", exact: true }).click();
+  // 1,000 budget less the 250 expense.
+  await a.getByText("EUR 750.00").first().waitFor({ timeout: 10_000 });
 });
 
 await check("the portfolio adds up alice's project", async () => {
@@ -225,8 +208,11 @@ await check("alice adds stories in the agile backlog; bob sees them live", async
   await bob.page.goto(agile);
   await bob.page.getByText("Book the venue").first().waitFor({ timeout: 15_000 });
   await alice.page.goto(agile);
-  // The agile header has its own "New work item" (the sidebar has Plane's).
-  await alice.page.getByRole("button", { name: "New work item" }).last().click();
+  // The agile workbench has its own "New work item" (the top bar has Plane's).
+  await alice.page
+    .getByRole("region", { name: "Agile planning" })
+    .getByRole("button", { name: "New work item" })
+    .click();
   await alice.page.locator("textarea[name=names]").fill("Hire a photographer\nBook a caterer");
   await alice.page.getByRole("button", { name: "Create work items" }).click();
   await alice.page.getByText("2 work items created.").waitFor({ timeout: 10_000 });

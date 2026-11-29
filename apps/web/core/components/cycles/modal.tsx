@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  * See the LICENSE file for details.
  */
+/* oxlint-disable promise/always-return -- Plane's existing submit chains; behaviour unchanged */
 
 import { useEffect, useState } from "react";
 import { mutate } from "swr";
@@ -97,10 +98,10 @@ export function CycleCreateUpdateModal(props: CycleModalProps) {
       });
   };
 
-  const dateChecker = async (projectId: string, payload: CycleDateCheckData) => {
+  const dateChecker = async (targetProjectId: string, payload: CycleDateCheckData) => {
     let status = false;
 
-    await cycleService.cycleDateCheck(workspaceSlug, projectId, payload).then((res) => {
+    await cycleService.cycleDateCheck(workspaceSlug, targetProjectId, payload).then((res) => {
       status = res.status;
     });
 
@@ -183,7 +184,7 @@ export function CycleCreateUpdateModal(props: CycleModalProps) {
   });
 
   return (
-    <ModalCore isOpen={isOpen} position={EModalPosition.TOP} width={EModalWidth.XXL}>
+    <ModalCore isOpen={isOpen} position={EModalPosition.TOP} width={EModalWidth.XXXXL}>
       <CycleForm
         handleFormSubmit={handleFormSubmit}
         handleClose={handleClose}

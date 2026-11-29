@@ -4,11 +4,13 @@
  * See the LICENSE file for details.
  */
 
-import React from "react";
+import React, { useState } from "react";
 // plane imports
 import type { TIssueServiceType, TWorkItemWidgets } from "@plane/types";
+import { isEdgeBackend } from "@/edge/config";
 // local imports
 import { IssueDetailWidgetActionButtons } from "./action-buttons";
+import { IssueChecklist } from "./checklist/root";
 import { IssueDetailWidgetCollapsibles } from "./issue-detail-widget-collapsibles";
 import { IssueDetailWidgetModals } from "./issue-detail-widget-modals";
 
@@ -32,6 +34,8 @@ export function IssueDetailWidgets(props: Props) {
     issueServiceType,
     hideWidgets,
   } = props;
+  // The checklist (edge backend only) shows once it has items or the chip opened it.
+  const [addingChecklistItem, setAddingChecklistItem] = useState(false);
 
   return (
     <>
@@ -43,7 +47,19 @@ export function IssueDetailWidgets(props: Props) {
           disabled={disabled}
           issueServiceType={issueServiceType}
           hideWidgets={hideWidgets}
+          onAddChecklistItem={isEdgeBackend ? () => setAddingChecklistItem(true) : undefined}
         />
+        {isEdgeBackend && (
+          <IssueChecklist
+            workspaceSlug={workspaceSlug}
+            projectId={projectId}
+            issueId={issueId}
+            disabled={disabled}
+            issueServiceType={issueServiceType}
+            adding={addingChecklistItem}
+            onAddingChange={setAddingChecklistItem}
+          />
+        )}
         <IssueDetailWidgetCollapsibles
           workspaceSlug={workspaceSlug}
           projectId={projectId}

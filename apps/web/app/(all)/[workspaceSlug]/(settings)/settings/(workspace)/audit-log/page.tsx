@@ -11,7 +11,7 @@ import useSWR from "swr";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { Button } from "@plane/propel/button";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
-import { PageHead } from "@/components/core/page-title";
+import { WorkspacePageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
 import { WorkspaceSettingsTabHeader } from "@/components/settings/workspace/tab-header";
@@ -140,7 +140,7 @@ function AuditLogPage() {
 
   return (
     <SettingsContentWrapper header={<WorkspaceSettingsTabHeader tab="audit-log" />} hugging>
-      <PageHead title="Audit log" />
+      <WorkspacePageHead title="Audit log" />
       <div className="flex w-full flex-col gap-y-4">
         <SettingsHeading
           title="Audit log"

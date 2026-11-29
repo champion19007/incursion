@@ -63,12 +63,12 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
   return (
     <div className="flex w-full flex-col divide-y-2 divide-subtle-1">
       <div className="w-full overflow-y-auto">
-        <h5 className="mb-2 text-body-sm-medium">Properties</h5>
+        <h5 className="mb-2 text-14 font-bold text-primary">Properties</h5>
         <div className={`divide-y-2 divide-subtle-1 ${!isEditable ? "opacity-60" : ""}`}>
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-0.5">
             {/* Intake State */}
-            <div className="flex h-8 items-center gap-2">
-              <div className="flex w-2/5 flex-shrink-0 items-center gap-1 text-13 text-tertiary">
+            <div className="flex min-h-10 items-center gap-2 rounded-md border border-subtle px-2.5 py-1">
+              <div className="flex w-2/5 flex-shrink-0 items-center gap-1.5 text-12 text-tertiary">
                 <StatePropertyIcon className="h-4 w-4 flex-shrink-0" />
                 <span>State</span>
               </div>
@@ -81,15 +81,15 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
                   buttonVariant="transparent-with-text"
                   className="group w-3/5 flex-grow"
                   buttonContainerClassName="w-full text-left"
-                  buttonClassName="text-13"
+                  buttonClassName="text-13 font-bold"
                   dropdownArrow
                   dropdownArrowClassName="h-3.5 w-3.5 hidden group-hover:inline"
                 />
               )}
             </div>
             {/* Assignee */}
-            <div className="flex h-8 items-center gap-2">
-              <div className="flex w-2/5 flex-shrink-0 items-center gap-1 text-13 text-tertiary">
+            <div className="flex min-h-10 items-center gap-2 rounded-md border border-subtle px-2.5 py-1">
+              <div className="flex w-2/5 flex-shrink-0 items-center gap-1.5 text-12 text-tertiary">
                 <MembersPropertyIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Assignees</span>
               </div>
@@ -116,8 +116,8 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
               />
             </div>
             {/* Priority */}
-            <div className="flex h-8 items-center gap-2">
-              <div className="flex w-2/5 flex-shrink-0 items-center gap-1 text-13 text-tertiary">
+            <div className="flex min-h-10 items-center gap-2 rounded-md border border-subtle px-2.5 py-1">
+              <div className="flex w-2/5 flex-shrink-0 items-center gap-1.5 text-12 text-tertiary">
                 <PriorityPropertyIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Priority</span>
               </div>
@@ -138,8 +138,8 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
         <div className={`mt-3 divide-y-2 divide-subtle-1 ${!isEditable ? "opacity-60" : ""}`}>
           <div className="flex flex-col gap-3">
             {/* Due Date */}
-            <div className="flex h-8 items-center gap-2">
-              <div className="flex w-2/5 flex-shrink-0 items-center gap-1 text-13 text-tertiary">
+            <div className="flex min-h-10 items-center gap-2 rounded-md border border-subtle px-2.5 py-1">
+              <div className="flex w-2/5 flex-shrink-0 items-center gap-1.5 text-12 text-tertiary">
                 <DueDatePropertyIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Due date</span>
               </div>
@@ -163,8 +163,8 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
               />
             </div>
             {/* Labels */}
-            <div className="flex min-h-8 items-center gap-2">
-              <div className="flex w-2/5 flex-shrink-0 items-center gap-1 text-13 text-tertiary">
+            <div className="flex min-h-10 items-center gap-2 rounded-md border border-subtle px-2.5 py-1">
+              <div className="flex w-2/5 flex-shrink-0 items-center gap-1.5 text-12 text-tertiary">
                 <LabelPropertyIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Labels</span>
               </div>
@@ -186,8 +186,8 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
 
             {/* duplicate to*/}
             {duplicateIssueDetails && (
-              <div className="flex min-h-8 gap-2">
-                <div className="flex w-2/5 flex-shrink-0 gap-1 pt-2 text-13 text-tertiary">
+              <div className="flex min-h-10 gap-2 rounded-md border border-subtle px-2.5 py-1">
+                <div className="flex w-2/5 flex-shrink-0 gap-1.5 pt-2 text-12 text-tertiary">
                   <DuplicatePropertyIcon className="h-4 w-4 flex-shrink-0" />
                   <span>Duplicate of</span>
                 </div>

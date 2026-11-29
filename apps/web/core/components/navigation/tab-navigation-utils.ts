@@ -13,6 +13,11 @@ export type TTabPreferences = {
 // Constants
 export const TAB_PREFS_KEY = "plane_tab_prefs";
 export const DEFAULT_TAB_KEY = "work_items";
+/**
+ * Tabs that start in the "More" menu until a person chooses to show them: ten tabs in a row read as
+ * clutter, and these are used less often than the first seven. Anyone can show them from "More".
+ */
+export const DEFAULT_MORE_MENU_TABS = ["planning", "boards", "costs"];
 
 /**
  * Get tab preferences for a specific project from localStorage

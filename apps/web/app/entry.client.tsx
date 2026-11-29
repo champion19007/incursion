@@ -10,8 +10,12 @@ import { HydratedRouter } from "react-router/dom";
 
 import polyfills from "@/lib/polyfills";
 import { isStaleAssetErrorMessage, recoverFromStaleAsset } from "@/lib/stale-asset-error";
+import { startOpenMotion } from "@/lib/open-motion";
 
 void polyfills;
+
+// Menus and dialogs grow out of the place you clicked (lib/open-motion.ts).
+startOpenMotion();
 
 const registerOfflineShell = () => void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
 

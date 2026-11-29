@@ -240,6 +240,19 @@ describe("schema versions and migrations", () => {
     });
   });
 
+  it("puts every existing workspace in Combined mode and accepts only the three modes (auth v16)", async () => {
+    const mode = AUTH_MIGRATIONS.find((m) => m.version === 16)!;
+    await runInDurableObject(workspaceStub(env, crypto.randomUUID()), (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("CREATE TABLE workspaces (id TEXT PRIMARY KEY) STRICT");
+      sql.exec("INSERT INTO workspaces (id) VALUES ('w1')");
+      state.storage.transactionSync(() => mode.up(sql));
+      expect(sql.exec("SELECT mode FROM workspaces").one().mode).toBe("combined");
+      sql.exec("UPDATE workspaces SET mode = 'startup'");
+      expect(() => sql.exec("UPDATE workspaces SET mode = 'huge'")).toThrow();
+    });
+  });
+
   it("adds single sign-on and SCIM settings that go with their workspace (auth v15)", async () => {
     const sso = AUTH_MIGRATIONS.find((m) => m.version === 15)!;
     await runInDurableObject(workspaceStub(env, crypto.randomUUID()), (_instance, state) => {
@@ -534,6 +547,31 @@ describe("schema versions and migrations", () => {
       add("r1");
       // A second identical reaction is refused even with no comment (NULLs would slip past UNIQUE).
       expect(() => add("r2")).toThrow(/UNIQUE/);
+    });
+  });
+
+  it("adds checklist items to a database that already has work items (workspace v50)", async () => {
+    const p = await setupProject();
+    const { itemId } = await p.createItem(p.member);
+    const checklists = WORKSPACE_MIGRATIONS.find((m) => m.version === 50)!;
+    await runInDurableObject(p.stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("DROP TABLE checklist_items");
+      state.storage.transactionSync(() => checklists.up(sql));
+      expect(sql.exec("SELECT count(*) AS n FROM work_items").one().n).toBe(1);
+      const add = (id: string, done: number) =>
+        sql.exec(
+          `INSERT INTO checklist_items (id, project_id, work_item_id, text, done, sort_order, created_by, created_at, updated_at)
+           VALUES (?, ?, ?, 'Step', ?, 65535, 'u1', 0, 0)`,
+          id,
+          p.projectId,
+          itemId,
+          done
+        );
+      add("c1", 1);
+      // done is a flag.
+      expect(() => add("c2", 2)).toThrow();
+      expect(sql.exec("SELECT done FROM checklist_items").toArray()).toEqual([{ done: 1 }]);
     });
   });
 });

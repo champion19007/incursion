@@ -6,7 +6,7 @@
 
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { PageHead } from "@/components/core/page-title";
+import { ProjectPageHead } from "@/components/core/page-title";
 import { ProjectTemplates } from "@/components/project/settings/templates";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsPageHeader } from "@/components/settings/page-header";
@@ -18,7 +18,7 @@ function TemplatesSettingsPage() {
       header={<SettingsPageHeader leftItem={<span className="text-13 font-medium">Templates</span>} />}
       hugging
     >
-      <PageHead title="Templates" />
+      <ProjectPageHead projectId={projectId?.toString() ?? ""} titleKey="Templates" />
       <ProjectTemplates workspaceSlug={workspaceSlug?.toString() ?? ""} projectId={projectId?.toString() ?? ""} />
     </SettingsContentWrapper>
   );

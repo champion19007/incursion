@@ -53,6 +53,20 @@ if (!process.argv.includes("--no-build")) {
 console.log(`\nStarting the Worker. Open ${origin} once it says "Ready".\n`);
 await run(
   "npx",
-  ["wrangler", "dev", "--env", "preview", "--var", `APP_ORIGIN:${origin}`, "--ip", "127.0.0.1", "--port", port],
+  // --local: no remote bindings. Workers AI only runs on Cloudflare and would otherwise make wrangler
+  // ask for an API token; locally the AI assistant is simply unavailable.
+  [
+    "wrangler",
+    "dev",
+    "--local",
+    "--env",
+    "preview",
+    "--var",
+    `APP_ORIGIN:${origin}`,
+    "--ip",
+    "127.0.0.1",
+    "--port",
+    port,
+  ],
   { cwd: edge }
 );

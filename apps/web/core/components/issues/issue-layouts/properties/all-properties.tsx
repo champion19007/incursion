@@ -38,8 +38,10 @@ import { useDueDateClass } from "@/hooks/use-due-date-class";
 import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // local components
+import { WorkItemBlockerBadges } from "./blocker-badge";
 import { IssuePropertyLabels } from "./labels";
 import { WithDisplayPropertiesHOC } from "./with-display-properties-HOC";
+import { shownProperties } from "./shown-properties";
 
 export interface IIssueProperties {
   issue: TIssue;
@@ -52,7 +54,16 @@ export interface IIssueProperties {
 }
 
 export const IssueProperties = observer(function IssueProperties(props: IIssueProperties) {
-  const { issue, updateIssue, displayProperties, isReadOnly, className, isEpic = false } = props;
+  const {
+    issue,
+    updateIssue,
+    displayProperties: chosenDisplayProperties,
+    isReadOnly,
+    className,
+    isEpic = false,
+  } = props;
+  // Only properties with a value are drawn, so rows stay as quiet as a Shortcut card.
+  const displayProperties = chosenDisplayProperties ? shownProperties(chosenDisplayProperties, issue) : undefined;
   // i18n
   const { t } = useTranslation();
   // store hooks
@@ -192,6 +203,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
 
   return (
     <div className={className}>
+      <WorkItemBlockerBadges issue={issue} />
       {/* basic properties */}
       {/* state */}
       <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="state">

@@ -37,13 +37,28 @@ const CHOICES: {
   },
 };
 
-const TOGGLES: { key: "pointerCursors" | "reduceMotion"; title: string; description: string }[] = [
+const TOGGLES: {
+  key: "pointerCursors" | "reduceMotion" | "assignSelfOnCreate" | "fadeStaleCards";
+  title: string;
+  description: string;
+}[] = [
   {
     key: "pointerCursors",
     title: "Pointer cursors",
     description: "Show a hand cursor over buttons and other clickable things.",
   },
   { key: "reduceMotion", title: "Reduce motion", description: "Turn off animations and transitions." },
+  {
+    key: "assignSelfOnCreate",
+    title: "Assign to me",
+    description: "New work items you create start with you as the assignee. You can still change it before saving.",
+  },
+  {
+    key: "fadeStaleCards",
+    title: "Fade stale cards",
+    description:
+      "Started work items with no update for a week or more fade on boards and lists, more the longer they wait.",
+  },
 ];
 
 export const ProfileSettingsDefaultPreferencesList = observer(function ProfileSettingsDefaultPreferencesList() {

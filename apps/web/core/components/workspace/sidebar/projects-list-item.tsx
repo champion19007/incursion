@@ -292,10 +292,10 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
           <DropIndicator classNames="absolute top-0" isVisible={instruction === "DRAG_OVER"} />
           <div
             className={cn(
-              "group/project-item relative flex w-full items-center rounded-md px-2 py-1.5 text-primary hover:bg-layer-transparent-hover",
+              "group/project-item relative flex h-7 w-full items-center rounded-md px-2 text-primary hover:bg-layer-transparent-hover",
               {
                 "bg-surface-2": isMenuActive,
-                "bg-layer-transparent-active": shouldHighlightProject,
+                "bg-layer-1": shouldHighlightProject,
               }
             )}
             id={`${project?.id}`}
@@ -478,8 +478,11 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
               leaveTo="transform scale-95 opacity-0"
             >
               {isProjectListOpen && (
-                <Disclosure.Panel as="div" className="relative mt-1 mb-1.5 flex flex-col gap-0.5 pl-6">
-                  <div className="absolute top-0 bottom-1 left-[15px] w-[1px] bg-layer-3" />
+                <Disclosure.Panel
+                  as="div"
+                  className="mt-0.5 mb-1 ml-[15px] flex flex-col gap-0.5 border-l border-subtle pl-2"
+                >
+                  {/* Feature links hang off a thin guide line under the project's icon. */}
                   <ProjectNavigation workspaceSlug={workspaceSlug.toString()} projectId={projectId.toString()} />
                 </Disclosure.Panel>
               )}

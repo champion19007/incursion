@@ -50,6 +50,7 @@ type Props = {
   handleClose: () => void;
   isArchived?: boolean;
 };
+import { SidebarPropertyListItem } from "@/components/common/layout/sidebar/property-list-item";
 
 // TODO: refactor this component
 export const ModuleAnalyticsSidebar = observer(function ModuleAnalyticsSidebar(props: Props) {
@@ -71,7 +72,7 @@ export const ModuleAnalyticsSidebar = observer(function ModuleAnalyticsSidebar(p
   const moduleDetails = getModuleById(moduleId);
   const areEstimateEnabled = projectId && areEstimateEnabledByProjectId(projectId.toString());
   const estimateType = areEstimateEnabled && currentActiveEstimateId && estimateById(currentActiveEstimateId);
-  const isEstimatePointValid = estimateType && estimateType?.type == EEstimateSystem.POINTS ? true : false;
+  const isEstimatePointValid = Boolean(estimateType && estimateType?.type == EEstimateSystem.POINTS);
 
   const { reset, control } = useForm({
     defaultValues,
@@ -215,8 +216,8 @@ export const ModuleAnalyticsSidebar = observer(function ModuleAnalyticsSidebar(p
                     </span>
                   }
                   value={value}
-                  onChange={(value: any) => {
-                    submitChanges({ status: value });
+                  onChange={(status: any) => {
+                    submitChanges({ status });
                   }}
                   disabled={!isEditingAllowed || isArchived}
                 >
@@ -243,67 +244,46 @@ export const ModuleAnalyticsSidebar = observer(function ModuleAnalyticsSidebar(p
           />
         )}
 
-        <div className="flex flex-col gap-5 pt-2.5 pb-6">
-          <div className="flex items-center justify-start gap-1">
-            <div className="flex w-2/5 items-center justify-start gap-2 text-tertiary">
-              <StartDatePropertyIcon className="h-4 w-4" />
-              <span className="text-14">{t("date_range")}</span>
-            </div>
-            <div className="h-7">
-              <Controller
-                control={control}
-                name="start_date"
-                render={({ field: { value: startDateValue, onChange: onChangeStartDate } }) => (
-                  <Controller
-                    control={control}
-                    name="target_date"
-                    render={({ field: { value: endDateValue, onChange: onChangeEndDate } }) => {
-                      const startDate = getDate(startDateValue);
-                      const endDate = getDate(endDateValue);
-                      return (
-                        <DateRangeDropdown
-                          buttonContainerClassName="w-full"
-                          buttonVariant="background-with-text"
-                          value={{
-                            from: startDate,
-                            to: endDate,
-                          }}
-                          onSelect={(val) => {
-                            onChangeStartDate(val?.from ? renderFormattedPayloadDate(val.from) : null);
-                            onChangeEndDate(val?.to ? renderFormattedPayloadDate(val.to) : null);
-                            handleDateChange(val?.from, val?.to);
-                          }}
-                          placeholder={{
-                            from: t("start_date"),
-                            to: t("end_date"),
-                          }}
-                          disabled={!isEditingAllowed || isArchived}
-                        />
-                      );
-                    }}
-                  />
-                )}
-              />
-            </div>
-          </div>
-          <div className="flex items-center justify-start gap-1">
-            <div className="flex w-2/5 items-center justify-start gap-2 text-tertiary">
-              <SquareUser className="h-4 w-4" />
-              <span className="text-14">{t("lead")}</span>
-            </div>
+        {/* The same stacked tiles as the work item page (Shortcut's field tiles), 2px apart. */}
+        <div className="flex flex-col gap-0.5 pt-2.5 pb-6">
+          <SidebarPropertyListItem icon={StartDatePropertyIcon} label={t("date_range")}>
+            <Controller
+              control={control}
+              name="start_date"
+              render={({ field: { value: startDateValue, onChange: onChangeStartDate } }) => (
+                <Controller
+                  control={control}
+                  name="target_date"
+                  render={({ field: { value: endDateValue, onChange: onChangeEndDate } }) => (
+                    <DateRangeDropdown
+                      buttonContainerClassName="w-full h-6"
+                      buttonVariant="transparent-with-text"
+                      value={{ from: getDate(startDateValue), to: getDate(endDateValue) }}
+                      onSelect={(val) => {
+                        onChangeStartDate(val?.from ? renderFormattedPayloadDate(val.from) : null);
+                        onChangeEndDate(val?.to ? renderFormattedPayloadDate(val.to) : null);
+                        handleDateChange(val?.from, val?.to);
+                      }}
+                      placeholder={{ from: t("start_date"), to: t("end_date") }}
+                      disabled={!isEditingAllowed || isArchived}
+                    />
+                  )}
+                />
+              )}
+            />
+          </SidebarPropertyListItem>
+          <SidebarPropertyListItem icon={SquareUser} label={t("lead")}>
             <Controller
               control={control}
               name="lead_id"
               render={({ field: { value } }) => (
-                <div className="h-7 w-3/5">
+                <div className="h-6 w-full">
                   <MemberDropdown
                     value={value ?? null}
-                    onChange={(val) => {
-                      submitChanges({ lead_id: val });
-                    }}
+                    onChange={(val) => submitChanges({ lead_id: val })}
                     projectId={projectId?.toString() ?? ""}
                     multiple={false}
-                    buttonVariant="background-with-text"
+                    buttonVariant="transparent-with-text"
                     placeholder={t("lead")}
                     disabled={!isEditingAllowed || isArchived}
                     icon={SquareUser}
@@ -311,55 +291,34 @@ export const ModuleAnalyticsSidebar = observer(function ModuleAnalyticsSidebar(p
                 </div>
               )}
             />
-          </div>
-          <div className="flex items-center justify-start gap-1">
-            <div className="flex w-2/5 items-center justify-start gap-2 text-tertiary">
-              <MembersPropertyIcon className="h-4 w-4" />
-              <span className="text-14">{t("members")}</span>
-            </div>
+          </SidebarPropertyListItem>
+          <SidebarPropertyListItem icon={MembersPropertyIcon} label={t("members")}>
             <Controller
               control={control}
               name="member_ids"
               render={({ field: { value } }) => (
-                <div className="h-7 w-3/5">
+                <div className="h-6 w-full">
                   <MemberDropdown
                     value={value ?? []}
-                    onChange={(val: string[]) => {
-                      submitChanges({ member_ids: val });
-                    }}
+                    onChange={(val: string[]) => submitChanges({ member_ids: val })}
                     multiple
                     projectId={projectId?.toString() ?? ""}
-                    buttonVariant={value && value?.length > 0 ? "transparent-without-text" : "background-with-text"}
+                    buttonVariant={value && value.length > 0 ? "transparent-without-text" : "transparent-with-text"}
                     buttonClassName={value && value.length > 0 ? "hover:bg-transparent px-0" : ""}
                     disabled={!isEditingAllowed || isArchived}
                   />
                 </div>
               )}
             />
-          </div>
-          <div className="flex items-center justify-start gap-1">
-            <div className="flex w-2/5 items-center justify-start gap-2 text-tertiary">
-              <WorkItemsIcon className="h-4 w-4" />
-              <span className="text-14">{t("issues")}</span>
-            </div>
-            <div className="flex h-7 w-3/5 items-center">
-              <span className="px-1.5 text-13 text-tertiary">{issueCount}</span>
-            </div>
-          </div>
-
-          {/**
-           * NOTE: Render this section when estimate points of he projects is enabled and the estimate system is points
-           */}
+          </SidebarPropertyListItem>
+          <SidebarPropertyListItem icon={WorkItemsIcon} label={t("issues")}>
+            <span className="px-2">{issueCount}</span>
+          </SidebarPropertyListItem>
+          {/* Only when the project estimates in points. */}
           {isEstimatePointValid && (
-            <div className="flex items-center justify-start gap-1">
-              <div className="flex w-2/5 items-center justify-start gap-2 text-tertiary">
-                <WorkItemsIcon className="h-4 w-4" />
-                <span className="text-14">{t("points")}</span>
-              </div>
-              <div className="flex h-7 w-3/5 items-center">
-                <span className="px-1.5 text-13 text-tertiary">{issueEstimatePointCount}</span>
-              </div>
-            </div>
+            <SidebarPropertyListItem icon={WorkItemsIcon} label={t("points")}>
+              <span className="px-2">{issueEstimatePointCount}</span>
+            </SidebarPropertyListItem>
           )}
         </div>
 

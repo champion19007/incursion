@@ -37,6 +37,12 @@ export const getRandomStickyColor = (): string => {
   return STICKY_COLORS_LIST[randomIndex].key;
 };
 
+/** Puts the cursor in the first note on the page (the newest), once it has rendered. */
+const focusFirstSticky = () =>
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(".qq-sticky .ProseMirror")?.focus())
+  );
+
 export const useStickyOperations = (props: TProps) => {
   const { workspaceSlug } = props;
   // store hooks
@@ -44,20 +50,19 @@ export const useStickyOperations = (props: TProps) => {
     useSticky();
   const { t } = useTranslation();
 
-  const isValid = (data: Partial<TSticky>) => {
-    if (data.name && data.name.length > 100) {
-      setToast({
-        type: TOAST_TYPE.ERROR,
-        title: t("stickies.toasts.not_updated.title"),
-        message: t("stickies.toasts.errors.wrong_name"),
-      });
-      return false;
-    }
-    return true;
-  };
-
-  const stickyOperations: TOperations = useMemo(
-    () => ({
+  const stickyOperations: TOperations = useMemo(() => {
+    const isValid = (data: Partial<TSticky>) => {
+      if (data.name && data.name.length > 100) {
+        setToast({
+          type: TOAST_TYPE.ERROR,
+          title: t("stickies.toasts.not_updated.title"),
+          message: t("stickies.toasts.errors.wrong_name"),
+        });
+        return false;
+      }
+      return true;
+    };
+    return {
       create: async (data?: Partial<TSticky>) => {
         try {
           const payload: Partial<TSticky> = {
@@ -68,18 +73,16 @@ export const useStickyOperations = (props: TProps) => {
           // check if latest sticky is empty
           if (workspaceStickIds && workspaceStickIds.length >= 0) {
             const latestSticky = stickies[workspaceStickIds[0]];
+            // An empty note is already first: write in that one instead of warning.
             if (latestSticky && (!latestSticky.description_html || isCommentEmpty(latestSticky.description_html))) {
-              setToast({
-                message: t("stickies.toasts.errors.already_exists"),
-                type: TOAST_TYPE.WARNING,
-                title: t("stickies.toasts.not_created.title"),
-              });
+              focusFirstSticky();
               return;
             }
           }
           if (!workspaceSlug) throw new Error("Missing required fields");
           if (!isValid(payload)) return;
           await createSticky(workspaceSlug, payload);
+          focusFirstSticky();
           setToast({
             type: TOAST_TYPE.SUCCESS,
             title: t("stickies.toasts.created.title"),
@@ -126,15 +129,10 @@ export const useStickyOperations = (props: TProps) => {
           });
         }
       },
-      updatePosition: async (
-        workspaceSlug: string,
-        sourceId: string,
-        droppedId: string,
-        instruction: InstructionType
-      ) => {
+      updatePosition: async (slug: string, sourceId: string, droppedId: string, instruction: InstructionType) => {
         try {
-          if (!workspaceSlug) throw new Error("Missing required fields");
-          await updateStickyPosition(workspaceSlug, sourceId, droppedId, instruction);
+          if (!slug) throw new Error("Missing required fields");
+          await updateStickyPosition(slug, sourceId, droppedId, instruction);
         } catch (error) {
           console.error("Error in updating sticky position:", error);
           setToast({
@@ -144,9 +142,17 @@ export const useStickyOperations = (props: TProps) => {
           });
         }
       },
-    }),
-    [createSticky, deleteSticky, getWorkspaceStickyIds, stickies, updateSticky, updateStickyPosition, workspaceSlug]
-  );
+    };
+  }, [
+    createSticky,
+    deleteSticky,
+    getWorkspaceStickyIds,
+    stickies,
+    t,
+    updateSticky,
+    updateStickyPosition,
+    workspaceSlug,
+  ]);
 
   return {
     stickyOperations,

@@ -94,6 +94,8 @@ export const GlobalShortcutsProvider = observer(function GlobalShortcutsProvider
     // Clean up previous handler if it exists
     if (handlerRef.current) {
       document.removeEventListener("keydown", handlerRef.current.handleKeyDown);
+      document.removeEventListener("keyup", handlerRef.current.handleKeyUp);
+      window.removeEventListener("blur", handlerRef.current.handleBlur);
       handlerRef.current.destroy();
     }
 
@@ -105,10 +107,15 @@ export const GlobalShortcutsProvider = observer(function GlobalShortcutsProvider
     );
 
     document.addEventListener("keydown", handlerRef.current.handleKeyDown);
+    // Key releases matter for held combinations (N + P); see shortcut-mode.ts.
+    document.addEventListener("keyup", handlerRef.current.handleKeyUp);
+    window.addEventListener("blur", handlerRef.current.handleBlur);
 
     return () => {
       if (handlerRef.current) {
         document.removeEventListener("keydown", handlerRef.current.handleKeyDown);
+        document.removeEventListener("keyup", handlerRef.current.handleKeyUp);
+        window.removeEventListener("blur", handlerRef.current.handleBlur);
         handlerRef.current.destroy();
         handlerRef.current = null;
       }

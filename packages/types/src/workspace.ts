@@ -34,6 +34,8 @@ export interface IWorkspace {
   total_projects?: number;
   role: number;
   timezone: string;
+  /** How much of the app the workspace shows (Settings > General). */
+  mode?: "startup" | "combined" | "enterprise";
 }
 
 export interface IWorkspaceLite {

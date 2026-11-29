@@ -28,6 +28,9 @@ import { ProfileNavbar } from "./navbar";
 
 const userService = new UserService();
 
+/** With or without a trailing slash, an address names the same tab. */
+const trim = (path: string) => path.replace(/\/+$/, "");
+
 function UseProfileLayout({ params }: Route.ComponentProps) {
   // router
   const { workspaceSlug, userId } = params;
@@ -60,7 +63,9 @@ function UseProfileLayout({ params }: Route.ComponentProps) {
     pathname.includes("voted");
 
   const tabsList = isAuthorized ? [...PROFILE_VIEWER_TAB, ...PROFILE_ADMINS_TAB] : PROFILE_VIEWER_TAB;
-  const currentTab = tabsList.find((tab) => pathname === `/${workspaceSlug}/profile/${userId}${tab.selected}`);
+  const currentTab = tabsList.find(
+    (tab) => trim(pathname) === trim(`/${workspaceSlug}/profile/${userId}${tab.selected}`)
+  );
 
   return (
     <>

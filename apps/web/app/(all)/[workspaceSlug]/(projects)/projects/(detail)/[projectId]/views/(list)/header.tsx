@@ -49,6 +49,7 @@ export const ProjectViewsHeader = observer(function ProjectViewsHeader() {
           <ViewListHeader />
           <div>
             <Button
+              className="md:hidden"
               data-ph-element={PROJECT_VIEW_TRACKER_ELEMENTS.RIGHT_HEADER_ADD_BUTTON}
               variant="primary"
               size="lg"

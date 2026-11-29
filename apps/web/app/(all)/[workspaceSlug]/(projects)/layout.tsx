@@ -15,12 +15,13 @@ function WorkspaceLayout() {
   return (
     <>
       <ProjectsAppPowerKProvider />
-      <div className="relative flex h-full w-full flex-col overflow-hidden rounded-lg border border-subtle">
+      <div className="relative flex h-full w-full flex-col overflow-hidden">
         <div id="full-screen-portal" className="absolute inset-0 w-full" />
         <div className="relative flex size-full overflow-hidden">
           <ProjectAppSidebar />
           <ExtendedProjectSidebar />
-          <main className="relative flex h-full w-full flex-col overflow-hidden bg-surface-1">
+          {/* Content sits in an inset panel on the canvas; the sidebar is flush on the canvas beside it. */}
+          <main className="relative flex h-full w-full flex-col overflow-hidden rounded-xl bg-surface-1 md:ml-1">
             <Outlet />
           </main>
         </div>

@@ -49,7 +49,8 @@ function WorkspaceDashboardPage() {
 
   return (
     <>
-      <AppHeader header={<WorkspaceDashboardHeader />} />
+      {/* Home opens straight on the greeting; the title row stays on phones for the sidebar button. */}
+      <AppHeader header={<WorkspaceDashboardHeader />} className="md:hidden" />
       <ContentWrapper>
         <PageHead title={pageTitle} />
         <WorkspaceHomeView />

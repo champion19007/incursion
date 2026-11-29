@@ -114,12 +114,10 @@ export const TabNavigationRoot = observer(function TabNavigationRoot(props: TTab
   // Split items into two categories:
   // 1. visibleNavigationItems: Items NOT user-hidden (may still overflow due to space)
   // 2. hiddenNavigationItems: Items user explicitly hid (always in overflow with "Show" icon)
-  const visibleNavigationItems = allNavigationItems.filter(
-    (item: TNavigationItem) => !tabPreferences.hiddenTabs.includes(item.key)
-  );
-  const hiddenNavigationItems = allNavigationItems.filter((item: TNavigationItem) =>
-    tabPreferences.hiddenTabs.includes(item.key)
-  );
+  // A tab from "More" that is open right now shows in the row, so the current page is always marked.
+  const isTucked = (item: TNavigationItem) => tabPreferences.hiddenTabs.includes(item.key) && !isActive(item);
+  const visibleNavigationItems = allNavigationItems.filter((item: TNavigationItem) => !isTucked(item));
+  const hiddenNavigationItems = allNavigationItems.filter((item: TNavigationItem) => isTucked(item));
 
   // Responsive tab layout hook
   const { visibleItems, overflowItems, hasOverflow, itemRefs, containerRef } = useResponsiveTabLayout({

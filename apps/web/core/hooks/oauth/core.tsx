@@ -60,7 +60,9 @@ export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
         />
       ),
       onClick: () => {
-        window.location.assign(`${API_BASE_URL}/auth/github/${next_path ? `?next_path=${next_path}` : ``}`);
+        // Like Google: the edge Worker runs GitHub sign-in itself (apps/edge/src/auth/github.ts).
+        const start = isEdgeBackend ? "/api/auth/github/start" : `${API_BASE_URL}/auth/github/`;
+        window.location.assign(`${start}${next_path ? `?next_path=${encodeURIComponent(next_path)}` : ``}`);
       },
       enabled: config?.is_github_enabled,
     },

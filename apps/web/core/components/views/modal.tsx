@@ -88,7 +88,7 @@ export const CreateUpdateProjectViewModal = observer(function CreateUpdateProjec
   });
 
   return (
-    <ModalCore isOpen={isOpen} position={EModalPosition.TOP} width={EModalWidth.XXL}>
+    <ModalCore isOpen={isOpen} position={EModalPosition.TOP} width={EModalWidth.XXXXL}>
       <ProjectViewForm
         data={data}
         handleClose={handleClose}

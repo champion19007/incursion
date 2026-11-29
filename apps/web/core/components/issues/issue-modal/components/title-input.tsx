@@ -13,16 +13,14 @@ import { ETabIndices } from "@plane/constants";
 // types
 import { useTranslation } from "@plane/i18n";
 import type { TIssue } from "@plane/types";
-// ui
-import { Input } from "@plane/ui";
 // helpers
-import { getTabIndex } from "@plane/utils";
+import { cn, getTabIndex } from "@plane/utils";
 // hooks
 import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type TIssueTitleInputProps = {
   control: Control<TIssue>;
-  issueTitleRef: React.MutableRefObject<HTMLInputElement | null>;
+  issueTitleRef: React.MutableRefObject<HTMLTextAreaElement | null>;
   formState: FormState<TIssue>;
   handleFormChange: () => void;
 };
@@ -60,19 +58,31 @@ export const IssueTitleInput = observer(function IssueTitleInput(props: TIssueTi
           },
         }}
         render={({ field: { value, onChange, ref } }) => (
-          <Input
+          // Two lines tall, but a title is one line: newlines become spaces (as a text input did) and
+          // Enter still submits the form.
+          <textarea
             id="name"
             name="name"
-            type="text"
+            rows={2}
             value={value}
             onChange={(e) => {
-              onChange(e.target.value);
+              onChange(e.target.value.replace(/\r?\n/g, " "));
               handleFormChange();
             }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
             ref={issueTitleRef || ref}
-            hasError={Boolean(errors.name)}
+            aria-invalid={Boolean(errors.name)}
             placeholder={t("title")}
-            className="w-full text-body-sm-regular"
+            className={cn(
+              "w-full resize-none rounded-md border-[0.5px] border-subtle-1 bg-layer-2 px-3 py-2 text-16 font-medium text-primary outline-none placeholder:text-placeholder focus:border-accent-strong",
+              errors.name && "border-danger-strong"
+            )}
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- the title is the first thing to type
             autoFocus
             tabIndex={getIndex("name")}
           />

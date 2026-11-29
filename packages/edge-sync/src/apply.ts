@@ -52,6 +52,7 @@ export const TABLE: Record<TEntity, string> = {
   favorite: "favorites",
   automation_rule: "automation_rules",
   reaction: "reactions",
+  checklist_item: "checklist_items",
 };
 
 /** Table names, children first: the order to delete in. */
@@ -80,6 +81,7 @@ export const TABLES_CHILDREN_FIRST = [
   "work_item_relations",
   "work_item_activities",
   "work_item_links",
+  "checklist_items",
   "work_item_attachments",
   "work_item_subscriptions",
   "intake_items",
@@ -101,7 +103,7 @@ export const TABLES_CHILDREN_FIRST = [
  * Writes a committed operation into tables named `${prefix}${table}`. Cascades are deterministic:
  * - deleting a project deletes everything in it;
  * - deleting a work item deletes its comments, notifications, time entries, relations, activity,
- *   links, attachment records, subscriptions and intake record, detaches its
+ *   links, checklist items, attachment records, subscriptions and intake record, detaches its
  *   children, removes it from goals and unlinks ideas and board cards made into it; its agile
  *   details, history and votes go, and work items in it as an epic leave it;
  * - deleting a goal deletes its key results and unlinks its ideas;
@@ -195,6 +197,7 @@ const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string, t: (nam
       sql.exec(`DELETE FROM ${t("work_item_relations")} WHERE work_item_id = ? OR related_id = ?`, entityId, entityId);
       sql.exec(`DELETE FROM ${t("work_item_activities")} WHERE work_item_id = ?`, entityId);
       sql.exec(`DELETE FROM ${t("work_item_links")} WHERE work_item_id = ?`, entityId);
+      sql.exec(`DELETE FROM ${t("checklist_items")} WHERE work_item_id = ?`, entityId);
       sql.exec(`DELETE FROM ${t("work_item_attachments")} WHERE work_item_id = ?`, entityId);
       sql.exec(`DELETE FROM ${t("work_item_subscriptions")} WHERE work_item_id = ?`, entityId);
       sql.exec(`DELETE FROM ${t("intake_items")} WHERE work_item_id = ?`, entityId);

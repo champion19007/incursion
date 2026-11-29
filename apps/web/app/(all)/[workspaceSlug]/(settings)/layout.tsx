@@ -13,7 +13,7 @@ export default function SettingsLayout() {
   return (
     <>
       <ProjectsAppPowerKProvider />
-      <div className="relative flex size-full overflow-hidden rounded-lg border border-subtle">
+      <div className="relative ml-2 flex size-full overflow-hidden rounded-xl md:ml-4">
         <main className="relative flex size-full flex-col overflow-hidden">
           {/* Content */}
           <ContentWrapper className="w-full bg-surface-1 md:flex">

@@ -22,11 +22,12 @@ import { IconButton } from "@plane/propel/icon-button";
 type TSidebarWrapperProps = {
   title: string;
   children: React.ReactNode;
-  quickActions?: React.ReactNode;
+  /** Pinned below the scrolling list. */
+  footer?: React.ReactNode;
 };
 
 export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWrapperProps) {
-  const { title, children, quickActions } = props;
+  const { title, children, footer } = props;
   // state
   const [isCustomizeNavDialogOpen, setIsCustomizeNavDialogOpen] = useState(false);
   // store hooks
@@ -52,25 +53,22 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
     <>
       <CustomizeNavigationDialog isOpen={isCustomizeNavDialogOpen} onClose={() => setIsCustomizeNavDialogOpen(false)} />
       <div ref={ref} className="flex h-full w-full animate-fade-in flex-col">
-        <div className="flex flex-col gap-3 px-3 pb-3">
-          {/* Workspace switcher and settings */}
-
-          <div className="flex items-center justify-between gap-2 px-2">
-            <span className="pt-1 text-16 font-medium text-primary">{title}</span>
-            <div className="flex items-center gap-2">
-              {title === "Projects" && (
-                <IconButton
-                  size="base"
-                  variant="ghost"
-                  icon={PreferencesIcon}
-                  onClick={() => setIsCustomizeNavDialogOpen(true)}
-                />
-              )}
+        {/* The switcher sits right above in the top bar. The controls float in the corner and show on
+            hover (or keyboard focus), so the menu starts right under the switcher. */}
+        <span className="sr-only">{title}</span>
+        <div className="absolute top-1 right-2 z-10 opacity-0 transition-opacity group-hover/sidebar:opacity-100 focus-within:opacity-100">
+          <div className="flex items-center gap-1 rounded-md bg-canvas">
+            <div className="flex items-center gap-1">
+              <IconButton
+                size="base"
+                variant="ghost"
+                icon={PreferencesIcon}
+                onClick={() => setIsCustomizeNavDialogOpen(true)}
+                aria-label="Sidebar preferences"
+              />
               <AppSidebarToggleButton />
             </div>
           </div>
-          {/* Quick actions */}
-          {quickActions}
         </div>
 
         <ScrollArea
@@ -78,10 +76,11 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
           scrollType="hover"
           size="sm"
           rootClassName="min-h-0 w-full flex-1 overflow-x-hidden overflow-y-auto"
-          viewportClassName="flex flex-col gap-3 overflow-x-hidden h-full w-full overflow-y-auto px-3 pb-0.5"
+          viewportClassName="flex flex-col gap-4 overflow-x-hidden h-full w-full overflow-y-auto px-3 pb-0.5"
         >
           {children}
         </ScrollArea>
+        {footer}
       </div>
     </>
   );

@@ -13,10 +13,28 @@ describe("preferences", () => {
     expect(parsePreferences("not json")).toEqual(DEFAULT_PREFERENCES);
     expect(
       parsePreferences(
-        JSON.stringify({ fontSize: "large", homeView: "inbox", openItemsIn: "page", pointerCursors: true, extra: 1 })
+        JSON.stringify({
+          fontSize: "large",
+          homeView: "inbox",
+          openItemsIn: "page",
+          pointerCursors: true,
+          assignSelfOnCreate: true,
+          extra: 1,
+        })
       )
-    ).toEqual({ fontSize: "large", homeView: "inbox", openItemsIn: "page", pointerCursors: true, reduceMotion: false });
+    ).toEqual({
+      fontSize: "large",
+      homeView: "inbox",
+      openItemsIn: "page",
+      pointerCursors: true,
+      reduceMotion: false,
+      assignSelfOnCreate: true,
+      fadeStaleCards: true,
+    });
     // A value from a newer or damaged copy falls back rather than breaking the app.
     expect(parsePreferences(JSON.stringify({ fontSize: "huge", reduceMotion: "yes" }))).toEqual(DEFAULT_PREFERENCES);
+    // Fading stale cards is on unless it was turned off.
+    expect(parsePreferences(JSON.stringify({ fadeStaleCards: "no" })).fadeStaleCards).toBe(true);
+    expect(parsePreferences(JSON.stringify({ fadeStaleCards: false })).fadeStaleCards).toBe(false);
   });
 });

@@ -28,9 +28,10 @@ export function SettingsContentWrapper(props: Props) {
       )}
       <ScrollArea scrollType="hover" orientation="vertical" size="sm" className="size-full grow overflow-y-scroll">
         <div
-          className={cn("py-9", {
+          className={cn("qq-settings py-6", {
             "w-full px-page-x lg:px-12": hugging,
-            "mx-auto w-full max-w-225 px-page-x @min-[58.95rem]:px-0": !hugging, // 58.95rem = max-width(56.25rem) + padding-x(1.35rem * 2)
+            // Left-aligned next to the settings nav, as in Shortcut, not centred in the panel.
+            "w-full max-w-225 px-page-x lg:px-8": !hugging,
           })}
         >
           {children}

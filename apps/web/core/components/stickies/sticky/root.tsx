@@ -41,9 +41,8 @@ export const StickyNote = observer(function StickyNote(props: TProps) {
   // derived values
   const stickyData: Partial<TSticky> = stickyId ? stickies[stickyId] : { background_color: getRandomStickyColor() };
   // const isStickiesPage = pathName?.includes("stickies");
-  const backgroundColor =
-    STICKY_COLORS_LIST.find((c) => c.key === stickyData?.background_color)?.backgroundColor ||
-    STICKY_COLORS_LIST[0].backgroundColor;
+  const paper =
+    STICKY_COLORS_LIST.find((c) => c.key === stickyData?.background_color)?.paper || STICKY_COLORS_LIST[0].paper;
 
   const handleChange = useCallback(
     async (payload: Partial<TSticky>) => {
@@ -56,9 +55,11 @@ export const StickyNote = observer(function StickyNote(props: TProps) {
         });
       }
     },
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- a new note's data is a fresh object each render; depending on it would recreate the debounced save
     [stickyId, stickyOperations]
   );
 
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- debounce returns a new function; the deps below decide when
   const debouncedFormSave = useCallback(
     debounce(async (payload: Partial<TSticky>) => {
       await handleChange(payload);
@@ -80,10 +81,8 @@ export const StickyNote = observer(function StickyNote(props: TProps) {
         handleClose={() => setIsDeleteModalOpen(false)}
       />
       <div
-        className={cn("group/sticky flex h-fit w-full flex-col overflow-y-scroll rounded-sm", className)}
-        style={{
-          backgroundColor,
-        }}
+        className={cn("qq-sticky group/sticky flex h-fit w-full flex-col overflow-y-auto", className)}
+        style={{ backgroundColor: paper }}
       >
         {/* {isStickiesPage && <StickyItemDragHandle isDragging={false} />}{" "} */}
         {onClose && (

@@ -16,6 +16,8 @@ export type TPreferences = {
   openItemsIn: "peek" | "page";
   pointerCursors: boolean;
   reduceMotion: boolean;
+  assignSelfOnCreate: boolean;
+  fadeStaleCards: boolean;
 };
 
 export const DEFAULT_PREFERENCES: TPreferences = {
@@ -24,6 +26,8 @@ export const DEFAULT_PREFERENCES: TPreferences = {
   openItemsIn: "peek",
   pointerCursors: false,
   reduceMotion: false,
+  assignSelfOnCreate: false,
+  fadeStaleCards: true,
 };
 
 const CACHE_KEY = "qwertyqas:preferences";
@@ -46,6 +50,9 @@ export const parsePreferences = (text: string | null | undefined): TPreferences 
     openItemsIn: pick(raw.openItemsIn, ["peek", "page"], DEFAULT_PREFERENCES.openItemsIn),
     pointerCursors: raw.pointerCursors === true,
     reduceMotion: raw.reduceMotion === true,
+    assignSelfOnCreate: raw.assignSelfOnCreate === true,
+    // On unless turned off.
+    fadeStaleCards: raw.fadeStaleCards !== false,
   };
 };
 

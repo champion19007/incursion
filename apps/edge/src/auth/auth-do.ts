@@ -66,12 +66,20 @@ export type TUser = {
 export type TSession = {
   id: string;
   userId: string;
-  method: "password" | "magic_link" | "google" | "sso";
+  method: "password" | "magic_link" | "google" | "github" | "sso";
   createdAt: number;
   expiresAt: number;
 };
 export type TWorkspaceRef = { id: string; slug: string; name: string };
-export type TWorkspaceListItem = TWorkspaceRef & { role: number; logoUrl: string; ownerId: string };
+export type TWorkspaceMode = "startup" | "combined" | "enterprise";
+export const WORKSPACE_MODES: readonly TWorkspaceMode[] = ["startup", "combined", "enterprise"];
+export type TWorkspaceListItem = TWorkspaceRef & {
+  role: number;
+  logoUrl: string;
+  ownerId: string;
+  memberCount: number;
+  mode: TWorkspaceMode;
+};
 
 type TUserRow = {
   id: string;
@@ -259,6 +267,8 @@ const displayNameFromEmail = (email: string) => email.split("@")[0]!.slice(0, 64
  * Password hashing runs here: a Durable Object invocation has a far larger CPU allowance than
  * the request-routing Worker.
  */
+type TProviderSignIn = { email: string; name: string; allowSignup: boolean; clientIp?: string };
+
 export class AuthDO extends DurableObject<Env> {
   private readonly sql: SqlStorage;
   private readonly mailer: TMailer;
@@ -326,6 +336,7 @@ export class AuthDO extends DurableObject<Env> {
    * bytes from the bucket itself once a day.
    */
   reserveR2Write(bytes: number, kind: TR2WriteKind, month = new Date().toISOString().slice(0, 7)): boolean {
+    if (this.env.SELF_HOSTED === "1") return true;
     const usage = this.sql
       .exec<{ stored_bytes: number; month: string; writes: number }>("SELECT stored_bytes, month, writes FROM r2_usage")
       .toArray()[0] ?? { stored_bytes: 0, month, writes: 0 };
@@ -697,12 +708,24 @@ export class AuthDO extends DurableObject<Env> {
    * with that email, or gets a new one when sign-up is allowed. Like a magic link, it proves control
    * of the inbox, so it clears a password lock-out.
    */
-  async signInWithGoogle(input: {
-    email: string;
-    name: string;
-    allowSignup: boolean;
-    clientIp?: string;
-  }): Promise<TResult<{ user: TUser; session: TSession; created: boolean }>> {
+  async signInWithGoogle(
+    input: TProviderSignIn
+  ): Promise<TResult<{ user: TUser; session: TSession; created: boolean }>> {
+    return this.signInWithVerifiedEmail(input, "google");
+  }
+
+  /** "Sign in with GitHub": the same rules as Google, with GitHub's primary verified email. */
+  async signInWithGitHub(
+    input: TProviderSignIn
+  ): Promise<TResult<{ user: TUser; session: TSession; created: boolean }>> {
+    return this.signInWithVerifiedEmail(input, "github");
+  }
+
+  /** An identity provider vouched for this email: sign that person in, or create them if allowed. */
+  private signInWithVerifiedEmail(
+    input: TProviderSignIn,
+    method: "google" | "github"
+  ): TResult<{ user: TUser; session: TSession; created: boolean }> {
     if (this.ssoRequired(input.email)) return fail(403, "sso_required");
     let row = this.userByEmail(input.email);
     let created = false;
@@ -713,7 +736,7 @@ export class AuthDO extends DurableObject<Env> {
       created = true;
     }
     this.sql.exec("DELETE FROM login_failures WHERE email = ?", input.email);
-    return ok({ user: toUser(row), session: this.createSession(row.id, "google"), created });
+    return ok({ user: toUser(row), session: this.createSession(row.id, method), created });
   }
 
   /** Connects the Gmail account app email is sent from. Instance admins only. */
@@ -1124,6 +1147,11 @@ export class AuthDO extends DurableObject<Env> {
     }
     const workspaceIds = (await this.listWorkspaces(userId)).map((w) => w.id);
     return ok({ user: toUser(this.userById(userId)!), workspaceIds, replaced });
+  }
+
+  /** Sets how much of the app the workspace shows; index.ts checks the admin and the value. */
+  async setWorkspaceMode(workspaceId: string, mode: TWorkspaceMode): Promise<void> {
+    this.sql.exec("UPDATE workspaces SET mode = ? WHERE id = ?", mode, workspaceId);
   }
 
   /** Sets or clears ("") the workspace logo; index.ts checks the admin and the address. */
@@ -1782,7 +1810,9 @@ export class AuthDO extends DurableObject<Env> {
   async listWorkspaces(userId: string): Promise<TWorkspaceListItem[]> {
     return this.sql
       .exec<TWorkspaceListItem>(
-        `SELECT w.id, w.slug, w.name, w.logo_url AS logoUrl, w.owner_id AS ownerId, m.role FROM workspace_members m
+        `SELECT w.id, w.slug, w.name, w.logo_url AS logoUrl, w.owner_id AS ownerId, m.role, w.mode,
+           (SELECT count(*) FROM workspace_members c WHERE c.workspace_id = w.id) AS memberCount
+         FROM workspace_members m
          JOIN workspaces w ON w.id = m.workspace_id WHERE m.user_id = ? ORDER BY w.name`,
         userId
       )

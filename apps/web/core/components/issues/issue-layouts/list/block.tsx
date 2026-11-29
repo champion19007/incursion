@@ -28,8 +28,11 @@ import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifi
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
+import { useProjectState } from "@/hooks/store/use-project-state";
+import { preferences } from "@/edge/preferences";
 import type { TSelectionHelper } from "@/hooks/use-multiple-select";
 import { usePlatformOS } from "@/hooks/use-platform-os";
+import { staleness } from "../properties/card-signals";
 import { calculateIdentifierWidth } from "../utils";
 import type { TRenderQuickActions } from "./list-view-types";
 
@@ -80,6 +83,7 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
   // hooks
   const { sidebarCollapsed: isSidebarCollapsed } = useAppTheme();
   const { getProjectIdentifierById, currentProjectNextSequenceId } = useProject();
+  const { getStateById } = useProjectState();
   const {
     getIsIssuePeeked,
     peekIssue,
@@ -136,6 +140,9 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
   const isIssueActive = selectionHelpers.getIsEntityActive(issue.id);
   const isSubIssue = nestingLevel !== 0;
   const canSelectIssues = canEditIssueProperties && !selectionHelpers.isSelectionDisabled;
+  const stale = preferences().fadeStaleCards
+    ? staleness(getStateById(issue.state_id)?.group ?? issue.state__group, issue.updated_at)
+    : undefined;
 
   const marginLeft = `${spacingLeft}px`;
 
@@ -190,8 +197,10 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
             "bg-layer-1": isCurrentBlockDragging,
             "md:flex-row md:items-center": isSidebarCollapsed,
             "lg:flex-row lg:items-center": !isSidebarCollapsed,
-          }
+          },
+          stale && [stale.className, "focus-within:opacity-100 hover:opacity-100"]
         )}
+        title={stale?.title}
         onDragStart={() => {
           if (!isDraggingAllowed) {
             setToast({

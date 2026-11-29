@@ -20,6 +20,7 @@ import { getFileURL } from "@plane/utils";
 // hooks
 import { useProjectEstimates } from "@/hooks/store/estimates";
 import { useMember } from "@/hooks/store/use-member";
+import { FieldTile, FieldTileGroup } from "@/components/common/field-tile";
 // plane web constants
 
 type Props = {
@@ -50,12 +51,8 @@ export const CycleSidebarDetails = observer(function CycleSidebarDetails(props: 
   const cycleOwnerDetails = cycleDetails ? getUserDetails(cycleDetails.owned_by_id) : undefined;
 
   const isEstimatePointValid = isEmpty(cycleDetails?.progress_snapshot || {})
-    ? estimateType && estimateType?.type == EEstimateSystem.POINTS
-      ? true
-      : false
-    : isEmpty(cycleDetails?.progress_snapshot?.estimate_distribution || {})
-      ? false
-      : true;
+    ? Boolean(estimateType && estimateType?.type == EEstimateSystem.POINTS)
+    : !isEmpty(cycleDetails?.progress_snapshot?.estimate_distribution || {});
 
   const issueEstimatePointCount =
     isCompleted && !isEmpty(cycleDetails?.progress_snapshot)
@@ -75,75 +72,43 @@ export const CycleSidebarDetails = observer(function CycleSidebarDetails(props: 
         />
       )}
 
-      <div className="flex flex-col gap-5 pt-2.5 pb-6">
-        <div className="flex items-center justify-start gap-1">
-          <div className="flex w-2/5 items-center justify-start gap-2 text-tertiary">
-            <SquareUser className="h-4 w-4" />
-            <span className="text-14">{t("lead")}</span>
-          </div>
-          <div className="flex w-3/5 items-center rounded-xs">
-            <div className="flex items-center gap-2.5">
-              <Avatar name={cycleOwnerDetails?.display_name} src={getFileURL(cycleOwnerDetails?.avatar_url ?? "")} />
-              <span className="text-13 text-secondary">{cycleOwnerDetails?.display_name}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-start gap-1">
-          <div className="flex w-2/5 items-center justify-start gap-2 text-tertiary">
-            <MembersPropertyIcon className="h-4 w-4" />
-            <span className="text-14">{t("members")}</span>
-          </div>
-          <div className="flex w-3/5 items-center rounded-xs">
-            <div className="flex items-center gap-2.5">
-              {cycleDetails?.assignee_ids && cycleDetails.assignee_ids.length > 0 ? (
-                <>
-                  <AvatarGroup showTooltip>
-                    {cycleDetails.assignee_ids.map((member) => {
-                      const memberDetails = getUserDetails(member);
-                      return (
-                        <Avatar
-                          key={memberDetails?.id}
-                          name={memberDetails?.display_name ?? ""}
-                          src={getFileURL(memberDetails?.avatar_url ?? "")}
-                          showTooltip={false}
-                        />
-                      );
-                    })}
-                  </AvatarGroup>
-                </>
-              ) : (
-                <span className="px-1.5 text-13 text-tertiary">{t("no_assignee")}</span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-start gap-1">
-          <div className="flex w-2/5 items-center justify-start gap-2 text-tertiary">
-            <WorkItemsIcon className="h-4 w-4" />
-            <span className="text-14">{t("work_items")}</span>
-          </div>
-          <div className="flex w-3/5 items-center">
-            <span className="px-1.5 text-13 text-tertiary">{issueCount}</span>
-          </div>
-        </div>
-
-        {/**
-         * NOTE: Render this section when estimate points of he projects is enabled and the estimate system is points
-         */}
+      {/* Stacked tiles, the same as the work item page's properties (Shortcut's field tiles). */}
+      <FieldTileGroup className="pt-2.5 pb-6">
+        <FieldTile label={t("lead")} icon={<SquareUser className="size-4" />}>
+          <span className="flex items-center gap-2">
+            <Avatar name={cycleOwnerDetails?.display_name} src={getFileURL(cycleOwnerDetails?.avatar_url ?? "")} />
+            {cycleOwnerDetails?.display_name}
+          </span>
+        </FieldTile>
+        <FieldTile label={t("members")} icon={<MembersPropertyIcon className="size-4" />}>
+          {cycleDetails?.assignee_ids && cycleDetails.assignee_ids.length > 0 ? (
+            <AvatarGroup showTooltip>
+              {cycleDetails.assignee_ids.map((member) => {
+                const memberDetails = getUserDetails(member);
+                return (
+                  <Avatar
+                    key={memberDetails?.id}
+                    name={memberDetails?.display_name ?? ""}
+                    src={getFileURL(memberDetails?.avatar_url ?? "")}
+                    showTooltip={false}
+                  />
+                );
+              })}
+            </AvatarGroup>
+          ) : (
+            <span className="font-normal text-tertiary">{t("no_assignee")}</span>
+          )}
+        </FieldTile>
+        <FieldTile label={t("work_items")} icon={<WorkItemsIcon className="size-4" />}>
+          {issueCount}
+        </FieldTile>
+        {/* Only when the project estimates in points. */}
         {isEstimatePointValid && !isCompleted && (
-          <div className="flex items-center justify-start gap-1">
-            <div className="flex w-2/5 items-center justify-start gap-2 text-tertiary">
-              <WorkItemsIcon className="h-4 w-4" />
-              <span className="text-14">{t("points")}</span>
-            </div>
-            <div className="flex w-3/5 items-center">
-              <span className="px-1.5 text-13 text-tertiary">{issueEstimatePointCount}</span>
-            </div>
-          </div>
+          <FieldTile label={t("points")} icon={<WorkItemsIcon className="size-4" />}>
+            {issueEstimatePointCount}
+          </FieldTile>
         )}
-      </div>
+      </FieldTileGroup>
     </div>
   );
 });

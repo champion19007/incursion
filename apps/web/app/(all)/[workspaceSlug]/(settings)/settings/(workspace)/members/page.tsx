@@ -7,7 +7,8 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 // types
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
+import { EUserPermissions, EUserPermissionsLevel, ROLE } from "@plane/constants";
+import { download, generateCsv, mkConfig } from "export-to-csv";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import { SearchIcon } from "@plane/propel/icons";
@@ -39,7 +40,13 @@ const WorkspaceMembersSettingsPage = observer(function WorkspaceMembersSettingsP
   // store hooks
   const { workspaceUserInfo, allowPermissions } = useUserPermissions();
   const {
-    workspace: { workspaceMemberIds, inviteMembersToWorkspace, filtersStore },
+    workspace: {
+      workspaceMemberIds,
+      inviteMembersToWorkspace,
+      filtersStore,
+      getFilteredWorkspaceMemberIds,
+      getWorkspaceMemberDetails,
+    },
   } = useMember();
   const { currentWorkspace } = useWorkspace();
   const { t } = useTranslation();
@@ -81,6 +88,26 @@ const WorkspaceMembersSettingsPage = observer(function WorkspaceMembersSettingsP
 
       throw error;
     }
+  };
+
+  /** The members shown (role filter applied) as a spreadsheet, for admins: emails stay with admins. */
+  const exportMembers = () => {
+    const rows = getFilteredWorkspaceMemberIds(workspaceSlug).flatMap((id) => {
+      const details = getWorkspaceMemberDetails(id);
+      if (!details) return [];
+      const { member } = details;
+      return [
+        {
+          Name: `${member.first_name ?? ""} ${member.last_name ?? ""}`.trim(),
+          "Display name": member.display_name ?? "",
+          Email: member.email ?? details.email ?? "",
+          Role: ROLE[details.role as keyof typeof ROLE] ?? "",
+        },
+      ];
+    });
+    if (rows.length === 0) return;
+    const config = mkConfig({ filename: `${workspaceSlug}-members`, useKeysAsHeaders: true });
+    download(config)(generateCsv(config)(rows));
   };
 
   // Handler for role filter updates
@@ -140,6 +167,11 @@ const WorkspaceMembersSettingsPage = observer(function WorkspaceMembersSettingsP
               handleUpdate={handleRoleFilterUpdate}
               memberType="workspace"
             />
+            {canPerformWorkspaceAdminActions && (
+              <Button variant="secondary" size="lg" onClick={exportMembers}>
+                {t("Export CSV")}
+              </Button>
+            )}
             {canPerformWorkspaceAdminActions && (
               <Button variant="primary" size="lg" onClick={() => setInviteModal(true)}>
                 {t("workspace_settings.settings.members.add_member")}

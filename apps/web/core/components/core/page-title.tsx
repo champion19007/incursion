@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { observer } from "mobx-react";
 import { useTranslation } from "@plane/i18n";
 import { useProject } from "@/hooks/store/use-project";
+import { useWorkspace } from "@/hooks/store/use-workspace";
 
 type PageHeadTitleProps = {
   title?: string;
@@ -38,4 +39,11 @@ export const ProjectPageHead = observer(function ProjectPageHead({
   const { getPartialProjectById } = useProject();
   const name = getPartialProjectById(projectId)?.name;
   return <PageHead title={name ? `${name} - ${t(titleKey)}` : t(titleKey)} />;
+});
+
+/** Sets "<Workspace> - <screen>" as the tab title, as Plane's own workspace screens do. */
+export const WorkspacePageHead = observer(function WorkspacePageHead({ title }: { title: string }) {
+  const { currentWorkspace } = useWorkspace();
+  const name = currentWorkspace?.name;
+  return <PageHead title={name ? `${name} - ${title}` : title} />;
 });

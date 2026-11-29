@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-import { CirclePlus, Mails } from "lucide-react";
 import { observer } from "mobx-react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
@@ -35,20 +34,8 @@ export const ProfileSettingsSidebarWorkspaceOptions = observer(function ProfileS
           />
         ))}
         <div className="mt-1.5">
-          <SettingsSidebarItem
-            as="link"
-            href="/create-workspace/"
-            icon={CirclePlus}
-            label={t("create_workspace")}
-            isActive={false}
-          />
-          <SettingsSidebarItem
-            as="link"
-            href="/invitations/"
-            icon={Mails}
-            label={t("workspace_invites")}
-            isActive={false}
-          />
+          <SettingsSidebarItem as="link" href="/create-workspace/" label={t("create_workspace")} isActive={false} />
+          <SettingsSidebarItem as="link" href="/invitations/" label={t("workspace_invites")} isActive={false} />
         </div>
       </div>
     </div>

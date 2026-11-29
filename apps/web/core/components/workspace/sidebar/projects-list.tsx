@@ -8,21 +8,21 @@ import { useState, useRef, useEffect } from "react";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { autoScrollForElements } from "@atlaskit/pragmatic-drag-and-drop-auto-scroll/element";
 import { observer } from "mobx-react";
-import { useParams, usePathname } from "next/navigation";
+import Link from "next/link";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { Ellipsis } from "lucide-react";
 import { Disclosure, Transition } from "@headlessui/react";
 // plane imports
 import { EUserPermissions, EUserPermissionsLevel, PROJECT_TRACKER_ELEMENTS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
-import { PlusIcon, ChevronRightIcon } from "@plane/propel/icons";
+import { ChevronRightIcon, PlusIcon, ProjectIcon, WorkItemsIcon } from "@plane/propel/icons";
 import { IconButton } from "@plane/propel/icon-button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { Tooltip } from "@plane/propel/tooltip";
-import { Loader } from "@plane/ui";
-import { copyUrlToClipboard, cn, orderJoinedProjects } from "@plane/utils";
+import { CustomMenu, Loader } from "@plane/ui";
+import { copyUrlToClipboard, cn, joinUrlPath, orderJoinedProjects } from "@plane/utils";
 // components
 import { CreateProjectModal } from "@/components/project/create-project-modal";
-import { SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
+import { SIDEBAR_SECTION_LABEL, SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
@@ -33,12 +33,12 @@ import { useProjectNavigationPreferences } from "@/hooks/use-navigation-preferen
 import type { TProject } from "@plane/types";
 // local imports
 import { SidebarProjectsListItem } from "./projects-list-item";
+import { ALL_WORK_HREF, isAllWorkActive } from "./sidebar-sections";
 
 export const SidebarProjectsList = observer(function SidebarProjectsList() {
   // states
   const [isAllProjectsListOpen, setIsAllProjectsListOpen] = useState(true);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false); // scroll animation state
   // refs
   const containerRef = useRef<HTMLDivElement | null>(null);
   // store hooks
@@ -46,12 +46,13 @@ export const SidebarProjectsList = observer(function SidebarProjectsList() {
   const { toggleCreateProjectModal } = useCommandPalette();
   const { allowPermissions } = useUserPermissions();
   const { preferences: projectPreferences } = useProjectNavigationPreferences();
-  const { isExtendedProjectSidebarOpened, toggleExtendedProjectSidebar } = useAppTheme();
+  const { isExtendedProjectSidebarOpened, toggleExtendedProjectSidebar, toggleSidebar } = useAppTheme();
 
   const { loader, getPartialProjectById, joinedProjectIds: joinedProjects, updateProjectView } = useProject();
   // router params
   const { workspaceSlug } = useParams();
   const pathname = usePathname();
+  const router = useRouter();
 
   // auth
   const isAuthorizedUser = allowPermissions(
@@ -109,27 +110,6 @@ export const SidebarProjectsList = observer(function SidebarProjectsList() {
       });
   };
 
-  /**
-   * Implementing scroll animation styles based on the scroll length of the container
-   */
-  useEffect(() => {
-    const handleScroll = () => {
-      if (containerRef.current) {
-        const scrollTop = containerRef.current.scrollTop;
-        setIsScrolled(scrollTop > 0);
-      }
-    };
-    const currentContainerRef = containerRef.current;
-    if (currentContainerRef) {
-      currentContainerRef.addEventListener("scroll", handleScroll);
-    }
-    return () => {
-      if (currentContainerRef) {
-        currentContainerRef.removeEventListener("scroll", handleScroll);
-      }
-    };
-  }, [containerRef]);
-
   useEffect(() => {
     const element = containerRef.current;
 
@@ -164,19 +144,14 @@ export const SidebarProjectsList = observer(function SidebarProjectsList() {
           workspaceSlug={workspaceSlug.toString()}
         />
       )}
-      <div
-        ref={containerRef}
-        className={cn({
-          "border-t border-strong": isScrolled,
-        })}
-      >
+      <div ref={containerRef} data-tour="projects">
         <>
           <Disclosure as="div" className="flex flex-col" defaultOpen={isAllProjectsListOpen}>
-            <div className="group flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-placeholder hover:bg-layer-transparent-hover">
+            <div className="group flex h-7 w-full items-center justify-between rounded-sm px-2">
               <Disclosure.Button
                 as="button"
                 type="button"
-                className="flex w-full items-center gap-1 text-left text-13 font-semibold whitespace-nowrap text-placeholder"
+                className="flex w-full items-center gap-1 text-left whitespace-nowrap"
                 onClick={() => toggleListDisclosure(!isAllProjectsListOpen)}
                 aria-label={t(
                   isAllProjectsListOpen
@@ -184,24 +159,36 @@ export const SidebarProjectsList = observer(function SidebarProjectsList() {
                     : "aria_labels.projects_sidebar.open_projects_menu"
                 )}
               >
-                <span className="text-13 font-semibold">{t("projects")}</span>
+                <span className={SIDEBAR_SECTION_LABEL}>{t("projects")}</span>
               </Disclosure.Button>
               <div className="flex items-center gap-1">
-                {isAuthorizedUser && (
-                  <Tooltip tooltipHeading={t("create_project")} tooltipContent="">
-                    <IconButton
-                      variant="ghost"
-                      size="sm"
-                      icon={PlusIcon}
-                      onClick={() => {
-                        setIsProjectModalOpen(true);
-                      }}
-                      data-ph-element={PROJECT_TRACKER_ELEMENTS.SIDEBAR_CREATE_PROJECT_TOOLTIP}
-                      className="hidden text-placeholder group-hover:inline-flex"
-                      aria-label={t("aria_labels.projects_sidebar.create_new_project")}
-                    />
-                  </Tooltip>
-                )}
+                <CustomMenu
+                  ellipsis
+                  placement="bottom-end"
+                  closeOnSelect
+                  ariaLabel={t("projects")}
+                  buttonClassName="text-placeholder"
+                >
+                  {isAuthorizedUser && (
+                    <CustomMenu.MenuItem onClick={() => setIsProjectModalOpen(true)}>
+                      <span
+                        className="flex items-center gap-2"
+                        data-ph-element={PROJECT_TRACKER_ELEMENTS.SIDEBAR_CREATE_PROJECT_TOOLTIP}
+                      >
+                        <PlusIcon className="size-3.5" />
+                        {t("create_project")}
+                      </span>
+                    </CustomMenu.MenuItem>
+                  )}
+                  <CustomMenu.MenuItem
+                    onClick={() => router.push(joinUrlPath(workspaceSlug?.toString() ?? "", "projects"))}
+                  >
+                    <span className="flex items-center gap-2">
+                      <ProjectIcon className="size-3.5" />
+                      Browse projects
+                    </span>
+                  </CustomMenu.MenuItem>
+                </CustomMenu>
                 <IconButton
                   variant="ghost"
                   size="sm"
@@ -238,6 +225,17 @@ export const SidebarProjectsList = observer(function SidebarProjectsList() {
               {isAllProjectsListOpen && (
                 <Disclosure.Panel as="div" className="flex flex-col gap-0.5" static>
                   <>
+                    <Link
+                      href={joinUrlPath(workspaceSlug?.toString() ?? "", ALL_WORK_HREF)}
+                      onClick={() => window.innerWidth < 768 && toggleSidebar()}
+                    >
+                      <SidebarNavItem isActive={isAllWorkActive(pathname)}>
+                        <span className="flex items-center gap-1.5 text-13 font-medium">
+                          <WorkItemsIcon className="size-4 flex-shrink-0" />
+                          All work
+                        </span>
+                      </SidebarNavItem>
+                    </Link>
                     {displayedProjects.map((projectId, index) => (
                       <SidebarProjectsListItem
                         key={projectId}

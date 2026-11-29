@@ -6,12 +6,15 @@
 
 import { observer } from "mobx-react";
 // plane imports
+import { EEstimateSystem } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import type { TIssueServiceType } from "@plane/types";
 import { EIssueServiceType } from "@plane/types";
 import { CircularProgressIndicator, CollapsibleButton } from "@plane/ui";
 // hooks
+import { useProjectEstimates } from "@/hooks/store/estimates";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
+import { sumPoints } from "./points";
 import { SubWorkItemTitleActions } from "./title-actions";
 
 type Props = {
@@ -30,7 +33,9 @@ export const SubIssuesCollapsibleTitle = observer(function SubIssuesCollapsibleT
   // store hooks
   const {
     subIssues: { subIssuesByIssueId, stateDistributionByIssueId },
+    issue: { getIssueById },
   } = useIssueDetail(issueServiceType);
+  const { areEstimateEnabledByProjectId, currentActiveEstimateIdByProjectId, estimateById } = useProjectEstimates();
   // derived values
   const subIssuesDistribution = stateDistributionByIssueId(parentIssueId);
   const subIssues = subIssuesByIssueId(parentIssueId);
@@ -41,6 +46,19 @@ export const SubIssuesCollapsibleTitle = observer(function SubIssuesCollapsibleT
   const completedCount = subIssuesDistribution?.completed?.length ?? 0;
   const totalCount = subIssues.length;
   const percentage = completedCount && totalCount ? (completedCount / totalCount) * 100 : 0;
+  // Points only: time and category estimates do not add up to points.
+  const estimate = areEstimateEnabledByProjectId(projectId)
+    ? estimateById(currentActiveEstimateIdByProjectId(projectId) ?? "")
+    : undefined;
+  const points =
+    estimate?.type === EEstimateSystem.POINTS
+      ? sumPoints(
+          subIssues.map((id) => {
+            const pointId = getIssueById(id)?.estimate_point;
+            return pointId ? estimate.estimatePointById(pointId)?.value : undefined;
+          })
+        )
+      : undefined;
 
   return (
     <CollapsibleButton
@@ -52,6 +70,11 @@ export const SubIssuesCollapsibleTitle = observer(function SubIssuesCollapsibleT
           <span>
             {completedCount}/{totalCount} {t("common.done")}
           </span>
+          {points !== undefined && (
+            <span className="border-l border-subtle pl-1.5">
+              {points} {points === 1 ? "point" : "points"}
+            </span>
+          )}
         </div>
       }
       actionItemElement={

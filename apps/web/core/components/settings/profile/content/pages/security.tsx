@@ -177,7 +177,7 @@ export const SecurityProfileSettings = observer(function SecurityProfileSettings
               )}
             </div>
           )}
-          <div className="grid gap-x-4 gap-y-7 sm:grid-cols-2">
+          <div className="grid max-w-[450px] grid-cols-1 gap-6">
             <div className="flex flex-col gap-y-2">
               <h4 className="text-13">{t("auth.common.password.new_password.label")}</h4>
               <div className="relative flex items-center rounded-md">

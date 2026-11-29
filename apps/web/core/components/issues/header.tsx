@@ -119,10 +119,12 @@ export const IssuesHeader = observer(function IssuesHeader() {
             canUserCreateIssue={canUserCreateIssue}
           />
         </div>
+        {/* Desktop creates from the top bar's Create button; phones keep this one. */}
         {canUserCreateIssue && (
           <Button
             variant="primary"
             size="lg"
+            className="md:hidden"
             onClick={() => {
               toggleCreateIssueModal(true, EIssuesStoreType.PROJECT);
             }}

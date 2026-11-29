@@ -18,7 +18,15 @@ export type TEdgeUser = {
   avatarUrl?: string;
   coverUrl?: string;
 };
-export type TEdgeWorkspace = { id: string; slug: string; name: string; role: number; logoUrl?: string };
+export type TEdgeWorkspace = {
+  id: string;
+  slug: string;
+  name: string;
+  role: number;
+  logoUrl?: string;
+  memberCount?: number;
+  mode?: "startup" | "combined" | "enterprise";
+};
 export type TEdgeMember = { userId: string; displayName: string; role: number; email?: string; avatarUrl?: string };
 export type TEdgeInvitation = { id: string; email: string; role: number; invitedBy: string; createdAt: number };
 export type TEdgeWebhook = Record<string, unknown> & { id: string };
@@ -63,7 +71,7 @@ export interface IEdgeApi {
   removeMember(slug: string, userId: string): Promise<void>;
   leaveWorkspace(slug: string): Promise<void>;
   /** Workspace admin: rename it or change its logo ("" removes it), or delete it with everything in it. */
-  updateWorkspace(slug: string, changes: { name?: string; logoUrl?: string }): Promise<TEdgeWorkspace>;
+  updateWorkspace(slug: string, changes: { name?: string; logoUrl?: string; mode?: string }): Promise<TEdgeWorkspace>;
   deleteWorkspace(slug: string): Promise<void>;
   /** Publish (project or workspace admins): settings in Plane's shape, null when not published. */
   publishSettings(slug: string, projectId: string): Promise<Record<string, unknown> | null>;
@@ -82,7 +90,7 @@ export interface IEdgeApi {
   deleteWebhook(slug: string, webhookId: string): Promise<void>;
   regenerateWebhookSecret(slug: string, webhookId: string): Promise<TEdgeWebhook>;
   /** What the sign-in screen offers: new sign-ups (ALLOW_SIGNUP) and Google sign-in. */
-  authConfig(): Promise<{ allowSignup: boolean; googleEnabled: boolean }>;
+  authConfig(): Promise<{ allowSignup: boolean; googleEnabled: boolean; githubEnabled: boolean }>;
   /** Emails a one-time sign-in link (also the way back in after a forgotten password). */
   requestSignInLink(email: string): Promise<void>;
   /** Which kinds of email notification this person gets (Plane's field names). */
@@ -369,8 +377,14 @@ export const createEdgeApi = (): IEdgeApi => {
         )
       ).webhook,
     authConfig: async () => {
-      const data = await request<{ allowSignup?: boolean; googleEnabled?: boolean }>("/api/auth/config");
-      return { allowSignup: data.allowSignup === true, googleEnabled: data.googleEnabled === true };
+      const data = await request<{ allowSignup?: boolean; googleEnabled?: boolean; githubEnabled?: boolean }>(
+        "/api/auth/config"
+      );
+      return {
+        allowSignup: data.allowSignup === true,
+        googleEnabled: data.googleEnabled === true,
+        githubEnabled: data.githubEnabled === true,
+      };
     },
     requestSignInLink: async (email) => {
       await request("/api/auth/magic-link", { method: "POST", body: { email } });

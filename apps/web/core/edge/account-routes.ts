@@ -32,7 +32,9 @@ const inviteRefusal = (error: EdgeHttpError) => {
 };
 
 route("GET", "/api/instances", async (_request, context) => {
-  const auth = await context.api.authConfig().catch(() => ({ allowSignup: false, googleEnabled: false }));
+  const auth = await context.api
+    .authConfig()
+    .catch(() => ({ allowSignup: false, googleEnabled: false, githubEnabled: false }));
   return {
     instance: {
       id: "edge",
@@ -52,7 +54,7 @@ route("GET", "/api/instances", async (_request, context) => {
       enable_signup: auth.allowSignup,
       is_workspace_creation_disabled: false,
       is_google_enabled: auth.googleEnabled,
-      is_github_enabled: false,
+      is_github_enabled: auth.githubEnabled,
       is_gitlab_enabled: false,
       is_gitea_enabled: false,
       is_magic_login_enabled: false,
@@ -226,6 +228,8 @@ const toWorkspace = (workspace: TEdgeWorkspace) => ({
   organization_size: "",
   timezone: "UTC",
   role: workspace.role,
+  total_members: workspace.memberCount ?? 0,
+  mode: workspace.mode ?? "combined",
 });
 
 route("GET", "/api/users/me/workspaces", async (_r, context) => (await context.api.workspaces()).map(toWorkspace));
@@ -289,8 +293,9 @@ route("POST", "/api/workspaces/:slug/members/leave", async (_r, context, { slug 
 // Settings > General: rename the workspace, or delete it (admins).
 route("PATCH", "/api/workspaces/:slug", async (request, context, { slug }) => {
   const input = bodyOf(request.body);
-  const changes: { name?: string; logoUrl?: string } = {};
+  const changes: { name?: string; logoUrl?: string; mode?: string } = {};
   if (typeof input.name === "string") changes.name = input.name;
+  if (typeof input.mode === "string") changes.mode = input.mode;
   // The logo is the uploaded image's address; null or "" removes it.
   if ("logo_url" in input) changes.logoUrl = typeof input.logo_url === "string" ? input.logo_url : "";
   const workspace =

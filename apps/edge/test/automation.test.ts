@@ -2,9 +2,14 @@
 // Copyright (c) 2026-present Qwertyqas contributors
 /* oxlint-disable no-await-in-loop -- operations must be committed in order */
 
+import { runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { nextScheduledRun } from "../src/workspace/sync/automation";
+import type { WorkspaceDO } from "../src/workspace/workspace-do";
 import { callJson } from "./helpers";
 import { expectCommitted, expectRejected, op, setupProject, uuid } from "./sync-helpers";
+
+const at = (iso: string) => Date.parse(iso);
 
 describe("automation rules and engine", () => {
   it("enforces permissions: only project admins manage rules, members see them, guests do not", async () => {
@@ -382,5 +387,124 @@ describe("automation rules and engine", () => {
     expect(run!.status).toBe("failed");
     expect(String(run!.actions_taken)).toContain("field_not_settable");
     expect(String(run!.actions_taken)).toContain("receiver_cannot_see_work_item");
+  });
+
+  it("works out when a scheduled loop next runs, daily and weekly, in UTC", () => {
+    const daily = JSON.stringify({ event: "schedule", every: "day", minute: 9 * 60 });
+    expect(nextScheduledRun(daily, at("2026-11-27T08:00:00Z"))).toBe(at("2026-11-27T09:00:00Z"));
+    // Exactly at the time it already ran: the next one is tomorrow.
+    expect(nextScheduledRun(daily, at("2026-11-27T09:00:00Z"))).toBe(at("2026-11-28T09:00:00Z"));
+    // 2026-11-27 is a Friday; weekday 1 is Monday.
+    const weekly = JSON.stringify({ event: "schedule", every: "week", weekday: 1, minute: 0 });
+    expect(nextScheduledRun(weekly, at("2026-11-27T12:00:00Z"))).toBe(at("2026-11-30T00:00:00Z"));
+    expect(nextScheduledRun(JSON.stringify({ event: "state_changed" }), 0)).toBeNull();
+    expect(nextScheduledRun(JSON.stringify({ event: "schedule", minute: 1440 }), 0)).toBeNull();
+  });
+
+  it("runs a scheduled loop once per slot on the items that meet its conditions", async () => {
+    const p = await setupProject();
+    const overdue = await p.createItem(p.member, { target_date: "2020-01-01" });
+    const onTime = await p.createItem(p.member, { target_date: "2999-01-01" });
+    expectCommitted(overdue.result);
+    expectCommitted(onTime.result);
+
+    const ruleId = uuid();
+    const unsafeId = uuid();
+    for (const [id, conditions] of [
+      [ruleId, [{ type: "overdue" }]],
+      [unsafeId, []],
+    ] as const) {
+      expectCommitted(
+        await p.run(
+          p.member,
+          op("automation_rule", "create", id, {
+            project_id: p.projectId,
+            name: "Overdue nudge",
+            trigger: JSON.stringify({ event: "schedule", every: "day", minute: 0 }),
+            conditions: JSON.stringify(conditions),
+            actions: JSON.stringify([{ action: "add_comment", comment: "Past its target date" }]),
+          })
+        )
+      );
+    }
+
+    const runLoops = (nowMs: number) => runInDurableObject(p.stub, (instance: WorkspaceDO) => instance.runLoops(nowMs));
+    const later = Date.now() + 2 * 86_400_000;
+    await runLoops(later);
+    await runLoops(later); // same slot: nothing more
+
+    const commentsOn = (itemId: string) => p.sql("SELECT created_by FROM comments WHERE work_item_id = ?", itemId);
+    const nudges = await commentsOn(overdue.itemId);
+    expect(nudges).toHaveLength(1);
+    // Made as the rule's creator, so it can do no more than that person.
+    expect(nudges[0]!.created_by).toBe(p.member.id);
+    expect(await commentsOn(onTime.itemId)).toHaveLength(0);
+
+    // A loop without a condition would touch every work item: it refuses instead.
+    const refused = await p.sql("SELECT status, actions_taken FROM automation_runs WHERE rule_id = ?", unsafeId);
+    expect(refused).toHaveLength(1);
+    expect(refused[0]!.status).toBe("failed");
+    expect(String(refused[0]!.actions_taken)).toContain("condition_required");
+
+    // The next day it runs again.
+    await runLoops(later + 86_400_000);
+    expect(await commentsOn(overdue.itemId)).toHaveLength(2);
+  });
+
+  it("triages bugs by label name, and finds unassigned and soon-due work", async () => {
+    const p = await setupProject();
+    const labelId = uuid();
+    expectCommitted(
+      await p.run(
+        p.member,
+        op("label", "create", labelId, { project_id: p.projectId, name: "UI Bug", color: "#ff0000" })
+      )
+    );
+    const ruleId = uuid();
+    expectCommitted(
+      await p.run(
+        p.member,
+        op("automation_rule", "create", ruleId, {
+          project_id: p.projectId,
+          name: "Bug triage",
+          trigger: JSON.stringify({ event: "work_item_created" }),
+          conditions: JSON.stringify([{ type: "label_name", value: "bug" }]),
+          actions: JSON.stringify([{ action: "set_priority", value: "high" }]),
+        })
+      )
+    );
+    const bug = await p.createItem(p.member2, { label_ids: [labelId] });
+    const plain = await p.createItem(p.member2);
+    expectCommitted(bug.result);
+    expectCommitted(plain.result);
+    const priorityOf = async (id: string) =>
+      (await p.sql("SELECT priority FROM work_items WHERE id = ?", id))[0]!.priority;
+    expect(await priorityOf(bug.itemId)).toBe("high");
+    expect(await priorityOf(plain.itemId)).not.toBe("high");
+
+    // A daily chore: soon-due work nobody owns goes to the rule's creator.
+    const soon = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    const due = await p.createItem(p.member2, { target_date: soon });
+    const owned = await p.createItem(p.member2, { target_date: soon, assignee_ids: [p.member2.id] });
+    expectCommitted(due.result);
+    expectCommitted(owned.result);
+    const choreId = uuid();
+    expectCommitted(
+      await p.run(
+        p.member,
+        op("automation_rule", "create", choreId, {
+          project_id: p.projectId,
+          name: "Claim soon-due work",
+          trigger: JSON.stringify({ event: "schedule", every: "day", minute: 0 }),
+          conditions: JSON.stringify([{ type: "unassigned" }, { type: "due_within_days", value: 3 }]),
+          actions: JSON.stringify([{ action: "assign", user_id: p.member.id }]),
+        })
+      )
+    );
+    await runInDurableObject(p.stub, (instance: WorkspaceDO) => instance.runLoops(Date.now() + 3_600_000 * 25));
+    const assignees = async (id: string) =>
+      JSON.parse(String((await p.sql("SELECT assignee_ids FROM work_items WHERE id = ?", id))[0]!.assignee_ids));
+    expect(await assignees(due.itemId)).toEqual([p.member.id]);
+    expect(await assignees(owned.itemId)).toEqual([p.member2.id]);
   });
 });

@@ -5,14 +5,14 @@
  */
 
 import { useParams } from "next/navigation";
-import { PageHead } from "@/components/core/page-title";
+import { WorkspacePageHead } from "@/components/core/page-title";
 import { InitiativesPage } from "@/components/initiatives/initiatives-page";
 
 export default function WorkspaceInitiativesPage() {
   const { workspaceSlug } = useParams();
   return (
     <>
-      <PageHead title="Initiatives" />
+      <WorkspacePageHead title="Initiatives" />
       <InitiativesPage workspaceSlug={workspaceSlug?.toString() ?? ""} />
     </>
   );

@@ -49,6 +49,7 @@ import {
   yDocToPreviewHtml,
 } from "./pages";
 import { WORKSPACE_MIGRATIONS } from "./schema";
+import { cumulativeFlow, timeInState, type TStateChange } from "./insights-flow";
 import { SyncEngine, type TCommitted } from "./sync/engine";
 import { nextSortOrder, projectRole, snapshotFor, type TRow } from "./sync/model";
 import { snapshotWrites } from "./sync/snapshots";
@@ -67,6 +68,7 @@ import {
 } from "./webhooks";
 import { applyDelivery, hookAnswer, hookRowId, normalize, sha256Hex, type THookRequest, type TProvider } from "./hooks";
 import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
+import { nextLoopDueMs } from "./sync/automation";
 import { TABLE, type TOpType } from "@plane/edge-sync";
 import {
   formatRestRow,
@@ -772,6 +774,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     const digestDue = Number(readMeta(this.sql, DIGEST_DUE) || 0);
     const dailyDue = Number(readMeta(this.sql, NEXT_DAILY) || 0) <= nowMs;
     this.wakeupSnoozedIntake();
+    this.runLoops(nowMs);
     if (dailyDue) {
       this.sync.compact();
       dropOrphanContents(this.sql);
@@ -802,7 +805,21 @@ export class WorkspaceDO extends DurableObject<Env> {
         .toArray()[0]?.m ?? 0
     );
     const snoozeDue = earliestSnooze > 0 ? earliestSnooze * 1000 : Number.POSITIVE_INFINITY;
-    await this.ctx.storage.setAlarm(Math.min(daily, digest, snoozeDue));
+    const loopDue = nextLoopDueMs(this.sql) ?? Number.POSITIVE_INFINITY;
+    await this.ctx.storage.setAlarm(Math.min(daily, digest, snoozeDue, loopDue));
+  }
+
+  /** Runs the scheduled automation rules (loops) that are due. */
+  runLoops(nowMs = Date.now()) {
+    this.deliver(this.sync.runScheduledAutomations(nowMs));
+  }
+
+  /** A loop created or rescheduled may be due before the alarm: wake for it. */
+  private async wakeForLoops() {
+    const due = nextLoopDueMs(this.sql);
+    if (due === null) return;
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || current > due) await this.ctx.storage.setAlarm(due);
   }
 
   private wakeupSnoozedIntake() {
@@ -1652,7 +1669,8 @@ export class WorkspaceDO extends DurableObject<Env> {
   /**
    * Insights (as in Linear, and a little more): weekly created and completed work, cycle and lead
    * times (median and 85th percentile, last 90 days), open work by state, priority and assignee,
-   * cycle velocity and stale work. Projects the person is in; optionally one project.
+   * cycle velocity, stale work, cumulative flow and time in state. Projects the person is in;
+   * optionally one project.
    */
   insights(actorId: string, projectId: string | null, nowSeconds = now()) {
     if (this.roleOf(actorId) === null) return fail(403, "not_a_member");
@@ -1683,15 +1701,25 @@ export class WorkspaceDO extends DurableObject<Env> {
       )
       .toArray();
     // When each item entered a started and a completed state (from its history).
+    // The same single pass also keeps every change for cumulative flow and time in state.
     const entered = new Map<string, { started?: number; completed?: number }>();
+    const changes: TStateChange[] = [];
     for (const row of this.sql
-      .exec<{ work_item_id: string; created_at: number; state_group: string }>(
-        `SELECT a.work_item_id, a.created_at, s.state_group FROM work_item_activities a
-         JOIN states s ON s.id = a.new_identifier
+      .exec<{
+        work_item_id: string;
+        created_at: number;
+        state_group: string | null;
+        old_group: string | null;
+        old_name: string | null;
+      }>(
+        `SELECT a.work_item_id, a.created_at, s.state_group, o.state_group AS old_group, o.name AS old_name
+         FROM work_item_activities a
+         LEFT JOIN states s ON s.id = a.new_identifier LEFT JOIN states o ON o.id = a.old_identifier
          WHERE a.field = 'state' AND a.project_id IN (${marks}) ORDER BY a.created_at`,
         ...projects
       )
       .toArray()) {
+      changes.push(row);
       const times = entered.get(row.work_item_id) ?? {};
       if (row.state_group === "started" && times.started === undefined) times.started = row.created_at;
       if (row.state_group === "completed") times.completed = row.created_at;
@@ -1779,6 +1807,14 @@ export class WorkspaceDO extends DurableObject<Env> {
         stale: open.filter((item) => item.updated_at < nowSeconds - 30 * DAY).length,
       },
       cycles,
+      // Daily over the same twelve weeks; time in state for stays that ended in them.
+      flow: cumulativeFlow(
+        items,
+        changes.filter((change) => change.created_at >= weeks[0]!),
+        weeks[0]!,
+        nowSeconds
+      ),
+      time_in_state: timeInState(items, changes, weeks[0]!),
       completed_items: recent.map(({ item, done }) => ({
         key: `${item.identifier}-${item.sequence_id}`,
         name: item.name,
@@ -2819,6 +2855,7 @@ export class WorkspaceDO extends DurableObject<Env> {
   private deliver(committed: TCommitted[], sender?: WebSocket) {
     if (committed.length === 0) return;
     if (committed.some((c) => c.op.entity === "notification")) void this.scheduleDigest();
+    if (committed.some((c) => c.op.entity === "automation_rule")) void this.wakeForLoops();
     if (committed.some((c) => isSlackWorthy(c.op))) this.notifySlack(committed.map((c) => c.op));
     this.notifyWebhooks(committed.map((c) => c.op));
     this.recordDescriptionVersions(committed.map((c) => c.op));

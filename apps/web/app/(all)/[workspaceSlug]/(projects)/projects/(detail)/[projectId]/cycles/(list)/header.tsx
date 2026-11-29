@@ -61,6 +61,7 @@ export const CyclesListHeader = observer(function CyclesListHeader() {
         <Header.RightItem>
           <CyclesViewHeader projectId={currentProjectDetails.id} />
           <Button
+            className="md:hidden"
             variant="primary"
             size="lg"
             data-ph-element={CYCLE_TRACKER_ELEMENTS.RIGHT_HEADER_ADD_BUTTON}

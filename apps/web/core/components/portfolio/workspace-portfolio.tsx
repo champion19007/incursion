@@ -5,12 +5,9 @@ import { Link } from "react-router";
 import useSWR from "swr";
 import { portfolioService } from "@/services/portfolio.service";
 import { planningButton, planningInput, planningTab } from "@/components/planning/styles";
-import { AppSidebarToggleButton } from "@/components/sidebar/sidebar-toggle-button";
-import { useAppTheme } from "@/hooks/store/use-app-theme";
 
 export const WorkspacePortfolio = observer(function WorkspacePortfolio({ workspaceSlug }: { workspaceSlug: string }) {
   const { t } = useTranslation();
-  const { sidebarCollapsed } = useAppTheme();
   const [view, setView] = useState<"projects" | "workload">("projects");
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -24,11 +21,6 @@ export const WorkspacePortfolio = observer(function WorkspacePortfolio({ workspa
   return (
     <div className="flex size-full min-h-0 min-w-0 flex-col">
       <header className="flex h-header shrink-0 items-center gap-3 border-b border-subtle bg-surface-1 px-4">
-        {sidebarCollapsed && (
-          <div className="shrink-0 [&>button]:size-11 md:[&>button]:size-6">
-            <AppSidebarToggleButton />
-          </div>
-        )}
         <nav aria-label={t("agile.portfolio.breadcrumb")} className="flex min-w-0 items-center gap-2 text-13">
           <Link to={`/${workspaceSlug}/projects/`} className="text-secondary hover:text-primary">
             {t("agile.portfolio.projects")}
@@ -43,9 +35,9 @@ export const WorkspacePortfolio = observer(function WorkspacePortfolio({ workspa
         aria-label={t("agile.portfolio.page_label")}
         className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8"
       >
-        <div className="mx-auto max-w-6xl space-y-5">
+        <div className="w-full space-y-5">
           <header>
-            <h1 className="text-18 font-semibold text-primary">{t("agile.portfolio.title")}</h1>
+            <h1 className="text-18 font-bold text-primary">{t("agile.portfolio.title")}</h1>
             <p className="mt-1 text-13 text-secondary">{t("agile.portfolio.intro")}</p>
           </header>
           <nav aria-label={t("agile.portfolio.views")} className="flex gap-6 border-b border-subtle">

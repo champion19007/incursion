@@ -236,6 +236,58 @@ html[data-reduce-motion="true"] *::after {
 /* List rows are inline links around a block row, so the row inside gets the outline; cards are blocks. */
 /* Phones and tablets: property chips tall enough to tap, and form fields at 16px so iOS Safari
    does not zoom the page when one is focused. */
+/* Sticky notes look like paper: bright in both themes with dark ink, a soft sheen and shadow, and a
+   small lift on hover (core/components/stickies/sticky/root.tsx). */
+.qq-sticky {
+  border-radius: 10px;
+  color: #1f2328;
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.45), rgb(255 255 255 / 0) 40%);
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.06),
+    0 10px 24px -12px rgb(0 0 0 / 0.45);
+  transition:
+    translate 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+.qq-sticky:hover {
+  translate: 0 -2px;
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.08),
+    0 18px 32px -14px rgb(0 0 0 / 0.5);
+}
+.qq-sticky .ProseMirror,
+.qq-sticky .ProseMirror * {
+  color: #1f2328;
+}
+.qq-sticky .ProseMirror .is-empty::before,
+.qq-sticky .ProseMirror .is-editor-empty::before {
+  color: rgb(31 35 40 / 0.45);
+}
+.qq-sticky > button,
+.qq-sticky .border-subtle button,
+.qq-sticky .border-subtle svg {
+  color: rgb(31 35 40 / 0.7);
+}
+.qq-sticky .border-subtle {
+  border-color: transparent;
+}
+
+/* Feel: colours ease on hover, and buttons give a little when pressed. Element selectors, so any
+   transition a component sets with a class still wins. Menus and dialogs grow out of the click
+   point (core/lib/open-motion.ts). */
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  [role="button"],
+  a {
+    transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+    transition-duration: 120ms;
+    transition-timing-function: ease-out;
+  }
+  button:not(:disabled):active {
+    scale: 0.98;
+  }
+}
+
 @media (pointer: coarse) {
   button.clickable {
     min-height: 28px;
@@ -252,4 +304,153 @@ div[data-keyboard-focus="true"] {
   outline: 2px solid var(--border-accent-strong);
   outline-offset: -2px;
   border-radius: 4px;
+}
+
+/* Dropdowns: one look for every menu, select and picker, whichever component drew it. Popper
+   marks each panel with data-popper-placement; unlayered, these win over the panels' own
+   utility classes (radius, border, shadow, the tiny 11px text). Menus that draw their own panel
+   (a rounded class) get it too; the size-less wrappers around Popper panels have none. */
+[data-popper-placement],
+[role="menu"][class*="rounded"],
+[role="listbox"][class*="rounded"]:not([cmdk-list]) {
+  border-radius: 10px;
+  border: 1px solid var(--border-color-subtle);
+  background-color: var(--background-color-surface-1);
+  box-shadow: var(--shadow-overlay-100);
+  font-size: 12px;
+}
+/* The overlay shadow is tuned for light pages; on dark ones a panel needs a deeper one to lift. */
+html[data-theme*="dark"] :is([data-popper-placement], [role="menu"][class*="rounded"]) {
+  box-shadow:
+    0 12px 32px -8px rgb(0 0 0 / 0.6),
+    0 2px 6px rgb(0 0 0 / 0.35);
+}
+[data-popper-placement] [role="option"],
+[data-popper-placement] [role="menuitem"] {
+  border-radius: 6px;
+  transition:
+    background-color 90ms ease-out,
+    color 90ms ease-out;
+}
+@media (pointer: fine) {
+  /* Touch screens keep 16px inputs (above), or iOS zooms in on focus. */
+  [data-popper-placement] input {
+    font-size: 12px;
+  }
+}
+
+/* Page title row (core/components/core/app-header.tsx): the current page is the title, 18px bold,
+   earlier breadcrumbs stay small. */
+.qq-page-header [data-breadcrumb-last] {
+  height: auto;
+  font-size: 18px;
+  line-height: 27px;
+  font-weight: 700;
+}
+.qq-page-header [data-breadcrumb-last] .max-w-\[150px\] {
+  max-width: 420px;
+}
+.qq-page-header [data-breadcrumb-last] :where(div, span, p, a, button) {
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+/* Text with no size of its own reads at 12px, as in a dense work app; components still set theirs. */
+body {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+/* Settings forms, after Shortcut: bold field labels, 36px inputs with 8px corners on a card fill. */
+.qq-settings h4 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--txt-primary);
+}
+.qq-settings :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input:not([type])) {
+  height: 36px;
+  border-radius: 8px;
+  background-color: var(--bg-layer-1);
+  font-size: 14px;
+}
+
+/* Guided tours (components/tutorials, driver.js): the step card in the app's own colours and type. */
+.driver-popover.qq-tour {
+  max-width: 340px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-surface-1);
+  color: var(--txt-primary);
+  padding: 16px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  font-family: inherit;
+}
+.driver-popover.qq-tour .driver-popover-arrow {
+  border-color: var(--bg-surface-1);
+}
+.driver-popover.qq-tour .driver-popover-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--txt-primary);
+}
+.driver-popover.qq-tour .driver-popover-description {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--txt-secondary);
+}
+.driver-popover.qq-tour .driver-popover-close-btn {
+  color: var(--txt-tertiary);
+}
+.driver-popover.qq-tour .driver-popover-progress-text {
+  font-size: 12px;
+  color: var(--txt-tertiary);
+}
+.driver-popover.qq-tour .driver-popover-footer {
+  margin-top: 14px;
+  gap: 6px;
+}
+.driver-popover.qq-tour .driver-popover-footer button {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--bg-surface-1);
+  color: var(--txt-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-shadow: none;
+}
+.driver-popover.qq-tour .driver-popover-footer .driver-popover-next-btn {
+  border-color: var(--border-accent-strong);
+  background: var(--bg-accent-primary);
+  color: var(--txt-on-color);
+}
+.driver-popover.qq-tour button.qq-tour-practice {
+  width: 100%;
+  height: 32px;
+  margin-top: 12px;
+  border: 1px solid var(--border-accent-strong);
+  border-radius: 6px;
+  background: var(--bg-accent-primary);
+  color: var(--txt-on-color);
+  font-size: 13px;
+  font-weight: 600;
+}
+.driver-popover.qq-tour .qq-tour-skips {
+  display: flex;
+  gap: 14px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+.driver-popover.qq-tour .qq-tour-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--txt-tertiary);
+}
+.driver-popover.qq-tour .qq-tour-link:hover {
+  color: var(--txt-primary);
 }

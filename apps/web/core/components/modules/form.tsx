@@ -6,6 +6,7 @@
 
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { ArrowRight, X } from "lucide-react";
 // plane imports
 import { ETabIndices } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
@@ -15,7 +16,8 @@ import type { IModule } from "@plane/types";
 import { Input, TextArea } from "@plane/ui";
 import { getDate, renderFormattedPayloadDate, getTabIndex } from "@plane/utils";
 // components
-import { DateRangeDropdown } from "@/components/dropdowns/date-range";
+import { FieldColumn, FieldTile, FieldTileGroup } from "@/components/common/field-tile";
+import { DateDropdown } from "@/components/dropdowns/date";
 import { MemberDropdown } from "@/components/dropdowns/member/dropdown";
 import { ProjectDropdown } from "@/components/dropdowns/project/dropdown";
 import { ModuleStatusSelect } from "@/components/modules";
@@ -31,6 +33,9 @@ type Props = {
   data?: IModule;
   isMobile?: boolean;
 };
+
+// borderless, full-width dropdown button for a field tile
+const TILE_BUTTON_CLASS = "h-5 justify-start px-0 text-13 hover:bg-transparent";
 
 const defaultValues: Partial<IModule> = {
   name: "",
@@ -81,38 +86,50 @@ export function ModuleForm(props: Props) {
   }, [data, reset]);
 
   return (
-    <form onSubmit={handleSubmit(handleCreateUpdateModule)}>
-      <div className="space-y-5 p-5">
-        <div className="flex items-center gap-x-3">
-          {!status && (
-            <Controller
-              control={control}
-              name="project_id"
-              render={({ field: { value, onChange } }) => (
-                <div className="h-7">
-                  <ProjectDropdown
-                    value={value}
-                    onChange={(val) => {
-                      if (!Array.isArray(val)) {
-                        onChange(val);
-                        setActiveProject(val);
-                      }
-                    }}
-                    multiple={false}
-                    buttonVariant="border-with-text"
-                    renderCondition={(projectId) => !!projectsWithCreatePermissions?.[projectId]}
-                    tabIndex={getIndex("cover_image")}
-                  />
-                </div>
-              )}
-            />
-          )}
-          <h3 className="text-18 font-medium text-secondary">
-            {status ? t("common.update") : t("common.create")} {t("common.module").toLowerCase()}
-          </h3>
-        </div>
-        <div className="space-y-3">
+    <form className="relative" onSubmit={handleSubmit(handleCreateUpdateModule)}>
+      {/* Closes like the ✕ at the top right of a create dialog; Esc works too. */}
+      <button
+        type="button"
+        onClick={handleClose}
+        aria-label="Close"
+        className="absolute top-4 right-4 z-10 grid size-7 place-items-center rounded-md text-tertiary hover:bg-layer-1-hover hover:text-primary"
+      >
+        <X className="size-4" />
+      </button>
+      <div className="flex flex-col gap-5 p-5 md:flex-row">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <div className="flex items-center gap-x-3">
+            {!status && (
+              <Controller
+                control={control}
+                name="project_id"
+                render={({ field: { value, onChange } }) => (
+                  <div className="h-7">
+                    <ProjectDropdown
+                      value={value}
+                      onChange={(val) => {
+                        if (!Array.isArray(val)) {
+                          onChange(val);
+                          setActiveProject(val);
+                        }
+                      }}
+                      multiple={false}
+                      buttonVariant="border-with-text"
+                      renderCondition={(id) => !!projectsWithCreatePermissions?.[id]}
+                      tabIndex={getIndex("cover_image")}
+                    />
+                  </div>
+                )}
+              />
+            )}
+            <h3 className="text-[20px] font-bold text-primary">
+              {status ? t("common.update") : t("common.create")} {t("common.module").toLowerCase()}
+            </h3>
+          </div>
           <div className="space-y-1">
+            <label htmlFor="name" className="text-14 font-bold text-primary">
+              {t("title")}
+            </label>
             <Controller
               control={control}
               name="name"
@@ -132,15 +149,19 @@ export function ModuleForm(props: Props) {
                   onChange={onChange}
                   hasError={Boolean(errors?.name)}
                   placeholder={t("title")}
-                  className="w-full text-14"
+                  className="h-11 w-full text-18 font-medium"
                   tabIndex={getIndex("name")}
+                  // oxlint-disable-next-line jsx_a11y/no-autofocus -- the title is the first thing to type
                   autoFocus
                 />
               )}
             />
             <span className="text-11 text-danger-primary">{errors?.name?.message}</span>
           </div>
-          <div>
+          <div className="flex flex-1 flex-col gap-1">
+            <label htmlFor="description" className="text-14 font-bold text-primary">
+              {t("description")} <span className="font-normal text-tertiary">(optional)</span>
+            </label>
             <Controller
               name="description"
               control={control}
@@ -151,100 +172,125 @@ export function ModuleForm(props: Props) {
                   value={value}
                   onChange={onChange}
                   placeholder={t("description")}
-                  className="min-h-24 w-full resize-none text-14"
+                  className="min-h-40 w-full flex-1 resize-none text-14"
                   hasError={Boolean(errors?.description)}
                   tabIndex={getIndex("description")}
                 />
               )}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Controller
-              control={control}
-              name="start_date"
-              render={({ field: { value: startDateValue, onChange: onChangeStartDate } }) => (
-                <Controller
-                  control={control}
-                  name="target_date"
-                  render={({ field: { value: endDateValue, onChange: onChangeEndDate } }) => (
-                    <DateRangeDropdown
-                      buttonVariant="border-with-text"
-                      className="h-7"
-                      value={{
-                        from: getDate(startDateValue),
-                        to: getDate(endDateValue),
-                      }}
-                      onSelect={(val) => {
-                        onChangeStartDate(val?.from ? renderFormattedPayloadDate(val.from) : null);
-                        onChangeEndDate(val?.to ? renderFormattedPayloadDate(val.to) : null);
-                      }}
-                      placeholder={{
-                        from: t("start_date"),
-                        to: t("end_date"),
-                      }}
-                      hideIcon={{
-                        to: true,
-                      }}
-                      tabIndex={getIndex("date_range")}
-                    />
-                  )}
-                />
-              )}
-            />
-            <div className="h-7">
-              <ModuleStatusSelect control={control} error={errors.status} tabIndex={getIndex("status")} />
-            </div>
-            <Controller
-              control={control}
-              name="lead_id"
-              render={({ field: { value, onChange } }) => (
-                <div className="h-7">
+        </div>
+        <FieldColumn className="md:pt-9">
+          <p className="rounded-lg border border-accent-subtle bg-accent-subtle px-3 py-2.5 text-13 leading-5 text-primary">
+            A module groups work items that together deliver one feature or goal.
+          </p>
+          <FieldTileGroup>
+            <FieldTile label="Status">
+              <ModuleStatusSelect
+                control={control}
+                error={errors.status}
+                tabIndex={getIndex("status")}
+                buttonClassName="border-0 px-0 py-0 hover:bg-transparent"
+              />
+            </FieldTile>
+            <FieldTile label={t("lead")}>
+              <Controller
+                control={control}
+                name="lead_id"
+                render={({ field: { value, onChange } }) => (
                   <MemberDropdown
                     value={value}
                     onChange={onChange}
                     projectId={projectId}
                     multiple={false}
-                    buttonVariant="border-with-text"
+                    buttonVariant="transparent-with-text"
+                    buttonContainerClassName="w-full"
+                    buttonClassName={TILE_BUTTON_CLASS}
                     placeholder={t("lead")}
                     tabIndex={getIndex("lead")}
                   />
-                </div>
-              )}
-            />
-            <Controller
-              control={control}
-              name="member_ids"
-              render={({ field: { value, onChange } }) => (
-                <div className="h-7">
+                )}
+              />
+            </FieldTile>
+            <FieldTile label={t("members")}>
+              <Controller
+                control={control}
+                name="member_ids"
+                render={({ field: { value, onChange } }) => (
                   <MemberDropdown
                     value={value}
                     onChange={onChange}
                     projectId={projectId}
                     multiple
-                    buttonVariant={value && value.length > 0 ? "transparent-without-text" : "border-with-text"}
-                    buttonClassName={value && value.length > 0 ? "hover:bg-transparent px-0" : ""}
+                    buttonVariant="transparent-with-text"
+                    buttonContainerClassName="w-full"
+                    buttonClassName={TILE_BUTTON_CLASS}
                     placeholder={t("members")}
                     tabIndex={getIndex("member_ids")}
                   />
-                </div>
-              )}
-            />
+                )}
+              />
+            </FieldTile>
+          </FieldTileGroup>
+          <Controller
+            control={control}
+            name="start_date"
+            render={({ field: { value: startDateValue, onChange: onChangeStartDate } }) => (
+              <Controller
+                control={control}
+                name="target_date"
+                render={({ field: { value: endDateValue, onChange: onChangeEndDate } }) => (
+                  // the old range picker kept start <= target; min/max dates keep that rule
+                  <FieldTileGroup>
+                    <FieldTile label={t("start_date")}>
+                      <DateDropdown
+                        value={startDateValue}
+                        onChange={(val) => onChangeStartDate(val ? renderFormattedPayloadDate(val) : null)}
+                        maxDate={getDate(endDateValue)}
+                        buttonVariant="transparent-with-text"
+                        buttonContainerClassName="w-full"
+                        buttonClassName={TILE_BUTTON_CLASS}
+                        placeholder={t("start_date")}
+                        tabIndex={getIndex("date_range")}
+                      />
+                    </FieldTile>
+                    <FieldTile label={t("target_date")}>
+                      <DateDropdown
+                        value={endDateValue}
+                        onChange={(val) => onChangeEndDate(val ? renderFormattedPayloadDate(val) : null)}
+                        minDate={getDate(startDateValue)}
+                        buttonVariant="transparent-with-text"
+                        buttonContainerClassName="w-full"
+                        buttonClassName={TILE_BUTTON_CLASS}
+                        placeholder={t("target_date")}
+                        tabIndex={getIndex("date_range")}
+                      />
+                    </FieldTile>
+                  </FieldTileGroup>
+                )}
+              />
+            )}
+          />
+          <div className="mt-auto flex flex-col gap-1.5 pt-2">
+            <Button
+              variant="primary"
+              size="xl"
+              type="submit"
+              className="w-full"
+              loading={isSubmitting}
+              appendIcon={<ArrowRight />}
+              tabIndex={getIndex("submit")}
+            >
+              {status
+                ? isSubmitting
+                  ? t("updating")
+                  : t("project_module.update_module")
+                : isSubmitting
+                  ? t("creating")
+                  : t("project_module.create_module")}
+            </Button>
           </div>
-        </div>
-      </div>
-      <div className="flex items-center justify-end gap-2 border-t-[0.5px] border-subtle px-5 py-4">
-        <Button variant="secondary" size="lg" onClick={handleClose} tabIndex={getIndex("cancel")}>
-          {t("cancel")}
-        </Button>
-        <Button variant="primary" size="lg" type="submit" loading={isSubmitting} tabIndex={getIndex("submit")}>
-          {status
-            ? isSubmitting
-              ? t("updating")
-              : t("project_module.update_module")
-            : isSubmitting
-              ? t("creating")
-              : t("project_module.create_module")}
-        </Button>
+        </FieldColumn>
       </div>
     </form>
   );

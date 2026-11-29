@@ -8,12 +8,11 @@ import { Fragment, useState, useEffect } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
 // icons
-import { CirclePlus, LogOut, Mails } from "lucide-react";
+import { ChevronsUpDown, CirclePlus, LogOut, Mails } from "lucide-react";
 // ui
 import { Menu, Transition } from "@headlessui/react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
-import { ChevronDownIcon } from "@plane/propel/icons";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { IWorkspace } from "@plane/types";
 import { Loader } from "@plane/ui";
@@ -113,9 +112,9 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
             {variant === "top-navigation" && (
               <Menu.Button
                 className={cn(
-                  "group/menu-button flex flex-grow items-center justify-between gap-1 truncate rounded-sm p-1 text-13 font-medium text-secondary hover:bg-layer-1 focus:outline-none",
+                  "group/menu-button flex h-[30px] flex-grow items-center justify-between gap-1 truncate rounded-lg border border-subtle bg-surface-1 px-1.5 text-12 font-bold text-primary hover:bg-layer-1-hover focus:outline-none",
                   {
-                    "bg-layer-1": open,
+                    "bg-layer-1-hover": open,
                   }
                 )}
                 aria-label={t("aria_labels.projects_sidebar.open_workspace_switcher")}
@@ -124,15 +123,11 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
                   <WorkspaceLogo
                     logo={activeWorkspace?.logo_url}
                     name={activeWorkspace?.name}
-                    classNames="border border-subtle rounded-md size-7"
+                    classNames="rounded-sm size-5 text-10"
                   />
-                  <h4 className="truncate text-14 font-medium text-primary">{activeWorkspace?.name ?? t("loading")}</h4>
+                  <h4 className="truncate text-12 font-bold text-primary">{activeWorkspace?.name ?? t("loading")}</h4>
                 </div>
-                <ChevronDownIcon
-                  className={cn("size-4 flex-shrink-0 text-placeholder duration-150", {
-                    "rotate-180": open,
-                  })}
-                />
+                <ChevronsUpDown className="size-3.5 flex-shrink-0 text-tertiary" />
               </Menu.Button>
             )}
             <Transition

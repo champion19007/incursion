@@ -4,16 +4,14 @@
  * See the LICENSE file for details.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { ListFilter } from "lucide-react";
 // plane helpers
 import { MODULE_VIEW_LAYOUTS } from "@plane/constants";
-import { useOutsideClickDetector } from "@plane/hooks";
 // types
 import { useTranslation } from "@plane/i18n";
-import { SearchIcon, CloseIcon } from "@plane/propel/icons";
 import { Tooltip } from "@plane/propel/tooltip";
 import type { TModuleFilters } from "@plane/types";
 // ui
@@ -28,13 +26,11 @@ import { ModuleFiltersSelection, ModuleOrderByDropdown } from "@/components/modu
 import { useMember } from "@/hooks/store/use-member";
 import { useModuleFilter } from "@/hooks/store/use-module-filter";
 import { usePlatformOS } from "@/hooks/use-platform-os";
+import { LabelledControl, ToolbarSearch } from "@/components/common/labelled-control";
 import { ModuleLayoutIcon } from "./module-layout-icon";
-import { IconButton } from "@plane/propel/icon-button";
 // i18n
 
 export const ModuleViewHeader = observer(function ModuleViewHeader() {
-  // refs
-  const inputRef = useRef<HTMLInputElement>(null);
   // router
   const { projectId } = useParams();
   // hooks
@@ -54,9 +50,6 @@ export const ModuleViewHeader = observer(function ModuleViewHeader() {
   const { t } = useTranslation();
 
   // states
-  const [isSearchOpen, setIsSearchOpen] = useState(searchQuery !== "" ? true : false);
-
-  // handlers
   const handleFilters = useCallback(
     (key: keyof TModuleFilters, value: string | string[]) => {
       if (!projectId) return;
@@ -77,121 +70,68 @@ export const ModuleViewHeader = observer(function ModuleViewHeader() {
     [filters, projectId, updateFilters]
   );
 
-  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Escape") {
-      if (searchQuery && searchQuery.trim() !== "") updateSearchQuery("");
-      else {
-        setIsSearchOpen(false);
-        inputRef.current?.blur();
-      }
-    }
-  };
-
-  // outside click detector hook
-  useOutsideClickDetector(inputRef, () => {
-    if (isSearchOpen && searchQuery.trim() === "") setIsSearchOpen(false);
-  });
-
-  useEffect(() => {
-    if (searchQuery.trim() !== "") setIsSearchOpen(true);
-  }, [searchQuery]);
-
   const isFiltersApplied = calculateTotalFilters(filters ?? {}) !== 0 || displayFilters?.favorites;
 
+  // Shortcut-style toolbar: every control has a small label over it, and search is always open.
   return (
-    <div className="hidden h-full items-center gap-2 self-end sm:flex">
-      <div className="flex items-center">
-        {!isSearchOpen && (
-          <IconButton
-            variant="ghost"
-            size="lg"
-            className="p- -mr-1"
-            onClick={() => {
-              setIsSearchOpen(true);
-              inputRef.current?.focus();
-            }}
-            icon={SearchIcon}
-          />
-        )}
-        <div
-          className={cn(
-            "ml-auto flex w-0 items-center justify-start gap-1 overflow-hidden rounded-md border border-transparent bg-surface-1 text-placeholder opacity-0 transition-[width] ease-linear",
-            {
-              "w-64 border-subtle px-2.5 py-1.5 opacity-100": isSearchOpen,
-            }
-          )}
-        >
-          <SearchIcon className="h-3.5 w-3.5" />
-          <input
-            ref={inputRef}
-            className="w-full max-w-[234px] border-none bg-transparent text-13 text-primary placeholder:text-placeholder focus:outline-none"
-            placeholder="Search"
-            value={searchQuery}
-            onChange={(e) => updateSearchQuery(e.target.value)}
-            onKeyDown={handleInputKeyDown}
-          />
-          {isSearchOpen && (
-            <button
-              type="button"
-              className="grid place-items-center"
-              onClick={() => {
-                // updateSearchQuery("");
-                setIsSearchOpen(false);
-              }}
-            >
-              <CloseIcon className="h-3 w-3" />
-            </button>
-          )}
-        </div>
-      </div>
-      <ModuleOrderByDropdown
-        value={displayFilters?.order_by}
-        onChange={(val) => {
-          if (!projectId || val === displayFilters?.order_by) return;
-          updateDisplayFilters(projectId.toString(), {
-            order_by: val,
-          });
-        }}
-      />
-      <FiltersDropdown
-        icon={<ListFilter className="h-3 w-3" />}
-        title="Filters"
-        placement="bottom-end"
-        isFiltersApplied={isFiltersApplied}
-      >
-        <ModuleFiltersSelection
-          displayFilters={displayFilters ?? {}}
-          filters={filters ?? {}}
-          handleDisplayFiltersUpdate={(val) => {
-            if (!projectId) return;
-            updateDisplayFilters(projectId.toString(), val);
+    <div className="hidden items-end gap-3 sm:flex">
+      <LabelledControl label="Filter">
+        <ToolbarSearch value={searchQuery} onChange={updateSearchQuery} placeholder="Search modules..." />
+      </LabelledControl>
+      <LabelledControl label="Sort">
+        <ModuleOrderByDropdown
+          value={displayFilters?.order_by}
+          onChange={(val) => {
+            if (!projectId || val === displayFilters?.order_by) return;
+            updateDisplayFilters(projectId.toString(), {
+              order_by: val,
+            });
           }}
-          handleFiltersUpdate={handleFilters}
-          memberIds={workspaceMemberIds ?? undefined}
         />
-      </FiltersDropdown>
-      <div className="hidden items-center gap-1 rounded-sm bg-layer-3 p-1 md:flex">
-        {MODULE_VIEW_LAYOUTS.map((layout) => (
-          <Tooltip key={layout.key} tooltipContent={t(layout.i18n_title)} isMobile={isMobile}>
-            <button
-              type="button"
-              className={cn(
-                "group grid h-5.5 w-7 place-items-center overflow-hidden rounded-sm transition-all hover:bg-layer-transparent-hover",
-                {
-                  "bg-layer-transparent-active hover:bg-layer-transparent-active":
-                    displayFilters?.layout === layout.key,
-                }
-              )}
-              onClick={() => {
-                if (!projectId) return;
-                updateDisplayFilters(projectId.toString(), { layout: layout.key });
-              }}
-            >
-              <ModuleLayoutIcon layoutType={layout.key} />
-            </button>
-          </Tooltip>
-        ))}
-      </div>
+      </LabelledControl>
+      <LabelledControl label="Narrow by">
+        <FiltersDropdown
+          icon={<ListFilter className="h-3 w-3" />}
+          title="Filters"
+          placement="bottom-end"
+          isFiltersApplied={isFiltersApplied}
+        >
+          <ModuleFiltersSelection
+            displayFilters={displayFilters ?? {}}
+            filters={filters ?? {}}
+            handleDisplayFiltersUpdate={(val) => {
+              if (!projectId) return;
+              updateDisplayFilters(projectId.toString(), val);
+            }}
+            handleFiltersUpdate={handleFilters}
+            memberIds={workspaceMemberIds ?? undefined}
+          />
+        </FiltersDropdown>
+      </LabelledControl>
+      <LabelledControl label="View" className="hidden md:flex">
+        <div className="flex h-[30px] items-center gap-1 rounded-md bg-layer-3 p-1">
+          {MODULE_VIEW_LAYOUTS.map((layout) => (
+            <Tooltip key={layout.key} tooltipContent={t(layout.i18n_title)} isMobile={isMobile}>
+              <button
+                type="button"
+                className={cn(
+                  "group grid h-5.5 w-7 place-items-center overflow-hidden rounded-sm transition-all hover:bg-layer-transparent-hover",
+                  {
+                    "bg-layer-transparent-active hover:bg-layer-transparent-active":
+                      displayFilters?.layout === layout.key,
+                  }
+                )}
+                onClick={() => {
+                  if (!projectId) return;
+                  updateDisplayFilters(projectId.toString(), { layout: layout.key });
+                }}
+              >
+                <ModuleLayoutIcon layoutType={layout.key} />
+              </button>
+            </Tooltip>
+          ))}
+        </div>
+      </LabelledControl>
     </div>
   );
 });

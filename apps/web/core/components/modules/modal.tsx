@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  * See the LICENSE file for details.
  */
+/* oxlint-disable promise/always-return -- Plane's existing submit chains; behaviour unchanged */
 
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
@@ -134,11 +135,11 @@ export const CreateUpdateModuleModal = observer(function CreateUpdateModuleModal
   });
 
   return (
-    <ModalCore isOpen={isOpen} position={EModalPosition.TOP} width={EModalWidth.XXL}>
+    <ModalCore isOpen={isOpen} position={EModalPosition.TOP} width={EModalWidth.XXXXL}>
       <ModuleForm
         handleFormSubmit={handleFormSubmit}
         handleClose={handleClose}
-        status={data ? true : false}
+        status={Boolean(data)}
         projectId={activeProject ?? ""}
         setActiveProject={setActiveProject}
         data={data}

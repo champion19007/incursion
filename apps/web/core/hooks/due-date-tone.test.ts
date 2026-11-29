@@ -7,10 +7,14 @@
 import { describe, expect, it } from "vitest";
 import { dueDateTone } from "@plane/utils";
 
+const pad = (n: number) => String(n).padStart(2, "0");
+
 const inDays = (days: number) => {
   const date = new Date();
   date.setDate(date.getDate() + days);
-  return date.toISOString().slice(0, 10);
+  // Local calendar date, as the app compares; toISOString() is UTC and is a day behind just after
+  // local midnight east of UTC, which made this test fail between 00:00 and 05:30 in India.
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
 
 describe("due date tone", () => {

@@ -8,6 +8,7 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { Filter } from "lucide-react";
 // plane imports
 import { EditIcon, TrashIcon } from "@plane/propel/icons";
 import { CustomMenu } from "@plane/ui";
@@ -38,45 +39,40 @@ export const GlobalViewListItem = observer(function GlobalViewListItem(props: Pr
     <>
       <CreateUpdateWorkspaceViewModal data={view} isOpen={updateViewModal} onClose={() => setUpdateViewModal(false)} />
       <DeleteGlobalViewModal data={view} isOpen={deleteViewModal} onClose={() => setDeleteViewModal(false)} />
-      <div className="group border-b border-subtle hover:bg-surface-2">
-        <Link href={`/${workspaceSlug}/workspace-views/${view.id}`}>
-          <div className="relative flex h-[52px] w-full items-center justify-between rounded-sm p-4">
-            <div className="flex w-full items-center justify-between">
-              <div className="flex items-center gap-4">
-                <div className="flex flex-col">
-                  <p className="truncate text-13 leading-4 font-medium">{truncateText(view.name, 75)}</p>
-                  {view?.description && <p className="text-11 text-secondary">{view.description}</p>}
-                </div>
-              </div>
-              <div className="ml-2 flex flex-shrink-0">
-                <div className="flex items-center gap-4">
-                  <CustomMenu ellipsis>
-                    <CustomMenu.MenuItem
-                      onClick={() => {
-                        setUpdateViewModal(true);
-                      }}
-                    >
-                      <span className="flex items-center justify-start gap-2">
-                        <EditIcon width={14} height={14} strokeWidth={2} />
-                        <span>Edit View</span>
-                      </span>
-                    </CustomMenu.MenuItem>
-                    <CustomMenu.MenuItem
-                      onClick={() => {
-                        setDeleteViewModal(true);
-                      }}
-                    >
-                      <span className="flex items-center justify-start gap-2">
-                        <TrashIcon width={14} height={14} strokeWidth={2} />
-                        <span>Delete View</span>
-                      </span>
-                    </CustomMenu.MenuItem>
-                  </CustomMenu>
-                </div>
-              </div>
-            </div>
+      <div className="group relative flex flex-col gap-3 rounded-lg border border-subtle bg-layer-1 p-4 transition-colors hover:border-strong hover:bg-layer-1-hover">
+        <Link
+          href={`/${workspaceSlug}/workspace-views/${view.id}`}
+          className="absolute inset-0 rounded-lg"
+          aria-label={view.name}
+        />
+        <div className="flex items-start justify-between gap-2">
+          <span className="grid size-8 place-items-center rounded-md bg-layer-2 text-secondary">
+            <Filter className="size-4" />
+          </span>
+          {/* Above the card's link, so the menu opens instead of the view. */}
+          <div className="relative z-[1]">
+            <CustomMenu ellipsis>
+              <CustomMenu.MenuItem onClick={() => setUpdateViewModal(true)}>
+                <span className="flex items-center justify-start gap-2">
+                  <EditIcon width={14} height={14} strokeWidth={2} />
+                  <span>Edit view</span>
+                </span>
+              </CustomMenu.MenuItem>
+              <CustomMenu.MenuItem onClick={() => setDeleteViewModal(true)}>
+                <span className="flex items-center justify-start gap-2">
+                  <TrashIcon width={14} height={14} strokeWidth={2} />
+                  <span>Delete view</span>
+                </span>
+              </CustomMenu.MenuItem>
+            </CustomMenu>
           </div>
-        </Link>
+        </div>
+        <span className="flex flex-col gap-1">
+          <span className="truncate text-14 font-bold text-primary">{truncateText(view.name, 60)}</span>
+          <span className="line-clamp-2 text-12 leading-5 text-secondary">
+            {view.description || "Saved filters, shared with the workspace."}
+          </span>
+        </span>
       </div>
     </>
   );

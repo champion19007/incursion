@@ -49,6 +49,10 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string;
   /** Its secret (wrangler secret). */
   GOOGLE_CLIENT_SECRET?: string;
+  /** GitHub OAuth app (github.com › Settings › Developer settings), for "Sign in with GitHub". */
+  GITHUB_OAUTH_CLIENT_ID?: string;
+  /** Its client secret (wrangler secret). */
+  GITHUB_OAUTH_CLIENT_SECRET?: string;
   /** PBKDF2 iterations for new password hashes. */
   PASSWORD_ITERATIONS?: string;
 
@@ -57,4 +61,6 @@ export interface Env {
   R2_ACCESS_KEY_ID?: string;
   R2_SECRET_ACCESS_KEY?: string;
   R2_BUCKET_NAME?: string;
+  /** "1" on a self-hosted server (apps/edge/selfhost): files live on the server's own disk, so the R2 free-tier ceilings do not apply. */
+  SELF_HOSTED?: string;
 }

@@ -12,7 +12,8 @@ import { TABLE, type TSqlLike } from "./apply";
 /** Bump when the tables change; older local copies are dropped and reloaded from a snapshot. */
 // 33: no table change; reloads copies so they get the features workspace v43 switched on.
 // 34: cycles.rolled_over_at (workspace v44).
-export const CLIENT_SCHEMA_VERSION = 34;
+// 35: checklist_items (workspace v50).
+export const CLIENT_SCHEMA_VERSION = 35;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -230,6 +231,12 @@ export const clientEntityTables = (p: string) => `
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
   CREATE INDEX IF NOT EXISTS ${p}reactions_work_item ON ${p}reactions(work_item_id);
+  CREATE TABLE IF NOT EXISTS ${p}checklist_items (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, text TEXT NOT NULL,
+    done INTEGER NOT NULL DEFAULT 0, sort_order REAL NOT NULL,
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS ${p}checklist_items_item ON ${p}checklist_items(work_item_id);
 `;
 
 /** Creates (or recreates, after a schema change) the local tables. Returns true if it was reset. */

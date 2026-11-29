@@ -502,6 +502,19 @@ export class SyncClient {
           ...stamp,
         };
       }
+      case "checklist_item": {
+        // Last in its work item's list, unticked, as the server decides.
+        const projectId = this.sql
+          .exec("SELECT project_id FROM work_items WHERE id = ?", fields.work_item_id)
+          .toArray()[0]?.project_id;
+        const last = this.sql
+          .exec(
+            "SELECT coalesce(max(sort_order), 0) AS m FROM checklist_items WHERE work_item_id = ?",
+            fields.work_item_id
+          )
+          .toArray()[0]?.m;
+        return { project_id: projectId ?? "", done: 0, sort_order: Number(last) + 65_535, ...stamp };
+      }
       case "goal_metric": {
         const projectId = this.sql
           .exec("SELECT project_id FROM goals WHERE id = ?", fields.goal_id)

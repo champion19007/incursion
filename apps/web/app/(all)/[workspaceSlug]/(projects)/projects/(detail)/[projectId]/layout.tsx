@@ -11,7 +11,6 @@ import { Header, Row } from "@plane/ui";
 import { cn } from "@plane/utils";
 // components
 import { TabNavigationRoot } from "@/components/navigation/tab-navigation-root";
-import { AppSidebarToggleButton } from "@/components/sidebar/sidebar-toggle-button";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useProject } from "@/hooks/store/use-project";
@@ -47,11 +46,6 @@ function ProjectLayout({ params }: Route.ComponentProps) {
           <Row className="flex h-header w-full items-center gap-2 border-b border-subtle bg-surface-1">
             <div className="flex h-full w-full items-center gap-2 divide-x divide-subtle">
               <div className="flex size-full flex-1 items-center gap-2">
-                {sidebarCollapsed && (
-                  <div className="shrink-0">
-                    <AppSidebarToggleButton />
-                  </div>
-                )}
                 <Header className={cn("h-full", { "pl-1.5": !sidebarCollapsed })}>
                   <Header.LeftItem className="flex h-full max-w-full items-center gap-2">
                     <TabNavigationRoot workspaceSlug={workspaceSlug} projectId={projectId} />
@@ -67,11 +61,6 @@ function ProjectLayout({ params }: Route.ComponentProps) {
           <div className="flex size-full min-h-0 min-w-0 flex-col">
             {projectPreferences.navigationMode !== "TABBED" && (
               <header className="flex h-header shrink-0 items-center gap-3 border-b border-subtle bg-surface-1 px-4">
-                {sidebarCollapsed && (
-                  <div className="shrink-0 [&>button]:size-11 md:[&>button]:size-6">
-                    <AppSidebarToggleButton />
-                  </div>
-                )}
                 <nav aria-label="Project breadcrumb" className="flex min-w-0 items-center gap-2 text-13">
                   <Link
                     to={`/${workspaceSlug}/projects/${projectId}/issues/`}

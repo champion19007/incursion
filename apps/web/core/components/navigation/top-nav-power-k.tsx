@@ -7,7 +7,7 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { Command } from "cmdk";
 import { observer } from "mobx-react";
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 // hooks
 import { CloseIcon, SearchIcon } from "@plane/propel/icons";
 import { cn } from "@plane/utils";
@@ -94,6 +94,23 @@ export const TopNavPowerK = observer(() => {
       closePanel,
     ]
   );
+
+  // Close when the page changes some other way (browser back/forward, a shortcut).
+  const pathname = usePathname();
+  useEffect(() => {
+    closePanel();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- only a page change closes it
+  }, [pathname]);
+
+  // Escape closes it even when focus has left the search box.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closePanel();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [isOpen, closePanel]);
 
   // Register input ref with PowerK store for keyboard shortcut access
   useEffect(() => {
@@ -207,12 +224,8 @@ export const TopNavPowerK = observer(() => {
   );
 
   return (
-    <div ref={containerRef} className="relative min-w-0">
-      <div
-        className={cn("relative z-30 flex w-[364px] max-w-full items-center transition-all duration-300 ease-in-out", {
-          "w-[554px] max-w-[calc(100vw-1rem)]": isOpen,
-        })}
-      >
+    <div ref={containerRef} className="relative w-full max-w-[554px] min-w-0">
+      <div className="relative z-30 flex w-full items-center">
         <label
           className={cn(
             "flex h-7 w-full cursor-text items-center rounded-lg border border-subtle-1 bg-layer-2 p-2 transition-colors duration-200",
@@ -233,7 +246,7 @@ export const TopNavPowerK = observer(() => {
             onMouseDown={handleMouseDown}
             onFocus={handleFocus}
             onKeyDown={handleKeyDown}
-            placeholder="Search commands..."
+            placeholder="Search or press /"
             className="placeholder-text-placeholder min-w-0 flex-1 bg-transparent text-13 text-primary outline-none"
           />
           {searchTerm && (
@@ -254,10 +267,11 @@ export const TopNavPowerK = observer(() => {
       >
         {isOpen && (
           <Command
-            filter={(i18nValue: string, search: string) => {
+            filter={(i18nValue: string, search: string, keywords?: string[]) => {
               if (i18nValue === "no-results") return 1;
-              if (i18nValue.toLowerCase().includes(search.toLowerCase())) return 1;
-              return 0;
+              const query = search.toLowerCase();
+              if (i18nValue.toLowerCase().includes(query)) return 1;
+              return keywords?.some((keyword) => keyword.toLowerCase().includes(query)) ? 1 : 0;
             }}
             shouldFilter={searchTerm.length > 0}
             className="flex h-full w-full flex-col"

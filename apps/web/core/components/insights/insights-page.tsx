@@ -7,26 +7,20 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
+import { STATE_GROUPS } from "@plane/constants";
 import { Button } from "@plane/propel/button";
 import { planningButton } from "@/components/planning/styles";
-import { AppSidebarToggleButton } from "@/components/sidebar/sidebar-toggle-button";
-import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useProject } from "@/hooks/store/use-project";
+import { FLOW_GROUPS, insightsCsvRows, stackedAreas, TOP_DOWN, type TInsights } from "./insights-charts";
 
 type TCount = { key: string; count: number };
-type TInsights = {
-  weeks: { start: string; created: number; completed: number }[];
-  cycle_time: { median: number | null; p85: number | null; items: number };
-  lead_time: { median: number | null; p85: number | null; items: number };
-  open: { total: number; by_state: TCount[]; by_priority: TCount[]; by_assignee: TCount[]; stale: number };
-  cycles: { name: string; start_date: string | null; end_date: string | null; scope: number; completed: number }[];
-  completed_items: { key: string; name: string; created_at: number; completed_at: number; lead_days: number }[];
-};
 
 const LABEL: Record<string, string> = {
   backlog: "Backlog",
   unstarted: "To do",
   started: "In progress",
+  completed: "Done",
+  cancelled: "Cancelled",
   urgent: "Urgent",
   high: "High",
   medium: "Medium",
@@ -43,10 +37,12 @@ const csvCell = (value: unknown) => `"${String(value).replaceAll('"', '""')}"`;
 /** One headline number. */
 function Tile({ title, value, note }: { title: string; value: string; note: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-md border border-subtle p-4">
-      <span className="text-12 text-secondary">{title}</span>
-      <span className="text-20 font-semibold text-primary">{value}</span>
-      <span className="text-11 text-tertiary">{note}</span>
+    <div className="flex flex-col gap-1 rounded-lg border border-subtle bg-surface-1 p-5">
+      <div className="flex items-baseline gap-1.5">
+        <span className="text-20 font-bold text-primary">{value}</span>
+        <span className="text-13 font-bold text-secondary">{title}</span>
+      </div>
+      <span className="text-12 text-tertiary">{note}</span>
     </div>
   );
 }
@@ -55,8 +51,8 @@ function Tile({ title, value, note }: { title: string; value: string; note: stri
 function Breakdown({ title, rows }: { title: string; rows: TCount[] }) {
   const max = Math.max(1, ...rows.map((row) => row.count));
   return (
-    <section className="flex flex-col gap-2 rounded-md border border-subtle p-4">
-      <h3 className="text-13 font-medium">{title}</h3>
+    <section className="flex flex-col gap-2 rounded-lg border border-subtle bg-surface-1 p-5">
+      <h3 className="text-14 font-bold text-primary">{title}</h3>
       {rows.length === 0 && <p className="text-12 text-secondary">Nothing open.</p>}
       <ul className="flex flex-col gap-1.5">
         {rows.slice(0, 8).map((row) => (
@@ -80,10 +76,137 @@ function Breakdown({ title, rows }: { title: string; rows: TCount[] }) {
   );
 }
 
+/** Work items in each state group, day by day, as stacked areas (or a table). */
+function CumulativeFlow({ flow }: { flow: TInsights["flow"] }) {
+  const [asTable, setAsTable] = useState(false);
+  const areas = stackedAreas(flow, 100, 100);
+  const empty = flow.every((day) => FLOW_GROUPS.every((group) => day[group] === 0));
+  return (
+    <section className="flex flex-col gap-3 rounded-lg border border-subtle bg-surface-1 p-5">
+      <div>
+        <h3 className="text-14 font-bold text-primary">Cumulative flow</h3>
+        <p className="text-12 text-secondary">Daily · last {flow.length} days · work items by state group</p>
+      </div>
+      {!asTable && empty ? (
+        <p className="py-6 text-center text-12 text-secondary">No work items in the last {flow.length} days.</p>
+      ) : asTable ? (
+        <div className="max-h-64 overflow-auto">
+          <table className="text-left text-12">
+            <thead className="text-secondary">
+              <tr>
+                <th className="font-normal py-1 pr-4">Day</th>
+                {TOP_DOWN.map((group) => (
+                  <th key={group} className="font-normal py-1 pr-4">
+                    {LABEL[group]}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {flow.map((day) => (
+                <tr key={day.date}>
+                  <td className="py-0.5 pr-4">{weekLabel(day.date)}</td>
+                  {TOP_DOWN.map((group) => (
+                    <td key={group} className="py-0.5 pr-4">
+                      {day[group]}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <>
+          <div className="relative h-56 border-b border-subtle">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="size-full" aria-hidden="true">
+              {FLOW_GROUPS.map((group, index) => (
+                <path key={group} d={areas[index]} fill={STATE_GROUPS[group].color} />
+              ))}
+            </svg>
+            <div className="absolute inset-0 flex">
+              {flow.map((day) => (
+                <span
+                  key={day.date}
+                  className="flex-1"
+                  title={`${day.date}: ${TOP_DOWN.map((group) => `${day[group]} ${LABEL[group]!.toLowerCase()}`).join(
+                    ", "
+                  )}`}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="flex justify-between text-11 text-tertiary">
+            <span>{weekLabel(flow[0]!.date)}</span>
+            <span>{weekLabel(flow.at(-1)!.date)}</span>
+          </div>
+        </>
+      )}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        {TOP_DOWN.map((group) => (
+          <span key={group} className="flex items-center gap-1.5 text-12 text-secondary">
+            <span
+              className="size-2.5 rounded-sm"
+              style={{ backgroundColor: STATE_GROUPS[group].color }}
+              aria-hidden="true"
+            />{" "}
+            {LABEL[group]}
+          </span>
+        ))}
+      </div>
+      <TableToggle asTable={asTable} onToggle={() => setAsTable(!asTable)} span={`${flow.length} days`} />
+    </section>
+  );
+}
+
+/** Shortcut's "› Show table · 14 days" line under a chart. */
+function TableToggle({ asTable, onToggle, span }: { asTable: boolean; onToggle: () => void; span: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className="flex w-fit items-center gap-1 text-12 text-secondary hover:text-primary"
+    >
+      <span aria-hidden="true">{asTable ? "⌄" : "›"}</span> {asTable ? "Show chart" : "Show table"}
+      <span className="text-tertiary">· {span}</span>
+    </button>
+  );
+}
+
+/** Average days in each in-progress state, as horizontal bars with the median beside them. */
+function TimeInState({ rows }: { rows: TInsights["time_in_state"] }) {
+  const max = Math.max(1, ...rows.map((row) => row.average));
+  return (
+    <section className="flex flex-col gap-2 rounded-lg border border-subtle bg-surface-1 p-5">
+      <h3 className="text-14 font-bold text-primary">Time in state (in progress), last 12 weeks</h3>
+      {rows.length === 0 && <p className="text-12 text-secondary">Nothing left an in-progress state.</p>}
+      <ul className="flex flex-col gap-1.5">
+        {rows.map((row) => (
+          <li
+            key={row.state}
+            className="flex items-center gap-2 text-12"
+            title={`${row.state}: average ${row.average} d, median ${row.median} d, ${row.stays} stays`}
+          >
+            <span className="w-28 shrink-0 truncate text-secondary sm:w-40">{row.state}</span>
+            <span className="h-2.5 flex-1 overflow-hidden rounded-r-sm">
+              <span
+                className="block h-full rounded-r-sm bg-accent-primary"
+                style={{ width: `${(row.average / max) * 100}%` }}
+              />
+            </span>
+            <span className="w-36 text-right text-primary">
+              {days(row.average)} avg · {days(row.median)} median
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Workspace > Insights: how fast work moves, what is open, and how cycles went (as in Linear's Insights). */
 export const InsightsPage = observer(function InsightsPage({ workspaceSlug }: { workspaceSlug: string }) {
   const { joinedProjectIds, getProjectById } = useProject();
-  const { sidebarCollapsed } = useAppTheme();
   const [project, setProject] = useState("");
   const [asTable, setAsTable] = useState(false);
   const url = `/api/workspaces/${encodeURIComponent(workspaceSlug)}/insights${project ? `?project=${project}` : ""}`;
@@ -95,20 +218,11 @@ export const InsightsPage = observer(function InsightsPage({ workspaceSlug }: { 
 
   const download = () => {
     if (!insights) return;
-    const rows = [
-      ["Work item", "Title", "Created", "Completed", "Lead time (days)"],
-      ...insights.completed_items.map((item) => [
-        item.key,
-        item.name,
-        new Date(item.created_at * 1000).toISOString().slice(0, 10),
-        new Date(item.completed_at * 1000).toISOString().slice(0, 10),
-        item.lead_days,
-      ]),
-    ];
+    const rows = insightsCsvRows(insights);
     const blob = new Blob([rows.map((row) => row.map(csvCell).join(",")).join("\n")], { type: "text/csv" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = "completed-work.csv";
+    link.download = "insights.csv";
     link.click();
     URL.revokeObjectURL(link.href);
   };
@@ -118,34 +232,34 @@ export const InsightsPage = observer(function InsightsPage({ workspaceSlug }: { 
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
-      <header className="flex h-header shrink-0 items-center gap-3 border-b border-subtle px-4">
-        {sidebarCollapsed && (
-          <div className="-ml-2 shrink-0 [&>button]:size-11 md:[&>button]:size-6">
-            <AppSidebarToggleButton />
+      <header className="flex shrink-0 flex-col gap-2 px-5 pt-4 pb-3">
+        <h1 className="text-18 font-bold">Insights</h1>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1">
+            <span className="text-11 leading-4 font-semibold text-tertiary">Project</span>
+            <select
+              value={project}
+              onChange={(event) => setProject(event.target.value)}
+              aria-label="Project"
+              className={`${planningButton} font-normal max-w-48 min-w-0 truncate`}
+            >
+              <option value="">All my projects</option>
+              {(joinedProjectIds ?? []).map((id) => (
+                <option key={id} value={id}>
+                  {getProjectById(id)?.name ?? id}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="ml-auto">
+            <Button variant="secondary" size="lg" onClick={download} disabled={!insights}>
+              Download CSV
+            </Button>
           </div>
-        )}
-        <h1 className="text-14 font-medium">Insights</h1>
-        <select
-          value={project}
-          onChange={(event) => setProject(event.target.value)}
-          aria-label="Project"
-          className={`${planningButton} font-normal max-w-48 min-w-0 truncate`}
-        >
-          <option value="">All my projects</option>
-          {(joinedProjectIds ?? []).map((id) => (
-            <option key={id} value={id}>
-              {getProjectById(id)?.name ?? id}
-            </option>
-          ))}
-        </select>
-        <div className="ml-auto">
-          <Button variant="secondary" size="sm" onClick={download} disabled={!insights?.completed_items.length}>
-            Download CSV
-          </Button>
         </div>
       </header>
 
-      <div className="flex-1 overflow-auto p-4">
+      <div className="flex-1 overflow-auto px-5 pb-5">
         {!insights ? (
           <p className="text-13 text-secondary">Loading…</p>
         ) : (
@@ -174,22 +288,15 @@ export const InsightsPage = observer(function InsightsPage({ workspaceSlug }: { 
               <Tile title="Stale" value={String(insights.open.stale)} note="open, untouched for 30+ days" />
             </div>
 
-            <section className="flex flex-col gap-3 rounded-md border border-subtle p-4">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <h3 className="text-13 font-medium">Created and completed, by week</h3>
-                <span className="flex items-center gap-1.5 text-12 text-secondary">
-                  <span className="size-2.5 rounded-sm bg-layer-3" aria-hidden="true" /> Created
-                </span>
-                <span className="flex items-center gap-1.5 text-12 text-secondary">
-                  <span className="size-2.5 rounded-sm bg-accent-primary" aria-hidden="true" /> Completed
-                </span>
-                <button
-                  type="button"
-                  className="ml-auto text-12 text-accent-primary"
-                  onClick={() => setAsTable(!asTable)}
-                >
-                  {asTable ? "Show chart" : "Show table"}
-                </button>
+            <section className="flex flex-col gap-3 rounded-lg border border-subtle bg-surface-1 p-5">
+              <div>
+                <h3 className="text-14 font-bold text-primary">Created and completed</h3>
+                <p className="text-12 text-secondary">
+                  Weekly · last {insights.weeks.length} weeks · Created{" "}
+                  <b className="text-primary">{insights.weeks.reduce((sum, week) => sum + week.created, 0)}</b> ·
+                  Completed{" "}
+                  <b className="text-primary">{insights.weeks.reduce((sum, week) => sum + week.completed, 0)}</b>
+                </p>
               </div>
               {!asTable && insights.weeks.every((week) => week.created + week.completed === 0) ? (
                 <p className="py-6 text-center text-12 text-secondary">
@@ -215,7 +322,7 @@ export const InsightsPage = observer(function InsightsPage({ workspaceSlug }: { 
                   </tbody>
                 </table>
               ) : (
-                <div className="flex h-40 items-end gap-3 border-b border-subtle">
+                <div className="flex h-56 items-end gap-3 border-b border-subtle">
                   {insights.weeks.map((week) => (
                     <div key={week.start} className="flex h-full flex-1 flex-col justify-end">
                       <div className="flex h-full items-end justify-center gap-0.5">
@@ -243,7 +350,22 @@ export const InsightsPage = observer(function InsightsPage({ workspaceSlug }: { 
                   ))}
                 </div>
               )}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-12 text-secondary">
+                <span className="flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-sm bg-layer-3" aria-hidden="true" /> Created
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-sm bg-accent-primary" aria-hidden="true" /> Completed
+                </span>
+              </div>
+              <TableToggle
+                asTable={asTable}
+                onToggle={() => setAsTable(!asTable)}
+                span={`${insights.weeks.length} weeks`}
+              />
             </section>
+
+            <CumulativeFlow flow={insights.flow} />
 
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
               <Breakdown title="Open by state" rows={insights.open.by_state} />
@@ -251,8 +373,8 @@ export const InsightsPage = observer(function InsightsPage({ workspaceSlug }: { 
               <Breakdown title="Open by assignee" rows={insights.open.by_assignee} />
             </div>
 
-            <section className="flex flex-col gap-2 rounded-md border border-subtle p-4">
-              <h3 className="text-13 font-medium">Cycle velocity</h3>
+            <section className="flex flex-col gap-2 rounded-lg border border-subtle bg-surface-1 p-5">
+              <h3 className="text-14 font-bold text-primary">Cycle velocity</h3>
               {insights.cycles.length === 0 && <p className="text-12 text-secondary">No cycles have started yet.</p>}
               <ul className="flex flex-col gap-1.5">
                 {insights.cycles.map((cycle) => (
@@ -275,6 +397,8 @@ export const InsightsPage = observer(function InsightsPage({ workspaceSlug }: { 
                 ))}
               </ul>
             </section>
+
+            <TimeInState rows={insights.time_in_state} />
           </div>
         )}
       </div>

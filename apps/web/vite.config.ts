@@ -13,6 +13,8 @@ const viteEnv = Object.keys(process.env)
     a[k] = process.env[k] ?? "";
     return a;
   }, {});
+// The build's date, shown as the app version in the help menu (package.json carries Plane's).
+viteEnv.VITE_BUILD_DATE ??= new Date().toISOString().slice(0, 10);
 
 export default defineConfig(() => ({
   define: {

@@ -28,6 +28,7 @@ import { useInstance } from "@/hooks/store/use-instance";
 import { TermsAndConditions } from "../terms-and-conditions";
 import { AuthBanner } from "./auth-banner";
 import { AuthHeader, AuthHeaderBase } from "./auth-header";
+import { EdgeSignInForm } from "./edge-sign-in";
 import { AuthFormRoot } from "./form-root";
 
 type TAuthRoot = {
@@ -56,6 +57,13 @@ export const AuthRoot = observer(function AuthRoot(props: TAuthRoot) {
   const { isOAuthEnabled, oAuthOptions } = useOAuthConfig(oAuthActionText);
   const isEmailBasedAuthEnabled = config?.is_email_password_enabled || config?.is_magic_login_enabled;
   const noAuthMethodsAvailable = !isOAuthEnabled && !isEmailBasedAuthEnabled;
+  // Signing in on the edge server: email and password together (EdgeSignInForm). Sign-up and
+  // emailed codes keep Plane's step-by-step form.
+  const useOneScreenSignIn =
+    isEdgeBackend &&
+    authMode === EAuthModes.SIGN_IN &&
+    Boolean(config?.is_email_password_enabled) &&
+    authStep !== EAuthSteps.UNIQUE_CODE;
 
   useEffect(() => {
     if (!authMode && currentAuthMode) setAuthMode(currentAuthMode);
@@ -118,7 +126,7 @@ export const AuthRoot = observer(function AuthRoot(props: TAuthRoot) {
 
   return (
     <AuthContainer>
-      {errorInfo && errorInfo?.type === EErrorAlertType.BANNER_ALERT && (
+      {!useOneScreenSignIn && errorInfo && errorInfo?.type === EErrorAlertType.BANNER_ALERT && (
         <AuthBanner message={errorInfo.message} handleBannerData={(value) => setErrorInfo(value)} />
       )}
       <AuthHeader
@@ -135,17 +143,21 @@ export const AuthRoot = observer(function AuthRoot(props: TAuthRoot) {
           showDivider={isEmailBasedAuthEnabled}
         />
       )}
-      {isEmailBasedAuthEnabled && (
-        <AuthFormRoot
-          authStep={authStep}
-          authMode={authMode}
-          email={email}
-          setEmail={setEmail}
-          setAuthMode={setAuthMode}
-          setAuthStep={setAuthStep}
-          setErrorInfo={setErrorInfo}
-          currentAuthMode={currentAuthMode}
-        />
+      {useOneScreenSignIn ? (
+        <EdgeSignInForm initialEmail={email} error={errorInfo?.message} onEmailChange={setEmail} />
+      ) : (
+        isEmailBasedAuthEnabled && (
+          <AuthFormRoot
+            authStep={authStep}
+            authMode={authMode}
+            email={email}
+            setEmail={setEmail}
+            setAuthMode={setAuthMode}
+            setAuthStep={setAuthStep}
+            setErrorInfo={setErrorInfo}
+            currentAuthMode={currentAuthMode}
+          />
+        )
       )}
       {isEdgeBackend && authMode === EAuthModes.SIGN_IN && <SingleSignOnLink email={email} />}
       <TermsAndConditions authType={authMode} />
@@ -180,17 +192,20 @@ function SingleSignOnLink({ email }: { email: string }) {
       type="button"
       disabled={busy}
       onClick={() => void start()}
-      className="text-center text-13 text-secondary hover:text-primary"
+      className="text-center text-13 font-semibold text-accent-primary hover:underline"
     >
-      {busy ? "Opening your company's login…" : "Sign in with single sign-on (SSO)"}
+      {busy ? "Opening your company's login…" : "Log in with single sign-on (SSO)"}
     </button>
   );
 }
 
 function AuthContainer({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mt-10 flex w-full flex-grow flex-col items-center justify-center py-6">
-      <div className="relative flex w-full max-w-[22.5rem] flex-col gap-6">{children}</div>
+    // A card in the middle of the page, as on Shortcut's login.
+    <div className="flex w-full flex-grow flex-col items-center justify-center px-4 py-10">
+      <div className="relative flex w-full max-w-[26rem] flex-col gap-6 rounded-xl border border-subtle bg-surface-1 p-6 shadow-raised-200 sm:p-8">
+        {children}
+      </div>
     </div>
   );
 }

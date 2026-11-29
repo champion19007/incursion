@@ -43,7 +43,16 @@ export const usePowerKNavigationCommands = (): TPowerKCommandConfig[] => {
     optionsList["nav_workspace_settings"],
     optionsList["nav_workspace_archives"],
     optionsList["nav_projects_list"],
+    optionsList["nav_workspace_insights"],
+    optionsList["nav_workspace_initiatives"],
+    optionsList["nav_workspace_members"],
+    optionsList["nav_workspace_labels"],
+    optionsList["nav_workspace_security"],
+    optionsList["nav_workspace_audit_log"],
+    optionsList["nav_workspace_integrations"],
+    optionsList["nav_workspace_webhooks"],
     // Account-Level Navigation
     optionsList["nav_account_settings"],
+    optionsList["nav_api_tokens"],
   ];
 };

@@ -15,6 +15,8 @@ import {
   type TEmailPreferences,
   type TSession,
   type TUser,
+  type TWorkspaceMode,
+  WORKSPACE_MODES,
 } from "./auth/auth-do";
 import { authStub, workspaceStub } from "./auth/stub";
 import { SessionCache } from "./auth/session-cache";
@@ -31,6 +33,14 @@ import {
   safeNextPath,
   type TGoogleClient,
 } from "./auth/google";
+import {
+  exchangeGitHubCode,
+  GITHUB_OAUTH_COOKIE,
+  githubAuthUrl,
+  githubEnabled,
+  githubPerson,
+  type TGitHubClient,
+} from "./auth/github";
 import {
   authorizeUrl,
   discover,
@@ -184,7 +194,7 @@ route("GET", "/api/health", () => json({ ok: true }));
 
 // Public: what the sign-in screen should offer.
 route("GET", "/api/auth/config", (_request, env) =>
-  json({ allowSignup: allowSignup(env), googleEnabled: googleEnabled(env) })
+  json({ allowSignup: allowSignup(env), googleEnabled: googleEnabled(env), githubEnabled: githubEnabled(env) })
 );
 
 route("GET", "/api/source", (_request, env) =>
@@ -324,6 +334,80 @@ route("GET", "/api/auth/google/callback", async (request, env, _params, url) => 
   const headers = new Headers({ location: saved.next });
   headers.append("set-cookie", sessionCookie(env.APP_ORIGIN, token, session.expiresAt - Math.floor(Date.now() / 1000)));
   headers.append("set-cookie", oauthCookie(env, "", 0));
+  return new Response(null, { status: 302, headers });
+});
+
+// ---------------------------------------------------------------- GitHub (auth/github.ts)
+
+const githubClient = (env: Env): TGitHubClient => {
+  if (!githubEnabled(env)) throw new HttpError(404, "github_not_configured");
+  return {
+    GITHUB_OAUTH_CLIENT_ID: env.GITHUB_OAUTH_CLIENT_ID!,
+    GITHUB_OAUTH_CLIENT_SECRET: env.GITHUB_OAUTH_CLIENT_SECRET!,
+  };
+};
+
+const githubCookie = (env: Env, value: string, maxAge: number) =>
+  `${GITHUB_OAUTH_COOKIE}=${encodeURIComponent(value)}; Path=/api/auth/github; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${env.APP_ORIGIN.startsWith("https://") ? "; Secure" : ""}`;
+
+const githubProblem = (env: Env, message: string, status = 400) =>
+  messagePage("Couldn't sign you in", message, status, { "set-cookie": githubCookie(env, "", 0) });
+
+route("GET", "/api/auth/github/start", async (_request, env, _params, url) => {
+  const client = githubClient(env);
+  const state = randomToken(24);
+  // Same cookie format as Google's, with the only purpose GitHub has.
+  const value = oauthCookieValue(state, "signin", safeNextPath(url.searchParams.get("next_path")));
+  return new Response(null, {
+    status: 302,
+    headers: {
+      location: githubAuthUrl(client, env.APP_ORIGIN, state),
+      "set-cookie": githubCookie(env, value, OAUTH_COOKIE_SECONDS),
+    },
+  });
+});
+
+route("GET", "/api/auth/github/callback", async (request, env, _params, url) => {
+  const client = githubClient(env);
+  const saved = parseOauthCookie(getCookie(request, GITHUB_OAUTH_COOKIE));
+  if (!saved || url.searchParams.get("state") !== saved.state) {
+    return githubProblem(env, "This GitHub sign-in expired or was started in another browser. Please start again.");
+  }
+  const code = url.searchParams.get("code");
+  if (url.searchParams.get("error") || !code) return githubProblem(env, "GitHub sign-in was cancelled.");
+  let person: Awaited<ReturnType<typeof githubPerson>>;
+  try {
+    person = await githubPerson(await exchangeGitHubCode(client, env.APP_ORIGIN, code));
+  } catch {
+    return githubProblem(env, "GitHub could not confirm the sign-in. Please try again.", 502);
+  }
+  if (!person) {
+    return githubProblem(
+      env,
+      "Your GitHub account has no verified primary email. Verify one on GitHub, then try again."
+    );
+  }
+  const result = await authStub(env).signInWithGitHub({
+    email: person.email,
+    name: person.name,
+    allowSignup: allowSignup(env),
+    clientIp: clientIp(request),
+  });
+  if (!result.ok) {
+    const message =
+      result.code === "signup_disabled"
+        ? "No account uses this GitHub email, and sign-ups are closed. Ask a workspace admin to let you in."
+        : result.code === "sso_required"
+          ? "Your company signs in with single sign-on. Use 'Log in with SSO' instead."
+          : "Too many sign-ups from this network. Please try again later.";
+    return githubProblem(env, message, result.status);
+  }
+  const { user, session } = result.value;
+  await afterSignIn(request, env, user, session);
+  const token = await signSessionToken({ sid: session.id, uid: user.id, exp: session.expiresAt }, env.SESSION_SECRET);
+  const headers = new Headers({ location: saved.next });
+  headers.append("set-cookie", sessionCookie(env.APP_ORIGIN, token, session.expiresAt - Math.floor(Date.now() / 1000)));
+  headers.append("set-cookie", githubCookie(env, "", 0));
   return new Response(null, { status: 302, headers });
 });
 
@@ -1488,14 +1572,16 @@ route("GET", "/api/workspaces/:slug", async (request, env, params) => {
   return json(unwrap(await stub.info(user.id)));
 });
 
-/** Settings > General (admins): { name?, logoUrl? }; the logo must be this workspace's own upload. */
+/** Settings > General (admins): { name?, logoUrl?, mode? }; the logo must be this workspace's own upload. */
 route("PATCH", "/api/workspaces/:slug", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { workspace, stub } = await resolveWorkspace(env, params.slug!);
   const role = await stub.roleFor(user.id);
   if (role === null) throw new HttpError(403, "not_a_member");
   if (role !== 20) throw new HttpError(403, "admin_required");
-  const body = await readJson<{ name?: unknown; logoUrl?: unknown }>(request);
+  const body = await readJson<{ name?: unknown; logoUrl?: unknown; mode?: unknown }>(request);
+  if (body.mode !== undefined && !WORKSPACE_MODES.includes(body.mode as TWorkspaceMode))
+    throw new HttpError(400, "invalid_mode");
   const updated = typeof body.name === "string" ? unwrap(await stub.renameWorkspace(user.id, body.name)) : workspace;
   if (typeof body.logoUrl === "string") {
     const own = `/api/assets/v2/workspaces/${workspace.slug}/`;
@@ -1506,8 +1592,11 @@ route("PATCH", "/api/workspaces/:slug", async (request, env, params) => {
       throw new HttpError(400, "invalid_logo");
     await authStub(env).setWorkspaceLogo(workspace.id, body.logoUrl);
   }
+  if (body.mode !== undefined) await authStub(env).setWorkspaceMode(workspace.id, body.mode as TWorkspaceMode);
   const listed = (await authStub(env).listWorkspaces(user.id)).find((w) => w.id === workspace.id);
-  return json({ workspace: { ...updated, logoUrl: listed?.logoUrl ?? "", role: 20 } });
+  return json({
+    workspace: { ...updated, logoUrl: listed?.logoUrl ?? "", mode: listed?.mode ?? "combined", role: 20 },
+  });
 });
 
 /** Deletes the workspace and everything in it (workspace-do.ts deleteWorkspace). */

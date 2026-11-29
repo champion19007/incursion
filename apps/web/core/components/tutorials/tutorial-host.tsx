@@ -142,9 +142,10 @@ export const TutorialHost = observer(function TutorialHost() {
     [userId, practice]
   );
 
-  // First visit to a page with a tour: start it once the page has drawn.
+  // First visit to a page with a tour: start it once the page has drawn. Not in automated browsers
+  // (Playwright, Selenium set navigator.webdriver): the overlay would block every scripted click.
   useEffect(() => {
-    if (!userId || !slug) return;
+    if (!userId || !slug || navigator.webdriver) return;
     const tour = tourForPath(workspacePath(pathname, slug));
     if (!tour || !shouldAutoStart(readProgress(userId), tour.id)) return;
     const timer = window.setTimeout(() => run(tour), 1200);

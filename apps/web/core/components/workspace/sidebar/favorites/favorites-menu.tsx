@@ -26,6 +26,8 @@ import { Tooltip } from "@plane/propel/tooltip";
 import type { IFavorite } from "@plane/types";
 // helpers
 import { cn } from "@plane/utils";
+// components
+import { SIDEBAR_SECTION_LABEL } from "@/components/sidebar/sidebar-navigation";
 // hooks
 import { useFavorite } from "@/hooks/store/use-favorite";
 import useLocalStorage from "@/hooks/use-local-storage";
@@ -34,6 +36,7 @@ import { FavoriteFolder } from "./favorite-folder";
 import { FavoriteRoot } from "./favorite-items";
 import type { TargetData } from "./favorites.helpers";
 import { getInstructionFromPayload } from "./favorites.helpers";
+import { pinnedCount } from "../sidebar-sections";
 import { NewFavoriteFolder } from "./new-fav-folder";
 import { IconButton } from "@plane/propel/icon-button";
 
@@ -49,7 +52,7 @@ export const SidebarFavoritesMenu = observer(function SidebarFavoritesMenu() {
   // translation
   const { t } = useTranslation();
   // local storage
-  const { setValue: toggleFavoriteMenu, storedValue } = useLocalStorage<boolean>(IS_FAVORITE_MENU_OPEN, false);
+  const { setValue: toggleFavoriteMenu, storedValue } = useLocalStorage<boolean>(IS_FAVORITE_MENU_OPEN, true);
   // derived values
   const isFavoriteMenuOpen = !!storedValue;
   // refs
@@ -183,19 +186,14 @@ export const SidebarFavoritesMenu = observer(function SidebarFavoritesMenu() {
       <Disclosure as="div" defaultOpen ref={containerRef}>
         <div
           ref={elementRef}
-          className={cn(
-            "group/favorites-button flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-placeholder hover:bg-layer-transparent-hover"
-          )}
+          className={cn("group/favorites-button flex h-7 w-full items-center justify-between rounded-sm px-2")}
         >
           <Disclosure.Button
             as="button"
             type="button"
-            className={cn(
-              "flex w-full items-center gap-1 text-left text-13 font-semibold whitespace-nowrap text-placeholder",
-              {
-                "bg-layer-1 opacity-60": isDragging,
-              }
-            )}
+            className={cn("flex w-full items-center gap-1.5 text-left whitespace-nowrap", {
+              "bg-layer-1 opacity-60": isDragging,
+            })}
             onClick={() => toggleFavoriteMenu(!isFavoriteMenuOpen)}
             aria-label={t(
               isFavoriteMenuOpen
@@ -203,7 +201,11 @@ export const SidebarFavoritesMenu = observer(function SidebarFavoritesMenu() {
                 : "aria_labels.projects_sidebar.open_favorites_menu"
             )}
           >
-            <span className="text-13 font-semibold">{t("favorites")}</span>
+            {/* Favorites, named Pinned in the UI. */}
+            <span className={SIDEBAR_SECTION_LABEL}>Pinned</span>
+            <span className="rounded-sm bg-layer-1 px-1 text-11 text-tertiary">
+              {pinnedCount(Object.values(groupedFavorites))}
+            </span>
           </Disclosure.Button>
           <div className="pointer-events-none flex items-center opacity-0 group-hover/favorites-button:pointer-events-auto group-hover/favorites-button:opacity-100">
             <Tooltip tooltipHeading={t("create_folder")} tooltipContent="">
@@ -251,7 +253,7 @@ export const SidebarFavoritesMenu = observer(function SidebarFavoritesMenu() {
               {createNewFolder && <NewFavoriteFolder setCreateNewFolder={setCreateNewFolder} actionType="create" />}
               {Object.keys(groupedFavorites).length === 0 ? (
                 <>
-                  <span className="px-8 py-1.5 text-11 font-medium text-placeholder">{t("no_favorites_yet")}</span>
+                  <span className="px-2 py-1 text-13 text-tertiary">Nothing pinned yet</span>
                 </>
               ) : (
                 orderBy(Object.values(groupedFavorites), "sequence", "desc")

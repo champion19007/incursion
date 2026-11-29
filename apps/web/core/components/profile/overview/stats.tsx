@@ -46,18 +46,18 @@ export function ProfileStats({ userProfile }: Props) {
 
   return (
     <div className="space-y-2">
-      <h3 className="text-16 font-medium">{t("profile.stats.overview")}</h3>
+      <h3 className="text-14 font-bold text-primary">{t("profile.stats.overview")}</h3>
       {userProfile ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {overviewCards.map((card) => (
             <Link key={card.route} href={`/${workspaceSlug}/profile/${userId}/${card.route}`}>
               <Card direction={ECardDirection.ROW} spacing={ECardSpacing.SM} className="h-full">
-                <div className="grid h-11 w-11 place-items-center rounded-sm bg-surface-2">
-                  <card.icon className="h-5 w-5" />
+                <div className="grid size-9 place-items-center rounded-md bg-layer-2 text-secondary">
+                  <card.icon className="size-4" />
                 </div>
-                <div className="space-y-1">
-                  <p className="text-13 text-placeholder">{t(card.i18n_title)}</p>
-                  <p className="text-18 font-semibold">{card.value}</p>
+                <div className="flex items-baseline gap-1.5">
+                  <p className="text-20 font-bold text-primary">{card.value}</p>
+                  <p className="text-13 font-bold text-secondary">{t(card.i18n_title)}</p>
                 </div>
               </Card>
             </Link>

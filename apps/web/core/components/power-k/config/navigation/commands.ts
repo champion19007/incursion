@@ -4,7 +4,25 @@
  * See the LICENSE file for details.
  */
 
-import { BarChart2, Briefcase, FileText, Home, Inbox, Layers, PenSquare, Settings } from "lucide-react";
+import {
+  BarChart2,
+  BarChart3,
+  Briefcase,
+  FileText,
+  Home,
+  Inbox,
+  KeyRound,
+  Layers,
+  PenSquare,
+  Plug,
+  ScrollText,
+  Settings,
+  Shield,
+  Tag,
+  Target,
+  Users,
+  Webhook,
+} from "lucide-react";
 // plane imports
 import { EUserPermissionsLevel } from "@plane/constants";
 import { ArchiveIcon, UserActivityIcon, LayersIcon, ContrastIcon, DiceIcon, Intake } from "@plane/propel/icons";
@@ -45,7 +63,16 @@ export type TPowerKNavigationCommandKeys =
   | "nav_project_intake"
   | "nav_project_archives"
   | "open_project_setting"
-  | "nav_project_settings";
+  | "nav_project_settings"
+  | "nav_workspace_insights"
+  | "nav_workspace_initiatives"
+  | "nav_workspace_members"
+  | "nav_workspace_labels"
+  | "nav_workspace_security"
+  | "nav_workspace_audit_log"
+  | "nav_workspace_integrations"
+  | "nav_workspace_webhooks"
+  | "nav_api_tokens";
 
 const baseWorkspaceConditions = (ctx: TPowerKContext) => Boolean(ctx.params.workspaceSlug?.toString());
 const baseProjectConditions = (ctx: TPowerKContext) =>
@@ -76,8 +103,110 @@ export const usePowerKNavigationCommandsRecord = (): Record<TPowerKNavigationCom
       ctx.params.projectId?.toString()
     );
   const getContextProject = (ctx: TPowerKContext) => getPartialProjectById(ctx.params.projectId?.toString());
+  const isWorkspaceAdmin = (ctx: TPowerKContext) =>
+    allowPermissions(
+      [EUserWorkspaceRoles.ADMIN],
+      EUserPermissionsLevel.WORKSPACE,
+      ctx.params.workspaceSlug?.toString()
+    );
+  /** A plain "Go to" command for one page of the workspace. */
+  const goTo = (
+    id: TPowerKNavigationCommandKeys,
+    title: string,
+    icon: TPowerKCommandConfig["icon"],
+    segments: string[],
+    keywords: string[],
+    allowed: (ctx: TPowerKContext) => boolean
+  ): TPowerKCommandConfig => ({
+    id,
+    type: "action",
+    group: "navigation",
+    i18n_title: title,
+    keywords,
+    icon,
+    action: (ctx) => handlePowerKNavigate(ctx, [ctx.params.workspaceSlug?.toString(), ...segments]),
+    isEnabled: (ctx) => baseWorkspaceConditions(ctx) && allowed(ctx),
+    isVisible: (ctx) => baseWorkspaceConditions(ctx) && allowed(ctx),
+    closeOnSelect: true,
+  });
 
   return {
+    nav_workspace_insights: goTo(
+      "nav_workspace_insights",
+      "Go to Insights",
+      BarChart3,
+      ["insights"],
+      ["analytics", "reports", "cycle time", "velocity", "metrics"],
+      hasWorkspaceMemberLevelPermissions
+    ),
+    nav_workspace_initiatives: goTo(
+      "nav_workspace_initiatives",
+      "Go to Initiatives",
+      Target,
+      ["initiatives"],
+      ["roadmap", "goals", "okr", "milestones"],
+      hasWorkspaceMemberLevelPermissions
+    ),
+    nav_workspace_members: goTo(
+      "nav_workspace_members",
+      "Go to members",
+      Users,
+      ["settings", "members"],
+      ["people", "team", "invite", "users", "roles"],
+      isWorkspaceAdmin
+    ),
+    nav_workspace_labels: goTo(
+      "nav_workspace_labels",
+      "Go to workspace labels",
+      Tag,
+      ["settings", "labels"],
+      ["tags"],
+      isWorkspaceAdmin
+    ),
+    nav_workspace_security: goTo(
+      "nav_workspace_security",
+      "Go to security",
+      Shield,
+      ["settings", "security"],
+      ["sso", "scim", "domains", "saml", "okta"],
+      isWorkspaceAdmin
+    ),
+    nav_workspace_audit_log: goTo(
+      "nav_workspace_audit_log",
+      "Go to audit log",
+      ScrollText,
+      ["settings", "audit-log"],
+      ["history", "changes", "audit", "log"],
+      isWorkspaceAdmin
+    ),
+    nav_workspace_integrations: goTo(
+      "nav_workspace_integrations",
+      "Go to integrations",
+      Plug,
+      ["settings", "integrations"],
+      ["github", "gitlab", "slack", "discord", "teams", "zapier"],
+      isWorkspaceAdmin
+    ),
+    nav_workspace_webhooks: goTo(
+      "nav_workspace_webhooks",
+      "Go to webhooks",
+      Webhook,
+      ["settings", "webhooks"],
+      ["hooks", "api"],
+      isWorkspaceAdmin
+    ),
+    nav_api_tokens: {
+      id: "nav_api_tokens",
+      type: "action",
+      group: "navigation",
+      i18n_title: "Go to API tokens",
+      keywords: ["api", "token", "personal access", "developer", "mcp"],
+      icon: KeyRound,
+      action: (ctx) => handlePowerKNavigate(ctx, ["settings", "profile", "api-tokens"]),
+      isEnabled: () => true,
+      isVisible: () => true,
+      closeOnSelect: true,
+    },
     open_workspace: {
       id: "open_workspace",
       type: "change-page",

@@ -49,4 +49,47 @@ describe("insights", () => {
     ).toBe(2);
     expect((await call(`${path}?project=${p.projectId}`, { token: p.admin.token })).status).toBe(404);
   });
+
+  it("draws cumulative flow and time in state from the state history", async () => {
+    const p = await setupProject();
+    const { itemId: moved } = await p.createItem(p.member, { name: "Moved" });
+    await p.createItem(p.member, { name: "Waiting" });
+    const states = await p.sql("SELECT id, name, state_group FROM states WHERE project_id = ?", p.projectId);
+    const started = states.find((s) => s.state_group === "started")!;
+    const completed = states.find((s) => s.state_group === "completed")!;
+    const defaultGroup = String(states.find((s) => s.id === p.defaultStateId)!.state_group);
+    expectCommitted(await p.run(p.member, op("work_item", "update", moved, { state_id: started.id })));
+    expectCommitted(await p.run(p.member, op("work_item", "update", moved, { state_id: completed.id })));
+
+    // Made five days ago, started three days ago, done yesterday (each at 01:00 UTC).
+    const DAY = 24 * 60 * 60;
+    const midnight = Math.floor(Date.now() / 1000 / DAY) * DAY;
+    await p.sql("UPDATE work_items SET created_at = ? WHERE id = ?", midnight - 5 * DAY + 3600, moved);
+    const backdate = (stateId: unknown, daysAgo: number) =>
+      p.sql(
+        "UPDATE work_item_activities SET created_at = ? WHERE work_item_id = ? AND field = 'state' AND new_identifier = ?",
+        midnight - daysAgo * DAY + 3600,
+        moved,
+        stateId
+      );
+    await backdate(started.id, 3);
+    await backdate(completed.id, 1);
+
+    type TFlow = { date: string; backlog: number; unstarted: number; started: number; completed: number };
+    const { body } = await callJson<{
+      weeks: { start: string }[];
+      flow: TFlow[];
+      time_in_state: { state: string; average: number; median: number; stays: number }[];
+    }>(`/api/workspaces/${p.workspace.slug}/insights?project=${p.projectId}`, { token: p.member.token });
+    const day = (daysAgo: number) =>
+      body.flow.find((row) => row.date === new Date((midnight - daysAgo * DAY) * 1000).toISOString().slice(0, 10))!;
+
+    expect(body.flow[0]!.date).toBe(body.weeks[0]!.start);
+    expect(body.flow.at(-1)!.date).toBe(new Date(midnight * 1000).toISOString().slice(0, 10));
+    expect(day(6)).toMatchObject({ backlog: 0, unstarted: 0, started: 0, completed: 0 });
+    expect(day(4)).toMatchObject({ [defaultGroup]: 1, started: 0, completed: 0 });
+    expect(day(2)).toMatchObject({ started: 1, completed: 0 });
+    expect(day(0)).toMatchObject({ [defaultGroup]: 1, started: 0, completed: 1 });
+    expect(body.time_in_state).toEqual([{ state: started.name, average: 2, median: 2, stays: 1 }]);
+  });
 });

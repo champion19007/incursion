@@ -42,20 +42,21 @@ export const IssueProjectSelect = observer(function IssueProjectSelect(props: TI
         required: true,
       }}
       render={({ field: { value, onChange } }) => (
-        <div className="h-7">
-          <ProjectDropdown
-            value={value}
-            onChange={(projectId) => {
-              onChange(projectId);
-              handleFormChange();
-            }}
-            multiple={false}
-            buttonVariant="border-with-text"
-            renderCondition={(projectId) => allowedProjectIds.includes(projectId)}
-            tabIndex={getIndex("project_id")}
-            disabled={disabled}
-          />
-        </div>
+        <ProjectDropdown
+          value={value}
+          onChange={(projectId) => {
+            onChange(projectId);
+            handleFormChange();
+          }}
+          multiple={false}
+          buttonVariant="transparent-with-text"
+          className="w-full"
+          buttonContainerClassName="w-full text-left"
+          buttonClassName="h-auto w-full justify-start px-0 py-0 text-13 font-medium text-primary hover:bg-transparent"
+          renderCondition={(projectId) => allowedProjectIds.includes(projectId)}
+          tabIndex={getIndex("project_id")}
+          disabled={disabled}
+        />
       )}
     />
   );

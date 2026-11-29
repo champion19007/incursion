@@ -66,6 +66,7 @@ export const ModuleListItemAction = observer(function ModuleListItemAction(props
       () => {
         // open favorites menu if closed
         if (!storedValue) toggleFavoriteMenu(true);
+        return undefined;
       }
     );
 
@@ -110,13 +111,13 @@ export const ModuleListItemAction = observer(function ModuleListItemAction(props
     if (!workspaceSlug || !projectId) return;
 
     await updateModuleDetails(workspaceSlug.toString(), projectId.toString(), moduleId, payload)
-      .then(() => {
+      .then(() =>
         setToast({
           type: TOAST_TYPE.SUCCESS,
           title: "Success!",
           message: "Module updated successfully.",
-        });
-      })
+        })
+      )
       .catch((err) => {
         setToast({
           type: TOAST_TYPE.ERROR,
@@ -128,48 +129,58 @@ export const ModuleListItemAction = observer(function ModuleListItemAction(props
 
   const moduleLeadDetails = moduleDetails.lead_id ? getUserDetails(moduleDetails.lead_id) : undefined;
 
+  // Fixed-width cells line up under the column headings in modules-list-view.tsx.
   return (
     <>
-      <DateRangeDropdown
-        buttonContainerClassName={`h-6 w-full flex ${isDisabled ? "cursor-not-allowed" : "cursor-pointer"} items-center gap-1.5 text-tertiary border-[0.5px] border-strong rounded-sm text-11`}
-        buttonVariant="transparent-with-text"
-        className="h-7"
-        value={{
-          from: getDate(moduleDetails.start_date),
-          to: getDate(moduleDetails.target_date),
-        }}
-        onSelect={(val) => {
-          handleModuleDetailsChange({
-            start_date: val?.from ? renderFormattedPayloadDate(val.from) : null,
-            target_date: val?.to ? renderFormattedPayloadDate(val.to) : null,
-          });
-        }}
-        mergeDates
-        placeholder={{
-          from: t("start_date"),
-          to: t("end_date"),
-        }}
-        disabled={isDisabled}
-        hideIcon={{ from: renderIcon ?? true, to: renderIcon }}
-      />
+      <span className="hidden w-16 text-center text-13 font-semibold text-primary lg:block">
+        {moduleDetails.total_issues ?? 0}
+      </span>
+      <div className="w-full lg:w-44">
+        <DateRangeDropdown
+          buttonContainerClassName={`h-6 w-full flex ${isDisabled ? "cursor-not-allowed" : "cursor-pointer"} items-center gap-1.5 text-tertiary border-[0.5px] border-strong rounded-sm text-11`}
+          buttonVariant="transparent-with-text"
+          className="h-7"
+          value={{
+            from: getDate(moduleDetails.start_date),
+            to: getDate(moduleDetails.target_date),
+          }}
+          onSelect={(val) => {
+            handleModuleDetailsChange({
+              start_date: val?.from ? renderFormattedPayloadDate(val.from) : null,
+              target_date: val?.to ? renderFormattedPayloadDate(val.to) : null,
+            });
+          }}
+          mergeDates
+          placeholder={{
+            from: t("start_date"),
+            to: t("end_date"),
+          }}
+          disabled={isDisabled}
+          hideIcon={{ from: renderIcon ?? true, to: renderIcon }}
+        />
+      </div>
 
       {moduleStatus && (
-        <ModuleStatusDropdown
-          isDisabled={isDisabled}
-          moduleDetails={moduleDetails}
-          handleModuleDetailsChange={handleModuleDetailsChange}
-        />
+        <div className="lg:w-32">
+          <ModuleStatusDropdown
+            isDisabled={isDisabled}
+            moduleDetails={moduleDetails}
+            handleModuleDetailsChange={handleModuleDetailsChange}
+          />
+        </div>
       )}
 
-      {moduleLeadDetails ? (
-        <span className="cursor-default">
-          <ButtonAvatars showTooltip={false} userIds={moduleLeadDetails?.id} />
-        </span>
-      ) : (
-        <Tooltip tooltipContent="No lead">
-          <SquareUser className="h-4 w-4 text-tertiary" />
-        </Tooltip>
-      )}
+      <div className="flex justify-center lg:w-12">
+        {moduleLeadDetails ? (
+          <span className="cursor-default">
+            <ButtonAvatars showTooltip={false} userIds={moduleLeadDetails?.id} />
+          </span>
+        ) : (
+          <Tooltip tooltipContent="No lead">
+            <SquareUser className="h-4 w-4 text-tertiary" />
+          </Tooltip>
+        )}
+      </div>
 
       {isEditingAllowed && !moduleDetails.archived_at && (
         <FavoriteStar

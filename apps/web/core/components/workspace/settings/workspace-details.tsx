@@ -23,7 +23,6 @@ import { TimezoneSelect } from "@/components/global/timezone-select";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUserPermissions } from "@/hooks/store/user";
 // plane web components
-import { DeleteWorkspaceSection } from "@/components/workspace/delete-workspace-section";
 
 const defaultValues: Partial<IWorkspace> = {
   name: "",
@@ -188,7 +187,7 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
           </div>
         </div>
         <div className="flex flex-col gap-7">
-          <div className="grid-col grid w-full grid-cols-1 items-center justify-between gap-10 xl:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid w-full max-w-[450px] grid-cols-1 gap-6">
             <div className="flex flex-col gap-2">
               <h4 className="text-body-sm-medium text-tertiary">{t("workspace_settings.settings.general.name")}</h4>
               <Controller
@@ -296,11 +295,6 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
           </div>
         )}
       </div>
-      {isAdmin && (
-        <div className="mt-10">
-          <DeleteWorkspaceSection workspace={currentWorkspace} />
-        </div>
-      )}
     </>
   );
 });

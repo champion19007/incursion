@@ -20,7 +20,6 @@ import { SettingsSidebarItem } from "@/components/settings/sidebar/item";
 // hooks
 import { useUserPermissions } from "@/hooks/store/user";
 // local imports
-import { PROJECT_SETTINGS_ICONS } from "./item-icon";
 
 type Props = {
   projectId: string;
@@ -66,7 +65,6 @@ export const ProjectSettingsSidebarItemCategories = observer(function ProjectSet
                     as="link"
                     href={`/${workspaceSlug}/settings/projects/${projectId}${item.href}/`}
                     isActive={isItemActive}
-                    icon={PROJECT_SETTINGS_ICONS[item.key]}
                     label={t(item.i18n_label)}
                   />
                 );

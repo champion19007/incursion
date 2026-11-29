@@ -80,7 +80,7 @@ export function CreatePageModal(props: Props) {
       isOpen={isModalOpen}
       handleClose={handleModalClose}
       position={EModalPosition.TOP}
-      width={EModalWidth.XXL}
+      width={EModalWidth.XXXL}
     >
       <PageForm
         formData={pageFormData}

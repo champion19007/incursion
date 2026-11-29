@@ -4,21 +4,28 @@
  * See the LICENSE file for details.
  */
 
-// components
 import { observer } from "mobx-react";
+import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
+import useSWR from "swr";
+import { Bell } from "lucide-react";
+// plane imports
 import { cn } from "@plane/utils";
+// components
 import { TopNavPowerK } from "@/components/navigation";
 import { HelpMenuRoot } from "@/components/workspace/sidebar/help-section/root";
 import { UserMenuRoot } from "@/components/workspace/sidebar/user-menu-root";
 import { WorkspaceMenuRoot } from "@/components/workspace/sidebar/workspace-menu-root";
-import { useAppRailPreferences } from "@/hooks/use-navigation-preferences";
-import { Tooltip } from "@plane/propel/tooltip";
-import { AppSidebarItem } from "@/components/sidebar/sidebar-item";
-import { InboxIcon } from "@plane/propel/icons";
-import useSWR from "swr";
+import { AppSidebarToggleButton } from "@/components/sidebar/sidebar-toggle-button";
+import { useAppTheme } from "@/hooks/store/use-app-theme";
+// hooks
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
+import { usePowerK } from "@/hooks/store/use-power-k";
+import { useAppRailPreferences } from "@/hooks/use-navigation-preferences";
 // local imports
+import { TopNavCreateButton } from "./top-nav-create-button";
+
+const isMac = typeof navigator !== "undefined" && navigator.platform.toUpperCase().includes("MAC");
 
 export const TopNavigationRoot = observer(function TopNavigationRoot() {
   // router
@@ -27,7 +34,9 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
 
   // store hooks
   const { unreadNotificationsCount, getUnreadNotificationsCount } = useWorkspaceNotifications();
+  const { togglePowerKModal } = usePowerK();
   const { preferences } = useAppRailPreferences();
+  const { sidebarCollapsed } = useAppTheme();
 
   const showLabel = preferences.displayMode === "icon_with_label";
 
@@ -36,47 +45,56 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
     workspaceSlug ? "WORKSPACE_UNREAD_NOTIFICATION_COUNT" : null,
     workspaceSlug ? () => getUnreadNotificationsCount(workspaceSlug.toString()) : null
   );
-
-  // Calculate notification count
-  const isMentionsEnabled = unreadNotificationsCount.mention_unread_notifications_count > 0;
-  const totalNotifications = isMentionsEnabled
-    ? unreadNotificationsCount.mention_unread_notifications_count
-    : unreadNotificationsCount.total_unread_notifications_count;
+  // Same count as the sidebar's Inbox (InboxUnread in sidebar-menu-items.tsx).
+  const unread = unreadNotificationsCount.total_unread_notifications_count;
 
   return (
     <div
-      className={cn("z-[27] flex min-h-10 w-full items-center bg-canvas px-3.5 transition-all duration-150", {
-        "px-2": !showLabel,
+      // 48px bar; the left part is exactly the sidebar's width so the content row starts under Create.
+      className={cn("z-[27] flex h-12 w-full shrink-0 items-center gap-2 bg-canvas pr-2 pl-1 md:pr-4", {
+        "md:pl-1": showLabel,
       })}
     >
+      {/* Reopens a collapsed sidebar; on every page, since the top bar is. */}
+      {sidebarCollapsed && <AppSidebarToggleButton />}
       {/* Workspace Menu */}
-      <div className="flex-1 shrink-0">
+      <div className="flex min-w-0 shrink md:w-[195px] md:shrink-0">
         <WorkspaceMenuRoot variant="top-navigation" />
       </div>
-      {/* Power K Search: shrinks on phones so the actions stay on screen */}
-      <div className="min-w-0 shrink px-2">
+      <TopNavCreateButton />
+      {/* Search: a wide field on desktop (opens Power-K; "/" opens it too). Phones search from the tab bar. */}
+      <div data-tour="search" className="hidden min-w-0 flex-1 items-center gap-1.5 md:flex md:max-w-[440px]">
         <TopNavPowerK />
+        <button
+          type="button"
+          onClick={() => togglePowerKModal(true)}
+          className="h-[30px] shrink-0 rounded-lg border border-subtle bg-surface-1 px-2 text-12 font-medium text-tertiary hover:text-secondary"
+          aria-label="Open command palette"
+        >
+          {isMac ? "⌘K" : "Ctrl K"}
+        </button>
       </div>
-      {/* Additional Actions */}
-      <div className="flex flex-1 shrink-0 items-center justify-end gap-1">
-        <Tooltip tooltipContent="Inbox" position="bottom">
-          <AppSidebarItem
-            variant="link"
-            item={{
-              href: `/${workspaceSlug?.toString()}/notifications/`,
-              icon: (
-                <div className="relative">
-                  <InboxIcon className="size-5" />
-                  {totalNotifications > 0 && (
-                    <span className="absolute top-0 right-0 size-2 rounded-full bg-danger-primary" />
-                  )}
-                </div>
-              ),
-              isActive: pathname?.includes("/notifications/"),
-            }}
-          />
-        </Tooltip>
-        <HelpMenuRoot />
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        <Link
+          href={`/${workspaceSlug?.toString()}/notifications/`}
+          data-tour="inbox"
+          aria-label={unread ? `Inbox, ${unread} unread` : "Inbox"}
+          className={cn(
+            "relative hidden h-[30px] items-center gap-1.5 rounded-lg border border-subtle bg-surface-1 px-2 text-12 font-semibold text-primary hover:bg-layer-1-hover md:flex",
+            { "bg-layer-1": pathname?.includes("/notifications/") }
+          )}
+        >
+          <Bell className="size-4 text-tertiary" />
+          <span>Inbox</span>
+          {unread > 0 && (
+            <span className="min-w-4 rounded-full bg-accent-primary px-1 text-center text-10 leading-4 font-medium text-on-color">
+              {unread > 99 ? "99+" : unread}
+            </span>
+          )}
+        </Link>
+        <div className="hidden md:block">
+          <HelpMenuRoot />
+        </div>
         <div className="flex size-8 items-center justify-center rounded-md hover:bg-layer-1-hover">
           <UserMenuRoot />
         </div>

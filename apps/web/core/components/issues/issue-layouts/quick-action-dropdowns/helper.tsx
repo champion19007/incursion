@@ -5,15 +5,52 @@
  */
 
 import { useMemo } from "react";
-import { XCircle, ArchiveRestoreIcon } from "lucide-react";
+import {
+  XCircle,
+  ArchiveRestoreIcon,
+  ArrowDownToLine,
+  ArrowUpToLine,
+  GitBranch,
+  Hash,
+  Type,
+  UserMinus2,
+  UserPlus2,
+} from "lucide-react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
-import { LinkIcon, CopyIcon, NewTabIcon, EditIcon, ArchiveIcon, TrashIcon } from "@plane/propel/icons";
+import {
+  LinkIcon,
+  CopyIcon,
+  NewTabIcon,
+  EditIcon,
+  ArchiveIcon,
+  TrashIcon,
+  ContrastIcon,
+  DoubleCircleIcon,
+  StateGroupIcon,
+} from "@plane/propel/icons";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { EIssuesStoreType, TIssue } from "@plane/types";
+import type { EIssuesStoreType, ICycle, TIssue } from "@plane/types";
 import type { TContextMenuItem } from "@plane/ui";
-import { copyUrlToClipboard, generateWorkItemLink } from "@plane/utils";
+import {
+  copyTextToClipboard,
+  copyUrlToClipboard,
+  cn,
+  generateWorkItemLink,
+  renderFormattedPayloadDate,
+} from "@plane/utils";
+// hooks
+import { branchName } from "@/components/power-k/core/branch-name";
+import { useCycle } from "@/hooks/store/use-cycle";
+import { useIssueDetail } from "@/hooks/store/use-issue-detail";
+import { useIssues } from "@/hooks/store/use-issues";
+import { useLabel } from "@/hooks/store/use-label";
+import { useMember } from "@/hooks/store/use-member";
+import { useProject } from "@/hooks/store/use-project";
+import { useProjectState } from "@/hooks/store/use-project-state";
+import { useUser } from "@/hooks/store/user";
 import { createCopyMenuWithDuplication } from "./copy-menu-helper";
+import { workItemMarkdown } from "./work-item-markdown";
 
 // Generic helper function to handle optional function calls gracefully
 // Overload for functions without parameters
@@ -137,6 +174,9 @@ export const useIssueActionHandlers = (props: MenuItemFactoryProps) => {
   };
 };
 
+/** The yyyy-mm-dd part of a date string, for comparing days as text. */
+const day = (date: string | null | undefined) => date?.slice(0, 10) ?? "";
+
 export const useMenuItemFactory = (props: MenuItemFactoryProps) => {
   const { t } = useTranslation();
   const actionHandlers = useIssueActionHandlers(props);
@@ -156,7 +196,18 @@ export const useMenuItemFactory = (props: MenuItemFactoryProps) => {
     setArchiveIssueModal,
     setDuplicateWorkItemModal,
     handleRemoveFromView,
+    handleUpdate,
+    projectIdentifier,
   } = props;
+  // store hooks
+  const { getProjectStates, getStateById } = useProjectState();
+  const { data: currentUser } = useUser();
+  const { issueMap } = useIssues();
+  const { addCycleToIssue } = useIssueDetail();
+  const { getProjectCycleDetails } = useCycle();
+  const { getProjectById, getProjectIdentifierById } = useProject();
+  const { getUserDetails } = useMember();
+  const { getLabelById } = useLabel();
 
   const createEditMenuItem = (customEditAction?: () => void): TContextMenuItem => ({
     key: "edit",
@@ -251,8 +302,180 @@ export const useMenuItemFactory = (props: MenuItemFactoryProps) => {
     shouldRender: isDeletingAllowed,
   });
 
+  // --- quick edits and copy actions ---
+  const canUpdate = isEditingAllowed && !!handleUpdate;
+  const workItemKey = `${projectIdentifier ?? getProjectIdentifierById(issue.project_id)}-${issue.sequence_id}`;
+
+  const updateIssue = (data: Partial<TIssue>) =>
+    handleUpdate?.(data as TIssue).catch(() =>
+      setToast({
+        type: TOAST_TYPE.ERROR,
+        title: "Error!",
+        message: "Work item could not be updated. Please try again.",
+      })
+    );
+
+  const copyWithToast = (text: string, title: string) =>
+    copyTextToClipboard(text).then(
+      () => setToast({ type: TOAST_TYPE.SUCCESS, title }),
+      () => setToast({ type: TOAST_TYPE.ERROR, title: "Could not copy" })
+    );
+
+  const createMoveToStateMenuItem = (): TContextMenuItem => ({
+    key: "move-to-state",
+    title: "Move to state",
+    icon: DoubleCircleIcon,
+    action: () => {},
+    shouldRender: canUpdate,
+    nestedMenuItems: (getProjectStates(issue.project_id) ?? []).map((state) => ({
+      key: `move-to-state-${state.id}`,
+      title: state.name,
+      icon: ({ className }: { className?: string }) => (
+        <StateGroupIcon stateGroup={state.group} color={state.color} className={className} />
+      ),
+      action: () => updateIssue({ state_id: state.id }),
+      disabled: state.id === issue.state_id,
+    })),
+  });
+
+  const isAssignedToMe = !!currentUser && issue.assignee_ids.includes(currentUser.id);
+  const createAssignToMeMenuItem = (): TContextMenuItem => ({
+    key: "assign-to-me",
+    title: isAssignedToMe ? "Remove me" : "Assign to me",
+    icon: isAssignedToMe ? UserMinus2 : UserPlus2,
+    action: () => {
+      if (!currentUser) return;
+      updateIssue({
+        assignee_ids: isAssignedToMe
+          ? issue.assignee_ids.filter((id) => id !== currentUser.id)
+          : [...issue.assignee_ids, currentUser.id],
+      });
+    },
+    shouldRender: canUpdate && !!currentUser,
+  });
+
+  // Board columns order by sort_order (drag and drop steps by 65535), so the edges of the state's column are its min / max.
+  // ponytail: scans the loaded issue map on click; only loaded siblings count.
+  const moveToEdge = (edge: "top" | "bottom") => {
+    const siblingOrders = Object.values(issueMap)
+      .filter(
+        (i) => i.id !== issue.id && i.project_id === issue.project_id && i.state_id === issue.state_id && !i.archived_at
+      )
+      .map((i) => i.sort_order);
+    if (siblingOrders.length === 0) return;
+    const min = Math.min(...siblingOrders);
+    const max = Math.max(...siblingOrders);
+    if (edge === "top" && issue.sort_order >= min) updateIssue({ sort_order: min - 65535 });
+    if (edge === "bottom" && issue.sort_order <= max) updateIssue({ sort_order: max + 65535 });
+  };
+
+  const createMoveToTopMenuItem = (): TContextMenuItem => ({
+    key: "move-to-top",
+    title: "Move to top",
+    icon: ArrowUpToLine,
+    action: () => moveToEdge("top"),
+    shouldRender: canUpdate,
+  });
+
+  const createMoveToBottomMenuItem = (): TContextMenuItem => ({
+    key: "move-to-bottom",
+    title: "Move to bottom",
+    icon: ArrowDownToLine,
+    action: () => moveToEdge("bottom"),
+    shouldRender: canUpdate,
+  });
+
+  // "Current" holds today; "next" is the earliest one starting after today.
+  const cyclesOn = !!getProjectById(issue.project_id)?.cycle_view;
+  const today = renderFormattedPayloadDate(new Date()) ?? "";
+  const cycles = (cyclesOn && issue.project_id && getProjectCycleDetails(issue.project_id)) || [];
+  const currentCycle = cycles.find((c) => day(c.start_date) && day(c.start_date) <= today && today <= day(c.end_date));
+  const nextCycle = cycles
+    .filter((c) => day(c.start_date) > today)
+    .reduce<ICycle | undefined>(
+      (earliest, c) => (!earliest || day(c.start_date) < day(earliest.start_date) ? c : earliest),
+      undefined
+    );
+
+  const createAddToCycleMenuItem = (key: string, title: string, cycle: ICycle | undefined): TContextMenuItem => ({
+    key,
+    title,
+    description: cycle?.name,
+    icon: ContrastIcon,
+    action: () => {
+      if (!cycle || !props.workspaceSlug || !issue.project_id) return;
+      addCycleToIssue(props.workspaceSlug, issue.project_id, cycle.id, issue.id).catch(() =>
+        setToast({ type: TOAST_TYPE.ERROR, title: "Error!", message: "Work item could not be added to the cycle." })
+      );
+    },
+    disabled: !cycle || issue.cycle_id === cycle.id,
+    shouldRender: isEditingAllowed && cyclesOn,
+  });
+
+  const createCopyIdMenuItem = (): TContextMenuItem => ({
+    key: "copy-id",
+    title: "Copy ID",
+    icon: Hash,
+    action: () => copyWithToast(workItemKey, "ID copied"),
+  });
+
+  const createCopyTitleMenuItem = (): TContextMenuItem => ({
+    key: "copy-title",
+    title: "Copy title",
+    icon: Type,
+    action: () => copyWithToast(issue.name, "Title copied"),
+  });
+
+  const createCopyBranchNameMenuItem = (): TContextMenuItem => ({
+    key: "copy-branch-name",
+    title: "Copy branch name",
+    icon: GitBranch,
+    action: () => copyWithToast(branchName(workItemKey, issue.name), "Branch name copied"),
+  });
+
+  const createCopyMarkdownMenuItem = (): TContextMenuItem => ({
+    key: "copy-markdown",
+    title: "Copy as Markdown",
+    icon: CopyIcon,
+    action: () =>
+      copyWithToast(
+        workItemMarkdown({
+          key: workItemKey,
+          title: issue.name,
+          state: getStateById(issue.state_id)?.name,
+          priority: issue.priority ?? undefined,
+          assignees: issue.assignee_ids.flatMap((id) => getUserDetails(id)?.display_name ?? []),
+          labels: issue.label_ids.flatMap((id) => getLabelById(id)?.name ?? []),
+          dueDate: issue.target_date,
+          descriptionHtml: issue.description_html,
+          link: new URL(actionHandlers.workItemLink, window.location.origin).toString(),
+        }),
+        "Copied as Markdown"
+      ),
+  });
+
+  /** The quick edits, cycle and copy groups, in menu order. */
+  const createQuickActionGroups = (): TContextMenuItem[][] => [
+    [createMoveToStateMenuItem(), createAssignToMeMenuItem(), createMoveToTopMenuItem(), createMoveToBottomMenuItem()],
+    [
+      createAddToCycleMenuItem("add-to-current-cycle", "Add to current cycle", currentCycle),
+      createAddToCycleMenuItem("add-to-next-cycle", "Add to next cycle", nextCycle),
+    ],
+    createCopyMenuItems(),
+  ];
+
+  const createCopyMenuItems = (): TContextMenuItem[] => [
+    createCopyIdMenuItem(),
+    createCopyTitleMenuItem(),
+    createCopyBranchNameMenuItem(),
+    createCopyMarkdownMenuItem(),
+  ];
+
   return {
     ...actionHandlers,
+    createQuickActionGroups,
+    createCopyMenuItems,
+    createCopyMarkdownMenuItem,
     createEditMenuItem,
     createCopyMenuItem,
     createOpenInNewTabMenuItem,
@@ -265,19 +488,35 @@ export const useMenuItemFactory = (props: MenuItemFactoryProps) => {
   };
 };
 
+const SEPARATOR_CLASS = "mt-1 rounded-none border-t-[0.5px] border-subtle-1 pt-2";
+
+/** Drops hidden items and empty groups, and draws a line above each group after the first. */
+const withSeparators = (groups: TContextMenuItem[][]): TContextMenuItem[] =>
+  groups
+    .map((group) => group.filter((item) => item.shouldRender !== false))
+    .filter((group) => group.length > 0)
+    .flatMap((group, groupIndex) =>
+      group.map((item, index) =>
+        groupIndex > 0 && index === 0 ? { ...item, className: cn(item.className, SEPARATOR_CLASS) } : item
+      )
+    );
+
 // Predefined menu item sets for different contexts
 export const useProjectIssueMenuItems = (props: MenuItemFactoryProps): TContextMenuItem[] => {
   const factory = useMenuItemFactory(props);
 
   return useMemo(
-    () => [
-      factory.createEditMenuItem(),
-      factory.createCopyMenuItem(),
-      factory.createOpenInNewTabMenuItem(),
-      factory.createCopyLinkMenuItem(),
-      factory.createArchiveMenuItem(),
-      factory.createDeleteMenuItem(),
-    ],
+    () =>
+      withSeparators([
+        [
+          factory.createEditMenuItem(),
+          factory.createCopyMenuItem(),
+          factory.createOpenInNewTabMenuItem(),
+          factory.createCopyLinkMenuItem(),
+        ],
+        ...factory.createQuickActionGroups(),
+        [factory.createArchiveMenuItem(), factory.createDeleteMenuItem()],
+      ]),
     [factory]
   );
 };
@@ -289,6 +528,7 @@ export const useWorkItemDetailMenuItems = (props: MenuItemFactoryProps): TContex
     () => [
       factory.createCopyMenuItem(props.workspaceSlug),
       factory.createOpenInNewTabMenuItem(),
+      factory.createCopyMarkdownMenuItem(),
       factory.createArchiveMenuItem(),
       factory.createRestoreMenuItem(),
       factory.createDeleteMenuItem(),
@@ -302,14 +542,17 @@ export const useAllIssueMenuItems = (props: MenuItemFactoryProps): TContextMenuI
   const factory = useMenuItemFactory(props);
 
   return useMemo(
-    () => [
-      factory.createEditMenuItem(),
-      factory.createCopyMenuItem(),
-      factory.createOpenInNewTabMenuItem(),
-      factory.createCopyLinkMenuItem(),
-      factory.createArchiveMenuItem(),
-      factory.createDeleteMenuItem(),
-    ],
+    () =>
+      withSeparators([
+        [
+          factory.createEditMenuItem(),
+          factory.createCopyMenuItem(),
+          factory.createOpenInNewTabMenuItem(),
+          factory.createCopyLinkMenuItem(),
+        ],
+        ...factory.createQuickActionGroups(),
+        [factory.createArchiveMenuItem(), factory.createDeleteMenuItem()],
+      ]),
     [factory]
   );
 };
@@ -326,15 +569,17 @@ export const useCycleIssueMenuItems = (props: MenuItemFactoryProps): TContextMen
   };
 
   return useMemo(
-    () => [
-      factory.createEditMenuItem(customEditAction),
-      factory.createCopyMenuItem(),
-      factory.createOpenInNewTabMenuItem(),
-      factory.createCopyLinkMenuItem(),
-      factory.createRemoveFromCycleMenuItem(),
-      factory.createArchiveMenuItem(),
-      factory.createDeleteMenuItem(),
-    ],
+    () =>
+      withSeparators([
+        [
+          factory.createEditMenuItem(customEditAction),
+          factory.createCopyMenuItem(),
+          factory.createOpenInNewTabMenuItem(),
+          factory.createCopyLinkMenuItem(),
+        ],
+        ...factory.createQuickActionGroups(),
+        [factory.createRemoveFromCycleMenuItem(), factory.createArchiveMenuItem(), factory.createDeleteMenuItem()],
+      ]),
     // oxlint-disable-next-line eslint-plugin-react-hooks/exhaustive-deps
     [factory, props.cycleId]
   );
@@ -352,15 +597,17 @@ export const useModuleIssueMenuItems = (props: MenuItemFactoryProps): TContextMe
   };
 
   return useMemo(
-    () => [
-      factory.createEditMenuItem(customEditAction),
-      factory.createCopyMenuItem(),
-      factory.createOpenInNewTabMenuItem(),
-      factory.createCopyLinkMenuItem(),
-      factory.createRemoveFromModuleMenuItem(),
-      factory.createArchiveMenuItem(),
-      factory.createDeleteMenuItem(),
-    ],
+    () =>
+      withSeparators([
+        [
+          factory.createEditMenuItem(customEditAction),
+          factory.createCopyMenuItem(),
+          factory.createOpenInNewTabMenuItem(),
+          factory.createCopyLinkMenuItem(),
+        ],
+        ...factory.createQuickActionGroups(),
+        [factory.createRemoveFromModuleMenuItem(), factory.createArchiveMenuItem(), factory.createDeleteMenuItem()],
+      ]),
     // oxlint-disable-next-line eslint-plugin-react-hooks/exhaustive-deps
     [factory, props.moduleId]
   );
@@ -370,12 +617,12 @@ export const useArchivedIssueMenuItems = (props: MenuItemFactoryProps): TContext
   const factory = useMenuItemFactory(props);
 
   return useMemo(
-    () => [
-      factory.createRestoreMenuItem(),
-      factory.createOpenInNewTabMenuItem(),
-      factory.createCopyLinkMenuItem(),
-      factory.createDeleteMenuItem(),
-    ],
+    () =>
+      withSeparators([
+        [factory.createRestoreMenuItem(), factory.createOpenInNewTabMenuItem(), factory.createCopyLinkMenuItem()],
+        factory.createCopyMenuItems(),
+        [factory.createDeleteMenuItem()],
+      ]),
     [factory]
   );
 };

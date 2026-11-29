@@ -121,6 +121,14 @@ route("POST", `${P}/pages`, async (request, context, { slug, projectId }) => {
     ...(body.logo_props && typeof body.logo_props === "object" ? { logo_props: JSON.stringify(body.logo_props) } : {}),
     ...(typeof parent === "string" ? { parent_id: parent } : {}),
   });
+  // A page created with a document (from a template) keeps it, as duplicates do; without this the
+  // template's headings were dropped and the page opened empty and "Untitled".
+  if (typeof body.description_binary === "string" && body.description_binary !== "") {
+    await context.api.savePageContent(slug!, id, {
+      description_binary: body.description_binary,
+      description_html: typeof body.description_html === "string" ? body.description_html : "<p></p>",
+    });
+  }
   return pageById(context, s, id);
 });
 

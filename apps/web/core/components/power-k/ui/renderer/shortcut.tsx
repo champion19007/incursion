@@ -15,6 +15,14 @@ import { CONTEXT_ENTITY_MAP } from "@/components/power-k/ui/pages/context-based"
 // local imports
 import { POWER_K_GROUP_I18N_TITLES, POWER_K_GROUP_PRIORITY } from "./shared";
 
+/** Keys handled by the work item lists themselves (global-shortcuts.tsx), not palette commands. */
+const LIST_SHORTCUTS = [
+  { title: "Move down the list", shortcut: "j" },
+  { title: "Move up the list", shortcut: "k" },
+  { title: "Open the work item", shortcut: "enter" },
+  { title: "Select the work item", shortcut: "x" },
+];
+
 type Props = {
   searchQuery: string;
   commands: TPowerKCommandConfig[];
@@ -75,10 +83,24 @@ export function ShortcutRenderer(props: Props) {
   // Sort groups by priority
   groupedCommands.sort((a, b) => a.priority - b.priority);
 
-  const isShortcutsEmpty = groupedCommands.length === 0;
+  const listShortcuts = LIST_SHORTCUTS.filter((item) => substringMatch(item.title, searchQuery));
+  const isShortcutsEmpty = groupedCommands.length === 0 && listShortcuts.length === 0;
 
   return (
     <div className="flex flex-col gap-y-3">
+      {listShortcuts.length > 0 && (
+        <div>
+          <h5 className="pt-1 pb-2 text-left text-13 font-medium">Lists</h5>
+          <div className="space-y-3 px-1">
+            {listShortcuts.map((item) => (
+              <div key={item.shortcut} className="mt-1 flex items-center justify-between">
+                <h4 className="text-left text-11 text-secondary">{item.title}</h4>
+                <ShortcutBadge shortcut={item.shortcut} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {!isShortcutsEmpty ? (
         groupedCommands.map((group) => (
           <div key={group.key}>

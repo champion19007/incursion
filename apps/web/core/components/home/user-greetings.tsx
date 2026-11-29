@@ -4,11 +4,10 @@
  * See the LICENSE file for details.
  */
 
-// plane types
 import { useTranslation } from "@plane/i18n";
 import type { IUser } from "@plane/types";
-// plane ui
-// hooks
+import { Avatar } from "@plane/ui";
+import { getFileURL } from "@plane/utils";
 import { useCurrentTime } from "@/hooks/use-current-time";
 import { getLocalClockParts } from "@/helpers/local-clock";
 
@@ -16,26 +15,19 @@ export interface IUserGreetingsView {
   user: IUser;
 }
 
+/** A small "Afternoon, Alice 👋" with the avatar. */
 export function UserGreetingsView(props: IUserGreetingsView) {
   const { user } = props;
-  // current time hook
   const { currentTime } = useCurrentTime();
-  // store hooks
   const { t } = useTranslation();
-
-  const { date, time, timeZone, greeting } = getLocalClockParts(currentTime);
+  const { greeting } = getLocalClockParts(currentTime);
 
   return (
-    <div className="my-6 flex flex-col items-center">
-      <h2 className="text-center text-20 font-semibold">
-        {t("good")} {t(greeting)}, {user?.first_name} {user?.last_name}
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <Avatar src={getFileURL(user.avatar_url)} name={user.display_name} size="base" />
+      <h2 className="text-18 font-bold text-primary">
+        <span className="capitalize">{t(greeting)}</span>, {user.first_name || user.display_name} 👋
       </h2>
-      <div className="text-sm flex flex-wrap items-center justify-center gap-2 font-medium text-secondary">
-        <div>{greeting === "morning" ? "🌤️" : greeting === "afternoon" ? "🌥️" : "🌙️"}</div>
-        <time dateTime={currentTime.toISOString()} title={`Device time: ${timeZone}`}>
-          {date} {time} <span className="text-tertiary">({timeZone})</span>
-        </time>
-      </div>
     </div>
   );
 }

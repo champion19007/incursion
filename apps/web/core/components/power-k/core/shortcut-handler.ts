@@ -5,6 +5,8 @@
  */
 
 import type { IPowerKCommandRegistry } from "./registry";
+import { getShortcutMode } from "./shortcut-mode";
+import type { TShortcutMode } from "./shortcut-mode";
 import type { TPowerKCommandConfig, TPowerKContext } from "./types";
 
 /**
@@ -54,12 +56,24 @@ export class ShortcutHandler {
   private registry: IPowerKCommandRegistry;
   private getContext: () => TPowerKContext;
   private openPalette: () => void;
+  private getMode: () => TShortcutMode;
   private isEnabled = true;
+  // "hold" mode: the key held down, whether it was used in a combination, and its own
+  // single-key command waiting for the key to be let go.
+  private held: string | null = null;
+  private chordUsed = false;
+  private pendingSingle: TPowerKCommandConfig | null = null;
 
-  constructor(registry: IPowerKCommandRegistry, getContext: () => TPowerKContext, openPalette: () => void) {
+  constructor(
+    registry: IPowerKCommandRegistry,
+    getContext: () => TPowerKContext,
+    openPalette: () => void,
+    getMode: () => TShortcutMode = getShortcutMode
+  ) {
     this.registry = registry;
     this.getContext = getContext;
     this.openPalette = openPalette;
+    this.getMode = getMode;
   }
 
   /**
@@ -122,9 +136,68 @@ export class ShortcutHandler {
   }
 
   /**
-   * Handle single key shortcuts or build sequences (c, gm, op, etc.)
+   * Handle single key shortcuts and two-key shortcuts (c, gm, np...). How a two-key shortcut is
+   * typed depends on the mode: held together ("hold") or one after the other ("sticky").
    */
   private handleKeyOrSequence(e: KeyboardEvent, key: string): void {
+    if (this.getMode() === "hold") this.handleHeldKey(e, key);
+    else this.handleStickyKey(e, key);
+  }
+
+  /** Hold mode: N held down, then P, runs "np". */
+  private handleHeldKey(e: KeyboardEvent, key: string): void {
+    if (e.repeat) return; // a held key repeats its keydown
+    const ctx = this.getContext();
+
+    if (this.held && this.held !== key) {
+      const chord = this.registry.findByKeySequence(ctx, this.held + key);
+      if (chord && this.canExecuteCommand(chord)) {
+        e.preventDefault();
+        this.chordUsed = true;
+        this.pendingSingle = null;
+        this.executeCommand(chord);
+      }
+      return;
+    }
+
+    this.held = key;
+    this.chordUsed = false;
+    this.pendingSingle = null;
+    const single = this.registry.findByShortcut(ctx, key);
+    if (!single || !this.canExecuteCommand(single)) return;
+    e.preventDefault();
+    // A key that also starts a combination waits until it is let go, so holding it to reach the
+    // second key does not run its own command first.
+    if (this.startsCombination(key)) this.pendingSingle = single;
+    else this.executeCommand(single);
+  }
+
+  private startsCombination(key: string): boolean {
+    for (const sequence of this.registry.getKeySequenceMap(this.getContext()).keys()) {
+      if (sequence.startsWith(key)) return true;
+    }
+    return false;
+  }
+
+  /** Releasing the held key runs its single-key command if no combination used it. */
+  handleKeyUp = (e: KeyboardEvent): void => {
+    if (!this.held || e.key.toLowerCase() !== this.held) return;
+    const pending = !this.chordUsed ? this.pendingSingle : null;
+    this.releaseHeld();
+    if (pending && this.canExecuteCommand(pending)) this.executeCommand(pending);
+  };
+
+  /** Switching windows loses the keyup, so forget the held key. */
+  handleBlur = (): void => this.releaseHeld();
+
+  private releaseHeld(): void {
+    this.held = null;
+    this.chordUsed = false;
+    this.pendingSingle = null;
+  }
+
+  /** Sticky mode: N, let go, then P within a second, runs "np". */
+  private handleStickyKey(e: KeyboardEvent, key: string): void {
     // Add key to sequence
     this.sequence += key;
 
@@ -224,6 +297,7 @@ export class ShortcutHandler {
    */
   destroy(): void {
     this.resetSequence();
+    this.releaseHeld();
     this.isEnabled = false;
   }
 }

@@ -12,7 +12,7 @@ import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
-import { PageHead } from "@/components/core/page-title";
+import { WorkspacePageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
 import { WorkspaceSettingsTabHeader } from "@/components/settings/workspace/tab-header";
@@ -60,7 +60,7 @@ function WorkspaceLabelsPage() {
 
   return (
     <SettingsContentWrapper header={<WorkspaceSettingsTabHeader tab="labels" />} hugging>
-      <PageHead title="Labels" />
+      <WorkspacePageHead title="Labels" />
       <div className="flex w-full flex-col gap-y-4">
         <SettingsHeading
           title="Labels"

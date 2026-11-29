@@ -112,32 +112,36 @@ export const GlobalIssuesHeader = observer(function GlobalIssuesHeader() {
           <Breadcrumbs>
             <Breadcrumbs.Item
               component={<BreadcrumbLink label={t("views")} icon={<ViewsIcon className="h-4 w-4 text-tertiary" />} />}
+              isLast={!globalViewId}
             />
-            <Breadcrumbs.Item
-              component={
-                <BreadcrumbNavigationSearchDropdown
-                  selectedItem={globalViewId?.toString() || ""}
-                  navigationItems={switcherOptions}
-                  onChange={(value: string) => {
-                    router.push(`/${workspaceSlug}/workspace-views/${value}`);
-                  }}
-                  title={viewDetails?.name ?? t(defaultViewDetails?.i18n_label ?? "")}
-                  icon={
-                    <Breadcrumbs.Icon>
-                      <ViewsIcon className="size-4 flex-shrink-0 text-tertiary" />
-                    </Breadcrumbs.Icon>
-                  }
-                  isLast
-                />
-              }
-              isLast
-            />
+            {/* The view switcher only means something once a view is open; the list page is just "Views". */}
+            {globalViewId && (
+              <Breadcrumbs.Item
+                component={
+                  <BreadcrumbNavigationSearchDropdown
+                    selectedItem={globalViewId?.toString() || ""}
+                    navigationItems={switcherOptions}
+                    onChange={(value: string) => {
+                      router.push(`/${workspaceSlug}/workspace-views/${value}`);
+                    }}
+                    title={viewDetails?.name ?? t(defaultViewDetails?.i18n_label ?? "")}
+                    icon={
+                      <Breadcrumbs.Icon>
+                        <ViewsIcon className="size-4 flex-shrink-0 text-tertiary" />
+                      </Breadcrumbs.Icon>
+                    }
+                    isLast
+                  />
+                }
+                isLast
+              />
+            )}
           </Breadcrumbs>
         </Header.LeftItem>
 
         <Header.RightItem className="items-center">
           {globalViewId && <WorkItemFiltersToggle entityType={EIssuesStoreType.GLOBAL} entityId={globalViewId} />}
-          {!isLocked && (
+          {globalViewId && !isLocked && (
             <FiltersDropdown title={t("common.display")} placement="bottom-end">
               <DisplayFiltersSelection
                 layoutDisplayFiltersOptions={currentLayoutFilters}

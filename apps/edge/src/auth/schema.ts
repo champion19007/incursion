@@ -330,4 +330,16 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 16,
+    name: "workspace mode",
+    up: (sql) => {
+      // Settings > General: how much of the app the workspace shows. "startup" is lean like Linear,
+      // "enterprise" is complete like Jira, "combined" (everyone today) shows both.
+      sql.exec(`
+        ALTER TABLE workspaces ADD COLUMN mode TEXT NOT NULL DEFAULT 'combined'
+          CHECK (mode IN ('startup', 'combined', 'enterprise'));
+      `);
+    },
+  },
 ];

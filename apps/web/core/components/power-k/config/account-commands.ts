@@ -54,6 +54,7 @@ export const usePowerKAccountCommands = (): TPowerKCommandConfig[] => {
       type: "action",
       group: "account",
       i18n_title: "power_k.account_actions.sign_out",
+      keywords: ["logout", "log out", "sign off"],
       icon: LogOut,
       action: handleSignOut,
       isEnabled: () => true,

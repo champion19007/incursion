@@ -66,6 +66,7 @@ export const ModulesListHeader = observer(function ModulesListHeader() {
         <ModuleViewHeader />
         {canUserCreateModule ? (
           <Button
+            className="md:hidden"
             variant="primary"
             data-ph-element={MODULE_TRACKER_ELEMENTS.RIGHT_HEADER_ADD_BUTTON}
             onClick={() => {

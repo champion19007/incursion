@@ -27,30 +27,30 @@ type TAuthHeader = {
 const Titles = {
   [EAuthModes.SIGN_IN]: {
     [EAuthSteps.EMAIL]: {
-      header: "Work in all dimensions.",
-      subHeader: "Welcome back to Qwertyqas.",
+      header: "Log in to Qwertyqas",
+      subHeader: "Welcome back. Pick up where your team left off.",
     },
     [EAuthSteps.PASSWORD]: {
-      header: "Work in all dimensions.",
-      subHeader: "Welcome back to Qwertyqas.",
+      header: "Log in to Qwertyqas",
+      subHeader: "Welcome back. Pick up where your team left off.",
     },
     [EAuthSteps.UNIQUE_CODE]: {
-      header: "Work in all dimensions.",
-      subHeader: "Welcome back to Qwertyqas.",
+      header: "Log in to Qwertyqas",
+      subHeader: "Welcome back. Pick up where your team left off.",
     },
   },
   [EAuthModes.SIGN_UP]: {
     [EAuthSteps.EMAIL]: {
-      header: "Work in all dimensions.",
-      subHeader: "Create your Qwertyqas account.",
+      header: "Create your account",
+      subHeader: "Plan, track and ship work with your team.",
     },
     [EAuthSteps.PASSWORD]: {
-      header: "Work in all dimensions.",
-      subHeader: "Create your Qwertyqas account.",
+      header: "Create your account",
+      subHeader: "Plan, track and ship work with your team.",
     },
     [EAuthSteps.UNIQUE_CODE]: {
-      header: "Work in all dimensions.",
-      subHeader: "Create your Qwertyqas account.",
+      header: "Create your account",
+      subHeader: "Plan, track and ship work with your team.",
     },
   },
 };
@@ -116,9 +116,13 @@ type TAuthHeaderBase = {
 
 export function AuthHeaderBase(props: TAuthHeaderBase) {
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-h4-semibold text-primary">{props.header}</span>
-      <span className="text-h4-semibold text-placeholder">{props.subHeader}</span>
+    // The app icon over a short title and one line under it, centred at the top of the card.
+    <div className="flex flex-col items-center gap-3 text-center">
+      <img src="/qwertyqas-icon.svg" alt="" className="size-10" />
+      <div className="flex flex-col gap-1">
+        <span className="text-[22px] leading-7 font-bold text-primary">{props.header}</span>
+        <span className="text-14 text-secondary">{props.subHeader}</span>
+      </div>
     </div>
   );
 }

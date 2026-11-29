@@ -20,6 +20,8 @@ import "./account-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./routes";
 // oxlint-disable-next-line import/no-unassigned-import
+import "./checklist-routes";
+// oxlint-disable-next-line import/no-unassigned-import
 import "./planning-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./analytics-routes";

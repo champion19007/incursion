@@ -8,7 +8,7 @@ import { useMemo } from "react";
 import { setToast, TOAST_TYPE } from "@plane/propel/toast";
 import { useMember } from "@/hooks/store/use-member";
 import { useUser } from "@/hooks/store/user";
-import { DEFAULT_TAB_KEY } from "./tab-navigation-utils";
+import { DEFAULT_TAB_KEY, DEFAULT_MORE_MENU_TABS } from "./tab-navigation-utils";
 import type { TTabPreferences } from "./tab-navigation-utils";
 
 export type TTabPreferencesHook = {
@@ -41,7 +41,8 @@ export const useTabPreferences = (workspaceSlug: string, projectId: string): TTa
   // Get preferences from store
   const storePreferences = getProjectUserProperties(projectId);
   const defaultTab = storePreferences?.preferences?.navigation?.default_tab || DEFAULT_TAB_KEY;
-  const hideInMoreMenu = storePreferences?.preferences?.navigation?.hide_in_more_menu || [];
+  // Never saved: start with the less-used tabs in "More". A saved list, even an empty one, wins.
+  const hideInMoreMenu = storePreferences?.preferences?.navigation?.hide_in_more_menu ?? DEFAULT_MORE_MENU_TABS;
 
   // Convert store preferences to component format
   const tabPreferences: TTabPreferences = useMemo(() => {

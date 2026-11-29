@@ -26,6 +26,16 @@ describe("signing in and inviting on edge", () => {
     expect(signInLinks).toEqual(["bob@example.com"]);
   });
 
+  it("shows the GitHub and Google buttons only when the Worker has them configured", async () => {
+    const { context } = await createTestEdge();
+    expect((await call(context, "GET", "/api/instances/")).data.config).toMatchObject({
+      is_github_enabled: false,
+      is_google_enabled: false,
+    });
+    context.api.authConfig = () => Promise.resolve({ allowSignup: true, googleEnabled: false, githubEnabled: true });
+    expect((await call(context, "GET", "/api/instances/")).data.config).toMatchObject({ is_github_enabled: true });
+  });
+
   it("tells whether the person is an instance admin", async () => {
     const { context } = await createTestEdge();
     expect((await call(context, "GET", "/api/users/me/instance-admin/")).data).toEqual({ is_instance_admin: false });

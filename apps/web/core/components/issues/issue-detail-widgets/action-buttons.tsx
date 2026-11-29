@@ -5,7 +5,7 @@
  */
 
 import React from "react";
-import { Paperclip } from "lucide-react";
+import { ListChecks, Paperclip } from "lucide-react";
 import { useTranslation } from "@plane/i18n";
 import { LinkIcon, ViewsIcon, RelationPropertyIcon } from "@plane/propel/icons";
 // plane imports
@@ -24,15 +24,26 @@ type Props = {
   disabled: boolean;
   issueServiceType: TIssueServiceType;
   hideWidgets?: TWorkItemWidgets[];
+  /** Opens the checklist with its input ready (edge backend only). */
+  onAddChecklistItem?: () => void;
 };
 
 export function IssueDetailWidgetActionButtons(props: Props) {
-  const { workspaceSlug, projectId, issueId, disabled, issueServiceType, hideWidgets } = props;
+  const { workspaceSlug, projectId, issueId, disabled, issueServiceType, hideWidgets, onAddChecklistItem } = props;
   // translation
   const { t } = useTranslation();
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {onAddChecklistItem && <span className="w-full text-14 font-bold text-primary">Add to work item</span>}
+      {onAddChecklistItem && !disabled && (
+        <button type="button" onClick={onAddChecklistItem}>
+          <IssueDetailWidgetButton
+            title="Checklist"
+            icon={<ListChecks className="h-3.5 w-3.5 flex-shrink-0" strokeWidth={2} />}
+          />
+        </button>
+      )}
       {!hideWidgets?.includes("sub-work-items") && (
         <SubIssuesActionButton
           issueId={issueId}

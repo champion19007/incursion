@@ -63,8 +63,9 @@ export const InboxIssueListItem = observer(function InboxIssueListItem(props: In
       >
         <Row
           className={cn(
-            `relative flex cursor-pointer flex-col gap-2 border border-t-transparent border-r-transparent border-b-subtle-1 border-l-transparent py-4 transition-all hover:bg-accent-primary/5`,
-            { "border border-accent-strong": selectedInboxIssueId === issue.id }
+            // Quiet rows like the work item list; the open one sits on the navy fill.
+            `relative flex cursor-pointer flex-col gap-1.5 border-b border-subtle py-3 transition-colors hover:bg-layer-1-hover`,
+            { "bg-layer-1-hover": selectedInboxIssueId === issue.id }
           )}
         >
           <div className="space-y-1">
@@ -76,7 +77,7 @@ export const InboxIssueListItem = observer(function InboxIssueListItem(props: In
                 {inboxIssue.status !== -2 && <InboxIssueStatus inboxIssue={inboxIssue} iconSize={12} />}
               </div>
             </div>
-            <h3 className="w-full truncate text-13">{issue.name}</h3>
+            <h3 className="w-full truncate text-13 font-semibold text-primary">{issue.name}</h3>
           </div>
 
           <div className="flex items-center justify-between">

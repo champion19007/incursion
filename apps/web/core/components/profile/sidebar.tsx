@@ -59,10 +59,10 @@ export const ProfileSidebar = observer(function ProfileSidebar(props: TProfileSi
   });
 
   const userDetails = [
-    {
-      i18n_label: "profile.details.joined_on",
-      value: renderFormattedDate(userData?.date_joined ?? ""),
-    },
+    // Edge keeps no join date yet: leave the row out rather than show it empty.
+    ...(userData?.date_joined
+      ? [{ i18n_label: "profile.details.joined_on", value: renderFormattedDate(userData.date_joined) }]
+      : []),
     {
       i18n_label: "profile.details.time_zone",
       value: <ProfileSidebarTime timeZone={userData?.user_timezone} />,
@@ -82,6 +82,7 @@ export const ProfileSidebar = observer(function ProfileSidebar(props: TProfileSi
     window.addEventListener("resize", handleToggleProfileSidebar);
     handleToggleProfileSidebar();
     return () => window.removeEventListener("resize", handleToggleProfileSidebar);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once: re-running on collapse would undo a manual collapse
   }, []);
 
   return (
@@ -109,12 +110,15 @@ export const ProfileSidebar = observer(function ProfileSidebar(props: TProfileSi
                 />
               </div>
             )}
-            <CoverImage
-              src={userData?.cover_image_url ?? undefined}
-              alt={userData?.display_name}
-              className="h-[110px] w-full"
-              showDefaultWhenEmpty
-            />
+            {/* No cover: a calm brand gradient instead of Plane's stock photo, which read as static noise. */}
+            {userData?.cover_image_url ? (
+              <CoverImage src={userData.cover_image_url} alt={userData?.display_name} className="h-[110px] w-full" />
+            ) : (
+              <div
+                className="h-[110px] w-full bg-[linear-gradient(135deg,var(--bg-accent-subtle),var(--bg-layer-2))]"
+                aria-hidden="true"
+              />
+            )}
             <div className="absolute -bottom-[26px] left-5 h-[52px] w-[52px] rounded-sm">
               {userData?.avatar_url && userData?.avatar_url !== "" ? (
                 <img
@@ -134,7 +138,11 @@ export const ProfileSidebar = observer(function ProfileSidebar(props: TProfileSi
               <h4 className="text-16 font-semibold">
                 {userData?.first_name} {userData?.last_name}
               </h4>
-              <h6 className="text-13 text-secondary">({userData?.display_name})</h6>
+              {/* The display name only when it differs from the full name. */}
+              {userData?.display_name &&
+                userData.display_name !== `${userData.first_name ?? ""} ${userData.last_name ?? ""}`.trim() && (
+                  <h6 className="text-13 text-secondary">({userData.display_name})</h6>
+                )}
             </div>
             <div className="mt-6 space-y-5">
               {userDetails.map((detail) => (
@@ -174,11 +182,10 @@ export const ProfileSidebar = observer(function ProfileSidebar(props: TProfileSi
                               <Tooltip tooltipContent="Completion percentage" position="left" isMobile={isMobile}>
                                 <div
                                   className={`rounded-sm px-1 py-0.5 text-11 font-medium ${
-                                    completedIssuePercentage <= 35
-                                      ? "bg-danger-subtle text-danger-primary"
-                                      : completedIssuePercentage <= 70
-                                        ? "bg-yellow-500/10 text-yellow-500"
-                                        : "bg-success-subtle text-success-primary"
+                                    // Little done yet is not an error, so no red: neutral until it is mostly done.
+                                    completedIssuePercentage > 70
+                                      ? "bg-success-subtle text-success-primary"
+                                      : "bg-layer-2 text-secondary"
                                   }`}
                                 >
                                   {completedIssuePercentage}%

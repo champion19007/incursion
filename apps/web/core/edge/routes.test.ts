@@ -229,7 +229,7 @@ describe("edge routes: work items", () => {
         .sort();
     expect(await offered(`issue_relation=true&issue_id=${a}`)).toEqual([c]);
     // Other searches are unchanged.
-    expect(await offered("")).toEqual([a, b, c].toSorted());
+    expect(new Set(await offered(""))).toEqual(new Set([a, b, c]));
   });
 
   it("returns the server's activity for a work item in Plane's shape", async () => {

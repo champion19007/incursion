@@ -18,7 +18,7 @@ import {
 import type { TCommittedOp, TEntity, TOperation, TOpType } from "./types";
 import { activityRows } from "./activity";
 import { notificationRows } from "./notifications";
-import { runAutomations, type TAutomationContext } from "./automation";
+import { runAutomations, runScheduledAutomations, type TAutomationContext, type TCommitAction } from "./automation";
 import { InvalidField } from "./validate";
 
 /** Logged operations are kept this long; clients further behind reload a snapshot. */
@@ -223,39 +223,51 @@ export class SyncEngine {
       prepared.fields,
       rowBefore,
       Math.floor(nowMs / 1000),
-      (ruleActorId, action, next) => {
-        if (action.entity === "notification") {
-          // Notifications are server-made; automation.ts checked the receiver may see the item.
-          const projectId = String(action.fields.project_id);
-          const receiverId = String(action.fields.receiver_id);
-          ops.push(
-            this.commitSystem(
-              ruleActorId,
-              "notification",
-              "create",
-              action.entityId,
-              action.fields,
-              projectId,
-              receiverId
-            )
-          );
-          return { ok: true };
-        }
-        const result = this.commit(
-          ruleActorId,
-          { ...action, id: crypto.randomUUID(), clientId: SERVER_CLIENT_ID, ts: Date.now() },
-          next
-        );
-        if (result.kind === "committed") {
-          ops.push(...result.ops);
-          return { ok: true };
-        }
-        return { ok: false, code: result.kind === "rejected" ? result.code : "duplicate" };
-      },
+      this.automationCommitter(ops),
       automation
     );
 
     return { kind: "committed", ops, resync: prepared.resync };
+  }
+
+  /** Runs the scheduled loops that are due; returns what they committed. */
+  runScheduledAutomations(nowMs: number): TCommitted[] {
+    const ops: TCommitted[] = [];
+    runScheduledAutomations(this.sql, nowMs, this.automationCommitter(ops));
+    return ops;
+  }
+
+  /** Commits an automation's action as the rule's creator, collecting what was committed in `ops`. */
+  private automationCommitter(ops: TCommitted[]): TCommitAction {
+    return (ruleActorId, action, next) => {
+      if (action.entity === "notification") {
+        // Notifications are server-made; automation.ts checked the receiver may see the item.
+        const projectId = String(action.fields.project_id);
+        const receiverId = String(action.fields.receiver_id);
+        ops.push(
+          this.commitSystem(
+            ruleActorId,
+            "notification",
+            "create",
+            action.entityId,
+            action.fields,
+            projectId,
+            receiverId
+          )
+        );
+        return { ok: true };
+      }
+      const result = this.commit(
+        ruleActorId,
+        { ...action, id: crypto.randomUUID(), clientId: SERVER_CLIENT_ID, ts: Date.now() },
+        next
+      );
+      if (result.kind === "committed") {
+        ops.push(...result.ops);
+        return { ok: true };
+      }
+      return { ok: false, code: result.kind === "rejected" ? result.code : "duplicate" };
+    };
   }
 
   /**

@@ -5,14 +5,14 @@
  */
 
 import { useParams } from "next/navigation";
-import { PageHead } from "@/components/core/page-title";
+import { WorkspacePageHead } from "@/components/core/page-title";
 import { InsightsPage } from "@/components/insights/insights-page";
 
 export default function WorkspaceInsightsPage() {
   const { workspaceSlug } = useParams();
   return (
     <>
-      <PageHead title="Insights" />
+      <WorkspacePageHead title="Insights" />
       <InsightsPage workspaceSlug={workspaceSlug?.toString() ?? ""} />
     </>
   );

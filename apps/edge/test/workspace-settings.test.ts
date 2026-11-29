@@ -32,6 +32,43 @@ describe("renaming a workspace", () => {
     });
     expect(listed.body.workspaces.find((w) => w.slug === p.workspace.slug)?.name).toBe("Acme Labs");
   });
+
+  it("lets admins switch the workspace mode for everyone, and refuses others and unknown modes", async () => {
+    const p = await setupProject();
+    const path = `/api/workspaces/${p.workspace.slug}`;
+    const modeOf = async (token: string) =>
+      (
+        await callJson<{ workspaces: { slug: string; mode: string }[] }>("/api/workspaces", { token })
+      ).body.workspaces.find((w) => w.slug === p.workspace.slug)?.mode;
+    expect(await modeOf(p.member.token)).toBe("combined");
+    expect((await call(path, { method: "PATCH", token: p.member.token, body: { mode: "startup" } })).status).toBe(403);
+    expect(await callJson(path, { method: "PATCH", token: p.admin.token, body: { mode: "huge" } })).toMatchObject({
+      status: 400,
+      body: { error: "invalid_mode" },
+    });
+    const switched = await callJson<{ workspace: { mode: string } }>(path, {
+      method: "PATCH",
+      token: p.admin.token,
+      body: { mode: "enterprise" },
+    });
+    expect(switched.body.workspace.mode).toBe("enterprise");
+    // Every member's list shows the new mode.
+    expect(await modeOf(p.member.token)).toBe("enterprise");
+  });
+
+  it("counts each workspace's members in the list (the switcher shows it)", async () => {
+    const p = await setupProject();
+    const members = await callJson<{ members: unknown[] }>(`/api/workspaces/${p.workspace.slug}/members`, {
+      token: p.admin.token,
+    });
+    const listed = await callJson<{ workspaces: { slug: string; memberCount: number }[] }>("/api/workspaces", {
+      token: p.member.token,
+    });
+    expect(members.body.members.length).toBeGreaterThan(1);
+    expect(listed.body.workspaces.find((w) => w.slug === p.workspace.slug)?.memberCount).toBe(
+      members.body.members.length
+    );
+  });
 });
 
 describe("deleting a workspace", () => {

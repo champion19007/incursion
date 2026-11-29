@@ -197,4 +197,66 @@ describe("shortcut-handler", () => {
     expect(navAction).toHaveBeenCalledTimes(1);
     expect(eventI.defaultPrevented).toBe(true);
   });
+
+  it("runs a two-key shortcut only while the first key is held, unless sticky keys is on", () => {
+    const registry = new PowerKCommandRegistry();
+    const newProject = vi.fn();
+    registry.register({
+      id: "create_project",
+      type: "action",
+      group: "create",
+      i18n_title: "New project",
+      keySequence: "np",
+      action: newProject,
+      isEnabled: () => true,
+      isVisible: () => true,
+      closeOnSelect: true,
+    });
+
+    // Hold mode: N held, then P.
+    const hold = new ShortcutHandler(registry, makeContext, vi.fn(), () => "hold");
+    hold.handleKeyDown(makeKeyboardEvent("n"));
+    hold.handleKeyDown(makeKeyboardEvent("p"));
+    expect(newProject).toHaveBeenCalledTimes(1);
+    hold.handleKeyUp(makeKeyboardEvent("n"));
+    // Letting go of N first means P alone: nothing happens.
+    hold.handleKeyDown(makeKeyboardEvent("n"));
+    hold.handleKeyUp(makeKeyboardEvent("n"));
+    hold.handleKeyDown(makeKeyboardEvent("p"));
+    expect(newProject).toHaveBeenCalledTimes(1);
+
+    // Sticky keys: N, let go, then P.
+    const sticky = new ShortcutHandler(registry, makeContext, vi.fn(), () => "sticky");
+    sticky.handleKeyDown(makeKeyboardEvent("n"));
+    sticky.handleKeyUp(makeKeyboardEvent("n"));
+    sticky.handleKeyDown(makeKeyboardEvent("p"));
+    expect(newProject).toHaveBeenCalledTimes(2);
+  });
+
+  it("waits for a key that also starts a combination to be let go before running it alone", () => {
+    const registry = new PowerKCommandRegistry();
+    const single = vi.fn();
+    const chord = vi.fn();
+    const base = {
+      type: "action",
+      group: "create",
+      isEnabled: () => true,
+      isVisible: () => true,
+      closeOnSelect: true,
+    } as const;
+    registry.register({ ...base, id: "single", i18n_title: "Single", shortcut: "g", action: single });
+    registry.register({ ...base, id: "chord", i18n_title: "Chord", keySequence: "gi", action: chord });
+
+    const handler = new ShortcutHandler(registry, makeContext, vi.fn(), () => "hold");
+    handler.handleKeyDown(makeKeyboardEvent("g"));
+    expect(single).not.toHaveBeenCalled();
+    handler.handleKeyDown(makeKeyboardEvent("i"));
+    handler.handleKeyUp(makeKeyboardEvent("g"));
+    expect(chord).toHaveBeenCalledTimes(1);
+    expect(single).not.toHaveBeenCalled();
+
+    handler.handleKeyDown(makeKeyboardEvent("g"));
+    handler.handleKeyUp(makeKeyboardEvent("g"));
+    expect(single).toHaveBeenCalledTimes(1);
+  });
 });

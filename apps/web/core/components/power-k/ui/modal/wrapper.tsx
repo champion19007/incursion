@@ -176,10 +176,11 @@ export const ProjectsAppPowerKModalWrapper = observer(function ProjectsAppPowerK
                 className="divide-opacity-10 relative flex w-full max-w-2xl transform flex-col items-center justify-center divide-y divide-subtle-1 rounded-lg bg-surface-1 shadow-raised-200 transition-all"
               >
                 <Command
-                  filter={(i18nValue: string, search: string) => {
+                  filter={(i18nValue: string, search: string, keywords?: string[]) => {
                     if (i18nValue === "no-results") return 1;
-                    if (i18nValue.toLowerCase().includes(search.toLowerCase())) return 1;
-                    return 0;
+                    const query = search.toLowerCase();
+                    if (i18nValue.toLowerCase().includes(query)) return 1;
+                    return keywords?.some((keyword) => keyword.toLowerCase().includes(query)) ? 1 : 0;
                   }}
                   shouldFilter={searchTerm.length > 0}
                   onKeyDown={handleKeyDown}

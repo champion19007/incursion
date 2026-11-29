@@ -163,19 +163,19 @@
     --neutral-1200: oklch(0.2378 0.0029 230.83);
     --neutral-black: oklch(0.1472 0.0034 230.83);
     /* Brand colors */
-    /* accent = emerald (hue 155); keep every --brand-* stop at this hue, re-hue them together if it ever changes */
-    --brand-100: oklch(0.9847 0.0083 155);
-    --brand-200: oklch(0.9715 0.0167 155);
-    --brand-300: oklch(0.9428 0.0341 155);
-    --brand-400: oklch(0.9008 0.0587 155);
-    --brand-500: oklch(0.8414 0.0947 155);
-    --brand-600: oklch(0.7649 0.1392 155);
-    --brand-700: oklch(0.6766 0.1665 155);
-    --brand-900: oklch(0.4347 0.104093 155);
-    --brand-1000: oklch(0.3399 0.0783 155);
-    --brand-1100: oklch(0.2626 0.0578 155);
-    --brand-1200: oklch(0.2093 0.0438 155);
-    --brand-default: oklch(0.4799 0.1158 155);
+    /* accent = blue (hue 265); keep every --brand-* stop at this hue, re-hue them together if it ever changes */
+    --brand-100: oklch(0.9847 0.0129 265);
+    --brand-200: oklch(0.9715 0.0259 265);
+    --brand-300: oklch(0.9428 0.0529 265);
+    --brand-400: oklch(0.9008 0.091 265);
+    --brand-500: oklch(0.8414 0.1468 265);
+    --brand-600: oklch(0.7649 0.21 265);
+    --brand-700: oklch(0.6766 0.21 265);
+    --brand-900: oklch(0.4347 0.1613 265);
+    --brand-1000: oklch(0.3399 0.1214 265);
+    --brand-1100: oklch(0.2626 0.0896 265);
+    --brand-1200: oklch(0.2093 0.0679 265);
+    --brand-default: #3d6bf0;
     /* Green/Success colors */
     --green-100: oklch(0.9819 0.0181 155.83);
     --green-200: oklch(0.9624 0.0434 156.74);
@@ -398,35 +398,36 @@
     --bg-plans-brand-solid: var(--brand-1200);
 
     /* ---------- Dark mode color tokens ---------- */
+    /* Neutrals match a calm navy UI: canvas, panel, hover, border, text steps */
     @variant dark {
       /* Neutral colors */
-      --neutral-black: oklch(0.1689 0.0021 230.81);
-      --neutral-100: oklch(0.1932 0.002 230.81);
-      --neutral-200: oklch(0.2158 0.0025 230.82);
-      --neutral-300: oklch(0.2378 0.0029 230.83);
-      --neutral-400: oklch(0.2593 0.0033 230.84);
-      --neutral-500: oklch(0.3011 0.0041 230.85);
-      --neutral-600: oklch(0.3415 0.0049 230.86);
-      --neutral-700: oklch(0.3999 0.0059 230.87);
-      --neutral-800: oklch(0.5989 0.0096 230.88);
-      --neutral-900: oklch(0.6835 0.0074 230.81);
-      --neutral-1000: oklch(0.7655 0.0054 230.76);
-      --neutral-1100: oklch(0.8455 0.0035 230.72);
-      --neutral-1200: oklch(0.9235 0.001733 230.6853);
+      --neutral-black: #0b1220;
+      --neutral-100: #111a2e;
+      --neutral-200: #1a2540;
+      --neutral-300: #212d4b;
+      --neutral-400: #2b3757;
+      --neutral-500: #36436a;
+      --neutral-600: #44527c;
+      --neutral-700: #56648d;
+      --neutral-800: #74819f;
+      --neutral-900: #8c97b0;
+      --neutral-1000: #a8b3c7;
+      --neutral-1100: #d0d7e3;
+      --neutral-1200: #f8fafc;
       --neutral-white: oklch(0.9702 0 0);
       /* Brand colors */
-      --brand-100: oklch(0.2029 0.03 155);
-      --brand-200: oklch(0.2513 0.0418 155);
-      --brand-300: oklch(0.3208 0.05806 155);
-      --brand-400: oklch(0.4088 0.077702 155);
-      --brand-500: oklch(0.4511 0.087024 155);
-      --brand-700: oklch(0.7408 0.100309 155);
-      --brand-800: oklch(0.8318 0.065614 155);
-      --brand-900: oklch(0.8969 0.040089 155);
-      --brand-1000: oklch(0.9409 0.022883 155);
-      --brand-1100: oklch(0.9704 0.011421 155);
-      --brand-1200: oklch(0.9856 0.005 155);
-      --brand-default: oklch(0.6311 0.126281 155);
+      --brand-100: oklch(0.2029 0.0465 265);
+      --brand-200: oklch(0.2513 0.0648 265);
+      --brand-300: oklch(0.3208 0.09 265);
+      --brand-400: #3b63db;
+      --brand-500: #4570f0;
+      --brand-700: oklch(0.7408 0.1555 265);
+      --brand-800: oklch(0.8318 0.1017 265);
+      --brand-900: oklch(0.8969 0.0621 265);
+      --brand-1000: oklch(0.9409 0.0355 265);
+      --brand-1100: oklch(0.9704 0.0177 265);
+      --brand-1200: oklch(0.9856 0.0078 265);
+      --brand-default: #4f7cff;
       /* Green colors */
       --green-100: oklch(0.2721 0.067322 152.52);
       --green-200: oklch(0.3935 0.0957 152.28);
@@ -696,6 +697,8 @@
   --color-black: oklch(0.1482 0.0034 196.79);
   /* ---------- Border radius ---------- */
   --radius-4xl: initial;
+  /* Buttons, inputs, cards and sidebar rows share one 8px corner; panels use xl (12px). */
+  --radius-md: 0.5rem;
   /* ---------- Border width ---------- */
   --border-width-*: initial;
   --border-width-sm: 1px;
@@ -1010,7 +1013,7 @@
   --text-10: 0.625rem;
   --text-11: 0.6875rem;
   --text-12: 0.75rem;
-  --text-13: 0.8125rem;
+  --text-13: 0.75rem; /* body text at 12px for a denser, calmer UI */
   --text-14: 0.875rem;
   --text-16: 1rem;
   --text-18: 1.125rem;

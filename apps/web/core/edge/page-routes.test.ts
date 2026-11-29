@@ -94,6 +94,23 @@ describe("docs on edge", () => {
     ]).toEqual([1, 2, 3]);
   });
 
+  it("keeps the document a page is created with, as a template sends it", async () => {
+    const { context } = await createTestEdge();
+    const project = await call(context, "POST", "/api/workspaces/acme/projects/", {
+      name: "Launch",
+      identifier: "LCH",
+    });
+    const base = `/api/workspaces/acme/projects/${String(project.data.id)}`;
+    const page = await call(context, "POST", `${base}/pages/`, {
+      name: "Meeting notes",
+      description_binary: btoa(""),
+      description_html: "<h2>Agenda</h2>",
+    });
+    const stored = (await call(context, "GET", `${base}/pages/${String(page.data.id)}/description/`))
+      .data as unknown as ArrayBuffer;
+    expect([...new Uint8Array(stored)]).toEqual([7, 8]);
+  });
+
   it("moves a doc to another project, explaining a refusal", async () => {
     const { context, server } = await createTestEdge();
     const make = async (name: string, identifier: string) =>

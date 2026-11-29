@@ -164,7 +164,7 @@ const matchesTrigger = (
 };
 
 /** Evaluates whether work item and its environment satisfy conditions. */
-const evaluateConditions = (sql: TSqlLike, _projectId: string, workItem: TRow, conditionsJson: string): boolean => {
+const evaluateConditions = (sql: TSqlLike, workItem: TRow, conditionsJson: string, nowMs: number): boolean => {
   const conditions = parseJson<Array<Record<string, unknown>>>(conditionsJson, []);
   if (!conditions.length) return true;
 
@@ -183,6 +183,48 @@ const evaluateConditions = (sql: TSqlLike, _projectId: string, workItem: TRow, c
         .toArray() as Array<{ state_group: string }>;
       if (!siblings.length) return false;
       if (!siblings.every((s) => s.state_group === "completed")) return false;
+      continue;
+    }
+
+    if (type === "overdue") {
+      // Past its target date and still open.
+      const today = new Date(nowMs).toISOString().slice(0, 10);
+      const group = rowOf(sql, "state", String(workItem.state_id))?.state_group;
+      const open = group !== "completed" && group !== "cancelled";
+      if (!(open && typeof workItem.target_date === "string" && workItem.target_date < today)) return false;
+      continue;
+    }
+
+    if (type === "due_within_days") {
+      // Open, with a target date from today up to N days ahead.
+      const days = Number(expected);
+      const today = new Date(nowMs).toISOString().slice(0, 10);
+      const last = new Date(nowMs + days * 86_400_000).toISOString().slice(0, 10);
+      const group = rowOf(sql, "state", String(workItem.state_id))?.state_group;
+      const open = group !== "completed" && group !== "cancelled";
+      const date = workItem.target_date;
+      if (!(Number.isFinite(days) && open && typeof date === "string" && date >= today && date <= last)) return false;
+      continue;
+    }
+
+    if (type === "unassigned") {
+      if (idsOf(workItem.assignee_ids).length > 0) return false;
+      continue;
+    }
+
+    if (type === "label_name") {
+      // A label whose name contains the text, ignoring case ("bug" matches "Bug", "UI bug").
+      const ids = idsOf(workItem.label_ids);
+      const needle = String(expected ?? "").toLowerCase();
+      const names = ids.map((labelId) => String(rowOf(sql, "label", labelId)?.name ?? "").toLowerCase());
+      if (!needle || !names.some((name) => name.includes(needle))) return false;
+      continue;
+    }
+
+    if (type === "not_updated_for_days") {
+      const days = Number(expected);
+      if (!Number.isFinite(days) || days <= 0) return false;
+      if (Number(workItem.updated_at) > nowMs / 1000 - days * 86_400) return false;
       continue;
     }
 
@@ -486,48 +528,144 @@ export const runAutomations = (
     // Re-read current workItem in case a previous rule's action modified it
     const currentWorkItem = rowOf(sql, "work_item", workItemId) ?? workItem;
 
-    const conditionsPass = evaluateConditions(sql, projectId, currentWorkItem, rule.conditions);
+    const conditionsPass = evaluateConditions(sql, currentWorkItem, rule.conditions, nowSeconds * 1000);
     if (!conditionsPass) {
-      sql.exec(
-        `INSERT INTO automation_runs (id, rule_id, project_id, work_item_id, trigger_event, actions_taken, status, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, 'skipped', ?)`,
-        crypto.randomUUID(),
-        rule.id,
-        projectId,
-        workItemId,
-        event,
-        "[]",
-        nowSeconds
-      );
+      logRun(sql, rule, workItemId, event, [], "skipped", nowSeconds);
       continue;
     }
 
-    const nextContext: TAutomationContext = { depth: context.depth + 1, executedRules: context.executedRules };
-    let outcome: { taken: unknown; ok: boolean };
-    try {
-      outcome = executeActions(
-        sql,
-        rule.created_by,
-        projectId,
-        currentWorkItem,
-        rule.actions,
-        commitAction,
-        nextContext
-      );
-    } catch (error) {
-      outcome = { taken: { error: String(error) }, ok: false };
-    }
-    sql.exec(
-      `INSERT INTO automation_runs (id, rule_id, project_id, work_item_id, trigger_event, actions_taken, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      crypto.randomUUID(),
-      rule.id,
-      projectId,
-      workItemId,
-      event,
-      JSON.stringify(outcome.taken),
-      outcome.ok ? "success" : "failed",
-      nowSeconds
+    runRuleOn(sql, rule, currentWorkItem, event, nowSeconds, commitAction, {
+      depth: context.depth + 1,
+      executedRules: context.executedRules,
+    });
+  }
+};
+
+/** Runs a rule's actions on one work item and logs the run. */
+const runRuleOn = (
+  sql: TSqlLike,
+  rule: TAutomationRuleRow,
+  workItem: TRow,
+  event: string,
+  nowSeconds: number,
+  commitAction: TCommitAction,
+  nextContext: TAutomationContext
+) => {
+  let outcome: { taken: unknown; ok: boolean };
+  try {
+    outcome = executeActions(
+      sql,
+      rule.created_by,
+      String(workItem.project_id),
+      workItem,
+      rule.actions,
+      commitAction,
+      nextContext
     );
+  } catch (error) {
+    outcome = { taken: { error: String(error) }, ok: false };
+  }
+  logRun(sql, rule, String(workItem.id), event, outcome.taken, outcome.ok ? "success" : "failed", nowSeconds);
+};
+
+const logRun = (
+  sql: TSqlLike,
+  rule: TAutomationRuleRow,
+  workItemId: string | null,
+  event: string,
+  taken: unknown,
+  status: "success" | "failed" | "skipped",
+  nowSeconds: number
+) =>
+  sql.exec(
+    `INSERT INTO automation_runs (id, rule_id, project_id, work_item_id, trigger_event, actions_taken, status, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    crypto.randomUUID(),
+    rule.id,
+    rule.project_id,
+    workItemId,
+    event,
+    JSON.stringify(taken),
+    status,
+    nowSeconds
+  );
+
+// ---------------------------------------------------------------- scheduled loops
+
+const DAY_MS = 86_400_000;
+/** Work items one scheduled run may change. */
+export const LOOP_ITEM_LIMIT = 50;
+
+/**
+ * When a scheduled rule next runs after `afterMs`, or null if the rule is not scheduled.
+ * Trigger: { event: "schedule", every: "day" | "week", minute: 0-1439, weekday?: 0-6 } in UTC
+ * (the browser converts from the person's time zone, so a daylight-saving change moves it an hour).
+ */
+export const nextScheduledRun = (triggerJson: string, afterMs: number): number | null => {
+  const trigger = parseJson<Record<string, unknown>>(triggerJson, {});
+  if (trigger.event !== "schedule") return null;
+  const minute = Number(trigger.minute);
+  const weekly = trigger.every === "week";
+  const weekday = Number(trigger.weekday ?? 1);
+  if (!Number.isInteger(minute) || minute < 0 || minute >= 1440) return null;
+  if (weekly && !(Number.isInteger(weekday) && weekday >= 0 && weekday <= 6)) return null;
+  const midnight = Math.floor(afterMs / DAY_MS) * DAY_MS;
+  let next = midnight + minute * 60_000;
+  if (next <= afterMs) next += DAY_MS;
+  if (weekly) next += ((weekday - new Date(next).getUTCDay() + 7) % 7) * DAY_MS;
+  return next;
+};
+
+const scheduledRules = (sql: TSqlLike) =>
+  sql
+    .exec("SELECT * FROM automation_rules WHERE enabled = 1 AND json_extract(trigger, '$.event') = 'schedule'")
+    .toArray() as unknown as TAutomationRuleRow[];
+
+/** When the rule last ran, in ms (its creation if never). */
+const lastRunMs = (sql: TSqlLike, rule: TAutomationRuleRow) => {
+  const last = one(sql, "SELECT max(created_at) AS t FROM automation_runs WHERE rule_id = ?", rule.id)?.t;
+  return Math.max(Number(last ?? 0), Number(rule.created_at)) * 1000;
+};
+
+/** The earliest time any scheduled rule is due, or null when there are none. */
+export const nextLoopDueMs = (sql: TSqlLike): number | null => {
+  let earliest: number | null = null;
+  for (const rule of scheduledRules(sql)) {
+    const next = nextScheduledRun(rule.trigger, lastRunMs(sql, rule));
+    if (next !== null && (earliest === null || next < earliest)) earliest = next;
+  }
+  return earliest;
+};
+
+/**
+ * Runs every scheduled rule that is due: its actions on each open work item that meets its
+ * conditions. Runs missed while nothing woke the workspace collapse into one.
+ */
+export const runScheduledAutomations = (sql: TSqlLike, nowMs: number, commitAction: TCommitAction) => {
+  const nowSeconds = Math.floor(nowMs / 1000);
+  for (const rule of scheduledRules(sql)) {
+    const due = nextScheduledRun(rule.trigger, lastRunMs(sql, rule));
+    if (due === null || due > nowMs) continue;
+    // Without a condition a loop would touch every work item in the project.
+    if (parseJson<unknown[]>(rule.conditions, []).length === 0) {
+      logRun(sql, rule, null, "schedule", { refused: "condition_required" }, "failed", nowSeconds);
+      continue;
+    }
+    const items = (
+      sql
+        .exec("SELECT * FROM work_items WHERE project_id = ? AND archived_at IS NULL", rule.project_id)
+        .toArray() as TRow[]
+    ).filter((item) => evaluateConditions(sql, item, rule.conditions, nowMs));
+    if (items.length === 0) {
+      logRun(sql, rule, null, "schedule", { matched: 0 }, "skipped", nowSeconds);
+      continue;
+    }
+    // ponytail: a fixed cap per run; the rest wait for the next run. Page through if teams need more.
+    for (const item of items.slice(0, LOOP_ITEM_LIMIT)) {
+      runRuleOn(sql, rule, item, "schedule", nowSeconds, commitAction, {
+        depth: 1,
+        executedRules: new Set([rule.id]),
+      });
+    }
   }
 };

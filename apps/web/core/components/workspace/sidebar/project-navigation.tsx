@@ -22,6 +22,8 @@ import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
+import { useWorkspace } from "@/hooks/store/use-workspace";
+import { isHiddenInMode } from "@/lib/workspace-mode";
 import { agileViewLabel, agileViews, getAgileView } from "@/helpers/agile-navigation";
 
 export type TNavigationItem = {
@@ -183,9 +185,12 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
   );
 
   // memoized navigation items and adding additional navigation items
+  const mode = useWorkspace().currentWorkspace?.mode;
   const navigationItemsMemo = useMemo(() => {
     const navigationItems = (slug: string, id: string): TNavigationItem[] => {
-      const navItems = baseNavigation(slug, id);
+      const all = baseNavigation(slug, id);
+      const enabled = all.filter((item) => item.shouldRender).map((item) => item.key);
+      const navItems = all.filter((item) => !isHiddenInMode(mode, item.key, enabled));
 
       if (additionalNavigationItems) {
         navItems.push(...additionalNavigationItems(slug, id));
@@ -201,7 +206,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
     );
 
     return sortedNavigationItems;
-  }, [workspaceSlug, projectId, baseNavigation, additionalNavigationItems]);
+  }, [workspaceSlug, projectId, baseNavigation, additionalNavigationItems, mode]);
 
   const isActive = useCallback(
     (item: TNavigationItem) => {
@@ -245,7 +250,8 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
                   agileActive ? setAgileCollapsed((value) => !value) : setAgileExpanded((value) => !value)
                 }
               >
-                <SidebarNavItem isActive={agileActive}>
+                {/* Open, the active view below carries the highlight: one at a time. */}
+                <SidebarNavItem isActive={agileActive && !expanded}>
                   <div className="flex w-full items-center justify-between gap-1.5 py-[1px]">
                     <span className="flex items-center gap-1.5 text-11 font-medium">
                       <ListOrdered className="size-4 stroke-[1.5]" />

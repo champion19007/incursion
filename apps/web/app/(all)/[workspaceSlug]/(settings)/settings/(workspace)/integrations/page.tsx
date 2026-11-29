@@ -7,7 +7,7 @@
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { Link } from "react-router";
-import { PageHead } from "@/components/core/page-title";
+import { WorkspacePageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
 import { WorkspaceSettingsTabHeader } from "@/components/settings/workspace/tab-header";
@@ -53,7 +53,7 @@ function IntegrationsPage() {
   ];
   return (
     <SettingsContentWrapper header={<WorkspaceSettingsTabHeader tab="integrations" />} hugging>
-      <PageHead title="Integrations" />
+      <WorkspacePageHead title="Integrations" />
       <div className="flex w-full flex-col gap-y-4">
         <SettingsHeading
           title="Integrations"

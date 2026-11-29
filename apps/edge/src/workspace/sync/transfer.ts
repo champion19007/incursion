@@ -219,6 +219,7 @@ export const prepareTransfer = (
     ["work_item_link", "work_item_links"],
     ["work_item_attachment", "work_item_attachments"],
     ["intake_item", "intake_items"],
+    ["checklist_item", "checklist_items"],
   ] as const) {
     for (const row of related(table)) {
       createIn(entity, String(row.id), { ...without(row, "id"), project_id: targetId }, ownerOf(row));

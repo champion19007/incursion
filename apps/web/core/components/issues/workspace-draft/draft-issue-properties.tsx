@@ -29,6 +29,17 @@ import { useProjectState } from "@/hooks/store/use-project-state";
 import { useWorkspaceDraftIssues } from "@/hooks/store/workspace-draft";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 import { IssuePropertyLabels } from "../issue-layouts/properties";
+import { shownProperties } from "@/components/issues/issue-layouts/properties/shown-properties";
+
+const ALL_PROPERTIES = {
+  priority: true,
+  start_date: true,
+  due_date: true,
+  modules: true,
+  cycle: true,
+  estimate: true,
+  labels: true,
+};
 // local components
 
 export interface IIssueProperties {
@@ -38,6 +49,12 @@ export interface IIssueProperties {
     | undefined;
   className: string;
 }
+
+/** Keeps clicks on a property's dropdown from also opening the draft. */
+const handleEventPropagation = (e: React.MouseEvent) => {
+  e.stopPropagation();
+  e.preventDefault();
+};
 
 export const DraftIssueProperties = observer(function DraftIssueProperties(props: IIssueProperties) {
   const { issue, updateIssue, className } = props;
@@ -134,15 +151,14 @@ export const DraftIssueProperties = observer(function DraftIssueProperties(props
   const maxDate = getDate(issue.target_date);
   maxDate?.setDate(maxDate.getDate());
 
-  const handleEventPropagation = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-  };
+  // Like the work item list: a property is drawn only when the draft has a value for it.
+  const show = shownProperties(ALL_PROPERTIES, issue);
 
   return (
     <div className={className}>
       {/* basic properties */}
       {/* state */}
+      {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
       <div className="h-5" onClick={handleEventPropagation}>
         <StateDropdown
           buttonContainerClassName="truncate max-w-40"
@@ -156,63 +172,74 @@ export const DraftIssueProperties = observer(function DraftIssueProperties(props
       </div>
 
       {/* priority */}
-      <div className="h-5" onClick={handleEventPropagation}>
-        <PriorityDropdown
-          value={issue?.priority}
-          onChange={handlePriority}
-          buttonVariant="border-without-text"
-          buttonClassName="border"
-          renderByDefault={isMobile}
-          showTooltip
-        />
-      </div>
+      {show.priority && (
+        // oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions
+        <div className="h-5" onClick={handleEventPropagation}>
+          <PriorityDropdown
+            value={issue?.priority}
+            onChange={handlePriority}
+            buttonVariant="border-without-text"
+            buttonClassName="border"
+            renderByDefault={isMobile}
+            showTooltip
+          />
+        </div>
+      )}
 
       {/* label */}
-
-      <IssuePropertyLabels
-        projectId={issue?.project_id || null}
-        value={issue?.label_ids || null}
-        defaultOptions={defaultLabelOptions}
-        onChange={handleLabel}
-        renderByDefault={isMobile}
-        hideDropdownArrow
-      />
+      {show.labels && (
+        <IssuePropertyLabels
+          projectId={issue?.project_id || null}
+          value={issue?.label_ids || null}
+          defaultOptions={defaultLabelOptions}
+          onChange={handleLabel}
+          renderByDefault={isMobile}
+          hideDropdownArrow
+        />
+      )}
 
       {/* start date */}
-      <div className="h-5" onClick={handleEventPropagation}>
-        <DateDropdown
-          value={issue.start_date ?? null}
-          onChange={handleStartDate}
-          maxDate={maxDate}
-          placeholder="Start date"
-          icon={<StartDatePropertyIcon className="h-3 w-3 flex-shrink-0" />}
-          buttonVariant={issue.start_date ? "border-with-text" : "border-without-text"}
-          optionsClassName="z-10"
-          renderByDefault={isMobile}
-          showTooltip
-        />
-      </div>
+      {show.start_date && (
+        // oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions
+        <div className="h-5" onClick={handleEventPropagation}>
+          <DateDropdown
+            value={issue.start_date ?? null}
+            onChange={handleStartDate}
+            maxDate={maxDate}
+            placeholder="Start date"
+            icon={<StartDatePropertyIcon className="h-3 w-3 flex-shrink-0" />}
+            buttonVariant={issue.start_date ? "border-with-text" : "border-without-text"}
+            optionsClassName="z-10"
+            renderByDefault={isMobile}
+            showTooltip
+          />
+        </div>
+      )}
 
       {/* target/due date */}
-      <div className="h-5" onClick={handleEventPropagation}>
-        <DateDropdown
-          value={issue?.target_date ?? null}
-          onChange={handleTargetDate}
-          minDate={minDate}
-          placeholder="Due date"
-          icon={<DueDatePropertyIcon className="h-3 w-3 flex-shrink-0" />}
-          buttonVariant={issue.target_date ? "border-with-text" : "border-without-text"}
-          buttonClassName={
-            shouldHighlightIssueDueDate(issue?.target_date || null, stateDetails?.group) ? "text-danger-primary" : ""
-          }
-          clearIconClassName="!text-primary"
-          optionsClassName="z-10"
-          renderByDefault={isMobile}
-          showTooltip
-        />
-      </div>
+      {show.due_date && (
+        // oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions
+        <div className="h-5" onClick={handleEventPropagation}>
+          <DateDropdown
+            value={issue?.target_date ?? null}
+            onChange={handleTargetDate}
+            minDate={minDate}
+            placeholder="Due date"
+            icon={<DueDatePropertyIcon className="h-3 w-3 flex-shrink-0" />}
+            buttonVariant={issue.target_date ? "border-with-text" : "border-without-text"}
+            buttonClassName={
+              shouldHighlightIssueDueDate(issue?.target_date || null, stateDetails?.group) ? "text-danger-primary" : ""
+            }
+            clearIconClassName="!text-primary"
+            optionsClassName="z-10"
+            renderByDefault={isMobile}
+            showTooltip
+          />
+        </div>
+      )}
 
       {/* assignee */}
+      {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
       <div className="h-5" onClick={handleEventPropagation}>
         <MemberDropdown
           projectId={issue?.project_id}
@@ -230,7 +257,8 @@ export const DraftIssueProperties = observer(function DraftIssueProperties(props
       </div>
 
       {/* modules */}
-      {projectDetails?.module_view && (
+      {projectDetails?.module_view && show.modules && (
+        // oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions
         <div className="h-5" onClick={handleEventPropagation}>
           <ModuleDropdown
             buttonContainerClassName="truncate max-w-40"
@@ -247,7 +275,8 @@ export const DraftIssueProperties = observer(function DraftIssueProperties(props
       )}
 
       {/* cycles */}
-      {projectDetails?.cycle_view && (
+      {projectDetails?.cycle_view && show.cycle && (
+        // oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions
         <div className="h-5" onClick={handleEventPropagation}>
           <CycleDropdown
             buttonContainerClassName="truncate max-w-40"
@@ -262,7 +291,8 @@ export const DraftIssueProperties = observer(function DraftIssueProperties(props
       )}
 
       {/* estimates */}
-      {issue.project_id && areEstimateEnabledByProjectId(issue.project_id?.toString()) && (
+      {issue.project_id && areEstimateEnabledByProjectId(issue.project_id?.toString()) && show.estimate && (
+        // oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions
         <div className="h-5" onClick={handleEventPropagation}>
           <EstimateDropdown
             value={issue.estimate_point ?? undefined}

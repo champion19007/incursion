@@ -106,12 +106,13 @@ await check("alice adds bob to the project", async () => {
 
 await check("bob sees alice's new work item live", async () => {
   await bob.page.goto(projectUrl);
-  await bob.page.getByText("Add work item").first().waitFor({ timeout: 20_000 });
+  // The top bar's "New work item" (the page headers no longer have their own Add button on desktop).
+  await bob.page.getByText("New work item", { exact: true }).first().waitFor({ timeout: 20_000 });
   await alice.page.goto(projectUrl);
   await alice.page.getByText("New work item", { exact: true }).first().click();
   await alice.page.fill("input[name=name], textarea[name=name]", "Book the venue");
   const started = Date.now();
-  await alice.page.click("button[type=submit]:has-text('Save')");
+  await alice.page.click("button[type=submit]:has-text('Create work item')");
   await bob.page.getByText("Book the venue").first().waitFor({ timeout: 5_000 });
   console.log(`      after ${Date.now() - started} ms`);
 });
@@ -156,9 +157,10 @@ await check("bob logs time; alice, the project admin, sees it live in the projec
 await check("alice's new goal shows live for bob; bob's idea becomes a work item in that goal", async () => {
   const planning = `${projectUrl.split("/issues")[0]}/planning`;
   await bob.page.goto(planning);
-  await bob.page.getByRole("button", { name: "New goal" }).waitFor({ timeout: 15_000 });
+  // The header's button; an empty page also offers one in its empty state.
+  await bob.page.getByRole("button", { name: "New goal" }).first().waitFor({ timeout: 15_000 });
   await alice.page.goto(planning);
-  await alice.page.getByRole("button", { name: "New goal" }).click();
+  await alice.page.getByRole("button", { name: "New goal" }).first().click();
   await alice.page.getByLabel("Goal title").fill("Launch publicly");
   await alice.page.getByRole("button", { name: "Save goal" }).click();
   await bob.page.getByText("Launch publicly").first().waitFor({ timeout: 10_000 });
@@ -262,7 +264,7 @@ await check("bob's next work item is refused by his role", async () => {
   await bob.page.goto(projectUrl);
   await bob.page.getByText("New work item", { exact: true }).first().click();
   await bob.page.fill("input[name=name], textarea[name=name]", "Not allowed");
-  await bob.page.click("button[type=submit]:has-text('Save')");
+  await bob.page.click("button[type=submit]:has-text('Create work item')");
   await bob.page.getByText("Your project role does not permit create work.").first().waitFor({ timeout: 10_000 });
 });
 

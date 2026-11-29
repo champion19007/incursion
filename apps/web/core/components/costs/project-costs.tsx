@@ -1,3 +1,4 @@
+import { Wallet } from "lucide-react";
 import { useTranslation } from "@plane/i18n";
 import { useState } from "react";
 import useSWR from "swr";
@@ -96,11 +97,14 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
   const budget = report.data?.budget;
   const summary = report.data?.summary;
   return (
-    <section aria-label={t("agile.costs.page_label")} className="h-full min-w-0 overflow-y-auto p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-6xl space-y-5">
+    <section
+      aria-label={t("agile.costs.page_label")}
+      className="h-full min-w-0 overflow-y-auto px-4 pt-4 pb-8 md:px-[26px]"
+    >
+      <div className="w-full space-y-5">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
-            <h1 className="text-18 font-semibold text-primary">{t("agile.costs.heading")}</h1>
+            <h1 className="text-18 font-bold text-primary">{t("agile.costs.heading")}</h1>
             <p className="mt-1 text-13 text-secondary">
               Compare the project budget with recorded expenses. Only project administrators can view or change costs.
             </p>
@@ -137,16 +141,18 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
                 </p>
               )}
               {!budget ? (
-                <div className="rounded-md border border-subtle p-6 sm:p-8">
-                  <h2 className="text-14 font-medium text-primary">{t("agile.costs.set_budget_title")}</h2>
-                  <p className="mt-2 max-w-xl text-13 leading-6 text-secondary">
-                    Choose a currency and a planned amount to start comparing expenses with your budget.
-                  </p>
-                  <button
-                    type="button"
-                    className={`${planningPrimaryButton} mt-5`}
-                    onClick={() => setBudgetEditor(true)}
-                  >
+                // The same empty state as Views, Goals and Boards: icon, what it is for, the next step.
+                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-subtle px-6 py-10 text-center">
+                  <span className="grid size-10 place-items-center rounded-lg bg-layer-2 text-secondary">
+                    <Wallet className="size-5" />
+                  </span>
+                  <div>
+                    <h2 className="text-14 font-bold text-primary">{t("agile.costs.set_budget_title")}</h2>
+                    <p className="mt-1 max-w-xl text-13 leading-6 text-secondary">
+                      Choose a currency and a planned amount to start comparing expenses with your budget.
+                    </p>
+                  </div>
+                  <button type="button" className={planningPrimaryButton} onClick={() => setBudgetEditor(true)}>
                     {t("agile.costs.set_budget")}
                   </button>
                 </div>

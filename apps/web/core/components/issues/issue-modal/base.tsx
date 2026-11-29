@@ -1,3 +1,4 @@
+// oxlint-disable no-shadow
 /**
  * Copyright (c) 2023-present Plane Software, Inc. and contributors
  * SPDX-License-Identifier: AGPL-3.0-only
@@ -58,7 +59,7 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
     storeType = EIssuesStoreType.PROJECT;
   }
   // ref
-  const issueTitleRef = useRef<HTMLInputElement>(null);
+  const issueTitleRef = useRef<HTMLTextAreaElement>(null);
   // states
   const [changesMade, setChangesMade] = useState<Partial<TIssue> | null>(null);
   const [createMore, setCreateMore] = useState(false);

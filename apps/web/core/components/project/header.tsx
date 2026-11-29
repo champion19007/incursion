@@ -15,6 +15,7 @@ import { ProjectIcon } from "@plane/propel/icons";
 import { Breadcrumbs, Header } from "@plane/ui";
 // components
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
+import { LabelledControl } from "@/components/common/labelled-control";
 // hooks
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useUserPermissions } from "@/hooks/store/user";
@@ -55,9 +56,11 @@ export const ProjectsBaseHeader = observer(function ProjectsBaseHeader() {
       </Header.LeftItem>
       <Header.RightItem>
         <ProjectSearch />
-        <div className="hidden md:flex">
-          <HeaderFilters />
-        </div>
+        <LabelledControl label="Sort and narrow by" className="hidden md:flex">
+          <div className="flex items-center gap-2">
+            <HeaderFilters />
+          </div>
+        </LabelledControl>
         {isAuthorizedUser && !isArchived ? (
           <Button
             variant="primary"
@@ -66,7 +69,7 @@ export const ProjectsBaseHeader = observer(function ProjectsBaseHeader() {
               toggleCreateProjectModal(true);
             }}
             data-ph-element={PROJECT_TRACKER_ELEMENTS.CREATE_HEADER_BUTTON}
-            className="items-center gap-1"
+            className="items-center gap-1 md:hidden"
           >
             <span className="hidden sm:inline-block">{t("workspace_projects.create.label")}</span>
             <span className="inline-block sm:hidden">{t("workspace_projects.label", { count: 1 })}</span>

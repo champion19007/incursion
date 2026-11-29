@@ -1314,6 +1314,28 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 50,
+    name: "work item checklists",
+    up: (sql) => {
+      sql.exec(`
+        -- Small to-do lines inside a work item, ticked off one by one. Synced; they go with the
+        -- work item (applyCommitted removes them when it is deleted).
+        CREATE TABLE checklist_items (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          work_item_id TEXT NOT NULL,
+          text TEXT NOT NULL,
+          done INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1)),
+          sort_order REAL NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX checklist_items_item ON checklist_items(work_item_id);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

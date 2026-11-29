@@ -91,13 +91,13 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
   const handleUpdateChange = async (payload: Partial<IProject>) => {
     if (!workspaceSlug || !project) return;
     return updateProject(workspaceSlug.toString(), project.id, payload)
-      .then(() => {
+      .then(() =>
         setToast({
           type: TOAST_TYPE.SUCCESS,
           title: t("toast.success"),
           message: t("project_settings.general.toast.success"),
-        });
-      })
+        })
+      )
       .catch((err) => {
         try {
           // Handle the new error format where codes are nested in arrays under field names
@@ -186,13 +186,10 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
       return;
     }
 
-    if (project.identifier !== formData.identifier)
-      await projectService
-        .checkProjectIdentifierAvailability(workspaceSlug, payload.identifier ?? "")
-        .then(async (res) => {
-          if (res.exists) setError("identifier", { message: t("common.identifier_already_exists") });
-          else await handleUpdateChange(payload);
-        });
+    const identifierTaken =
+      project.identifier !== formData.identifier &&
+      (await projectService.checkProjectIdentifierAvailability(workspaceSlug, payload.identifier ?? "")).exists;
+    if (identifierTaken) setError("identifier", { message: t("common.identifier_already_exists") });
     else await handleUpdateChange(payload);
     setTimeout(() => {
       setIsLoading(false);
@@ -322,7 +319,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
             )}
           />
         </div>
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="grid max-w-[450px] grid-cols-1 gap-6">
           <div className="flex flex-col gap-1">
             <h4 className="text-13">Project ID</h4>
             <div className="relative">
@@ -423,8 +420,8 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
                 <>
                   <TimezoneSelect
                     value={value}
-                    onChange={(value: string) => {
-                      onChange(value);
+                    onChange={(timezone: string) => {
+                      onChange(timezone);
                     }}
                     error={Boolean(errors.timezone)}
                     buttonClassName="!border-subtle !shadow-none font-medium rounded-md"

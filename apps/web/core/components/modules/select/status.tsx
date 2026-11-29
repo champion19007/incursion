@@ -22,9 +22,10 @@ type Props = {
   control: Control<IModule, any>;
   error?: FieldError;
   tabIndex?: number;
+  buttonClassName?: string;
 };
 
-export function ModuleStatusSelect({ control, error, tabIndex }: Props) {
+export function ModuleStatusSelect({ control, error, tabIndex, buttonClassName }: Props) {
   const { t } = useTranslation();
   return (
     <Controller
@@ -52,6 +53,7 @@ export function ModuleStatusSelect({ control, error, tabIndex }: Props) {
             }
             onChange={onChange}
             tabIndex={tabIndex}
+            buttonClassName={buttonClassName}
             noChevron
           >
             {MODULE_STATUS.map((status) => (

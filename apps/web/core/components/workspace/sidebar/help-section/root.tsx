@@ -6,7 +6,8 @@
 
 import React, { useState } from "react";
 import { observer } from "mobx-react";
-import { Compass, HelpCircle, Inbox, MessageSquare, Shield } from "lucide-react";
+import { cn } from "@plane/utils";
+import { Compass, GraduationCap, HelpCircle, Inbox, MessageSquare, Shield, Sprout } from "lucide-react";
 import useSWR from "swr";
 import { useTranslation } from "@plane/i18n";
 // ui
@@ -14,10 +15,12 @@ import { CustomMenu } from "@plane/ui";
 // components
 import { FeedbackInboxModal } from "@/components/feedback/feedback-inbox-modal";
 import { FeedbackModal, openFeedback } from "@/components/feedback/feedback-modal";
-import { AppSidebarItem } from "@/components/sidebar/sidebar-item";
 import { PlaneVersionNumber } from "@/components/global/version-number";
 // hooks
+import { restartTours } from "@/components/tutorials/progress";
+import { startPractice, startTour } from "@/components/tutorials/tutorial-host";
 import { usePowerK } from "@/hooks/store/use-power-k";
+import { useUser } from "@/hooks/store/user";
 import { UserService } from "@/services/user.service";
 
 const userService = new UserService();
@@ -26,6 +29,7 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
   // store hooks
   const { t } = useTranslation();
   const { toggleShortcutsListModal } = usePowerK();
+  const { data: user } = useUser();
   // states
   const [isNeedHelpOpen, setIsNeedHelpOpen] = useState(false);
   const [isInboxOpen, setIsInboxOpen] = useState(false);
@@ -43,13 +47,15 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
 
       <CustomMenu
         customButton={
-          <AppSidebarItem
-            variant="button"
-            item={{
-              icon: <HelpCircle className="size-5" />,
-              isActive: isNeedHelpOpen,
-            }}
-          />
+          <span
+            className={cn(
+              "flex h-[30px] items-center gap-1.5 rounded-lg border border-subtle bg-surface-1 px-2 text-12 font-semibold text-primary hover:bg-layer-1-hover",
+              { "bg-layer-1-hover": isNeedHelpOpen }
+            )}
+          >
+            <HelpCircle className="size-4 text-tertiary" />
+            Help
+          </span>
         }
         // customButtonClassName="relative grid place-items-center rounded-md p-1.5 outline-none"
         menuButtonOnClick={() => !isNeedHelpOpen && setIsNeedHelpOpen(true)}
@@ -58,6 +64,26 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
         maxHeight="lg"
         closeOnSelect
       >
+        {/* Tutorials: start every tour again from Home, or make the practice project. */}
+        <CustomMenu.MenuItem
+          onClick={() => {
+            if (!user?.id) return;
+            restartTours(user.id);
+            // The welcome tour points only at things on every page, so it can start right here.
+            startTour("welcome");
+          }}
+        >
+          <div className="flex items-center gap-x-2 rounded-sm text-11">
+            <GraduationCap className="h-3.5 w-3.5 text-secondary" size={14} />
+            <span className="text-11">Restart tutorials</span>
+          </div>
+        </CustomMenu.MenuItem>
+        <CustomMenu.MenuItem onClick={() => startPractice()}>
+          <div className="flex items-center gap-x-2 rounded-sm text-11">
+            <Sprout className="h-3.5 w-3.5 text-secondary" size={14} />
+            <span className="text-11">Practice with sample data</span>
+          </div>
+        </CustomMenu.MenuItem>
         <CustomMenu.MenuItem onClick={() => openFeedback("bug")}>
           <div className="flex items-center gap-x-2 rounded-sm text-11">
             <MessageSquare className="h-3.5 w-3.5 text-secondary" size={14} />

@@ -1,3 +1,4 @@
+import { Target } from "lucide-react";
 import { useTranslation } from "@plane/i18n";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -74,11 +75,14 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
   }
 
   return (
-    <section aria-label={t("agile.planning.page_label")} className="h-full min-w-0 overflow-y-auto p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-6xl space-y-6">
+    <section
+      aria-label={t("agile.planning.page_label")}
+      className="h-full min-w-0 overflow-y-auto px-4 pt-4 pb-8 md:px-[26px]"
+    >
+      <div className="w-full space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-18 font-semibold text-primary">{t("agile.planning.heading")}</h1>
+            <h1 className="text-18 font-bold text-primary">{t("agile.planning.heading")}</h1>
             <p className="mt-1 text-13 text-secondary">{t("agile.planning.intro")}</p>
           </div>
           {!editor && (
@@ -168,9 +172,19 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
             {tab === "goals" && goals.data && (
               <section aria-label={t("agile.planning.project_goals")} className="space-y-4">
                 {goals.data.count === 0 && (
-                  <div className="rounded border border-strong p-6">
-                    <h2 className="font-medium text-primary">{t("agile.planning.no_goals_title")}</h2>
-                    <p className="mt-1 text-13 text-secondary">{t("agile.planning.no_goals_body")}</p>
+                  <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-subtle px-6 py-10 text-center">
+                    <span className="grid size-10 place-items-center rounded-lg bg-layer-2 text-secondary">
+                      <Target className="size-5" />
+                    </span>
+                    <div>
+                      <h2 className="text-14 font-bold text-primary">{t("agile.planning.no_goals_title")}</h2>
+                      <p className="mt-1 max-w-md text-13 text-secondary">{t("agile.planning.no_goals_body")}</p>
+                    </div>
+                    {!editor && (
+                      <button type="button" className={planningPrimaryButton} onClick={() => openEditor("goal")}>
+                        {t("agile.planning.new_goal")}
+                      </button>
+                    )}
                   </div>
                 )}
                 {goals.data.results.map((item) => {

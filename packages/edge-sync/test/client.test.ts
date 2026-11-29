@@ -313,6 +313,28 @@ describe("sync client", () => {
     expect(socket.sentOps()).toHaveLength(1);
   });
 
+  it("shows a new checklist item at once, last and unticked, and drops it with its work item", async () => {
+    const t = await setup();
+    const socket = await goLive(t);
+    await seed(t, socket);
+    socket.receive({
+      type: "ops",
+      ops: [committed("work_item", "create", "item-000000-0007", workItemFields(PROJECT, STATE))],
+    });
+    await t.client.whenIdle();
+    t.client.mutate("checklist_item", "create", "check-00000-0001", { work_item_id: "item-000000-0007", text: "A" });
+    t.client.mutate("checklist_item", "create", "check-00000-0002", { work_item_id: "item-000000-0007", text: "B" });
+    expect(
+      t.client.query("SELECT text, done, sort_order, project_id FROM checklist_items ORDER BY sort_order")
+    ).toEqual([
+      { text: "A", done: 0, sort_order: 65_535, project_id: PROJECT },
+      { text: "B", done: 0, sort_order: 131_070, project_id: PROJECT },
+    ]);
+    socket.receive({ type: "ops", ops: [committed("work_item", "delete", "item-000000-0007", {})] });
+    await t.client.whenIdle();
+    expect(t.client.query("SELECT count(*) AS n FROM s_checklist_items")).toEqual([{ n: 0 }]);
+  });
+
   it("applies a server-side project delete with its cascades", async () => {
     const t = await setup();
     const socket = await goLive(t);

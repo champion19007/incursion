@@ -85,6 +85,16 @@ export const ModulesListView = observer(function ModulesListView() {
       <div className="flex size-full justify-between">
         {displayFilters?.layout === "list" && (
           <ListLayout>
+            {/* Column headings, as in a Shortcut table; widths match ModuleListItemAction's cells. */}
+            <Row className="sticky top-0 z-[2] hidden h-9 items-center justify-between gap-5 border-b border-subtle bg-surface-1 text-11 font-semibold text-tertiary lg:flex">
+              <span className="pl-[46px]">Name</span>
+              <div className="flex items-center gap-4 pr-[76px]">
+                <span className="w-16 text-center">Work items</span>
+                <span className="w-44">Dates</span>
+                <span className="w-32">State</span>
+                <span className="w-12 text-center">Lead</span>
+              </div>
+            </Row>
             {filteredModuleIds.map((moduleId) => (
               <ModuleListItem key={moduleId} moduleId={moduleId} />
             ))}

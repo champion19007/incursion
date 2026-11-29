@@ -7,31 +7,38 @@
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import type { LucideIcon } from "lucide-react";
+import { Bell, Layers, PenLine, UserCheck } from "lucide-react";
 import { useTranslation } from "@plane/i18n";
-// helpers
-import { truncateText } from "@plane/utils";
 
 type Props = { view: { key: string; i18n_label: string } };
 
+/** What each built-in view lists, shown under its name so the choice is obvious at a glance. */
+const ABOUT: Record<string, { icon: LucideIcon; text: string }> = {
+  "all-issues": { icon: Layers, text: "Every work item in the projects you belong to." },
+  assigned: { icon: UserCheck, text: "Work items assigned to you, across projects." },
+  created: { icon: PenLine, text: "Work items you created, wherever they are now." },
+  subscribed: { icon: Bell, text: "Work items you follow for updates." },
+};
+
 export const GlobalDefaultViewListItem = observer(function GlobalDefaultViewListItem(props: Props) {
   const { view } = props;
-  // router
   const { workspaceSlug } = useParams();
   const { t } = useTranslation();
+  const about = ABOUT[view.key] ?? { icon: Layers, text: "" };
 
   return (
-    <div className="group border-b border-subtle hover:bg-surface-2">
-      <Link href={`/${workspaceSlug}/workspace-views/${view.key}`}>
-        <div className="relative flex h-[52px] w-full items-center justify-between rounded-sm px-5 py-4">
-          <div className="flex w-full items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="flex flex-col">
-                <p className="truncate text-13 leading-4 font-medium">{truncateText(t(view.i18n_label), 75)}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </Link>
-    </div>
+    <Link
+      href={`/${workspaceSlug}/workspace-views/${view.key}`}
+      className="group flex flex-col gap-3 rounded-lg border border-subtle bg-layer-1 p-4 transition-colors hover:border-strong hover:bg-layer-1-hover"
+    >
+      <span className="grid size-8 place-items-center rounded-md bg-accent-subtle text-accent-primary">
+        <about.icon className="size-4" />
+      </span>
+      <span className="flex flex-col gap-1">
+        <span className="text-14 font-bold text-primary">{t(view.i18n_label)}</span>
+        <span className="text-12 leading-5 text-secondary">{about.text}</span>
+      </span>
+    </Link>
   );
 });

@@ -4,61 +4,207 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { Plus, Trash2, CheckCircle2, XCircle, AlertCircle, PlayCircle } from "lucide-react";
+import {
+  AlertCircle,
+  BarChart3,
+  Bug,
+  CheckCircle2,
+  GitMerge,
+  Inbox,
+  ListChecks,
+  MessageCircle,
+  PlayCircle,
+  Plus,
+  Search,
+  ShieldAlert,
+  Trash2,
+  XCircle,
+  type LucideIcon,
+} from "lucide-react";
+import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { ToggleSwitch, Button } from "@plane/ui";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { useUser, useUserPermissions } from "@/hooks/store/user";
 import { automationService, type TAutomationRule, type TAutomationRun } from "@/services/automation.service";
+import {
+  LOOP_CATEGORIES,
+  LOOP_TEMPLATES,
+  WEEKDAYS,
+  describeSchedule,
+  toUtcSchedule,
+  type TEvery,
+  type TLoopDraft,
+  type TLoopTemplate,
+} from "./loop-templates";
 
-const formatTrigger = (trigger: Record<string, unknown>) => {
+const CATEGORY_ICON: Record<TLoopTemplate["category"], { icon: LucideIcon; color: string }> = {
+  Bugs: { icon: Bug, color: "text-danger-primary" },
+  Chores: { icon: ListChecks, color: "text-success-primary" },
+  Engineering: { icon: GitMerge, color: "text-accent-primary" },
+  Triage: { icon: Inbox, color: "text-warning-primary" },
+  Reporting: { icon: BarChart3, color: "text-accent-primary" },
+  Security: { icon: ShieldAlert, color: "text-danger-primary" },
+  Support: { icon: MessageCircle, color: "text-accent-primary" },
+};
+
+type TCategoryFilter = "All" | TLoopTemplate["category"];
+const CATEGORY_FILTERS: TCategoryFilter[] = ["All", ...LOOP_CATEGORIES];
+
+/** One part of a recipe's sentence: When ..., If ..., Then .... */
+const Step = ({ word, children }: { word: string; children: React.ReactNode }) => (
+  <span className="rounded-md border border-subtle px-2 py-0.5 text-secondary">
+    <span className="font-medium text-accent-primary">{word}</span> {children}
+  </span>
+);
+
+type TJson = Record<string, unknown>;
+
+const TRIGGERS: Record<string, string> = {
+  schedule: "On a schedule",
+  work_item_created: "Work item is created",
+  state_changed: "State changes",
+  comment_added: "Comment is added",
+  work_item_archived: "Work item is archived",
+  cycle_assigned: "Work item is added to a cycle",
+};
+
+const formatTrigger = (trigger: TJson) => {
   const event = String(trigger.event ?? trigger.type ?? "");
-  if (event === "state_changed") return "When work item state changes";
-  if (event === "work_item_created") return "When work item is created";
-  if (event === "comment_added") return "When a comment is added";
-  return `When ${event}`;
+  if (event === "schedule") return describeSchedule(trigger);
+  if (event === "state_changed" && trigger.to_state_group) return `When moved to ${String(trigger.to_state_group)}`;
+  return `When ${(TRIGGERS[event] ?? event).toLowerCase()}`;
 };
 
-const formatConditions = (conditions: Array<Record<string, unknown>>) => {
-  if (!conditions.length) return "Always (no condition)";
-  return conditions
-    .map((c) => {
-      const type = String(c.condition ?? c.type ?? c.field ?? "");
-      if (type === "all_siblings_done") return "all sub-items are completed";
-      if (type === "state_group") return `state is ${String(c.value)}`;
-      if (type === "priority") return `priority is ${String(c.value)}`;
-      return `${type} equals ${String(c.value)}`;
-    })
-    .join(" and ");
+/** The trigger after a recipe's "When": "every day at 09:00", "work item is created". */
+const triggerChip = (trigger: TJson) => {
+  const text = formatTrigger(trigger).replace(/^When /, "");
+  return text.charAt(0).toLowerCase() + text.slice(1);
 };
 
-const formatActions = (actions: Array<Record<string, unknown>>) => {
-  if (!actions.length) return "No actions";
-  return actions
-    .map((a) => {
-      const type = String(a.action ?? a.type ?? "");
-      if (type === "set_parent_state") return "mark parent completed";
-      if (type === "add_comment") return `comment "${String(a.comment ?? "")}"`;
-      if (type === "set_field") return `set ${String(a.field)} to ${String(a.value)}`;
-      return type;
-    })
-    .join(", ");
+const formatCondition = (c: TJson) => {
+  const type = String(c.type ?? c.condition ?? c.field ?? "");
+  if (type === "all_siblings_done") return "all sub-items are completed";
+  if (type === "overdue") return "it is past its target date";
+  if (type === "due_within_days") return `it is due within ${String(c.value)} days`;
+  if (type === "unassigned") return "nobody is assigned";
+  if (type === "label_name") return `it has a “${String(c.value)}” label`;
+  if (type === "not_updated_for_days") return `no update for ${String(c.value)} days`;
+  if (type === "state_group") return `state is ${String(c.value)}`;
+  if (type === "priority") return `priority is ${String(c.value)}`;
+  return `${type} is ${String(c.value)}`;
 };
 
-export const CustomAutomationRules = observer(function CustomAutomationRules() {
-  const { workspaceSlug, projectId } = useParams() as { workspaceSlug: string; projectId: string };
+const formatAction = (a: TJson, me?: string) => {
+  const type = String(a.action ?? a.type ?? "");
+  const who = a.user_id === me ? "me" : "a member";
+  if (type === "set_parent_state") return "complete the parent";
+  if (type === "add_comment") return `comment “${String(a.comment ?? "")}”`;
+  if (type === "set_priority") return `set priority to ${String(a.value)}`;
+  if (type === "set_state") return `move to ${String(a.value ?? a.state_id)}`;
+  if (type === "set_field") return `set ${String(a.field)} to ${String(a.value)}`;
+  if (type === "assign") return `assign to ${who}`;
+  if (type === "notify") return `notify ${who}`;
+  return type;
+};
+
+// The builder offers one condition and one action; templates may combine several.
+const CONDITIONS: Record<string, string> = {
+  none: "Always",
+  bug: "Has a “bug” label",
+  overdue: "Past its target date",
+  due_soon: "Due within 3 days",
+  unassigned: "Nobody is assigned",
+  stale: "No update for some days",
+  started: "State is started",
+  completed: "State is completed",
+  urgent: "Priority is urgent",
+  high: "Priority is high",
+  siblings: "All sub-items are completed",
+};
+
+const ACTIONS: Record<string, string> = {
+  comment: "Add a comment",
+  urgent: "Set priority to urgent",
+  high: "Set priority to high",
+  started: "Move to started",
+  completed: "Move to completed",
+  assign_me: "Assign to me",
+  notify_me: "Notify me",
+  parent: "Complete the parent",
+};
+
+const conditionFor = (key: string, staleDays: number): TJson[] =>
+  ({
+    none: [],
+    bug: [{ type: "label_name", value: "bug" }],
+    overdue: [{ type: "overdue" }],
+    due_soon: [{ type: "due_within_days", value: 3 }],
+    unassigned: [{ type: "unassigned" }],
+    stale: [{ type: "not_updated_for_days", value: staleDays }],
+    started: [{ type: "state_group", value: "started" }],
+    completed: [{ type: "state_group", value: "completed" }],
+    urgent: [{ type: "priority", value: "urgent" }],
+    high: [{ type: "priority", value: "high" }],
+    siblings: [{ type: "all_siblings_done" }],
+  })[key] ?? [];
+
+const actionFor = (key: string, comment: string, me: string): TJson[] =>
+  ({
+    comment: [{ action: "add_comment", comment }],
+    urgent: [{ action: "set_priority", value: "urgent" }],
+    high: [{ action: "set_priority", value: "high" }],
+    started: [{ action: "set_state", value: "started" }],
+    completed: [{ action: "set_state", value: "completed" }],
+    assign_me: [{ action: "assign", user_id: me }],
+    notify_me: [{ action: "notify", user_id: me, message: "An automation needs your attention" }],
+    parent: [{ action: "set_parent_state", state_group: "completed" }],
+  })[key] ?? [];
+
+const minuteOf = (time: string) => {
+  const [h, m] = time.split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+};
+
+const FIELD =
+  "w-full rounded-md border border-subtle bg-surface-1 px-3 py-2 text-13 text-primary focus:border-accent-strong focus:outline-none";
+const LABEL = "mb-1 block text-12 font-medium text-secondary";
+
+type Props = {
+  /** The project; defaults to the one in the address. */
+  projectId?: string;
+};
+
+/** A project's automations: the recipes, the rule builder, its rules and recent runs. */
+export const CustomAutomationRules = observer(function CustomAutomationRules(props: Props) {
+  const params = useParams() as { workspaceSlug: string; projectId?: string };
+  const workspaceSlug = params.workspaceSlug;
+  const projectId = props.projectId ?? params.projectId ?? "";
+  const { data: currentUser } = useUser();
+  const { allowPermissions } = useUserPermissions();
+  const me = currentUser?.id ?? "";
+  const canEdit = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.PROJECT, workspaceSlug, projectId);
 
   const [rules, setRules] = useState<TAutomationRule[]>([]);
   const [runs, setRuns] = useState<TAutomationRun[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // New rule form states
   const [name, setName] = useState("");
-  const [triggerType, setTriggerType] = useState("state_changed");
-  const [conditionType, setConditionType] = useState("all_siblings_done");
-  const [actionType, setActionType] = useState("parent_completed_and_comment");
+  const [triggerType, setTriggerType] = useState("schedule");
+  const [every, setEvery] = useState<TEvery>("day");
+  const [weekday, setWeekday] = useState(1);
+  const [time, setTime] = useState("09:00");
+  const [conditionType, setConditionType] = useState("overdue");
+  const [staleDays, setStaleDays] = useState(14);
+  const [actionType, setActionType] = useState("comment");
+  const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [category, setCategory] = useState<TCategoryFilter>("All");
+  const [query, setQuery] = useState("");
+  const [showBuilder, setShowBuilder] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!workspaceSlug || !projectId) return;
+    setLoading(true);
     try {
       const [rulesData, runsData] = await Promise.all([
         automationService.listRules(workspaceSlug, projectId),
@@ -67,15 +213,31 @@ export const CustomAutomationRules = observer(function CustomAutomationRules() {
       setRules(rulesData);
       setRuns(runsData);
     } catch {
-      // Ignored if not yet initialized
+      setRules([]);
+      setRuns([]);
     } finally {
       setLoading(false);
     }
   }, [workspaceSlug, projectId]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
+
+  const create = async (draft: TLoopDraft) => {
+    setSubmitting(true);
+    try {
+      const created = await automationService.createRule(workspaceSlug, projectId, { ...draft, enabled: true });
+      setRules((prev) => [...prev, created]);
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Automation added", message: `“${draft.name}” is on.` });
+      return true;
+    } catch {
+      setToast({ type: TOAST_TYPE.ERROR, title: "Automation not added", message: "Please try again." });
+      return false;
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleToggle = async (rule: TAutomationRule) => {
     try {
@@ -84,7 +246,7 @@ export const CustomAutomationRules = observer(function CustomAutomationRules() {
       });
       setRules((prev) => prev.map((r) => (r.id === rule.id ? updated : r)));
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Failed to update rule." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Failed to update the automation." });
     }
   };
 
@@ -92,243 +254,394 @@ export const CustomAutomationRules = observer(function CustomAutomationRules() {
     try {
       await automationService.deleteRule(workspaceSlug, projectId, ruleId);
       setRules((prev) => prev.filter((r) => r.id !== ruleId));
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Deleted", message: "Automation rule removed." });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Deleted", message: "Automation removed." });
     } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Failed to delete rule." });
+      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Failed to delete the automation." });
     }
   };
+
+  // A scheduled automation with no condition would touch every work item; the server refuses it too.
+  const needsCondition = triggerType === "schedule" && conditionType === "none";
+  const needsComment = actionType === "comment" && !comment.trim();
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Validation error", message: "Rule name is required." });
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      let trigger: Record<string, unknown> = { event: triggerType };
-      if (triggerType === "state_changed" && conditionType === "all_siblings_done") {
-        trigger = { event: "state_changed", to_state_group: "completed" };
-      }
-
-      const conditions: Array<Record<string, unknown>> = [];
-      if (conditionType === "all_siblings_done") {
-        conditions.push({ condition: "all_siblings_done" });
-      } else if (conditionType === "completed_state") {
-        conditions.push({ field: "state_group", operator: "equals", value: "completed" });
-      } else if (conditionType === "high_priority") {
-        conditions.push({ field: "priority", operator: "equals", value: "high" });
-      }
-
-      const actions: Array<Record<string, unknown>> = [];
-      if (actionType === "parent_completed_and_comment") {
-        actions.push({ action: "set_parent_state", state_group: "completed" });
-        actions.push({ action: "add_comment", target: "parent", comment: "All sub-items finished" });
-      } else if (actionType === "set_parent_completed") {
-        actions.push({ action: "set_parent_state", state_group: "completed" });
-      } else if (actionType === "set_completed") {
-        actions.push({ action: "set_field", field: "state", value: "completed" });
-      } else if (actionType === "add_comment") {
-        actions.push({ action: "add_comment", comment: "Automated update applied." });
-      }
-
-      const newRule = await automationService.createRule(workspaceSlug, projectId, {
-        name: name.trim(),
-        enabled: true,
-        trigger,
-        conditions,
-        actions,
-      });
-
-      setRules((prev) => [...prev, newRule]);
+    if (!name.trim() || needsCondition || needsComment) return;
+    const trigger = triggerType === "schedule" ? toUtcSchedule(every, minuteOf(time), weekday) : { event: triggerType };
+    const ok = await create({
+      name: name.trim(),
+      trigger,
+      conditions: conditionFor(conditionType, staleDays),
+      actions: actionFor(actionType, comment.trim(), me),
+    });
+    if (ok) {
       setName("");
-      setToast({ type: TOAST_TYPE.SUCCESS, title: "Created", message: "Automation rule created." });
-    } catch {
-      setToast({ type: TOAST_TYPE.ERROR, title: "Error", message: "Failed to create rule." });
-    } finally {
-      setSubmitting(false);
+      setComment("");
     }
   };
 
+  const needle = query.trim().toLowerCase();
+  const visibleTemplates = LOOP_TEMPLATES.filter(
+    (t) =>
+      (category === "All" || t.category === category) &&
+      (!needle || `${t.title} ${t.description} ${t.category}`.toLowerCase().includes(needle))
+  );
+  const countOf = (filter: TCategoryFilter) =>
+    filter === "All" ? LOOP_TEMPLATES.length : LOOP_TEMPLATES.filter((t) => t.category === filter).length;
+
+  const ruleName = (id: string) => rules.find((r) => r.id === id)?.name ?? "Deleted automation";
+
   return (
     <div className="mt-8 space-y-8">
-      {/* Rules list */}
-      <div className="border-custom-border-200 bg-custom-background-100 rounded-lg border p-5">
-        <h3 className="text-base text-custom-text-100 font-semibold">Project Automation Rules</h3>
-        <p className="text-sm text-custom-text-300 mt-1">
-          Trigger actions automatically when work items change or events occur.
-        </p>
+      {canEdit && (
+        <section aria-labelledby="recipes-title" className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="recipes-title" className="text-16 font-semibold text-primary">
+                Recipes
+              </h2>
+              <p className="mt-1 text-13 text-secondary">
+                Ready-made automations for bugs, reminders and chores. Add one, then switch it on or off any time.
+              </p>
+            </div>
+            <Button variant="neutral-primary" size="sm" onClick={() => setShowBuilder((open) => !open)}>
+              {showBuilder ? "Close the builder" : "Build your own"}
+            </Button>
+          </div>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[200px_minmax(0,1fr)]">
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 rounded-md border border-subtle px-2.5 py-1.5 focus-within:border-accent-strong">
+                <Search className="size-3.5 shrink-0 text-tertiary" aria-hidden />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Find a recipe"
+                  aria-label="Find a recipe"
+                  className="w-full bg-transparent text-13 text-primary outline-none placeholder:text-placeholder"
+                />
+              </label>
+              <nav aria-label="Recipe categories" className="flex gap-1 overflow-x-auto md:flex-col">
+                {CATEGORY_FILTERS.map((filter) => {
+                  const Icon = filter === "All" ? ListChecks : CATEGORY_ICON[filter].icon;
+                  return (
+                    <button
+                      key={filter}
+                      type="button"
+                      aria-pressed={category === filter}
+                      onClick={() => setCategory(filter)}
+                      className={`flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-13 transition-colors ${
+                        category === filter
+                          ? "bg-layer-1 font-medium text-primary"
+                          : "text-secondary hover:bg-layer-transparent-hover"
+                      }`}
+                    >
+                      <Icon className="size-3.5 shrink-0" aria-hidden />
+                      <span className="flex-1">{filter}</span>
+                      <span className="text-11 text-tertiary">{countOf(filter)}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+            <ul className="divide-y divide-subtle rounded-lg border border-subtle">
+              {visibleTemplates.length === 0 && (
+                <li className="p-4 text-13 text-tertiary">No recipe matches. Build your own instead.</li>
+              )}
+              {visibleTemplates.map((template) => {
+                const draft = template.build(me);
+                const added = rules.find((r) => r.name === draft.name);
+                const { icon: Icon, color } = CATEGORY_ICON[template.category];
+                return (
+                  <li key={template.id} className="flex items-start gap-3 p-4">
+                    <Icon className={`mt-0.5 size-4 shrink-0 ${color}`} aria-hidden />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="text-14 font-medium text-primary">{template.title}</div>
+                      <p className="text-13 text-secondary">{template.description}</p>
+                      <div className="flex flex-wrap gap-1.5 text-12">
+                        <Step word="When">{triggerChip(draft.trigger)}</Step>
+                        <Step word="If">
+                          {draft.conditions.length ? draft.conditions.map(formatCondition).join(" and ") : "always"}
+                        </Step>
+                        <Step word="Then">
+                          {draft.actions
+                            .map((a) => (a.action === "add_comment" ? "add a comment" : formatAction(a, me)))
+                            .join(", ")}
+                        </Step>
+                      </div>
+                    </div>
+                    {added ? (
+                      // Added: switch it on or off here; delete it in the list below.
+                      <label className="flex shrink-0 items-center gap-2 text-12 text-secondary">
+                        {added.enabled ? "On" : "Off"}
+                        <ToggleSwitch
+                          value={added.enabled}
+                          onChange={() => void handleToggle(added)}
+                          label={template.title}
+                          size="sm"
+                        />
+                      </label>
+                    ) : (
+                      <Button
+                        variant="neutral-primary"
+                        size="sm"
+                        disabled={submitting}
+                        onClick={() => void create(draft)}
+                        className="shrink-0"
+                        aria-label={`Add ${template.title}`}
+                      >
+                        <Plus className="mr-1 inline size-3.5" />
+                        Add
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+      )}
 
+      <section className="rounded-lg border border-subtle p-5">
+        <h3 className="text-14 font-semibold text-primary">Automations in this project</h3>
+        <p className="mt-1 text-13 text-tertiary">
+          Each automation runs as the person who made it, so it can do nothing they could not.
+        </p>
         {loading ? (
-          <div className="text-sm text-custom-text-400 py-6 text-center">Loading rules...</div>
+          <div className="py-6 text-center text-13 text-tertiary">Loading automations…</div>
         ) : rules.length === 0 ? (
-          <div className="text-sm text-custom-text-400 py-6 text-center">
-            No automation rules configured yet. Create your first rule below.
+          <div className="py-6 text-center text-13 text-tertiary">
+            No automations yet. {canEdit ? "Add a recipe above, or build your own." : ""}
           </div>
         ) : (
-          <div className="divide-custom-border-200 mt-4 divide-y">
+          <div className="mt-4 divide-y divide-subtle">
             {rules.map((rule) => (
               <div key={rule.id} className="flex items-center justify-between gap-4 py-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-custom-text-100 font-medium">{rule.name}</span>
-                  </div>
-                  <div className="text-xs text-custom-text-300 space-x-2">
-                    <span className="bg-custom-background-80 text-custom-text-200 inline-block rounded px-2 py-0.5">
-                      {formatTrigger(rule.trigger)}
+                <div className="min-w-0 space-y-1">
+                  <div className="text-14 font-medium text-primary">{rule.name}</div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-12 text-secondary">
+                    <span className="rounded bg-layer-1 px-2 py-0.5">{formatTrigger(rule.trigger)}</span>
+                    <span aria-hidden>→</span>
+                    <span className="rounded bg-layer-1 px-2 py-0.5">
+                      {rule.conditions.length ? `If ${rule.conditions.map(formatCondition).join(" and ")}` : "Always"}
                     </span>
-                    <span>&rarr;</span>
-                    <span className="bg-custom-background-80 text-custom-text-200 inline-block rounded px-2 py-0.5">
-                      If {formatConditions(rule.conditions)}
-                    </span>
-                    <span>&rarr;</span>
-                    <span className="bg-custom-background-80 text-custom-text-200 inline-block rounded px-2 py-0.5">
-                      Then {formatActions(rule.actions)}
+                    <span aria-hidden>→</span>
+                    <span className="rounded bg-layer-1 px-2 py-0.5">
+                      {rule.actions.map((a) => formatAction(a, me)).join(", ") || "No actions"}
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-4">
-                  <ToggleSwitch value={rule.enabled} onChange={() => handleToggle(rule)} size="sm" />
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(rule.id)}
-                    className="text-custom-text-400 hover:text-red-500 p-1 transition-colors"
-                    title="Delete Rule"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
+                {canEdit && (
+                  <div className="flex shrink-0 items-center gap-4">
+                    <ToggleSwitch
+                      value={rule.enabled}
+                      onChange={() => void handleToggle(rule)}
+                      label={rule.name}
+                      size="sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete(rule.id)}
+                      className="p-1 text-tertiary transition-colors hover:text-danger-primary"
+                      aria-label={`Delete ${rule.name}`}
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* New Rule Form */}
-      <form
-        onSubmit={handleCreate}
-        className="border-custom-border-200 bg-custom-background-100 space-y-4 rounded-lg border p-5"
-      >
-        <h4 className="text-sm text-custom-text-100 font-semibold">Add Automation Rule</h4>
-
-        <div>
-          <label htmlFor="rule-name" className="text-xs text-custom-text-200 mb-1 block font-medium">
-            Rule Name
-          </label>
-          <input
-            id="rule-name"
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Move parent to Done when all sub-items finished"
-            className="text-sm border-custom-border-200 bg-custom-background-90 text-custom-text-100 focus:border-custom-primary-100 w-full rounded border px-3 py-2 focus:outline-none"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      {canEdit && showBuilder && (
+        <form onSubmit={(e) => void handleCreate(e)} className="space-y-4 rounded-lg border border-subtle p-5">
+          <h3 className="text-14 font-semibold text-primary">Build your own</h3>
           <div>
-            <label htmlFor="rule-trigger" className="text-xs text-custom-text-200 mb-1 block font-medium">
-              1. When (Trigger)
+            <label htmlFor="rule-name" className={LABEL}>
+              Name
             </label>
-            <select
-              id="rule-trigger"
-              value={triggerType}
-              onChange={(e) => setTriggerType(e.target.value)}
-              className="text-sm border-custom-border-200 bg-custom-background-90 text-custom-text-100 focus:border-custom-primary-100 w-full rounded border px-3 py-2 focus:outline-none"
-            >
-              <option value="state_changed">Work item state changes</option>
-              <option value="work_item_created">Work item is created</option>
-              <option value="comment_added">Comment is added</option>
-            </select>
+            <input
+              id="rule-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Friday check of overdue work"
+              className={FIELD}
+            />
           </div>
 
-          <div>
-            <label htmlFor="rule-condition" className="text-xs text-custom-text-200 mb-1 block font-medium">
-              2. If (Condition)
-            </label>
-            <select
-              id="rule-condition"
-              value={conditionType}
-              onChange={(e) => setConditionType(e.target.value)}
-              className="text-sm border-custom-border-200 bg-custom-background-90 text-custom-text-100 focus:border-custom-primary-100 w-full rounded border px-3 py-2 focus:outline-none"
-            >
-              <option value="all_siblings_done">Every sibling under parent is completed</option>
-              <option value="completed_state">Work item is in completed state</option>
-              <option value="high_priority">Work item priority is high</option>
-              <option value="none">No conditions (always run)</option>
-            </select>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="space-y-2">
+              <label htmlFor="rule-trigger" className={LABEL}>
+                1. When
+              </label>
+              <select
+                id="rule-trigger"
+                value={triggerType}
+                onChange={(e) => setTriggerType(e.target.value)}
+                className={FIELD}
+              >
+                {Object.entries(TRIGGERS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              {triggerType === "schedule" && (
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    aria-label="How often"
+                    value={every}
+                    onChange={(e) => setEvery(e.target.value as TEvery)}
+                    className={FIELD}
+                  >
+                    <option value="day">Every day</option>
+                    <option value="week">Every week</option>
+                  </select>
+                  <input
+                    aria-label="Time"
+                    type="time"
+                    value={time}
+                    onChange={(e) => setTime(e.target.value)}
+                    className={FIELD}
+                  />
+                  {every === "week" && (
+                    <select
+                      aria-label="Day of the week"
+                      value={weekday}
+                      onChange={(e) => setWeekday(Number(e.target.value))}
+                      className={`${FIELD} col-span-2`}
+                    >
+                      {WEEKDAYS.map((day, index) => (
+                        <option key={day} value={index}>
+                          {day}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="rule-condition" className={LABEL}>
+                2. If
+              </label>
+              <select
+                id="rule-condition"
+                value={conditionType}
+                onChange={(e) => setConditionType(e.target.value)}
+                className={FIELD}
+              >
+                {Object.entries(CONDITIONS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              {conditionType === "stale" && (
+                <input
+                  aria-label="Days without an update"
+                  type="number"
+                  min={1}
+                  max={365}
+                  value={staleDays}
+                  onChange={(e) => setStaleDays(Math.max(1, Number(e.target.value) || 1))}
+                  className={FIELD}
+                />
+              )}
+              {needsCondition && (
+                <p className="text-12 text-danger-primary">
+                  A scheduled automation needs a condition, or it would change every work item.
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="rule-action" className={LABEL}>
+                3. Then
+              </label>
+              <select
+                id="rule-action"
+                value={actionType}
+                onChange={(e) => setActionType(e.target.value)}
+                className={FIELD}
+              >
+                {Object.entries(ACTIONS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              {actionType === "comment" && (
+                <input
+                  aria-label="Comment"
+                  type="text"
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder="What the comment says"
+                  className={FIELD}
+                />
+              )}
+            </div>
           </div>
 
-          <div>
-            <label htmlFor="rule-action" className="text-xs text-custom-text-200 mb-1 block font-medium">
-              3. Then (Action)
-            </label>
-            <select
-              id="rule-action"
-              value={actionType}
-              onChange={(e) => setActionType(e.target.value)}
-              className="text-sm border-custom-border-200 bg-custom-background-90 text-custom-text-100 focus:border-custom-primary-100 w-full rounded border px-3 py-2 focus:outline-none"
+          <div className="flex justify-end pt-2">
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              disabled={submitting || !name.trim() || needsCondition || needsComment}
             >
-              <option value="parent_completed_and_comment">
-                Mark parent completed & comment &quot;All sub-items finished&quot;
-              </option>
-              <option value="set_parent_completed">Mark parent completed</option>
-              <option value="set_completed">Mark work item completed</option>
-              <option value="add_comment">Add comment to work item</option>
-            </select>
+              <Plus className="mr-1 inline size-4" />
+              Add automation
+            </Button>
           </div>
-        </div>
+        </form>
+      )}
 
-        <div className="flex justify-end pt-2">
-          <Button type="submit" variant="primary" size="sm" disabled={submitting || !name.trim()}>
-            <Plus className="mr-1 inline h-4 w-4" />
-            Add Rule
-          </Button>
-        </div>
-      </form>
-
-      {/* Recent Runs Log */}
       {runs.length > 0 && (
-        <div className="border-custom-border-200 bg-custom-background-100 rounded-lg border p-5">
-          <h4 className="text-sm text-custom-text-100 mb-3 flex items-center gap-2 font-semibold">
-            <PlayCircle className="text-custom-text-300 h-4 w-4" />
-            Recent Automation Runs
-          </h4>
+        <section className="rounded-lg border border-subtle p-5">
+          <h3 className="mb-3 flex items-center gap-2 text-14 font-semibold text-primary">
+            <PlayCircle className="size-4 text-tertiary" />
+            Recent runs
+          </h3>
           <div className="overflow-x-auto">
-            <table className="text-xs text-custom-text-200 w-full text-left">
+            <table className="w-full text-left text-12 text-secondary">
               <thead>
-                <tr className="border-custom-border-200 text-custom-text-400 border-b">
-                  <th className="px-3 py-2">Status</th>
-                  <th className="px-3 py-2">Event</th>
-                  <th className="px-3 py-2">Actions Taken</th>
-                  <th className="px-3 py-2">Date</th>
+                <tr className="border-b border-subtle text-tertiary">
+                  <th className="px-3 py-2 font-medium">Status</th>
+                  <th className="px-3 py-2 font-medium">Automation</th>
+                  <th className="px-3 py-2 font-medium">Started by</th>
+                  <th className="px-3 py-2 font-medium">When</th>
                 </tr>
               </thead>
-              <tbody className="divide-custom-border-200 divide-y">
-                {runs.slice(0, 10).map((run) => (
-                  <tr key={run.id} className="hover:bg-custom-background-90">
+              <tbody className="divide-y divide-subtle">
+                {runs.slice(0, 15).map((run) => (
+                  <tr key={run.id}>
                     <td className="px-3 py-2">
-                      <span className="flex items-center gap-1.5 font-medium">
-                        {run.status === "success" && <CheckCircle2 className="text-green-500 h-3.5 w-3.5" />}
-                        {run.status === "failed" && <XCircle className="text-red-500 h-3.5 w-3.5" />}
-                        {run.status === "skipped" && <AlertCircle className="text-custom-text-400 h-3.5 w-3.5" />}
-                        <span className="capitalize">{run.status}</span>
+                      <span className="flex items-center gap-1.5 font-medium capitalize">
+                        {run.status === "success" && <CheckCircle2 className="size-3.5 text-success-primary" />}
+                        {run.status === "failed" && <XCircle className="size-3.5 text-danger-primary" />}
+                        {run.status === "skipped" && <AlertCircle className="size-3.5 text-tertiary" />}
+                        {run.status}
                       </span>
                     </td>
-                    <td className="font-mono px-3 py-2">{run.trigger_event}</td>
-                    <td className="font-mono text-custom-text-300 max-w-xs truncate px-3 py-2 text-[11px]">
-                      {run.actions_taken}
+                    <td className="px-3 py-2" title={run.actions_taken}>
+                      {ruleName(run.rule_id)}
                     </td>
-                    <td className="text-custom-text-400 px-3 py-2">
-                      {new Date(run.created_at * 1000).toLocaleString()}
+                    <td className="px-3 py-2">
+                      {run.trigger_event === "schedule" ? "Schedule" : run.trigger_event.replaceAll("_", " ")}
                     </td>
+                    <td className="px-3 py-2 text-tertiary">{new Date(run.created_at * 1000).toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

@@ -122,6 +122,7 @@ const INSTANT: ReadonlySet<TEntity> = new Set<TEntity>([
   "vote",
   "work_item_relation",
   "work_item_link",
+  "checklist_item",
   "work_item_subscription",
   "notification",
   "favorite",

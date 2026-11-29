@@ -28,7 +28,7 @@ export const ProjectAppSidebar = observer(function ProjectAppSidebar() {
     isExtendedSidebarOpened,
     isAnySidebarDropdownOpen,
   } = useAppTheme();
-  const { storedValue, setValue } = useLocalStorage("sidebarWidth", SIDEBAR_WIDTH);
+  const { storedValue, setValue } = useLocalStorage("sidebarWidth:v2", SIDEBAR_WIDTH);
   // states
   const [sidebarWidth, setSidebarWidth] = useState<number>(storedValue ?? SIDEBAR_WIDTH);
   // routes
@@ -48,7 +48,7 @@ export const ProjectAppSidebar = observer(function ProjectAppSidebar() {
     <>
       <ResizableSidebar
         showPeek={sidebarPeek}
-        defaultWidth={storedValue ?? 250}
+        defaultWidth={storedValue ?? SIDEBAR_WIDTH}
         width={sidebarWidth}
         setWidth={setSidebarWidth}
         defaultCollapsed={sidebarCollapsed}

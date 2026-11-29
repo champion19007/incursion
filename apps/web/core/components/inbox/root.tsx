@@ -8,8 +8,6 @@ import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { PanelLeft } from "lucide-react";
 // plane imports
-import { useTranslation } from "@plane/i18n";
-import { EmptyStateCompact } from "@plane/propel/empty-state";
 import { IntakeIcon } from "@plane/propel/icons";
 import { EInboxIssueCurrentTab } from "@plane/types";
 import { cn } from "@plane/utils";
@@ -33,7 +31,6 @@ export const InboxIssueRoot = observer(function InboxIssueRoot(props: TInboxIssu
   // states
   const [isMobileSidebar, setIsMobileSidebar] = useState(true);
   // plane hooks
-  const { t } = useTranslation();
   // hooks
   const { loader, error, currentTab, currentInboxProjectId, handleCurrentTab, fetchInboxIssues } = useProjectInbox();
 
@@ -108,13 +105,39 @@ export const InboxIssueRoot = observer(function InboxIssueRoot(props: TInboxIssu
             inboxIssueId={inboxIssueId.toString()}
           />
         ) : (
-          <EmptyStateCompact
-            assetKey="intake"
-            title={t("project_empty_state.intake_main.title")}
-            assetClassName="size-20"
-          />
+          <IntakeHowItWorks />
         )}
       </div>
     </>
   );
 });
+
+/** Shown beside the list when nothing is open: what Intake is for, in three steps. */
+function IntakeHowItWorks() {
+  const steps = [
+    ["Someone files a request", "With Add work item above, or as a guest of the project."],
+    ["You review it", "Accept it, decline it, mark it a duplicate, or snooze it until later."],
+    ["Accepted requests become work items", "They move into the project with their details and comments."],
+  ];
+  return (
+    <div className="hidden flex-1 items-center justify-center p-8 md:flex">
+      <div className="w-full max-w-md rounded-lg border border-subtle bg-layer-1 p-5">
+        <h2 className="text-14 font-bold text-primary">How Intake works</h2>
+        <p className="mt-1 text-12 text-secondary">Select a request on the left to review it.</p>
+        <ol className="mt-4 flex flex-col gap-3">
+          {steps.map(([title, text], index) => (
+            <li key={title} className="flex gap-3">
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-subtle text-11 font-bold text-accent-primary">
+                {index + 1}
+              </span>
+              <span>
+                <span className="block text-13 font-bold text-primary">{title}</span>
+                <span className="block text-12 text-secondary">{text}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  );
+}

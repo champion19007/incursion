@@ -20,6 +20,8 @@ export default defineConfig({
           INSTANCE_ADMIN_EMAILS: " Listed-Admin@Example.com ,second-admin@example.com",
           GOOGLE_CLIENT_ID: "test-client.apps.googleusercontent.com",
           GOOGLE_CLIENT_SECRET: "test-google-secret",
+          GITHUB_OAUTH_CLIENT_ID: "test-github-client",
+          GITHUB_OAUTH_CLIENT_SECRET: "test-github-secret",
         },
       },
     }),

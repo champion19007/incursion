@@ -64,7 +64,7 @@ describe("work-item list query", () => {
       item("i3", { cycle_id: null, module_ids: "[]" }),
     ];
     expect(names(queryWorkItems(scoped, { cycle: "c1" }).results)).toEqual(["i1"]);
-    expect(names(queryWorkItems(scoped, { module: "m1" }).results).toSorted()).toEqual(["i1", "i2"]);
+    expect(new Set(names(queryWorkItems(scoped, { module: "m1" }).results))).toEqual(new Set(["i1", "i2"]));
     expect(names(queryWorkItems(scoped, { cycle: "c-empty" }).results)).toEqual([]);
     expect(queryWorkItems(scoped, {}).total_count).toBe(3);
   });

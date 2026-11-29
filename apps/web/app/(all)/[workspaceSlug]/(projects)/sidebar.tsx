@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-import { isEmpty } from "lodash-es";
 import { observer } from "mobx-react";
 // plane helpers
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
@@ -12,16 +11,16 @@ import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { SidebarWrapper } from "@/components/sidebar/sidebar-wrapper";
 import { SidebarFavoritesMenu } from "@/components/workspace/sidebar/favorites/favorites-menu";
 import { SidebarProjectsList } from "@/components/workspace/sidebar/projects-list";
-import { SidebarQuickActions } from "@/components/workspace/sidebar/quick-actions";
+import { SidebarFooter } from "@/components/workspace/sidebar/sidebar-footer";
 import { SidebarMenuItems } from "@/components/workspace/sidebar/sidebar-menu-items";
 // hooks
-import { useFavorite } from "@/hooks/store/use-favorite";
+import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUserPermissions } from "@/hooks/store/user";
 
 export const AppSidebar = observer(function AppSidebar() {
   // store hooks
   const { allowPermissions } = useUserPermissions();
-  const { groupedFavorites } = useFavorite();
+  const { currentWorkspace } = useWorkspace();
 
   // derived values
   const canPerformWorkspaceMemberActions = allowPermissions(
@@ -29,14 +28,11 @@ export const AppSidebar = observer(function AppSidebar() {
     EUserPermissionsLevel.WORKSPACE
   );
 
-  const isFavoriteEmpty = isEmpty(groupedFavorites);
-
   return (
-    <SidebarWrapper title="Projects" quickActions={<SidebarQuickActions />}>
+    <SidebarWrapper title={currentWorkspace?.name ?? "Projects"} footer={<SidebarFooter />}>
+      {/* Main, Pinned (our favorites), Projects; Settings and invites sit in the footer. */}
       <SidebarMenuItems />
-      {/* Favorites Menu */}
-      {canPerformWorkspaceMemberActions && !isFavoriteEmpty && <SidebarFavoritesMenu />}
-      {/* Projects List */}
+      {canPerformWorkspaceMemberActions && <SidebarFavoritesMenu />}
       <SidebarProjectsList />
     </SidebarWrapper>
   );

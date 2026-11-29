@@ -184,7 +184,7 @@ export function ResizableSidebar({
       <div
         id="main-sidebar"
         className={cn(
-          "z-20 h-full border-r border-subtle bg-surface-1",
+          "z-20 h-full bg-canvas max-md:border-r max-md:border-subtle",
           !isResizing && "transition-all duration-150 ease-in-out",
           isCollapsed ? "w-0 translate-x-[-100%] opacity-0" : "translate-x-0 opacity-100",
           // Overlay the page on any narrow window, not only on touch devices.
@@ -202,7 +202,7 @@ export function ResizableSidebar({
       >
         <aside
           className={cn(
-            "group/sidebar relative flex h-full w-full flex-col overflow-hidden bg-surface-1 pt-3",
+            "group/sidebar relative flex h-full w-full flex-col overflow-hidden bg-canvas pt-1",
             isAnyExtendedSidebarExpanded && "rounded-none"
           )}
         >

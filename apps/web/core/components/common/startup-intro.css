@@ -14,16 +14,17 @@
 }
 
 .qq-intro[data-variant="full"] {
-  --qq-out-at: 10.6s;
-  --qq-out-duration: 1.4s;
+  --qq-out-at: 1.15s;
+  --qq-out-duration: 0.3s;
 }
 .qq-intro[data-variant="short"] {
-  --qq-out-at: 0.35s;
-  --qq-out-duration: 0.4s;
+  --qq-out-at: 0.25s;
+  --qq-out-duration: 0.25s;
 }
 /* Skipped: leave now, quickly, whatever point the timeline reached. */
 .qq-intro[data-skipped] {
-  animation: qq-intro-out 0.4s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  pointer-events: none;
+  animation: qq-intro-out 0.25s cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 
 .qq-intro__stage {
@@ -73,14 +74,14 @@
 
 [data-variant="full"] .qq-intro__tile {
   animation:
-    qq-draw 3.4s cubic-bezier(0.65, 0, 0.35, 1) 0.8s forwards,
-    qq-fill 1.2s ease-out 5.2s forwards;
+    qq-draw 0.55s cubic-bezier(0.65, 0, 0.35, 1) 0.05s forwards,
+    qq-fill 0.3s ease-out 0.45s forwards;
 }
 [data-variant="full"] .qq-intro__ring {
-  animation: qq-draw 2.6s cubic-bezier(0.65, 0, 0.35, 1) 2s forwards;
+  animation: qq-draw 0.45s cubic-bezier(0.65, 0, 0.35, 1) 0.2s forwards;
 }
 [data-variant="full"] .qq-intro__handle {
-  animation: qq-draw 1s cubic-bezier(0.65, 0, 0.35, 1) 4.2s forwards;
+  animation: qq-draw 0.25s cubic-bezier(0.65, 0, 0.35, 1) 0.45s forwards;
 }
 
 /* One pass of light across the finished mark. */
@@ -91,7 +92,7 @@
   transform: translateX(-120%);
 }
 [data-variant="full"] .qq-intro__sweep {
-  animation: qq-sweep 1.4s cubic-bezier(0.45, 0, 0.2, 1) 6.2s forwards;
+  animation: qq-sweep 0.5s cubic-bezier(0.45, 0, 0.2, 1) 0.6s forwards;
 }
 
 /* ---------- the name ---------- */
@@ -111,10 +112,10 @@
   opacity: 0;
 }
 [data-variant="full"] .qq-intro__name {
-  animation: qq-name 2s cubic-bezier(0.22, 1, 0.36, 1) 6.8s forwards;
+  animation: qq-name 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
 }
 [data-variant="full"] .qq-intro__tagline {
-  animation: qq-fade 1.2s ease-out 8.4s forwards;
+  animation: qq-fade 0.35s ease-out 0.4s forwards;
 }
 
 .qq-intro__skip {
@@ -125,7 +126,7 @@
   opacity: 0;
 }
 [data-variant="full"] .qq-intro__skip {
-  animation: qq-fade 0.8s ease-out 1.5s forwards;
+  animation: qq-fade 0.35s ease-out 0.2s forwards;
 }
 
 /* ---------- short version: the finished mark eases in, then the screen lifts ---------- */

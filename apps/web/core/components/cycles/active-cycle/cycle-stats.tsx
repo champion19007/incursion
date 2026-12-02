@@ -11,7 +11,6 @@ import { useTheme } from "next-themes";
 import { CalendarCheck } from "lucide-react";
 // headless ui
 import { Tab } from "@headlessui/react";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import { PriorityIcon } from "@plane/propel/icons";
 import { Tooltip } from "@plane/propel/tooltip";
@@ -29,18 +28,21 @@ import lightLabelAsset from "@/app/assets/empty-state/active-cycle/label-light.w
 import darkPriorityAsset from "@/app/assets/empty-state/active-cycle/priority-dark.webp?url";
 import lightPriorityAsset from "@/app/assets/empty-state/active-cycle/priority-light.webp?url";
 import userImage from "@/app/assets/user.png?url";
-// components
 import { SingleProgressStats } from "@/components/core/sidebar/single-progress-stats";
 import { StateDropdown } from "@/components/dropdowns/state/dropdown";
 import { SimpleEmptyState } from "@/components/empty-state/simple-empty-state-root";
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
-// hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useIntersectionObserver } from "@/hooks/use-intersection-observer";
 import useLocalStorage from "@/hooks/use-local-storage";
-// store
 import type { ActiveCycleIssueDetails } from "@/store/issue/cycle";
+
+const CYCLE_STAT_TAB_CLASS = ({ selected }: { selected: boolean }) =>
+  cn(
+    "relative z-[1] flex items-center justify-center rounded-[3px] px-2 py-1.5 text-center text-11 leading-tight font-semibold transition-colors",
+    selected ? "bg-surface-1 text-primary shadow-raised-100" : "text-tertiary hover:text-primary"
+  );
 
 export type ActiveCycleStatsProps = {
   workspaceSlug: string;
@@ -51,35 +53,34 @@ export type ActiveCycleStatsProps = {
   cycleIssueDetails?: ActiveCycleIssueDetails | { nextPageResults: boolean };
 };
 
+/** The tab index for the stored tab name. */
+const currentValue = (storedTab: string | null) => {
+  switch (storedTab) {
+    case "Priority-Issues":
+      return 0;
+    case "Assignees":
+      return 1;
+    case "Labels":
+      return 2;
+    default:
+      return 0;
+  }
+};
+
 export const ActiveCycleStats = observer(function ActiveCycleStats(props: ActiveCycleStatsProps) {
   const { workspaceSlug, projectId, cycle, cycleId, handleFiltersUpdate, cycleIssueDetails } = props;
   // local storage
   const { storedValue: tab, setValue: setTab } = useLocalStorage("activeCycleTab", "Assignees");
-  // refs
   const issuesContainerRef = useRef<HTMLDivElement | null>(null);
-  // states
   const [issuesLoaderElement, setIssueLoaderElement] = useState<HTMLDivElement | null>(null);
   // theme hook
   const { resolvedTheme } = useTheme();
   // plane hooks
   const { t } = useTranslation();
-  // derived values
   const priorityResolvedPath = resolvedTheme === "light" ? lightPriorityAsset : darkPriorityAsset;
   const assigneesResolvedPath = resolvedTheme === "light" ? lightAssigneeAsset : darkAssigneeAsset;
   const labelsResolvedPath = resolvedTheme === "light" ? lightLabelAsset : darkLabelAsset;
 
-  const currentValue = (tab: string | null) => {
-    switch (tab) {
-      case "Priority-Issues":
-        return 0;
-      case "Assignees":
-        return 1;
-      case "Labels":
-        return 2;
-      default:
-        return 0;
-    }
-  };
   const {
     issues: { fetchNextActiveCycleIssues },
   } = useIssues(EIssuesStoreType.CYCLE);
@@ -129,45 +130,9 @@ export const ActiveCycleStats = observer(function ActiveCycleStats(props: Active
             gridTemplateColumns: `repeat(3, 1fr)`,
           }}
         >
-          <Tab
-            className={({ selected }) =>
-              cn(
-                "relative z-[1] rounded-[3px] py-1.5 text-11 font-semibold text-placeholder transition duration-500 focus:outline-none",
-                {
-                  "bg-surface-1 text-tertiary": selected,
-                  "hover:text-tertiary": !selected,
-                }
-              )
-            }
-          >
-            {t("project_cycles.active_cycle.priority_issue")}
-          </Tab>
-          <Tab
-            className={({ selected }) =>
-              cn(
-                "relative z-[1] rounded-[3px] py-1.5 text-11 font-semibold text-placeholder transition duration-500 focus:outline-none",
-                {
-                  "bg-surface-1 text-tertiary": selected,
-                  "hover:text-tertiary": !selected,
-                }
-              )
-            }
-          >
-            {t("project_cycles.active_cycle.assignees")}
-          </Tab>
-          <Tab
-            className={({ selected }) =>
-              cn(
-                "relative z-[1] rounded-[3px] py-1.5 text-11 font-semibold text-placeholder transition duration-500 focus:outline-none",
-                {
-                  "bg-surface-1 text-tertiary": selected,
-                  "hover:text-tertiary": !selected,
-                }
-              )
-            }
-          >
-            {t("project_cycles.active_cycle.labels")}
-          </Tab>
+          <Tab className={CYCLE_STAT_TAB_CLASS}>{t("project_cycles.active_cycle.priority_issue")}</Tab>
+          <Tab className={CYCLE_STAT_TAB_CLASS}>{t("project_cycles.active_cycle.assignees")}</Tab>
+          <Tab className={CYCLE_STAT_TAB_CLASS}>{t("project_cycles.active_cycle.labels")}</Tab>
         </Tab.List>
 
         <Tab.Panels as={Fragment}>
@@ -188,6 +153,7 @@ export const ActiveCycleStats = observer(function ActiveCycleStats(props: Active
                       if (!issue) return null;
 
                       return (
+                        // oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions -- row opens the peek view; keep the existing markup
                         <div
                           key={issue.id}
                           className="group flex cursor-pointer items-center justify-between gap-2 rounded-md p-1 hover:bg-surface-2"
@@ -297,6 +263,7 @@ export const ActiveCycleStats = observer(function ActiveCycleStats(props: Active
                   else
                     return (
                       <SingleProgressStats
+                        // oxlint-disable-next-line react/no-array-index-key -- the unassigned bucket has no id
                         key={`unassigned-${index}`}
                         title={
                           <div className="flex items-center gap-2">
@@ -332,6 +299,7 @@ export const ActiveCycleStats = observer(function ActiveCycleStats(props: Active
               cycle?.distribution?.labels && cycle.distribution.labels.length > 0 ? (
                 cycle.distribution.labels?.map((label, index) => (
                   <SingleProgressStats
+                    // oxlint-disable-next-line react/no-array-index-key -- only used when a label has no id
                     key={label.label_id ?? `no-label-${index}`}
                     title={
                       <div className="flex items-center gap-2 truncate">

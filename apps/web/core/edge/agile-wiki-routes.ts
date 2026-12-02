@@ -94,7 +94,7 @@ route("PATCH", `${A}/wiki`, async (request, context, { slug, projectId }) => {
   return null;
 });
 
-// ---------------------------------------------------------------- wiki links
+// Wiki links
 
 type TStoredLink = { id: string; title: string; url: string; created_by: string; created_at: number };
 

@@ -9,6 +9,7 @@ import { Switch } from "@headlessui/react";
 import { cn } from "../utils";
 
 interface IToggleSwitchProps {
+  id?: string;
   value: boolean;
   onChange: (value: boolean) => void;
   label?: string;
@@ -18,15 +19,16 @@ interface IToggleSwitchProps {
 }
 
 function ToggleSwitch(props: IToggleSwitchProps) {
-  const { value, onChange, label, size = "sm", disabled, className } = props;
+  const { id, value, onChange, label, size = "sm", disabled, className } = props;
 
   return (
     <Switch
+      id={id}
       checked={value}
       disabled={disabled}
       onChange={onChange}
       className={cn(
-        "relative inline-flex h-6 w-10 flex-shrink-0 cursor-pointer rounded-full border border-subtle bg-layer-1 transition-colors duration-200 ease-in-out focus:outline-none",
+        "relative inline-flex h-6 w-10 flex-shrink-0 cursor-pointer rounded-full border border-subtle bg-layer-1 transition-colors duration-200 ease-in-out focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong",
         {
           "h-4 w-7": size === "sm",
           "h-5 w-9": size === "md",

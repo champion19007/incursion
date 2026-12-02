@@ -154,14 +154,14 @@ export const ProjectTemplates = observer(function ProjectTemplates(props: {
             onChange={(event) => setEditing({ ...editing, name: event.target.value })}
             placeholder="Template name, e.g. Bug report"
             aria-label="Template name"
-            className="rounded-md border border-subtle bg-transparent px-3 py-2 text-13"
+            className="rounded-md border border-subtle bg-layer-1 px-3 py-2 text-13 text-primary placeholder:text-placeholder"
           />
           <input
             value={editing.title}
             onChange={(event) => setEditing({ ...editing, title: event.target.value })}
             placeholder="Work item title it starts with, e.g. Bug: "
             aria-label="Work item title"
-            className="rounded-md border border-subtle bg-transparent px-3 py-2 text-13"
+            className="rounded-md border border-subtle bg-layer-1 px-3 py-2 text-13 text-primary placeholder:text-placeholder"
           />
           <textarea
             value={editing.text}
@@ -169,14 +169,14 @@ export const ProjectTemplates = observer(function ProjectTemplates(props: {
             placeholder={"Description it starts with, e.g.\nSteps to reproduce:\nExpected:\nActual:"}
             aria-label="Description"
             rows={5}
-            className="rounded-md border border-subtle bg-transparent px-3 py-2 text-13"
+            className="rounded-md border border-subtle bg-layer-1 px-3 py-2 text-13 text-primary placeholder:text-placeholder"
           />
           <label className="flex items-center gap-2 text-12 text-secondary">
             Priority
             <select
               value={editing.priority}
               onChange={(event) => setEditing({ ...editing, priority: event.target.value as TPriority })}
-              className="rounded-md border border-subtle bg-transparent px-2 py-1 text-13 text-primary"
+              className="rounded-md border border-subtle bg-layer-1 px-2 py-1 text-13 text-primary"
             >
               {PRIORITIES.map((priority) => (
                 <option key={priority} value={priority}>

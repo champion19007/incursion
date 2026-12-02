@@ -209,7 +209,7 @@ route("GET", `${P}/planning/work-items`, async (request, context, { slug, projec
   return { results, count };
 });
 
-// ---------------------------------------------------------------- key results
+// Key results
 
 const goalFor = async (s: TScope, projectId: string, goalId: string) => rowOf(s, "goals", projectId, goalId);
 

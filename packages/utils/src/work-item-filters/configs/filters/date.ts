@@ -4,13 +4,12 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import type { TFilterProperty } from "@plane/types";
 // local imports
 import type { TCreateFilterConfig, TCreateDateFilterParams } from "../../../rich-filters";
 import { createFilterConfig, getSupportedDateOperators } from "../../../rich-filters";
 
-// ------------ Date filters ------------
+// Date filters ------------
 
 /**
  * Get the start date filter config

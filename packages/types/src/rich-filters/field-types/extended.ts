@@ -11,7 +11,7 @@ import type { TFilterValue } from "../expression";
  */
 export const EXTENDED_FILTER_FIELD_TYPE = {} as const;
 
-// -------- UNION TYPES --------
+// UNION TYPES --------
 
 /**
  * All extended filter configurations

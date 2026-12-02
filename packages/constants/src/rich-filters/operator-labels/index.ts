@@ -36,7 +36,7 @@ export const DATE_OPERATOR_LABELS_MAP: Record<TAllAvailableDateFilterOperatorsFo
   ...NEGATED_DATE_OPERATOR_LABELS_MAP,
 } as const;
 
-// -------- RE-EXPORTS --------
+// RE-EXPORTS --------
 
 export * from "./core";
 export * from "./extended";

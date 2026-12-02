@@ -15,7 +15,9 @@ type Props = {
 
 function DefaultLayout({ children, gradient = false, className }: Props) {
   return (
-    <div className={cn(`h-screen w-full overflow-hidden ${gradient ? "" : "bg-surface-1"}`, className)}>{children}</div>
+    <main className={cn(`h-screen w-full overflow-hidden ${gradient ? "" : "bg-surface-1"}`, className)}>
+      {children}
+    </main>
   );
 }
 

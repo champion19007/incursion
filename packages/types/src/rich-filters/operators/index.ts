@@ -21,7 +21,7 @@ import {
   EXTENDED_MULTI_VALUE_OPERATORS,
 } from "./extended";
 
-// -------- COMPOSED OPERATORS --------
+// COMPOSED OPERATORS --------
 
 export const LOGICAL_OPERATOR = {
   ...CORE_LOGICAL_OPERATOR,
@@ -48,7 +48,7 @@ export const MULTI_VALUE_OPERATORS: ReadonlyArray<TSupportedOperators> = [
   ...EXTENDED_MULTI_VALUE_OPERATORS,
 ] as const;
 
-// -------- COMPOSED TYPES --------
+// COMPOSED TYPES --------
 
 export type TLogicalOperator = (typeof LOGICAL_OPERATOR)[keyof typeof LOGICAL_OPERATOR];
 export type TEqualityOperator = (typeof EQUALITY_OPERATOR)[keyof typeof EQUALITY_OPERATOR];
@@ -66,7 +66,7 @@ export type TSupportedOperators = TCoreSupportedOperators | TExtendedSupportedOp
  */
 export type TAllAvailableOperatorsForDisplay = TSupportedOperators;
 
-// -------- RE-EXPORTS --------
+// RE-EXPORTS --------
 
 export * from "./core";
 export * from "./extended";

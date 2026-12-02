@@ -167,7 +167,7 @@ const pack = (
   return { format: FORMAT, source, states, cycles, items, warnings: [...new Set(warnings)] };
 };
 
-// ---------------------------------------------------------------- Trello (board JSON export)
+// Trello (board JSON export)
 
 export const isTrello = (raw: TJson) => Array.isArray(raw.cards) && Array.isArray(raw.lists);
 
@@ -215,7 +215,7 @@ export const trelloPack = (raw: TJson) => {
   );
 };
 
-// ---------------------------------------------------------------- Jira (CSV export)
+// Jira (CSV export)
 
 const jiraKind = (type: string): TItem["kind"] => {
   const lower = type.toLowerCase();
@@ -259,7 +259,7 @@ export const jiraPack = (rows: Record<string, string[]>[]) => {
   );
 };
 
-// ---------------------------------------------------------------- Asana (CSV export)
+// Asana (CSV export)
 
 export const asanaPack = (rows: Record<string, string[]>[]) => {
   const groups = new Map<string, TGroup>([["Done", "completed"]]);
@@ -293,7 +293,7 @@ export const asanaPack = (rows: Record<string, string[]>[]) => {
   );
 };
 
-// ---------------------------------------------------------------- Pivotal Tracker (CSV export)
+// Pivotal Tracker (CSV export)
 
 const PIVOTAL_GROUPS: Record<string, TGroup> = {
   unscheduled: "backlog",
@@ -345,7 +345,7 @@ export const pivotalPack = (rows: Record<string, string[]>[]) => {
   );
 };
 
-// ---------------------------------------------------------------- choosing by file
+// Choosing by file
 
 /** A CSV export's planning pack, by its header; undefined when it is no export we know. */
 export const csvPack = (input: string) => {
@@ -358,7 +358,7 @@ export const csvPack = (input: string) => {
   return undefined;
 };
 
-// ---------------------------------------------------------------- GitHub (issues, by token)
+// GitHub (issues, by token)
 
 /** A repository's issues as a planning pack; pull requests are left out. */
 export const githubPack = (repository: string, issues: TJson[]) => {

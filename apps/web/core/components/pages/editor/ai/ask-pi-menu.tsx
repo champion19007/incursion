@@ -5,14 +5,11 @@
  */
 
 import { useState } from "react";
-import { CircleArrowUp, CornerDownRight, RefreshCcw, Sparkles } from "lucide-react";
+import { CircleArrowUp, CornerDownRight, PenLine, RefreshCcw } from "lucide-react";
 // ui
 import { Tooltip } from "@plane/propel/tooltip";
-// components
 import { cn } from "@plane/utils";
 import { RichTextEditor } from "@/components/editor/rich-text";
-// helpers
-// hooks
 import { useWorkspace } from "@/hooks/store/use-workspace";
 
 type Props = {
@@ -25,11 +22,8 @@ type Props = {
 
 export function AskPiMenu(props: Props) {
   const { handleInsertText, handleRegenerate, isRegenerating, response, workspaceSlug } = props;
-  // states
   const [query, setQuery] = useState("");
-  // store hooks
   const { getWorkspaceBySlug } = useWorkspace();
-  // derived values
   const workspaceId = getWorkspaceBySlug(workspaceSlug)?.id ?? "";
 
   return (
@@ -40,7 +34,7 @@ export function AskPiMenu(props: Props) {
         })}
       >
         <span className="grid size-7 flex-shrink-0 place-items-center rounded-full border border-subtle text-secondary">
-          <Sparkles className="size-3" />
+          <PenLine className="size-3" aria-hidden="true" />
         </span>
         {response ? (
           <div>
@@ -59,7 +53,7 @@ export function AskPiMenu(props: Props) {
             <div className="mt-3 flex items-center gap-4">
               <button
                 type="button"
-                className="rounded-sm p-1 text-13 font-medium text-tertiary outline-none hover:bg-layer-1"
+                className="rounded-sm p-1 text-13 font-medium text-tertiary hover:bg-layer-1 hover:text-primary"
                 onClick={() => handleInsertText(false)}
               >
                 Replace selection
@@ -67,7 +61,8 @@ export function AskPiMenu(props: Props) {
               <Tooltip tooltipContent="Add to next line">
                 <button
                   type="button"
-                  className="grid size-6 flex-shrink-0 place-items-center rounded-sm outline-none hover:bg-layer-1"
+                  aria-label="Add to next line"
+                  className="grid size-6 flex-shrink-0 place-items-center rounded-sm hover:bg-layer-1"
                   onClick={() => handleInsertText(true)}
                 >
                   <CornerDownRight className="size-4 text-tertiary" />
@@ -76,7 +71,8 @@ export function AskPiMenu(props: Props) {
               <Tooltip tooltipContent="Re-generate response">
                 <button
                   type="button"
-                  className="grid size-6 flex-shrink-0 place-items-center rounded-sm outline-none hover:bg-layer-1"
+                  aria-label="Regenerate response"
+                  className="grid size-6 flex-shrink-0 place-items-center rounded-sm hover:bg-layer-1"
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -94,20 +90,22 @@ export function AskPiMenu(props: Props) {
             </div>
           </div>
         ) : (
-          <p className="text-13 text-secondary">AI is answering...</p>
+          <p className="text-13 text-secondary">Drafting response…</p>
         )}
       </div>
       <div className="px-4 py-3">
-        <div className="flex items-center gap-2 rounded-md border border-subtle p-2">
+        <div className="flex items-center gap-2 rounded-md border border-subtle p-2 transition-colors focus-within:border-accent-strong focus-within:ring-2 focus-within:ring-accent-strong/20">
           <span className="grid size-3 flex-shrink-0 place-items-center">
-            <Sparkles className="size-3 text-secondary" />
+            <PenLine className="size-3 text-secondary" aria-hidden="true" />
           </span>
           <input
             type="text"
-            className="w-full border-none bg-transparent text-13 outline-none placeholder:text-placeholder"
+            data-inline-input
+            aria-label="Prompt instructions"
+            className="w-full border-none bg-transparent text-13 outline-none placeholder:text-placeholder focus-visible:outline-none"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tell AI what to do..."
+            placeholder="Write instructions…"
           />
           <span className="grid size-4 flex-shrink-0 place-items-center">
             <CircleArrowUp className="size-4 text-secondary" />

@@ -11,14 +11,11 @@ import { Controller, useForm } from "react-hook-form"; // services
 import { usePopper } from "react-popper";
 import { AlertCircle } from "lucide-react";
 import { Popover, Transition } from "@headlessui/react";
-// plane imports
 import type { EditorRefApi } from "@plane/editor";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { Input } from "@plane/ui";
-// components
 import { RichTextEditor } from "@/components/editor/rich-text";
-// services
 import { AIService } from "@/services/ai.service";
 const aiService = new AIService();
 
@@ -30,6 +27,7 @@ type Props = {
   placement?: Placement;
   prompt?: string;
   button: React.ReactNode;
+  onTriggerClick?: () => void;
   className?: string;
   workspaceId: string;
   workspaceSlug: string;
@@ -50,17 +48,16 @@ export function GptAssistantPopover(props: Props) {
     placement,
     prompt,
     button,
+    onTriggerClick,
     className = "",
     workspaceId,
     workspaceSlug,
     projectId,
   } = props;
-  // states
   const [response, setResponse] = useState("");
   const [invalidResponse, setInvalidResponse] = useState(false);
   const [referenceElement, setReferenceElement] = useState<HTMLButtonElement | null>(null);
   const [popperElement, setPopperElement] = useState<HTMLDivElement | null>(null);
-  // refs
   const editorRef = useRef<EditorRefApi>(null);
   const responseRef = useRef<EditorRefApi>(null);
   // popper
@@ -198,7 +195,12 @@ export function GptAssistantPopover(props: Props) {
   return (
     <Popover as="div" className={`relative w-min text-left`}>
       <Popover.Button as={Fragment}>
-        <button ref={setReferenceElement} className="flex items-center" tabIndex={-1}>
+        <button
+          type="button"
+          ref={setReferenceElement}
+          onClick={onTriggerClick}
+          className="flex items-center rounded-sm"
+        >
           {button}
         </button>
       </Popover.Button>
@@ -214,7 +216,7 @@ export function GptAssistantPopover(props: Props) {
       >
         <Popover.Panel
           as="div"
-          className={`shadow fixed z-10 flex w-full max-w-full min-w-[50rem] flex-col space-y-4 overflow-hidden rounded-[10px] border border-subtle bg-surface-1 p-4 ${className}`}
+          className={`shadow fixed z-10 flex w-[min(48rem,calc(100vw-2rem))] max-w-full flex-col space-y-4 overflow-hidden rounded-[10px] border border-subtle bg-surface-1 p-4 ${className}`}
           ref={setPopperElement as Ref<HTMLDivElement>}
           style={styles.popper}
           {...attributes.popper}
@@ -271,6 +273,7 @@ export function GptAssistantPopover(props: Props) {
                   prompt && prompt !== "" ? "Tell AI what action to perform on this content..." : "Ask AI anything..."
                 }`}
                 className="w-full"
+                // oxlint-disable-next-line jsx_a11y/no-autofocus -- the prompt field is the popover's only task
                 autoFocus
               />
             )}

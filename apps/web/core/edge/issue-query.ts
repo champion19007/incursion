@@ -73,7 +73,7 @@ const groupsOf = (item: TWorkItem, groupBy: string): string[] => {
   return values.length > 0 ? values : [NONE];
 };
 
-// ---------------------------------------------------------------- filters
+// Filters
 
 type TCondition = Record<string, unknown>;
 
@@ -118,7 +118,7 @@ const parseFilters = (raw: string | undefined): unknown => {
   }
 };
 
-// ---------------------------------------------------------------- ordering
+// Ordering
 
 const compareBy = (orderBy: string | undefined) => {
   const descending = orderBy?.startsWith("-") ?? false;
@@ -147,7 +147,7 @@ const compareBy = (orderBy: string | undefined) => {
   };
 };
 
-// ---------------------------------------------------------------- response
+// Response
 
 const bucket = (items: TWorkItem[], groupBy: string | undefined) => {
   const groups: Record<string, TWorkItem[]> = {};

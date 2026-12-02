@@ -133,4 +133,32 @@ describe("automation browser routes", () => {
     const guestRuns = await call(context, "GET", `${base}/automation-runs`);
     expect(guestRuns.status).toBe(403);
   });
+
+  it("handles Digital PM config/run and Agent customize routes with admin checks", async () => {
+    const { context, base, projectId } = await setup();
+    const copy = await context.copy("acme");
+
+    const state = await call(context, "GET", `${base}/digital-pm`);
+    expect(state.status).toBe(200);
+    expect(state.data.config).toMatchObject({ enabled: false, cadence: "daily" });
+
+    const updated = await call(context, "PATCH", `${base}/digital-pm`, { enabled: true, autoCloseStaleDays: 21 });
+    expect(updated.status).toBe(200);
+    expect(updated.data.config).toMatchObject({ enabled: true, autoCloseStaleDays: 21 });
+
+    const ran = await call(context, "POST", `${base}/digital-pm/run`, {});
+    expect(ran.status).toBe(201);
+
+    const drafted = await call(context, "POST", `${base}/automations/ai-customize`, {
+      command: "Auto-close stale items after 14 days",
+    });
+    expect(drafted.status).toBe(201);
+    expect(drafted.data.mode).toBe("rule");
+
+    await copy.query("UPDATE project_members SET role = 15 WHERE project_id = ?", [projectId]);
+    const memberDraft = await call(context, "POST", `${base}/automations/ai-customize`, {
+      command: "Auto-close stale items",
+    });
+    expect(memberDraft.status).toBe(403);
+  });
 });

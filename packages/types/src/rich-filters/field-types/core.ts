@@ -18,7 +18,7 @@ export const CORE_FILTER_FIELD_TYPE = {
   MULTI_SELECT: "multi_select",
 } as const;
 
-// -------- DATE FILTER CONFIGURATIONS --------
+// DATE FILTER CONFIGURATIONS --------
 
 type TBaseDateFilterFieldConfig = TBaseFilterFieldConfig & {
   min?: Date;
@@ -47,7 +47,7 @@ export type TDateRangeFilterFieldConfig<V extends TFilterValue> = TBaseDateFilte
   defaultValue?: V[];
 };
 
-// -------- SELECT FILTER CONFIGURATIONS --------
+// SELECT FILTER CONFIGURATIONS --------
 
 /**
  * Single-select filter configuration - dropdown with one selectable option.
@@ -73,7 +73,7 @@ export type TMultiSelectFilterFieldConfig<V extends TFilterValue> = TBaseFilterF
   singleValueOperator: TSupportedOperators;
 };
 
-// -------- UNION TYPES --------
+// UNION TYPES --------
 
 /**
  * All core filter configurations

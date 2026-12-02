@@ -58,7 +58,7 @@ export const prepareIntegration = ({ sql, actorId, op, fields, existing, stamp }
   return { fields: { ...fields, is_active: 1, ...stamp }, projectId, ownerId: null, resync: [] };
 };
 
-// ---------------------------------------------------------------- secrets and signatures
+// Secrets and signatures
 
 const encoder = new TextEncoder();
 const hex = (bytes: ArrayBuffer) =>
@@ -106,7 +106,7 @@ export const verifiedProviders = async (secret: string, headers: Headers, body: 
   return verified;
 };
 
-// ---------------------------------------------------------------- reading a delivery
+// Reading a delivery
 
 type TJson = Record<string, unknown>;
 const record = (value: unknown): TJson =>
@@ -341,7 +341,7 @@ const workflowsOf = (sql: TSqlLike, projectId: string): Record<string, string[]>
   }
 };
 
-// ---------------------------------------------------------------- applying a delivery
+// Applying a delivery
 
 export type THookResult = { status: number; body: TJson };
 const refuse = (status: number, error: string): THookResult => ({ status, body: { error } });

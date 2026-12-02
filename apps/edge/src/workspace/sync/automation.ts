@@ -195,6 +195,21 @@ const evaluateConditions = (sql: TSqlLike, workItem: TRow, conditionsJson: strin
       continue;
     }
 
+    if (type === "open") {
+      const group = rowOf(sql, "state", String(workItem.state_id))?.state_group;
+      if (group === "completed" || group === "cancelled") return false;
+      continue;
+    }
+
+    if (type === "has_sub_items") {
+      const childCount = Number(
+        one(sql, "SELECT COUNT(*) AS cnt FROM work_items WHERE parent_id = ? AND archived_at IS NULL", workItem.id)
+          ?.cnt ?? 0
+      );
+      if (childCount === 0) return false;
+      continue;
+    }
+
     if (type === "due_within_days") {
       // Open, with a target date from today up to N days ahead.
       const days = Number(expected);
@@ -436,6 +451,12 @@ const executeActions = (
       continue;
     }
 
+    if (actionType === "archive" || actionType === "archive_item") {
+      const archivedAt = Math.floor(Date.now() / 1000);
+      updateItem(targetId, { archived_at: archivedAt }, { action: "archive_item", target: targetId });
+      continue;
+    }
+
     if (actionType === "notify") {
       const receiverId = String(action.user_id ?? action.receiver_id ?? "");
       const item = rowOf(sql, "work_item", targetId);
@@ -590,7 +611,7 @@ const logRun = (
     nowSeconds
   );
 
-// ---------------------------------------------------------------- scheduled loops
+// Scheduled loops
 
 const DAY_MS = 86_400_000;
 /** Work items one scheduled run may change. */

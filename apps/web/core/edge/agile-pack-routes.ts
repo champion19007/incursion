@@ -121,7 +121,7 @@ const stableId = async (...parts: string[]) => {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 };
 
-// ---------------------------------------------------------------- Taiga's export format
+// Taiga's export format
 
 const PRIORITY_NAMES: Record<string, string> = {
   none: "none",
@@ -317,7 +317,7 @@ const taigaPack = async (source: TJson) => {
   return taigaPackWith(source, (value) => keys.get(value)!);
 };
 
-// ---------------------------------------------------------------- reading an archive
+// Reading an archive
 
 const rowsOf = (raw: TJson, name: string, limit: number) => {
   const data = raw[name] ?? [];
@@ -481,7 +481,7 @@ const readPack = async (raw: unknown): Promise<TPack> => {
   };
 };
 
-// ---------------------------------------------------------------- export
+// Export
 
 const configRow = (s: TScope, projectId: string) =>
   one(s.copy, "SELECT * FROM agile_configs WHERE project_id = ?", projectId);
@@ -594,7 +594,7 @@ route("GET", `${A}/portability`, async (request, context, { slug, projectId }) =
   return new Blob([JSON.stringify(pack)], { type: "application/json" });
 });
 
-// ---------------------------------------------------------------- import
+// Import
 
 /** Epics first, then other top-level work, then the tasks beneath it. */
 const rank = (item: TPackItem) => (item.parent_key ? 2 : item.kind === "epic" ? 0 : 1);

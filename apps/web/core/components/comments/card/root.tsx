@@ -6,7 +6,6 @@
 
 import { useRef, useState } from "react";
 import { observer } from "mobx-react";
-// plane imports
 import type { EditorRefApi } from "@plane/editor";
 import type { TIssueComment, TCommentsOperations } from "@plane/types";
 // local imports
@@ -25,6 +24,7 @@ type TCommentCard = {
   enableReplies: boolean;
   disabled?: boolean;
   projectId?: string;
+  onReply?: () => void;
 };
 
 export const CommentCard = observer(function CommentCard(props: TCommentCard) {
@@ -36,14 +36,13 @@ export const CommentCard = observer(function CommentCard(props: TCommentCard) {
     ends,
     showAccessSpecifier,
     showCopyLinkOption,
+    enableReplies,
     disabled = false,
     projectId,
+    onReply,
   } = props;
-  // states
   const [isEditing, setIsEditing] = useState(false);
-  // refs
   const readOnlyEditorRef = useRef<EditorRefApi>(null);
-  // derived values
   const workspaceId = comment?.workspace;
 
   if (!comment || !workspaceId) return null;
@@ -62,6 +61,7 @@ export const CommentCard = observer(function CommentCard(props: TCommentCard) {
         workspaceSlug={workspaceSlug}
         isEditing={isEditing}
         setIsEditing={setIsEditing}
+        onReply={enableReplies ? onReply : undefined}
         renderQuickActions={() => (
           <CommentQuickActions
             activityOperations={activityOperations}

@@ -53,12 +53,14 @@ export const TABLE: Record<TEntity, string> = {
   automation_rule: "automation_rules",
   reaction: "reactions",
   checklist_item: "checklist_items",
+  recurring_work_item: "recurring_work_items",
 };
 
 /** Table names, children first: the order to delete in. */
 export const TABLES_CHILDREN_FIRST = [
   "reactions",
   "automation_rules",
+  "recurring_work_items",
   "agile_deliveries",
   "agile_integrations",
   "agile_snapshots",
@@ -188,6 +190,7 @@ const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string, t: (nam
       sql.exec(`UPDATE ${t("work_items")} SET section_id = NULL WHERE section_id = ?`, entityId);
       return;
     case "comment":
+      sql.exec(`UPDATE ${t("comments")} SET parent_id = NULL WHERE parent_id = ?`, entityId);
       sql.exec(`DELETE FROM ${t("reactions")} WHERE comment_id = ?`, entityId);
       return;
     case "work_item":

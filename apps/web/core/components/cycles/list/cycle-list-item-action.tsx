@@ -9,22 +9,21 @@ import React, { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { Eye, ArrowRight, CalendarDays } from "lucide-react";
-// plane imports
+import { Eye, ArrowRight, CalendarDays, FileText } from "lucide-react";
+import { AiSummaryModal } from "@/components/ai/summary-modal";
 import { EUserPermissions, EUserPermissionsLevel, IS_FAVORITE_MENU_OPEN } from "@plane/constants";
 import { useLocalStorage } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
+import { Button } from "@plane/propel/button";
 import { TransferIcon, WorkItemsIcon, MembersPropertyIcon } from "@plane/propel/icons";
 import { setPromiseToast } from "@plane/propel/toast";
 import { Tooltip } from "@plane/propel/tooltip";
 import type { ICycle, TCycleGroups } from "@plane/types";
 import { Avatar, AvatarGroup, FavoriteStar } from "@plane/ui";
 import { getDate, getFileURL, generateQueryParams } from "@plane/utils";
-// components
 import { DateRangeDropdown } from "@/components/dropdowns/date-range";
 import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
 import { MergedDateDisplay } from "@/components/dropdowns/merged-date";
-// hooks
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useMember } from "@/hooks/store/use-member";
 import { useUserPermissions } from "@/hooks/store/user";
@@ -51,20 +50,16 @@ const defaultValues: Partial<ICycle> = {
 
 export const CycleListItemAction = observer(function CycleListItemAction(props: Props) {
   const { workspaceSlug, projectId, cycleId, cycleDetails, parentRef, isActive = false } = props;
-  // router
   const { projectId: routerProjectId } = useParams();
-  //states
   const [transferIssuesModal, setTransferIssuesModal] = useState(false);
-  // hooks
+  const [wrapUpOpen, setWrapUpOpen] = useState(false);
   const { isMobile } = usePlatformOS();
   const { t } = useTranslation();
   const { isProjectTimeZoneDifferent, getProjectUTCOffset, renderFormattedDateInUserTimezone } =
     useTimeZoneConverter(projectId);
-  // router
   const router = useAppRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
-  // store hooks
   const { addCycleToFavorites, removeCycleFromFavorites } = useCycle();
   const { allowPermissions } = useUserPermissions();
 
@@ -81,7 +76,6 @@ export const CycleListItemAction = observer(function CycleListItemAction(props: 
     defaultValues,
   });
 
-  // derived values
   const cycleStatus = cycleDetails.status ? (cycleDetails.status.toLocaleLowerCase() as TCycleGroups) : "draft";
 
   const showIssueCount = useMemo(() => cycleStatus === "draft" || cycleStatus === "upcoming", [cycleStatus]);
@@ -101,7 +95,6 @@ export const CycleListItemAction = observer(function CycleListItemAction(props: 
     projectId
   );
 
-  // handlers
   const handleAddToFavorites = (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     if (!workspaceSlug || !projectId) return;
@@ -158,7 +151,6 @@ export const CycleListItemAction = observer(function CycleListItemAction(props: 
       });
   }, [cycleDetails, reset]);
 
-  // handlers
   const openCycleOverview = (e: MouseEvent<HTMLButtonElement | HTMLAnchorElement>) => {
     e.preventDefault();
     e.stopPropagation();
@@ -299,6 +291,20 @@ export const CycleListItemAction = observer(function CycleListItemAction(props: 
           selected={!!cycleDetails.is_favorite}
         />
       )}
+      <Button
+        type="button"
+        variant="secondary"
+        size="base"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setWrapUpOpen(true);
+        }}
+        title="Cycle wrap-up summary"
+      >
+        <FileText className="size-3 text-tertiary" aria-hidden="true" />
+        Wrap-up
+      </Button>
       <div className="hidden md:block">
         <CycleQuickActions
           parentRef={parentRef}
@@ -307,6 +313,15 @@ export const CycleListItemAction = observer(function CycleListItemAction(props: 
           workspaceSlug={workspaceSlug}
         />
       </div>
+      <AiSummaryModal
+        mode="cycle-wrap-up"
+        isOpen={wrapUpOpen}
+        onClose={() => setWrapUpOpen(false)}
+        workspaceSlug={workspaceSlug}
+        projectId={projectId}
+        cycleId={cycleId}
+        cycleName={cycleDetails.name}
+      />
     </>
   );
 });

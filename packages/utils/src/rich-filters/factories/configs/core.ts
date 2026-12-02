@@ -4,14 +4,13 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import type { TFilterValue, TSupportedOperators, TBaseFilterFieldConfig } from "@plane/types";
 import { FILTER_FIELD_TYPE } from "@plane/types";
 // local imports
 import type { IFilterIconConfig } from "./shared";
 import { createFilterFieldConfig } from "./shared";
 
-// ------------ Selection filters ------------
+// Selection filters ------------
 
 /**
  * Options transformation interface for selection filters
@@ -96,7 +95,7 @@ export const getMultiSelectConfig = <
       })),
   });
 
-// ------------ Date filters ------------
+// Date filters ------------
 
 /**
  * Date filter configuration

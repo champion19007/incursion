@@ -4,14 +4,14 @@
  * See the LICENSE file for details.
  */
 
-// ----------------------------- EXACT Operator -----------------------------
+// EXACT Operator -----------------------------
 export type TExtendedExactOperatorConfigs = never;
 
-// ----------------------------- IN Operator -----------------------------
+// IN Operator -----------------------------
 export type TExtendedInOperatorConfigs = never;
 
-// ----------------------------- RANGE Operator -----------------------------
+// RANGE Operator -----------------------------
 export type TExtendedRangeOperatorConfigs = never;
 
-// ----------------------------- Extended Operator Specific Configs -----------------------------
+// Extended Operator Specific Configs -----------------------------
 export type TExtendedOperatorSpecificConfigs = unknown;

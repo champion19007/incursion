@@ -5,7 +5,7 @@
  */
 
 import React, { useCallback, useMemo, useState } from "react";
-import { ChevronDown, Columns3, ListOrdered, ReceiptText, Target } from "lucide-react";
+import { Bot, ChevronDown, Columns3, ListOrdered, ReceiptText, Target } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { observer } from "mobx-react";
 import Link from "next/link";
@@ -15,9 +15,7 @@ import { useTranslation } from "@plane/i18n";
 import { CycleIcon, IntakeIcon, ModuleIcon, PageIcon, ViewsIcon, WorkItemsIcon } from "@plane/propel/icons";
 import type { EUserProjectRoles } from "@plane/types";
 // plane ui
-// components
 import { SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
-// hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
@@ -46,7 +44,6 @@ type TProjectItemsProps = {
 export const ProjectNavigation = observer(function ProjectNavigation(props: TProjectItemsProps) {
   const { workspaceSlug, projectId, additionalNavigationItems } = props;
   const { workItem: workItemIdentifierFromRoute } = useParams();
-  // store hooks
   const { t } = useTranslation();
   const { isExtendedProjectSidebarOpened, toggleExtendedProjectSidebar, toggleSidebar } = useAppTheme();
   const { getPartialProjectById } = useProject();
@@ -61,13 +58,11 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
   const [agileCollapsed, setAgileCollapsed] = useState(false);
   const agileActive = pathname.includes(`/${workspaceSlug}/projects/${projectId}/agile`);
   const currentAgileView = getAgileView(searchParams);
-  // derived values
   const workItemId = workItemIdentifierFromRoute
     ? getIssueIdByIdentifier(workItemIdentifierFromRoute?.toString())
     : undefined;
   const workItem = workItemId ? getIssueById(workItemId) : undefined;
   const project = getPartialProjectById(projectId);
-  // handlers
   const handleProjectClick = () => {
     if (window.innerWidth < 768) {
       toggleSidebar();
@@ -161,6 +156,16 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         sortOrder: 8,
       },
       {
+        i18n_key: "Agent",
+        key: "ai_agent",
+        name: "Agent",
+        href: `/${slug}/ai-agent?projectId=${id}`,
+        icon: Bot,
+        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER, EUserPermissions.GUEST],
+        shouldRender: true,
+        sortOrder: 8.5,
+      },
+      {
         i18n_key: "agile.costs.heading",
         key: "costs",
         name: "Budget & costs",
@@ -217,12 +222,16 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
       // is active
       const isWorkItemActive = item.key === "work_items" && workItemCondition;
       const isEpicActive = item.key === "epics" && epicCondition;
+      const isProjectAgentActive =
+        item.key === "ai_agent" &&
+        pathname.includes(`/${workspaceSlug}/ai-agent`) &&
+        searchParams.get("projectId") === projectId;
       // pathname condition
       const isPathnameActive = pathname.includes(item.href);
       // return
-      return isWorkItemActive || isEpicActive || isPathnameActive;
+      return isWorkItemActive || isEpicActive || isProjectAgentActive || isPathnameActive;
     },
-    [pathname, workItem, workItemId, projectId]
+    [pathname, searchParams, workItem, workItemId, workspaceSlug, projectId]
   );
 
   if (!project) return null;

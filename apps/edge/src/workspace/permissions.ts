@@ -75,7 +75,7 @@ export const canUploadFile = (actorRole: TRole | null): TDenied | null => {
   return null;
 };
 
-// ---------------------------------------------------------------- projects (Django: app/views/project, state,
+// Projects (Django: app/views/project, state,
 // issue, label, comment). `ws` is the actor's workspace role, `pr` their project role (null: not a member).
 
 /** project/base.py create: workspace admins and members. */
@@ -190,7 +190,7 @@ export const canEditComment = (pr: TRole | null, isAuthor: boolean): TDenied | n
   return pr === ROLE.ADMIN || isAuthor ? null : deny(403, "admin_or_author_required");
 };
 
-// ---------------------------------------------------------------- cycles and modules
+// Cycles and modules
 // cycle/base.py, module/base.py, cycle/issue.py, module/issue.py: every project member sees
 // them; admins and members create and change them and move work items in and out; project
 // admins or the creator delete them.
@@ -201,7 +201,7 @@ export const canManagePlanning = (pr: TRole | null): TDenied | null =>
 export const canDeletePlanning = (pr: TRole | null, isCreator: boolean): TDenied | null =>
   pr !== null && (pr === ROLE.ADMIN || isCreator) ? null : deny(403, "project_admin_or_creator_required");
 
-// ---------------------------------------------------------------- saved views
+// Saved views
 // view/base.py: any project member saves views; only the creator edits one; a project admin or
 // the creator deletes it. Public views are seen by project members (guests only with "view
 // all"); private views only by their owner.
@@ -214,7 +214,7 @@ export const canEditView = (isCreator: boolean): TDenied | null => (isCreator ? 
 export const canSeeView = (pr: TRole | null, guestViewAll: boolean, isPublic: boolean, isOwner: boolean) =>
   pr !== null && (isOwner || (isPublic && (pr !== ROLE.GUEST || guestViewAll)));
 
-// ---------------------------------------------------------------- planning tools
+// Planning tools
 // Goals, key results, ideas and boards (planning.py, goal_metric.py, board.py): project admins
 // and members see and add them; guests do not use them. The creator or a project admin changes
 // one. A goal's key results follow the goal's rule; a card follows its own creator.
@@ -229,7 +229,7 @@ export const canAddPlanningItem = (pr: TRole | null): TDenied | null => {
 export const canEditPlanningItem = (pr: TRole | null, isCreator: boolean): TDenied | null =>
   pr === ROLE.ADMIN || isCreator ? null : deny(403, "admin_or_creator_required");
 
-// ---------------------------------------------------------------- agile configuration
+// Agile configuration
 // agile.py AgileConfigurationEndpoint: project admins and members read it (see
 // canSeePlanningTools); only project admins change it.
 
@@ -239,7 +239,7 @@ export const canConfigureAgile = (pr: TRole | null): TDenied | null => {
   return pr === ROLE.ADMIN ? null : deny(403, "project_admin_required");
 };
 
-// ---------------------------------------------------------------- budget and costs
+// Budget and costs
 // cost.py: only project admins see or change the budget, cost rates and expenses.
 
 export const canSeeCosts = (pr: TRole | null) => pr === ROLE.ADMIN;

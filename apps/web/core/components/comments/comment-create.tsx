@@ -7,16 +7,12 @@
 import { useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { useForm, Controller } from "react-hook-form";
-// plane imports
 import { EIssueCommentAccessSpecifier } from "@plane/constants";
 import type { EditorRefApi } from "@plane/editor";
 import type { TIssueComment, TCommentsOperations } from "@plane/types";
 import { cn, isCommentEmpty } from "@plane/utils";
-// components
 import { LiteTextEditor } from "@/components/editor/lite-text";
-// hooks
 import { useWorkspace } from "@/hooks/store/use-workspace";
-// services
 import { FileService } from "@/services/file.service";
 
 type TCommentCreate = {
@@ -25,10 +21,11 @@ type TCommentCreate = {
   activityOperations: TCommentsOperations;
   showToolbarInitially?: boolean;
   projectId?: string;
+  parentId?: string;
+  onCancel?: () => void;
   onSubmitCallback?: (elementId: string) => void;
 };
 
-// services
 const fileService = new FileService();
 
 export const CommentCreate = observer(function CommentCreate(props: TCommentCreate) {
@@ -38,15 +35,13 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
     activityOperations,
     showToolbarInitially = false,
     projectId,
+    parentId,
+    onCancel,
     onSubmitCallback,
   } = props;
-  // states
   const [uploadedAssetIds, setUploadedAssetIds] = useState<string[]>([]);
-  // refs
   const editorRef = useRef<EditorRefApi>(null);
-  // store hooks
   const workspaceStore = useWorkspace();
-  // derived values
   const workspaceId = workspaceStore.getWorkspaceBySlug(workspaceSlug)?.id as string;
   // form info
   const {
@@ -63,7 +58,8 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
 
   const onSubmit = async (formData: Partial<TIssueComment>) => {
     try {
-      const comment = await activityOperations.createComment(formData);
+      const payload = parentId ? { ...formData, parent_id: parentId } : formData;
+      const comment = await activityOperations.createComment(payload);
       if (comment?.id) onSubmitCallback?.(comment.id);
       if (uploadedAssetIds.length > 0) {
         if (projectId) {
@@ -91,8 +87,11 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
   const isEmpty = isCommentEmpty(commentHTML ?? undefined);
 
   return (
+    // oxlint-disable-next-line jsx_a11y/no-static-element-interactions -- catches the editor's submit shortcut
     <div
-      className={cn("sticky bottom-0 z-[4] bg-surface-1 sm:static")}
+      className={cn("sticky bottom-0 z-[4] bg-surface-1 sm:static", {
+        "rounded-lg border border-subtle bg-layer-1 p-2": Boolean(parentId),
+      })}
       onKeyDown={(e) => {
         if (
           e.key === "Enter" &&
@@ -153,6 +152,17 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
           />
         )}
       />
+      {onCancel && (
+        <div className="mt-1 flex justify-end">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded px-2 py-0.5 text-11 text-tertiary hover:bg-layer-1 hover:text-primary"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
     </div>
   );
 });

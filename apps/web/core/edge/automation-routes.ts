@@ -30,7 +30,7 @@ const checkProjectRole = async (s: TScope, projectId: string, minRole: number) =
   return role;
 };
 
-// ---------------------------------------------------------------- routes
+// Routes
 
 route("GET", `${P}/automation-rules`, async (_r, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
@@ -101,4 +101,35 @@ route("GET", `${P}/automation-runs`, async (_r, context, { slug, projectId }) =>
   await checkProjectRole(s, projectId!, MEMBER);
 
   return context.api.automationRuns(slug!, projectId!);
+});
+
+route("GET", `${P}/digital-pm`, async (_r, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  await checkProjectRole(s, projectId!, MEMBER);
+  return context.api.digitalPmState(slug!, projectId!);
+});
+
+route("PATCH", `${P}/digital-pm`, async (request, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  await checkProjectRole(s, projectId!, ADMIN);
+  return context.api.updateDigitalPm(slug!, projectId!, bodyOf(request.body));
+});
+
+route("POST", `${P}/digital-pm/run`, async (_r, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  await checkProjectRole(s, projectId!, ADMIN);
+  return context.api.runDigitalPm(slug!, projectId!);
+});
+
+route("POST", `${P}/automations/ai-customize`, async (request, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  await checkProjectRole(s, projectId!, ADMIN);
+  const body = bodyOf(request.body);
+  return context.api.aiCustomizeAutomation(slug!, projectId!, {
+    command: String(body.command ?? ""),
+    existingRule:
+      body.existingRule && typeof body.existingRule === "object"
+        ? (body.existingRule as Parameters<typeof context.api.aiCustomizeAutomation>[2]["existingRule"])
+        : null,
+  });
 });

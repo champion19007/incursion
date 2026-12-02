@@ -200,8 +200,15 @@ export const notificationRows = (
     const comment = { field: "comment", new_value: excerpt(sql, fields.body_html), comment_id: op.entityId };
     notify(mentioned, { ...comment, verb: op.type === "create" ? "created" : "updated", mention: true });
     if (op.type === "create") {
+      const recipients = new Set(followers(sql, item));
+      if (typeof fields.parent_id === "string") {
+        const parentComment = rowOf(sql, "comment", fields.parent_id);
+        if (parentComment && typeof parentComment.created_by === "string") {
+          recipients.add(parentComment.created_by);
+        }
+      }
       notify(
-        [...followers(sql, item)].filter((userId) => !mentioned.includes(userId)),
+        [...recipients].filter((userId) => !mentioned.includes(userId)),
         { ...comment, verb: "created" }
       );
     }

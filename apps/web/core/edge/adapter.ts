@@ -67,6 +67,8 @@ import "./agile-report-routes";
 import "./agile-wiki-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./automation-routes";
+// oxlint-disable-next-line import/no-unassigned-import
+import "./recurrence-routes";
 import { match, type TEdgeContext, type TEdgeRequest } from "./router";
 import { EdgeHttpError } from "./session";
 

@@ -246,8 +246,9 @@ describe("automation rules and engine", () => {
         op("cycle", "create", cycleId, {
           project_id: p.projectId,
           name: "Sprint 1",
-          start_date: "2026-11-01",
-          end_date: "2026-11-30",
+          // Relative to today: work items can't move into a cycle that has already ended.
+          start_date: new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10),
+          end_date: new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10),
         })
       )
     );

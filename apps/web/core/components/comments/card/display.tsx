@@ -7,15 +7,14 @@
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { observer } from "mobx-react";
+import { Reply } from "lucide-react";
 import { usePathname } from "next/navigation";
-// plane imports
 import type { EditorRefApi } from "@plane/editor";
 import { useHashScroll } from "@plane/hooks";
 import { GlobeIcon, LockIcon } from "@plane/propel/icons";
 import { EIssueCommentAccessSpecifier } from "@plane/types";
 import type { TCommentsOperations, TIssueComment } from "@plane/types";
 import { calculateTimeAgo, cn, getFileURL, renderFormattedDate, renderFormattedTime } from "@plane/utils";
-// components
 import { LiteTextEditor } from "@/components/editor/lite-text";
 // local imports
 import { CommentReactions } from "../comment-reaction";
@@ -38,6 +37,7 @@ export type TCommentCardDisplayProps = {
   setIsEditing?: (isEditing: boolean) => void;
   renderFooter?: (ReactionsComponent: ReactNode | null) => ReactNode;
   renderQuickActions?: () => ReactNode;
+  onReply?: () => void;
 };
 
 export const CommentCardDisplay = observer(function CommentCardDisplay(props: TCommentCardDisplayProps) {
@@ -54,14 +54,12 @@ export const CommentCardDisplay = observer(function CommentCardDisplay(props: TC
     setIsEditing,
     renderFooter,
     renderQuickActions,
+    onReply,
   } = props;
-  // states
   const [highlightClassName, setHighlightClassName] = useState("");
   // state
   const [isPickerOpen, setIsPickerOpen] = useState(false);
-  // store hooks
   const { getUserDetails } = useMember();
-  // derived values
   const userDetails = getUserDetails(comment?.actor);
   const displayName = comment?.actor_detail?.is_bot
     ? comment?.actor_detail?.first_name + `Bot`
@@ -72,7 +70,6 @@ export const CommentCardDisplay = observer(function CommentCardDisplay(props: TC
 
   // navigation
   const pathname = usePathname();
-  // derived values
   const commentBlockId = `comment-${comment?.id}`;
   // Check if there are any reactions to determine if we should render the footer
   const reactionIds = activityOperations.reactionIds(comment.id);
@@ -135,6 +132,17 @@ export const CommentCardDisplay = observer(function CommentCardDisplay(props: TC
         </div>
         {!disabled && (
           <div className="flex shrink-0 items-center gap-1">
+            {onReply && (
+              <button
+                type="button"
+                onClick={onReply}
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-11 font-medium text-tertiary transition-colors hover:bg-layer-1 hover:text-primary"
+                title="Reply"
+              >
+                <Reply className="size-3.5" aria-hidden="true" />
+                Reply
+              </button>
+            )}
             <EmojiReactionPicker
               isOpen={isPickerOpen}
               handleToggle={setIsPickerOpen}

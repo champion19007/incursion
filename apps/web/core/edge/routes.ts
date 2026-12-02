@@ -30,7 +30,7 @@ import {
 import { favoriteIds, notFound, notSupported, one, route, rows, write, type TEdgeContext } from "./router";
 import { EdgeHttpError, type TEdgeMember, type TEdgeUser, type TEdgeWorkspace } from "./session";
 
-// ---------------------------------------------------------------- helpers
+// Helpers
 
 export const bodyOf = (body: unknown): Record<string, unknown> =>
   body && typeof body === "object" ? (body as Record<string, unknown>) : {};
@@ -69,7 +69,7 @@ export const scope = async (context: TEdgeContext, slug: string): Promise<TScope
   return { copy: await context.copy(slug), me, workspace };
 };
 
-// ---------------------------------------------------------------- projects
+// Projects
 
 const projectViews = async ({ copy, me, workspace }: TScope, projectId?: string) => {
   const projects = projectId
@@ -181,7 +181,7 @@ const propsRoutes = (path: string, key: (params: Record<string, string>) => stri
 propsRoutes("/api/workspaces/:slug/projects/:projectId/user-properties", (p) => `props:${p.slug}:${p.projectId}`);
 propsRoutes("/api/workspaces/:slug/user-properties", (p) => `props:${p.slug}`);
 
-// ---------------------------------------------------------------- project members
+// Project members
 
 const toMembership = (row: TRow) => ({
   id: String(row.id),
@@ -257,7 +257,7 @@ route("POST", "/api/workspaces/:slug/projects/:projectId/members/leave", async (
   return null;
 });
 
-// ---------------------------------------------------------------- states
+// States
 
 const statesOf = async (s: TScope, projectId?: string) =>
   (projectId
@@ -311,7 +311,7 @@ route("DELETE", "/api/workspaces/:slug/projects/:projectId/states/:stateId", asy
   return null;
 });
 
-// ---------------------------------------------------------------- labels
+// Labels
 
 const labelsOf = async (s: TScope, projectId?: string) =>
   (projectId
@@ -353,7 +353,7 @@ route("DELETE", "/api/workspaces/:slug/projects/:projectId/issue-labels/:labelId
   return null;
 });
 
-// ---------------------------------------------------------------- sections
+// Sections
 
 const sectionsOf = async (s: TScope, projectId: string) =>
   (await rows(s.copy, "SELECT * FROM sections WHERE project_id = ? ORDER BY sort_order, created_at", projectId)).map(
@@ -389,7 +389,7 @@ route("DELETE", "/api/workspaces/:slug/projects/:projectId/sections/:sectionId",
   return null;
 });
 
-// ---------------------------------------------------------------- work items
+// Work items
 
 export const WORK_ITEM_SELECT = `
   SELECT w.*, s.state_group AS state_group,
@@ -460,34 +460,47 @@ route("GET", "/api/workspaces/:slug/projects/:projectId/issues/:issueId/meta", a
 });
 
 // The Projects list's counts per project.
+const toProjectCountMap = (list: Record<string, unknown>[]) =>
+  new Map(list.map((r) => [String(r.pid), Number(r.n ?? 0)]));
+
 route("GET", "/api/workspaces/:slug/project-stats", async (request, context, params) => {
   const s = await scope(context, params.slug!);
   const wanted = request.params.project_ids?.split(",").filter(Boolean);
   const projects = await rows(s.copy, "SELECT id FROM projects WHERE archived_at IS NULL");
-  const count = async (query: string, projectId: string) => Number((await one(s.copy, query, projectId))?.n ?? 0);
-  return Promise.all(
-    projects
-      .map((p) => String(p.id))
-      .filter((id) => !wanted || wanted.includes(id))
-      .map(async (id) => ({
-        id,
-        total_issues: await count(
-          `SELECT count(*) AS n FROM work_items w WHERE w.project_id = ? AND w.archived_at IS NULL AND ${OUT_OF_INTAKE}`,
-          id
-        ),
-        completed_issues: await count(
-          `SELECT count(*) AS n FROM work_items w JOIN states st ON st.id = w.state_id
-           WHERE w.project_id = ? AND w.archived_at IS NULL AND st.state_group = 'completed' AND ${OUT_OF_INTAKE}`,
-          id
-        ),
-        total_cycles: await count("SELECT count(*) AS n FROM cycles WHERE project_id = ? AND archived_at IS NULL", id),
-        total_modules: await count(
-          "SELECT count(*) AS n FROM modules WHERE project_id = ? AND archived_at IS NULL",
-          id
-        ),
-        total_members: await count("SELECT count(*) AS n FROM project_members WHERE project_id = ?", id),
-      }))
+  const ids = projects.map((p) => String(p.id)).filter((id) => !wanted || wanted.includes(id));
+  if (ids.length === 0) return [];
+  const [workStats, cycleCounts, moduleCounts, memberCounts] = await Promise.all([
+    rows(
+      s.copy,
+      `SELECT w.project_id AS pid,
+         count(*) AS total_issues,
+         sum(CASE WHEN st.state_group = 'completed' THEN 1 ELSE 0 END) AS completed_issues
+       FROM work_items w
+       LEFT JOIN states st ON st.id = w.state_id
+       WHERE w.archived_at IS NULL AND ${OUT_OF_INTAKE}
+       GROUP BY w.project_id`
+    ),
+    rows(s.copy, "SELECT project_id AS pid, count(*) AS n FROM cycles WHERE archived_at IS NULL GROUP BY project_id"),
+    rows(s.copy, "SELECT project_id AS pid, count(*) AS n FROM modules WHERE archived_at IS NULL GROUP BY project_id"),
+    rows(s.copy, "SELECT project_id AS pid, count(*) AS n FROM project_members GROUP BY project_id"),
+  ]);
+  const workByProject = new Map(
+    workStats.map((r) => [
+      String(r.pid),
+      { total: Number(r.total_issues ?? 0), completed: Number(r.completed_issues ?? 0) },
+    ])
   );
+  const cyclesByProject = toProjectCountMap(cycleCounts);
+  const modulesByProject = toProjectCountMap(moduleCounts);
+  const membersByProject = toProjectCountMap(memberCounts);
+  return ids.map((id) => ({
+    id,
+    total_issues: workByProject.get(id)?.total ?? 0,
+    completed_issues: workByProject.get(id)?.completed ?? 0,
+    total_cycles: cyclesByProject.get(id) ?? 0,
+    total_modules: modulesByProject.get(id) ?? 0,
+    total_members: membersByProject.get(id) ?? 0,
+  }));
 });
 
 // Views > All work items: every project in the synced copy, filtered like a project's list.
@@ -666,10 +679,16 @@ route(
   "/api/workspaces/:slug/projects/:projectId/issues/:issueId/comments",
   async (request, context, params) => {
     const s = await scope(context, params.slug!);
-    const html = bodyOf(request.body).comment_html;
+    const body = bodyOf(request.body);
+    const html = body.comment_html;
     if (typeof html !== "string" || !html.trim()) throw new EdgeHttpError(400, { error: "comment_required" });
+    const parentId = typeof body.parent_id === "string" && body.parent_id ? body.parent_id : null;
     const id = context.newId();
-    await write(context, s.copy, "comment", "create", id, { work_item_id: params.issueId, body_html: html });
+    await write(context, s.copy, "comment", "create", id, {
+      work_item_id: params.issueId,
+      body_html: html,
+      ...(parentId ? { parent_id: parentId } : {}),
+    });
     return commentView(s, context, params.slug!, id);
   }
 );
@@ -737,7 +756,7 @@ route("POST", SUB_ITEMS, async (request, context, { slug, projectId, issueId }) 
   return subItems((await rows(s.copy, `${WORK_ITEM_SELECT} WHERE w.id IN (${marks})`, ...unique)).map(toItem));
 });
 
-// ---------------------------------------------------------------- relations
+// Relations
 // One stored row per pair (see apps/edge workspace schema v16): "A blocked_by B" reads on B as
 // "blocking A"; duplicate and relates_to read the same from both sides.
 
@@ -822,7 +841,7 @@ route("POST", `${I}/remove-relation`, async (request, context, { slug, issueId }
   return null;
 });
 
-// ---------------------------------------------------------------- links and attachments
+// Links and attachments
 
 const toLink = (row: TRow) => ({
   id: String(row.id),
@@ -920,7 +939,7 @@ route("DELETE", `${ATTACHMENTS}/:attachmentId`, async (_r, context, { slug, atta
   return null;
 });
 
-// ---------------------------------------------------------------- images inside documents
+// Images inside documents
 // On edge the editor uploads straight to the app's own server (FileService). These calls only
 // report or change upload status, so they are acknowledged; the files are kept (apps/edge:
 // EDITOR_FOLDER), and a copied document can share its images.
@@ -935,7 +954,7 @@ route("POST", `${ASSETS}/restore/:assetId`, () => null);
 route("DELETE", `${ASSETS}/:assetId`, () => null);
 route("POST", `${ASSETS}/duplicate-assets/:assetId`, (_r, _c, { assetId }) => ({ asset_id: assetId }));
 
-// ---------------------------------------------------------------- reactions
+// Reactions
 // Emoji reactions on work items and their comments: one per person and emoji, removed only by
 // that person (apps/edge: sync/model.ts, "reaction").
 
@@ -1008,7 +1027,7 @@ route("DELETE", `${COMMENT_REACTIONS}/:reaction`, async (_r, context, { slug, co
   removeReaction(context, await scope(context, slug!), "comment_id = ?", commentId!, reaction!)
 );
 
-// ---------------------------------------------------------------- subscriptions
+// Subscriptions
 // The same rule the server notifies by (apps/edge sync/notifications.ts): the creator, assignees
 // and commenters follow a work item, then each person's own subscribe or unsubscribe wins.
 

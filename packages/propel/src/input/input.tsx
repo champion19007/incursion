@@ -35,13 +35,15 @@ const Input = React.forwardRef(function Input(props: InputProps, ref: React.Forw
       type={type}
       name={name}
       className={cn(
-        "placeholder-tertiary block rounded-md border-subtle-1 bg-layer-2 text-13 focus:outline-none",
+        "placeholder-tertiary block rounded-md border-subtle-1 bg-layer-2 text-13 focus-visible:outline-none",
         {
-          "rounded-md border-[0.5px]": mode === "primary",
-          "rounded-sm border-none bg-transparent ring-0 transition-all focus:ring-1 focus:ring-accent-strong":
+          "rounded-md border border-subtle focus-visible:border-accent-strong focus-visible:ring-2 focus-visible:ring-accent-strong/20":
+            mode === "primary",
+          "rounded-sm border-none bg-transparent ring-0 transition-all focus-visible:ring-2 focus-visible:ring-accent-strong/40":
             mode === "transparent",
-          "rounded-sm border-none bg-transparent ring-0": mode === "true-transparent",
-          "border-danger-strong": hasError,
+          "rounded-sm border-none bg-transparent ring-0 focus-visible:ring-2 focus-visible:ring-accent-strong/40":
+            mode === "true-transparent",
+          "border-danger-strong focus-visible:border-danger-strong focus-visible:ring-danger-strong/20": hasError,
           "px-1.5 py-1": inputSize === "xs",
           "px-3 py-2": inputSize === "sm",
           "p-3": inputSize === "md",

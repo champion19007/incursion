@@ -7,18 +7,14 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { Controller, useForm } from "react-hook-form";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { Input, EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
 import { cn } from "@plane/utils";
-// helpers
 import { authErrorHandler } from "@/helpers/authentication.helper";
 import type { EAuthenticationErrorCodes } from "@/helpers/authentication.helper";
-// hooks
 import { useUser } from "@/hooks/store/user";
-// services
 import { AuthService } from "@/services/auth.service";
 import userService from "@/services/user.service";
 
@@ -34,9 +30,7 @@ const authService = new AuthService();
 
 export const ChangeEmailModal = observer(function ChangeEmailModal(props: Props) {
   const { isOpen, onClose } = props;
-  // states
   const [currentStep, setCurrentStep] = useState<TModalStep>("EMAIL");
-  // store hooks
   const { signOut } = useUser();
   const { t } = useTranslation();
   const changeEmailT = (path: string) => t(`account_settings.profile.change_email_modal.${path}`);
@@ -69,7 +63,7 @@ export const ChangeEmailModal = observer(function ChangeEmailModal(props: Props)
 
   const onSubmit = async (formData: TUniqueCodeValuesForm) => {
     if (currentStep === "UNIQUE_CODE") {
-      // Step 2: Verify the code and update email
+      // Verify the code and update email
       try {
         await userService.verifyEmailCode({ email: formData.email, code: formData.code });
 
@@ -92,7 +86,7 @@ export const ChangeEmailModal = observer(function ChangeEmailModal(props: Props)
       return;
     }
 
-    // Step 1: Check email and generate verification code
+    // Check email and generate verification code
     try {
       // Get CSRF token
       const csrfToken = await authService.requestCSRFToken().then((data) => data?.csrf_token);
@@ -189,6 +183,7 @@ export const ChangeEmailModal = observer(function ChangeEmailModal(props: Props)
                   placeholder={changeEmailT("form.code.placeholder")}
                   className={cn({ "border-danger-strong": errors.code })}
                   autoComplete="off"
+                  // oxlint-disable-next-line jsx_a11y/no-autofocus -- the code field is the dialog's only task
                   autoFocus
                 />
               )}

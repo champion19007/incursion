@@ -15,13 +15,14 @@ import { FormProvider, useForm } from "react-hook-form";
 import { ETabIndices, DEFAULT_WORK_ITEM_FORM_VALUES } from "@plane/constants";
 import type { EditorRefApi } from "@plane/editor";
 // i18n
+import { FilePlus2, Loader2 } from "lucide-react";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import { CloseIcon, LinkIcon } from "@plane/propel/icons";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { TIssue, TWorkspaceDraftIssue } from "@plane/types";
-// hooks
 import { ToggleSwitch } from "@plane/ui";
+import { AIService } from "@/services/ai.service";
 import {
   convertWorkItemDataToSearchResponse,
   getUpdateFormDataForReset,
@@ -31,14 +32,11 @@ import {
   generateWorkItemLink,
   copyTextToClipboard,
 } from "@plane/utils";
-// components
 import {
   IssueDefaultProperties,
   IssueDescriptionEditor,
   IssueTitleInput,
 } from "@/components/issues/issue-modal/components";
-// helpers
-// hooks
 import { useIssueModal } from "@/hooks/context/use-issue-modal";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
@@ -98,20 +96,16 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
     dataResetProperties = [],
   } = props;
 
-  // states
   const [gptAssistantModal, setGptAssistantModal] = useState(false);
   const [isMoving, setIsMoving] = useState<boolean>(false);
 
-  // refs
   const editorRef = useRef<EditorRefApi>(null);
   const submitBtnRef = useRef<HTMLButtonElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const modalContainerRef = useRef<HTMLDivElement | null>(null);
 
-  // router
   const { workspaceSlug, projectId: routeProjectId } = useParams();
 
-  // store hooks
   const { getProjectById } = useProject();
   const {
     workItemTemplateId,
@@ -193,6 +187,44 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...dataResetProperties]);
+
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiDrafting, setAiDrafting] = useState(false);
+
+  const handleAiDraft = async () => {
+    const slug = workspaceSlug?.toString();
+    const prompt = aiPrompt.trim();
+    if (!slug || !projectId || !prompt || aiDrafting) return;
+    setAiDrafting(true);
+    try {
+      const { draft } = await new AIService().draftWorkItem(slug, projectId, prompt);
+      setValue("name", draft.name, { shouldDirty: true, shouldValidate: true });
+      if (draft.description_html) {
+        setValue("description_html", draft.description_html, { shouldDirty: true });
+        editorRef.current?.setEditorValue(draft.description_html, false);
+      }
+      if (draft.priority) setValue("priority", draft.priority, { shouldDirty: true });
+      if (draft.assignee_ids.length > 0) setValue("assignee_ids", draft.assignee_ids, { shouldDirty: true });
+      if (draft.label_ids.length > 0) setValue("label_ids", draft.label_ids, { shouldDirty: true });
+      if (draft.state_id) setValue("state_id", draft.state_id, { shouldDirty: true });
+      if (draft.cycle_id) setValue("cycle_id", draft.cycle_id, { shouldDirty: true });
+      if (draft.target_date) setValue("target_date", draft.target_date, { shouldDirty: true });
+      setToast({
+        type: TOAST_TYPE.SUCCESS,
+        title: "Work item drafted",
+        message: "Review the filled fields and click Create.",
+      });
+    } catch (error) {
+      const err = error as { detail?: string; error?: string } | undefined;
+      setToast({
+        type: TOAST_TYPE.ERROR,
+        title: "AI draft unavailable",
+        message: err?.detail ?? err?.error ?? "Could not draft work item.",
+      });
+    } finally {
+      setAiDrafting(false);
+    }
+  };
 
   // Update the issue type id when the project id changes
   useEffect(() => {
@@ -421,10 +453,10 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
           <form
             ref={formRef}
             onSubmit={handleSubmit((data) => handleFormSubmit(data))}
-            className="flex max-h-[calc(100dvh-5rem)] w-full flex-col overflow-hidden rounded-lg bg-surface-1 shadow-raised-200 md:max-h-[calc(100dvh-10rem)]"
+            className="flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-lg bg-surface-1 shadow-raised-200 sm:max-h-[calc(100dvh-5rem)] md:max-h-[calc(100dvh-10rem)]"
           >
             {/* header */}
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-subtle px-5 py-3">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-subtle px-4 py-3 sm:px-5">
               <h3 className="truncate text-[20px] leading-7 font-bold text-primary">{title}</h3>
               <div className="flex shrink-0 items-center gap-1">
                 {workItemLink && (
@@ -451,8 +483,44 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
             </div>
 
             {/* body: title and description on the left, the field column on the right (below on phones) */}
-            <div className="vertical-scrollbar flex scrollbar-sm min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5 md:flex-row">
+            <div className="vertical-scrollbar flex scrollbar-sm min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:gap-5 sm:p-5 md:flex-row">
               <div className="flex min-w-0 flex-1 flex-col gap-4">
+                {!data?.id && projectId && (
+                  <div className="flex items-center gap-2 rounded-md border border-subtle bg-layer-1 px-2.5 py-2 transition-colors focus-within:border-accent-strong focus-within:bg-surface-1 focus-within:ring-2 focus-within:ring-accent-strong/20">
+                    <FilePlus2 className="size-4 shrink-0 text-tertiary" aria-hidden="true" />
+                    <input
+                      type="text"
+                      value={aiPrompt}
+                      onChange={(e) => setAiPrompt(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          void handleAiDraft();
+                        }
+                      }}
+                      placeholder="Describe it in one sentence (e.g. Urgent bug for Priya due Friday: fix date dropdown)"
+                      className="min-w-0 flex-1 border-0 bg-transparent text-13 text-primary placeholder:text-placeholder focus:outline-none focus-visible:outline-none"
+                      aria-label="Draft work item from one sentence"
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="base"
+                      disabled={!aiPrompt.trim() || aiDrafting}
+                      onClick={() => void handleAiDraft()}
+                    >
+                      {aiDrafting ? (
+                        <span className="inline-flex items-center gap-1">
+                          <Loader2 className="size-3.5 animate-spin" />
+                          Drafting…
+                        </span>
+                      ) : (
+                        "Draft"
+                      )}
+                    </Button>
+                  </div>
+                )}
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="name" className="text-13 font-medium text-secondary">
                     Title
@@ -521,18 +589,22 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
                     </Button>
                   )}
                 </div>
-                <div className="flex items-center gap-4" tabIndex={getIndex("create_more")}>
+                <div className="flex items-center gap-4">
                   {!data?.id && (
-                    <div
-                      className="inline-flex cursor-pointer items-center gap-1.5"
-                      onClick={() => onCreateMoreToggleChange(!isCreateMoreToggleEnabled)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") onCreateMoreToggleChange(!isCreateMoreToggleEnabled);
-                      }}
-                      role="button"
-                    >
-                      <ToggleSwitch value={isCreateMoreToggleEnabled} onChange={() => {}} size="sm" />
-                      <span className="text-caption-sm-regular text-secondary">Create another</span>
+                    <div className="inline-flex items-center gap-1.5">
+                      <ToggleSwitch
+                        id="issue-modal-create-another"
+                        value={isCreateMoreToggleEnabled}
+                        onChange={() => onCreateMoreToggleChange(!isCreateMoreToggleEnabled)}
+                        label="Create another"
+                        size="sm"
+                      />
+                      <label
+                        htmlFor="issue-modal-create-another"
+                        className="cursor-pointer text-caption-sm-regular text-secondary select-none"
+                      >
+                        Create another
+                      </label>
                     </div>
                   )}
                   <div className="flex items-center gap-2">

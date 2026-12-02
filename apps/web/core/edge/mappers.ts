@@ -343,6 +343,7 @@ export const toComment = (
     updated_by: actorId,
     comment_html: html,
     comment_stripped: stripHtml(html),
+    parent_id: row.parent_id ? String(row.parent_id) : null,
     comment_json: {},
     attachments: [],
     comment_reactions: context.reactions ?? [],
@@ -352,7 +353,7 @@ export const toComment = (
   };
 };
 
-// ---------------------------------------------------------------- request bodies to fields
+// Request bodies to fields
 
 /**
  * Copies the listed keys that are present, renaming where the UI and edge differ. The UI sends

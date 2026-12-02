@@ -85,7 +85,7 @@ const inProjects = (d: TData, table: string) =>
 
 const groupCount = (items: TRow[], group: string) => items.filter((item) => item.state_group === group).length;
 
-// ---------------------------------------------------------------- tabs: overview, work items
+// Tabs: overview, work items
 
 const tabData = async (d: TData, request: TEdgeRequest) => {
   const range = rangeOf(request.params.date_filter);
@@ -117,7 +117,7 @@ const tabData = async (d: TData, request: TEdgeRequest) => {
   };
 };
 
-// ---------------------------------------------------------------- stats: per project
+// Stats: per project
 
 const statsData = (d: TData) =>
   d.projects.map((project) => {
@@ -133,7 +133,7 @@ const statsData = (d: TData) =>
     };
   });
 
-// ---------------------------------------------------------------- charts
+// Charts
 
 const projectsChart = async (d: TData, range: TRange) => {
   const count = async (table: string) => (await inProjects(d, table)).filter(within(range)).length;

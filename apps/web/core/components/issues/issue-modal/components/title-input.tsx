@@ -8,14 +8,10 @@ import React from "react";
 import { observer } from "mobx-react";
 import type { Control, FormState } from "react-hook-form";
 import { Controller } from "react-hook-form";
-// plane imports
 import { ETabIndices } from "@plane/constants";
-// types
 import { useTranslation } from "@plane/i18n";
 import type { TIssue } from "@plane/types";
-// helpers
 import { cn, getTabIndex } from "@plane/utils";
-// hooks
 import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type TIssueTitleInputProps = {
@@ -32,7 +28,6 @@ export const IssueTitleInput = observer(function IssueTitleInput(props: TIssueTi
     formState: { errors },
     handleFormChange,
   } = props;
-  // store hooks
   const { isMobile } = usePlatformOS();
   const { t } = useTranslation();
 
@@ -79,8 +74,8 @@ export const IssueTitleInput = observer(function IssueTitleInput(props: TIssueTi
             aria-invalid={Boolean(errors.name)}
             placeholder={t("title")}
             className={cn(
-              "w-full resize-none rounded-md border-[0.5px] border-subtle-1 bg-layer-2 px-3 py-2 text-16 font-medium text-primary outline-none placeholder:text-placeholder focus:border-accent-strong",
-              errors.name && "border-danger-strong"
+              "w-full resize-none rounded-md border-[0.5px] border-subtle-1 bg-layer-2 px-3 py-2 text-16 font-medium text-primary outline-none placeholder:text-placeholder focus:border-accent-strong focus:ring-2 focus:ring-accent-strong/20",
+              errors.name && "border-danger-strong focus:border-danger-strong focus:ring-danger-strong/20"
             )}
             // oxlint-disable-next-line jsx-a11y/no-autofocus -- the title is the first thing to type
             autoFocus

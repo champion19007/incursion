@@ -89,6 +89,7 @@ const nextDay = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_40
 /** The day (UTC) each completed item was completed: its last state change, else its last update. */
 const completedDays = async (copy: ILocalCopy, items: TPlannedItem[]) => {
   const done = items.filter((item) => item.state__group === "completed");
+  if (done.length === 0) return new Map<string, string>();
   const changed = await rows(
     copy,
     `SELECT work_item_id, max(created_at) AS at FROM work_item_activities
@@ -174,7 +175,7 @@ const distributionOf = async (
   };
 };
 
-// ---------------------------------------------------------------- cycles
+// Cycles
 
 const cycleView = async (s: TScope, row: TRow) =>
   toCycle(row, {
@@ -184,9 +185,65 @@ const cycleView = async (s: TScope, row: TRow) =>
     progress: progressOf(await itemsIn(s.copy, "w.cycle_id = ?", row.id)),
   });
 
+const batchedProgressByCycle = async (copy: ILocalCopy, cycleIds: string[]) => {
+  const byCycle = new Map<string, TProgress>();
+  if (cycleIds.length === 0) return byCycle;
+  const rowsList = await rows(
+    copy,
+    `SELECT w.cycle_id AS cid, s.state_group AS state_group, ep.value AS estimate_value
+     FROM work_items w
+     LEFT JOIN states s ON s.id = w.state_id
+     LEFT JOIN estimate_points ep ON ep.id = w.estimate_point
+     WHERE w.cycle_id IN (SELECT value FROM json_each(?)) AND ${OUT_OF_INTAKE}`,
+    JSON.stringify(cycleIds)
+  );
+  for (const r of rowsList) {
+    const cid = String(r.cid);
+    const p = byCycle.get(cid) ?? emptyProgress();
+    const pts = parseEstimate(r.estimate_value);
+    p.total_issues += 1;
+    p.total_estimate_points += pts;
+    const g = String(r.state_group ?? "");
+    if (g === "completed") {
+      p.completed_issues += 1;
+      p.completed_estimate_points += pts;
+    } else if (g === "cancelled") {
+      p.cancelled_issues += 1;
+      p.cancelled_estimate_points += pts;
+    } else if (g === "started") {
+      p.started_issues += 1;
+      p.started_estimate_points += pts;
+    } else if (g === "unstarted") {
+      p.unstarted_issues += 1;
+      p.unstarted_estimate_points += pts;
+    } else {
+      p.backlog_issues += 1;
+      p.backlog_estimate_points += pts;
+    }
+    byCycle.set(cid, p);
+  }
+  return byCycle;
+};
+
 const cyclesOf = async (s: TScope, where: string, ...bindings: unknown[]) => {
   const list = await rows(s.copy, `SELECT * FROM cycles WHERE ${where} ORDER BY sort_order, created_at`, ...bindings);
-  return Promise.all(list.map((row) => cycleView(s, row)));
+  if (list.length === 0) return [];
+  const [favs, progressMap] = await Promise.all([
+    favoriteIds(s.copy),
+    batchedProgressByCycle(
+      s.copy,
+      list.map((r) => String(r.id))
+    ),
+  ]);
+  const day = today();
+  return list.map((row) =>
+    toCycle(row, {
+      workspaceId: s.workspace.id,
+      favorite: favs.has(String(row.id)),
+      today: day,
+      progress: progressMap.get(String(row.id)) ?? emptyProgress(),
+    })
+  );
 };
 
 /** A cycle's detail: its card plus the burn-down and breakdowns, by count and by estimate. */
@@ -334,7 +391,7 @@ route("POST", `${P}/cycles/:cycleId/transfer-issues`, async (request, context, {
   return { message: "Success" };
 });
 
-// ---------------------------------------------------------------- modules
+// Modules
 
 const moduleView = async (s: TScope, row: TRow) =>
   toModule(row, {
@@ -345,9 +402,67 @@ const moduleView = async (s: TScope, row: TRow) =>
     ),
   });
 
+const batchedProgressByModule = async (copy: ILocalCopy, moduleIds: Set<string>) => {
+  const byModule = new Map<string, TProgress>();
+  if (moduleIds.size === 0) return byModule;
+  const rowsList = await rows(
+    copy,
+    `SELECT w.module_ids AS module_ids, s.state_group AS state_group, ep.value AS estimate_value
+     FROM work_items w
+     LEFT JOIN states s ON s.id = w.state_id
+     LEFT JOIN estimate_points ep ON ep.id = w.estimate_point
+     WHERE w.module_ids <> '[]' AND ${OUT_OF_INTAKE}`
+  );
+  for (const r of rowsList) {
+    let mids: unknown[];
+    try {
+      mids = JSON.parse(String(r.module_ids ?? "[]")) as unknown[];
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(mids) || mids.length === 0) continue;
+    const pts = parseEstimate(r.estimate_value);
+    const g = String(r.state_group ?? "");
+    for (const rawId of mids) {
+      const mid = String(rawId);
+      if (!moduleIds.has(mid)) continue;
+      const p = byModule.get(mid) ?? emptyProgress();
+      p.total_issues += 1;
+      p.total_estimate_points += pts;
+      if (g === "completed") {
+        p.completed_issues += 1;
+        p.completed_estimate_points += pts;
+      } else if (g === "cancelled") {
+        p.cancelled_issues += 1;
+        p.cancelled_estimate_points += pts;
+      } else if (g === "started") {
+        p.started_issues += 1;
+        p.started_estimate_points += pts;
+      } else if (g === "unstarted") {
+        p.unstarted_issues += 1;
+        p.unstarted_estimate_points += pts;
+      } else {
+        p.backlog_issues += 1;
+        p.backlog_estimate_points += pts;
+      }
+      byModule.set(mid, p);
+    }
+  }
+  return byModule;
+};
+
 const modulesOf = async (s: TScope, where: string, ...bindings: unknown[]) => {
   const list = await rows(s.copy, `SELECT * FROM modules WHERE ${where} ORDER BY sort_order, created_at`, ...bindings);
-  return Promise.all(list.map((row) => moduleView(s, row)));
+  if (list.length === 0) return [];
+  const moduleIds = new Set(list.map((r) => String(r.id)));
+  const [favs, progressMap] = await Promise.all([favoriteIds(s.copy), batchedProgressByModule(s.copy, moduleIds)]);
+  return list.map((row) =>
+    toModule(row, {
+      workspaceId: s.workspace.id,
+      favorite: favs.has(String(row.id)),
+      progress: progressMap.get(String(row.id)) ?? emptyProgress(),
+    })
+  );
 };
 
 /** A module's detail: its card plus the burn-down and breakdowns, by count and by estimate. */
@@ -425,7 +540,7 @@ route("DELETE", `${P}/modules/:moduleId/archive`, async (_r, context, { slug, mo
   return null;
 });
 
-// ---------------------------------------------------------------- module links
+// Module links
 // Kept on the module itself (modules.links, apps/edge workspace schema v32); the server checks
 // each address and who may change the module.
 

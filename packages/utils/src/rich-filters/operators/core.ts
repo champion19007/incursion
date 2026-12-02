@@ -5,7 +5,6 @@
  */
 
 import { get } from "lodash-es";
-// plane imports
 import { DATE_OPERATOR_LABELS_MAP, EMPTY_OPERATOR_LABEL, OPERATOR_LABELS_MAP } from "@plane/constants";
 import type {
   TAllAvailableOperatorsForDisplay,
@@ -13,7 +12,7 @@ import type {
   TAllAvailableDateFilterOperatorsForDisplay,
 } from "@plane/types";
 
-// -------- OPERATOR LABEL UTILITIES --------
+// OPERATOR LABEL UTILITIES --------
 
 /**
  * Get the label for a filter operator
@@ -35,7 +34,7 @@ export const getDateOperatorLabel = (operator: TAllAvailableDateFilterOperatorsF
   return get(DATE_OPERATOR_LABELS_MAP, operator, EMPTY_OPERATOR_LABEL);
 };
 
-// -------- OPERATOR TYPE GUARDS --------
+// OPERATOR TYPE GUARDS --------
 
 /**
  * Type guard to check if an operator supports date filter types.

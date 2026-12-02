@@ -191,7 +191,7 @@ route("GET", "/api/workspaces/:slug/user-issues/:userId", async (request, contex
   return queryWorkItems((await rows(s.copy, query, ...bindings)).map(toItem), listParams);
 });
 
-// ---------------------------------------------------------------- home widgets
+// Home widgets
 
 /** The widgets this build has, in their default order (higher sort_order shows first). */
 const WIDGETS = [

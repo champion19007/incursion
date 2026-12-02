@@ -66,7 +66,7 @@ const parsed = <T>(value: unknown, fallback: T): T => {
   }
 };
 
-// ---------------------------------------------------------------- reading items
+// Reading items
 
 const ITEM_SELECT = `
   SELECT w.*, a.id AS agile_id, a.kind, a.issue_type, a.severity, a.priority AS agile_priority, a.blocked_note,
@@ -205,7 +205,7 @@ const pageOf = <T>(list: T[], params: Record<string, string | undefined>) => {
   };
 };
 
-// ---------------------------------------------------------------- backlog, sprint and kanban lists
+// Backlog, sprint and kanban lists
 
 const filtered = async (s: TScope, projectId: string, p: Record<string, string | undefined>) => {
   const order = (p.order ?? "backlog") as TOrder;
@@ -359,7 +359,7 @@ route("POST", `${A}/backlog`, async (request, context, { slug, projectId }) => {
   return found.map((row) => itemData(row, c));
 });
 
-// ---------------------------------------------------------------- one item
+// One item
 
 route("GET", `${A}/items/:itemId`, async (_r, context, { slug, projectId, itemId }) => {
   const s = await scope(context, slug!);
@@ -434,7 +434,7 @@ route("GET", `${A}/items/:itemId/history`, async (request, context, { slug, proj
   };
 });
 
-// ---------------------------------------------------------------- votes
+// Votes
 
 const votesOf = async (s: TScope, itemId: string) => {
   const votes = await rows(s.copy, "SELECT id, user_id FROM votes WHERE work_item_id = ?", itemId);
@@ -474,7 +474,7 @@ route("DELETE", `${A}/items/:itemId/vote`, async (_r, context, { slug, projectId
   return { votes, voted };
 });
 
-// ---------------------------------------------------------------- epics and sprints
+// Epics and sprints
 
 /** Epics in any project the person is an admin or member of (their copy holds exactly those). */
 route("GET", `${A}/epics`, async (request, context, { slug, projectId }) => {
@@ -599,7 +599,7 @@ route("POST", `${A}/assign`, async (request, context, { slug, projectId }) => {
   return { updated: ids.size };
 });
 
-// ---------------------------------------------------------------- ordering and the board
+// Ordering and the board
 
 /**
  * Puts an item before or after another in one of the three orders: its rank becomes the midpoint
@@ -698,7 +698,7 @@ route("POST", `${A}/items/:itemId/move`, async (request, context, { slug, projec
   return input.archive === true ? { archived: true } : answerItem(context, s, projectId!, itemId!);
 });
 
-// ---------------------------------------------------------------- the archive
+// The archive
 
 /** Archived work, newest first (Django: AgileArchiveEndpoint.get). */
 route("GET", `${A}/archive`, async (request, context, { slug, projectId }) => {
@@ -741,7 +741,7 @@ route("POST", `${A}/archive`, async (request, context, { slug, projectId }) => {
   return { restored: true };
 });
 
-// ---------------------------------------------------------------- moving to another project
+// Moving to another project
 
 const PROJECT_ADMIN = 20;
 

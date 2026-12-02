@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { BarChart3, Repeat, Target } from "lucide-react";
+import { BarChart3, Bot, Repeat, Target } from "lucide-react";
 import {
   AnalyticsIcon,
   ArchiveIcon,
@@ -23,6 +23,8 @@ export const getSidebarNavigationItemIcon = (key: string, className: string = ""
   switch (key) {
     case "home":
       return <HomeIcon className={cn("size-4 flex-shrink-0", className)} />;
+    case "ai_agent":
+      return <Bot className={cn("size-4 flex-shrink-0", className)} />;
     case "inbox":
       return <InboxIcon className={cn("size-4 flex-shrink-0", className)} />;
     case "projects":

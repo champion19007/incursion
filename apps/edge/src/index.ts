@@ -89,6 +89,39 @@ import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/res
 import { handleMcpMessage, MAX_MCP_BATCH, type TMcpRequest } from "./mcp/handler";
 import { USER_HEADER } from "./workspace/workspace-do";
 import { PUBLIC_PAGE_HEADERS, renderBoard, renderDiscover, renderItem } from "./public-board";
+import { APP_ONLY_AI_RULES, aiTextToSafeHtml, getConfiguredAiInfo, isAiAvailable, runAi, runAiJson } from "./ai";
+import {
+  AGENT_COMPACT_HARD_RATIO,
+  AGENT_COMPACT_WARN_RATIO,
+  AGENT_CONTEXT_LIMIT_TOKENS,
+  APP_REFUSAL_MESSAGE,
+  buildAiAgentPrompt,
+  buildAutomationCustomizePrompt,
+  buildCompactSummaryPrompt,
+  compactAgentHistoryLocally,
+  detectOffTopicOrInjection,
+  estimateAgentContextTokens,
+  isAppOnlyRequest,
+  planAppCommandLocally,
+  planAutomationRuleLocally,
+  sanitizeAgentHistory,
+  validateAiAgentPlanInput,
+  validateAiAgentResponse,
+  validateAutomationCustomizeResponse,
+  validateAutomationRuleDraft,
+} from "./ai-agent";
+import {
+  buildAutoTriagePrompt,
+  buildCycleWrapUpPrompt,
+  buildDraftWorkItemPrompt,
+  buildParseFilterPrompt,
+  buildSplitWorkItemPrompt,
+  buildWeeklyRecapPrompt,
+  validateAutoTriage,
+  validateDraftWorkItem,
+  validateParsedNlFilter,
+  validateSplitTasks,
+} from "./ai-features";
 
 export { AuthDO } from "./auth/auth-do";
 export { WorkspaceDO } from "./workspace/workspace-do";
@@ -188,7 +221,7 @@ const routes: [method: string, pattern: URLPattern, handler: TRoute][] = [];
 const route = (method: string, pathname: string, handler: TRoute) =>
   routes.push([method, new URLPattern({ pathname }), handler]);
 
-// ---------------------------------------------------------------- public
+// Public
 
 route("GET", "/api/health", () => json({ ok: true }));
 
@@ -206,7 +239,7 @@ route("GET", "/api/source", (_request, env) =>
   })
 );
 
-// ---------------------------------------------------------------- auth
+// Auth
 
 route("POST", "/api/auth/signup", async (request, env) => {
   const body = await readJson<{ email?: unknown; password?: unknown; displayName?: unknown }>(request);
@@ -254,7 +287,7 @@ route("POST", "/api/auth/magic-link/verify", async (request, env) => {
   return signedIn(request, env, result, result.created ? 201 : 200);
 });
 
-// ---------------------------------------------------------------- Google (auth/google.ts)
+// Google (auth/google.ts)
 
 const googleClient = (env: Env): TGoogleClient => {
   if (!googleEnabled(env)) throw new HttpError(404, "google_not_configured");
@@ -337,7 +370,7 @@ route("GET", "/api/auth/google/callback", async (request, env, _params, url) => 
   return new Response(null, { status: 302, headers });
 });
 
-// ---------------------------------------------------------------- GitHub (auth/github.ts)
+// GitHub (auth/github.ts)
 
 const githubClient = (env: Env): TGitHubClient => {
   if (!githubEnabled(env)) throw new HttpError(404, "github_not_configured");
@@ -411,7 +444,7 @@ route("GET", "/api/auth/github/callback", async (request, env, _params, url) => 
   return new Response(null, { status: 302, headers });
 });
 
-// ---------------------------------------------------------------- sessions (Profile > Security)
+// Sessions (Profile > Security)
 
 route("GET", "/api/auth/sessions", async (request, env) => {
   const { user, session } = await authenticateSession(request, env);
@@ -472,7 +505,7 @@ route("POST", "/api/auth/logout", async (request, env) => {
   return json({ ok: true }, { headers: { "set-cookie": sessionCookie(env.APP_ORIGIN, "", 0) } });
 });
 
-// ---------------------------------------------------------------- personal API tokens
+// Personal API tokens
 // Plane's paths and field names, so its settings screen calls these directly. A token works
 // like its owner's session on the API above and below, except for the session-only routes.
 
@@ -521,7 +554,7 @@ route("DELETE", "/api/users/api-tokens/:id{/}?", async (request, env, params) =>
   return new Response(null, { status: 204 });
 });
 
-// ---------------------------------------------------------------- personal data and name
+// Personal data and name
 
 // One person's own things (quick links, stickies, drafts, recents), stored per key as JSON text.
 route("GET", "/api/users/me/data/:key", async (request, env, params) => {
@@ -578,7 +611,7 @@ route("DELETE", "/api/users/me", async (request, env) => {
   return new Response(null, { status: 204, headers: { "set-cookie": sessionCookie(env.APP_ORIGIN, "", 0) } });
 });
 
-// ---------------------------------------------------------------- profile pictures and covers
+// Profile pictures and covers
 
 const IMAGE_KINDS = new Set(["avatar", "cover"]);
 const IMAGE_TYPES = /^image\/(png|jpeg|gif|webp)$/;
@@ -637,7 +670,7 @@ route("PATCH", "/api/users/me/images", async (request, env) => {
   return json({ user: result.user });
 });
 
-// ---------------------------------------------------------------- email invitations
+// Email invitations
 
 const requireWorkspaceAdmin = async (request: Request, env: Env, slug: string) => {
   const { user } = await authenticate(request, env);
@@ -648,7 +681,7 @@ const requireWorkspaceAdmin = async (request: Request, env: Env, slug: string) =
   return { user, workspace, stub };
 };
 
-// ---------------------------------------------------------------- workspace labels
+// Workspace labels
 
 route("GET", "/api/workspaces/:slug/labels/everywhere", async (request, env, params) => {
   const { user, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
@@ -661,7 +694,7 @@ route("POST", "/api/workspaces/:slug/labels/everywhere", async (request, env, pa
   return json(unwrap(await stub.addLabelEverywhere(user.id, input)));
 });
 
-// ---------------------------------------------------------------- insights
+// Insights
 
 route("GET", "/api/workspaces/:slug/insights", async (request, env, params) => {
   const { user } = await authenticate(request, env);
@@ -671,7 +704,7 @@ route("GET", "/api/workspaces/:slug/insights", async (request, env, params) => {
   return json(unwrap(await stub.insights(user.id, project || null)));
 });
 
-// ---------------------------------------------------------------- inbound webhooks
+// Inbound webhooks
 
 const INBOUND = "/api/workspaces/:slug/projects/:projectId/inbound";
 
@@ -711,7 +744,7 @@ route("POST", "/api/inbound/:workspaceId/:projectId/:token", async (request, env
   return json(result, { status: 201 });
 });
 
-// ---------------------------------------------------------------- work item templates
+// Work item templates
 
 const TEMPLATES = "/api/workspaces/:slug/projects/:projectId/templates";
 
@@ -746,7 +779,7 @@ route("DELETE", `${TEMPLATES}/:templateId`, async (request, env, params) => {
   return new Response(null, { status: 204 });
 });
 
-// ---------------------------------------------------------------- audit log
+// Audit log
 
 route("GET", "/api/workspaces/:slug/audit-log", async (request, env, params) => {
   const { user, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
@@ -765,7 +798,7 @@ route("GET", "/api/workspaces/:slug/security-events", async (request, env, param
   return json(unwrap(await stub.securityEvents(user.id)));
 });
 
-// ---------------------------------------------------------------- initiatives and roadmap
+// Initiatives and roadmap
 
 const INITIATIVES = "/api/workspaces/:slug/initiatives";
 
@@ -831,7 +864,7 @@ route("DELETE", `${INITIATIVES}/:initiativeId`, async (request, env, params) => 
   return new Response(null, { status: 204 });
 });
 
-// ---------------------------------------------------------------- single sign-on (OpenID Connect)
+// Single sign-on (OpenID Connect)
 
 const SSO = "/api/workspaces/:slug/sso";
 
@@ -957,7 +990,7 @@ route("GET", "/api/auth/sso/callback", async (request, env, _params, url) => {
   return new Response(null, { status: 302, headers });
 });
 
-// ---------------------------------------------------------------- SCIM 2.0 (user provisioning)
+// SCIM 2.0 (user provisioning)
 
 const SCIM_TOKEN = "/api/workspaces/:slug/scim";
 
@@ -1130,7 +1163,7 @@ route("DELETE", "/api/scim/v2/:workspaceId/Users/:userId", async (request, env, 
   return response.status === 200 ? new Response(null, { status: 204 }) : response;
 });
 
-// ---------------------------------------------------------------- approved domains
+// Approved domains
 
 route("GET", "/api/workspaces/:slug/domains", async (request, env, params) => {
   const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
@@ -1170,7 +1203,7 @@ route("POST", "/api/workspaces/:slug/join", async (request, env, params) => {
   return json({ joined: true, slug: workspace.slug }, { status: 201 });
 });
 
-// ---------------------------------------------------------------- ownership transfer
+// Ownership transfer
 
 const OWNERSHIP = "/api/workspaces/:slug/ownership";
 
@@ -1252,7 +1285,7 @@ route("DELETE", "/api/workspaces/:slug/invites/:id", async (request, env, params
   return new Response(null, { status: 204 });
 });
 
-// ---------------------------------------------------------------- description history
+// Description history
 
 // A work item's earlier descriptions (workspace-do.ts descriptionVersions), for anyone who may see it.
 route("GET", "/api/workspaces/:slug/work-items/:itemId/description-versions", async (request, env, params) => {
@@ -1273,37 +1306,293 @@ route(
   }
 );
 
-// ---------------------------------------------------------------- AI assistant
+// AI assistant & structured workflows
 
-// Llama 3.x models were retired in 2026; Llama 4 Scout has no retirement date yet.
-const AI_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
 const AI_SYSTEM =
-  "You help people write and improve project-management content: work items, descriptions and docs. " +
+  `${APP_ONLY_AI_RULES}\n\n` +
+  "You help people write and improve Qwertyqas project-management content: work items, descriptions, docs, and beginner guidance on Qwertyqas features. " +
   "Answer the request directly in plain text or simple Markdown. Be concise and practical. " +
   "Never invent facts about the person's project.";
 
-/** { prompt, context? } from a workspace member; answers { response }. */
-route("POST", "/api/workspaces/:slug/ai", async (request, env, params) => {
+const consumeAiQuota = async (env: Env, userId: string) => {
+  if (!isAiAvailable(env)) throw new HttpError(503, "ai_unavailable");
+  if (!(await authStub(env).allowAiCall(userId))) throw new HttpError(429, "ai_resting");
+};
+
+const resolveAiWorkspace = async (request: Request, env: Env, params: Record<string, string | undefined>) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
+  return { user, stub };
+};
+
+route("GET", "/api/workspaces/:slug/ai/status", async (request, env, params) => {
+  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  unwrap(await stub.info(user.id));
+  return json(getConfiguredAiInfo(env));
+});
+
+/** App-scoped AI Agent: turns commands into validated plans, clarifying options, or feature guides with thread memory & compaction. */
+route("POST", "/api/workspaces/:slug/ai/agent", async (request, env, params) => {
+  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  const body = await readJson<{
+    command?: unknown;
+    projectId?: unknown;
+    apply?: unknown;
+    plan?: unknown;
+    history?: unknown;
+    compactedSummary?: unknown;
+    compact?: unknown;
+    autoCompact?: unknown;
+  }>(request);
+  const projectId =
+    typeof body.projectId === "string" && body.projectId.trim()
+      ? isId(body.projectId.trim())
+        ? body.projectId.trim()
+        : (() => {
+            throw new HttpError(404, "not_found");
+          })()
+      : undefined;
+
+  let history = sanitizeAgentHistory(body.history);
+  let compactedSummary = typeof body.compactedSummary === "string" ? body.compactedSummary.trim().slice(0, 2000) : "";
+
+  const compactConversation = async () => {
+    const keepTail = 2;
+    const older = history.length > keepTail ? history.slice(0, -keepTail) : history;
+    const keptHistory = history.length > keepTail ? history.slice(-keepTail) : [];
+    if (older.length === 0) {
+      return { compactedSummary, keptHistory: history, summarizedCount: 0 };
+    }
+    if (isAiAvailable(env)) {
+      await consumeAiQuota(env, user.id);
+      try {
+        const promptSpec = buildCompactSummaryPrompt(older, compactedSummary || undefined);
+        const summaryText = await runAi(env, promptSpec);
+        const trimmedSummary = summaryText.trim().slice(0, 1500);
+        if (trimmedSummary) {
+          return { compactedSummary: trimmedSummary, keptHistory, summarizedCount: older.length };
+        }
+      } catch (error) {
+        if (!(error instanceof HttpError && (error.code === "ai_unavailable" || error.code === "ai_provider_error"))) {
+          throw error;
+        }
+      }
+    }
+    return compactAgentHistoryLocally(history, compactedSummary || undefined);
+  };
+
+  if (body.compact === true) {
+    unwrap(await stub.info(user.id));
+    const compacted = await compactConversation();
+    const tokensUsed = estimateAgentContextTokens(compacted.keptHistory, compacted.compactedSummary);
+    return json({
+      compacted,
+      contextUsage: {
+        tokensUsed,
+        tokenLimit: AGENT_CONTEXT_LIMIT_TOKENS,
+        warnRatio: AGENT_COMPACT_WARN_RATIO,
+      },
+    });
+  }
+
+  if (body.plan && body.apply === true) {
+    const ctx = unwrap(await stub.aiAgentContext(user.id, projectId));
+    const validated = validateAiAgentPlanInput(ctx, body.plan);
+    if (!validated) throw new HttpError(400, "invalid_agent_plan");
+    const execution = unwrap(await stub.executeAiAgentPlan(user.id, validated));
+    return json({ mode: "plan", plan: validated, execution });
+  }
+
+  const command = typeof body.command === "string" ? body.command.trim().slice(0, 2000) : "";
+  if (!command) throw new HttpError(400, "command_required");
+
+  const ctx = unwrap(await stub.aiAgentContext(user.id, projectId));
+  if (!isAppOnlyRequest(command, ctx, history)) {
+    return json({ mode: "refusal", summary: "Outside Qwertyqas scope", reply: APP_REFUSAL_MESSAGE });
+  }
+
+  let compactedResult: { compactedSummary: string; keptHistory: typeof history; summarizedCount: number } | undefined;
+  const projectedTokens = estimateAgentContextTokens(
+    [...history, { role: "user", content: command }],
+    compactedSummary || undefined
+  );
+  if (projectedTokens >= Math.floor(AGENT_CONTEXT_LIMIT_TOKENS * AGENT_COMPACT_HARD_RATIO)) {
+    if (body.autoCompact === true) {
+      compactedResult = await compactConversation();
+      compactedSummary = compactedResult.compactedSummary;
+      history = compactedResult.keptHistory;
+    } else {
+      return json({
+        mode: "compact_required",
+        summary: "Context limit reached",
+        reply:
+          "This conversation reached its context limit. Compact older turns to keep going with full project memory.",
+        tokensUsed: projectedTokens,
+        tokenLimit: AGENT_CONTEXT_LIMIT_TOKENS,
+      });
+    }
+  }
+
+  let agentResponse;
+  if (!isAiAvailable(env)) {
+    agentResponse = planAppCommandLocally(ctx, command, history, compactedSummary || undefined);
+  } else {
+    await consumeAiQuota(env, user.id);
+    try {
+      agentResponse = await runAiJson(
+        env,
+        buildAiAgentPrompt(ctx, command, history, compactedSummary || undefined),
+        (raw) => validateAiAgentResponse(ctx, raw)
+      );
+    } catch (error) {
+      if (error instanceof HttpError && (error.code === "ai_unavailable" || error.code === "ai_provider_error")) {
+        agentResponse = planAppCommandLocally(ctx, command, history, compactedSummary || undefined);
+      } else {
+        throw error;
+      }
+    }
+  }
+
+  const tokensAfter = estimateAgentContextTokens(
+    [
+      ...history,
+      { role: "user", content: command },
+      { role: "assistant", content: "summary" in agentResponse ? agentResponse.summary : "" },
+    ],
+    compactedSummary || undefined
+  );
+  const contextUsage = {
+    tokensUsed: tokensAfter,
+    tokenLimit: AGENT_CONTEXT_LIMIT_TOKENS,
+    warnRatio: AGENT_COMPACT_WARN_RATIO,
+  };
+
+  if (agentResponse.mode === "plan" && body.apply === true) {
+    const execution = unwrap(await stub.executeAiAgentPlan(user.id, agentResponse.plan));
+    return json({
+      ...agentResponse,
+      execution,
+      contextUsage,
+      ...(compactedResult ? { compacted: compactedResult } : {}),
+    });
+  }
+  return json({ ...agentResponse, contextUsage, ...(compactedResult ? { compacted: compactedResult } : {}) });
+});
+
+/** { prompt, context? } from a workspace member; answers { response }. */
+route("POST", "/api/workspaces/:slug/ai", async (request, env, params) => {
+  const { user, stub } = await resolveAiWorkspace(request, env, params);
   unwrap(await stub.info(user.id));
   const body = await readJson<{ prompt?: unknown; context?: unknown }>(request);
   const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 4000) : "";
   const context = typeof body.context === "string" ? body.context.trim().slice(0, 8000) : "";
   if (!prompt) throw new HttpError(400, "prompt_required");
-  if (!env.AI) throw new HttpError(503, "ai_unavailable");
-  if (!(await authStub(env).allowAiCall(user.id))) throw new HttpError(429, "ai_resting");
-  const result = (await env.AI.run(AI_MODEL, {
-    messages: [
-      { role: "system", content: AI_SYSTEM },
-      { role: "user", content: context ? `${prompt}\n\nContent:\n${context}` : prompt },
-    ],
-    max_tokens: 600,
-  })) as { response?: string };
-  return json({ response: (result.response ?? "").trim() });
+  // Plainly off-topic or injected prompts are refused whether or not AI is set up. Otherwise say AI is
+  // off before the softer app-topic check, so people learn why nothing will answer.
+  if (detectOffTopicOrInjection(prompt)) return json({ response: APP_REFUSAL_MESSAGE });
+  if (!isAiAvailable(env)) throw new HttpError(503, "ai_unavailable");
+  if (!context && !isAppOnlyRequest(prompt)) return json({ response: APP_REFUSAL_MESSAGE });
+  await consumeAiQuota(env, user.id);
+  const response = await runAi(env, {
+    system: AI_SYSTEM,
+    prompt: context ? `${prompt}\n\nContent:\n${context}` : prompt,
+    maxTokens: 600,
+  });
+  return json({ response });
 });
 
-// ---------------------------------------------------------------- publishing
+/** "Describe it, get a work item": turns one sentence into validated work item fields. */
+route("POST", "/api/workspaces/:slug/projects/:projectId/ai/draft-work-item", async (request, env, params) => {
+  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
+  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  const ctx = unwrap(await stub.aiProjectContext(user.id, params.projectId));
+  const body = await readJson<{ prompt?: unknown }>(request);
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 1500) : "";
+  if (!prompt) throw new HttpError(400, "prompt_required");
+  await consumeAiQuota(env, user.id);
+  const draft = await runAiJson(env, buildDraftWorkItemPrompt(ctx, prompt), (raw) => validateDraftWorkItem(ctx, raw));
+  return json({ draft });
+});
+
+/** Auto-triage an intake item: labels, priority and potential duplicate, checked before saving. */
+route(
+  "POST",
+  "/api/workspaces/:slug/projects/:projectId/intake/:workItemId/auto-triage",
+  async (request, env, params) => {
+    if (!isId(params.projectId) || !isId(params.workItemId)) throw new HttpError(404, "not_found");
+    const { user, stub } = await resolveAiWorkspace(request, env, params);
+    const ctx = unwrap(await stub.aiIntakeContext(user.id, params.projectId, params.workItemId));
+    await consumeAiQuota(env, user.id);
+    const suggestion = await runAiJson(env, buildAutoTriagePrompt(ctx), (raw) => validateAutoTriage(ctx, raw));
+    const applied = unwrap(await stub.applyAutoTriage(user.id, params.projectId, params.workItemId, suggestion, true));
+    return json({ suggestion, applied });
+  }
+);
+
+/** "Ask instead of filtering": natural-language query -> Plane rich_filters expression. */
+route("POST", "/api/workspaces/:slug/projects/:projectId/ai/parse-filter", async (request, env, params) => {
+  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
+  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  const ctx = unwrap(await stub.aiProjectContext(user.id, params.projectId));
+  const body = await readJson<{ query?: unknown }>(request);
+  const query = typeof body.query === "string" ? body.query.trim().slice(0, 500) : "";
+  if (!query) throw new HttpError(400, "query_required");
+  await consumeAiQuota(env, user.id);
+  const parsed = await runAiJson(env, buildParseFilterPrompt(ctx, user.id, query), (raw) =>
+    validateParsedNlFilter(ctx, user.id, raw)
+  );
+  return json(parsed);
+});
+
+/** "Break it down": splits a work item or epic into actionable sub-items (preview or create). */
+route("POST", "/api/workspaces/:slug/projects/:projectId/work-items/:itemId/ai/split", async (request, env, params) => {
+  if (!isId(params.projectId) || !isId(params.itemId)) throw new HttpError(404, "not_found");
+  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  const body = await readJson<{ instruction?: unknown; apply?: unknown; tasks?: unknown }>(request);
+  if (Array.isArray(body.tasks)) {
+    const validated = validateSplitTasks({ tasks: body.tasks });
+    if (!validated) throw new HttpError(400, "tasks_required");
+    const created = unwrap(await stub.applySplitTasks(user.id, params.projectId, params.itemId, validated));
+    return json({ created });
+  }
+  const ctx = unwrap(await stub.aiSplitContext(user.id, params.projectId, params.itemId));
+  const instruction = typeof body.instruction === "string" ? body.instruction.trim().slice(0, 600) : undefined;
+  await consumeAiQuota(env, user.id);
+  const tasks = await runAiJson(env, buildSplitWorkItemPrompt(ctx, instruction), validateSplitTasks);
+  if (body.apply === true) {
+    const created = unwrap(await stub.applySplitTasks(user.id, params.projectId, params.itemId, tasks));
+    return json({ tasks, created });
+  }
+  return json({ tasks });
+});
+
+/** Weekly project recap summary grounded in the last 7 days of project activity. */
+route("POST", "/api/workspaces/:slug/projects/:projectId/ai/weekly-recap", async (request, env, params) => {
+  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
+  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  const ctx = unwrap(await stub.aiWeeklyRecapContext(user.id, params.projectId));
+  await consumeAiQuota(env, user.id);
+  const markdown = await runAi(env, buildWeeklyRecapPrompt(ctx));
+  return json({
+    markdown,
+    html: aiTextToSafeHtml(markdown),
+    stats: ctx.stats,
+    periodStart: ctx.periodStart,
+    periodEnd: ctx.periodEnd,
+  });
+});
+
+/** Cycle wrap-up summary grounded in cycle completion and carry-over items. */
+route("POST", "/api/workspaces/:slug/projects/:projectId/cycles/:cycleId/ai/wrap-up", async (request, env, params) => {
+  if (!isId(params.projectId) || !isId(params.cycleId)) throw new HttpError(404, "not_found");
+  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  const ctx = unwrap(await stub.aiCycleWrapUpContext(user.id, params.projectId, params.cycleId));
+  await consumeAiQuota(env, user.id);
+  const markdown = await runAi(env, buildCycleWrapUpPrompt(ctx));
+  return json({ markdown, html: aiTextToSafeHtml(markdown), stats: ctx.stats, cycle: ctx.cycle });
+});
+
+// Publishing
 
 // Project > Publish (project or workspace admins): settings in Plane's shape, and the public,
 // read-only page at /spaces/issues/<anchor> (public-board.ts).
@@ -1500,7 +1789,7 @@ route("POST", "/api/admin/discover/:anchor", async (request, env, params) => {
   return new Response(null, { status: 204 });
 });
 
-// ---------------------------------------------------------------- webhooks
+// Webhooks
 
 // Settings > Webhooks (workspace/webhooks.ts), workspace admins only.
 route("GET", "/api/workspaces/:slug/webhooks", async (request, env, params) => {
@@ -1534,7 +1823,7 @@ route("POST", "/api/workspaces/:slug/webhooks/:id/regenerate", async (request, e
   return json({ webhook: unwrap(await stub.regenerateWebhookSecret(params.id)) });
 });
 
-// ---------------------------------------------------------------- workspaces
+// Workspaces
 
 const RESERVED_SLUGS = new Set(["api", "spaces", "collaboration"]);
 
@@ -1776,6 +2065,56 @@ route("GET", "/api/workspaces/:slug/projects/:projectId/automation-runs", async 
   return json(runs);
 });
 
+route("GET", "/api/workspaces/:slug/projects/:projectId/digital-pm", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.digitalPmState(user.id, params.projectId!)));
+});
+
+route("PATCH", "/api/workspaces/:slug/projects/:projectId/digital-pm", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const patch = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.updateDigitalPm(user.id, params.projectId!, patch)));
+});
+
+route("POST", "/api/workspaces/:slug/projects/:projectId/digital-pm/run", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.runDigitalPmNow(user.id, params.projectId!)));
+});
+
+route("POST", "/api/workspaces/:slug/projects/:projectId/automations/ai-customize", async (request, env, params) => {
+  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  const body = await readJson<{ command?: unknown; existingRule?: unknown }>(request);
+  const command = typeof body.command === "string" ? body.command.trim().slice(0, 1200) : "";
+  if (!command) throw new HttpError(400, "command_required");
+
+  const ctx = unwrap(await stub.aiProjectContext(user.id, params.projectId!));
+  if (ctx.role < 20) throw new HttpError(403, "admin_required");
+
+  if (detectOffTopicOrInjection(command) || !isAppOnlyRequest(command)) {
+    return json({ mode: "refusal", summary: "Outside Qwertyqas scope", reply: APP_REFUSAL_MESSAGE });
+  }
+
+  const existingRule = body.existingRule ? validateAutomationRuleDraft(body.existingRule, user.id) : null;
+  if (!isAiAvailable(env)) {
+    return json(planAutomationRuleLocally(user.id, command, existingRule));
+  }
+
+  await consumeAiQuota(env, user.id);
+  try {
+    const promptSpec = buildAutomationCustomizePrompt(ctx.project.name, user.id, command, existingRule);
+    const result = await runAiJson(env, promptSpec, (raw) => validateAutomationCustomizeResponse(raw, user.id));
+    return json(result);
+  } catch (error) {
+    if (error instanceof HttpError && (error.code === "ai_unavailable" || error.code === "ai_provider_error")) {
+      return json(planAutomationRuleLocally(user.id, command, existingRule));
+    }
+    throw error;
+  }
+});
+
 route("GET", "/api/workspaces/:slug/projects/:projectId/pages/:pageId/versions", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
@@ -1822,7 +2161,7 @@ route("GET", "/api/workspaces/:slug/ws", async (request, env, params) => {
   return stub.fetch(new Request("https://workspace.internal/ws", { headers }));
 });
 
-// ---------------------------------------------------------------- REST API (v1)
+// REST API (v1)
 
 // Workspaces and auth info
 route("GET", "/api/v1/workspaces{/}?", async (request, env) => {
@@ -2010,7 +2349,6 @@ for (const itemSegment of ["work-items", "issues"]) {
   );
 }
 
-// States
 route("GET", "/api/v1/workspaces/:slug/projects/:projectId/states{/}?", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
@@ -2121,7 +2459,7 @@ route("DELETE", "/api/v1/workspaces/:slug/projects/:projectId/modules/:moduleId{
   return json(unwrap(await stub.restSubmitOp(user.id, "module", "delete", params.moduleId!, {})));
 });
 
-// ---------------------------------------------------------------- MCP (Model Context Protocol)
+// MCP (Model Context Protocol)
 
 // Streamable HTTP transport: everything goes over POST. We send no server-initiated messages, so
 // the optional GET event stream is refused as the specification asks.
@@ -2150,7 +2488,7 @@ route("GET", "/collaboration", async (request, env, _params, url) => {
   return stub.fetch(new Request("https://workspace.internal/collab", { headers }));
 });
 
-// ---------------------------------------------------------------- operations (instance admins)
+// Operations (instance admins)
 // Backups, restores and alert tests for the runbook (docs/operations.md). Scripts call these
 // with the session token from /api/auth/login as a bearer token.
 
@@ -2166,7 +2504,7 @@ const backupDay = async (request: Request) => {
   return date;
 };
 
-// ---------------------------------------------------------------- provider connections
+// Provider connections
 
 /**
  * The signing secret of a connection, for the person who made it. It is derived, not stored
@@ -2274,7 +2612,7 @@ route("POST", "/api/admin/alerts/test", async (request, env) => {
   return json({ result });
 });
 
-// ---------------------------------------------------------------- feedback
+// Feedback
 
 /** Help menu > Send feedback: { kind: bug | idea | question | other, message, page?, workspaceSlug? }. */
 route("POST", "/api/feedback", async (request, env) => {
@@ -2331,7 +2669,7 @@ route("GET", "/api/admin/safety-nets", async (request, env) => {
   });
 });
 
-// ---------------------------------------------------------------- entry point
+// Entry point
 
 const STATE_CHANGING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 

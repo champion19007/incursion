@@ -67,8 +67,41 @@ import {
   type TWebhookEvents,
 } from "./webhooks";
 import { applyDelivery, hookAnswer, hookRowId, normalize, sha256Hex, type THookRequest, type TProvider } from "./hooks";
+import { isAiAvailable, runAiJson } from "../ai";
+import {
+  buildAutoTriagePrompt,
+  validateAutoTriage,
+  type TAutoTriageSuggestion,
+  type TSplitSubTask,
+} from "../ai-features";
+import { buildSafeIdentifier, type TAiAgentPlan } from "../ai-agent";
+import {
+  readAiCycleWrapUpContext,
+  readAiIntakeContext,
+  readAiProjectContext,
+  readAiSplitContext,
+  readAiWeeklyRecapContext,
+  readAiWorkspaceAgentContext,
+  type TAiCycleWrapUpContext,
+  type TAiIntakeContext,
+  type TAiProjectContext,
+  type TAiRecapContext,
+  type TAiSplitContext,
+  type TAiWorkspaceAgentContext,
+} from "./ai-context";
 import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
 import { nextLoopDueMs } from "./sync/automation";
+import { computeNextRunAt, dueRecurringRules, nextRecurringDueMs, resolveRecurringStateId } from "./sync/recurrence";
+import {
+  dueDigitalPmProjects,
+  executeDigitalPmSweep,
+  nextDigitalPmDueMs,
+  readDigitalPmConfig,
+  readDigitalPmRuns,
+  writeDigitalPmConfig,
+  type TDigitalPmConfig,
+  type TDigitalPmRunReport,
+} from "./digital-pm";
 import { TABLE, type TOpType } from "@plane/edge-sync";
 import {
   formatRestRow,
@@ -222,7 +255,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     });
   }
 
-  // ---------------------------------------------------------------- reads
+  // Reads
 
   private workspace(): TWorkspaceRef | undefined {
     return this.sql.exec<TWorkspaceRef>("SELECT id, slug, name FROM workspace WHERE singleton = 1").toArray()[0];
@@ -255,7 +288,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     return view;
   }
 
-  // ---------------------------------------------------------------- RPC
+  // RPC
 
   /** Creates the workspace with its owner as admin. Idempotent for the same workspace id. */
   async init(input: { workspace: TWorkspaceRef; owner: TMemberUser }): Promise<TResult<null>> {
@@ -506,6 +539,15 @@ export class WorkspaceDO extends DurableObject<Env> {
       this.deliver(result.ops, sender);
       for (const userId of result.resync) this.sendToUser(userId, { type: "resync", seq: this.sync.currentSeq() });
       if (op.entity === "intake_item" && "snoozed_till" in op.fields) void this.setNextAlarm();
+      if (op.entity === "recurring_work_item") void this.wakeForRecurring();
+      if (op.entity === "intake_item" && op.type === "create") {
+        const committedIntake = result.ops.find(
+          (c) => c.op.entity === "intake_item" && c.op.entityId === op.entityId
+        )?.op;
+        const pid = committedIntake?.projectId;
+        const itemId = String(op.fields.work_item_id ?? committedIntake?.fields.work_item_id ?? "");
+        if (pid && itemId) this.scheduleAutoTriage(actorId, pid, itemId);
+      }
     }
     return result;
   }
@@ -527,7 +569,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     return workspace ? ok(workspace) : fail(404, "workspace_not_found");
   }
 
-  // ---------------------------------------------------------------- doc content
+  // Doc content
 
   /** A page's document (one Yjs update, or null when never saved) and whether the caller may edit it. */
   async pageContent(actorId: string, pageId: string): Promise<TResult<{ state: Uint8Array | null; canEdit: boolean }>> {
@@ -620,7 +662,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     return ok(null);
   }
 
-  // ---------------------------------------------------------------- membership index
+  // Membership index
 
   async automationRuns(actorId: string, projectId: string): Promise<TResult<TRow[]>> {
     const pr = projectRole(this.sql, actorId, projectId);
@@ -631,7 +673,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     return ok(rows);
   }
 
-  // ---------------------------------------------------------------- REST API
+  // REST API
 
   async resolveProjectId(projectIdOrIdentifier: string): Promise<string | null> {
     const project = this.sql
@@ -775,6 +817,8 @@ export class WorkspaceDO extends DurableObject<Env> {
     const dailyDue = Number(readMeta(this.sql, NEXT_DAILY) || 0) <= nowMs;
     this.wakeupSnoozedIntake();
     this.runLoops(nowMs);
+    this.runRecurring(nowMs);
+    await this.runDueDigitalPms(nowMs);
     if (dailyDue) {
       this.sync.compact();
       dropOrphanContents(this.sql);
@@ -806,7 +850,9 @@ export class WorkspaceDO extends DurableObject<Env> {
     );
     const snoozeDue = earliestSnooze > 0 ? earliestSnooze * 1000 : Number.POSITIVE_INFINITY;
     const loopDue = nextLoopDueMs(this.sql) ?? Number.POSITIVE_INFINITY;
-    await this.ctx.storage.setAlarm(Math.min(daily, digest, snoozeDue, loopDue));
+    const recurringDue = nextRecurringDueMs(this.sql) ?? Number.POSITIVE_INFINITY;
+    const digitalPmDue = nextDigitalPmDueMs(this.sql) ?? Number.POSITIVE_INFINITY;
+    await this.ctx.storage.setAlarm(Math.min(daily, digest, snoozeDue, loopDue, recurringDue, digitalPmDue));
   }
 
   /** Runs the scheduled automation rules (loops) that are due. */
@@ -817,6 +863,168 @@ export class WorkspaceDO extends DurableObject<Env> {
   /** A loop created or rescheduled may be due before the alarm: wake for it. */
   private async wakeForLoops() {
     const due = nextLoopDueMs(this.sql);
+    if (due === null) return;
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || current > due) await this.ctx.storage.setAlarm(due);
+  }
+
+  private async wakeForDigitalPm() {
+    const due = nextDigitalPmDueMs(this.sql);
+    if (due === null) return;
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || current > due) await this.ctx.storage.setAlarm(due);
+  }
+
+  async runDueDigitalPms(nowMs = Date.now()) {
+    for (const { projectId, config } of dueDigitalPmProjects(this.sql, nowMs)) {
+      const pr = projectRole(this.sql, config.actorId, projectId);
+      if (pr === null || pr < ROLE.ADMIN) continue;
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- serial execution avoids overlapping DO writes
+        await executeDigitalPmSweep({
+          sql: this.sql,
+          env: this.env,
+          actorId: config.actorId,
+          projectId,
+          config,
+          triggeredBy: "schedule",
+          nowMs,
+          submit: (uid, op) => {
+            const res = this.submit(uid, { id: crypto.randomUUID(), clientId: "digital-pm", ts: Date.now(), ...op });
+            return { ok: res.kind === "committed" };
+          },
+        });
+      } catch (error) {
+        console.error("digital pm scheduled sweep failed", projectId, error);
+      }
+    }
+  }
+
+  digitalPmState(
+    actorId: string,
+    projectId: string
+  ): TResult<{ config: TDigitalPmConfig; runs: TDigitalPmRunReport[] }> {
+    const pr = projectRole(this.sql, actorId, projectId);
+    if (pr === null || pr < ROLE.MEMBER) return fail(403, "not_a_project_member");
+    return ok({
+      config: readDigitalPmConfig(this.sql, projectId),
+      runs: readDigitalPmRuns(this.sql, projectId),
+    });
+  }
+
+  updateDigitalPm(
+    actorId: string,
+    projectId: string,
+    patch: Partial<TDigitalPmConfig>
+  ): TResult<{ config: TDigitalPmConfig; runs: TDigitalPmRunReport[] }> {
+    const pr = projectRole(this.sql, actorId, projectId);
+    if (pr === null || pr < ROLE.ADMIN) return fail(403, "admin_required");
+    const config = writeDigitalPmConfig(this.sql, projectId, patch, actorId);
+    void this.wakeForDigitalPm();
+    return ok({
+      config,
+      runs: readDigitalPmRuns(this.sql, projectId),
+    });
+  }
+
+  async runDigitalPmNow(
+    actorId: string,
+    projectId: string
+  ): Promise<TResult<{ config: TDigitalPmConfig; report: TDigitalPmRunReport; runs: TDigitalPmRunReport[] }>> {
+    const pr = projectRole(this.sql, actorId, projectId);
+    if (pr === null || pr < ROLE.ADMIN) return fail(403, "admin_required");
+    const current = readDigitalPmConfig(this.sql, projectId);
+    const activeConfig = { ...current, actorId };
+    const report = await executeDigitalPmSweep({
+      sql: this.sql,
+      env: this.env,
+      actorId,
+      projectId,
+      config: activeConfig,
+      triggeredBy: "manual",
+      nowMs: Date.now(),
+      submit: (uid, op) => {
+        const res = this.submit(uid, { id: crypto.randomUUID(), clientId: "digital-pm", ts: Date.now(), ...op });
+        return { ok: res.kind === "committed" };
+      },
+    });
+    void this.wakeForDigitalPm();
+    return ok({
+      config: readDigitalPmConfig(this.sql, projectId),
+      report,
+      runs: readDigitalPmRuns(this.sql, projectId),
+    });
+  }
+
+  /** Runs recurring work item schedules that are due, generating items and advancing next_run_at. */
+  runRecurring(nowMs = Date.now()) {
+    const nowSeconds = Math.floor(nowMs / 1000);
+    for (const rule of dueRecurringRules(this.sql, nowSeconds)) {
+      const stateId = resolveRecurringStateId(this.sql, rule);
+      const nextRunAt = computeNextRunAt(rule, Math.max(nowSeconds, rule.next_run_at));
+      if (!stateId) {
+        this.deliver([
+          this.sync.commitSystem(
+            "system",
+            "recurring_work_item",
+            "update",
+            rule.id,
+            { enabled: 0, updated_at: nowSeconds },
+            rule.project_id
+          ),
+        ]);
+        continue;
+      }
+
+      const assigneeIds = JSON.parse(rule.assignee_ids || "[]") as string[];
+      const labelIds = JSON.parse(rule.label_ids || "[]") as string[];
+      const res = this.submit(rule.created_by, {
+        id: crypto.randomUUID(),
+        clientId: "recurring",
+        type: "create",
+        entity: "work_item",
+        entityId: crypto.randomUUID(),
+        fields: {
+          project_id: rule.project_id,
+          name: rule.name,
+          description_html: rule.description_html,
+          priority: rule.priority,
+          state_id: stateId,
+          assignee_ids: assigneeIds,
+          label_ids: labelIds,
+        },
+        ts: nowMs,
+      });
+
+      if (res.kind === "rejected" && (res.status === 403 || res.status === 404)) {
+        this.deliver([
+          this.sync.commitSystem(
+            "system",
+            "recurring_work_item",
+            "update",
+            rule.id,
+            { enabled: 0, updated_at: nowSeconds },
+            rule.project_id
+          ),
+        ]);
+        continue;
+      }
+
+      this.deliver([
+        this.sync.commitSystem(
+          "system",
+          "recurring_work_item",
+          "update",
+          rule.id,
+          { last_run_at: nowSeconds, next_run_at: nextRunAt, updated_at: nowSeconds },
+          rule.project_id
+        ),
+      ]);
+    }
+  }
+
+  private async wakeForRecurring() {
+    const due = nextRecurringDueMs(this.sql);
     if (due === null) return;
     const current = await this.ctx.storage.getAlarm();
     if (current === null || current > due) await this.ctx.storage.setAlarm(due);
@@ -843,7 +1051,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     }
   }
 
-  // ---------------------------------------------------------------- email digests
+  // Email digests
 
   /** A digest goes out DIGEST_DELAY_MS after the first notification not yet emailed. */
   private async scheduleDigest() {
@@ -880,7 +1088,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     }
   }
 
-  // ---------------------------------------------------------------- provider connections
+  // Provider connections
 
   /** Who made a connection (the Worker reveals its signing secret to that person only). */
   hookOwner(integrationId: string): string | null {
@@ -934,7 +1142,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     );
   }
 
-  // ---------------------------------------------------------------- Slack connections
+  // Slack connections
 
   /** Stores a Slack connection's webhook address; only whoever made the connection may set it. */
   async setSlackWebhook(actorId: string, integrationId: string, url: string): Promise<TResult<null>> {
@@ -1008,7 +1216,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     ]);
   }
 
-  // ---------------------------------------------------------------- description history
+  // Description history
 
   /**
    * Keeps the new description of each work item a change touched. The same person's edits within
@@ -1118,7 +1326,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     return row ? ok(this.versionView(row, true)) : fail(404, "not_found");
   }
 
-  // ---------------------------------------------------------------- published projects
+  // Published projects
 
   /** Workspace admins and the project's admins may publish it (Plane: project admins). */
   private canPublish(actorId: string, projectId: string) {
@@ -1366,7 +1574,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     return moved.length;
   }
 
-  // ---------------------------------------------------------------- initiatives and roadmap
+  // Initiatives and roadmap
 
   /** Projects whose work this person can see (project members only, as in the snapshot). */
   private contentProjects(actorId: string): Set<string> {
@@ -1610,7 +1818,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     return ok(null);
   }
 
-  // ---------------------------------------------------------------- workspace labels
+  // Workspace labels
 
   /** Workspace settings > Labels (admins): every label name in use, with its colour and how many projects have it. */
   workspaceLabels(actorId: string) {
@@ -1664,7 +1872,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     return ok({ added: added.length });
   }
 
-  // ---------------------------------------------------------------- insights
+  // Insights
 
   /**
    * Insights (as in Linear, and a little more): weekly created and completed work, cycle and lead
@@ -1825,7 +2033,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     });
   }
 
-  // ---------------------------------------------------------------- inbound webhooks
+  // Inbound webhooks
 
   /** Whether a project has an inbound address (its token is never shown again). */
   inboundHook(actorId: string, projectId: string): TResult<{ enabled: boolean }> {
@@ -1933,7 +2141,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     return ok({ id: itemId, key: `${project.identifier}-${sequence}` });
   }
 
-  // ---------------------------------------------------------------- work item templates
+  // Work item templates
 
   /** A project's templates, for its members. */
   listTemplates(actorId: string, projectId: string) {
@@ -2019,6 +2227,478 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (role < ROLE.MEMBER) return fail(403, "member_required");
     this.sql.exec("DELETE FROM work_item_templates WHERE id = ? AND project_id = ?", templateId, projectId);
     return ok(null);
+  }
+
+  // AI context & mutations
+
+  aiProjectContext(actorId: string, projectId: string): TResult<TAiProjectContext> {
+    return readAiProjectContext(this.sql, actorId, projectId);
+  }
+
+  aiIntakeContext(actorId: string, projectId: string, workItemId: string): TResult<TAiIntakeContext> {
+    return readAiIntakeContext(this.sql, actorId, projectId, workItemId);
+  }
+
+  applyAutoTriage(
+    actorId: string,
+    projectId: string,
+    workItemId: string,
+    suggestion: TAutoTriageSuggestion,
+    forcePriority = true
+  ): TResult<{
+    workItemId: string;
+    intakeId: string;
+    priority: string | null;
+    addedLabelIds: string[];
+    duplicateOfId: string | null;
+  }> {
+    const ctxRes = readAiIntakeContext(this.sql, actorId, projectId, workItemId);
+    if (!ctxRes.ok) return ctxRes;
+    const ctx = ctxRes.value;
+
+    const existingLabels = new Set(ctx.item.label_ids);
+    const addedLabelIds = suggestion.label_ids.filter((id) => !existingLabels.has(id));
+    const mergedLabels = addedLabelIds.length > 0 ? [...existingLabels, ...addedLabelIds] : null;
+    const nextPriority =
+      suggestion.priority !== "none" &&
+      (forcePriority || ctx.item.priority === "none") &&
+      suggestion.priority !== ctx.item.priority
+        ? suggestion.priority
+        : null;
+    const nextDuplicate =
+      suggestion.duplicate_of_id &&
+      suggestion.duplicate_of_id !== ctx.existingDuplicateTo &&
+      (!ctx.existingDuplicateTo || forcePriority)
+        ? suggestion.duplicate_of_id
+        : null;
+
+    const itemFields: Record<string, unknown> = {};
+    if (mergedLabels) itemFields.label_ids = mergedLabels;
+    if (nextPriority) itemFields.priority = nextPriority;
+    if (Object.keys(itemFields).length > 0) {
+      const res = this.submit(actorId, {
+        id: crypto.randomUUID(),
+        clientId: "ai-triage",
+        type: "update",
+        entity: "work_item",
+        entityId: workItemId,
+        fields: itemFields,
+        ts: Date.now(),
+      });
+      if (res.kind === "rejected") return fail(res.status, res.code);
+    }
+
+    if (nextDuplicate) {
+      const res = this.submit(actorId, {
+        id: crypto.randomUUID(),
+        clientId: "ai-triage",
+        type: "update",
+        entity: "intake_item",
+        entityId: ctx.intakeId,
+        fields: { duplicate_to: nextDuplicate },
+        ts: Date.now(),
+      });
+      if (res.kind === "rejected") return fail(res.status, res.code);
+    }
+
+    return ok({
+      workItemId,
+      intakeId: ctx.intakeId,
+      priority: nextPriority,
+      addedLabelIds,
+      duplicateOfId: nextDuplicate,
+    });
+  }
+
+  private scheduleAutoTriage(actorId: string, projectId: string, workItemId: string) {
+    if (!isAiAvailable(this.env)) return;
+    this.ctx.waitUntil(
+      (async () => {
+        try {
+          if (!(await authStub(this.env).allowAiCall(actorId))) return;
+          const ctxRes = this.aiIntakeContext(actorId, projectId, workItemId);
+          if (!ctxRes.ok) return;
+          const suggestion = await runAiJson(this.env, buildAutoTriagePrompt(ctxRes.value), (raw) =>
+            validateAutoTriage(ctxRes.value, raw)
+          );
+          this.applyAutoTriage(actorId, projectId, workItemId, suggestion, false);
+        } catch {
+          // Best-effort background triage; manual Auto-triage in Intake remains available.
+        }
+      })()
+    );
+  }
+
+  aiSplitContext(actorId: string, projectId: string, workItemId: string): TResult<TAiSplitContext> {
+    return readAiSplitContext(this.sql, actorId, projectId, workItemId);
+  }
+
+  applySplitTasks(
+    actorId: string,
+    projectId: string,
+    parentItemId: string,
+    tasks: TSplitSubTask[]
+  ): TResult<{ items: { id: string; key: string; name: string; priority: string }[] }> {
+    const ctxRes = readAiSplitContext(this.sql, actorId, projectId, parentItemId);
+    if (!ctxRes.ok) return ctxRes;
+    const ctx = ctxRes.value;
+    const defaultState = this.sql
+      .exec<{ id: string }>(
+        "SELECT id FROM states WHERE project_id = ? AND is_triage = 0 ORDER BY is_default DESC, sort_order ASC LIMIT 1",
+        projectId
+      )
+      .toArray()[0];
+
+    const items: { id: string; key: string; name: string; priority: string }[] = [];
+    for (const task of tasks.slice(0, 12)) {
+      const entityId = crypto.randomUUID();
+      const fields: Record<string, unknown> = {
+        project_id: projectId,
+        name: task.name,
+        description_html: task.description_html,
+        priority: task.priority,
+        parent_id: parentItemId,
+      };
+      if (defaultState) fields.state_id = defaultState.id;
+      const res = this.submit(actorId, {
+        id: crypto.randomUUID(),
+        clientId: "ai-split",
+        type: "create",
+        entity: "work_item",
+        entityId,
+        fields,
+        ts: Date.now(),
+      });
+      if (res.kind !== "committed")
+        return res.kind === "rejected" ? fail(res.status, res.code) : fail(400, "split_failed");
+      const createdRow = this.sql
+        .exec<{ sequence_id: number }>("SELECT sequence_id FROM work_items WHERE id = ?", entityId)
+        .toArray()[0];
+      items.push({
+        id: entityId,
+        key: `${ctx.project.identifier}-${createdRow?.sequence_id ?? 0}`,
+        name: task.name,
+        priority: task.priority,
+      });
+    }
+    return ok({ items });
+  }
+
+  aiWeeklyRecapContext(actorId: string, projectId: string): TResult<TAiRecapContext> {
+    return readAiWeeklyRecapContext(this.sql, actorId, projectId);
+  }
+
+  aiCycleWrapUpContext(actorId: string, projectId: string, cycleId: string): TResult<TAiCycleWrapUpContext> {
+    return readAiCycleWrapUpContext(this.sql, actorId, projectId, cycleId);
+  }
+
+  aiAgentContext(actorId: string, projectId?: string): TResult<TAiWorkspaceAgentContext> {
+    return readAiWorkspaceAgentContext(this.sql, actorId, projectId);
+  }
+
+  executeAiAgentPlan(
+    actorId: string,
+    plan: TAiAgentPlan
+  ): TResult<{
+    project: { id: string; name: string; identifier: string; created: boolean };
+    createdCycle: { id: string; name: string } | null;
+    createdItems: { ref: string; id: string; key: string; name: string; priority: string }[];
+    createdRelations: { id: string; itemKey: string; relatedKey: string; type: string }[];
+    createdRisks: { id: string; title: string; likelihood: string; impact: string; status: string }[];
+    createdAutomations: { id: string; name: string }[];
+    digitalPmEnabled: boolean | null;
+    riskBoardId: string | null;
+  }> {
+    const ctxRes = readAiWorkspaceAgentContext(
+      this.sql,
+      actorId,
+      plan.project.mode === "existing" ? plan.project.id : undefined
+    );
+    if (!ctxRes.ok) return ctxRes;
+    const ctx = ctxRes.value;
+
+    let projectId: string;
+    let projectName: string;
+    let projectIdentifier: string;
+    let projectCreated = false;
+
+    if (plan.project.mode === "create") {
+      projectId = crypto.randomUUID();
+      projectName = plan.project.name;
+      projectIdentifier = buildSafeIdentifier(plan.project.name, plan.project.identifier, ctx.existingIdentifiers);
+      const createRes = this.submit(actorId, {
+        id: crypto.randomUUID(),
+        clientId: "ai-agent",
+        type: "create",
+        entity: "project",
+        entityId: projectId,
+        fields: {
+          name: projectName,
+          identifier: projectIdentifier,
+          description: plan.project.description,
+          network: plan.project.network === 0 ? 0 : 2,
+          cycle_view: 1,
+          module_view: 1,
+          issue_views_view: 1,
+          agile_view: 1,
+          planning_view: 1,
+          boards_view: 1,
+          costs_view: 1,
+          inbox_view: 1,
+          page_view: 1,
+        },
+        ts: Date.now(),
+      });
+      if (createRes.kind !== "committed") {
+        return createRes.kind === "rejected"
+          ? fail(createRes.status, createRes.code)
+          : fail(400, "project_create_failed");
+      }
+      projectCreated = true;
+    } else {
+      projectId = plan.project.id;
+      projectName = plan.project.name;
+      projectIdentifier = plan.project.identifier;
+    }
+
+    const defaultState = this.sql
+      .exec<{ id: string }>(
+        "SELECT id FROM states WHERE project_id = ? AND is_triage = 0 ORDER BY is_default DESC, sort_order ASC LIMIT 1",
+        projectId
+      )
+      .toArray()[0];
+
+    const existingLabels = this.sql
+      .exec<{ id: string; name: string }>("SELECT id, name FROM labels WHERE project_id = ?", projectId)
+      .toArray();
+    const labelByName = new Map(existingLabels.map((l) => [l.name.toLowerCase(), l.id]));
+
+    for (const label of plan.labels) {
+      const key = label.name.toLowerCase();
+      if (labelByName.has(key)) continue;
+      const labelId = crypto.randomUUID();
+      const labelRes = this.submit(actorId, {
+        id: crypto.randomUUID(),
+        clientId: "ai-agent",
+        type: "create",
+        entity: "label",
+        entityId: labelId,
+        fields: { project_id: projectId, name: label.name, color: label.color },
+        ts: Date.now(),
+      });
+      if (labelRes.kind !== "committed") {
+        return labelRes.kind === "rejected" ? fail(labelRes.status, labelRes.code) : fail(400, "label_create_failed");
+      }
+      labelByName.set(key, labelId);
+    }
+
+    let createdCycle: { id: string; name: string } | null = null;
+    if (plan.cycle?.name) {
+      const cycleId = crypto.randomUUID();
+      const cycleRes = this.submit(actorId, {
+        id: crypto.randomUUID(),
+        clientId: "ai-agent",
+        type: "create",
+        entity: "cycle",
+        entityId: cycleId,
+        fields: {
+          project_id: projectId,
+          name: plan.cycle.name,
+          start_date: plan.cycle.start_date,
+          end_date: plan.cycle.end_date,
+        },
+        ts: Date.now(),
+      });
+      if (cycleRes.kind !== "committed") {
+        return cycleRes.kind === "rejected" ? fail(cycleRes.status, cycleRes.code) : fail(400, "cycle_create_failed");
+      }
+      createdCycle = { id: cycleId, name: plan.cycle.name };
+    }
+
+    const refToItem = new Map<string, { id: string; key: string }>();
+    if (ctx.targetProject && ctx.targetProject.id === projectId) {
+      for (const existing of ctx.targetProject.items) {
+        refToItem.set(existing.id, { id: existing.id, key: existing.key });
+      }
+    }
+
+    const createdItems: { ref: string; id: string; key: string; name: string; priority: string }[] = [];
+    for (const item of plan.items) {
+      const entityId = crypto.randomUUID();
+      const labelIds = item.labels
+        .map((lname) => labelByName.get(lname.toLowerCase()))
+        .filter((id): id is string => Boolean(id));
+      const fields: Record<string, unknown> = {
+        project_id: projectId,
+        name: item.name,
+        description_html: item.description_html,
+        priority: item.priority,
+        ...(createdCycle ? { cycle_id: createdCycle.id } : {}),
+        ...(labelIds.length > 0 ? { label_ids: labelIds } : {}),
+        ...(item.target_date ? { target_date: item.target_date } : {}),
+        ...(defaultState ? { state_id: defaultState.id } : {}),
+      };
+      const itemRes = this.submit(actorId, {
+        id: crypto.randomUUID(),
+        clientId: "ai-agent",
+        type: "create",
+        entity: "work_item",
+        entityId,
+        fields,
+        ts: Date.now(),
+      });
+      if (itemRes.kind !== "committed") {
+        return itemRes.kind === "rejected" ? fail(itemRes.status, itemRes.code) : fail(400, "work_item_create_failed");
+      }
+      const createdRow = this.sql
+        .exec<{ sequence_id: number }>("SELECT sequence_id FROM work_items WHERE id = ?", entityId)
+        .toArray()[0];
+      const key = `${projectIdentifier}-${createdRow?.sequence_id ?? 0}`;
+      refToItem.set(item.ref, { id: entityId, key });
+      createdItems.push({ ref: item.ref, id: entityId, key, name: item.name, priority: item.priority });
+    }
+
+    const createdRelations: { id: string; itemKey: string; relatedKey: string; type: string }[] = [];
+    for (const rel of plan.relations) {
+      const fromItem = refToItem.get(rel.itemRef);
+      const toItem = refToItem.get(rel.relatedRef);
+      if (!fromItem || !toItem || fromItem.id === toItem.id) continue;
+      const relationId = crypto.randomUUID();
+      const relRes = this.submit(actorId, {
+        id: crypto.randomUUID(),
+        clientId: "ai-agent",
+        type: "create",
+        entity: "work_item_relation",
+        entityId: relationId,
+        fields: {
+          work_item_id: fromItem.id,
+          related_id: toItem.id,
+          relation_type: rel.type,
+        },
+        ts: Date.now(),
+      });
+      if (relRes.kind === "rejected" && relRes.code === "relation_exists") continue;
+      if (relRes.kind !== "committed") {
+        return relRes.kind === "rejected" ? fail(relRes.status, relRes.code) : fail(400, "relation_create_failed");
+      }
+      createdRelations.push({ id: relationId, itemKey: fromItem.key, relatedKey: toItem.key, type: rel.type });
+    }
+
+    let riskBoardId: string | null = null;
+    const createdRisks: { id: string; title: string; likelihood: string; impact: string; status: string }[] = [];
+    if (plan.risks.length > 0) {
+      const existingBoard = this.sql
+        .exec<{ id: string }>(
+          "SELECT id FROM boards WHERE project_id = ? AND template = 'risk' AND is_archived = 0 ORDER BY updated_at DESC LIMIT 1",
+          projectId
+        )
+        .toArray()[0];
+      if (existingBoard) {
+        riskBoardId = existingBoard.id;
+      } else {
+        riskBoardId = crypto.randomUUID();
+        const boardRes = this.submit(actorId, {
+          id: crypto.randomUUID(),
+          clientId: "ai-agent",
+          type: "create",
+          entity: "board",
+          entityId: riskBoardId,
+          fields: {
+            project_id: projectId,
+            name: "Risk register",
+            description: "Delivery risks, likelihood, impact, and linked work items.",
+            template: "risk",
+          },
+          ts: Date.now(),
+        });
+        if (boardRes.kind !== "committed") {
+          return boardRes.kind === "rejected" ? fail(boardRes.status, boardRes.code) : fail(400, "risk_board_failed");
+        }
+      }
+
+      for (const risk of plan.risks) {
+        const cardId = crypto.randomUUID();
+        const linkedId = risk.linkedItemRef ? (refToItem.get(risk.linkedItemRef)?.id ?? null) : null;
+        const cardRes = this.submit(actorId, {
+          id: crypto.randomUUID(),
+          clientId: "ai-agent",
+          type: "create",
+          entity: "board_card",
+          entityId: cardId,
+          fields: {
+            board_id: riskBoardId,
+            title: risk.title,
+            description: risk.description,
+            properties: {
+              status: risk.status,
+              likelihood: risk.likelihood,
+              impact: risk.impact,
+            },
+            ...(linkedId ? { work_item_id: linkedId } : {}),
+          },
+          ts: Date.now(),
+        });
+        if (cardRes.kind !== "committed") {
+          return cardRes.kind === "rejected" ? fail(cardRes.status, cardRes.code) : fail(400, "risk_card_failed");
+        }
+        createdRisks.push({
+          id: cardId,
+          title: risk.title,
+          likelihood: risk.likelihood,
+          impact: risk.impact,
+          status: risk.status,
+        });
+      }
+    }
+
+    const createdAutomations: { id: string; name: string }[] = [];
+    if (plan.automations?.length) {
+      for (const rule of plan.automations) {
+        const ruleId = crypto.randomUUID();
+        const ruleRes = this.submit(actorId, {
+          id: crypto.randomUUID(),
+          clientId: "ai-agent",
+          type: "create",
+          entity: "automation_rule",
+          entityId: ruleId,
+          fields: {
+            project_id: projectId,
+            name: rule.name,
+            enabled: rule.enabled ? 1 : 0,
+            trigger: JSON.stringify(rule.trigger),
+            conditions: JSON.stringify(rule.conditions),
+            actions: JSON.stringify(rule.actions),
+          },
+          ts: Date.now(),
+        });
+        if (ruleRes.kind !== "committed") {
+          return ruleRes.kind === "rejected"
+            ? fail(ruleRes.status, ruleRes.code)
+            : fail(400, "automation_create_failed");
+        }
+        createdAutomations.push({ id: ruleId, name: rule.name });
+      }
+    }
+
+    let digitalPmEnabled: boolean | null = null;
+    if (plan.digitalPm) {
+      const pr = projectRole(this.sql, actorId, projectId);
+      if (pr === null || pr < ROLE.ADMIN) return fail(403, "admin_required");
+      const updatedCfg = writeDigitalPmConfig(this.sql, projectId, plan.digitalPm, actorId);
+      digitalPmEnabled = updatedCfg.enabled;
+      void this.wakeForDigitalPm();
+    }
+
+    return ok({
+      project: { id: projectId, name: projectName, identifier: projectIdentifier, created: projectCreated },
+      createdCycle,
+      createdItems,
+      createdRelations,
+      createdRisks,
+      createdAutomations,
+      digitalPmEnabled,
+      riskBoardId,
+    });
   }
 
   /** Its creator or a workspace admin deletes an initiative (its modules stay). */
@@ -2283,7 +2963,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     return { anchor, project: board.project, item, state: state?.name ?? "", description };
   }
 
-  // ---------------------------------------------------------------- webhooks
+  // Webhooks
 
   /** A webhook in Plane's shape; the secret only when asked (just made or regenerated). */
   private async webhookView(row: Record<string, SqlStorageValue>, withSecret = false) {
@@ -2412,7 +3092,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     }
   }
 
-  // ---------------------------------------------------------------- agile report snapshots
+  // Agile report snapshots
 
   /** Records each project's agile totals for the burndown, once a day (Django: a daily task). */
   dailySnapshots(day = utcDay(new Date())) {
@@ -2427,7 +3107,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     writeMeta(this.sql, LAST_SNAPSHOT_DAY, day);
   }
 
-  // ---------------------------------------------------------------- backups (rule 4)
+  // Backups (rule 4)
 
   /** False for a scratch copy holding another workspace's data (the restore test). */
   private isWorkspaceObject(workspaceId: string) {
@@ -2554,7 +3234,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     }
   }
 
-  // ---------------------------------------------------------------- WebSockets (hibernation API)
+  // WebSockets (hibernation API)
 
   override async fetch(request: Request): Promise<Response> {
     if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
@@ -2684,7 +3364,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     }
   }
 
-  // ---------------------------------------------------------------- live docs
+  // Live docs
 
   /**
    * Each doc socket's latest cursor and selection, relayed raw to the others on the same doc.

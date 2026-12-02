@@ -4,11 +4,12 @@
  * See the LICENSE file for details.
  */
 
+import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // icons
-import { Circle } from "lucide-react";
-// plane imports
+import { Circle, FileText } from "lucide-react";
+import { AiSummaryModal } from "@/components/ai/summary-modal";
 import {
   EUserPermissions,
   EUserPermissionsLevel,
@@ -23,13 +24,9 @@ import { NewTabIcon, WorkItemsIcon } from "@plane/propel/icons";
 import { Tooltip } from "@plane/propel/tooltip";
 import { EIssuesStoreType } from "@plane/types";
 import { Breadcrumbs, Header } from "@plane/ui";
-// components
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
 import { CountChip } from "@/components/common/count-chip";
-// constants
 import { HeaderFilters } from "@/components/issues/filters";
-// helpers
-// hooks
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useProject } from "@/hooks/store/use-project";
@@ -40,10 +37,8 @@ import { usePlatformOS } from "@/hooks/use-platform-os";
 import { CommonProjectBreadcrumbs } from "@/components/breadcrumbs/common";
 
 export const IssuesHeader = observer(function IssuesHeader() {
-  // router
   const router = useAppRouter();
   const { workspaceSlug, projectId } = useParams();
-  // store hooks
   const {
     issues: { getGroupIssueCount },
   } = useIssues(EIssuesStoreType.PROJECT);
@@ -51,6 +46,7 @@ export const IssuesHeader = observer(function IssuesHeader() {
   const { t } = useTranslation();
 
   const { currentProjectDetails, loader } = useProject();
+  const [recapOpen, setRecapOpen] = useState(false);
 
   const { toggleCreateIssueModal } = useCommandPalette();
   const { allowPermissions } = useUserPermissions();
@@ -70,7 +66,7 @@ export const IssuesHeader = observer(function IssuesHeader() {
   return (
     <Header>
       <Header.LeftItem>
-        <div className="flex items-center gap-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2.5">
           <Breadcrumbs onBack={() => router.back()} isLoading={loader === "init-loader"} className="flex-grow-0">
             <CommonProjectBreadcrumbs workspaceSlug={workspaceSlug?.toString()} projectId={projectId?.toString()} />
             <Breadcrumbs.Item
@@ -111,6 +107,20 @@ export const IssuesHeader = observer(function IssuesHeader() {
         )}
       </Header.LeftItem>
       <Header.RightItem>
+        {workspaceSlug && projectId && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="lg"
+            onClick={() => setRecapOpen(true)}
+            aria-label="Weekly recap"
+            title="Weekly recap"
+            className="px-2 sm:px-3"
+          >
+            <FileText className="size-3.5 text-tertiary" aria-hidden="true" />
+            <span className="hidden sm:inline">Weekly recap</span>
+          </Button>
+        )}
         <div className="hidden gap-2 md:flex">
           <HeaderFilters
             projectId={projectId}
@@ -124,7 +134,7 @@ export const IssuesHeader = observer(function IssuesHeader() {
           <Button
             variant="primary"
             size="lg"
-            className="md:hidden"
+            className="px-2.5 sm:px-3 md:hidden"
             onClick={() => {
               toggleCreateIssueModal(true, EIssuesStoreType.PROJECT);
             }}
@@ -135,6 +145,15 @@ export const IssuesHeader = observer(function IssuesHeader() {
           </Button>
         )}
       </Header.RightItem>
+      {workspaceSlug && projectId && (
+        <AiSummaryModal
+          mode="weekly-recap"
+          isOpen={recapOpen}
+          onClose={() => setRecapOpen(false)}
+          workspaceSlug={workspaceSlug.toString()}
+          projectId={projectId.toString()}
+        />
+      )}
     </Header>
   );
 });

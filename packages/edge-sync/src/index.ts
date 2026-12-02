@@ -7,4 +7,5 @@ export * from "./agile-totals";
 export * from "./boards";
 export * from "./client-schema";
 export * from "./client";
+export * from "./recurrence";
 export * from "./sqlite-wasm";

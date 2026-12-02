@@ -18,7 +18,7 @@ export function CountChip(props: TCountChip) {
   return (
     <div
       className={cn(
-        "relative flex flex-shrink-0 items-center justify-center rounded-xl bg-accent-primary/20 px-2.5 py-0.5 text-caption-sm-semibold text-accent-primary",
+        "relative flex flex-shrink-0 items-center justify-center rounded-xl bg-accent-subtle px-2.5 py-0.5 text-caption-sm-semibold text-accent-primary",
         className
       )}
     >

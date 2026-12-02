@@ -204,7 +204,7 @@ const checkRoles = (sql: TSqlLike, projectId: string, value: unknown) => {
   );
 };
 
-// ---------------------------------------------------------------- the role check
+// The role check
 
 /**
  * The capabilities an operation needs, after Django's agile_policy.py `capability()`. Django

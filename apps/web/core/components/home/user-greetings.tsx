@@ -15,7 +15,7 @@ export interface IUserGreetingsView {
   user: IUser;
 }
 
-/** A small "Afternoon, Alice 👋" with the avatar. */
+/** A compact time-of-day greeting with the user's avatar. */
 export function UserGreetingsView(props: IUserGreetingsView) {
   const { user } = props;
   const { currentTime } = useCurrentTime();
@@ -25,9 +25,9 @@ export function UserGreetingsView(props: IUserGreetingsView) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
       <Avatar src={getFileURL(user.avatar_url)} name={user.display_name} size="base" />
-      <h2 className="text-18 font-bold text-primary">
-        <span className="capitalize">{t(greeting)}</span>, {user.first_name || user.display_name} 👋
-      </h2>
+      <h1 className="text-18 font-bold text-primary">
+        <span className="capitalize">{t(greeting)}</span>, {user.first_name || user.display_name}
+      </h1>
     </div>
   );
 }

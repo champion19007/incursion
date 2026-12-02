@@ -10,7 +10,7 @@ import { CORE_FILTER_FIELD_TYPE } from "./core";
 import type { TExtendedFilterFieldConfigs } from "./extended";
 import { EXTENDED_FILTER_FIELD_TYPE } from "./extended";
 
-// -------- COMPOSED FILTER TYPES --------
+// COMPOSED FILTER TYPES --------
 
 export const FILTER_FIELD_TYPE = {
   ...CORE_FILTER_FIELD_TYPE,
@@ -19,7 +19,7 @@ export const FILTER_FIELD_TYPE = {
 
 export type TFilterFieldType = (typeof FILTER_FIELD_TYPE)[keyof typeof FILTER_FIELD_TYPE];
 
-// -------- COMPOSED CONFIGURATIONS --------
+// COMPOSED CONFIGURATIONS --------
 
 /**
  * All supported filter configurations.
@@ -28,7 +28,7 @@ export type TSupportedFilterFieldConfigs<V extends TFilterValue = TFilterValue> 
   | TCoreFilterFieldConfigs<V>
   | TExtendedFilterFieldConfigs<V>;
 
-// -------- RE-EXPORTS --------
+// RE-EXPORTS --------
 
 export * from "./shared";
 export * from "./core";

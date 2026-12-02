@@ -66,7 +66,7 @@ function Breadcrumbs({ className, children, onBack, isLoading = false }: Breadcr
 
       {isSmallScreen && childrenArray.length > 1 && (
         <>
-          <div className="flex items-center gap-2.5 p-1">
+          <div className="flex shrink-0 items-center gap-1 py-1 sm:gap-2.5 sm:p-1">
             {onBack && (
               <button type="button" onClick={onBack} aria-label="Back" className="text-secondary">
                 ...
@@ -74,7 +74,7 @@ function Breadcrumbs({ className, children, onBack, isLoading = false }: Breadcr
             )}
             <ChevronRightIcon className="h-3.5 w-3.5 flex-shrink-0 text-placeholder" aria-hidden="true" />
           </div>
-          <div className="flex items-center gap-2.5 p-1">
+          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden py-1 sm:gap-2.5 sm:p-1">
             {isLoading ? (
               <BreadcrumbItemLoader />
             ) : React.isValidElement(childrenArray[childrenArray.length - 1]) ? (
@@ -102,7 +102,7 @@ type BreadcrumbItemProps = {
 function BreadcrumbItem(props: BreadcrumbItemProps) {
   const { component, showSeparator = true, isLast = false } = props;
   return (
-    <div className="flex h-6 items-center gap-0.5" data-breadcrumb-last={isLast || undefined}>
+    <div className="flex h-6 max-w-full min-w-0 items-center gap-0.5" data-breadcrumb-last={isLast || undefined}>
       {component}
       {showSeparator && !isLast && <BreadcrumbSeparator />}
     </div>
@@ -117,7 +117,9 @@ type BreadcrumbIconProps = {
 
 function BreadcrumbIcon(props: BreadcrumbIconProps) {
   const { children, className } = props;
-  return <div className={cn("flex size-4 items-center justify-start overflow-hidden", className)}>{children}</div>;
+  return (
+    <div className={cn("flex size-4 shrink-0 items-center justify-start overflow-hidden", className)}>{children}</div>
+  );
 }
 
 // breadcrumb label
@@ -176,7 +178,7 @@ function BreadcrumbItemWrapper(props: BreadcrumbItemWrapperProps) {
     <Tooltip tooltipContent={label} position="bottom" disabled={!label || label === "" || disableTooltip}>
       <div
         className={cn(
-          "group flex h-full cursor-default items-center gap-2 rounded-sm px-1.5 py-1 text-13 font-medium",
+          "group flex h-full max-w-full min-w-0 cursor-default items-center gap-1.5 rounded-sm px-1 py-1 text-13 font-medium sm:gap-2 sm:px-1.5",
           {
             "text-primary": isLast,
             "text-tertiary": !isLast,

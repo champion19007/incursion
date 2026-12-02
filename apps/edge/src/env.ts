@@ -15,7 +15,7 @@ export interface Env {
   AI?: Ai;
   /** OpenAI-compatible chat completions URL for self-hosters or custom models (e.g. Ollama with Qwen, vLLM). */
   AI_URL?: string;
-  /** Model id for Workers AI or AI_URL (optional; defaults to Qwen3 30B on Workers AI). */
+  /** Model id for Workers AI or AI_URL (optional; defaults to Llama 4 Scout on Workers AI). */
   AI_MODEL?: string;
   /** Bearer API key sent to AI_URL when the endpoint requires authentication. */
   AI_API_KEY?: string;

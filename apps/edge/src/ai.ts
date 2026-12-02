@@ -7,7 +7,9 @@
 import type { Env } from "./env";
 import { HttpError } from "./http";
 
-export const DEFAULT_WORKERS_AI_MODEL = "@cf/qwen/qwen3-30b-a3b-fp8";
+// Cloudflare retires Workers AI models (Qwen3 30B went on 2026-11-20). Prefer a non-thinking model:
+// thinking models (e.g. Gemma 4) spend the token budget before answering and cut the JSON short.
+export const DEFAULT_WORKERS_AI_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
 export const DEFAULT_HTTP_AI_MODEL = "qwen3:8b";
 const AI_TIMEOUT_MS = 30_000;
 
@@ -157,6 +159,8 @@ export async function runAi(env: TAiEnv, input: TAiPrompt, deps: TAiDeps = {}): 
   try {
     result = await env.AI.run(model, payload as BaseAiTextGeneration["inputs"]);
   } catch (error) {
+    // Logged so an operator can see why AI failed (wrangler tail); callers only get the code.
+    console.error("Workers AI run failed", { model, error: error instanceof Error ? error.message : String(error) });
     const msg = error instanceof Error ? error.message.toLowerCase() : "";
     if (msg.includes("remote") || msg.includes("binding")) {
       throw new HttpError(503, "ai_unavailable");
@@ -217,9 +221,24 @@ export async function runAiJson<T>(
   deps: TAiDeps = {}
 ): Promise<T> {
   const raw = await runAi(env, { ...input, temperature: input.temperature ?? 0.1, jsonMode: true }, deps);
-  const parsed = extractJsonFromAi(raw);
+  // Logged for operators (wrangler tail) when a model's answer is unusable; the start shows why.
+  const reject = (reason: string) => {
+    console.warn("AI answer rejected", {
+      reason,
+      model: env.AI_MODEL?.trim() || DEFAULT_WORKERS_AI_MODEL,
+      length: raw.length,
+      start: raw.slice(0, 300),
+    });
+    return new HttpError(502, "ai_invalid_response");
+  };
+  let parsed: unknown;
+  try {
+    parsed = extractJsonFromAi(raw);
+  } catch {
+    throw reject("not_json");
+  }
   const checked = validate(parsed);
-  if (checked === null) throw new HttpError(502, "ai_invalid_response");
+  if (checked === null) throw reject("failed_validation");
   return checked;
 }
 

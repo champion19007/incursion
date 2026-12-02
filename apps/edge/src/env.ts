@@ -13,6 +13,12 @@ export interface Env {
   FILES: R2Bucket;
   /** Workers AI (the AI assistant). Absent in tests and local dev, where AI answers "unavailable". */
   AI?: Ai;
+  /** OpenAI-compatible chat completions URL for self-hosters or custom models (e.g. Ollama with Qwen, vLLM). */
+  AI_URL?: string;
+  /** Model id for Workers AI or AI_URL (optional; defaults to Qwen3 30B on Workers AI). */
+  AI_MODEL?: string;
+  /** Bearer API key sent to AI_URL when the endpoint requires authentication. */
+  AI_API_KEY?: string;
   /** Static web app (apps/web build). */
   ASSETS?: Fetcher;
 

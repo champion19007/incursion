@@ -53,7 +53,7 @@ const adminScope = async (context: Parameters<typeof scope>[0], slug: string, pr
   return s;
 };
 
-// ---------------------------------------------------------------- exact money
+// Exact money
 
 /** A decimal string as a whole number of 1/10^places units: "12.5" with 2 places is 1250n. */
 export const scaled = (value: unknown, places: number) => {
@@ -77,7 +77,7 @@ export const money = (cents: bigint) => {
   return cents < 0n ? `-${text}` : text;
 };
 
-// ---------------------------------------------------------------- report
+// Report
 
 const isDay = (value: unknown): value is string =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
@@ -140,7 +140,7 @@ route("POST", `${P}/budget`, async (request, context, { slug, projectId }) => {
   return toBudget((await budgetOf(s, projectId!))!);
 });
 
-// ---------------------------------------------------------------- expenses
+// Expenses
 
 const toExpense = (row: TRow) => ({
   id: String(row.id),

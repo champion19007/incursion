@@ -171,7 +171,7 @@ route("GET", `${A}/timeline`, async (request, context, { slug, projectId }) => {
   };
 });
 
-// ---------------------------------------------------------------- team
+// Team
 
 /**
  * The team page (Taiga's project team): each project member with their work here, counted from

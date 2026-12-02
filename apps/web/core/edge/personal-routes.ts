@@ -92,7 +92,7 @@ const crud = (
 
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.slice(0, max) : "");
 
-// ---------------------------------------------------------------- quick links
+// Quick links
 
 const QUICK_LINKS = "/api/workspaces/:slug/quick-links";
 
@@ -115,7 +115,7 @@ crud("quick-links", QUICK_LINKS, (input, s) => {
   };
 });
 
-// ---------------------------------------------------------------- stickies
+// Stickies
 
 const STICKIES = "/api/workspaces/:slug/stickies";
 
@@ -158,7 +158,7 @@ crud("stickies", STICKIES, (input, s, items) => {
   };
 });
 
-// ---------------------------------------------------------------- drafts
+// Drafts
 
 const DRAFTS = "/api/workspaces/:slug/draft-issues";
 const DRAFT_FIELDS = [
@@ -237,7 +237,7 @@ route("POST", "/api/workspaces/:slug/draft-to-issue/:id", async (request, contex
   return created;
 });
 
-// ---------------------------------------------------------------- workspace views
+// Workspace views
 
 // Saved views across every project (Views in the sidebar). Kept per person, so each view is its
 // owner's alone (Plane's "private"); the filters run on the synced copy like All work items.
@@ -271,7 +271,7 @@ crud("views", VIEWS, (input, s) => {
   };
 });
 
-// ---------------------------------------------------------------- exports
+// Exports
 
 // Settings > Exports: the work items this person can see, built in the browser from the synced
 // copy and downloaded at once. The server keeps only a short history; the file itself lives in
@@ -415,7 +415,7 @@ route("GET", EXPORTS, async (_r, context, { slug }) => {
   };
 });
 
-// ---------------------------------------------------------------- recents
+// Recents
 
 /**
  * Recents: what this person last worked on, from the synced copy (work items they changed, the

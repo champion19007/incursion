@@ -7,7 +7,6 @@
 import { Fragment, useState } from "react";
 import { usePopper } from "react-popper";
 import { Popover } from "@headlessui/react";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import { CloseIcon } from "@plane/propel/icons";
 
@@ -36,7 +35,7 @@ export function ForgotPasswordPopover() {
         <button
           type="button"
           ref={setReferenceElement}
-          className="text-11 font-medium text-accent-primary outline-none"
+          className="rounded-xs text-11 font-medium text-accent-primary hover:underline"
         >
           {t("auth.common.forgot_password")}
         </button>

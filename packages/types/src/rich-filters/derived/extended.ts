@@ -6,7 +6,7 @@
 
 import type { TFilterValue } from "../expression";
 
-// -------- DATE FILTER OPERATORS --------
+// DATE FILTER OPERATORS --------
 
 /**
  * Union type representing all extended operators that support date filter types.
@@ -15,7 +15,7 @@ export type TExtendedSupportedDateFilterOperators<_V extends TFilterValue = TFil
 
 export type TExtendedAllAvailableDateFilterOperatorsForDisplay<_V extends TFilterValue = TFilterValue> = never;
 
-// -------- SELECT FILTER OPERATORS --------
+// SELECT FILTER OPERATORS --------
 
 /**
  * Union type representing all extended operators that support select filter types.

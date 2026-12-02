@@ -4,9 +4,11 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { cloneDeep } from "lodash-es";
 import { observer } from "mobx-react";
+import { GitBranch } from "lucide-react";
+import { Button } from "@plane/propel/button";
 import {
   EIssueFilterType,
   ISSUE_DISPLAY_FILTERS_BY_PAGE,
@@ -25,6 +27,7 @@ import { useProjectState } from "@/hooks/store/use-project-state";
 import { SubIssueDisplayFilters } from "./display-filters";
 import { SubIssueFilters } from "./filters";
 import { SubIssuesActionButton } from "./quick-action-button";
+import { AiSplitSubIssuesModal } from "./ai-split-modal";
 
 type TSubWorkItemTitleActionsProps = {
   disabled: boolean;
@@ -35,8 +38,8 @@ type TSubWorkItemTitleActionsProps = {
 
 export const SubWorkItemTitleActions = observer(function SubWorkItemTitleActions(props: TSubWorkItemTitleActionsProps) {
   const { disabled, issueServiceType = EIssueServiceType.ISSUES, parentId, projectId } = props;
+  const [aiSplitOpen, setAiSplitOpen] = useState(false);
 
-  // store hooks
   const {
     subIssues: {
       filters: { getSubIssueFilters, updateSubWorkItemFilters },
@@ -47,7 +50,6 @@ export const SubWorkItemTitleActions = observer(function SubWorkItemTitleActions
     project: { getProjectMemberIds },
   } = useMember();
 
-  // derived values
   const projectStates = getProjectStates(projectId);
   const projectMemberIds = getProjectMemberIds(projectId, false);
   const subIssueFilters = getSubIssueFilters(parentId);
@@ -88,6 +90,7 @@ export const SubWorkItemTitleActions = observer(function SubWorkItemTitleActions
 
   return (
     // prevent click everywhere
+    // oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions -- click guard around the menus, not a control itself
     <div
       className="flex items-center gap-2"
       onClick={(e) => {
@@ -111,7 +114,26 @@ export const SubWorkItemTitleActions = observer(function SubWorkItemTitleActions
         availableFilters={SUB_WORK_ITEM_AVAILABLE_FILTERS_FOR_WORK_ITEM_PAGE}
       />
       {!disabled && (
-        <SubIssuesActionButton issueId={parentId} disabled={disabled} issueServiceType={issueServiceType} />
+        <>
+          <Button
+            type="button"
+            variant="secondary"
+            size="base"
+            onClick={() => setAiSplitOpen(true)}
+            title="Break down into sub-items"
+          >
+            <GitBranch className="size-3 text-tertiary" aria-hidden="true" />
+            Break down
+          </Button>
+          <SubIssuesActionButton issueId={parentId} disabled={disabled} issueServiceType={issueServiceType} />
+          <AiSplitSubIssuesModal
+            isOpen={aiSplitOpen}
+            onClose={() => setAiSplitOpen(false)}
+            projectId={projectId}
+            parentId={parentId}
+            issueServiceType={issueServiceType}
+          />
+        </>
       )}
     </div>
   );

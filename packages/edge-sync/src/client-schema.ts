@@ -13,7 +13,7 @@ import { TABLE, type TSqlLike } from "./apply";
 // 33: no table change; reloads copies so they get the features workspace v43 switched on.
 // 34: cycles.rolled_over_at (workspace v44).
 // 35: checklist_items (workspace v50).
-export const CLIENT_SCHEMA_VERSION = 35;
+export const CLIENT_SCHEMA_VERSION = 36;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -37,10 +37,12 @@ export const clientEntityTables = (p: string) => `
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
     is_triage INTEGER NOT NULL DEFAULT 0
   );
+  CREATE INDEX IF NOT EXISTS ${p}states_project ON ${p}states(project_id);
   CREATE TABLE IF NOT EXISTS ${p}labels (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, color TEXT NOT NULL, sort_order REAL NOT NULL,
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
+  CREATE INDEX IF NOT EXISTS ${p}labels_project ON ${p}labels(project_id);
   CREATE TABLE IF NOT EXISTS ${p}work_items (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, sequence_id INTEGER NOT NULL, name TEXT NOT NULL,
     description_html TEXT NOT NULL DEFAULT '', state_id TEXT NOT NULL, priority TEXT NOT NULL,
@@ -51,12 +53,15 @@ export const clientEntityTables = (p: string) => `
   );
   CREATE INDEX IF NOT EXISTS ${p}work_items_project ON ${p}work_items(project_id);
   CREATE INDEX IF NOT EXISTS ${p}work_items_section ON ${p}work_items(section_id);
+  CREATE INDEX IF NOT EXISTS ${p}work_items_parent ON ${p}work_items(parent_id);
+  CREATE INDEX IF NOT EXISTS ${p}work_items_cycle ON ${p}work_items(cycle_id);
   CREATE TABLE IF NOT EXISTS ${p}cycles (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
     start_date TEXT, end_date TEXT, sort_order REAL NOT NULL, archived_at INTEGER,
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, availability REAL,
     rolled_over_at INTEGER
   );
+  CREATE INDEX IF NOT EXISTS ${p}cycles_project ON ${p}cycles(project_id);
   CREATE TABLE IF NOT EXISTS ${p}modules (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'backlog', lead_id TEXT, member_ids TEXT NOT NULL DEFAULT '[]',
@@ -64,6 +69,7 @@ export const clientEntityTables = (p: string) => `
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
     links TEXT NOT NULL DEFAULT '[]'
   );
+  CREATE INDEX IF NOT EXISTS ${p}modules_project ON ${p}modules(project_id);
   CREATE TABLE IF NOT EXISTS ${p}sections (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, sort_order REAL NOT NULL,
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
@@ -75,6 +81,7 @@ export const clientEntityTables = (p: string) => `
     display_properties TEXT NOT NULL DEFAULT '{}', sort_order REAL NOT NULL,
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
+  CREATE INDEX IF NOT EXISTS ${p}views_project ON ${p}views(project_id);
   CREATE TABLE IF NOT EXISTS ${p}notifications (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, receiver_id TEXT NOT NULL, work_item_id TEXT NOT NULL,
     field TEXT NOT NULL, verb TEXT NOT NULL, actor_id TEXT NOT NULL, new_value TEXT, old_value TEXT, comment_id TEXT,
@@ -123,6 +130,8 @@ export const clientEntityTables = (p: string) => `
     snoozed_till INTEGER, duplicate_to TEXT, source TEXT NOT NULL DEFAULT 'IN_APP',
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
+  CREATE INDEX IF NOT EXISTS ${p}intake_items_work_item ON ${p}intake_items(work_item_id);
+  CREATE INDEX IF NOT EXISTS ${p}intake_items_project ON ${p}intake_items(project_id);
   CREATE TABLE IF NOT EXISTS ${p}favorites (
     id TEXT PRIMARY KEY NOT NULL, user_id TEXT NOT NULL, entity_type TEXT NOT NULL, entity_identifier TEXT,
     project_id TEXT, name TEXT NOT NULL DEFAULT '', parent_id TEXT, sequence REAL NOT NULL DEFAULT 65535,
@@ -136,6 +145,7 @@ export const clientEntityTables = (p: string) => `
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
     shared_with TEXT NOT NULL DEFAULT '{}', slug TEXT
   );
+  CREATE INDEX IF NOT EXISTS ${p}pages_project ON ${p}pages(project_id);
   CREATE TABLE IF NOT EXISTS ${p}time_entries (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, user_id TEXT NOT NULL,
     spent_on TEXT NOT NULL, duration_minutes INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '',
@@ -216,8 +226,10 @@ export const clientEntityTables = (p: string) => `
   );
   CREATE TABLE IF NOT EXISTS ${p}comments (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, work_item_id TEXT NOT NULL, body_html TEXT NOT NULL,
-    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, parent_id TEXT
   );
+  CREATE INDEX IF NOT EXISTS ${p}comments_work_item ON ${p}comments(work_item_id);
+  CREATE INDEX IF NOT EXISTS ${p}comments_parent ON ${p}comments(parent_id);
   CREATE TABLE IF NOT EXISTS ${p}automation_rules (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL,
     enabled INTEGER NOT NULL DEFAULT 1, trigger TEXT NOT NULL DEFAULT '{}',
@@ -237,6 +249,17 @@ export const clientEntityTables = (p: string) => `
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
   CREATE INDEX IF NOT EXISTS ${p}checklist_items_item ON ${p}checklist_items(work_item_id);
+  CREATE TABLE IF NOT EXISTS ${p}recurring_work_items (
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL,
+    description_html TEXT NOT NULL DEFAULT '', priority TEXT NOT NULL DEFAULT 'none',
+    state_id TEXT, assignee_ids TEXT NOT NULL DEFAULT '[]', label_ids TEXT NOT NULL DEFAULT '[]',
+    frequency TEXT NOT NULL, interval INTEGER NOT NULL DEFAULT 1,
+    day_of_week INTEGER, day_of_month INTEGER,
+    next_run_at INTEGER NOT NULL, last_run_at INTEGER, enabled INTEGER NOT NULL DEFAULT 1,
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS ${p}recurring_work_items_project ON ${p}recurring_work_items(project_id);
+  CREATE INDEX IF NOT EXISTS ${p}recurring_work_items_due ON ${p}recurring_work_items(enabled, next_run_at);
 `;
 
 /** Creates (or recreates, after a schema change) the local tables. Returns true if it was reset. */

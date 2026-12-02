@@ -99,6 +99,55 @@ describe("search on the local copy", () => {
     // An empty search lists recent work items.
     expect(await names("search=")).toHaveLength(3);
   });
+
+  it("supports search operators like is:open, assignee:me, priority:high, and due:week", async () => {
+    const { context, base, item, me } = await setup();
+    const doneState = String(
+      (await call(context, "POST", `${base}/states/`, { name: "Done", color: "#16a34a", group: "completed" })).data.id
+    );
+    const openState = String(
+      (
+        await call(context, "POST", `${base}/states/`, {
+          name: "In Progress",
+          color: "#f59e0b",
+          group: "started",
+        })
+      ).data.id
+    );
+
+    const today = new Date().toISOString().slice(0, 10);
+    const inTwoDays = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+
+    await item("Mine due this week", {
+      state_id: openState,
+      assignee_ids: [me.id],
+      priority: "high",
+      target_date: inTwoDays,
+    });
+    await item("Already finished", {
+      state_id: doneState,
+      assignee_ids: [me.id],
+      priority: "high",
+      target_date: today,
+    });
+    await item("Overdue bug", {
+      state_id: openState,
+      priority: "urgent",
+      target_date: yesterday,
+    });
+
+    const findIssues = async (q: string) =>
+      (
+        (await call(context, "GET", `/api/workspaces/acme/search/?search=${encodeURIComponent(q)}`))
+          .data as unknown as TResults
+      ).results.issue.map((i) => i.name);
+
+    expect(await findIssues("is:open assignee:me due:week")).toEqual(["Mine due this week"]);
+    expect(await findIssues("is:closed")).toEqual(["Already finished"]);
+    expect(await findIssues("due:overdue priority:urgent")).toEqual(["Overdue bug"]);
+    expect(await findIssues("-is:closed Mine")).toEqual(["Mine due this week"]);
+  });
 });
 
 describe("mention suggestions on edge", () => {

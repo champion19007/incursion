@@ -115,7 +115,7 @@ export const idTokenPerson = (idToken: string | undefined, clientId: string, now
   return { email: claims.email.toLowerCase(), name: typeof claims.name === "string" ? claims.name : "" };
 };
 
-// ---------------------------------------------------------------- sending through Gmail
+// Sending through Gmail
 
 const base64url = (text: string) => {
   const bytes = new TextEncoder().encode(text);

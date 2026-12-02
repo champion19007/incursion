@@ -6,9 +6,7 @@
 
 import type { ReactNode } from "react";
 import { observer } from "mobx-react";
-// plane imports
 import { Row } from "@plane/ui";
-// components
 import { cn } from "@plane/utils";
 import { ExtendedAppHeader } from "@/components/common/extended-app-header";
 import { PageHelp } from "@/components/tutorials/page-help";
@@ -32,11 +30,13 @@ export const AppHeader = observer(function AppHeader(props: AppHeaderProps) {
           rowClassName
         )}
       >
-        <div data-tour="page-header" className="flex min-w-0 flex-1 items-center">
+        <div data-tour="page-header" className="flex min-w-0 flex-1 items-center overflow-hidden">
           <ExtendedAppHeader header={header} />
         </div>
         {/* What this page is for, and its tour (components/tutorials). */}
-        <PageHelp />
+        <div className="shrink-0">
+          <PageHelp />
+        </div>
       </Row>
       {/* eslint-disable-next-line oxc/const-comparisons */}
       {mobileHeader && mobileHeader}

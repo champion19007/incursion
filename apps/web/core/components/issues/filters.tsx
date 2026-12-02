@@ -7,13 +7,11 @@
 import { useCallback, useState } from "react";
 import { observer } from "mobx-react";
 import { ChartNoAxesColumn, SlidersHorizontal } from "lucide-react";
-// plane imports
 import { EIssueFilterType, ISSUE_STORE_TO_FILTERS_MAP } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import type { IIssueDisplayFilterOptions, IIssueDisplayProperties } from "@plane/types";
 import { EIssueLayoutTypes, EIssuesStoreType } from "@plane/types";
-// hooks
 import { useIssues } from "@/hooks/store/use-issues";
 // plane web imports
 import type { TProject } from "@plane/types";
@@ -52,13 +50,10 @@ export const HeaderFilters = observer(function HeaderFilters(props: Props) {
   } = props;
   // i18n
   const { t } = useTranslation();
-  // states
   const [analyticsModal, setAnalyticsModal] = useState(false);
-  // store hooks
   const {
     issuesFilter: { issueFilters, updateFilters },
   } = useIssues(storeType);
-  // derived values
   const activeLayout = issueFilters?.displayFilters?.layout;
   const layoutDisplayFiltersOptions = ISSUE_STORE_TO_FILTERS_MAP[storeType]?.layoutOptions[activeLayout];
 
@@ -126,7 +121,14 @@ export const HeaderFilters = observer(function HeaderFilters(props: Props) {
         />
       </FiltersDropdown>
       {canUserCreateIssue ? (
-        <Button className="hidden px-2 md:block" onClick={() => setAnalyticsModal(true)} variant="secondary" size="lg">
+        <Button
+          className="hidden px-2 md:block"
+          onClick={() => setAnalyticsModal(true)}
+          variant="secondary"
+          size="lg"
+          aria-label={t("common.analytics")}
+          title={t("common.analytics")}
+        >
           <div className="hidden @4xl:flex">{t("common.analytics")}</div>
           <div className="flex @4xl:hidden">
             <ChartNoAxesColumn className="size-3.5" />

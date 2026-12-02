@@ -13,7 +13,7 @@ import type {
   TExtendedRangeOperatorConfigs,
 } from "./extended";
 
-// ----------------------------- Composed Operator Configs -----------------------------
+// Composed Operator Configs -----------------------------
 
 /**
  * EXACT operator - combines core and extended configurations
@@ -30,7 +30,7 @@ export type TInOperatorConfigs = TCoreInOperatorConfigs | TExtendedInOperatorCon
  */
 export type TRangeOperatorConfigs = TCoreRangeOperatorConfigs | TExtendedRangeOperatorConfigs;
 
-// ----------------------------- Final Operator Specific Configs -----------------------------
+// Final Operator Specific Configs -----------------------------
 
 /**
  * Type-safe mapping of specific operators to their supported filter type configurations.
@@ -51,7 +51,7 @@ export type TOperatorConfigMap = Map<
   TOperatorSpecificConfigs[keyof TOperatorSpecificConfigs]
 >;
 
-// -------- RE-EXPORTS --------
+// RE-EXPORTS --------
 
 export * from "./core";
 export * from "./extended";

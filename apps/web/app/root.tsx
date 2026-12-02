@@ -140,7 +140,7 @@ export const meta: Route.MetaFunction = () => [
 /** A soft cross-fade of the page when the route changes. Opacity only: a transform on <main> would
     move anything fixed-position inside it for the length of the fade. */
 const usePageFade = () => {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   const previous = useRef(pathname);
   useEffect(() => {
@@ -160,9 +160,9 @@ export default function Root() {
   return (
     <AppProvider>
       <div className={cn("relative flex h-screen w-full flex-col overflow-hidden bg-canvas", "desktop-app-container")}>
-        <main ref={mainRef} className="relative h-full w-full overflow-hidden">
+        <div ref={mainRef} className="relative h-full w-full overflow-hidden">
           <Outlet />
-        </main>
+        </div>
       </div>
       <StartupIntro />
       <WorkspaceReveal />

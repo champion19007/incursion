@@ -5,10 +5,16 @@
 @import "./emoji.css";
 @plugin "@tailwindcss/typography";
 
-/* The date picker's month and year menus are native selects with a transparent background. The
-   open list took the inherited light text but fell back to a white background, so month names
-   were unreadable in the dark theme. Give the options the theme's own colours. */
-.rdp-dropdown option {
+/* Native selects, date inputs and scrollbars follow the active theme; options fall back to a
+   white OS menu with invisible light text in dark themes otherwise. */
+html[data-theme*="dark"] {
+  color-scheme: dark;
+}
+html[data-theme*="light"] {
+  color-scheme: light;
+}
+select option,
+select optgroup {
   background-color: var(--bg-surface-1);
   color: var(--txt-primary);
 }
@@ -298,12 +304,19 @@ html[data-reduce-motion="true"] *::after {
 
 @media (pointer: coarse) {
   button.clickable {
-    min-height: 28px;
+    min-height: 36px;
   }
   input:not([type="checkbox"], [type="radio"], [type="range"]),
   select,
   textarea {
     font-size: 16px;
+  }
+}
+
+@layer base {
+  :where(a, button, summary, input, select, textarea, [role="button"], [role="tab"], [tabindex]):focus-visible {
+    outline: 2px solid var(--border-accent-strong);
+    outline-offset: 2px;
   }
 }
 
@@ -356,7 +369,7 @@ html[data-theme*="dark"] :is([data-popper-placement], [role="menu"][class*="roun
   font-weight: 700;
 }
 .qq-page-header [data-breadcrumb-last] .max-w-\[150px\] {
-  max-width: 420px;
+  max-width: min(420px, 100%);
 }
 .qq-page-header [data-breadcrumb-last] :where(div, span, p, a, button) {
   font-size: inherit;
@@ -376,11 +389,21 @@ body {
   font-weight: 700;
   color: var(--txt-primary);
 }
-.qq-settings :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input:not([type])) {
+.qq-settings
+  :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input:not([type])):not(
+    [data-inline-input]
+  ) {
   height: 36px;
   border-radius: 8px;
-  background-color: var(--bg-layer-1);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface-1);
   font-size: 14px;
+}
+.qq-settings
+  :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input:not([type])):not(
+    [data-inline-input]
+  ):disabled {
+  background-color: var(--bg-layer-1);
 }
 
 /* Guided tours (components/tutorials, driver.js): the step card in the app's own colours and type. */

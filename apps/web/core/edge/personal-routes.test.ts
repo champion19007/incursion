@@ -320,6 +320,28 @@ describe("publish, AI, logo and account deletion on edge", () => {
     expect(aiTextToHtml('Plan:\n\n- **First** <img src=x onerror=alert(1)>\n- Second\n\nDone & "dusted"')).toBe(
       "<p>Plan:</p><ul><li><strong>First</strong> &lt;img src=x onerror=alert(1)&gt;</li><li>Second</li></ul><p>Done &amp; &quot;dusted&quot;</p>"
     );
+
+    const draft = await call(context, "POST", `${W}/projects/p1/ai/draft-work-item`, {
+      prompt: "Fix dark theme dropdown",
+    });
+    expect(draft).toMatchObject({
+      status: 201,
+      data: { draft: { name: "Fix dark theme dropdown", priority: "medium" } },
+    });
+
+    expect(await call(context, "POST", `${W}/projects/p1/intake/w1/auto-triage`, {})).toMatchObject({
+      data: { applied: { workItemId: "w1" } },
+    });
+    expect(
+      (await call(context, "POST", `${W}/projects/p1/ai/parse-filter`, { query: "Priya bugs" })).data.summary
+    ).toBe("Priya bugs");
+    expect((await call(context, "POST", `${W}/projects/p1/work-items/w1/ai/split`, {})).data.tasks).toHaveLength(1);
+    expect(await call(context, "POST", `${W}/projects/p1/ai/weekly-recap`, {})).toMatchObject({
+      data: { stats: { completedThisWeek: 1 } },
+    });
+    expect(await call(context, "POST", `${W}/projects/p1/cycles/c1/ai/wrap-up`, {})).toMatchObject({
+      data: { cycle: { id: "c1" } },
+    });
   });
 
   it("saves the workspace logo and removes it", async () => {

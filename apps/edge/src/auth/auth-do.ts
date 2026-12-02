@@ -301,7 +301,7 @@ export class AuthDO extends DurableObject<Env> {
     await this.dailyBackup();
   }
 
-  // ---------------------------------------------------------------- backups (rule 4)
+  // Backups (rule 4)
 
   private async dailyBackup() {
     const day = utcDay(new Date());
@@ -509,7 +509,7 @@ export class AuthDO extends DurableObject<Env> {
     );
   }
 
-  // ---------------------------------------------------------------- sign-up and password login
+  // Sign-up and password login
 
   async signup(input: {
     email: string;
@@ -615,7 +615,7 @@ export class AuthDO extends DurableObject<Env> {
     return ok(null);
   }
 
-  // ---------------------------------------------------------------- magic links
+  // Magic links
 
   /**
    * Sends a sign-in link. Always reports success for unknown addresses (no account enumeration);
@@ -701,7 +701,7 @@ export class AuthDO extends DurableObject<Env> {
     });
   }
 
-  // ---------------------------------------------------------------- Google
+  // Google
 
   /**
    * "Continue with Google": Google has verified the address, so the person signs in to the account
@@ -794,7 +794,7 @@ export class AuthDO extends DurableObject<Env> {
     return { email: row.email, accessToken };
   }
 
-  // ---------------------------------------------------------------- personal data
+  // Personal data
 
   /** One person's own JSON value under a key (quick links, stickies, drafts, recents), or null. */
   async getUserData(userId: string, key: string): Promise<string | null> {
@@ -833,7 +833,7 @@ export class AuthDO extends DurableObject<Env> {
     return ok({ user: toUser(row), workspaceIds });
   }
 
-  // ---------------------------------------------------------------- invitations
+  // Invitations
 
   private invited(email: string) {
     return this.sql.exec("SELECT 1 FROM invitations WHERE email = ?", email).toArray().length > 0;
@@ -937,7 +937,7 @@ export class AuthDO extends DurableObject<Env> {
       .map(toInvitation);
   }
 
-  // ---------------------------------------------------------------- sessions
+  // Sessions
 
   private activeSession(sessionId: string): TSession | undefined {
     const row = this.sql
@@ -964,7 +964,7 @@ export class AuthDO extends DurableObject<Env> {
     this.sql.exec("UPDATE sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL", now(), sessionId);
   }
 
-  // ---------------------------------------------------------------- personal API tokens
+  // Personal API tokens
 
   async listApiTokens(userId: string): Promise<TApiToken[]> {
     return this.sql
@@ -1012,7 +1012,7 @@ export class AuthDO extends DurableObject<Env> {
     return this.sql.exec("DELETE FROM api_tokens WHERE id = ? AND user_id = ?", tokenId, userId).rowsWritten > 0;
   }
 
-  // ---------------------------------------------------------------- email notifications
+  // Email notifications
 
   async emailPreferences(userId: string): Promise<TEmailPreferences> {
     const row = this.sql
@@ -1092,7 +1092,7 @@ export class AuthDO extends DurableObject<Env> {
     return user ? toUser(user) : null;
   }
 
-  // ---------------------------------------------------------------- users and workspaces
+  // Users and workspaces
 
   async findUserByEmail(email: string): Promise<TUser | null> {
     const row = this.userByEmail(email);
@@ -1228,7 +1228,7 @@ export class AuthDO extends DurableObject<Env> {
     );
   }
 
-  // ---------------------------------------------------------------- single sign-on (OpenID Connect)
+  // Single sign-on (OpenID Connect)
 
   /** A workspace's SSO settings, without the secret. */
   async ssoConnection(workspaceId: string) {
@@ -1355,7 +1355,7 @@ export class AuthDO extends DurableObject<Env> {
     return ok({ user: toUser(row), session: this.createSession(row.id, "sso"), created });
   }
 
-  // ---------------------------------------------------------------- SCIM
+  // SCIM
 
   /** Makes (or replaces) a workspace's SCIM token and returns it once. */
   async createScimToken(workspaceId: string): Promise<string> {
@@ -1402,7 +1402,7 @@ export class AuthDO extends DurableObject<Env> {
     this.sql.exec("UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL", now(), userId);
   }
 
-  // ---------------------------------------------------------------- approved domains
+  // Approved domains
 
   async workspaceDomains(workspaceId: string): Promise<string[]> {
     return this.sql
@@ -1457,7 +1457,7 @@ export class AuthDO extends DurableObject<Env> {
     return (await this.joinableWorkspaces(userId)).some((workspace) => workspace.id === workspaceId);
   }
 
-  // ---------------------------------------------------------------- sessions
+  // Sessions
 
   /** Remembers which browser a new session was made in. */
   async tagSession(sessionId: string, userAgent: string): Promise<void> {
@@ -1503,7 +1503,7 @@ export class AuthDO extends DurableObject<Env> {
     );
   }
 
-  // ---------------------------------------------------------------- Discover, likes, contact
+  // Discover, likes, contact
 
   /** A workspace reports one of its published projects for Discover (or replaces its entry). */
   async upsertDirectory(entry: TDirectoryInput): Promise<void> {
@@ -1633,7 +1633,7 @@ export class AuthDO extends DurableObject<Env> {
     }
   }
 
-  // ---------------------------------------------------------------- ownership transfer
+  // Ownership transfer
 
   /**
    * The owner hands the workspace to another person (whom the caller checked is a workspace
@@ -1834,7 +1834,7 @@ export class AuthDO extends DurableObject<Env> {
     });
   }
 
-  // ---------------------------------------------------------------- tests
+  // Tests
 
   /** Messages captured with MAIL_MODE=capture. Returns nothing in any other mode. */
   async capturedMail(recipient: string): Promise<{ subject: string; body: string }[]> {

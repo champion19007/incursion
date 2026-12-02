@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import type { IProject, TOperatorConfigMap, TSupportedOperators } from "@plane/types";
 import { COMPARISON_OPERATOR, EQUALITY_OPERATOR } from "@plane/types";
 // local imports
@@ -16,7 +15,7 @@ import {
   getMultiSelectConfig,
 } from "../../../rich-filters";
 
-// ------------ Date filter ------------
+// Date filter ------------
 
 export const getSupportedDateOperators = (params: TCreateDateFilterParams): TOperatorConfigMap =>
   new Map([
@@ -26,7 +25,7 @@ export const getSupportedDateOperators = (params: TCreateDateFilterParams): TOpe
     ),
   ]);
 
-// ------------ Project filter ------------
+// Project filter ------------
 
 /**
  * Project filter specific params

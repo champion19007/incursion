@@ -87,7 +87,7 @@ route("POST", "/auth/email-check", (_r, context) => ({
   status: "CREDENTIAL",
 }));
 
-// ---------------------------------------------------------------- user
+// User
 
 const toUser = (me: TEdgeUser, context: TEdgeContext) => ({
   id: me.id,
@@ -212,7 +212,7 @@ route("GET", "/api/users/me/settings", async (_r, context) => {
   };
 });
 
-// ---------------------------------------------------------------- workspaces
+// Workspaces
 
 const toWorkspace = (workspace: TEdgeWorkspace) => ({
   id: workspace.id,
@@ -402,7 +402,7 @@ route("GET", "/api/workspaces/:slug/workspace-members/me", async (_r, context, {
   };
 });
 
-// ---------------------------------------------------------------- features not on edge yet
+// Features not on edge yet
 // Answered empty so the screens around them work; each gains real data in its phase.
 
 // Stock cover images need an Unsplash key, which edge does not have; uploads still work.
@@ -414,7 +414,7 @@ route("PATCH", "/api/users/me/notification-preferences", (request, context) =>
 );
 route("GET", "/api/timezones", () => timezoneList());
 
-// ---------------------------------------------------------------- AI assistant
+// AI assistant
 
 const AI_ERRORS: Record<string, string> = {
   ai_resting: "The AI assistant has done enough for now. Try again in a while.",
@@ -468,7 +468,7 @@ route("POST", "/api/workspaces/:slug/rephrase-grammar", async (request, context,
   response: await askAi(context, slug!, String(bodyOf(request.body).text_input ?? "")),
 }));
 
-// ---------------------------------------------------------------- publishing
+// Publishing
 
 // Project > Publish: kept and served by the server (apps/edge public-board.ts). One publish per
 // project, so the publish id in the address is not needed.
@@ -493,7 +493,7 @@ route("DELETE", `${DEPLOY}/:publishId`, async (_r, context, { slug, projectId })
   return null;
 });
 
-// ---------------------------------------------------------------- webhooks
+// Webhooks
 
 // Settings > Webhooks: kept and sent by the server (apps/edge workspace/webhooks.ts), admins only.
 const WEBHOOK_ERRORS: Record<string, string> = {
@@ -546,4 +546,95 @@ route("PATCH", "/api/workspaces/:slug/sidebar-preferences/:key", (request, conte
   const next = { ...context.prefs.get<Record<string, unknown>>(`sidebar:${slug}`), [key!]: bodyOf(request.body) };
   context.prefs.set(`sidebar:${slug}`, next);
   return next[key!];
+});
+
+const AI_FEATURE_ERRORS: Record<string, string> = {
+  prompt_required: "Please describe what you want AI to create.",
+  command_required: "Please enter a command or question for the AI Agent.",
+  query_required: "Please enter a filter description.",
+  tasks_required: "Select at least one sub-task to create.",
+  invalid_agent_plan: "The agent plan is incomplete or invalid. Try generating the plan again.",
+  ai_unavailable: "AI is not configured on this server (add Workers AI or AI_URL).",
+  ai_resting: "AI limit reached for now. Please try again in a bit.",
+  ai_invalid_response: "AI returned an invalid format. Please try rephrasing.",
+  ai_provider_error: "Could not reach the configured AI model.",
+};
+
+const runAiRoute = async <T>(call: Promise<T>): Promise<T> => {
+  try {
+    return await call;
+  } catch (error) {
+    if (!(error instanceof EdgeHttpError)) {
+      throw new EdgeHttpError(503, { error: "This needs an internet connection." });
+    }
+    const code = String(error.data.error ?? "");
+    throw new EdgeHttpError(error.status, {
+      error: code,
+      detail: AI_FEATURE_ERRORS[code] ?? (typeof error.data.detail === "string" ? error.data.detail : code),
+    });
+  }
+};
+
+route("POST", "/api/workspaces/:slug/projects/:projectId/ai/draft-work-item", (request, context, { slug, projectId }) =>
+  runAiRoute(context.api.draftWorkItem(slug!, projectId!, String(bodyOf(request.body).prompt ?? "")))
+);
+
+route(
+  "POST",
+  "/api/workspaces/:slug/projects/:projectId/intake/:workItemId/auto-triage",
+  (_r, context, { slug, projectId, workItemId }) =>
+    runAiRoute(context.api.autoTriageIntake(slug!, projectId!, workItemId!))
+);
+
+route("POST", "/api/workspaces/:slug/projects/:projectId/ai/parse-filter", (request, context, { slug, projectId }) =>
+  runAiRoute(context.api.parseAiFilter(slug!, projectId!, String(bodyOf(request.body).query ?? "")))
+);
+
+route(
+  "POST",
+  "/api/workspaces/:slug/projects/:projectId/work-items/:itemId/ai/split",
+  (request, context, { slug, projectId, itemId }) => {
+    const body = bodyOf(request.body);
+    return runAiRoute(
+      context.api.splitWorkItem(slug!, projectId!, itemId!, {
+        instruction: typeof body.instruction === "string" ? body.instruction : undefined,
+        apply: body.apply === true,
+        tasks: Array.isArray(body.tasks)
+          ? (body.tasks as Parameters<typeof context.api.splitWorkItem>[3]["tasks"])
+          : undefined,
+      })
+    );
+  }
+);
+
+route("POST", "/api/workspaces/:slug/projects/:projectId/ai/weekly-recap", (_r, context, { slug, projectId }) =>
+  runAiRoute(context.api.weeklyRecap(slug!, projectId!))
+);
+
+route(
+  "POST",
+  "/api/workspaces/:slug/projects/:projectId/cycles/:cycleId/ai/wrap-up",
+  (_r, context, { slug, projectId, cycleId }) => runAiRoute(context.api.cycleWrapUp(slug!, projectId!, cycleId!))
+);
+
+route("GET", "/api/workspaces/:slug/ai/status", (_r, context, { slug }) => runAiRoute(context.api.aiStatus(slug!)));
+
+route("POST", "/api/workspaces/:slug/ai/agent", (request, context, { slug }) => {
+  const body = bodyOf(request.body);
+  return runAiRoute(
+    context.api.runAiAgent(slug!, {
+      ...(typeof body.command === "string" ? { command: body.command } : {}),
+      ...(typeof body.projectId === "string" ? { projectId: body.projectId } : {}),
+      ...(body.apply === true ? { apply: true } : {}),
+      ...(body.compact === true ? { compact: true } : {}),
+      ...(body.autoCompact === true ? { autoCompact: true } : {}),
+      ...(typeof body.compactedSummary === "string" ? { compactedSummary: body.compactedSummary } : {}),
+      ...(Array.isArray(body.history)
+        ? { history: body.history as Parameters<typeof context.api.runAiAgent>[1]["history"] }
+        : {}),
+      ...(body.plan && typeof body.plan === "object"
+        ? { plan: body.plan as Parameters<typeof context.api.runAiAgent>[1]["plan"] }
+        : {}),
+    })
+  );
 });

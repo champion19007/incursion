@@ -42,6 +42,7 @@ export type TIssueComment = {
   comment_stripped: string;
   comment_html: string;
   comment_json: JSONContent;
+  parent_id?: string | null;
   external_id: string | undefined;
   external_source: string | undefined;
   access: EIssueCommentAccessSpecifier;

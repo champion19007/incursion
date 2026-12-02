@@ -18,7 +18,7 @@ export type TMyWorkItem = {
   target_date: string | null;
 };
 
-// ---------------------------------------------------------------- my open work
+// My open work
 
 export type TOpenWorkFilter = "todo_and_started" | "started" | "open";
 
@@ -60,7 +60,7 @@ export const groupOpenWork = <T extends TMyWorkItem>(
     }))
     .filter((entry) => entry.items.length > 0);
 
-// ---------------------------------------------------------------- upcoming due dates
+// Upcoming due dates
 
 export type TDueRange = "7" | "30" | "all";
 
@@ -99,7 +99,7 @@ export const upcomingDue = <T extends TMyWorkItem>(
 export const isOverdue = (targetDate: string | null | undefined, now: Date) =>
   !!targetDate && targetDate < localDay(now);
 
-// ---------------------------------------------------------------- activity
+// Activity
 
 export type TActivityTab = "all" | "comments" | "mentions";
 

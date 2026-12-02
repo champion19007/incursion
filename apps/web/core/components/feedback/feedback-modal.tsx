@@ -83,7 +83,7 @@ export function FeedbackModal() {
           aria-label="Kind of feedback"
           value={kind}
           onChange={(e) => setKind(e.target.value as TFeedbackKind)}
-          className="rounded-sm border border-subtle bg-surface-1 px-2 py-1.5 text-13"
+          className="rounded-sm border border-subtle bg-surface-1 px-2 py-1.5 text-13 text-primary"
         >
           {KINDS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -98,7 +98,7 @@ export function FeedbackModal() {
           maxLength={5000}
           rows={6}
           placeholder="What happened, and what did you expect?"
-          className="rounded-sm border border-subtle bg-surface-1 px-2 py-1.5 text-13"
+          className="rounded-sm border border-subtle bg-surface-1 px-2 py-1.5 text-13 text-primary placeholder:text-placeholder"
         />
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={close}>

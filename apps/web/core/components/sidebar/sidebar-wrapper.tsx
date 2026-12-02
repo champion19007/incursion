@@ -10,9 +10,7 @@ import { observer } from "mobx-react";
 import { useOutsideClickDetector } from "@plane/hooks";
 import { PreferencesIcon } from "@plane/propel/icons";
 import { ScrollArea } from "@plane/propel/scrollarea";
-// components
 import { CustomizeNavigationDialog } from "@/components/navigation/customize-navigation-dialog";
-// hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import useSize from "@/hooks/use-window-size";
 // plane web components
@@ -30,10 +28,8 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
   const { title, children, footer } = props;
   // state
   const [isCustomizeNavDialogOpen, setIsCustomizeNavDialogOpen] = useState(false);
-  // store hooks
   const { toggleSidebar, sidebarCollapsed } = useAppTheme();
   const windowSize = useSize();
-  // refs
   const ref = useRef<HTMLDivElement>(null);
 
   useOutsideClickDetector(ref, () => {
@@ -56,8 +52,8 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
         {/* The switcher sits right above in the top bar. The controls float in the corner and show on
             hover (or keyboard focus), so the menu starts right under the switcher. */}
         <span className="sr-only">{title}</span>
-        <div className="absolute top-1 right-2 z-10 opacity-0 transition-opacity group-hover/sidebar:opacity-100 focus-within:opacity-100">
-          <div className="flex items-center gap-1 rounded-md bg-canvas">
+        <div className="absolute top-1.5 right-2 z-10 opacity-75 transition-opacity group-hover/sidebar:opacity-100 focus-within:opacity-100">
+          <div className="flex items-center gap-1 rounded-md bg-canvas/90 p-0.5 backdrop-blur-xs">
             <div className="flex items-center gap-1">
               <IconButton
                 size="base"
@@ -76,7 +72,7 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
           scrollType="hover"
           size="sm"
           rootClassName="min-h-0 w-full flex-1 overflow-x-hidden overflow-y-auto"
-          viewportClassName="flex flex-col gap-4 overflow-x-hidden h-full w-full overflow-y-auto px-3 pb-0.5"
+          viewportClassName="flex flex-col gap-4 overflow-x-hidden h-full w-full overflow-y-auto px-3 pt-2 pb-3"
         >
           {children}
         </ScrollArea>

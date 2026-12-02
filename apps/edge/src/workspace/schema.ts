@@ -1336,6 +1336,49 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 51,
+    name: "threaded comment replies",
+    up: (sql) => {
+      sql.exec(`
+        -- Replies link to another comment on the same work item. Clearing a deleted parent is handled
+        -- deterministically by applyCommitted so replies survive if the root comment is removed.
+        ALTER TABLE comments ADD COLUMN parent_id TEXT;
+        CREATE INDEX comments_parent ON comments(parent_id);
+      `);
+    },
+  },
+  {
+    version: 52,
+    name: "recurring work items",
+    up: (sql) => {
+      sql.exec(`
+        -- Scheduled recurring work items (e.g. "every Monday: standup notes").
+        CREATE TABLE recurring_work_items (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          description_html TEXT NOT NULL DEFAULT '',
+          priority TEXT NOT NULL DEFAULT 'none' CHECK (priority IN ('urgent', 'high', 'medium', 'low', 'none')),
+          state_id TEXT,
+          assignee_ids TEXT NOT NULL DEFAULT '[]',
+          label_ids TEXT NOT NULL DEFAULT '[]',
+          frequency TEXT NOT NULL CHECK (frequency IN ('daily', 'weekly', 'monthly')),
+          interval INTEGER NOT NULL DEFAULT 1 CHECK (interval >= 1 AND interval <= 52),
+          day_of_week INTEGER,
+          day_of_month INTEGER,
+          next_run_at INTEGER NOT NULL,
+          last_run_at INTEGER,
+          enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX recurring_work_items_project ON recurring_work_items(project_id);
+        CREATE INDEX recurring_work_items_due ON recurring_work_items(enabled, next_run_at);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

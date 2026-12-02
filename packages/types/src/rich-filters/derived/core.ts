@@ -14,7 +14,7 @@ import type {
 import type { TCoreOperatorSpecificConfigs } from "../operator-configs";
 import type { TFilterOperatorHelper } from "./shared";
 
-// -------- DATE FILTER OPERATORS --------
+// DATE FILTER OPERATORS --------
 
 /**
  * Union type representing all core operators that support single date filter types.
@@ -48,7 +48,7 @@ export type TCoreSupportedDateFilterOperators<V extends TFilterValue = TFilterVa
 export type TCoreAllAvailableDateFilterOperatorsForDisplay<V extends TFilterValue = TFilterValue> =
   TCoreSupportedDateFilterOperators<V>;
 
-// -------- SELECT FILTER OPERATORS --------
+// SELECT FILTER OPERATORS --------
 
 /**
  * Union type representing all core operators that support single select filter types.

@@ -88,7 +88,7 @@ route("POST", `${P}/issue-dates`, async (request, context, { slug, projectId }) 
   return null;
 });
 
-// ---------------------------------------------------------------- projects
+// Projects
 
 // Project settings > Archive: the server checks the role and sets the time.
 route("POST", `${P}/archive`, async (_r, context, { slug, projectId }) => {
@@ -105,7 +105,7 @@ route("DELETE", `${P}/archive`, async (_r, context, { slug, projectId }) => {
   return null;
 });
 
-// ---------------------------------------------------------------- bulk delete
+// Bulk delete
 
 /** The list's bulk delete: { issue_ids }. Each item is deleted with the usual permission check. */
 route("DELETE", `${P}/bulk-delete-issues`, async (request, context, { slug, projectId }) => {
@@ -123,7 +123,7 @@ route("DELETE", `${P}/bulk-delete-issues`, async (request, context, { slug, proj
   return { message: `${unique.length} work items deleted` };
 });
 
-// ---------------------------------------------------------------- joining public projects
+// Joining public projects
 
 /**
  * The project card's "Join": { project_ids }. Each becomes this person's own project membership
@@ -146,7 +146,7 @@ route("POST", "/api/users/me/workspaces/:slug/projects/invitations", async (requ
   return { message: "Joined" };
 });
 
-// ---------------------------------------------------------------- bulk edit
+// Bulk edit
 
 /** What a list's bulk edit may change (Plane: TBulkIssueProperties). */
 const BULK_FIELDS = Object.fromEntries(
@@ -204,7 +204,7 @@ route("POST", `${P}/bulk-operation-issues`, async (request, context, { slug, pro
   return null;
 });
 
-// ---------------------------------------------------------------- watch level
+// Watch level
 
 /** My watch level in a project: involved (the default), all activity, or none (Taiga). */
 const WATCH = `${P}/watch`;

@@ -33,7 +33,7 @@ export const useTargetWorkItemId = (): string | null => {
   return peekIssue?.issueId ?? pointedWorkItem();
 };
 
-// ---------------------------------------------------------------- J/K, Enter, X (as in Linear)
+// J/K, Enter, X (as in Linear)
 
 const ROW_ID = /^issue-[0-9a-f-]{36}$/;
 

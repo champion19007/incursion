@@ -92,7 +92,7 @@ export class SyncClient {
     ensureClientSchema(this.sql);
   }
 
-  // ---------------------------------------------------------------- public API
+  // Public API
 
   get lastSeq(): number {
     return Number(this.sql.exec("SELECT value FROM sync_meta WHERE key = 'last_seq'").toArray()[0]?.value ?? 0);
@@ -158,7 +158,7 @@ export class SyncClient {
     return this.sql.exec(sql, ...bindings).toArray();
   }
 
-  // ---------------------------------------------------------------- connection
+  // Connection
 
   private connect() {
     this.setStatus("connecting");
@@ -218,7 +218,7 @@ export class SyncClient {
     this.options.onStatus?.(status);
   }
 
-  // ---------------------------------------------------------------- server messages
+  // Server messages
 
   private async handle(message: TServerMessage) {
     switch (message.type) {
@@ -305,7 +305,7 @@ export class SyncClient {
     this.changed(ALL_ENTITIES);
   }
 
-  // ---------------------------------------------------------------- local state
+  // Local state
 
   /**
    * The fields this version of the client stores. A newer server may send entities or fields

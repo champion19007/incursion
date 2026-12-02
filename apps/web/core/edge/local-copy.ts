@@ -57,9 +57,21 @@ export class LocalCopy implements ILocalCopy {
     if (client.lastSeq > 0) this.markReady();
   }
 
+  private readonly searchEntities = new Set<TEntity>([
+    "project",
+    "work_item",
+    "cycle",
+    "module",
+    "view",
+    "page",
+    "intake_item",
+  ]);
+
   /** Feed the SyncClient's callbacks here. */
   handle(event: TLocalEvent) {
-    if (event.type === "change") this.searchStale = true;
+    if (event.type === "change" && event.entities.some((entity) => this.searchEntities.has(entity))) {
+      this.searchStale = true;
+    }
     if (event.type === "status" && event.status === "live") this.markReady();
     if (event.type === "reject") this.rejected.set(event.rejection.op.id, event.rejection);
     for (const wake of this.waiters) wake();

@@ -4,14 +4,13 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import type { TFilterProperty } from "@plane/types";
 import { EQUALITY_OPERATOR, COLLECTION_OPERATOR } from "@plane/types";
 // local imports
 import type { TCreateFilterConfig, TCreateUserFilterParams } from "../../../rich-filters";
 import { createFilterConfig, createOperatorConfigEntry, getMemberMultiSelectConfig } from "../../../rich-filters";
 
-// ------------ Assignee filter ------------
+// Assignee filter ------------
 
 /**
  * Assignee filter specific params
@@ -39,7 +38,7 @@ export const getAssigneeFilterConfig =
       ]),
     });
 
-// ------------ Mention filter ------------
+// Mention filter ------------
 
 /**
  * Mention filter specific params
@@ -67,7 +66,7 @@ export const getMentionFilterConfig =
       ]),
     });
 
-// ------------ Created by filter ------------
+// Created by filter ------------
 
 /**
  * Created by filter specific params
@@ -95,7 +94,7 @@ export const getCreatedByFilterConfig =
       ]),
     });
 
-// ------------ Subscriber filter ------------
+// Subscriber filter ------------
 
 /**
  * Subscriber filter specific params

@@ -57,7 +57,7 @@ export const sendAlert = async (
   return "sent";
 };
 
-// ---------------------------------------------------------------- GraphQL Analytics
+// GraphQL Analytics
 
 type TGraphqlResult = { data?: { viewer?: { accounts?: Record<string, unknown>[] } }; errors?: { message: string }[] };
 

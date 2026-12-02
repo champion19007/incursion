@@ -95,7 +95,7 @@ const pick = (body: unknown, keys: string[]) => {
   return Object.fromEntries(keys.filter((key) => key in input).map((key) => [key, input[key]]));
 };
 
-// ---------------------------------------------------------------- boards
+// Boards
 
 route("GET", `/api/workspaces/:slug/projects/:projectId/board-templates`, async (_r, context, { slug, projectId }) => {
   await planningRole(await scope(context, slug!), projectId!);
@@ -147,7 +147,7 @@ route("PATCH", `${B}/:boardId`, async (request, context, { slug, projectId, boar
   return toBoard(await boardRow(s, projectId!, boardId!), s, role);
 });
 
-// ---------------------------------------------------------------- cards
+// Cards
 
 route("GET", `${B}/:boardId/cards`, async (request, context, { slug, projectId, boardId }) => {
   const s = await scope(context, slug!);

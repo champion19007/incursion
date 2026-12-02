@@ -4,15 +4,23 @@
  * See the LICENSE file for details.
  */
 
-// helpers
 import { API_BASE_URL } from "@plane/constants";
 import type { AI_EDITOR_TASKS } from "@plane/constants";
-// services
+import type {
+  TAiAgentPayload,
+  TAiAgentResponse,
+  TAiAutoTriageResult,
+  TAiCycleWrapUpResult,
+  TAiDraftWorkItem,
+  TAiNlFilterResult,
+  TAiSplitCreatedItem,
+  TAiSplitTask,
+  TAiStatusResult,
+  TAiWeeklyRecapResult,
+} from "@/edge/session";
 import { APIService } from "@/services/api.service";
-// types
 // FIXME:
 // import { IGptResponse } from "@plane/types";
-// helpers
 
 export type TTaskPayload = {
   casual_score?: number;
@@ -44,6 +52,75 @@ export class AIService extends APIService {
       .then((res) => res?.data)
       .catch((error) => {
         throw error?.response?.data;
+      });
+  }
+
+  async draftWorkItem(workspaceSlug: string, projectId: string, prompt: string): Promise<{ draft: TAiDraftWorkItem }> {
+    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/ai/draft-work-item`, { prompt })
+      .then((res) => res?.data)
+      .catch((error) => {
+        throw error?.response?.data ?? error;
+      });
+  }
+
+  async autoTriageIntake(workspaceSlug: string, projectId: string, workItemId: string): Promise<TAiAutoTriageResult> {
+    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/intake/${workItemId}/auto-triage`, {})
+      .then((res) => res?.data)
+      .catch((error) => {
+        throw error?.response?.data ?? error;
+      });
+  }
+
+  async parseAiFilter(workspaceSlug: string, projectId: string, query: string): Promise<TAiNlFilterResult> {
+    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/ai/parse-filter`, { query })
+      .then((res) => res?.data)
+      .catch((error) => {
+        throw error?.response?.data ?? error;
+      });
+  }
+
+  async splitWorkItem(
+    workspaceSlug: string,
+    projectId: string,
+    itemId: string,
+    input: { instruction?: string; apply?: boolean; tasks?: TAiSplitTask[] }
+  ): Promise<{ tasks?: TAiSplitTask[]; created?: { items: TAiSplitCreatedItem[] } }> {
+    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/work-items/${itemId}/ai/split`, input)
+      .then((res) => res?.data)
+      .catch((error) => {
+        throw error?.response?.data ?? error;
+      });
+  }
+
+  async weeklyRecap(workspaceSlug: string, projectId: string): Promise<TAiWeeklyRecapResult> {
+    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/ai/weekly-recap`, {})
+      .then((res) => res?.data)
+      .catch((error) => {
+        throw error?.response?.data ?? error;
+      });
+  }
+
+  async cycleWrapUp(workspaceSlug: string, projectId: string, cycleId: string): Promise<TAiCycleWrapUpResult> {
+    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/cycles/${cycleId}/ai/wrap-up`, {})
+      .then((res) => res?.data)
+      .catch((error) => {
+        throw error?.response?.data ?? error;
+      });
+  }
+
+  async getStatus(workspaceSlug: string): Promise<TAiStatusResult> {
+    return this.get(`/api/workspaces/${workspaceSlug}/ai/status`)
+      .then((res) => res?.data)
+      .catch((error) => {
+        throw error?.response?.data ?? error;
+      });
+  }
+
+  async runAgent(workspaceSlug: string, payload: TAiAgentPayload): Promise<TAiAgentResponse> {
+    return this.post(`/api/workspaces/${workspaceSlug}/ai/agent`, payload)
+      .then((res) => res?.data)
+      .catch((error) => {
+        throw error?.response?.data ?? error;
       });
   }
 }

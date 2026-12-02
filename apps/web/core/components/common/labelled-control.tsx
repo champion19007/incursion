@@ -19,7 +19,7 @@ export function LabelledControl({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("flex items-center", className)} role="group" aria-label={label}>
+    <div className={cn("flex min-w-0 items-center", className)} role="group" aria-label={label}>
       {children}
     </div>
   );
@@ -36,10 +36,12 @@ export function ToolbarSearch({
   placeholder: string;
 }) {
   return (
-    <div className="flex h-[30px] w-40 items-center gap-1.5 rounded-md border border-subtle bg-surface-1 px-2.5 text-placeholder focus-within:border-strong md:w-56">
+    <div className="flex h-8 w-28 min-w-0 items-center gap-1.5 rounded-md border border-subtle bg-surface-1 px-2.5 text-tertiary transition-colors focus-within:border-accent-strong focus-within:ring-2 focus-within:ring-accent-strong/20 sm:w-44 md:w-56">
       <SearchIcon className="size-3.5 shrink-0" />
       <input
-        className="w-full border-none bg-transparent text-13 text-primary placeholder:text-placeholder focus:outline-none"
+        aria-label={placeholder}
+        data-inline-input
+        className="w-full min-w-0 border-none bg-transparent text-13 text-primary placeholder:text-placeholder focus:outline-none focus-visible:outline-none"
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}

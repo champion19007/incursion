@@ -205,6 +205,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
   comment: {
     work_item_id: { parse: id, required: true, createOnly: true },
     body_html: { parse: html(100_000), required: true },
+    parent_id: { parse: nullable(id), createOnly: true },
   },
   work_item_relation: {
     work_item_id: { parse: id, required: true, createOnly: true },
@@ -293,6 +294,22 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     conditions: { parse: jsonArray(20_000) },
     actions: { parse: jsonArray(20_000) },
   },
+  recurring_work_item: {
+    project_id: { parse: id, required: true, createOnly: true },
+    name: { parse: text(1, 255), required: true },
+    description_html: { parse: html(50_000) },
+    priority: { parse: oneOf(...PRIORITIES) },
+    state_id: { parse: nullable(id) },
+    assignee_ids: { parse: idList(20) },
+    label_ids: { parse: idList(50) },
+    frequency: { parse: oneOf("daily", "weekly", "monthly"), required: true },
+    interval: { parse: integer(1, 52) },
+    day_of_week: { parse: nullable(integer(0, 6)) },
+    day_of_month: { parse: nullable(integer(1, 31)) },
+    next_run_at: { parse: finite, required: true },
+    last_run_at: { parse: nullable(finite) },
+    enabled: { parse: flag },
+  },
   // Written by the server only (activity.ts); clients cannot write it.
   work_item_activity: {},
   // Time tracking was removed. The entity stays in the frozen sync format and its stored rows are
@@ -301,7 +318,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
   ...FEATURE_FIELDS,
 };
 
-// ---------------------------------------------------------------- reads
+// Reads
 
 const projectAdmins = (sql: TSqlLike, projectId: string) =>
   Number(
@@ -314,7 +331,7 @@ const requireRow = (sql: TSqlLike, entity: TEntity, entityId: string) => {
   return row;
 };
 
-// ---------------------------------------------------------------- prepare (server)
+// Prepare (server)
 
 const parseFields = (entity: TEntity, type: "create" | "update", raw: Record<string, unknown>) => {
   const spec = FIELDS[entity];
@@ -733,6 +750,12 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
       const canSeeItem = canSeeWorkItem(pr, project?.guest_view_all_features === 1, item.created_by === actorId);
       if (op.type === "create") {
         reject(canComment(pr, canSeeItem));
+        if (typeof fields.parent_id === "string") {
+          const parent = rowOf(sql, "comment", fields.parent_id);
+          if (!parent || String(parent.work_item_id) !== workItemId) {
+            throw new InvalidField("parent_id", "must be a comment on this work item");
+          }
+        }
         fields.project_id = projectId;
       } else {
         if (!canSeeItem) throw new Rejection(404, "comment_not_found");
@@ -1136,6 +1159,39 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
       }
       return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId: null, resync };
     }
+    case "recurring_work_item": {
+      const projectId = String(existing?.project_id ?? fields.project_id);
+      if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");
+      const pr = projectRole(sql, actorId, projectId);
+      if (pr === null || pr < ROLE.MEMBER) throw new Rejection(403, "member_required");
+      if (op.type !== "delete") {
+        if (
+          typeof fields.state_id === "string" &&
+          !one(sql, "SELECT 1 FROM states WHERE id = ? AND project_id = ?", fields.state_id, projectId)
+        ) {
+          throw new InvalidField("state_id", "must be a state of this project");
+        }
+        for (const labelId of JSON.parse(String(fields.label_ids ?? "[]")) as string[]) {
+          if (!one(sql, "SELECT 1 FROM labels WHERE id = ? AND project_id = ?", labelId, projectId)) {
+            throw new InvalidField("label_ids", "must be labels of this project");
+          }
+        }
+        for (const userId of JSON.parse(String(fields.assignee_ids ?? "[]")) as string[]) {
+          if (projectRole(sql, userId, projectId) === null) {
+            throw new InvalidField("assignee_ids", "must be project members");
+          }
+        }
+      }
+      if (op.type === "create") {
+        fields.description_html ??= "";
+        fields.priority ??= "none";
+        fields.assignee_ids ??= "[]";
+        fields.label_ids ??= "[]";
+        fields.interval ??= 1;
+        fields.enabled ??= 1;
+      }
+      return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId: null, resync };
+    }
     default:
       return prepareFeature(op.entity, { sql, actorId, op, fields, existing, stamp, nowSeconds });
   }
@@ -1171,7 +1227,7 @@ export const projectCreationRows = (projectId: string, actorId: string, nowSecon
   ];
 };
 
-// ---------------------------------------------------------------- visibility (server)
+// Visibility (server)
 
 /**
  * A project's members and roles, as one row of JSON. Reading rows one at a time through the
@@ -1225,7 +1281,7 @@ export const audienceOf = (
           ? canSeeView(pr, guestViewAll, view?.access === 1, ownerId === userId)
           : entity === "page"
             ? canSeeView(pr, guestViewAll, page?.access === 0, ownerId === userId || !!pageShare(page, userId))
-            : entity === "automation_rule"
+            : entity === "automation_rule" || entity === "recurring_work_item"
               ? pr !== null && pr >= ROLE.MEMBER
               : isFeature(entity)
                 ? canSeeFeature(entity, pr)
@@ -1281,6 +1337,9 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
     const visibleItems = new Set(items.map((item) => item.id));
     if (pr !== null && pr >= ROLE.MEMBER) {
       out.automation_rule.push(...sql.exec("SELECT * FROM automation_rules WHERE project_id = ?", projectId).toArray());
+      out.recurring_work_item.push(
+        ...sql.exec("SELECT * FROM recurring_work_items WHERE project_id = ?", projectId).toArray()
+      );
     }
     out.comment.push(
       ...sql
@@ -1350,7 +1409,7 @@ export const mayReplay = (
     return project ? canSeeProject(workspaceRole(sql, userId), pr, Number(project.network)) : true;
   }
   if (!project || pr === null) return false;
-  if (entity === "automation_rule") return pr >= ROLE.MEMBER;
+  if (entity === "automation_rule" || entity === "recurring_work_item") return pr >= ROLE.MEMBER;
   if (entity === "work_item" || HANGS_OFF_WORK_ITEM.has(entity))
     return canSeeWorkItem(pr, project.guest_view_all_features === 1, ownerId === userId);
   if (isFeature(entity)) return canSeeFeature(entity, pr);

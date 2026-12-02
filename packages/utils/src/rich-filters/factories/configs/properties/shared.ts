@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import type { IProject, IUserLite, TOperatorConfigMap, TSupportedOperators } from "@plane/types";
 import { COMPARISON_OPERATOR, EQUALITY_OPERATOR } from "@plane/types";
 // local imports
@@ -12,7 +11,7 @@ import { getDatePickerConfig, getDateRangePickerConfig, getMultiSelectConfig } f
 import type { IFilterIconConfig, TCreateDateFilterParams, TCreateFilterConfigParams, TFilterIconType } from "../shared";
 import { createOperatorConfigEntry } from "../shared";
 
-// ------------ Base User Filter Types ------------
+// Base User Filter Types ------------
 
 /**
  * User filter specific params
@@ -45,7 +44,7 @@ export const getMemberMultiSelectConfig = (params: TCreateUserFilterParams, sing
     }
   );
 
-// ------------ Date Operators ------------
+// Date Operators ------------
 
 export const getSupportedDateOperators = (params: TCreateDateFilterParams): TOperatorConfigMap =>
   new Map([
@@ -55,7 +54,7 @@ export const getSupportedDateOperators = (params: TCreateDateFilterParams): TOpe
     ),
   ]);
 
-// ------------ Project filter ------------
+// Project filter ------------
 
 /**
  * Project filter specific params

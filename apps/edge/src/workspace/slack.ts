@@ -41,7 +41,7 @@ export const sealSlackUrl = (sessionSecret: string, integrationId: string, url: 
 export const openSlackUrl = (sessionSecret: string, integrationId: string, sealed: string) =>
   unseal(sessionSecret, "slack-webhook:v1", integrationId, sealed);
 
-// ---------------------------------------------------------------- messages
+// Messages
 
 /** Slack's mrkdwn needs only these three escaped. */
 const escape = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");

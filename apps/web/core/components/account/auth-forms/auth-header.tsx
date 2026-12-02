@@ -8,12 +8,9 @@ import { observer } from "mobx-react";
 import useSWR from "swr";
 import { useTranslation } from "@plane/i18n";
 import type { IWorkspaceMemberInvitation } from "@plane/types";
-// components
 import { LogoSpinner } from "@/components/common/logo-spinner";
 import { WorkspaceLogo } from "@/components/workspace/logo";
-// helpers
 import { EAuthModes, EAuthSteps } from "@/helpers/authentication.helper";
-// services
 import { WorkspaceService } from "@/services/workspace.service";
 
 type TAuthHeader = {
@@ -59,7 +56,6 @@ const workSpaceService = new WorkspaceService();
 
 export const AuthHeader = observer(function AuthHeader(props: TAuthHeader) {
   const { workspaceSlug, invitationId, invitationEmail, authMode, currentAuthStep } = props;
-  // plane imports
   const { t } = useTranslation();
 
   const { data: invitation, isLoading } = useSWR(
@@ -120,8 +116,8 @@ export function AuthHeaderBase(props: TAuthHeaderBase) {
     <div className="flex flex-col items-center gap-3 text-center">
       <img src="/qwertyqas-icon.svg" alt="" className="size-10" />
       <div className="flex flex-col gap-1">
-        <span className="text-[22px] leading-7 font-bold text-primary">{props.header}</span>
-        <span className="text-14 text-secondary">{props.subHeader}</span>
+        <h1 className="text-[22px] leading-7 font-bold text-primary">{props.header}</h1>
+        <p className="text-14 text-secondary">{props.subHeader}</p>
       </div>
     </div>
   );

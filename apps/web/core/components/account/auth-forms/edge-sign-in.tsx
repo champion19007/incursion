@@ -10,7 +10,7 @@ import { Button } from "@plane/propel/button";
 import { edgePasswordAuth } from "@/edge";
 
 const FIELD =
-  "h-10 w-full rounded-lg border border-subtle bg-layer-1 px-3 text-14 text-primary placeholder:text-placeholder focus:border-accent-strong focus:outline-none";
+  "h-10 w-full rounded-lg border border-subtle bg-surface-1 px-3 text-14 text-primary placeholder:text-placeholder transition-colors focus-visible:border-accent-strong focus-visible:ring-2 focus-visible:ring-accent-strong/20 focus-visible:outline-none";
 
 /**
  * Email and password on one screen, then Log in (the edge server signs in with both at once). The
@@ -44,9 +44,12 @@ export function EdgeSignInForm({
         setBusy(false);
       }}
     >
-      <label className="flex flex-col gap-1.5">
-        <span className="text-13 font-bold text-primary">Email</span>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="edge-email" className="text-13 font-bold text-primary">
+          Email
+        </label>
         <input
+          id="edge-email"
           type="email"
           name="email"
           autoComplete="email"
@@ -59,19 +62,20 @@ export function EdgeSignInForm({
           placeholder="name@company.com"
           className={FIELD}
         />
-      </label>
-      <label className="flex flex-col gap-1.5">
-        <span className="flex items-center justify-between text-13 font-bold text-primary">
-          Password
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between text-13 font-bold text-primary">
+          <label htmlFor="edge-password">Password</label>
           <Link
             href={`/accounts/forgot-password?email=${encodeURIComponent(email)}`}
             className="text-12 font-semibold text-accent-primary hover:underline"
           >
             Forgot your password?
           </Link>
-        </span>
-        <span className="relative">
+        </div>
+        <div className="relative">
           <input
+            id="edge-password"
             type={showPassword ? "text" : "password"}
             name="password"
             autoComplete="current-password"
@@ -85,12 +89,12 @@ export function EdgeSignInForm({
             type="button"
             onClick={() => setShowPassword(!showPassword)}
             aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-tertiary hover:text-primary"
+            className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-md text-tertiary transition-colors hover:bg-layer-1 hover:text-primary"
           >
             {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>
-        </span>
-      </label>
+        </div>
+      </div>
       {error && (
         <p
           role="alert"

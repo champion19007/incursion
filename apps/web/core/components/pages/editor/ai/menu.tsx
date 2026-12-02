@@ -6,13 +6,12 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { CornerDownRight, RefreshCcw, Sparkles, TriangleAlert } from "lucide-react";
+import { CornerDownRight, PenLine, RefreshCcw, TriangleAlert } from "lucide-react";
 // plane editor
 import type { EditorRefApi } from "@plane/editor";
 import { ChevronRightIcon } from "@plane/propel/icons";
 // plane ui
 import { Tooltip } from "@plane/propel/tooltip";
-// components
 import { cn } from "@plane/utils";
 import { RichTextEditor } from "@/components/editor/rich-text";
 // plane web constants
@@ -38,7 +37,7 @@ const MENU_ITEMS: {
 }[] = [
   {
     key: AI_EDITOR_TASKS.ASK_ANYTHING,
-    icon: Sparkles,
+    icon: PenLine,
     label: "Ask Pi",
   },
 ];
@@ -66,11 +65,9 @@ const TONES_LIST = [
 
 export function EditorAIMenu(props: Props) {
   const { editorRef, isOpen, onClose, workspaceId, workspaceSlug } = props;
-  // states
   const [activeTask, setActiveTask] = useState<AI_EDITOR_TASKS | null>(null);
   const [response, setResponse] = useState<string | undefined>(undefined);
   const [isRegenerating, setIsRegenerating] = useState(false);
-  // refs
   const responseContainerRef = useRef<HTMLDivElement>(null);
   // params
   const handleGenerateResponse = async (payload: TTaskPayload) => {
@@ -210,7 +207,7 @@ export function EditorAIMenu(props: Props) {
                 })}
               >
                 <span className="grid size-7 flex-shrink-0 place-items-center rounded-full border border-subtle text-secondary">
-                  <Sparkles className="size-3" />
+                  <PenLine className="size-3" aria-hidden="true" />
                 </span>
                 {response ? (
                   <div>

@@ -18,7 +18,7 @@ import type {
   TExtendedSupportedSelectFilterOperators,
 } from "./extended";
 
-// -------- COMPOSED SUPPORT TYPES --------
+// COMPOSED SUPPORT TYPES --------
 
 /**
  * All supported date filter operators.
@@ -42,7 +42,7 @@ export type TAllAvailableSelectFilterOperatorsForDisplay<V extends TFilterValue 
   | TCoreAllAvailableSelectFilterOperatorsForDisplay<V>
   | TExtendedAllAvailableSelectFilterOperatorsForDisplay<V>;
 
-// -------- RE-EXPORTS --------
+// RE-EXPORTS --------
 
 export * from "./shared";
 export * from "./core";

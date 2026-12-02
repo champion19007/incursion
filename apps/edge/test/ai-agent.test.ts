@@ -38,10 +38,10 @@ const baseCtx: TAiWorkspaceAgentContext = {
 
 describe("Qwen runner, app-only rules, and AI Agent", () => {
   it("defaults to Qwen on Workers AI, strips <think> tags, and handles local AI binding errors cleanly", async () => {
-    expect(DEFAULT_WORKERS_AI_MODEL).toBe("@cf/qwen/qwen3-30b-a3b-fp8");
+    expect(DEFAULT_WORKERS_AI_MODEL).toBe("@cf/meta/llama-4-scout-17b-16e-instruct");
     expect(getConfiguredAiInfo({})).toEqual({
       available: false,
-      model: "@cf/qwen/qwen3-30b-a3b-fp8",
+      model: DEFAULT_WORKERS_AI_MODEL,
       provider: "none",
     });
     expect(getConfiguredAiInfo({ AI_URL: "http://127.0.0.1:11434" })).toEqual({
@@ -81,7 +81,7 @@ describe("Qwen runner, app-only rules, and AI Agent", () => {
     const jsonRes = await runAiJson({ AI: fakeAi }, { system: "s", prompt: "p" }, (raw) =>
       raw && typeof raw === "object" ? (raw as { ok: boolean }) : null
     );
-    expect(usedModel).toBe("@cf/qwen/qwen3-30b-a3b-fp8");
+    expect(usedModel).toBe(DEFAULT_WORKERS_AI_MODEL);
     expect(usedResponseFormat).toEqual({ type: "json_object" });
     expect(jsonRes).toEqual({ ok: true });
   });

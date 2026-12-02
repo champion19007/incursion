@@ -653,7 +653,8 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
         stats: { totalItems: 1, completedCount: 1, carryOverCount: 0, cancelledCount: 0, completionRate: 100 },
         cycle: { id: cycleId, name: "Sprint", description: "", start_date: null, end_date: null },
       }),
-    aiStatus: () => Promise.resolve({ available: true, model: "@cf/qwen/qwen3-30b-a3b-fp8", provider: "workers_ai" }),
+    aiStatus: () =>
+      Promise.resolve({ available: true, model: "@cf/meta/llama-4-scout-17b-16e-instruct", provider: "workers_ai" }),
     runAiAgent: () =>
       Promise.resolve({
         mode: "guide",

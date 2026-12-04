@@ -797,6 +797,44 @@ route("GET", `${I}/issue-relation`, async (_r, context, { slug, issueId }) => {
   return out;
 });
 
+/**
+ * Every "blocked by" relation touching a project's work items, keyed by work item: what blocks it
+ * and what it blocks. The board's blocker badges read this once for all cards, in two queries,
+ * instead of one relation read per card (and every card again after any edit).
+ */
+route("GET", "/api/workspaces/:slug/projects/:projectId/blockers", async (_r, context, { slug, projectId }) => {
+  const s = await scope(context, slug!);
+  const relations = await rows(
+    s.copy,
+    `SELECT r.work_item_id, r.related_id FROM work_item_relations r
+       WHERE r.relation_type = 'blocked_by'
+         AND (r.work_item_id IN (SELECT id FROM work_items WHERE project_id = ?)
+           OR r.related_id IN (SELECT id FROM work_items WHERE project_id = ?))`,
+    projectId,
+    projectId
+  );
+  const ids = [...new Set(relations.flatMap((r) => [String(r.work_item_id), String(r.related_id)]))];
+  if (ids.length === 0) return {};
+  // ponytail: one IN list; past SQLite's variable limit (32k) it would need chunking.
+  const items = new Map(
+    (await rows(s.copy, `${WORK_ITEM_SELECT} WHERE w.id IN (${ids.map(() => "?").join(", ")})`, ...ids)).map(
+      (row) => [String(row.id), toItem(row)] as const
+    )
+  );
+  const out: Record<string, { blocked_by: ReturnType<typeof toItem>[]; blocking: ReturnType<typeof toItem>[] }> = {};
+  const entry = (id: string) => (out[id] ??= { blocked_by: [], blocking: [] });
+  for (const relation of relations) {
+    const blockedId = String(relation.work_item_id);
+    const blockerId = String(relation.related_id);
+    // A work item in a project this person cannot see is left out, as above.
+    const blocker = items.get(blockerId);
+    const blocked = items.get(blockedId);
+    if (blocker) entry(blockedId).blocked_by.push(blocker);
+    if (blocked) entry(blockerId).blocking.push(blocked);
+  }
+  return out;
+});
+
 route("POST", `${I}/issue-relation`, async (request, context, { slug, issueId }) => {
   const s = await scope(context, slug!);
   const body = bodyOf(request.body);

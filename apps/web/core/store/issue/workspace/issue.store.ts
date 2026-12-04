@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { action, makeObservable, runInAction } from "mobx";
+import { action, makeObservable } from "mobx";
 // base class
 import type {
   IssuePaginationOptions,
@@ -14,9 +14,7 @@ import type {
   TLoader,
   ViewFlags,
 } from "@plane/types";
-// services
 import { WorkspaceService } from "@/services/workspace.service";
-// types
 import type { IBaseIssuesStore } from "../helpers/base-issues.store";
 import { BaseIssuesStore } from "../helpers/base-issues.store";
 import type { IIssueRootStore } from "../root.store";
@@ -25,7 +23,6 @@ import type { IWorkspaceIssuesFilter } from "./filter.store";
 export interface IWorkspaceIssues extends IBaseIssuesStore {
   // observable
   viewFlags: ViewFlags;
-  // actions
   fetchIssues: (
     workspaceSlug: string,
     viewId: string,
@@ -75,7 +72,6 @@ export class WorkspaceIssues extends BaseIssuesStore implements IWorkspaceIssues
       fetchNextIssues: action,
       fetchIssuesWithExistingPagination: action,
     });
-    // services
     this.workspaceService = new WorkspaceService();
     // filter store
     this.issueFilterStore = issueFilterStore;
@@ -103,10 +99,7 @@ export class WorkspaceIssues extends BaseIssuesStore implements IWorkspaceIssues
   ) => {
     try {
       // set loader and clear store
-      runInAction(() => {
-        this.setLoader(loadType);
-      });
-      this.clear(!isExistingPaginationOptions);
+      this.beginFetch(loadType, !isExistingPaginationOptions);
 
       // get params from pagination options
       const params = this.issueFilterStore?.getFilterParams(options, viewId, undefined, undefined, undefined);

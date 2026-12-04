@@ -7,7 +7,7 @@
 import { useEffect } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import useSWR from "swr";
+import useSWR, { mutate } from "swr";
 import { Ban } from "lucide-react";
 import { Tooltip } from "@plane/propel/tooltip";
 import type { TIssue } from "@plane/types";
@@ -20,29 +20,49 @@ import { openBlockers } from "./card-signals";
 const relationService = new IssueRelationService();
 const SHOWN_BLOCKERS = 3;
 
+/**
+ * One change listener per project, shared by all its cards: a new or removed relation, or a
+ * blocker that moved state, reloads the project's blockers once (not once per card).
+ */
+const listeners = new Map<string, { cards: number; stop: () => void }>();
+const watchBlockers = (key: readonly [string, string, string]) => {
+  const id = key.join(":");
+  let listener = listeners.get(id);
+  if (!listener) {
+    const stop = onEdgeEvent((_slug, event) => {
+      if (event.type === "change" && event.entities.some((e) => e === "work_item_relation" || e === "work_item"))
+        void mutate(key);
+    });
+    listener = { cards: 0, stop };
+    listeners.set(id, listener);
+  }
+  listener.cards += 1;
+  return () => {
+    if (!listener || (listener.cards -= 1) > 0) return;
+    listener.stop();
+    listeners.delete(id);
+  };
+};
+
 /** "Blocked" and "blocks N" badges for a board or list card. */
 export const WorkItemBlockerBadges = observer(function WorkItemBlockerBadges({ issue }: { issue: TIssue }) {
   const { workspaceSlug } = useParams();
   const { getProjectIdentifierById } = useProject();
   const { getStateById } = useProjectState();
-  // ponytail: one relation read per visible card, answered from the synced copy on edge. A server
-  // backend would need relations in the list payload, so the badges are edge-only.
-  const { data, mutate } = useSWR(
-    isEdgeBackend && workspaceSlug && issue.project_id && !issue.tempId ? ["card-relations", issue.id] : null,
-    () => relationService.listIssueRelations(workspaceSlug!.toString(), issue.project_id!, issue.id),
-    { revalidateOnFocus: false }
-  );
+  // All of a project's blockers in one read, shared by every card (same SWR key), answered from the
+  // synced copy on edge. A server backend would need relations in the list payload: edge-only.
+  const slug = workspaceSlug?.toString();
+  const key =
+    isEdgeBackend && slug && issue.project_id && !issue.tempId
+      ? (["project-blockers", slug, issue.project_id] as const)
+      : null;
+  const { data: blockers } = useSWR(key, ([, s, projectId]) => relationService.listProjectBlockers(s, projectId), {
+    revalidateOnFocus: false,
+  });
+  const keyId = key?.join(":");
+  useEffect(() => (key ? watchBlockers(key) : undefined), [keyId]); // eslint-disable-line react-hooks/exhaustive-deps -- keyId stands for key
 
-  // A new or removed relation, or a blocker that moved state, changes the badges.
-  useEffect(
-    () =>
-      onEdgeEvent((_slug, event) => {
-        if (event.type === "change" && event.entities.some((e) => e === "work_item_relation" || e === "work_item"))
-          void mutate();
-      }),
-    [mutate]
-  );
-
+  const data = blockers?.[issue.id];
   const ownGroup = getStateById(issue.state_id)?.group ?? issue.state__group;
   if (!data || ownGroup === "completed" || ownGroup === "cancelled") return null;
 

@@ -7,8 +7,6 @@
 import { action, makeObservable, runInAction } from "mobx";
 // base class
 import type { TLoader, IssuePaginationOptions, TIssuesResponse, ViewFlags, TBulkOperationsPayload } from "@plane/types";
-// services
-// types
 import type { IBaseIssuesStore } from "../helpers/base-issues.store";
 import { BaseIssuesStore } from "../helpers/base-issues.store";
 import type { IIssueRootStore } from "../root.store";
@@ -17,7 +15,6 @@ import type { IArchivedIssuesFilter } from "./filter.store";
 export interface IArchivedIssues extends IBaseIssuesStore {
   // observable
   viewFlags: ViewFlags;
-  // actions
   fetchIssues: (
     workspaceSlug: string,
     projectId: string,
@@ -77,7 +74,7 @@ export class ArchivedIssues extends BaseIssuesStore implements IArchivedIssues {
    * @param projectId
    */
   fetchParentStats = async (workspaceSlug: string, projectId?: string) => {
-    projectId && this.rootIssueStore.rootStore.projectRoot.project.fetchProjectDetails(workspaceSlug, projectId);
+    if (projectId) this.rootIssueStore.rootStore.projectRoot.project.fetchProjectDetails(workspaceSlug, projectId);
   };
 
   /** */
@@ -100,10 +97,7 @@ export class ArchivedIssues extends BaseIssuesStore implements IArchivedIssues {
   ) => {
     try {
       // set loader and clear store
-      runInAction(() => {
-        this.setLoader(loadType);
-      });
-      this.clear(!isExistingPaginationOptions);
+      this.beginFetch(loadType, !isExistingPaginationOptions);
 
       // get params from pagination options
       const params = this.issueFilterStore?.getFilterParams(options, projectId, undefined, undefined, undefined);

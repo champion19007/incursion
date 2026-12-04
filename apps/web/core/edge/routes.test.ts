@@ -213,6 +213,29 @@ describe("edge routes: work items", () => {
     expect(relatedNames((await relations(a)).data, "blocking")).toEqual(["B"]);
   });
 
+  it("lists a project's blockers in one read, keyed by work item, for the board's badges", async () => {
+    const { context, projectId } = await withProject();
+    const make = async (name: string) =>
+      String((await call(context, "POST", `${P}/${projectId}/issues/`, { name })).data.id);
+    const [a, b, c] = [await make("A"), await make("B"), await make("C")];
+    // a blocks b; c only relates to a, which is not a blocker.
+    await call(context, "POST", `${P}/${projectId}/issues/${a}/issue-relation/`, {
+      relation_type: "blocking",
+      issues: [b],
+    });
+    await call(context, "POST", `${P}/${projectId}/issues/${a}/issue-relation/`, {
+      relation_type: "relates_to",
+      issues: [c],
+    });
+    const blockers = (await call(context, "GET", `${P}/${projectId}/blockers/`)).data as unknown as Record<
+      string,
+      { blocked_by: { name: string }[]; blocking: { name: string }[] }
+    >;
+    expect(blockers[b]?.blocked_by.map((item) => item.name)).toEqual(["A"]);
+    expect(blockers[a]?.blocking.map((item) => item.name)).toEqual(["B"]);
+    expect(blockers[c]).toBeUndefined();
+  });
+
   it("offers neither the item itself nor items already related to it when relating", async () => {
     const { context, projectId } = await withProject();
     const make = async (name: string) =>

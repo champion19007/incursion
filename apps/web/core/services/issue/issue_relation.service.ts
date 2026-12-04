@@ -6,7 +6,6 @@
 
 import { API_BASE_URL } from "@plane/constants";
 import type { TIssueRelation, TIssue, TIssueRelationTypes } from "@plane/types";
-// services
 import { APIService } from "@/services/api.service";
 
 export class IssueRelationService extends APIService {
@@ -16,6 +15,18 @@ export class IssueRelationService extends APIService {
 
   async listIssueRelations(workspaceSlug: string, projectId: string, issueId: string): Promise<TIssueRelation> {
     return this.get(`/api/workspaces/${workspaceSlug}/projects/${projectId}/issues/${issueId}/issue-relation/`)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  /** Every blocked-by relation of a project's work items, keyed by work item (edge backend). */
+  async listProjectBlockers(
+    workspaceSlug: string,
+    projectId: string
+  ): Promise<Record<string, Pick<TIssueRelation, "blocked_by" | "blocking">>> {
+    return this.get(`/api/workspaces/${workspaceSlug}/projects/${projectId}/blockers/`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

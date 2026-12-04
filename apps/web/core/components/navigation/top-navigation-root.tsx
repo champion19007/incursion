@@ -9,16 +9,14 @@ import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import useSWR from "swr";
 import { Bell } from "lucide-react";
-// plane imports
 import { cn } from "@plane/utils";
-// components
 import { TopNavPowerK } from "@/components/navigation";
 import { HelpMenuRoot } from "@/components/workspace/sidebar/help-section/root";
 import { UserMenuRoot } from "@/components/workspace/sidebar/user-menu-root";
 import { WorkspaceMenuRoot } from "@/components/workspace/sidebar/workspace-menu-root";
 import { AppSidebarToggleButton } from "@/components/sidebar/sidebar-toggle-button";
+import { WhatsNewButton } from "@/components/whats-new/whats-new-button";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
-// hooks
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { usePowerK } from "@/hooks/store/use-power-k";
 import { useAppRailPreferences } from "@/hooks/use-navigation-preferences";
@@ -28,11 +26,9 @@ import { TopNavCreateButton } from "./top-nav-create-button";
 const isMac = typeof navigator !== "undefined" && navigator.platform.toUpperCase().includes("MAC");
 
 export const TopNavigationRoot = observer(function TopNavigationRoot() {
-  // router
   const { workspaceSlug } = useParams();
   const pathname = usePathname();
 
-  // store hooks
   const { unreadNotificationsCount, getUnreadNotificationsCount } = useWorkspaceNotifications();
   const { togglePowerKModal } = usePowerK();
   const { preferences } = useAppRailPreferences();
@@ -92,6 +88,9 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
             </span>
           )}
         </Link>
+        <div className="hidden md:block">
+          <WhatsNewButton />
+        </div>
         <div className="hidden md:block">
           <HelpMenuRoot />
         </div>

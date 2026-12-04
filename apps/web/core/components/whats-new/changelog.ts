@@ -32,7 +32,7 @@ export const CHANGELOG: TRelease[] = [
     date: "4 December 2026",
     title: "Faster and smoother, and a new name",
     items: [
-      "Qwertyqas is now Friday, with a new F icon.",
+      "Qwertyqas is now Friday, with a new logo: a road from start to done. It also plays in a new opening animation the first time you open Friday.",
       "Moving a card to another column, or changing its status anywhere, updates instantly. The board no longer greys out and redraws.",
       "The app opens much faster after an update: about 1 second instead of up to 13.",
       "Boards with many cards do far less work when anything changes.",

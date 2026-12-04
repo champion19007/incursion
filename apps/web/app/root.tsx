@@ -35,7 +35,7 @@ import "@fontsource/material-symbols-rounded";
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect font/style registration
 import "@fontsource/ibm-plex-mono";
 
-const APP_TITLE = "Friday | Simple, extensible, open-source project management tool.";
+const APP_TITLE = "Friday · Project management that stays out of your way";
 
 export const links: LinksFunction = () => [
   { rel: "icon", type: "image/svg+xml", href: brandIcon },

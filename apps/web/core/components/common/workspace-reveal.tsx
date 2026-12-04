@@ -19,26 +19,17 @@ export const playWorkspaceReveal = (name: string) => {
   window.dispatchEvent(new CustomEvent(EVENT, { detail: name }));
 };
 
-/** Mounted once, in the root layout. A click or key skips it. */
+/** Mounted once, in the root layout. */
 export function WorkspaceReveal() {
   const [shown, setShown] = useState<{ name: string; id: number } | null>(null);
-  const [skipped, setSkipped] = useState(false);
 
   useEffect(() => {
     const play = (event: Event) => {
-      setSkipped(false);
       setShown({ name: String((event as CustomEvent<string>).detail), id: Date.now() });
     };
     window.addEventListener(EVENT, play);
     return () => window.removeEventListener(EVENT, play);
   }, []);
-
-  useEffect(() => {
-    if (!shown) return;
-    const skip = () => setSkipped(true);
-    window.addEventListener("keydown", skip, { once: true });
-    return () => window.removeEventListener("keydown", skip);
-  }, [shown]);
 
   if (!shown) return null;
 
@@ -46,11 +37,8 @@ export function WorkspaceReveal() {
     <div
       key={shown.id}
       className="qq-intro qq-reveal"
-      data-skipped={skipped || undefined}
       role="status"
       aria-label={`${shown.name} is ready`}
-      onClick={() => setSkipped(true)}
-      onKeyDown={() => setSkipped(true)}
       onAnimationEnd={(event) => {
         if (event.target === event.currentTarget) setShown(null);
       }}

@@ -25,7 +25,7 @@ const pickVariant = (): TVariant => {
 };
 
 /**
- * A cinematic logo reveal over the app while it loads: about 12 s the first time, about 1 s after
+ * A cinematic logo reveal over the app while it loads: about 1.5 s the first time, under 1 s after
  * that. The app keeps loading underneath. Any click or key skips it.
  */
 export function StartupIntro() {
@@ -63,8 +63,9 @@ export function StartupIntro() {
         <div className="qq-intro__mark">
           <svg viewBox="0 0 64 64">
             <rect className="qq-intro__tile" x="1" y="1" width="62" height="62" rx="14" />
-            <circle className="qq-intro__ring" cx="30" cy="30" r="17" />
-            <path className="qq-intro__handle" d="m38 38 14 14" />
+            <path className="qq-intro__road" d="M15 47c11 0 10-15 17-15s7-14 17-14" pathLength={100} />
+            <circle className="qq-intro__start" cx="15" cy="47" r="4.5" />
+            <circle className="qq-intro__end" cx="49" cy="18" r="6" />
           </svg>
           <div className="qq-intro__sweep" />
         </div>

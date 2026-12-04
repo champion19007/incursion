@@ -10,7 +10,7 @@ export function PlaneLogo({ width = "48", height = "48", className, color = "cur
     <svg
       width={width}
       height={height}
-      viewBox="0 0 48 48"
+      viewBox="8 10 48 44"
       fill={color}
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -18,15 +18,10 @@ export function PlaneLogo({ width = "48", height = "48", className, color = "cur
       aria-label="Friday"
       {...props}
     >
-      {/* Friday's "F" mark, matching the app icon (public/qwertyqas-icon.svg). */}
-      <path
-        d="M16 40V9h19M16 24h14"
-        fill="none"
-        stroke={color}
-        strokeWidth="6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      {/* Friday's "road to done" mark, matching the app icon (public/qwertyqas-icon.svg) without its tile. */}
+      <path d="M15 47c11 0 10-15 17-15s7-14 17-14" fill="none" stroke={color} strokeWidth="6" strokeLinecap="round" />
+      <circle cx="15" cy="47" r="4.5" opacity="0.55" />
+      <circle cx="49" cy="18" r="6" />
     </svg>
   );
 }

@@ -56,7 +56,7 @@ export function WorkspaceReveal() {
       }}
     >
       <div className="qq-intro__stage">
-        <div className="qq-reveal__tile">{shown.name.trim().charAt(0).toUpperCase() || "Q"}</div>
+        <div className="qq-reveal__tile">{shown.name.trim().charAt(0).toUpperCase() || "F"}</div>
         <div className="qq-intro__name">{shown.name}</div>
         <div className="qq-intro__tagline">Your workspace is ready</div>
       </div>

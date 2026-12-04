@@ -20,10 +20,16 @@ export function SprintQuestion({
 }) {
   const kind = modeKind(value);
   return (
-    <fieldset className="flex flex-col gap-2">
-      {/* A legend sits outside the fieldset's flex flow, so it gets its own bottom margin. */}
-      <legend className="mb-1 text-13 font-medium text-primary">Does your team work in sprints?</legend>
-      <p className="text-12 text-tertiary">Not sure? Keep it simple. You can switch any time in Settings.</p>
+    // A plain labelled radio group: a <legend> is laid out outside the flex flow and squeezed the hint.
+    <div role="radiogroup" aria-labelledby="sprint-question" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <p id="sprint-question" className="text-13 font-medium text-primary">
+          Does your team work in sprints?
+        </p>
+        <p className="text-12 leading-5 text-tertiary">
+          Not sure? Keep it simple. You can switch any time in Settings.
+        </p>
+      </div>
       <div className="grid gap-2 sm:grid-cols-2">
         {WORKSPACE_MODE_OPTIONS.map((option) => (
           <label
@@ -48,6 +54,6 @@ export function SprintQuestion({
           </label>
         ))}
       </div>
-    </fieldset>
+    </div>
   );
 }

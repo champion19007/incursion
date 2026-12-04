@@ -15,7 +15,7 @@ export function PlaneLogo({ width = "48", height = "48", className, color = "cur
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       role="img"
-      aria-label="Qwertyqas"
+      aria-label="Friday"
       {...props}
     >
       <circle cx="23" cy="23" r="15" fill="none" stroke={color} strokeWidth="5" />

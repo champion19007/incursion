@@ -38,7 +38,7 @@ route("GET", "/api/instances", async (_request, context) => {
   return {
     instance: {
       id: "edge",
-      instance_name: "Qwertyqas",
+      instance_name: "Friday",
       is_setup_done: true,
       is_activated: true,
       is_signup_screen_visited: true,

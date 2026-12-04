@@ -232,7 +232,7 @@ route("GET", "/api/auth/config", (_request, env) =>
 
 route("GET", "/api/source", (_request, env) =>
   json({
-    name: "Qwertyqas",
+    name: "Friday",
     license: "AGPL-3.0-only",
     source: env.SOURCE_URL,
     upstream: { name: "Plane", url: "https://github.com/makeplane/plane", copyright: "Plane Software, Inc." },
@@ -1310,7 +1310,7 @@ route(
 
 const AI_SYSTEM =
   `${APP_ONLY_AI_RULES}\n\n` +
-  "You help people write and improve Qwertyqas project-management content: work items, descriptions, docs, and beginner guidance on Qwertyqas features. " +
+  "You help people write and improve Friday project-management content: work items, descriptions, docs, and beginner guidance on Friday features. " +
   "Answer the request directly in plain text or simple Markdown. Be concise and practical. " +
   "Never invent facts about the person's project.";
 
@@ -1408,7 +1408,7 @@ route("POST", "/api/workspaces/:slug/ai/agent", async (request, env, params) => 
 
   const ctx = unwrap(await stub.aiAgentContext(user.id, projectId));
   if (!isAppOnlyRequest(command, ctx, history)) {
-    return json({ mode: "refusal", summary: "Outside Qwertyqas scope", reply: APP_REFUSAL_MESSAGE });
+    return json({ mode: "refusal", summary: "Outside Friday scope", reply: APP_REFUSAL_MESSAGE });
   }
 
   let compactedResult: { compactedSummary: string; keptHistory: typeof history; summarizedCount: number } | undefined;
@@ -2099,7 +2099,7 @@ route("POST", "/api/workspaces/:slug/projects/:projectId/automations/ai-customiz
   if (ctx.role < 20) throw new HttpError(403, "admin_required");
 
   if (detectOffTopicOrInjection(command) || !isAppOnlyRequest(command)) {
-    return json({ mode: "refusal", summary: "Outside Qwertyqas scope", reply: APP_REFUSAL_MESSAGE });
+    return json({ mode: "refusal", summary: "Outside Friday scope", reply: APP_REFUSAL_MESSAGE });
   }
 
   const existingRule = body.existingRule ? validateAutomationRuleDraft(body.existingRule, user.id) : null;

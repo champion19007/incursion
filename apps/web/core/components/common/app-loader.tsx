@@ -11,7 +11,7 @@ export function AppLoader() {
         className="size-5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
         aria-hidden="true"
       />
-      <span>Loading Qwertyqas…</span>
+      <span>Loading Friday…</span>
     </div>
   );
 }

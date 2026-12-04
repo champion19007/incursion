@@ -70,7 +70,7 @@ export function StartupIntro() {
         </div>
         {variant === "full" && (
           <>
-            <div className="qq-intro__name">Qwertyqas</div>
+            <div className="qq-intro__name">Friday</div>
             <div className="qq-intro__tagline">Projects, work items and docs</div>
           </>
         )}

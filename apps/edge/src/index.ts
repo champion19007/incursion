@@ -694,47 +694,14 @@ route("POST", "/api/workspaces/:slug/labels/everywhere", async (request, env, pa
   return json(unwrap(await stub.addLabelEverywhere(user.id, input)));
 });
 
-// Reports / Insights & Team Status
+// Insights
 
 route("GET", "/api/workspaces/:slug/insights", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
-  const sp = new URL(request.url).searchParams;
-  const project = sp.get("project");
-  if (project && !isId(project)) throw new HttpError(404, "not_found");
-  const csvList = (key: string) =>
-    sp
-      .get(key)
-      ?.split(",")
-      .map((s) => s.trim())
-      .filter(Boolean) ?? [];
-  const rawGroupBy = sp.get("groupBy");
-  const groupBy = rawGroupBy === "week" || rawGroupBy === "month" ? rawGroupBy : "day";
-  return json(
-    unwrap(
-      await stub.insights(user.id, project || null, undefined, {
-        startDate: sp.get("startDate"),
-        endDate: sp.get("endDate"),
-        projectIds: csvList("projects"),
-        ownerIds: csvList("owners"),
-        epicIds: csvList("epics"),
-        labelIds: csvList("labels"),
-        types: csvList("types").filter(
-          (t): t is "feature" | "bug" | "chore" => t === "feature" || t === "bug" || t === "chore"
-        ),
-        priorities: csvList("priorities"),
-        groupBy,
-      })
-    )
-  );
-});
-
-route("GET", "/api/workspaces/:slug/status", async (request, env, params) => {
-  const { user } = await authenticate(request, env);
-  const { stub } = await resolveWorkspace(env, params.slug!);
   const project = new URL(request.url).searchParams.get("project");
   if (project && !isId(project)) throw new HttpError(404, "not_found");
-  return json(unwrap(await stub.statusMatrix(user.id, project || null)));
+  return json(unwrap(await stub.insights(user.id, project || null)));
 });
 
 // Inbound webhooks
@@ -867,13 +834,6 @@ route("POST", `${INITIATIVES}/:initiativeId/updates`, async (request, env, param
   const { stub } = await resolveWorkspace(env, params.slug!);
   const input = await readJson<Record<string, unknown>>(request);
   return json(unwrap(await stub.postInitiativeUpdate(user.id, params.initiativeId ?? "", input)), { status: 201 });
-});
-
-route("POST", `${INITIATIVES}/:initiativeId/comments`, async (request, env, params) => {
-  const { user } = await authenticate(request, env);
-  const { stub } = await resolveWorkspace(env, params.slug!);
-  const input = await readJson<Record<string, unknown>>(request);
-  return json(unwrap(await stub.addInitiativeComment(user.id, params.initiativeId ?? "", input)), { status: 201 });
 });
 
 route("POST", `${INITIATIVES}/:initiativeId/milestones`, async (request, env, params) => {

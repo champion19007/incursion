@@ -18,8 +18,15 @@ export function PlaneLogo({ width = "48", height = "48", className, color = "cur
       aria-label="Friday"
       {...props}
     >
-      <circle cx="23" cy="23" r="15" fill="none" stroke={color} strokeWidth="5" />
-      <path d="m29 29 12 12" fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" />
+      {/* Friday's "F" mark, matching the app icon (public/qwertyqas-icon.svg). */}
+      <path
+        d="M16 40V9h19M16 24h14"
+        fill="none"
+        stroke={color}
+        strokeWidth="6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

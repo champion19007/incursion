@@ -694,14 +694,47 @@ route("POST", "/api/workspaces/:slug/labels/everywhere", async (request, env, pa
   return json(unwrap(await stub.addLabelEverywhere(user.id, input)));
 });
 
-// Insights
+// Reports / Insights & Team Status
 
 route("GET", "/api/workspaces/:slug/insights", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
+  const sp = new URL(request.url).searchParams;
+  const project = sp.get("project");
+  if (project && !isId(project)) throw new HttpError(404, "not_found");
+  const csvList = (key: string) =>
+    sp
+      .get(key)
+      ?.split(",")
+      .map((s) => s.trim())
+      .filter(Boolean) ?? [];
+  const rawGroupBy = sp.get("groupBy");
+  const groupBy = rawGroupBy === "week" || rawGroupBy === "month" ? rawGroupBy : "day";
+  return json(
+    unwrap(
+      await stub.insights(user.id, project || null, undefined, {
+        startDate: sp.get("startDate"),
+        endDate: sp.get("endDate"),
+        projectIds: csvList("projects"),
+        ownerIds: csvList("owners"),
+        epicIds: csvList("epics"),
+        labelIds: csvList("labels"),
+        types: csvList("types").filter(
+          (t): t is "feature" | "bug" | "chore" => t === "feature" || t === "bug" || t === "chore"
+        ),
+        priorities: csvList("priorities"),
+        groupBy,
+      })
+    )
+  );
+});
+
+route("GET", "/api/workspaces/:slug/status", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
   const project = new URL(request.url).searchParams.get("project");
   if (project && !isId(project)) throw new HttpError(404, "not_found");
-  return json(unwrap(await stub.insights(user.id, project || null)));
+  return json(unwrap(await stub.statusMatrix(user.id, project || null)));
 });
 
 // Inbound webhooks
@@ -834,6 +867,13 @@ route("POST", `${INITIATIVES}/:initiativeId/updates`, async (request, env, param
   const { stub } = await resolveWorkspace(env, params.slug!);
   const input = await readJson<Record<string, unknown>>(request);
   return json(unwrap(await stub.postInitiativeUpdate(user.id, params.initiativeId ?? "", input)), { status: 201 });
+});
+
+route("POST", `${INITIATIVES}/:initiativeId/comments`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const input = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.addInitiativeComment(user.id, params.initiativeId ?? "", input)), { status: 201 });
 });
 
 route("POST", `${INITIATIVES}/:initiativeId/milestones`, async (request, env, params) => {
@@ -1834,10 +1874,13 @@ route("GET", "/api/workspaces", async (request, env) => {
 
 route("POST", "/api/workspaces", async (request, env) => {
   const { user } = await authenticate(request, env);
-  const body = await readJson<{ slug?: unknown; name?: unknown }>(request);
+  const body = await readJson<{ slug?: unknown; name?: unknown; mode?: unknown }>(request);
   const slug = normaliseSlug(body.slug);
   // Addresses the server itself answers can never be workspace names.
   if (RESERVED_SLUGS.has(slug)) throw new HttpError(400, "slug_reserved");
+  // The answer to "does your team work in sprints?" at creation (optional).
+  if (body.mode !== undefined && !WORKSPACE_MODES.includes(body.mode as TWorkspaceMode))
+    throw new HttpError(400, "invalid_mode");
   const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 80) : slug;
   const auth = authStub(env);
   const workspace = unwrap(await auth.registerWorkspace({ slug, name, ownerId: user.id }));
@@ -1852,7 +1895,9 @@ route("POST", "/api/workspaces", async (request, env) => {
     await auth.unregisterWorkspace(workspace.id);
     throw error;
   }
-  return json({ workspace: { ...workspace, role: 20 } }, { status: 201 });
+  const mode = (body.mode as TWorkspaceMode | undefined) ?? "combined";
+  if (body.mode !== undefined) await auth.setWorkspaceMode(workspace.id, mode);
+  return json({ workspace: { ...workspace, mode, role: 20 } }, { status: 201 });
 });
 
 route("GET", "/api/workspaces/:slug", async (request, env, params) => {

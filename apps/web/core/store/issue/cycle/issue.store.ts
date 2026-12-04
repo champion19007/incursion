@@ -7,7 +7,6 @@
 import { get, set, concat, uniq, update } from "lodash-es";
 import { action, observable, makeObservable, runInAction } from "mobx";
 import { computedFn } from "mobx-utils";
-// plane imports
 import { ALL_ISSUES } from "@plane/constants";
 import type {
   TIssue,
@@ -17,7 +16,6 @@ import type {
   ViewFlags,
   TBulkOperationsPayload,
 } from "@plane/types";
-// helpers
 import { getDistributionPathsPostUpdate } from "@plane/utils";
 //local
 import { storage } from "@/lib/local-storage";
@@ -42,7 +40,6 @@ export interface ICycleIssues extends IBaseIssuesStore {
   activeCycleIds: Record<string, ActiveCycleIssueDetails>;
   //action helpers
   getActiveCycleById: (cycleId: string) => ActiveCycleIssueDetails | undefined;
-  // actions
   getIssueIds: (groupId?: string, subGroupId?: string) => string[] | undefined;
   fetchIssues: (
     workspaceSlug: string,
@@ -192,11 +189,8 @@ export class CycleIssues extends BaseIssuesStore implements ICycleIssues {
     isExistingPaginationOptions: boolean = false
   ) => {
     try {
-      // set loader and clear store
-      runInAction(() => {
-        this.setLoader(loadType);
-        this.clear(!isExistingPaginationOptions); // clear while fetching from server.
-      });
+      // A background refresh keeps the lists on screen; other loads clear and show the loader.
+      this.beginFetch(loadType, !isExistingPaginationOptions);
 
       // get params from pagination options
       const params = this.issueFilterStore?.getFilterParams(options, cycleId, undefined, undefined, undefined);

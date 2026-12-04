@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { action, observable, makeObservable, computed, runInAction } from "mobx";
+import { action, observable, makeObservable, computed } from "mobx";
 // base class
 import type {
   TIssue,
@@ -17,8 +17,6 @@ import type {
 } from "@plane/types";
 import { UserService } from "@/services/user.service";
 
-// services
-// types
 import type { IBaseIssuesStore } from "../helpers/base-issues.store";
 import { BaseIssuesStore } from "../helpers/base-issues.store";
 import type { IIssueRootStore } from "../root.store";
@@ -28,7 +26,6 @@ export interface IProfileIssues extends IBaseIssuesStore {
   // observable
   currentView: TProfileViews;
   viewFlags: ViewFlags;
-  // actions
   setViewId: (viewId: TProfileViews) => void;
   // action
   fetchIssues: (
@@ -65,7 +62,6 @@ export class ProfileIssues extends BaseIssuesStore implements IProfileIssues {
   currentView: TProfileViews = "assigned";
   // filter store
   issueFilterStore: IProfileIssuesFilter;
-  // services
   userService;
 
   constructor(_rootStore: IIssueRootStore, issueFilterStore: IProfileIssuesFilter) {
@@ -73,7 +69,6 @@ export class ProfileIssues extends BaseIssuesStore implements IProfileIssues {
     makeObservable(this, {
       // observable
       currentView: observable.ref,
-      // computed
       viewFlags: computed,
       // action
       setViewId: action.bound,
@@ -83,7 +78,6 @@ export class ProfileIssues extends BaseIssuesStore implements IProfileIssues {
     });
     // filter store
     this.issueFilterStore = issueFilterStore;
-    // services
     this.userService = new UserService();
   }
 
@@ -129,10 +123,7 @@ export class ProfileIssues extends BaseIssuesStore implements IProfileIssues {
   ) => {
     try {
       // set loader and clear store
-      runInAction(() => {
-        this.setLoader(loadType);
-      });
-      this.clear(!isExistingPaginationOptions);
+      this.beginFetch(loadType, !isExistingPaginationOptions);
 
       // set ViewId
       this.setViewId(view);

@@ -5,7 +5,6 @@
  */
 
 import { action, makeObservable, runInAction } from "mobx";
-// types
 import type {
   TIssue,
   TLoader,
@@ -14,13 +13,11 @@ import type {
   TIssuesResponse,
   TBulkOperationsPayload,
 } from "@plane/types";
-// helpers
 // base class
 import type { ProjectIssueCacheSession } from "@/local-cache/project-session";
 import { openProjectCacheSession } from "@/local-cache/registry";
 import type { IBaseIssuesStore } from "../helpers/base-issues.store";
 import { BaseIssuesStore } from "../helpers/base-issues.store";
-// services
 import type { IIssueRootStore } from "../root.store";
 import type { IProjectIssuesFilter } from "./filter.store";
 
@@ -134,10 +131,8 @@ export class ProjectIssues extends BaseIssuesStore implements IProjectIssues {
         }
         // Something changed: regroup from the server below without blanking the screen.
       } else {
-        runInAction(() => {
-          this.setLoader(loadType);
-          this.clear(!isExistingPaginationOptions); // clear while fetching from server.
-        });
+        // A background refresh keeps the lists on screen; other loads clear and show the loader.
+        this.beginFetch(loadType, !isExistingPaginationOptions);
       }
 
       const response = await this.issueService.getIssues(workspaceSlug, projectId, params, {

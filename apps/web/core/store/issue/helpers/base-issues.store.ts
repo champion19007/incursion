@@ -9,7 +9,6 @@ import { action, computed, makeObservable, observable, runInAction, toJS } from 
 import { computedFn } from "mobx-utils";
 // plane constants
 import { ALL_ISSUES, ISSUE_PRIORITIES } from "@plane/constants";
-// types
 import type {
   TIssue,
   TIssueGroupByOptions,
@@ -27,10 +26,8 @@ import type {
   IBlockUpdateDependencyData,
 } from "@plane/types";
 import { EIssueServiceType, EIssueLayoutTypes } from "@plane/types";
-// helpers
 import { convertToISODateString } from "@plane/utils";
 // plane web imports
-// services
 import { recordIssueCacheWrite } from "@/local-cache/registry";
 import { CycleService } from "@/services/cycle.service";
 import { IssueArchiveService, IssueService } from "@/services/issue";
@@ -46,6 +43,7 @@ import {
   getSubGroupIssueKeyActions,
 } from "./base-issues-utils";
 import type { IBaseIssueFilterStore } from "./issue-filter-helper.store";
+import { beginIssueFetch } from "./begin-fetch";
 
 export type TIssueDisplayFilterOptions = Exclude<TIssueGroupByOptions, null> | "target_date";
 
@@ -62,10 +60,9 @@ export interface IBaseIssuesStore {
   groupedIssueCount: TGroupedIssueCount; // map of groupId/subgroup and issue count of that particular group/subgroup
   issuePaginationData: TIssuePaginationData; // map of groupId/subgroup and pagination Data of that particular group/subgroup
 
-  //actions
   removeIssue: (workspaceSlug: string, projectId: string, issueId: string) => Promise<void>;
+  beginFetch(loadType: TLoader, shouldClearPaginationOptions: boolean): void;
   clear(shouldClearPaginationOptions?: boolean): void;
-  // helper methods
   getIssueIds: (groupId?: string, subGroupId?: string) => string[] | undefined;
   issuesSortWithOrderBy(issueIds: string[], key: Partial<TIssueOrderByOptions>): string[];
   getPaginationData(groupId: string | undefined, subGroupId: string | undefined): TPaginationData | undefined;
@@ -185,7 +182,6 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
 
   isArchived: boolean;
 
-  // services
   issueService;
   issueArchiveService;
   moduleService;
@@ -212,7 +208,6 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
       groupedIssueCount: observable,
 
       paginationOptions: observable,
-      // computed
       moduleId: computed,
       cycleId: computed,
       orderBy: computed,
@@ -1176,6 +1171,11 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
 
     // if true, add issue id to the list
     if (shouldUpdateList) this.updateIssueList(issue, undefined, EIssueGroupedAction.ADD);
+  }
+
+  /** Starts a list fetch; a background refresh keeps the lists on screen (see begin-fetch.ts). */
+  beginFetch(loadType: TLoader, shouldClearPaginationOptions: boolean) {
+    beginIssueFetch(this, loadType, shouldClearPaginationOptions);
   }
 
   /**

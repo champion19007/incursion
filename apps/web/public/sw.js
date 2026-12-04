@@ -19,18 +19,33 @@ const keepShell = async (response) => {
   await cache.put("/", response);
 };
 
-const assetFromCacheOrNetwork = async (request) => {
+// Trimming lists every cached file, so it runs after every TRIM_EVERY new files, not after each one.
+const TRIM_EVERY = 100;
+let putsSinceTrim = 0;
+
+const trimAssets = async () => {
   const cache = await caches.open(ASSETS);
-  const hit = await cache.match(request);
+  const keys = await cache.keys();
+  if (keys.length > MAX_ASSETS)
+    await Promise.all(keys.slice(0, keys.length - MAX_ASSETS).map((key) => cache.delete(key)));
+};
+
+// The page gets the file as soon as it arrives; keeping a copy happens in the background. After a
+// deploy every file is new, and waiting for each copy (and a full listing of the cache) before
+// answering held the first screen back by many seconds.
+const assetFromCacheOrNetwork = async (event) => {
+  const cache = await caches.open(ASSETS);
+  const hit = await cache.match(event.request);
   if (hit) return hit;
-  const response = await fetch(request);
+  const response = await fetch(event.request);
   // A missing file comes back as the app's HTML page; never keep that as a script.
   const type = response.headers.get("content-type") || "";
   if (response.ok && !type.includes("text/html")) {
-    await cache.put(request, response.clone());
-    const keys = await cache.keys();
-    if (keys.length > MAX_ASSETS)
-      await Promise.all(keys.slice(0, keys.length - MAX_ASSETS).map((key) => cache.delete(key)));
+    const copy = response.clone();
+    putsSinceTrim += 1;
+    const trim = putsSinceTrim >= TRIM_EVERY;
+    if (trim) putsSinceTrim = 0;
+    event.waitUntil(cache.put(event.request, copy).then(() => (trim ? trimAssets() : undefined)));
   }
   return response;
 };
@@ -56,5 +71,5 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (path.startsWith("/assets/")) event.respondWith(assetFromCacheOrNetwork(request));
+  if (path.startsWith("/assets/")) event.respondWith(assetFromCacheOrNetwork(event));
 });

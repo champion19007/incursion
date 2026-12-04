@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { action, makeObservable, runInAction } from "mobx";
+import { action, makeObservable } from "mobx";
 // base class
 import type {
   TIssue,
@@ -14,8 +14,6 @@ import type {
   TIssuesResponse,
   TBulkOperationsPayload,
 } from "@plane/types";
-// services
-// types
 import type { IBaseIssuesStore } from "../helpers/base-issues.store";
 import { BaseIssuesStore } from "../helpers/base-issues.store";
 import type { IIssueRootStore } from "../root.store";
@@ -23,7 +21,6 @@ import type { IProjectViewIssuesFilter } from "./filter.store";
 
 export interface IProjectViewIssues extends IBaseIssuesStore {
   viewFlags: ViewFlags;
-  // actions
   fetchIssues: (
     workspaceSlug: string,
     projectId: string,
@@ -97,11 +94,8 @@ export class ProjectViewIssues extends BaseIssuesStore implements IProjectViewIs
     isExistingPaginationOptions: boolean = false
   ) => {
     try {
-      // set loader and clear store
-      runInAction(() => {
-        this.setLoader(loadType);
-        this.clear(!isExistingPaginationOptions); // clear while fetching from server.
-      });
+      // A background refresh keeps the lists on screen; other loads clear and show the loader.
+      this.beginFetch(loadType, !isExistingPaginationOptions);
 
       // get params from pagination options
       const params = this.issueFilterStore?.getFilterParams(options, viewId, undefined, undefined, undefined);

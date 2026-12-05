@@ -5,7 +5,7 @@
  */
 
 import React, { useCallback, useMemo, useState } from "react";
-import { Activity, Bot, ChevronDown, Columns3, ListOrdered, MoreHorizontal, ReceiptText, Target } from "lucide-react";
+import { Bot, ChevronDown, Columns3, ListOrdered, MoreHorizontal, ReceiptText, Target } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { observer } from "mobx-react";
 import Link from "next/link";
@@ -56,7 +56,8 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
   const [searchParams] = useSearchParams();
   const [agileExpanded, setAgileExpanded] = useState(false);
   const [agileCollapsed, setAgileCollapsed] = useState(false);
-  const [moreExpanded, setMoreExpanded] = useState(false);
+  // undefined until clicked: "More" then follows the page (open on one of its tools).
+  const [moreExpanded, setMoreExpanded] = useState<boolean>();
   const agileActive = pathname.includes(`/${workspaceSlug}/projects/${projectId}/agile`);
   const currentAgileView = getAgileView(searchParams);
   const workItemId = workItemIdentifierFromRoute
@@ -157,16 +158,6 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         sortOrder: 8,
       },
       {
-        i18n_key: "Status",
-        key: "status",
-        name: "Status",
-        href: `/${slug}/status?project=${id}`,
-        icon: Activity,
-        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER, EUserPermissions.GUEST],
-        shouldRender: true,
-        sortOrder: 8.2,
-      },
-      {
         i18n_key: "Agent",
         key: "ai_agent",
         name: "Agent",
@@ -236,14 +227,10 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         item.key === "ai_agent" &&
         pathname.includes(`/${workspaceSlug}/ai-agent`) &&
         searchParams.get("projectId") === projectId;
-      const isProjectStatusActive =
-        item.key === "status" &&
-        pathname.includes(`/${workspaceSlug}/status`) &&
-        searchParams.get("project") === projectId;
       // pathname condition
       const isPathnameActive = pathname.includes(item.href);
       // return
-      return isWorkItemActive || isEpicActive || isProjectAgentActive || isProjectStatusActive || isPathnameActive;
+      return isWorkItemActive || isEpicActive || isProjectAgentActive || isPathnameActive;
     },
     [pathname, searchParams, workItem, workItemId, workspaceSlug, projectId]
   );
@@ -257,7 +244,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
   const mainItems = visibleItems.filter((item) => projectNavPlacement(mode, item.key) === "main");
   // Agile mode tucks the rarely used tools into "More"; it opens by itself on one of their pages.
   const moreItems = visibleItems.filter((item) => projectNavPlacement(mode, item.key) === "more");
-  const moreOpen = moreExpanded || moreItems.some((item) => isActive(item));
+  const moreOpen = moreExpanded ?? moreItems.some((item) => isActive(item));
 
   const renderItem = (item: TNavigationItem) => {
     const shouldShowCount = item.key === "intake" && (project.intake_count ?? 0) > 0;
@@ -331,7 +318,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
             type="button"
             className="w-full rounded focus-visible:outline-2 focus-visible:outline-accent-strong"
             aria-expanded={moreOpen}
-            onClick={() => setMoreExpanded((value) => !value)}
+            onClick={() => setMoreExpanded(!moreOpen)}
           >
             <SidebarNavItem>
               <div className="flex w-full items-center justify-between gap-1.5 py-[1px]">

@@ -11,8 +11,14 @@
 //   redirects are not followed.
 // - Body: { webhook_id, workspace_id, events: [{ event, action, id, project_id, actor_id, data }] }.
 //   Header X-Plane-Signature: hex HMAC-SHA256 of the body with the secret.
+//   Header X-Plane-Signature-RSA: base64url RS256 (RSASSA-PKCS1-v1_5, SHA-256) signature of the
+//   body with RSA_SIGNING_KEY, and X-Plane-Signature-Kid: the key's id in
+//   <APP_ORIGIN>/.well-known/jwks.json. A receiver can check it with no shared secret
+//   (docs/rsa-keys.md). The HMAC header stays while receivers move over.
 
 import type { TSqlLike } from "@plane/edge-sync";
+import { RS256, signingKeys, type TKeyEnv } from "../keys";
+import { base64url } from "../auth/tokens";
 import { seal, unseal } from "../seal";
 import { hmacHex } from "./hooks";
 import { rowOf } from "./sync/rows";
@@ -59,13 +65,20 @@ export const eventsOf = (input: Record<string, unknown>, current?: TWebhookEvent
 export const newWebhookSecret = () =>
   `plane_wh_${Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join("")}`;
 
-export const sealWebhook = (sessionSecret: string, webhookId: string, config: { url: string; secret: string }) =>
-  seal(sessionSecret, "webhook:v1", webhookId, JSON.stringify(config));
+export const sealWebhook = (env: TKeyEnv, webhookId: string, config: { url: string; secret: string }) =>
+  seal(env, "webhook:v1", webhookId, JSON.stringify(config));
 
-export const openWebhook = async (sessionSecret: string, webhookId: string, sealed: string) =>
-  JSON.parse(await unseal(sessionSecret, "webhook:v1", webhookId, sealed)) as { url: string; secret: string };
+export const openWebhook = async (env: TKeyEnv, webhookId: string, sealed: string) =>
+  JSON.parse(await unseal(env, "webhook:v1", webhookId, sealed)) as { url: string; secret: string };
 
 export const signWebhook = (secret: string, body: string) => hmacHex(secret, new TextEncoder().encode(body));
+
+/** The RSA signature headers for a body (see the top of this file). */
+export const rsaSignatureHeaders = async (env: TKeyEnv, body: string) => {
+  const [key] = await signingKeys(env);
+  const signature = await crypto.subtle.sign(RS256, key!.privateKey, new TextEncoder().encode(body));
+  return { "x-plane-signature-rsa": base64url(new Uint8Array(signature)), "x-plane-signature-kid": key!.kid };
+};
 
 /** What a webhook hears about in one batch: the row as it is now (just the id once deleted). */
 export const webhookEvents = (sql: TSqlLike, ops: TCommittedOp[], wanted: TWebhookEvents) =>

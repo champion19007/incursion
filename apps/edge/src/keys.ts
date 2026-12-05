@@ -5,8 +5,9 @@
 // (with or without its header lines, newlines or "\n"), or a private JWK. The public half is
 // derived from it.
 // - RSA_SIGNING_KEY signs session tokens (RS256, auth/tokens.ts) and outgoing webhooks
-//   (workspace/webhooks.ts). Its public half is published at /.well-known/jwks.json. The two never
-//   sign the same kind of text: a token's signed part is base64url, a webhook body is JSON.
+//   (workspace/webhooks.ts). Its public half is published at /.well-known/jwks.json. One signature
+//   cannot pass for the other: a token signs "<header>.<payload>" (one dot, base64url), a webhook
+//   signs "<timestamp>.<delivery id>.<JSON body>" (at least two dots).
 // - RSA_SEALING_KEY unwraps the per-value keys of stored secrets (RSA-OAEP, seal.ts).
 // - The *_PREVIOUS secrets keep tokens and sealed values made with the last key working after a
 //   rotation. A key is named by its kid: the start of its RFC 7638 thumbprint.

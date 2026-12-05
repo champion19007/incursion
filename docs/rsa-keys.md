@@ -63,7 +63,9 @@ When this version is deployed, nobody is signed out and nothing stored stops wor
   editing a webhook re-seals it.
 - **Webhooks:** every delivery still carries `X-Plane-Signature` (HMAC-SHA256 with the webhook's
   secret). It now also carries:
-  - `X-Plane-Signature-RSA`: the base64url RS256 signature of the raw body;
+  - `X-Plane-Timestamp`: when it was sent, in seconds since 1970;
+  - `X-Plane-Delivery`: an id that is new for every delivery;
+  - `X-Plane-Signature-RSA`: the base64url RS256 signature of `<timestamp>.<delivery id>.<raw body>`;
   - `X-Plane-Signature-Kid`: which key in the JWKS made it.
 
   Keep the HMAC header until every receiver checks the RSA one.
@@ -77,24 +79,39 @@ replace it there.
 1. Fetch `<APP_ORIGIN>/.well-known/jwks.json` and cache it for a few minutes.
 2. Pick the key whose `kid` equals `X-Plane-Signature-Kid`. If none matches, fetch the JWKS again,
    because the key may have been rotated.
-3. Verify `X-Plane-Signature-RSA` (base64url) over the raw request body with RSASSA-PKCS1-v1_5 and
-   SHA-256.
+3. Verify `X-Plane-Signature-RSA` (base64url) over `<X-Plane-Timestamp>.<X-Plane-Delivery>.<raw body>`
+   with RSASSA-PKCS1-v1_5 and SHA-256. Use the body exactly as received, before parsing it.
+4. Refuse a timestamp more than 5 minutes from your clock.
+5. Refuse a delivery id you have already accepted. Keep the ids for at least the 5 minutes of step 4.
+
+Steps 4 and 5 stop replays: anyone who captures a delivery cannot send it again later, and cannot
+change its time or id without breaking the signature.
 
 In Node:
 
 ```js
 import { createPublicKey, verify } from "node:crypto";
 
-const { keys } = await (await fetch(`${appOrigin}/.well-known/jwks.json`)).json();
-const jwk = keys.find((key) => key.kid === request.headers["x-plane-signature-kid"]);
-const ok =
-  jwk &&
-  verify(
-    "sha256",
-    rawBody,
-    createPublicKey({ key: jwk, format: "jwk" }),
-    Buffer.from(request.headers["x-plane-signature-rsa"], "base64url")
-  );
+const seen = new Map(); // delivery id -> time accepted; use a database or cache with several servers
+
+async function checkDelivery(headers, rawBody) {
+  const timestamp = headers["x-plane-timestamp"];
+  const delivery = headers["x-plane-delivery"];
+  if (!timestamp || !delivery || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+  if (seen.has(delivery)) return false;
+  const { keys } = await (await fetch(`${appOrigin}/.well-known/jwks.json`)).json();
+  const jwk = keys.find((key) => key.kid === headers["x-plane-signature-kid"]);
+  const ok =
+    !!jwk &&
+    verify(
+      "sha256",
+      Buffer.concat([Buffer.from(`${timestamp}.${delivery}.`), rawBody]),
+      createPublicKey({ key: jwk, format: "jwk" }),
+      Buffer.from(headers["x-plane-signature-rsa"], "base64url")
+    );
+  if (ok) seen.set(delivery, Date.now());
+  return ok;
+}
 ```
 
 ## Rotating a key

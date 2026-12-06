@@ -42,8 +42,7 @@
     "react-hook-form": "catalog:",
     "react-router": "catalog:",
     "serve": "catalog:",
-    "swr": "catalog:",
-    "uuid": "catalog:"
+    "swr": "catalog:"
   },
   "devDependencies": {
     "@plane/tailwind-config": "workspace:*",

@@ -21,7 +21,6 @@ import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useAppRouter } from "@/hooks/use-app-router";
 // services
 import { WorkspaceService } from "@/services/workspace.service";
-import { playWorkspaceReveal } from "@/components/common/workspace-reveal";
 
 type Props = {
   onSubmit?: (res: IWorkspace) => Promise<void>;
@@ -81,7 +80,6 @@ export const CreateWorkspaceForm = observer(function CreateWorkspaceForm(props: 
             message: t("workspace_creation.toast.success.message"),
           });
 
-          playWorkspaceReveal(workspaceResponse.name);
           if (onSubmit) await onSubmit(workspaceResponse);
         } catch {
           setToast({

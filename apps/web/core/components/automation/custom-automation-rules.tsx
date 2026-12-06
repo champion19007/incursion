@@ -645,7 +645,7 @@ export const CustomAutomationRules = observer(function CustomAutomationRules(pro
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Friday check of overdue work"
+              placeholder="e.g. Incursion check of overdue work"
               className={FIELD}
             />
           </div>

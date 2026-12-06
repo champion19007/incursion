@@ -69,9 +69,9 @@ const QUICK_ROWS = [
     tag: "Template",
   },
   {
-    label: "Explain how Friday features work",
+    label: "Explain how Incursion features work",
     prompt:
-      "I am new to Friday. Explain simply how Projects, Work Items, Dependencies, Risks, Cycles, and Intake work.",
+      "I am new to Incursion. Explain simply how Projects, Work Items, Dependencies, Risks, Cycles, and Intake work.",
     tag: "Guide",
   },
 ];
@@ -631,8 +631,8 @@ export const AiAgentWorkspace = observer(function AiAgentWorkspace() {
             void sendPrompt();
           }
         }}
-        placeholder="Ask Friday... (or type /compact when chat gets long)"
-        aria-label="Ask Friday"
+        placeholder="Ask Incursion... (or type /compact when chat gets long)"
+        aria-label="Ask Incursion"
         className="w-full resize-none bg-transparent text-13 leading-relaxed text-primary outline-none placeholder:text-tertiary"
       />
       <div className="mt-2 flex items-center justify-between gap-2">

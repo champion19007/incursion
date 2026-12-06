@@ -111,7 +111,7 @@ export function AiSettings({ workspaceSlug }: { workspaceSlug: string }) {
         <div>
           <h4 className="text-body-sm-medium text-primary">Free allowance</h4>
           <p className="text-caption-md-regular text-secondary">
-            Every workspace gets {limit} AI requests a month on Friday's built-in model, shared by all members.
+            Every workspace gets {limit} AI requests a month on Incursion's built-in model, shared by all members.
           </p>
         </div>
         {ownKey ? (

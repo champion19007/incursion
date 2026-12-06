@@ -26,7 +26,7 @@ import icon512 from "@/app/assets/icons/icon-512x512.png?url";
 import { AppProvider } from "./provider";
 
 export const meta = () => [
-  { title: "Friday · Project management that stays out of your way" },
+  { title: "Incursion · Project management that stays out of your way" },
   { name: "description", content: SITE_DESCRIPTION },
   {
     name: "keywords",
@@ -38,7 +38,7 @@ export const meta = () => [
     content:
       "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",
   },
-  { property: "og:title", content: "Friday · Project management that stays out of your way" },
+  { property: "og:title", content: "Incursion · Project management that stays out of your way" },
   {
     property: "og:description",
     content: "Project management that stays out of your way, with AI that does the busywork.",
@@ -58,7 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="manifest" href="/site.webmanifest.json" />
         <link rel="shortcut icon" href={faviconIco} />
         {/* Meta info for PWA */}
-        <meta name="application-name" content="Friday" />
+        <meta name="application-name" content="Incursion" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content={SITE_NAME} />

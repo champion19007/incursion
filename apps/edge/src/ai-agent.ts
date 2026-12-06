@@ -154,7 +154,7 @@ const APP_DOMAIN_ALLOW_RE =
   /\b(qwertyqas|this\s+app|the\s+app|app\s+features?|how\s+(?:the\s+)?app\s+works?|work\s*items?|sub[-\s]?items?|sub[-\s]?tasks?|projects?|sprints?|cycles?|modules?|intake|triag\w*|backlog|kanban|boards?|risk\s*register|risks?|mitigat\w*|block(?:s|ed|ing|er|ers)?|dependenc\w*|intertwin\w*|relat(?:ed|es|ing|ion|ions)\w*|labels?|tags?|priorit(?:y|ies)|milestones?|epics?|tickets?|issues?|workflows?|automations?|digital\s*pm|autopilot|auto[-\s]?close|stale|recurring|standup|views?|filters?|portfolio|initiatives?|analytics|insights|recap|wrap[-\s]?up|workspace|members?|assignees?|checklists?|deadlines?|due\s+dates?)\b/i;
 
 export const APP_REFUSAL_MESSAGE =
-  "I only work with Friday: creating projects, problems, risks, and dependencies, or explaining how app features work.";
+  "I only work with Incursion: creating projects, problems, risks, and dependencies, or explaining how app features work.";
 
 /** Fast server-side pre-check so prompt injections, off-topic asks, and non-app queries never reach Qwen or DB. */
 export const detectOffTopicOrInjection = (command: string): boolean =>
@@ -182,7 +182,7 @@ export const estimateAgentContextTokens = (history: TAiChatMessage[], compactedS
 export const buildCompactSummaryPrompt = (history: TAiChatMessage[], existingSummary?: string) => ({
   system:
     `${APP_ONLY_AI_RULES}\n\n` +
-    "Summarize the older Friday agent conversation turns into a tight, factual memory note (max 900 chars) " +
+    "Summarize the older Incursion agent conversation turns into a tight, factual memory note (max 900 chars) " +
     "so the conversation can continue within context limits. Preserve project names, identifiers, created items, risks, dependencies, chosen options, and open goals.",
   prompt:
     (existingSummary ? `Previous summary:\n${existingSummary.slice(0, 1500)}\n\n` : "") +
@@ -308,7 +308,7 @@ export const buildAiAgentPrompt = (
     system:
       `${APP_ONLY_AI_RULES}\n\n` +
       `${QWERTYQAS_FEATURE_GUIDE}\n\n` +
-      "You are the Friday AI Agent. Read the conversation history and the user's latest command, then return ONLY valid JSON in ONE of these 4 exact shapes:\n" +
+      "You are the Incursion AI Agent. Read the conversation history and the user's latest command, then return ONLY valid JSON in ONE of these 4 exact shapes:\n" +
       "1) Action plan (creating or updating a project, optional Sprint/Cycle, problems/work items, risks, and intertwined dependencies):\n" +
       '   {"mode":"plan","summary":string,"stepsExplained":string[],"plan":{"project":{"mode":"create","name":string,"identifier":string,"description":string,"network":2|0} | {"mode":"existing","id":string},"cycle":{"name":string,"start_date":"YYYY-MM-DD","end_date":"YYYY-MM-DD"}|null,"labels":[{"name":string,"color":"#3b82f6"}],"items":[{"ref":"p1","name":string,"description":string,"priority":"urgent"|"high"|"medium"|"low"|"none","labels":string[],"target_date":"YYYY-MM-DD"|null}],"relations":[{"itemRef":"p1","relatedRef":"p2","type":"blocked_by"|"relates_to","note":string}],"risks":[{"title":string,"description":string,"likelihood":"Low"|"Medium"|"High","impact":"Low"|"Medium"|"High","status":"Identified"|"Mitigating"|"Closed","linkedItemRef":"p1"|null}]}}\n' +
       '   Rules for "plan":\n' +
@@ -320,11 +320,11 @@ export const buildAiAgentPrompt = (
       "2) Clarifying questions (when a project/setup request is open-ended or the user asks for options, like Claude):\n" +
       '   {"mode":"clarify","summary":string,"reply":string,"questions":[{"id":string,"question":string,"allowMultiple":boolean,"options":[{"label":string,"value":string,"description":string}]}]}\n' +
       "   Rules for `clarify`: Ask 2 to 3 crisp, beginner-friendly multiple-choice questions to tailor the project/workflow.\n" +
-      '3) Feature explanation for beginners ("how does X work", "help me understand Friday"):\n' +
+      '3) Feature explanation for beginners ("how does X work", "help me understand Incursion"):\n' +
       '   {"mode":"guide","summary":string,"reply":string,"highlights":[{"title":string,"detail":string,"path":string}],"suggestedCommands":string[]}\n' +
-      "   Rules for `guide`: Only explain real Friday features listed above in clear, helpful language.\n" +
-      "4) Off-topic / disallowed request (anything NOT about Friday work management or Friday features):\n" +
-      '   {"mode":"refusal","summary":"Outside Friday scope","reply":string}',
+      "   Rules for `guide`: Only explain real Incursion features listed above in clear, helpful language.\n" +
+      "4) Off-topic / disallowed request (anything NOT about Incursion work management or Incursion features):\n" +
+      '   {"mode":"refusal","summary":"Outside Incursion scope","reply":string}',
     history,
     prompt:
       `Today (UTC): ${ctx.today}\n` +
@@ -520,12 +520,12 @@ export const buildAutomationCustomizePrompt = (
 ) => ({
   system:
     `${APP_ONLY_AI_RULES}\n\n` +
-    "You create or customize Friday project automation rules. Return ONLY valid JSON:\n" +
+    "You create or customize Incursion project automation rules. Return ONLY valid JSON:\n" +
     '{"mode":"rule","summary":string,"reply":string,"draft":{"name":string,"enabled":true,"trigger":object,"conditions":object[],"actions":object[]}}\n' +
     'Allowed triggers: {"event":"work_item_created"}, {"event":"state_changed","to_state_group":"completed"|"started"}, {"event":"comment_added"}, {"event":"cycle_assigned"}, {"event":"intake_accepted"}, {"event":"schedule","every":"day"|"week","minute":0..1439,"weekday":0..6}.\n' +
     'Allowed conditions: {"type":"open"}, {"type":"overdue"}, {"type":"unassigned"}, {"type":"all_siblings_done"}, {"type":"has_sub_items"}, {"type":"label_name","value":string}, {"type":"not_updated_for_days","value":number}, {"type":"due_within_days","value":number}, {"type":"priority","value":"urgent"|"high"|"medium"|"low"}, {"type":"state_group","value":"backlog"|"unstarted"|"started"|"completed"|"cancelled"}.\n' +
     `Allowed actions (use user_id "${actorId}" when assigning/notifying the requester): {"action":"set_state","value":"completed"|"cancelled"|"started"}, {"action":"set_parent_state","state_group":"completed"}, {"action":"set_priority","value":"urgent"|"high"|"medium"|"low"}, {"action":"add_comment","comment":string}, {"action":"assign","user_id":"${actorId}"}, {"action":"notify","user_id":"${actorId}","message":string}, {"action":"archive_item"}.\n` +
-    'If the user asks anything unrelated to Friday workflows/automations, return {"mode":"refusal","summary":"Outside Friday scope","reply":"I only work with Friday automations and project workflows."}.',
+    'If the user asks anything unrelated to Incursion workflows/automations, return {"mode":"refusal","summary":"Outside Incursion scope","reply":"I only work with Incursion automations and project workflows."}.',
   prompt:
     `Project: ${projectName}\n` +
     (existingRule ? `Existing rule to customize:\n${JSON.stringify(existingRule)}\n\n` : "") +
@@ -547,7 +547,7 @@ export const validateAutomationCustomizeResponse = (
   if (obj.mode === "refusal") {
     return {
       mode: "refusal",
-      summary: "Outside Friday scope",
+      summary: "Outside Incursion scope",
       reply: typeof obj.reply === "string" && obj.reply.trim() ? obj.reply.trim().slice(0, 400) : APP_REFUSAL_MESSAGE,
     };
   }
@@ -589,7 +589,7 @@ export const planAutomationRuleLocally = (
   | { mode: "refusal"; summary: string; reply: string } => {
   const trimmed = command.trim();
   if (!isAppOnlyRequest(trimmed)) {
-    return { mode: "refusal", summary: "Outside Friday scope", reply: APP_REFUSAL_MESSAGE };
+    return { mode: "refusal", summary: "Outside Incursion scope", reply: APP_REFUSAL_MESSAGE };
   }
   const lower = trimmed.toLowerCase();
 
@@ -683,8 +683,8 @@ export const planAutomationRuleLocally = (
     const commentText =
       commentQuoted?.[1] ??
       (/\bclose\b/i.test(lower)
-        ? "Closed automatically by Friday Agent automation."
-        : "Flagged by Friday Agent automation.");
+        ? "Closed automatically by Incursion Agent automation."
+        : "Flagged by Incursion Agent automation.");
     if (!nextActions.some((a) => a.action === "add_comment")) {
       nextActions.push({ action: "add_comment", comment: commentText });
     }
@@ -703,7 +703,7 @@ export const planAutomationRuleLocally = (
     actions =
       nextActions.length > 0
         ? nextActions
-        : [{ action: "add_comment", comment: "Updated by Friday Agent automation." }];
+        : [{ action: "add_comment", comment: "Updated by Incursion Agent automation." }];
   }
 
   const derivedName =
@@ -920,7 +920,7 @@ export const validateAiAgentResponse = (ctx: TAiWorkspaceAgentContext, raw: unkn
   if (mode === "refusal") {
     const reply =
       typeof obj.reply === "string" && obj.reply.trim() ? obj.reply.trim().slice(0, 800) : APP_REFUSAL_MESSAGE;
-    return { mode: "refusal", summary: "Outside Friday scope", reply };
+    return { mode: "refusal", summary: "Outside Incursion scope", reply };
   }
 
   if (mode === "clarify") {
@@ -959,7 +959,7 @@ export const validateAiAgentResponse = (ctx: TAiWorkspaceAgentContext, raw: unkn
     const reply =
       typeof obj.reply === "string" && obj.reply.trim()
         ? obj.reply.trim().slice(0, 1000)
-        : "Pick the options below so I can tailor your Friday workspace plan:";
+        : "Pick the options below so I can tailor your Incursion workspace plan:";
     return { mode: "clarify", summary, reply, questions };
   }
 
@@ -967,7 +967,7 @@ export const validateAiAgentResponse = (ctx: TAiWorkspaceAgentContext, raw: unkn
     const reply = typeof obj.reply === "string" ? obj.reply.trim().slice(0, 4000) : "";
     if (!reply) return null;
     const summary =
-      typeof obj.summary === "string" && obj.summary.trim() ? obj.summary.trim().slice(0, 200) : "How Friday works";
+      typeof obj.summary === "string" && obj.summary.trim() ? obj.summary.trim().slice(0, 200) : "How Incursion works";
     const highlights: { title: string; detail: string; path?: string }[] = [];
     if (Array.isArray(obj.highlights)) {
       for (const h of obj.highlights.slice(0, 6)) {
@@ -1133,7 +1133,7 @@ const buildStarterClarifyResponse = (projectHint?: string | null): TAiAgentRespo
   summary: projectHint ? `Tailor options for "${projectHint}"` : "Tailor your project setup",
   reply: projectHint
     ? `How would you like **${projectHint}** structured before I build the plan?`
-    : "Choose how you want this Friday project structured before I create the draft:",
+    : "Choose how you want this Incursion project structured before I create the draft:",
   questions: [
     {
       id: "workflow",
@@ -1164,7 +1164,7 @@ const buildStarterClarifyResponse = (projectHint?: string | null): TAiAgentRespo
     },
     {
       id: "extras",
-      question: "Which Friday features should be pre-configured?",
+      question: "Which Incursion features should be pre-configured?",
       allowMultiple: true,
       options: [
         {
@@ -1352,7 +1352,7 @@ export const planAppCommandLocally = (
 ): TAiAgentResponse => {
   const trimmed = command.trim();
   if (!isAppOnlyRequest(trimmed, ctx, history)) {
-    return { mode: "refusal", summary: "Outside Friday scope", reply: APP_REFUSAL_MESSAGE };
+    return { mode: "refusal", summary: "Outside Incursion scope", reply: APP_REFUSAL_MESSAGE };
   }
 
   const lower = trimmed.toLowerCase();
@@ -1370,7 +1370,7 @@ export const planAppCommandLocally = (
     }));
     return {
       mode: "guide",
-      summary: matched.length === 1 ? matched[0]!.title : "How Friday works",
+      summary: matched.length === 1 ? matched[0]!.title : "How Incursion works",
       reply: highlights.map((h) => `**${h.title}**\n${h.detail}`).join("\n\n"),
       highlights,
       suggestedCommands: [

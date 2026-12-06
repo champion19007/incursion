@@ -34,7 +34,7 @@ export function ExperienceQuestion({ onAnswer }: { onAnswer: (experience: TExper
     <ModalCore isOpen handleClose={() => onAnswer("new")} width={EModalWidth.XL}>
       <div className="flex flex-col gap-5 p-6">
         <div className="flex flex-col gap-1">
-          <Dialog.Title className="text-18 font-semibold text-primary">Welcome to Friday</Dialog.Title>
+          <Dialog.Title className="text-18 font-semibold text-primary">Welcome to Incursion</Dialog.Title>
           <p className="text-13 text-secondary">
             Have you used a tool like Jira, Linear, Asana or Trello before? We will set up your layout and help to
             match.

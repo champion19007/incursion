@@ -20,7 +20,7 @@ export function PageHead(props: PageHeadTitleProps) {
 
   useEffect(() => {
     if (title) {
-      document.title = title ?? "Friday · Project management that stays out of your way";
+      document.title = title ?? "Incursion · Project management that stays out of your way";
     }
   }, [title]);
 

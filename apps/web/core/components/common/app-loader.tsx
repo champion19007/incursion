@@ -9,7 +9,7 @@ export function AppLoader() {
   return (
     <div className="relative flex h-screen w-full items-center justify-center gap-3 bg-canvas" role="status">
       <RoadSpinner />
-      <span>Loading Friday…</span>
+      <span>Loading Incursion…</span>
     </div>
   );
 }

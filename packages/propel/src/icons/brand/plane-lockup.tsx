@@ -15,7 +15,7 @@ export function PlaneLockup({ width = "270", height = "52", className, color = "
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       role="img"
-      aria-label="Friday"
+      aria-label="Incursion"
       {...props}
     >
       {/* The road mark (PlaneLogo), then the name. */}
@@ -25,7 +25,7 @@ export function PlaneLockup({ width = "270", height = "52", className, color = "
         <circle cx="49" cy="18" r="6" />
       </g>
       <text x="60" y="39" fontFamily="Inter, Arial, sans-serif" fontSize="42" fontWeight="600" letterSpacing="-1.5">
-        Friday
+        Incursion
       </text>
     </svg>
   );

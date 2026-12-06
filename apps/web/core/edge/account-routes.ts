@@ -37,7 +37,7 @@ route("GET", "/api/instances", async (_request, context) => {
   return {
     instance: {
       id: "edge",
-      instance_name: "Friday",
+      instance_name: "Incursion",
       is_setup_done: true,
       is_activated: true,
       is_signup_screen_visited: true,
@@ -335,7 +335,7 @@ route("DELETE", "/api/workspaces/:slug", async (_r, context, { slug }) => {
 });
 
 // The invite dialog: everyone gets an email invitation, account or not, so the dialog cannot tell
-// an admin who uses Friday. People with an account accept it; new people join from the email.
+// an admin who uses Incursion. People with an account accept it; new people join from the email.
 route("GET", "/api/workspaces/:slug/invitations", async (_r, context, { slug }) => {
   const workspace = (await context.api.workspaces()).find((w) => w.slug === slug);
   if (!workspace || workspace.role < 20) return [];

@@ -6,7 +6,7 @@
 // oxlint-disable-next-line import/no-unassigned-import -- the road animation
 import "./startup-intro.css";
 
-/** Friday's road mark with the road drawing itself on a loop; still when motion is reduced. */
+/** Incursion's road mark with the road drawing itself on a loop; still when motion is reduced. */
 export function RoadSpinner({ className = "size-6" }: { className?: string }) {
   return (
     <svg className={className} viewBox="8 10 48 44" aria-hidden="true">
@@ -21,7 +21,7 @@ export function LogoSpinner() {
   return (
     <div className="flex items-center justify-center gap-3 text-primary" role="status">
       <RoadSpinner />
-      <span className="text-sm">Loading Friday…</span>
+      <span className="text-sm">Loading Incursion…</span>
     </div>
   );
 }

@@ -684,8 +684,8 @@ export class AuthDO extends DurableObject<Env> {
     try {
       await this.mailer({
         to: input.email,
-        subject: "Reset your Friday password",
-        text: `Set a new password for Friday:\n\n${link}\n\nThis link works once and expires in 30 minutes. Using it signs you out everywhere else. If you did not ask for it, ignore this email: your password stays the same.`,
+        subject: "Reset your Incursion password",
+        text: `Set a new password for Incursion:\n\n${link}\n\nThis link works once and expires in 30 minutes. Using it signs you out everywhere else. If you did not ask for it, ignore this email: your password stays the same.`,
       });
     } catch (error) {
       if (error instanceof MailNotConfiguredError) return fail(503, "email_not_configured");
@@ -774,8 +774,8 @@ export class AuthDO extends DurableObject<Env> {
     try {
       await this.mailer({
         to: input.email,
-        subject: "Your Friday sign-in link",
-        text: `Sign in to Friday:\n\n${link}\n\nThis link works once and expires in 15 minutes. If you did not ask for it, ignore this email.`,
+        subject: "Your Incursion sign-in link",
+        text: `Sign in to Incursion:\n\n${link}\n\nThis link works once and expires in 15 minutes. If you did not ask for it, ignore this email.`,
       });
     } catch (error) {
       if (error instanceof MailNotConfiguredError) return fail(503, "email_not_configured");
@@ -954,7 +954,7 @@ export class AuthDO extends DurableObject<Env> {
 
   /**
    * Invites an address and emails it a one-use link. The answer is the same whether or not the
-   * address has an account, so admins cannot use it to find out who uses Friday. People with an
+   * address has an account, so admins cannot use it to find out who uses Incursion. People with an
    * account accept on their invitations page; new people join when they open the link. index.ts has
    * checked the inviter is an admin. Inviting the same address again updates the role and resends.
    */
@@ -1012,9 +1012,9 @@ export class AuthDO extends DurableObject<Env> {
     try {
       await this.mailer({
         to: input.email,
-        subject: `${inviter} invited you to ${input.workspace.name} on Friday`,
+        subject: `${inviter} invited you to ${input.workspace.name} on Incursion`,
         text:
-          `${inviter} invited you to join the workspace "${input.workspace.name}" on Friday.\n\n` +
+          `${inviter} invited you to join the workspace "${input.workspace.name}" on Incursion.\n\n` +
           `Join here:\n\n${join}\n\n` +
           `The link works once and expires in 7 days. You can also choose "Continue with Google" at ${site} ` +
           `with this address. ${existing ? "Then accept the invitation on the page that opens." : "Either way you are added to the workspace as soon as you are in."}\n\n` +
@@ -1379,7 +1379,7 @@ export class AuthDO extends DurableObject<Env> {
         // oxlint-disable-next-line no-await-in-loop -- a few admins, one email each
         await this.mailer({
           to: admin.email,
-          subject: `Friday feedback (${kind}) from ${user.email}`,
+          subject: `Incursion feedback (${kind}) from ${user.email}`,
           text:
             `${user.display_name} (${user.email}) sent ${kind === "bug" ? "a bug report" : `a ${kind}`}` +
             `${workspaceSlug ? ` from workspace "${workspaceSlug}"` : ""}${page ? ` on ${page}` : ""}:\n\n` +
@@ -1851,7 +1851,7 @@ export class AuthDO extends DurableObject<Env> {
       try {
         await this.mailer({
           to: to.email,
-          subject: `${from} wants to make you the owner of ${workspace.name} on Friday`,
+          subject: `${from} wants to make you the owner of ${workspace.name} on Incursion`,
           text:
             `${from} asked to hand the workspace "${workspace.name}" over to you.\n\n` +
             `To accept, open this link while signed in as ${to.email}:\n${link}\n\n` +

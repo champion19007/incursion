@@ -13,7 +13,7 @@ import "./startup-intro.css";
 export const INTRO_SEEN_KEY = "qwertyqas:intro-seen";
 
 /** The name, a letter at a time; each letter keeps its place, so its position is its id. */
-const LETTERS = [..."Friday"].map((letter, index) => ({ letter, id: `${index}-${letter}`, index }));
+const LETTERS = [..."Incursion"].map((letter, index) => ({ letter, id: `${index}-${letter}`, index }));
 const ROAD = "M15 47c11 0 10-15 17-15s7-14 17-14";
 
 type TVariant = "full" | "short" | null;

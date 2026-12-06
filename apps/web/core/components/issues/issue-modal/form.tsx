@@ -499,7 +499,7 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
                           void handleAiDraft();
                         }
                       }}
-                      placeholder="Describe it in one sentence (e.g. Urgent bug for Priya due Friday: fix date dropdown)"
+                      placeholder="Describe it in one sentence (e.g. Urgent bug for Priya due Incursion: fix date dropdown)"
                       className="min-w-0 flex-1 border-0 bg-transparent text-13 text-primary placeholder:text-placeholder focus:outline-none focus-visible:outline-none"
                       aria-label="Draft work item from one sentence"
                     />

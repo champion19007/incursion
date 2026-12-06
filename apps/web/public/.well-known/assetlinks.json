@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.incursion.app",
+      "sha256_cert_fingerprints": [
+        "0C:77:4F:99:46:73:E4:7C:02:EA:27:92:B6:53:ED:FF:79:EE:3E:72:DA:E0:6C:31:5F:F6:A0:6F:21:7C:05:D4"
+      ]
+    }
+  }
+]

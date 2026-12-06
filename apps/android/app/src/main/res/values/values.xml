@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Incursion</string>
+    <!-- The app icon's tile and the phone's top and bottom bars: the web app's navy. -->
+    <color name="navy">#0B1220</color>
+</resources>

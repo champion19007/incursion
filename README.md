@@ -1,8 +1,9 @@
-<p align="center">
-  <img src="docs/logo.svg" alt="Incursion logo" width="96" height="96">
-</p>
-
-<h1 align="center">Incursion</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/incursion-dark.svg">
+    <img src="docs/incursion-light.svg" alt="Incursion" width="320">
+  </picture>
+</h1>
 
 <p align="center"><b>Project management for software teams: plan, track and ship in one place.</b></p>
 

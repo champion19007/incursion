@@ -7,7 +7,16 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { authStub } from "../src/auth/stub";
-import { addMember, call, callJson, capturedMagicToken, createWorkspace, signup, uniqueEmail } from "./helpers";
+import {
+  addMember,
+  call,
+  callJson,
+  capturedMagicToken,
+  createWorkspace,
+  proveEmail,
+  signup,
+  uniqueEmail,
+} from "./helpers";
 
 describe("email invitations", () => {
   it("invites a new address and adds it to the workspace once it opens the emailed link", async () => {
@@ -56,7 +65,7 @@ describe("email invitations", () => {
     expect(pending.body.invitations).toHaveLength(1);
   });
 
-  it("lets only workspace admins invite, list and cancel, and not for addresses that have an account", async () => {
+  it("lets only workspace admins invite, list and cancel, and not people already in the workspace", async () => {
     const admin = await signup("admin");
     const member = await signup("member");
     const workspace = await createWorkspace(admin);
@@ -64,9 +73,8 @@ describe("email invitations", () => {
     const path = `/api/workspaces/${workspace.slug}/invites`;
     expect((await call(path, { token: member.token, body: { email: uniqueEmail(), role: 15 } })).status).toBe(403);
     expect((await call(path, { token: member.token })).status).toBe(403);
-    // Someone with an account is added as a member instead.
     const existing = await callJson<{ error: string }>(path, { token: admin.token, body: { email: member.email } });
-    expect(existing).toMatchObject({ status: 409, body: { error: "has_account" } });
+    expect(existing).toMatchObject({ status: 409, body: { error: "already_a_member" } });
 
     const made = await callJson<{ invitation: { id: string } }>(path, {
       token: admin.token,
@@ -137,5 +145,64 @@ describe("invitations when sign-ups are closed", () => {
     expect(password).toEqual({ ok: false, status: 403, code: "signup_disabled" });
     const linked = await auth.verifyMagicLink({ token: await capturedMagicToken(email), allowSignup: false });
     expect(linked).toMatchObject({ ok: true, value: { created: true } });
+  });
+});
+
+describe("invitations for people who already have an account", () => {
+  it("are accepted by the person, never applied unasked, and only once the address is proved", async () => {
+    const admin = await signup("admin");
+    const workspace = await createWorkspace(admin);
+    const bob = await signup("bob");
+    await createWorkspace(bob, "own");
+    const made = await callJson<{ invitation: { id: string } }>(`/api/workspaces/${workspace.slug}/invites`, {
+      token: admin.token,
+      body: { email: bob.email, role: 15 },
+    });
+    expect(made.status).toBe(201);
+    // The email signs Bob in and takes him to his invitations.
+    expect((await authStub(env).capturedMail(bob.email)).at(-1)?.body).toContain("next=%2Finvitations");
+    expect((await call(`/api/workspaces/${workspace.slug}`, { token: bob.token })).status).toBe(403);
+
+    // A password account has not proved the address, so it is shown nothing and cannot accept.
+    const hidden = await callJson("/api/users/me/invitations", { token: bob.token });
+    expect(hidden.body).toEqual({ emailProved: false, invitations: [] });
+    const refused = await callJson("/api/users/me/invitations/accept", {
+      token: bob.token,
+      body: { ids: [made.body.invitation.id] },
+    });
+    expect(refused).toMatchObject({ status: 403, body: { error: "email_not_proved" } });
+
+    // Opening the emailed link proves it. Bob already has a workspace, so nothing is joined for him.
+    const linked = await callJson<{ token: string }>("/api/auth/magic-link/verify", {
+      body: { token: await capturedMagicToken(bob.email) },
+    });
+    expect((await call(`/api/workspaces/${workspace.slug}`, { token: linked.body.token })).status).toBe(403);
+    const shown = await callJson<{ invitations: { id: string; slug: string }[] }>("/api/users/me/invitations", {
+      token: linked.body.token,
+    });
+    expect(shown.body.invitations).toMatchObject([{ id: made.body.invitation.id, slug: workspace.slug }]);
+    const joined = await callJson<{ joined: string[] }>("/api/users/me/invitations/accept", {
+      token: linked.body.token,
+      body: { ids: [made.body.invitation.id] },
+    });
+    expect(joined.body.joined).toEqual([workspace.id]);
+    expect((await call(`/api/workspaces/${workspace.slug}`, { token: linked.body.token })).status).toBe(200);
+  });
+
+  it("cannot accept an invitation sent to another address", async () => {
+    const admin = await signup("admin");
+    const workspace = await createWorkspace(admin);
+    const made = await callJson<{ invitation: { id: string } }>(`/api/workspaces/${workspace.slug}/invites`, {
+      token: admin.token,
+      body: { email: uniqueEmail("someone"), role: 20 },
+    });
+    const mallory = await signup("mallory");
+    await proveEmail(mallory);
+    const taken = await callJson<{ joined: string[] }>("/api/users/me/invitations/accept", {
+      token: mallory.token,
+      body: { ids: [made.body.invitation.id] },
+    });
+    expect(taken.body.joined).toEqual([]);
+    expect((await call(`/api/workspaces/${workspace.slug}`, { token: mallory.token })).status).toBe(403);
   });
 });

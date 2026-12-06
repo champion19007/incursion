@@ -23,7 +23,6 @@ const INVITE_REFUSALS: Record<string, string> = {
   invalid_email: "not a valid email address",
   admin_required: "only workspace admins can invite",
   already_a_member: "already in this workspace",
-  has_account: "already has an account; add them by email instead",
   invalid_role: "that role does not exist",
 };
 const inviteRefusal = (error: EdgeHttpError) => {
@@ -233,7 +232,31 @@ const toWorkspace = (workspace: TEdgeWorkspace) => ({
 });
 
 route("GET", "/api/users/me/workspaces", async (_r, context) => (await context.api.workspaces()).map(toWorkspace));
-route("GET", "/api/users/me/workspaces/invitations", () => []);
+// Workspace invites: Plane's page lists them and joins the ones picked (apps/edge index.ts).
+route("GET", "/api/users/me/workspaces/invitations", async (_r, context) =>
+  (await context.api.myInvitations()).map((invitation) => ({
+    id: invitation.id,
+    email: "",
+    role: invitation.role,
+    accepted: false,
+    message: `${invitation.invitedByName} invited you`,
+    responded_at: null,
+    token: "",
+    invite_link: "",
+    created_at: new Date(invitation.createdAt * 1000).toISOString(),
+    workspace: {
+      id: invitation.workspaceId,
+      slug: invitation.slug,
+      name: invitation.name,
+      logo_url: invitation.logoUrl,
+    },
+  }))
+);
+route("POST", "/api/users/me/workspaces/invitations", async (request, context) => {
+  const ids = bodyOf(request.body).invitations;
+  const joined = await context.api.acceptInvitations(Array.isArray(ids) ? ids.map(String) : []);
+  return { joined };
+});
 
 route("GET", "/api/workspaces/:slug", async (_r, context, { slug }) => {
   const workspace = (await context.api.workspaces()).find((w) => w.slug === slug) ?? notFound("workspace");
@@ -311,8 +334,8 @@ route("DELETE", "/api/workspaces/:slug", async (_r, context, { slug }) => {
   return null;
 });
 
-// The invite dialog: people with an account are added straight away; anyone else gets an email
-// invitation and joins when they sign up (apps/edge/src/index.ts).
+// The invite dialog: everyone gets an email invitation, account or not, so the dialog cannot tell
+// an admin who uses Friday. People with an account accept it; new people join from the email.
 route("GET", "/api/workspaces/:slug/invitations", async (_r, context, { slug }) => {
   const workspace = (await context.api.workspaces()).find((w) => w.slug === slug);
   if (!workspace || workspace.role < 20) return [];
@@ -346,26 +369,10 @@ route("POST", "/api/workspaces/:slug/invitations", async (request, context, { sl
   for (const entry of Array.isArray(emails) ? (emails as { email?: string; role?: number }[]) : []) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- one person at a time, each checked by the server
-      await context.api.addMember(slug!, String(entry.email ?? ""), Number(entry.role ?? 15));
+      const { emailSent } = await context.api.inviteByEmail(slug!, String(entry.email ?? ""), Number(entry.role ?? 15));
+      if (!emailSent) notEmailed.push(String(entry.email));
     } catch (error) {
       if (!(error instanceof EdgeHttpError)) throw error;
-      if (error.status === 404) {
-        // No account yet: invite by email instead.
-        try {
-          // oxlint-disable-next-line no-await-in-loop -- one person at a time
-          const { emailSent } = await context.api.inviteByEmail(
-            slug!,
-            String(entry.email ?? ""),
-            Number(entry.role ?? 15)
-          );
-          if (!emailSent) notEmailed.push(String(entry.email));
-          continue;
-        } catch (inviteError) {
-          if (!(inviteError instanceof EdgeHttpError)) throw inviteError;
-          failed.push(`${entry.email} (${inviteRefusal(inviteError)})`);
-          continue;
-        }
-      }
       failed.push(`${entry.email} (${inviteRefusal(error)})`);
     }
   }
@@ -381,7 +388,7 @@ route("POST", "/api/workspaces/:slug/invitations", async (request, context, { sl
       message: `No email could be sent to ${notEmailed.join(", ")}. They can still join by choosing "Continue with Google" or GitHub with that address on the sign-in page.`,
     };
   }
-  return { message: "Members added or invited" };
+  return { message: "Invitations sent" };
 });
 
 route("GET", "/api/workspaces/:slug/workspace-members/me", async (_r, context, { slug }) => {

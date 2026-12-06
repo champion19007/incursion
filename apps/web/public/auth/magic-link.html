@@ -126,7 +126,10 @@
     </main>
     <script>
       // The token is used only when the person clicks: mail scanners that open links do not sign in.
-      const token = new URLSearchParams(location.search).get("token") || "";
+      const params = new URLSearchParams(location.search);
+      const token = params.get("token") || "";
+      // Where to go after signing in: a path on this site only, never another site ("//evil.example").
+      const next = /^\/(?![/\\])/.test(params.get("next") || "") ? params.get("next") : "/";
       const title = document.getElementById("title");
       const message = document.getElementById("message");
       const go = document.getElementById("go");
@@ -156,7 +159,7 @@
             body: JSON.stringify({ token }),
           });
           if (response.ok) {
-            location.replace("/");
+            location.replace(next);
             return;
           }
           const body = await response.json().catch(() => ({}));

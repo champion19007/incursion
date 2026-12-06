@@ -378,4 +378,17 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 19,
+    name: "proved email",
+    up: (sql) => {
+      // When the person first proved they own the address (email link, Google, GitHub, SSO, reset
+      // link). Invitations sent to an address are shown only to an account that proved it. Accounts
+      // without a password were made by one of those, so they count as proved.
+      sql.exec(`
+        ALTER TABLE users ADD COLUMN email_proved_at INTEGER;
+        UPDATE users SET email_proved_at = created_at WHERE password_hash IS NULL;
+      `);
+    },
+  },
 ];

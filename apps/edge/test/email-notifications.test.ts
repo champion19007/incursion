@@ -19,7 +19,9 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 1100));
 const sendDigests = (p: TProject) =>
   runInDurableObject(workspaceStub(env, p.workspace.id), (instance: WorkspaceDO) => instance.sendDigests());
 
-const mailTo = (email: string) => authStub(env).capturedMail(email);
+// Digests only: putting someone in a workspace also emails them an invitation (helpers.addMember).
+const mailTo = async (email: string) =>
+  (await authStub(env).capturedMail(email)).filter((mail) => !mail.subject.includes("invited you"));
 
 describe("email notification preferences", () => {
   it("start with every kind on and keep what the person changes", async () => {

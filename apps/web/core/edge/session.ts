@@ -29,6 +29,17 @@ export type TEdgeWorkspace = {
 };
 export type TEdgeMember = { userId: string; displayName: string; role: number; email?: string; avatarUrl?: string };
 export type TEdgeInvitation = { id: string; email: string; role: number; invitedBy: string; createdAt: number };
+/** An invitation waiting for the signed-in person, with the workspace it is for. */
+export type TEdgeMyInvitation = {
+  id: string;
+  role: number;
+  createdAt: number;
+  workspaceId: string;
+  slug: string;
+  name: string;
+  logoUrl: string;
+  invitedByName: string;
+};
 export type TEdgeWebhook = Record<string, unknown> & { id: string };
 
 /** An error with an HTTP status and the body the UI should see. */
@@ -324,8 +335,6 @@ export interface IEdgeApi {
   workspaces(): Promise<TEdgeWorkspace[]>;
   createWorkspace(slug: string, name: string, mode?: string): Promise<TEdgeWorkspace>;
   members(slug: string): Promise<TEdgeMember[]>;
-  /** Adds someone who already has an account. Email invitations come with phase 6. */
-  addMember(slug: string, email: string, role: number): Promise<TEdgeMember>;
   /** A provider connection's signing secret. The server gives it only to the person who made the connection. */
   webhookSecret(slug: string, integrationId: string): Promise<string>;
   setSlackWebhook(slug: string, integrationId: string, url: string): Promise<void>;
@@ -342,6 +351,10 @@ export interface IEdgeApi {
   /** Whether the invitation email went out: when not, the inviter shares the sign-up link. */
   inviteByEmail(slug: string, email: string, role: number): Promise<{ emailSent: boolean }>;
   invitations(slug: string): Promise<TEdgeInvitation[]>;
+  /** The invitations waiting for me; empty until my account has proved it owns the address. */
+  myInvitations(): Promise<TEdgeMyInvitation[]>;
+  /** Accepts some of mine; returns the ids of the workspaces joined. */
+  acceptInvitations(ids: string[]): Promise<string[]>;
   cancelInvitation(slug: string, invitationId: string): Promise<void>;
   updateInvitationRole(slug: string, invitationId: string, role: number): Promise<void>;
   /** Workspace admin: change a member's role or remove them; anyone: leave. */
@@ -519,13 +532,6 @@ export const createEdgeApi = (): IEdgeApi => {
       members.set(slug, { at: Date.now(), value });
       return value;
     },
-    addMember: async (slug, email, role) => {
-      const data = await request<{ member: TEdgeMember }>(`/api/workspaces/${encodeURIComponent(slug)}/members`, {
-        body: { email, role },
-      });
-      members.delete(slug);
-      return data.member;
-    },
     updateMemberRole: async (slug, userId, role) => {
       const data = await request<{ member: TEdgeMember }>(
         `/api/workspaces/${encodeURIComponent(slug)}/members/${encodeURIComponent(userId)}`,
@@ -598,6 +604,17 @@ export const createEdgeApi = (): IEdgeApi => {
         { method: "POST", body: { email, role } }
       );
       return { emailSent: data.invitation?.emailSent !== false };
+    },
+    myInvitations: async () =>
+      (await request<{ invitations: TEdgeMyInvitation[] }>("/api/users/me/invitations")).invitations,
+    acceptInvitations: async (ids) => {
+      const data = await request<{ joined: string[] }>("/api/users/me/invitations/accept", {
+        method: "POST",
+        body: { ids },
+      });
+      // The joined workspaces must show up in the switcher straight away.
+      workspaces = undefined;
+      return data.joined;
     },
     invitations: async (slug) =>
       (await request<{ invitations: TEdgeInvitation[] }>(`/api/workspaces/${encodeURIComponent(slug)}/invites`))

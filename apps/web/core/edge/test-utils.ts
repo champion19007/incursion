@@ -509,12 +509,6 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
     workspaces: () => Promise.resolve(deleted ? [] : [workspace]),
     createWorkspace: (slug, name) => Promise.resolve({ id: "ws-new", slug, name, role: 20 }),
     members: () => Promise.resolve(members),
-    addMember: (_slug, email, role) => {
-      if (!email.endsWith("@example.com")) return Promise.reject(new EdgeHttpError(404, { error: "user_not_found" }));
-      const member = { userId: `user-${email}`, displayName: email, role, email };
-      members.push(member);
-      return Promise.resolve(member);
-    },
     webhookSecret: (_slug, integrationId) => Promise.resolve(`secret-for-${integrationId}`),
     authConfig: () => Promise.resolve({ allowSignup: true, googleEnabled: false, githubEnabled: false }),
     requestPasswordReset: (email: string) => {
@@ -548,6 +542,26 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
       return Promise.resolve({ emailSent: !email.includes("nomail") });
     },
     invitations: () => Promise.resolve([...invitations]),
+    myInvitations: () =>
+      Promise.resolve(
+        invitations
+          .filter((i) => i.email === me.email)
+          .map((i) => ({
+            id: i.id,
+            role: i.role,
+            createdAt: i.createdAt,
+            workspaceId: workspace.id,
+            slug: workspace.slug,
+            name: workspace.name,
+            logoUrl: "",
+            invitedByName: "Admin",
+          }))
+      ),
+    acceptInvitations: (ids) => {
+      const accepted = invitations.filter((i) => i.email === me.email && ids.includes(i.id));
+      for (const invitation of accepted) invitations.splice(invitations.indexOf(invitation), 1);
+      return Promise.resolve(accepted.length > 0 ? [workspace.id] : []);
+    },
     updateInvitationRole: (_slug, invitationId, role) => {
       const invitation = invitations.find((i) => i.id === invitationId);
       if (!invitation) return Promise.reject(new EdgeHttpError(404, { error: "not_found" }));

@@ -11,8 +11,10 @@
 import {
   API_TOKEN_PREFIX,
   EMAIL_KINDS,
+  EMAIL_PROVING_METHODS,
   type TApiToken,
   type TEmailPreferences,
+  type TInvitation,
   type TSession,
   type TUser,
   type TWorkspaceMode,
@@ -144,28 +146,33 @@ const allowSignup = (env: Env) => env.ALLOW_SIGNUP === "1";
 /** Set by Cloudflare on every request; clients cannot override it. Absent only in local tools. */
 const clientIp = (request: Request) => request.headers.get("cf-connecting-ip") ?? "unknown";
 
-/**
- * Joins the workspaces this person was invited to by email (auth/auth-do.ts invitations). Runs on
- * sign-ins that proved the address (afterSignIn); an invitation whose inviter is no longer an admin
- * is dropped.
- */
-const acceptInvitations = async (env: Env, user: TUser) => {
-  for (const invitation of await authStub(env).takeInvitations(user.email)) {
+/** Joins the given invitations; one whose inviter is no longer an admin is dropped. */
+const joinInvitations = async (env: Env, user: TUser, invitations: TInvitation[]) => {
+  const joined: string[] = [];
+  for (const invitation of invitations) {
     // oxlint-disable-next-line no-await-in-loop -- one workspace object at a time
     const result = await workspaceStub(env, invitation.workspaceId).addMember(
       invitation.invitedBy,
       { id: user.id, email: user.email, displayName: user.displayName, avatarUrl: user.avatarUrl },
       invitation.role
     );
-    if (!result.ok && result.code !== "already_a_member") console.error("invitation not accepted", result.code);
+    if (result.ok || result.code === "already_a_member") joined.push(invitation.workspaceId);
+    else console.error("invitation not accepted", result.code);
   }
+  return joined;
 };
 
-/** After any sign-in: pending invitations are joined and the session notes its browser. */
+/**
+ * After any sign-in the session notes its browser. Someone new, with no workspace yet, who proved the
+ * address (the invitation link, Google, ...) joins what they were invited to: there is nothing else to
+ * land on. Anyone else accepts on their invitations page, so nobody is put in a workspace unasked.
+ */
 const afterSignIn = async (request: Request, env: Env, user: TUser, session: TSession) => {
-  // A password sign-in proves nothing about the inbox, so it must not claim invitations sent there.
-  if (provedEmail(session)) await acceptInvitations(env, user);
-  await authStub(env).tagSession(session.id, request.headers.get("user-agent") ?? "");
+  const auth = authStub(env);
+  if (provedEmail(session) && (await auth.listWorkspaces(user.id)).length === 0) {
+    await joinInvitations(env, user, await auth.takeInvitations(user.email));
+  }
+  await auth.tagSession(session.id, request.headers.get("user-agent") ?? "");
 };
 
 const signedIn = async (request: Request, env: Env, result: { user: TUser; session: TSession }, status = 200) => {
@@ -1213,7 +1220,7 @@ route("PUT", "/api/workspaces/:slug/domains", async (request, env, params) => {
 
 /** A sign-in by email link, Google, GitHub (verified email only) or SSO proved the address; a password did not. */
 function provedEmail(session: TSession | null) {
-  return ["magic_link", "google", "github", "sso"].includes(session?.method ?? "");
+  return session !== null && EMAIL_PROVING_METHODS.has(session.method);
 }
 
 route("GET", "/api/users/me/joinable-workspaces", async (request, env) => {
@@ -1285,11 +1292,28 @@ route("POST", "/api/ownership/accept", async (request, env) => {
   return json(accepted);
 });
 
-/** Invites an address with no account yet; it joins the workspace when it signs up or signs in. */
-route("POST", "/api/workspaces/:slug/invites", async (request, env, params) => {
-  const { user, workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+/** The invitations waiting for the signed-in person (the "Workspace invites" page). */
+route("GET", "/api/users/me/invitations", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  return json(await authStub(env).myInvitations(user.id));
+});
+
+/** Accepts some of them: the person joins each workspace with the role they were invited with. */
+route("POST", "/api/users/me/invitations/accept", async (request, env) => {
+  const { user } = await authenticate(request, env);
+  const { ids } = await readJson<{ ids?: unknown }>(request);
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 100 || !ids.every((id) => typeof id === "string")) {
+    throw new HttpError(400, "invalid_ids");
+  }
+  const taken = unwrap(await authStub(env).takeMyInvitations(user.id, ids as string[]));
+  return json({ joined: await joinInvitations(env, user, taken) });
+});
+
+/** Invites an address, with or without an account: the same answer either way (auth-do.ts createInvitation). */
+const inviteByEmail = async (request: Request, env: Env, slug: string) => {
+  const { user, workspace } = await requireWorkspaceAdmin(request, env, slug);
   const body = await readJson<{ email?: unknown; role?: unknown }>(request);
-  const invitation = unwrap(
+  return unwrap(
     await authStub(env).createInvitation({
       workspace,
       email: normaliseEmail(body.email),
@@ -1298,8 +1322,11 @@ route("POST", "/api/workspaces/:slug/invites", async (request, env, params) => {
       appOrigin: env.APP_ORIGIN,
     })
   );
-  return json({ invitation }, { status: 201 });
-});
+};
+
+route("POST", "/api/workspaces/:slug/invites", async (request, env, params) =>
+  json({ invitation: await inviteByEmail(request, env, params.slug!) }, { status: 201 })
+);
 
 route("GET", "/api/workspaces/:slug/invites", async (request, env, params) => {
   const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
@@ -1972,26 +1999,10 @@ route("GET", "/api/workspaces/:slug/members", async (request, env, params) => {
   return json({ members: unwrap(await stub.listMembers(user.id)) });
 });
 
-route("POST", "/api/workspaces/:slug/members", async (request, env, params) => {
-  const { user } = await authenticate(request, env);
-  const { stub } = await resolveWorkspace(env, params.slug!);
-  const body = await readJson<{ email?: unknown; role?: unknown }>(request);
-  // Check the actor before looking the address up, so non-admins cannot probe for accounts.
-  const actorRole = await stub.roleFor(user.id);
-  if (actorRole === null) throw new HttpError(403, "not_a_member");
-  if (actorRole !== 20) throw new HttpError(403, "admin_required");
-  const invitee = await authStub(env).findUserByEmail(normaliseEmail(body.email));
-  // Phase 1 adds existing accounts only; email invitations for new people come with phase 6.
-  if (!invitee) throw new HttpError(404, "user_not_found");
-  const member = unwrap(
-    await stub.addMember(
-      user.id,
-      { id: invitee.id, email: invitee.email, displayName: invitee.displayName, avatarUrl: invitee.avatarUrl },
-      body.role
-    )
-  );
-  return json({ member }, { status: 201 });
-});
+// Nobody is added to a workspace unasked: "adding" someone invites them, and they accept.
+route("POST", "/api/workspaces/:slug/members", async (request, env, params) =>
+  json({ invitation: await inviteByEmail(request, env, params.slug!) }, { status: 202 })
+);
 
 route("PATCH", "/api/workspaces/:slug/members/:userId", async (request, env, params) => {
   const { user } = await authenticate(request, env);

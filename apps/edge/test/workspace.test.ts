@@ -75,7 +75,7 @@ describe("workspace permissions", () => {
     expect(seenByGuest.some((m) => "email" in m)).toBe(false);
   });
 
-  it("only admins add members, and an address lookup is not revealed to others", async () => {
+  it("only admins add members, who are invited rather than added, and nobody learns who has an account", async () => {
     const { admin, member, guest, outsider, slug } = await setup();
     for (const user of [member, guest]) {
       const result = await callJson(`/api/workspaces/${slug}/members`, {
@@ -89,11 +89,18 @@ describe("workspace permissions", () => {
       body: { email: "no-such-person@example.com", role: GUEST },
     });
     expect(probe.status).toBe(403);
-    const missing = await call(`/api/workspaces/${slug}/members`, {
+    // An address with an account and one without get the same answer, and neither is a member yet.
+    const unknown = await callJson(`/api/workspaces/${slug}/members`, {
       token: admin.token,
       body: { email: "no-such-person@example.com", role: GUEST },
     });
-    expect(missing.status).toBe(404);
+    const known = await callJson(`/api/workspaces/${slug}/members`, {
+      token: admin.token,
+      body: { email: outsider.email, role: GUEST },
+    });
+    expect([unknown.status, known.status]).toEqual([202, 202]);
+    expect(Object.keys(unknown.body as object)).toEqual(Object.keys(known.body as object));
+    expect((await call(`/api/workspaces/${slug}`, { token: outsider.token })).status).toBe(403);
     const duplicate = await call(`/api/workspaces/${slug}/members`, {
       token: admin.token,
       body: { email: member.email, role: GUEST },

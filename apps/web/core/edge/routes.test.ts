@@ -574,21 +574,20 @@ describe("edge routes: account", () => {
     expect((await call(context, "POST", "/auth/email-check/", { email: "x@example.com" })).data.existing).toBe(false);
   });
 
-  it("adds invited people who have an account and invites the rest by email", async () => {
+  it("invites everyone by email, account or not, and adds nobody straight away", async () => {
     const { context, members } = await createTestEdge();
-    const ok = await call(context, "POST", "/api/workspaces/acme/invitations/", {
-      emails: [{ email: "bob@example.com", role: 15 }],
+    const sent = await call(context, "POST", "/api/workspaces/acme/invitations/", {
+      emails: [
+        { email: "bob@example.com", role: 15 },
+        { email: "new@elsewhere.org", role: 15 },
+      ],
     });
-    expect(ok.status).toBe(201);
-    expect(members.map((m) => m.email)).toContain("bob@example.com");
-    const invited = await call(context, "POST", "/api/workspaces/acme/invitations/", {
-      emails: [{ email: "new@elsewhere.org", role: 15 }],
-    });
-    expect(invited.status).toBe(201);
+    expect(sent.status).toBe(201);
+    expect(members.map((m) => m.email)).not.toContain("bob@example.com");
     const pending = (await call(context, "GET", "/api/workspaces/acme/invitations/")).data as unknown as {
       email: string;
     }[];
-    expect(pending.map((i) => i.email)).toEqual(["new@elsewhere.org"]);
+    expect(pending.map((i) => i.email)).toEqual(["bob@example.com", "new@elsewhere.org"]);
   });
 
   it("answers features that are not on edge yet with 404 not_available_yet", async () => {

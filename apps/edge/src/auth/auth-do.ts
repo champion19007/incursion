@@ -33,6 +33,13 @@ export const MAGIC_LINK_WINDOW_SECONDS = 15 * 60;
 /** Failed password attempts per email address before a temporary lock. */
 export const LOGIN_FAILURE_LIMIT = 10;
 export const LOGIN_LOCK_SECONDS = 15 * 60;
+/** Sign-ins that prove the person owns the address; a password alone does not. */
+export const EMAIL_PROVING_METHODS: ReadonlySet<TSession["method"]> = new Set([
+  "magic_link",
+  "google",
+  "github",
+  "sso",
+]);
 /** The sign-in link in an invitation email works once, within this long. */
 export const INVITATION_LINK_TTL_SECONDS = 7 * 24 * 60 * 60;
 /** A password reset link works once, within this long. */
@@ -97,6 +104,7 @@ type TUserRow = {
   is_instance_admin: number;
   avatar_url: string;
   cover_url: string;
+  email_proved_at: number | null;
 };
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -113,6 +121,16 @@ export type TInvitation = {
   role: number;
   invitedBy: string;
   createdAt: number;
+};
+export type TMyInvitation = {
+  id: string;
+  role: number;
+  createdAt: number;
+  workspaceId: string;
+  slug: string;
+  name: string;
+  logoUrl: string;
+  invitedByName: string;
 };
 type TInvitationRow = {
   id: string;
@@ -475,6 +493,8 @@ export class AuthDO extends DurableObject<Env> {
       is_instance_admin: isFirstUser || listed ? 1 : 0,
       avatar_url: "",
       cover_url: "",
+      // Set by the first sign-in that proves the address (createSession).
+      email_proved_at: null,
     };
     this.sql.exec(
       "INSERT INTO users (id, email, display_name, password_hash, is_instance_admin, created_at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -505,6 +525,9 @@ export class AuthDO extends DurableObject<Env> {
       session.createdAt,
       session.expiresAt
     );
+    if (EMAIL_PROVING_METHODS.has(method)) {
+      this.sql.exec("UPDATE users SET email_proved_at = ? WHERE id = ? AND email_proved_at IS NULL", createdAt, userId);
+    }
     return session;
   }
 
@@ -693,7 +716,12 @@ export class AuthDO extends DurableObject<Env> {
         .one().used_at;
       if (used !== null) return fail(400, "invalid_or_expired_link");
       this.sql.exec("UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL", t, row.id);
-      this.sql.exec("UPDATE users SET password_hash = ? WHERE id = ?", hash, row.id);
+      this.sql.exec(
+        "UPDATE users SET password_hash = ?, email_proved_at = coalesce(email_proved_at, ?) WHERE id = ?",
+        hash,
+        t,
+        row.id
+      );
       this.sql.exec("UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL", t, row.id);
       this.sql.exec("DELETE FROM login_failures WHERE email = ?", row.email);
       return ok(null);
@@ -925,7 +953,9 @@ export class AuthDO extends DurableObject<Env> {
   }
 
   /**
-   * Invites an address with no account yet, and emails it. The workspace object has already
+   * Invites an address and emails it a one-use link. The answer is the same whether or not the
+   * address has an account, so admins cannot use it to find out who uses Friday. People with an
+   * account accept on their invitations page; new people join when they open the link. index.ts has
    * checked the inviter is an admin. Inviting the same address again updates the role and resends.
    */
   async createInvitation(input: {
@@ -936,7 +966,17 @@ export class AuthDO extends DurableObject<Env> {
     appOrigin: string;
   }): Promise<TResult<TInvitation & { emailSent: boolean }>> {
     if (![5, 15, 20].includes(input.role)) return fail(400, "invalid_role");
-    if (this.userByEmail(input.email)) return fail(409, "has_account");
+    const existing = this.userByEmail(input.email);
+    const member = existing
+      ? this.sql
+          .exec(
+            "SELECT 1 FROM workspace_members WHERE workspace_id = ? AND user_id = ?",
+            input.workspace.id,
+            existing.id
+          )
+          .toArray().length > 0
+      : false;
+    if (member) return fail(409, "already_a_member");
     const pending = this.sql
       .exec<{ n: number }>("SELECT count(*) AS n FROM invitations WHERE workspace_id = ?", input.workspace.id)
       .one().n;
@@ -965,7 +1005,8 @@ export class AuthDO extends DurableObject<Env> {
       t,
       t + INVITATION_LINK_TTL_SECONDS
     );
-    const join = `${site}/auth/magic-link?token=${encodeURIComponent(token)}`;
+    // Someone with an account signs in by it and lands on their invitations to accept.
+    const join = `${site}/auth/magic-link?token=${encodeURIComponent(token)}${existing ? "&next=%2Finvitations" : ""}`;
     // The invitation stands either way; when no email goes out, the inviter shares the link.
     let emailSent = false;
     try {
@@ -976,7 +1017,7 @@ export class AuthDO extends DurableObject<Env> {
           `${inviter} invited you to join the workspace "${input.workspace.name}" on Friday.\n\n` +
           `Join here:\n\n${join}\n\n` +
           `The link works once and expires in 7 days. You can also choose "Continue with Google" at ${site} ` +
-          `with this address. Either way you are added to the workspace as soon as you are in.\n\n` +
+          `with this address. ${existing ? "Then accept the invitation on the page that opens." : "Either way you are added to the workspace as soon as you are in."}\n\n` +
           `If you were not expecting this, ignore this email.`,
       });
       emailSent = true;
@@ -1009,6 +1050,45 @@ export class AuthDO extends DurableObject<Env> {
       this.sql
         .exec("DELETE FROM invitations WHERE workspace_id = ? AND id = ? RETURNING id", workspaceId, invitationId)
         .toArray().length > 0
+    );
+  }
+
+  /**
+   * The invitations waiting for this person, with the workspace's name. Empty until the account has
+   * proved it owns the address: anyone can type someone else's address at a password sign-up.
+   */
+  async myInvitations(userId: string): Promise<{ emailProved: boolean; invitations: TMyInvitation[] }> {
+    const row = this.userById(userId);
+    if (!row?.email_proved_at) return { emailProved: false, invitations: [] };
+    const invitations = this.sql
+      .exec<TMyInvitation>(
+        `SELECT i.id, i.role, i.created_at AS createdAt, w.id AS workspaceId, w.slug, w.name, w.logo_url AS logoUrl,
+                coalesce(u.display_name, 'Someone') AS invitedByName
+           FROM invitations i
+           JOIN workspaces w ON w.id = i.workspace_id
+           LEFT JOIN users u ON u.id = i.invited_by
+          WHERE i.email = ?
+          ORDER BY i.created_at`,
+        row.email
+      )
+      .toArray();
+    return { emailProved: true, invitations };
+  }
+
+  /** Hands over the chosen invitations of this person to be joined, removing them (index.ts joins). */
+  async takeMyInvitations(userId: string, ids: string[]): Promise<TResult<TInvitation[]>> {
+    const row = this.userById(userId);
+    if (!row?.email_proved_at) return fail(403, "email_not_proved");
+    return ok(
+      this.sql
+        .exec<TInvitationRow>(
+          `DELETE FROM invitations WHERE email = ? AND id IN (SELECT value FROM json_each(?))
+           RETURNING id, workspace_id, email, role, invited_by, created_at`,
+          row.email,
+          JSON.stringify(ids)
+        )
+        .toArray()
+        .map(toInvitation)
     );
   }
 

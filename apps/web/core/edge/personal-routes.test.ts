@@ -243,9 +243,9 @@ describe("account changes on edge", () => {
 
 describe("workspace settings and members on edge", () => {
   it("changes a member's role, removes them, and lets you leave", async () => {
-    const { context } = await createTestEdge();
-    await call(context, "POST", `${W}/invitations/`, { emails: [{ email: "bob@example.com", role: 15 }] });
+    const { context, members } = await createTestEdge();
     const bob = "user-bob@example.com";
+    members.push({ userId: bob, displayName: "Bob", role: 15, email: "bob@example.com" });
     const promoted = await call(context, "PATCH", `${W}/members/${bob}/`, { role: 20 });
     expect(promoted.data).toMatchObject({ id: bob, role: 20 });
     expect((await call(context, "DELETE", `${W}/members/${bob}/`)).status).toBe(204);

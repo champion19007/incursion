@@ -2,6 +2,7 @@
 // Copyright (c) 2026-present Qwertyqas contributors
 /* oxlint-disable no-await-in-loop -- test steps must run in order (rate limits, polling) */
 
+import { runInDurableObject } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { expect } from "vitest";
 import { authStub } from "../src/auth/stub";
@@ -71,13 +72,26 @@ export const createWorkspace = async (owner: TTestUser, label = "ws") => {
   return body.workspace;
 };
 
+/** Puts someone in a workspace the way people join: the admin invites, they accept. */
 export const addMember = async (slug: string, admin: TTestUser, member: TTestUser, role: number) => {
-  const { status } = await callJson(`/api/workspaces/${slug}/members`, {
+  const invited = await callJson<{ invitation: { id: string } }>(`/api/workspaces/${slug}/invites`, {
     token: admin.token,
     body: { email: member.email, role },
   });
-  expect(status).toBe(201);
+  expect(invited.status).toBe(201);
+  await proveEmail(member);
+  const accepted = await callJson("/api/users/me/invitations/accept", {
+    token: member.token,
+    body: { ids: [invited.body.invitation.id] },
+  });
+  expect(accepted.status).toBe(200);
 };
+
+/** Test accounts sign up with a password; this marks the address proved, as opening an emailed link would. */
+export const proveEmail = (user: TTestUser) =>
+  runInDurableObject(authStub(env), (_instance, state) => {
+    state.storage.sql.exec("UPDATE users SET email_proved_at = 1 WHERE id = ?", user.id);
+  });
 
 export const capturedMagicToken = async (email: string) => {
   const mail = await authStub(env).capturedMail(email);

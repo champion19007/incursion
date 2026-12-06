@@ -243,7 +243,7 @@ export type TFeedback = {
 /** Personal API tokens start with this, so a request can tell them from session tokens. */
 export const API_TOKEN_PREFIX = "qq_";
 export const API_TOKEN_LIMIT = 50;
-/** Each workspace is its own Durable Object, and the free plan's storage is shared by all of them. */
+/** Free plan on the hosted app: one person owns up to 10 workspaces. Self-hosted servers have no limit. */
 export const MAX_OWNED_WORKSPACES = 10;
 
 type TApiTokenRow = {
@@ -377,6 +377,14 @@ export class AuthDO extends DurableObject<Env> {
       writes + 1
     );
     return true;
+  }
+
+  private ownsTooManyWorkspaces(userId: string) {
+    if (this.env.SELF_HOSTED === "1") return false;
+    const owned = this.sql
+      .exec<{ n: number }>("SELECT count(*) AS n FROM workspaces WHERE owner_id = ?", userId)
+      .one().n;
+    return owned >= MAX_OWNED_WORKSPACES;
   }
 
   /** The bucket's real size, from the daily recount. */
@@ -1289,10 +1297,7 @@ export class AuthDO extends DurableObject<Env> {
     if (this.sql.exec("SELECT 1 FROM workspaces WHERE slug = ?", input.slug).toArray().length) {
       return fail(409, "slug_taken");
     }
-    const owned = this.sql
-      .exec<{ n: number }>("SELECT count(*) AS n FROM workspaces WHERE owner_id = ?", input.ownerId)
-      .one().n;
-    if (owned >= MAX_OWNED_WORKSPACES) return fail(403, "too_many_workspaces");
+    if (this.ownsTooManyWorkspaces(input.ownerId)) return fail(403, "too_many_workspaces");
     const workspace: TWorkspaceRef = { id: crypto.randomUUID(), slug: input.slug, name: input.name };
     this.sql.exec(
       "INSERT INTO workspaces (id, slug, name, owner_id, created_at) VALUES (?, ?, ?, ?, ?)",
@@ -1908,10 +1913,7 @@ export class AuthDO extends DurableObject<Env> {
       .toArray()[0];
     if (!row || row.expires_at <= now()) return fail(400, "invalid_or_expired_link");
     if (row.to_user !== actorId) return fail(403, "wrong_account");
-    const owned = this.sql
-      .exec<{ n: number }>("SELECT count(*) AS n FROM workspaces WHERE owner_id = ?", actorId)
-      .one().n;
-    if (owned >= MAX_OWNED_WORKSPACES) return fail(400, "too_many_workspaces");
+    if (this.ownsTooManyWorkspaces(actorId)) return fail(400, "too_many_workspaces");
     const workspace = this.sql
       .exec<{ slug: string }>("SELECT slug FROM workspaces WHERE id = ?", row.workspace_id)
       .toArray()[0];

@@ -14,6 +14,7 @@ import { EIssueServiceType } from "@plane/types";
 // services
 import { isEdgeBackend } from "@/edge/config";
 import { APIService } from "@/services/api.service";
+import { edgeUploadError } from "@/services/file.service";
 import { FileUploadService } from "@/services/file-upload.service";
 
 export class IssueAttachmentService extends APIService {
@@ -53,12 +54,16 @@ export class IssueAttachmentService extends APIService {
     if (isEdgeBackend) {
       // Edge: the file goes to the app's own server (same origin, so storage needs no CORS rule),
       // which stores it and answers with its key; the attachment record is then made with it.
-      const stored = await axios.put<{ key: string }>(`/api/workspaces/${workspaceSlug}/files/upload`, file, {
-        params: { name: fileMetaData.name },
-        headers: { "content-type": fileMetaData.type || "application/octet-stream" },
-        withCredentials: true,
-        onUploadProgress: uploadProgressHandler,
-      });
+      const stored = await axios
+        .put<{ key: string }>(`/api/workspaces/${workspaceSlug}/files/upload`, file, {
+          params: { name: fileMetaData.name },
+          headers: { "content-type": fileMetaData.type || "application/octet-stream" },
+          withCredentials: true,
+          onUploadProgress: uploadProgressHandler,
+        })
+        .catch((error: unknown) => {
+          throw edgeUploadError(error);
+        });
       return this.post(
         `/api/assets/v2/workspaces/${workspaceSlug}/projects/${projectId}/${this.serviceType}/${issueId}/attachments/`,
         { ...fileMetaData, file_key: stored.data.key }

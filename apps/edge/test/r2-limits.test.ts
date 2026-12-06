@@ -9,7 +9,8 @@ import { env, exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it } from "vitest";
 import { authStub } from "../src/auth/stub";
 import { recountR2 } from "../src/ops/scheduled";
-import { R2_CEILINGS } from "../src/r2";
+import { readMeta, writeMeta } from "../src/ops/backup";
+import { FREE_WORKSPACE_STORAGE_BYTES, R2_CEILINGS } from "../src/r2";
 import type { WorkspaceDO } from "../src/workspace/workspace-do";
 import { ORIGIN } from "./helpers";
 import { setupProject } from "./sync-helpers";
@@ -84,5 +85,49 @@ describe("R2 free-plan ceilings", () => {
     const { bytes } = await recountR2(env);
     expect(bytes).toBeGreaterThanOrEqual(7);
     expect((await usage())!.stored_bytes).toBe(bytes);
+  });
+});
+
+const storedBytes = (stub: DurableObjectStub<WorkspaceDO>) =>
+  runInDurableObject(stub, (_instance, state) => Number(readMeta(state.storage.sql, "stored_bytes") || 0));
+const setStoredBytes = (stub: DurableObjectStub<WorkspaceDO>, bytes: number) =>
+  runInDurableObject(stub, (_instance, state) => writeMeta(state.storage.sql, "stored_bytes", String(bytes)));
+
+describe("free plan: storage per workspace", () => {
+  it("counts each upload against the workspace and refuses past 500 MB", async () => {
+    const p = await setupProject();
+    expect((await upload(p.workspace.slug, p.member.token, "hello")).status).toBe(201);
+    expect(await storedBytes(p.stub)).toBe(5);
+
+    await setStoredBytes(p.stub, FREE_WORKSPACE_STORAGE_BYTES - 3);
+    const refused = await upload(p.workspace.slug, p.member.token, "hello");
+    expect(refused.status).toBe(507);
+    expect(await refused.json()).toMatchObject({ error: "workspace_storage_full" });
+    // Another workspace still has its own 500 MB.
+    const other = await setupProject();
+    expect((await upload(other.workspace.slug, other.member.token, "hello")).status).toBe(201);
+  });
+
+  it("sets the real total each day, so deleted files free up space", async () => {
+    const p = await setupProject();
+    await setStoredBytes(p.stub, FREE_WORKSPACE_STORAGE_BYTES);
+    await runInDurableObject(p.stub, (instance: WorkspaceDO) => instance.cleanupOrphanAttachments());
+    expect(await storedBytes(p.stub)).toBe(0);
+    expect((await upload(p.workspace.slug, p.member.token, "hello")).status).toBe(201);
+  });
+
+  it("has no limit on a self-hosted server", async () => {
+    const p = await setupProject();
+    await setStoredBytes(p.stub, FREE_WORKSPACE_STORAGE_BYTES);
+    const result = await runInDurableObject(p.stub, async (instance: WorkspaceDO) => {
+      const instanceEnv = (instance as unknown as { env: { SELF_HOSTED?: string } }).env;
+      instanceEnv.SELF_HOSTED = "1";
+      try {
+        return await instance.checkUpload(p.member.id, 10);
+      } finally {
+        delete instanceEnv.SELF_HOSTED;
+      }
+    });
+    expect(result).toMatchObject({ ok: true });
   });
 });

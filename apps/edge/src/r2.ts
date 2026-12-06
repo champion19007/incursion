@@ -10,6 +10,16 @@ import { HttpError } from "./http";
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
+/** Free plan on the hosted app: each workspace stores up to 500 MB. Self-hosted servers have no limit. */
+export const FREE_WORKSPACE_STORAGE_BYTES = 500 * 1024 * 1024;
+
+/** A file size from a request, or a 400 when it is missing or too big for one upload. */
+export const uploadSize = (value: unknown) => {
+  const size = Number(value);
+  if (!Number.isInteger(size) || size <= 0 || size > MAX_UPLOAD_BYTES) throw new HttpError(400, "invalid_size");
+  return size;
+};
+
 /**
  * Ceilings under R2's free amounts (10 GB stored, 1 million class A writes a month), so the
  * bucket never bills. Uploads stop first; backups keep running a little longer. Writes that are
@@ -71,8 +81,7 @@ export const presignUpload = async (
   env: Env,
   input: { workspaceId: string; fileName: unknown; contentType: unknown; size: unknown }
 ) => {
-  const size = Number(input.size);
-  if (!Number.isInteger(size) || size <= 0 || size > MAX_UPLOAD_BYTES) throw new HttpError(400, "invalid_size");
+  const size = uploadSize(input.size);
   const contentType =
     typeof input.contentType === "string" && /^[\w.+-]+\/[\w.+-]+$/.test(input.contentType)
       ? input.contentType

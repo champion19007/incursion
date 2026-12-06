@@ -87,6 +87,7 @@ import {
   MAX_UPLOAD_BYTES,
   presignDownload,
   presignUpload,
+  uploadSize,
   safeFileName,
   workspacePrefix,
 } from "./r2";
@@ -2080,8 +2081,8 @@ route("POST", "/api/workspaces/:slug/leave", async (request, env, params) => {
 route("POST", "/api/workspaces/:slug/files/upload-url", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
-  const workspace = unwrap(await stub.checkUpload(user.id));
   const body = await readJson<{ fileName?: unknown; contentType?: unknown; size?: unknown }>(request);
+  const workspace = unwrap(await stub.checkUpload(user.id, uploadSize(body.size)));
   return json(
     await presignUpload(env, {
       workspaceId: workspace.id,
@@ -2104,10 +2105,10 @@ route("GET", "/api/workspaces/:slug/files/download-url", async (request, env, pa
 route("PUT", "/api/workspaces/:slug/files/upload", async (request, env, params, url) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
-  const workspace = unwrap(await stub.checkUpload(user.id));
   const size = Number(request.headers.get("content-length"));
   if (!Number.isInteger(size) || size <= 0) throw new HttpError(411, "length_required");
   if (size > MAX_UPLOAD_BYTES) throw new HttpError(413, "file_too_large");
+  const workspace = unwrap(await stub.checkUpload(user.id, size));
   // Refused near R2's free amounts, so storage never bills.
   if (!(await authStub(env).reserveR2Write(size, "upload"))) throw new HttpError(507, "storage_full");
   const contentType = request.headers.get("content-type") ?? "";

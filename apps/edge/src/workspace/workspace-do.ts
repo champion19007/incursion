@@ -36,7 +36,7 @@ import {
 import { parseClientMessage, PING, PONG, PROTOCOL_VERSION, type TPresence, type TServerMessage } from "./protocol";
 import * as Y from "yjs";
 import { AUTH, encode, MSG, Reader, SYNC } from "./collab";
-import { EDITOR_FOLDER, workspacePrefix } from "../r2";
+import { EDITOR_FOLDER, FREE_WORKSPACE_STORAGE_BYTES, workspacePrefix } from "../r2";
 import {
   dropOrphanContents,
   listPageVersions,
@@ -232,6 +232,8 @@ const DIGEST_DUE = "digest_due_at";
 const DIGEST_SENT_THROUGH = "digest_sent_through";
 /** When daily housekeeping next runs (ms). */
 const NEXT_DAILY = "next_daily_at";
+/** Bytes of files this workspace stores: added to on upload, set to the real total each day. */
+const STORED_BYTES = "stored_bytes";
 
 const now = () => Math.floor(Date.now() / 1000);
 const isoTime = (seconds: SqlStorageValue) => new Date(Number(seconds) * 1000).toISOString();
@@ -562,11 +564,18 @@ export class WorkspaceDO extends DurableObject<Env> {
     this.deliver(committed);
   }
 
-  async checkUpload(actorId: string): Promise<TResult<TWorkspaceRef>> {
+  /** May this person upload a file of this size? If so, the size counts against the workspace's storage. */
+  async checkUpload(actorId: string, bytes: number): Promise<TResult<TWorkspaceRef>> {
     const check = canUploadFile(this.roleOf(actorId));
-    const workspace = this.workspace();
     if (check) return denied(check);
-    return workspace ? ok(workspace) : fail(404, "workspace_not_found");
+    const workspace = this.workspace();
+    if (!workspace) return fail(404, "workspace_not_found");
+    if (this.env.SELF_HOSTED !== "1") {
+      const stored = Number(readMeta(this.sql, STORED_BYTES) || 0);
+      if (stored + bytes > FREE_WORKSPACE_STORAGE_BYTES) return fail(507, "workspace_storage_full");
+      writeMeta(this.sql, STORED_BYTES, String(stored + bytes));
+    }
+    return ok(workspace);
   }
 
   // Doc content
@@ -3144,19 +3153,24 @@ export class WorkspaceDO extends DurableObject<Env> {
     const rows = this.sql.exec<{ file_key: string }>("SELECT file_key FROM work_item_attachments").toArray();
     const active = new Set(rows.map((r) => r.file_key));
     const toDelete: string[] = [];
+    let keptBytes = 0;
     let cursor: string | undefined;
     do {
       // oxlint-disable-next-line no-await-in-loop -- pagination needs the cursor from the previous page
       const page = await this.env.FILES.list(cursor ? { prefix, cursor } : { prefix });
       for (const obj of page.objects) {
         // Images inside documents have no row to check against; they are kept.
-        if (obj.key.startsWith(`${prefix}${EDITOR_FOLDER}`)) continue;
-        if (!active.has(obj.key) && obj.uploaded.getTime() <= cutoffMs) {
-          toDelete.push(obj.key);
-        }
+        const orphan =
+          !obj.key.startsWith(`${prefix}${EDITOR_FOLDER}`) &&
+          !active.has(obj.key) &&
+          obj.uploaded.getTime() <= cutoffMs;
+        if (orphan) toDelete.push(obj.key);
+        else keptBytes += obj.size;
       }
       cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
+    // The listing is the real total: it corrects the running count, which never sees deletions.
+    writeMeta(this.sql, STORED_BYTES, String(keptBytes));
 
     const batches: Promise<void>[] = [];
     for (let i = 0; i < toDelete.length; i += 1000) {

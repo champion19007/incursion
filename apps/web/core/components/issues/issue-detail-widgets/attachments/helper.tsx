@@ -50,7 +50,9 @@ export const useAttachmentOperations = (
           },
           error: {
             title: "Attachment not uploaded",
-            message: () => "The attachment could not be uploaded",
+            // The edge server says why (for example, the workspace's storage is full).
+            message: (error) =>
+              (error as unknown as { error?: string })?.error ?? "The attachment could not be uploaded",
           },
         });
 

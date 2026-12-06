@@ -53,6 +53,19 @@ export enum TFileAssetType {
   WORKSPACE_LOGO = "WORKSPACE_LOGO",
 }
 
+/** Readable text for an upload the edge server refused, thrown as { error } like other service errors. */
+export const edgeUploadError = (error: unknown) => {
+  const code = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
+  return {
+    error:
+      code === "workspace_storage_full"
+        ? "This workspace has used its 500 MB of file storage. Delete files you no longer need to make room."
+        : code === "file_too_large"
+          ? "Files can be up to 25 MB."
+          : "The file could not be uploaded.",
+  };
+};
+
 /**
  * Edge: an image inside a document goes to the app's own server (same origin, so storage needs no
  * CORS rule) into the folder for document images. Its asset id is the stored key, base64url, which
@@ -64,12 +77,16 @@ const uploadEditorAssetToEdge = async (
   uploadProgressHandler?: AxiosRequestConfig["onUploadProgress"]
 ): Promise<TFileSignedURLResponse> => {
   const meta = await getFileMetaDataForUpload(file);
-  const stored = await axios.put<{ key: string }>(`/api/workspaces/${workspaceSlug}/files/upload`, file, {
-    params: { name: meta.name, kind: "editor" },
-    headers: { "content-type": meta.type || "application/octet-stream" },
-    withCredentials: true,
-    onUploadProgress: uploadProgressHandler,
-  });
+  const stored = await axios
+    .put<{ key: string }>(`/api/workspaces/${workspaceSlug}/files/upload`, file, {
+      params: { name: meta.name, kind: "editor" },
+      headers: { "content-type": meta.type || "application/octet-stream" },
+      withCredentials: true,
+      onUploadProgress: uploadProgressHandler,
+    })
+    .catch((error: unknown) => {
+      throw edgeUploadError(error);
+    });
   const assetId = btoa(String.fromCharCode(...new TextEncoder().encode(stored.data.key)))
     .replaceAll("+", "-")
     .replaceAll("/", "_")

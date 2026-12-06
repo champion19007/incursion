@@ -125,7 +125,7 @@ On R2: bucket → Settings → CORS policy, paste the JSON above. Create an API 
 ## 4. Configure
 
 ```bash
-git clone https://github.com/champion19007/qwertyqas.git && cd qwertyqas/deploy/vm
+git clone https://github.com/champion19007/incursion.git && cd incursion/deploy/vm
 cp .env.example .env && chmod 600 .env
 # Generate the three secrets on the server; nothing is printed:
 for v in SECRET_KEY LIVE_SERVER_SECRET_KEY POSTGRES_PASSWORD; do

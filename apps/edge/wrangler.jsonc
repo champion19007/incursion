@@ -1,4 +1,4 @@
-// Qwertyqas on Cloudflare. See docs/edge-rewrite.md.
+// Incursion on Cloudflare. See docs/edge-rewrite.md.
 //
 // Local dev:   pnpm --filter=edge dev            (reads secrets from apps/edge/.dev.vars)
 // Preview:     pnpm --filter=edge deploy:preview
@@ -9,7 +9,7 @@
 //   wrangler secret put R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY --env <...>
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "qwertyqas-edge",
+  "name": "incursion-edge",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-15",
   "workers_dev": true,
@@ -38,20 +38,20 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AuthDO", "WorkspaceDO"] }],
 
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "qwertyqas-files-dev" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "incursion-files-dev" }],
 
   "vars": {
     "APP_ORIGIN": "http://localhost:8787",
-    "SOURCE_URL": "https://github.com/champion19007/qwertyqas",
+    "SOURCE_URL": "https://github.com/champion19007/incursion",
     "ALLOW_SIGNUP": "1",
     "MAIL_MODE": "console",
     "PASSWORD_ITERATIONS": "600000",
-    "R2_BUCKET_NAME": "qwertyqas-files-dev",
+    "R2_BUCKET_NAME": "incursion-files-dev",
   },
 
   "env": {
     "preview": {
-      "name": "qwertyqas-edge-preview",
+      "name": "incursion-edge-preview",
       "assets": {
         "directory": "../web/build/client",
         "binding": "ASSETS",
@@ -65,20 +65,20 @@
         ],
       },
       "triggers": { "crons": ["7 * * * *"] },
-      "r2_buckets": [{ "binding": "FILES", "bucket_name": "qwertyqas-files-preview" }],
+      "r2_buckets": [{ "binding": "FILES", "bucket_name": "incursion-files-preview" }],
 
       "ai": { "binding": "AI" },
       "vars": {
-        "APP_ORIGIN": "https://qwertyqas-edge-preview.champion19007.workers.dev",
-        "SOURCE_URL": "https://github.com/champion19007/qwertyqas",
+        "APP_ORIGIN": "https://incursion-edge-preview.champion19007.workers.dev",
+        "SOURCE_URL": "https://github.com/champion19007/incursion",
         "ALLOW_SIGNUP": "1",
         "MAIL_MODE": "console",
         "PASSWORD_ITERATIONS": "600000",
-        "R2_BUCKET_NAME": "qwertyqas-files-preview",
+        "R2_BUCKET_NAME": "incursion-files-preview",
       },
     },
     "production": {
-      "name": "qwertyqas-edge",
+      "name": "incursion-edge",
       "assets": {
         "directory": "../web/build/client",
         "binding": "ASSETS",
@@ -92,12 +92,12 @@
         ],
       },
       "triggers": { "crons": ["7 * * * *"] },
-      "r2_buckets": [{ "binding": "FILES", "bucket_name": "qwertyqas-files" }],
+      "r2_buckets": [{ "binding": "FILES", "bucket_name": "incursion-files" }],
 
       "ai": { "binding": "AI" },
       "vars": {
-        "APP_ORIGIN": "https://qwertyqas-edge.champion19007.workers.dev",
-        "SOURCE_URL": "https://github.com/champion19007/qwertyqas",
+        "APP_ORIGIN": "https://incursion-edge.champion19007.workers.dev",
+        "SOURCE_URL": "https://github.com/champion19007/incursion",
         // Open for the startup pilot: anyone may create an account (and a workspace) with email and
         // password or with Google. Set "0" to close it again; invited addresses can still sign up.
         "ALLOW_SIGNUP": "1",
@@ -111,7 +111,7 @@
         // App email goes out from the Gmail account an instance admin connected (docs/operations.md).
         "MAIL_MODE": "gmail",
         "PASSWORD_ITERATIONS": "600000",
-        "R2_BUCKET_NAME": "qwertyqas-files",
+        "R2_BUCKET_NAME": "incursion-files",
       },
     },
   },

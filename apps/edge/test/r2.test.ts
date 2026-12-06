@@ -20,7 +20,7 @@ describe("signed R2 URLs", () => {
     expect(body.key).toMatch(new RegExp(`^ws/${workspace.id}/[0-9a-f-]{36}/Quarterly-report\\.pdf$`));
     const url = new URL(body.url);
     expect(url.host).toBe("test-account.r2.cloudflarestorage.com");
-    expect(url.pathname).toBe(`/qwertyqas-files-dev/${body.key}`);
+    expect(url.pathname).toBe(`/incursion-files-dev/${body.key}`);
     expect(url.searchParams.get("X-Amz-Expires")).toBe("600");
     expect(url.searchParams.get("X-Amz-SignedHeaders")).toBe("content-length;content-type;host");
     expect(url.searchParams.get("X-Amz-Signature")).toMatch(/^[0-9a-f]{64}$/);

@@ -7,7 +7,7 @@
 // escalates overdue work, triages pending intake, completes finished parents, and auto-closes
 // long-stale backlog items — all committed through WorkspaceDO.submit() with clear audit comments.
 
-import { aiTextToSafeHtml, isAiAvailable, runAiJson, APP_ONLY_AI_RULES } from "../ai";
+import { aiTextToSafeHtml, backgroundAi, runAiJson, APP_ONLY_AI_RULES, type TAiEnv } from "../ai";
 import type { Env } from "../env";
 import type { TSqlLike } from "./sync/model";
 import type { TOperation, TRow } from "./sync/types";
@@ -216,14 +216,14 @@ const aiSubtaskFallback = (parentName: string): { name: string; priority: "high"
 ];
 
 const suggestSubtasksWithAiOrFallback = async (
-  env: Env,
+  ai: TAiEnv | null,
   projectName: string,
   item: { name: string; description: string }
 ): Promise<{ name: string; priority: "urgent" | "high" | "medium" | "low" }[]> => {
-  if (!isAiAvailable(env)) return aiSubtaskFallback(item.name);
+  if (!ai) return aiSubtaskFallback(item.name);
   try {
     const res = await runAiJson(
-      env,
+      ai,
       {
         system:
           `${APP_ONLY_AI_RULES}\n\n` +
@@ -570,8 +570,12 @@ export const executeDigitalPmSweep = async ({
     for (const parent of unsplitCandidates) {
       const parentId = String(parent.id);
       if (hasRecentDigitalPmComment(parentId, "Broken into starter sub-tasks")) continue;
+      // Like every AI feature: the workspace's own key, or the free allowance; otherwise the template fallback.
+      const workspaceId = sql.exec("SELECT id FROM workspace WHERE singleton = 1").toArray()[0]?.id;
+      // oxlint-disable-next-line no-await-in-loop -- capped to 2 items, as above
+      const ai = workspaceId ? await backgroundAi(env, String(workspaceId), actorId) : null;
       // oxlint-disable-next-line no-await-in-loop -- capped to 2 items to protect AI/DO quotas
-      const subtasks = await suggestSubtasksWithAiOrFallback(env, projectName, {
+      const subtasks = await suggestSubtasksWithAiOrFallback(ai, projectName, {
         name: String(parent.name),
         description: stripTags(String(parent.description_html ?? "")),
       });

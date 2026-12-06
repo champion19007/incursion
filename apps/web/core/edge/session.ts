@@ -119,7 +119,8 @@ export type TAiCycleWrapUpResult = {
 export type TAiStatusResult = {
   available: boolean;
   model: string;
-  provider: "custom_url" | "workers_ai" | "none";
+  // A workspace's own key reports its provider instead.
+  provider: "custom_url" | "workers_ai" | "none" | "anthropic" | "openai" | "gemini";
 };
 
 export type TAiChatMessage = {

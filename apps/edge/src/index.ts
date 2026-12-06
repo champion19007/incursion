@@ -89,7 +89,15 @@ import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/res
 import { handleMcpMessage, MAX_MCP_BATCH, type TMcpRequest } from "./mcp/handler";
 import { USER_HEADER } from "./workspace/workspace-do";
 import { PUBLIC_PAGE_HEADERS, renderBoard, renderDiscover, renderItem } from "./public-board";
-import { APP_ONLY_AI_RULES, aiTextToSafeHtml, getConfiguredAiInfo, isAiAvailable, runAi, runAiJson } from "./ai";
+import {
+  APP_ONLY_AI_RULES,
+  aiTextToSafeHtml,
+  getConfiguredAiInfo,
+  isAiAvailable,
+  runAi,
+  runAiJson,
+  type TAiEnv,
+} from "./ai";
 import {
   AGENT_COMPACT_HARD_RATIO,
   AGENT_COMPACT_WARN_RATIO,
@@ -1314,26 +1322,58 @@ const AI_SYSTEM =
   "Answer the request directly in plain text or simple Markdown. Be concise and practical. " +
   "Never invent facts about the person's project.";
 
-const consumeAiQuota = async (env: Env, userId: string) => {
-  if (!isAiAvailable(env)) throw new HttpError(503, "ai_unavailable");
-  if (!(await authStub(env).allowAiCall(userId))) throw new HttpError(429, "ai_resting");
+/** Counts one request: against the free allowance, or (with the workspace's own key) only the per-person cap. */
+const consumeAiQuota = async (env: Env, ai: TAiEnv, userId: string, workspaceId: string) => {
+  if (!isAiAvailable(ai)) throw new HttpError(503, "ai_unavailable");
+  const verdict = await authStub(env).allowAiCall(userId, workspaceId, Boolean(ai.AI_OWN_KEY));
+  if (verdict !== "ok") throw new HttpError(429, verdict);
 };
 
+/** The member, the workspace, and the AI settings to use for it (its own key when it has one). */
 const resolveAiWorkspace = async (request: Request, env: Env, params: Record<string, string | undefined>) => {
   const { user } = await authenticate(request, env);
-  const { stub } = await resolveWorkspace(env, params.slug!);
-  return { user, stub };
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
+  const ownKey = await authStub(env).aiKey(workspace.id);
+  const ai: TAiEnv = ownKey ? { ...env, AI_OWN_KEY: ownKey } : env;
+  return { user, stub, ai, workspaceId: workspace.id };
 };
 
 route("GET", "/api/workspaces/:slug/ai/status", async (request, env, params) => {
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  const { user, stub, ai } = await resolveAiWorkspace(request, env, params);
   unwrap(await stub.info(user.id));
+  if (ai.AI_OWN_KEY) return json({ available: true, model: ai.AI_OWN_KEY.model, provider: ai.AI_OWN_KEY.provider });
   return json(getConfiguredAiInfo(env));
+});
+
+// Settings > AI: the free allowance and the workspace's own key (admins only; the key is never sent back).
+route("GET", "/api/workspaces/:slug/ai/settings", async (request, env, params) => {
+  const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const auth = authStub(env);
+  return json({
+    key: await auth.aiKeyInfo(workspace.id),
+    allowance: await auth.aiAllowance(workspace.id),
+    built_in: isAiAvailable(env),
+  });
+});
+
+route("PUT", "/api/workspaces/:slug/ai/settings", async (request, env, params) => {
+  const { user, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const body = await readJson<Record<string, unknown>>(request);
+  unwrap(await authStub(env).setAiKey(workspace.id, user.id, body));
+  await stub.recordSecurityEvent(user.id, "Saved the workspace AI key", String(body.provider ?? ""));
+  return new Response(null, { status: 204 });
+});
+
+route("DELETE", "/api/workspaces/:slug/ai/settings", async (request, env, params) => {
+  const { user, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  await authStub(env).deleteAiKey(workspace.id);
+  await stub.recordSecurityEvent(user.id, "Removed the workspace AI key");
+  return new Response(null, { status: 204 });
 });
 
 /** App-scoped AI Agent: turns commands into validated plans, clarifying options, or feature guides with thread memory & compaction. */
 route("POST", "/api/workspaces/:slug/ai/agent", async (request, env, params) => {
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  const { user, stub, ai, workspaceId } = await resolveAiWorkspace(request, env, params);
   const body = await readJson<{
     command?: unknown;
     projectId?: unknown;
@@ -1363,19 +1403,18 @@ route("POST", "/api/workspaces/:slug/ai/agent", async (request, env, params) => 
     if (older.length === 0) {
       return { compactedSummary, keptHistory: history, summarizedCount: 0 };
     }
-    if (isAiAvailable(env)) {
-      await consumeAiQuota(env, user.id);
+    if (isAiAvailable(ai)) {
       try {
+        // Housekeeping: if AI refuses for any reason (allowance, key, provider), summarise locally.
+        await consumeAiQuota(env, ai, user.id, workspaceId);
         const promptSpec = buildCompactSummaryPrompt(older, compactedSummary || undefined);
-        const summaryText = await runAi(env, promptSpec);
+        const summaryText = await runAi(ai, promptSpec);
         const trimmedSummary = summaryText.trim().slice(0, 1500);
         if (trimmedSummary) {
           return { compactedSummary: trimmedSummary, keptHistory, summarizedCount: older.length };
         }
       } catch (error) {
-        if (!(error instanceof HttpError && (error.code === "ai_unavailable" || error.code === "ai_provider_error"))) {
-          throw error;
-        }
+        if (!(error instanceof HttpError)) throw error;
       }
     }
     return compactAgentHistoryLocally(history, compactedSummary || undefined);
@@ -1434,13 +1473,13 @@ route("POST", "/api/workspaces/:slug/ai/agent", async (request, env, params) => 
   }
 
   let agentResponse;
-  if (!isAiAvailable(env)) {
+  if (!isAiAvailable(ai)) {
     agentResponse = planAppCommandLocally(ctx, command, history, compactedSummary || undefined);
   } else {
-    await consumeAiQuota(env, user.id);
+    await consumeAiQuota(env, ai, user.id, workspaceId);
     try {
       agentResponse = await runAiJson(
-        env,
+        ai,
         buildAiAgentPrompt(ctx, command, history, compactedSummary || undefined),
         (raw) => validateAiAgentResponse(ctx, raw)
       );
@@ -1481,7 +1520,7 @@ route("POST", "/api/workspaces/:slug/ai/agent", async (request, env, params) => 
 
 /** { prompt, context? } from a workspace member; answers { response }. */
 route("POST", "/api/workspaces/:slug/ai", async (request, env, params) => {
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  const { user, stub, ai, workspaceId } = await resolveAiWorkspace(request, env, params);
   unwrap(await stub.info(user.id));
   const body = await readJson<{ prompt?: unknown; context?: unknown }>(request);
   const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 4000) : "";
@@ -1490,10 +1529,10 @@ route("POST", "/api/workspaces/:slug/ai", async (request, env, params) => {
   // Plainly off-topic or injected prompts are refused whether or not AI is set up. Otherwise say AI is
   // off before the softer app-topic check, so people learn why nothing will answer.
   if (detectOffTopicOrInjection(prompt)) return json({ response: APP_REFUSAL_MESSAGE });
-  if (!isAiAvailable(env)) throw new HttpError(503, "ai_unavailable");
+  if (!isAiAvailable(ai)) throw new HttpError(503, "ai_unavailable");
   if (!context && !isAppOnlyRequest(prompt)) return json({ response: APP_REFUSAL_MESSAGE });
-  await consumeAiQuota(env, user.id);
-  const response = await runAi(env, {
+  await consumeAiQuota(env, ai, user.id, workspaceId);
+  const response = await runAi(ai, {
     system: AI_SYSTEM,
     prompt: context ? `${prompt}\n\nContent:\n${context}` : prompt,
     maxTokens: 600,
@@ -1504,13 +1543,13 @@ route("POST", "/api/workspaces/:slug/ai", async (request, env, params) => {
 /** "Describe it, get a work item": turns one sentence into validated work item fields. */
 route("POST", "/api/workspaces/:slug/projects/:projectId/ai/draft-work-item", async (request, env, params) => {
   if (!isId(params.projectId)) throw new HttpError(404, "not_found");
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  const { user, stub, ai, workspaceId } = await resolveAiWorkspace(request, env, params);
   const ctx = unwrap(await stub.aiProjectContext(user.id, params.projectId));
   const body = await readJson<{ prompt?: unknown }>(request);
   const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 1500) : "";
   if (!prompt) throw new HttpError(400, "prompt_required");
-  await consumeAiQuota(env, user.id);
-  const draft = await runAiJson(env, buildDraftWorkItemPrompt(ctx, prompt), (raw) => validateDraftWorkItem(ctx, raw));
+  await consumeAiQuota(env, ai, user.id, workspaceId);
+  const draft = await runAiJson(ai, buildDraftWorkItemPrompt(ctx, prompt), (raw) => validateDraftWorkItem(ctx, raw));
   return json({ draft });
 });
 
@@ -1520,10 +1559,10 @@ route(
   "/api/workspaces/:slug/projects/:projectId/intake/:workItemId/auto-triage",
   async (request, env, params) => {
     if (!isId(params.projectId) || !isId(params.workItemId)) throw new HttpError(404, "not_found");
-    const { user, stub } = await resolveAiWorkspace(request, env, params);
+    const { user, stub, ai, workspaceId } = await resolveAiWorkspace(request, env, params);
     const ctx = unwrap(await stub.aiIntakeContext(user.id, params.projectId, params.workItemId));
-    await consumeAiQuota(env, user.id);
-    const suggestion = await runAiJson(env, buildAutoTriagePrompt(ctx), (raw) => validateAutoTriage(ctx, raw));
+    await consumeAiQuota(env, ai, user.id, workspaceId);
+    const suggestion = await runAiJson(ai, buildAutoTriagePrompt(ctx), (raw) => validateAutoTriage(ctx, raw));
     const applied = unwrap(await stub.applyAutoTriage(user.id, params.projectId, params.workItemId, suggestion, true));
     return json({ suggestion, applied });
   }
@@ -1532,13 +1571,13 @@ route(
 /** "Ask instead of filtering": natural-language query -> Plane rich_filters expression. */
 route("POST", "/api/workspaces/:slug/projects/:projectId/ai/parse-filter", async (request, env, params) => {
   if (!isId(params.projectId)) throw new HttpError(404, "not_found");
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  const { user, stub, ai, workspaceId } = await resolveAiWorkspace(request, env, params);
   const ctx = unwrap(await stub.aiProjectContext(user.id, params.projectId));
   const body = await readJson<{ query?: unknown }>(request);
   const query = typeof body.query === "string" ? body.query.trim().slice(0, 500) : "";
   if (!query) throw new HttpError(400, "query_required");
-  await consumeAiQuota(env, user.id);
-  const parsed = await runAiJson(env, buildParseFilterPrompt(ctx, user.id, query), (raw) =>
+  await consumeAiQuota(env, ai, user.id, workspaceId);
+  const parsed = await runAiJson(ai, buildParseFilterPrompt(ctx, user.id, query), (raw) =>
     validateParsedNlFilter(ctx, user.id, raw)
   );
   return json(parsed);
@@ -1547,7 +1586,7 @@ route("POST", "/api/workspaces/:slug/projects/:projectId/ai/parse-filter", async
 /** "Break it down": splits a work item or epic into actionable sub-items (preview or create). */
 route("POST", "/api/workspaces/:slug/projects/:projectId/work-items/:itemId/ai/split", async (request, env, params) => {
   if (!isId(params.projectId) || !isId(params.itemId)) throw new HttpError(404, "not_found");
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  const { user, stub, ai, workspaceId } = await resolveAiWorkspace(request, env, params);
   const body = await readJson<{ instruction?: unknown; apply?: unknown; tasks?: unknown }>(request);
   if (Array.isArray(body.tasks)) {
     const validated = validateSplitTasks({ tasks: body.tasks });
@@ -1557,8 +1596,8 @@ route("POST", "/api/workspaces/:slug/projects/:projectId/work-items/:itemId/ai/s
   }
   const ctx = unwrap(await stub.aiSplitContext(user.id, params.projectId, params.itemId));
   const instruction = typeof body.instruction === "string" ? body.instruction.trim().slice(0, 600) : undefined;
-  await consumeAiQuota(env, user.id);
-  const tasks = await runAiJson(env, buildSplitWorkItemPrompt(ctx, instruction), validateSplitTasks);
+  await consumeAiQuota(env, ai, user.id, workspaceId);
+  const tasks = await runAiJson(ai, buildSplitWorkItemPrompt(ctx, instruction), validateSplitTasks);
   if (body.apply === true) {
     const created = unwrap(await stub.applySplitTasks(user.id, params.projectId, params.itemId, tasks));
     return json({ tasks, created });
@@ -1569,10 +1608,10 @@ route("POST", "/api/workspaces/:slug/projects/:projectId/work-items/:itemId/ai/s
 /** Weekly project recap summary grounded in the last 7 days of project activity. */
 route("POST", "/api/workspaces/:slug/projects/:projectId/ai/weekly-recap", async (request, env, params) => {
   if (!isId(params.projectId)) throw new HttpError(404, "not_found");
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  const { user, stub, ai, workspaceId } = await resolveAiWorkspace(request, env, params);
   const ctx = unwrap(await stub.aiWeeklyRecapContext(user.id, params.projectId));
-  await consumeAiQuota(env, user.id);
-  const markdown = await runAi(env, buildWeeklyRecapPrompt(ctx));
+  await consumeAiQuota(env, ai, user.id, workspaceId);
+  const markdown = await runAi(ai, buildWeeklyRecapPrompt(ctx));
   return json({
     markdown,
     html: aiTextToSafeHtml(markdown),
@@ -1585,10 +1624,10 @@ route("POST", "/api/workspaces/:slug/projects/:projectId/ai/weekly-recap", async
 /** Cycle wrap-up summary grounded in cycle completion and carry-over items. */
 route("POST", "/api/workspaces/:slug/projects/:projectId/cycles/:cycleId/ai/wrap-up", async (request, env, params) => {
   if (!isId(params.projectId) || !isId(params.cycleId)) throw new HttpError(404, "not_found");
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  const { user, stub, ai, workspaceId } = await resolveAiWorkspace(request, env, params);
   const ctx = unwrap(await stub.aiCycleWrapUpContext(user.id, params.projectId, params.cycleId));
-  await consumeAiQuota(env, user.id);
-  const markdown = await runAi(env, buildCycleWrapUpPrompt(ctx));
+  await consumeAiQuota(env, ai, user.id, workspaceId);
+  const markdown = await runAi(ai, buildCycleWrapUpPrompt(ctx));
   return json({ markdown, html: aiTextToSafeHtml(markdown), stats: ctx.stats, cycle: ctx.cycle });
 });
 
@@ -2090,7 +2129,7 @@ route("POST", "/api/workspaces/:slug/projects/:projectId/digital-pm/run", async 
 });
 
 route("POST", "/api/workspaces/:slug/projects/:projectId/automations/ai-customize", async (request, env, params) => {
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
+  const { user, stub, ai, workspaceId } = await resolveAiWorkspace(request, env, params);
   const body = await readJson<{ command?: unknown; existingRule?: unknown }>(request);
   const command = typeof body.command === "string" ? body.command.trim().slice(0, 1200) : "";
   if (!command) throw new HttpError(400, "command_required");
@@ -2103,14 +2142,14 @@ route("POST", "/api/workspaces/:slug/projects/:projectId/automations/ai-customiz
   }
 
   const existingRule = body.existingRule ? validateAutomationRuleDraft(body.existingRule, user.id) : null;
-  if (!isAiAvailable(env)) {
+  if (!isAiAvailable(ai)) {
     return json(planAutomationRuleLocally(user.id, command, existingRule));
   }
 
-  await consumeAiQuota(env, user.id);
+  await consumeAiQuota(env, ai, user.id, workspaceId);
   try {
     const promptSpec = buildAutomationCustomizePrompt(ctx.project.name, user.id, command, existingRule);
-    const result = await runAiJson(env, promptSpec, (raw) => validateAutomationCustomizeResponse(raw, user.id));
+    const result = await runAiJson(ai, promptSpec, (raw) => validateAutomationCustomizeResponse(raw, user.id));
     return json(result);
   } catch (error) {
     if (error instanceof HttpError && (error.code === "ai_unavailable" || error.code === "ai_provider_error")) {

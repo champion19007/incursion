@@ -19,7 +19,8 @@ export type TWorkspaceSettingsTabs =
   | "imports"
   | "audit-log"
   | "labels"
-  | "integrations";
+  | "integrations"
+  | "ai";
 export type TWorkspaceSettingsItem = {
   key: TWorkspaceSettingsTabs;
   i18n_label: string;

@@ -342,4 +342,23 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 17,
+    name: "workspace AI keys",
+    up: (sql) => {
+      // A workspace's own Claude, OpenAI or Gemini key, sealed like the SSO secret. With one, AI runs on
+      // their account and skips the free allowance.
+      sql.exec(`
+        CREATE TABLE ai_keys (
+          workspace_id TEXT PRIMARY KEY REFERENCES workspaces(id) ON DELETE CASCADE,
+          provider TEXT NOT NULL CHECK (provider IN ('anthropic', 'openai', 'gemini')),
+          model TEXT NOT NULL,
+          api_key TEXT NOT NULL,
+          last4 TEXT NOT NULL,
+          updated_by TEXT NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];

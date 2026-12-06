@@ -16,6 +16,7 @@ import {
 } from "../ops/backup";
 import { R2_CEILINGS, type TR2WriteKind } from "../r2";
 import { fail, migrate, ok, type TResult } from "../sql";
+import { AI_PROVIDERS, type TAiOwnKey } from "../ai";
 import { seal, unseal } from "../seal";
 import { isIssuer, normaliseIssuer } from "./oidc";
 import { googleEnabled, refreshAccessToken } from "./google";
@@ -49,6 +50,9 @@ export const IP_LIMITS = {
 } as const;
 /** Default daily cap on outgoing email (Resend's free tier allows 100 a day). */
 export const DEFAULT_MAIL_DAILY_LIMIT = 90;
+/** Free AI requests a workspace gets on the built-in model per AI_ALLOWANCE_DAYS, before it needs its own key. */
+export const AI_ALLOWANCE = 50;
+export const AI_ALLOWANCE_DAYS = 30;
 export const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 /** Revoked sessions are kept this long for audit before cleanup. */
 const REVOKED_SESSION_RETENTION_SECONDS = 7 * 24 * 60 * 60;
@@ -1770,12 +1774,114 @@ export class AuthDO extends DurableObject<Env> {
   }
 
   /**
-   * One AI request: at most 20 an hour per person and 120 a day for the whole app, which keeps
-   * Workers AI inside its free daily allowance (10,000 neurons; a Llama 4 Scout request of about
-   * 800 tokens in and 600 out uses about 66).
+   * One request on the built-in model: at most 20 an hour per person and 120 a day for the whole app,
+   * which keeps Workers AI inside its free daily allowance (10,000 neurons; a Llama 4 Scout request of
+   * about 800 tokens in and 600 out uses about 66). A workspace also gets AI_ALLOWANCE requests per
+   * AI_ALLOWANCE_DAYS; after that it adds its own key (Settings > AI). With its own key only a per-person cap
+   * applies (60 an hour), so one member cannot run up the workspace's bill.
    */
-  async allowAiCall(userId: string): Promise<boolean> {
-    return this.allow(`ai:user:${userId}`, 20, 60 * 60) && this.allow("ai:all", 120, 24 * 60 * 60);
+  async allowAiCall(
+    userId: string,
+    workspaceId?: string,
+    ownKey = false
+  ): Promise<"ok" | "ai_resting" | "ai_allowance_used"> {
+    if (ownKey) return this.allow(`ai:own:${userId}`, 60, 60 * 60) ? "ok" : "ai_resting";
+    if (workspaceId && this.aiAllowance(workspaceId).used >= AI_ALLOWANCE) return "ai_allowance_used";
+    if (!this.allow(`ai:user:${userId}`, 20, 60 * 60) || !this.allow("ai:all", 120, 24 * 60 * 60)) return "ai_resting";
+    if (workspaceId) this.allow(`ai:ws:${workspaceId}`, AI_ALLOWANCE, AI_ALLOWANCE_DAYS * 24 * 60 * 60);
+    return "ok";
+  }
+
+  /** How much of the free allowance a workspace has used in the current window. */
+  aiAllowance(workspaceId: string): { used: number; limit: number; resets_at: number | null } {
+    const row = this.sql
+      .exec<{ window_start: number; count: number }>(
+        "SELECT window_start, count FROM rate_limits WHERE key = ?",
+        `ai:ws:${workspaceId}`
+      )
+      .toArray()[0];
+    const window = AI_ALLOWANCE_DAYS * 24 * 60 * 60;
+    return row && now() - row.window_start < window
+      ? { used: row.count, limit: AI_ALLOWANCE, resets_at: row.window_start + window }
+      : { used: 0, limit: AI_ALLOWANCE, resets_at: null };
+  }
+
+  /** A workspace's own AI key, without the key itself. */
+  async aiKeyInfo(workspaceId: string) {
+    const row = this.sql
+      .exec<{ provider: string; model: string; last4: string; updated_at: number }>(
+        "SELECT provider, model, last4, updated_at FROM ai_keys WHERE workspace_id = ?",
+        workspaceId
+      )
+      .toArray()[0];
+    return row ? { configured: true as const, ...row } : { configured: false as const };
+  }
+
+  /** Saves a workspace's own AI key (the caller checked the actor is an admin). A blank key keeps the old one. */
+  async setAiKey(workspaceId: string, actorId: string, input: Record<string, unknown>): Promise<TResult<null>> {
+    const provider = String(input.provider ?? "") as TAiOwnKey["provider"];
+    if (!(provider in AI_PROVIDERS)) return fail(400, "invalid_provider");
+    const model =
+      String(input.model ?? "")
+        .trim()
+        .slice(0, 200) || AI_PROVIDERS[provider].model;
+    const key = typeof input.api_key === "string" ? input.api_key.trim() : "";
+    const existing = this.sql
+      .exec<{ provider: string }>("SELECT provider FROM ai_keys WHERE workspace_id = ?", workspaceId)
+      .toArray()[0];
+    // A key belongs to one provider, so switching provider needs a new key.
+    if (!key && existing?.provider !== provider) return fail(400, "api_key_required");
+    if (key && (key.length < 20 || key.length > 500 || /\s/.test(key))) return fail(400, "invalid_api_key");
+    const t = now();
+    if (!key) {
+      this.sql.exec(
+        "UPDATE ai_keys SET model = ?, updated_by = ?, updated_at = ? WHERE workspace_id = ?",
+        model,
+        actorId,
+        t,
+        workspaceId
+      );
+      return ok(null);
+    }
+    const sealed = await seal(this.env.SESSION_SECRET, "ai-key:v1", workspaceId, key);
+    this.sql.exec(
+      `INSERT INTO ai_keys (workspace_id, provider, model, api_key, last4, updated_by, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(workspace_id) DO UPDATE SET provider = excluded.provider, model = excluded.model,
+         api_key = excluded.api_key, last4 = excluded.last4, updated_by = excluded.updated_by,
+         updated_at = excluded.updated_at`,
+      workspaceId,
+      provider,
+      model,
+      sealed,
+      key.slice(-4),
+      actorId,
+      t
+    );
+    return ok(null);
+  }
+
+  async deleteAiKey(workspaceId: string): Promise<void> {
+    this.sql.exec("DELETE FROM ai_keys WHERE workspace_id = ?", workspaceId);
+  }
+
+  /** The key itself, for server-side AI calls only. Never returned to a browser. */
+  async aiKey(workspaceId: string): Promise<TAiOwnKey | null> {
+    const row = this.sql
+      .exec<{ provider: TAiOwnKey["provider"]; model: string; api_key: string }>(
+        "SELECT provider, model, api_key FROM ai_keys WHERE workspace_id = ?",
+        workspaceId
+      )
+      .toArray()[0];
+    if (!row) return null;
+    try {
+      const apiKey = await unseal(this.env.SESSION_SECRET, "ai-key:v1", workspaceId, row.api_key);
+      return { provider: row.provider, model: row.model, apiKey };
+    } catch {
+      // Sealed under an old SESSION_SECRET: act as if there were no key, until an admin saves it again.
+      console.error("Workspace AI key could not be unsealed", { workspaceId });
+      return null;
+    }
   }
 
   /** Keeps the registry's name in step with the workspace object's (workspace-do.ts renameWorkspace). */

@@ -67,7 +67,7 @@ import {
   type TWebhookEvents,
 } from "./webhooks";
 import { applyDelivery, hookAnswer, hookRowId, normalize, sha256Hex, type THookRequest, type TProvider } from "./hooks";
-import { aiTextToSafeHtml, isAiAvailable, runAiJson } from "../ai";
+import { aiTextToSafeHtml, backgroundAi, runAiJson } from "../ai";
 import {
   buildAutoTriagePrompt,
   validateAutoTriage,
@@ -2311,14 +2311,16 @@ export class WorkspaceDO extends DurableObject<Env> {
   }
 
   private scheduleAutoTriage(actorId: string, projectId: string, workItemId: string) {
-    if (!isAiAvailable(this.env)) return;
+    const workspaceId = this.workspace()?.id;
+    if (!workspaceId) return;
     this.ctx.waitUntil(
       (async () => {
         try {
-          if (!(await authStub(this.env).allowAiCall(actorId))) return;
+          const ai = await backgroundAi(this.env, workspaceId, actorId);
+          if (!ai) return;
           const ctxRes = this.aiIntakeContext(actorId, projectId, workItemId);
           if (!ctxRes.ok) return;
-          const suggestion = await runAiJson(this.env, buildAutoTriagePrompt(ctxRes.value), (raw) =>
+          const suggestion = await runAiJson(ai, buildAutoTriagePrompt(ctxRes.value), (raw) =>
             validateAutoTriage(ctxRes.value, raw)
           );
           this.applyAutoTriage(actorId, projectId, workItemId, suggestion, false);

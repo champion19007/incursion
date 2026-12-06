@@ -14,7 +14,7 @@ import {
 } from "../src/ai-features";
 import { authStub, workspaceStub } from "../src/auth/stub";
 import type { TAiIntakeContext, TAiProjectContext } from "../src/workspace/ai-context";
-import { callJson, createWorkspace, signup } from "./helpers";
+import { addMember, call, callJson, createWorkspace, signup } from "./helpers";
 
 const projectCtx: TAiProjectContext = {
   project: { id: "proj-1", name: "Core", identifier: "CORE" },
@@ -284,9 +284,167 @@ describe("AI assistant & runAi layer", () => {
     for (let n = 0; n < 21; n += 1)
       // oxlint-disable-next-line no-await-in-loop -- the count is the point
       results.push(await auth.allowAiCall(person));
-    expect(results.filter(Boolean)).toHaveLength(20);
-    expect(results.at(-1)).toBe(false);
+    expect(results.filter((r) => r === "ok")).toHaveLength(20);
+    expect(results.at(-1)).toBe("ai_resting");
     // Someone else still has their own allowance.
-    expect(await auth.allowAiCall(crypto.randomUUID())).toBe(true);
+    expect(await auth.allowAiCall(crypto.randomUUID())).toBe("ok");
+  });
+
+  it("gives each workspace a free allowance on the built-in model, then asks for its own key", async () => {
+    const auth = authStub(env);
+    const workspaceId = crypto.randomUUID();
+    const results = [];
+    for (let n = 0; n < 51; n += 1)
+      // oxlint-disable-next-line no-await-in-loop -- the count is the point; a new person each time skips the hourly cap
+      results.push(await auth.allowAiCall(crypto.randomUUID(), workspaceId));
+    expect(results.filter((r) => r === "ok")).toHaveLength(50);
+    expect(results.at(-1)).toBe("ai_allowance_used");
+    const allowance = await auth.aiAllowance(workspaceId);
+    expect(allowance).toMatchObject({ used: 50, limit: 50 });
+    expect(allowance.resets_at).toBeGreaterThan(Date.now() / 1000);
+    // Another workspace is unaffected.
+    expect(await auth.allowAiCall(crypto.randomUUID(), crypto.randomUUID())).toBe("ok");
+  });
+});
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+const own = (provider: "openai" | "gemini") => ({
+  AI_OWN_KEY: { provider, model: `${provider}-model`, apiKey: "sk-test-0123456789abcdef" },
+});
+
+describe("a workspace's own AI key", () => {
+  it("calls OpenAI and Gemini with the key, and names a bad or exhausted key", async () => {
+    const sent: { url: string; auth: string | null; body: Record<string, unknown> }[] = [];
+    let status = 200;
+    const fetchFn = (async (url: string, init?: RequestInit) => {
+      sent.push({
+        url: String(url),
+        auth: new Headers(init?.headers).get("authorization"),
+        body: JSON.parse(String(init?.body)),
+      });
+      return status === 200 ? json({ choices: [{ message: { content: "Done" } }] }) : json({}, status);
+    }) as typeof fetch;
+    expect(await runAi(own("openai"), { system: "sys", prompt: "hi" }, { fetchFn })).toBe("Done");
+    expect(sent[0]).toMatchObject({
+      url: "https://api.openai.com/v1/chat/completions",
+      auth: "Bearer sk-test-0123456789abcdef",
+      body: { model: "openai-model", max_completion_tokens: 8000 },
+    });
+    expect(sent[0]!.body).not.toHaveProperty("temperature");
+    await runAi(own("gemini"), { system: "sys", prompt: "hi" }, { fetchFn });
+    expect(sent[1]!.url).toBe("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions");
+    // Gemini's compatibility layer documents max_tokens, not OpenAI's newer max_completion_tokens.
+    expect(sent[1]!.body).toMatchObject({ max_tokens: 8000, reasoning_effort: "low" });
+    expect(sent[1]!.body).not.toHaveProperty("max_completion_tokens");
+    status = 401;
+    await expect(runAi(own("openai"), { system: "s", prompt: "p" }, { fetchFn })).rejects.toMatchObject({
+      code: "ai_key_invalid",
+    });
+    status = 429;
+    await expect(runAi(own("gemini"), { system: "s", prompt: "p" }, { fetchFn })).rejects.toMatchObject({
+      code: "ai_key_limited",
+    });
+    // A model name the provider does not know comes back as 404 (or 400): say so, not "could not reach".
+    status = 404;
+    await expect(runAi(own("openai"), { system: "s", prompt: "p" }, { fetchFn })).rejects.toMatchObject({
+      code: "ai_model_invalid",
+    });
+  });
+
+  it("calls Claude through the Anthropic SDK with server-side fallback", async () => {
+    let sent: { url: string; headers: Headers; body: Record<string, unknown> } | undefined;
+    let status = 200;
+    const fetchFn = (async (url: string, init?: RequestInit) => {
+      sent = { url: String(url), headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) };
+      if (status !== 200)
+        return json({ type: "error", error: { type: "authentication_error", message: "bad" } }, status);
+      return json({
+        id: "msg_1",
+        type: "message",
+        role: "assistant",
+        model: "claude-opus-5-5",
+        content: [{ type: "text", text: "Plan ready" }],
+        stop_reason: "end_turn",
+        usage: { input_tokens: 5, output_tokens: 2 },
+      });
+    }) as typeof fetch;
+    const ai = {
+      AI_OWN_KEY: { provider: "anthropic" as const, model: "claude-opus-5-5", apiKey: "sk-ant-test-0123456789" },
+    };
+    const history = [{ role: "assistant" as const, content: "Earlier answer" }];
+    expect(await runAi(ai, { system: "Be brief", prompt: "hi", history }, { fetchFn })).toBe("Plan ready");
+    expect(sent!.url).toContain("https://api.anthropic.com/v1/messages");
+    expect(sent!.headers.get("authorization")).toBe("Bearer sk-ant-test-0123456789");
+    expect(sent!.headers.get("anthropic-beta")).toContain("server-side-fallback-2026-07-01");
+    expect(sent!.body).toMatchObject({
+      model: "claude-opus-5-5",
+      system: "Be brief",
+      fallbacks: "default",
+      output_config: { effort: "low" },
+      // A conversation must open with the person, so a leading assistant turn is dropped.
+      messages: [{ role: "user", content: "hi" }],
+    });
+    expect(sent!.body).not.toHaveProperty("temperature");
+    status = 401;
+    await expect(runAi(ai, { system: "s", prompt: "p" }, { fetchFn })).rejects.toMatchObject({
+      code: "ai_key_invalid",
+    });
+  });
+
+  it("still caps each person per hour with an own key, outside the free allowance", async () => {
+    const auth = authStub(env);
+    const person = crypto.randomUUID();
+    const workspaceId = crypto.randomUUID();
+    const results = [];
+    for (let n = 0; n < 61; n += 1)
+      // oxlint-disable-next-line no-await-in-loop -- the count is the point
+      results.push(await auth.allowAiCall(person, workspaceId, true));
+    expect(results.filter((r) => r === "ok")).toHaveLength(60);
+    expect(results.at(-1)).toBe("ai_resting");
+    expect((await auth.aiAllowance(workspaceId)).used).toBe(0);
+  });
+
+  it("lets admins save, change and remove the key, and never sends it back", async () => {
+    const owner = await signup("aikeyowner");
+    const workspace = await createWorkspace(owner, "aikey");
+    const path = `/api/workspaces/${workspace.slug}/ai/settings`;
+    const put = (body: Record<string, unknown>) => callJson(path, { method: "PUT", token: owner.token, body });
+    const empty = await callJson(path, { token: owner.token });
+    expect(empty.body).toMatchObject({ key: { configured: false }, allowance: { used: 0, limit: 50 } });
+    expect((await put({ provider: "llama", api_key: "sk-test-0123456789abcdef" })).body).toMatchObject({
+      error: "invalid_provider",
+    });
+    expect((await put({ provider: "openai", api_key: "short" })).body).toMatchObject({ error: "invalid_api_key" });
+    expect((await put({ provider: "openai" })).body).toMatchObject({ error: "api_key_required" });
+
+    const key = "sk-test-0123456789abcdefWXYZ";
+    expect(
+      (await call(path, { method: "PUT", token: owner.token, body: { provider: "openai", api_key: key } })).status
+    ).toBe(204);
+    const saved = await callJson(path, { token: owner.token });
+    expect(saved.body).toMatchObject({
+      key: { configured: true, provider: "openai", model: "gpt-6-luna", last4: "WXYZ" },
+    });
+    expect(JSON.stringify(saved.body)).not.toContain(key);
+    expect(await authStub(env).aiKey(workspace.id)).toMatchObject({ provider: "openai", apiKey: key });
+    // Members see which model answers, but only admins can open the settings.
+    const status = await callJson(`/api/workspaces/${workspace.slug}/ai/status`, { token: owner.token });
+    expect(status.body).toEqual({ available: true, model: "gpt-6-luna", provider: "openai" });
+    const member = await signup("aikeymember");
+    await addMember(workspace.slug, owner, member, 15);
+    expect((await call(path, { token: member.token })).status).toBe(403);
+
+    // A blank key keeps the old one; switching provider needs a new key.
+    expect(
+      (await call(path, { method: "PUT", token: owner.token, body: { provider: "openai", model: "gpt-6.2-sol" } }))
+        .status
+    ).toBe(204);
+    expect(await authStub(env).aiKey(workspace.id)).toMatchObject({ model: "gpt-6.2-sol", apiKey: key });
+    expect((await put({ provider: "anthropic" })).body).toMatchObject({ error: "api_key_required" });
+
+    expect((await call(path, { method: "DELETE", token: owner.token })).status).toBe(204);
+    expect((await callJson(path, { token: owner.token })).body).toMatchObject({ key: { configured: false } });
+    expect(await authStub(env).aiKey(workspace.id)).toBeNull();
   });
 });

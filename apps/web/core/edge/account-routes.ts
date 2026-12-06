@@ -418,7 +418,18 @@ route("GET", "/api/timezones", () => timezoneList());
 
 // AI assistant
 
+/** Free allowance and own-key refusals (Settings > AI assistant). */
+const AI_KEY_ERRORS: Record<string, string> = {
+  ai_allowance_used:
+    "This workspace has used its free AI requests for this month. An admin can add your own Claude, OpenAI or Gemini key in Settings > AI assistant.",
+  ai_key_invalid: "The workspace's AI key was refused. An admin can check it in Settings > AI assistant.",
+  ai_key_limited: "The AI provider says the workspace's key is over its limit or out of credit.",
+  ai_model_invalid:
+    "The AI provider refused the request. An admin can check the model name in Settings > AI assistant.",
+};
+
 const AI_ERRORS: Record<string, string> = {
+  ...AI_KEY_ERRORS,
   ai_resting: "The AI assistant has done enough for now. Try again in a while.",
   ai_unavailable: "The AI assistant is not available here.",
 };
@@ -551,6 +562,7 @@ route("PATCH", "/api/workspaces/:slug/sidebar-preferences/:key", (request, conte
 });
 
 const AI_FEATURE_ERRORS: Record<string, string> = {
+  ...AI_KEY_ERRORS,
   prompt_required: "Please describe what you want AI to create.",
   command_required: "Please enter a command or question for the AI Agent.",
   query_required: "Please enter a filter description.",

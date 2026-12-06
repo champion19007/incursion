@@ -1,10 +1,10 @@
 {
-  "name": "plane",
+  "name": "incursion",
   "version": "1.4.3",
   "private": true,
-  "description": "Open-source project management that unlocks customer value",
+  "description": "Incursion: project management for software teams",
   "license": "AGPL-3.0",
-  "repository": "https://github.com/makeplane/plane.git",
+  "repository": "https://github.com/champion19007/qwertyqas.git",
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev --concurrency=18",

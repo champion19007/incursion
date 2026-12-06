@@ -18,7 +18,8 @@ import { AuthenticationWrapper } from "@/lib/wrappers/authentication-wrapper";
 function ResetPasswordPage() {
   return (
     <DefaultLayout>
-      <AuthenticationWrapper pageType={EPageTypes.NON_AUTHENTICATED}>
+      {/* Public: the one-use token in the link is what allows the change, signed in or not. */}
+      <AuthenticationWrapper pageType={EPageTypes.PUBLIC}>
         <div className="relative z-10 flex h-screen w-screen flex-col items-center overflow-hidden overflow-y-auto px-8 pt-6 pb-10">
           <AuthHeader type={EAuthModes.SIGN_IN} />
           <ResetPasswordForm />

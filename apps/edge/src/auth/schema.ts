@@ -361,4 +361,21 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 18,
+    name: "password reset links",
+    up: (sql) => {
+      // Settings > Security and "Forgot password": an emailed link that sets a new password once.
+      sql.exec(`
+        CREATE TABLE password_resets (
+          token_hash TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          created_at INTEGER NOT NULL,
+          expires_at INTEGER NOT NULL,
+          used_at INTEGER
+        ) STRICT;
+        CREATE INDEX password_resets_user ON password_resets(user_id, created_at);
+      `);
+    },
+  },
 ];

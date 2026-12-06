@@ -146,7 +146,8 @@ const clientIp = (request: Request) => request.headers.get("cf-connecting-ip") ?
 
 /**
  * Joins the workspaces this person was invited to by email (auth/auth-do.ts invitations). Runs on
- * every sign-in; an invitation whose inviter is no longer an admin is dropped.
+ * sign-ins that proved the address (afterSignIn); an invitation whose inviter is no longer an admin
+ * is dropped.
  */
 const acceptInvitations = async (env: Env, user: TUser) => {
   for (const invitation of await authStub(env).takeInvitations(user.email)) {
@@ -162,7 +163,8 @@ const acceptInvitations = async (env: Env, user: TUser) => {
 
 /** After any sign-in: pending invitations are joined and the session notes its browser. */
 const afterSignIn = async (request: Request, env: Env, user: TUser, session: TSession) => {
-  await acceptInvitations(env, user);
+  // A password sign-in proves nothing about the inbox, so it must not claim invitations sent there.
+  if (provedEmail(session)) await acceptInvitations(env, user);
   await authStub(env).tagSession(session.id, request.headers.get("user-agent") ?? "");
 };
 
@@ -283,6 +285,29 @@ route("POST", "/api/auth/magic-link", async (request, env) => {
     })
   );
   return json({ sent: true }, { status: 202 });
+});
+
+route("POST", "/api/auth/password-reset", async (request, env) => {
+  const body = await readJson<{ email?: unknown }>(request);
+  unwrap(
+    await authStub(env).requestPasswordReset({
+      email: normaliseEmail(body.email),
+      appOrigin: env.APP_ORIGIN,
+      clientIp: clientIp(request),
+    })
+  );
+  return json({ sent: true }, { status: 202 });
+});
+
+// POST only, like magic links: a GET would let mail scanners spend the link.
+route("POST", "/api/auth/password-reset/confirm", async (request, env) => {
+  const body = await readJson<{ token?: unknown; newPassword?: unknown }>(request);
+  if (typeof body.token !== "string" || body.token.length < 20 || body.token.length > 100) {
+    throw new HttpError(400, "invalid_or_expired_link");
+  }
+  const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+  unwrap(await authStub(env).resetPassword({ token: body.token, newPassword }));
+  return json({ ok: true });
 });
 
 // POST only: mail scanners prefetch GET links, which would burn a single-use token.
@@ -1186,9 +1211,10 @@ route("PUT", "/api/workspaces/:slug/domains", async (request, env, params) => {
   return json({ domains: saved });
 });
 
-/** A sign-in by email link or Google proved the address; a password alone did not. */
-const provedEmail = (session: TSession | null) =>
-  session?.method === "magic_link" || session?.method === "google" || session?.method === "sso";
+/** A sign-in by email link, Google, GitHub (verified email only) or SSO proved the address; a password did not. */
+function provedEmail(session: TSession | null) {
+  return ["magic_link", "google", "github", "sso"].includes(session?.method ?? "");
+}
 
 route("GET", "/api/users/me/joinable-workspaces", async (request, env) => {
   const { user, session } = await authenticate(request, env);

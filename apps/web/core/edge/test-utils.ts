@@ -436,7 +436,7 @@ export type TTestEdge = {
   /** Slack webhook addresses handed to the server, by connection id. */
   slackWebhooks: Map<string, string>;
   /** Addresses a sign-in link was requested for. */
-  signInLinks: string[];
+  resetLinks: string[];
 };
 
 /** A ready local copy for one workspace and a context for calling routes. */
@@ -457,7 +457,7 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
   /** A person's own stored values (the server's user_data), by key. */
   const userData = new Map<string, string>();
   const invitations: TEdgeInvitation[] = [];
-  const signInLinks: string[] = [];
+  const resetLinks: string[] = [];
   const webhooks: TEdgeWebhook[] = [];
   const published = new Map<string, Record<string, unknown>>();
   const copy = new LocalCopy();
@@ -517,8 +517,8 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
     },
     webhookSecret: (_slug, integrationId) => Promise.resolve(`secret-for-${integrationId}`),
     authConfig: () => Promise.resolve({ allowSignup: true, googleEnabled: false, githubEnabled: false }),
-    requestSignInLink: (email: string) => {
-      signInLinks.push(email);
+    requestPasswordReset: (email: string) => {
+      resetLinks.push(email);
       return Promise.resolve();
     },
     userData: (key) => Promise.resolve(userData.get(key) ?? null),
@@ -833,5 +833,5 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
     writeWaitMs: options.writeWaitMs ?? 1000,
     currentPath: () => path.value,
   };
-  return { context, copy, client, server, me, workspace, members, path, slackWebhooks, signInLinks };
+  return { context, copy, client, server, me, workspace, members, path, slackWebhooks, resetLinks };
 };

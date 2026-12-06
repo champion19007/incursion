@@ -7,10 +7,10 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { authStub } from "../src/auth/stub";
-import { addMember, call, callJson, createWorkspace, signup, uniqueEmail } from "./helpers";
+import { addMember, call, callJson, capturedMagicToken, createWorkspace, signup, uniqueEmail } from "./helpers";
 
 describe("email invitations", () => {
-  it("invites a new address, emails it, and adds it to the workspace when it signs up", async () => {
+  it("invites a new address and adds it to the workspace once it opens the emailed link", async () => {
     const admin = await signup("admin");
     const workspace = await createWorkspace(admin);
     const email = uniqueEmail("invitee");
@@ -27,8 +27,8 @@ describe("email invitations", () => {
     });
     expect(pending.body.invitations.map((i) => i.email)).toEqual([email]);
 
-    const signed = await callJson<{ token: string }>("/api/auth/signup", {
-      body: { email, password: "a-strong-password", displayName: "Invitee" },
+    const signed = await callJson<{ token: string }>("/api/auth/magic-link/verify", {
+      body: { token: await capturedMagicToken(email) },
     });
     expect(signed.status).toBe(201);
     // In the workspace straight away, and the invitation is used up.
@@ -37,6 +37,23 @@ describe("email invitations", () => {
       token: admin.token,
     });
     expect(after.body.invitations).toEqual([]);
+  });
+
+  it("does not let a password sign-up with the invited address take the seat", async () => {
+    const admin = await signup("admin");
+    const workspace = await createWorkspace(admin);
+    const email = uniqueEmail("squatter");
+    await call(`/api/workspaces/${workspace.slug}/invites`, { token: admin.token, body: { email, role: 20 } });
+    // Sign-ups are open in tests; a password sign-up proves nothing about the inbox.
+    const squatter = await callJson<{ token: string }>("/api/auth/signup", {
+      body: { email, password: "a-strong-password" },
+    });
+    expect(squatter.status).toBe(201);
+    expect((await call(`/api/workspaces/${workspace.slug}`, { token: squatter.body.token })).status).toBe(403);
+    const pending = await callJson<{ invitations: unknown[] }>(`/api/workspaces/${workspace.slug}/invites`, {
+      token: admin.token,
+    });
+    expect(pending.body.invitations).toHaveLength(1);
   });
 
   it("lets only workspace admins invite, list and cancel, and not for addresses that have an account", async () => {
@@ -106,5 +123,19 @@ describe("a person's own data", () => {
     expect(
       (await call("/api/users/me/name", { method: "PATCH", token: admin.token, body: { displayName: " " } })).status
     ).toBe(400);
+  });
+});
+
+describe("invitations when sign-ups are closed", () => {
+  it("lets the invited address in only through the emailed link, not a password sign-up", async () => {
+    const admin = await signup("admin");
+    const workspace = await createWorkspace(admin);
+    const email = uniqueEmail("closed");
+    await call(`/api/workspaces/${workspace.slug}/invites`, { token: admin.token, body: { email, role: 15 } });
+    const auth = authStub(env);
+    const password = await auth.signup({ email, password: "a-strong-password", allowSignup: false });
+    expect(password).toEqual({ ok: false, status: 403, code: "signup_disabled" });
+    const linked = await auth.verifyMagicLink({ token: await capturedMagicToken(email), allowSignup: false });
+    expect(linked).toMatchObject({ ok: true, value: { created: true } });
   });
 });

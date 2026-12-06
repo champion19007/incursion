@@ -46,7 +46,67 @@ const defaultShowPassword = {
   confirmPassword: false,
 };
 
+/**
+ * Edge: the password changes through an emailed link that works once and expires in 30 minutes, so
+ * nobody types the current password here and a stolen open session can't quietly change it.
+ */
+const PasswordByEmail = observer(function PasswordByEmail() {
+  const { data: currentUser } = useUser();
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const email = currentUser?.email ?? "";
+
+  const send = async () => {
+    setState("sending");
+    const response = await fetch("/api/auth/password-reset", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email }),
+    }).catch(() => null);
+    if (response?.ok) return setState("sent");
+    setState("idle");
+    const code = ((await response?.json().catch(() => null)) as { error?: string } | null)?.error;
+    setToast({
+      type: TOAST_TYPE.ERROR,
+      title: "Couldn't send the email",
+      message:
+        code === "too_many_requests" || code === "rate_limited"
+          ? "You asked for several links just now. Wait 15 minutes and try again."
+          : code === "sso_required"
+            ? "Your company manages your password through single sign-on."
+            : "Please try again in a moment.",
+    });
+  };
+
+  return (
+    <div className="size-full">
+      <ProfileSettingsHeading
+        title={currentUser?.is_password_autoset ? "Set a password" : "Change password"}
+        description="We'll email you a link to choose a new password. It works once and expires in 30 minutes."
+      />
+      <div className="mt-6 flex max-w-[560px] flex-col gap-3 rounded-lg border border-subtle p-4">
+        <p className="text-13 text-secondary">
+          The link goes to <span className="font-medium text-primary">{email}</span>. Using it signs you out on every
+          device.
+        </p>
+        <div className="flex items-center gap-3">
+          <Button variant="primary" loading={state === "sending"} onClick={() => void send()}>
+            {state === "sent" ? "Send another link" : "Send reset link"}
+          </Button>
+          {state === "sent" && <span className="text-13 text-success-primary">Sent. Check your inbox.</span>}
+        </div>
+      </div>
+      <ActiveSessions />
+    </div>
+  );
+});
+
 export const SecurityProfileSettings = observer(function SecurityProfileSettings() {
+  if (isEdgeBackend) return <PasswordByEmail />;
+  return <PasswordForm />;
+});
+
+const PasswordForm = observer(function PasswordForm() {
   // store
   const { data: currentUser, changePassword } = useUser();
   // states
@@ -274,7 +334,6 @@ export const SecurityProfileSettings = observer(function SecurityProfileSettings
           </div>
         </div>
       </form>
-      {isEdgeBackend && <ActiveSessions />}
     </div>
   );
 });

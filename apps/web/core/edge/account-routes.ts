@@ -139,14 +139,14 @@ route("GET", "/api/users/me/instance-admin", async (_r, context) => ({
 }));
 
 /**
- * "Forgot password": emails a one-time sign-in link. Signed in by it, the person sets a new
- * password in their profile without the old one (apps/edge auth-do.ts).
+ * "Forgot password": emails a link to /accounts/reset-password that sets a new password once
+ * (apps/edge auth-do.ts requestPasswordReset).
  */
 route("POST", "/auth/forgot-password", async (request, context) => {
   const email = String(bodyOf(request.body).email ?? "").trim();
   if (!email) throw new EdgeHttpError(400, { error: "Enter your email address." });
-  await context.api.requestSignInLink(email);
-  return { message: "If that address has an account, a sign-in link is on its way." };
+  await context.api.requestPasswordReset(email);
+  return { message: "If that address has an account, a link to reset your password is on its way." };
 });
 route("GET", "/api/users/me/profile", async (_r, context) => profileOf(await context.api.me(), context));
 route("PATCH", "/api/users/me/profile", async (request, context) => {
@@ -374,11 +374,11 @@ route("POST", "/api/workspaces/:slug/invitations", async (request, context, { sl
       error: `Could not add: ${failed.join(", ")}.`,
     });
   }
-  // The invitation stands; they join as soon as they sign up with that address.
+  // The invitation stands; they join once they sign in in a way that proves the address.
   if (notEmailed.length > 0) {
     return {
       email_not_sent: true,
-      message: `No email could be sent to ${notEmailed.join(", ")}. Send them this link to sign up with that address: ${globalThis.location?.origin ?? ""}/sign-up`,
+      message: `No email could be sent to ${notEmailed.join(", ")}. They can still join by choosing "Continue with Google" or GitHub with that address on the sign-in page.`,
     };
   }
   return { message: "Members added or invited" };

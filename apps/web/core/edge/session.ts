@@ -382,8 +382,8 @@ export interface IEdgeApi {
   regenerateWebhookSecret(slug: string, webhookId: string): Promise<TEdgeWebhook>;
   /** What the sign-in screen offers: new sign-ups (ALLOW_SIGNUP) and Google sign-in. */
   authConfig(): Promise<{ allowSignup: boolean; googleEnabled: boolean; githubEnabled: boolean }>;
-  /** Emails a one-time sign-in link (also the way back in after a forgotten password). */
-  requestSignInLink(email: string): Promise<void>;
+  /** Emails a link that sets a new password; it works once and expires in 30 minutes. */
+  requestPasswordReset(email: string): Promise<void>;
   /** Which kinds of email notification this person gets (Plane's field names). */
   emailPreferences(): Promise<Record<string, boolean>>;
   setEmailPreferences(changes: Record<string, unknown>): Promise<Record<string, boolean>>;
@@ -728,8 +728,8 @@ export const createEdgeApi = (): IEdgeApi => {
         githubEnabled: data.githubEnabled === true,
       };
     },
-    requestSignInLink: async (email) => {
-      await request("/api/auth/magic-link", { method: "POST", body: { email } });
+    requestPasswordReset: async (email) => {
+      await request("/api/auth/password-reset", { method: "POST", body: { email } });
     },
     setSlackWebhook: async (slug, integrationId, url) => {
       await request(

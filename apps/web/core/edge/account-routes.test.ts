@@ -18,12 +18,12 @@ const call = async (context: TEdgeContext, method: string, url: string, body?: u
 };
 
 describe("signing in and inviting on edge", () => {
-  it("sends a sign-in link for a forgotten password, and says email works", async () => {
-    const { context, signInLinks } = await createTestEdge();
+  it("sends a password reset link for a forgotten password, and says email works", async () => {
+    const { context, resetLinks } = await createTestEdge();
     expect((await call(context, "GET", "/api/instances/")).data.config).toMatchObject({ is_smtp_configured: true });
     expect((await call(context, "POST", "/auth/forgot-password/", { email: "" })).status).toBe(400);
     expect((await call(context, "POST", "/auth/forgot-password/", { email: "bob@example.com" })).status).toBe(201);
-    expect(signInLinks).toEqual(["bob@example.com"]);
+    expect(resetLinks).toEqual(["bob@example.com"]);
   });
 
   it("shows the GitHub and Google buttons only when the Worker has them configured", async () => {
@@ -41,13 +41,13 @@ describe("signing in and inviting on edge", () => {
     expect((await call(context, "GET", "/api/users/me/instance-admin/")).data).toEqual({ is_instance_admin: false });
   });
 
-  it("gives the sign-up link to share when an invitation email could not go out", async () => {
+  it("says how they can still join when an invitation email could not go out", async () => {
     const { context } = await createTestEdge();
     const invite = (email: string) =>
       call(context, "POST", "/api/workspaces/acme/invitations/", { emails: [{ email, role: 15 }] });
     expect((await invite("new@newco.test")).data).toEqual({ message: "Members added or invited" });
     const unsent = await invite("nomail@newco.test");
     expect(unsent.data).toMatchObject({ email_not_sent: true });
-    expect(String(unsent.data.message)).toContain("/sign-up");
+    expect(String(unsent.data.message)).toContain("Continue with Google");
   });
 });

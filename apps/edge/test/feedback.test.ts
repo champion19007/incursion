@@ -72,7 +72,7 @@ describe("operator alerts", () => {
 });
 
 describe("invitations", () => {
-  it("say whether their email went out, and the email links to sign-up with the address", async () => {
+  it("say whether their email went out, and the email carries a one-use join link", async () => {
     const admin = await signup("inviter");
     const workspace = await createWorkspace(admin, "invites");
     const email = uniqueEmail("newcomer");
@@ -81,8 +81,8 @@ describe("invitations", () => {
       body: { email, role: 15 },
     });
     expect(made.body.invitation.emailSent).toBe(true);
-    expect((await authStub(env).capturedMail(email)).at(-1)!.body).toContain(
-      `/sign-up?email=${encodeURIComponent(email)}`
+    expect((await authStub(env).capturedMail(email)).at(-1)!.body).toMatch(
+      /\/auth\/magic-link\?token=[A-Za-z0-9_%-]{20,}/
     );
   });
 });

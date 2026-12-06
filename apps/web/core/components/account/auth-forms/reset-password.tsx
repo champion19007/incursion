@@ -6,6 +6,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 // icons
 import { Eye, EyeOff } from "lucide-react";
@@ -16,6 +17,7 @@ import { Button } from "@plane/propel/button";
 import { Input, PasswordStrengthIndicator } from "@plane/ui";
 // components
 import { getPasswordStrength } from "@plane/utils";
+import { isEdgeBackend } from "@/edge/config";
 // helpers
 import type { EAuthenticationErrorCodes, TAuthErrorInfo } from "@/helpers/authentication.helper";
 import { EErrorAlertType, authErrorHandler } from "@/helpers/authentication.helper";
@@ -60,6 +62,30 @@ export const ResetPasswordForm = observer(function ResetPasswordForm() {
   const [isPasswordInputFocused, setIsPasswordInputFocused] = useState(false);
   const [isRetryPasswordInputFocused, setIsRetryPasswordInputFocused] = useState(false);
   const [errorInfo, setErrorInfo] = useState<TAuthErrorInfo | undefined>(undefined);
+  // Edge: the emailed link carries only a one-use token, and the form posts it with the new password.
+  const [edgeState, setEdgeState] = useState<{ sending?: boolean; done?: boolean; error?: string }>({});
+
+  const submitOnEdge = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setEdgeState({ sending: true });
+    const response = await fetch("/api/auth/password-reset/confirm", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token, newPassword: resetFormData.password }),
+    }).catch(() => null);
+    if (response?.ok) return setEdgeState({ done: true });
+    const code = ((await response?.json().catch(() => null)) as { error?: string } | null)?.error;
+    setEdgeState({
+      error:
+        code === "invalid_or_expired_link"
+          ? "This link has already been used or has expired. Ask for a new one."
+          : code === "weak_password"
+            ? "Choose a longer password."
+            : "Couldn't change your password. Please try again.",
+    });
+  };
+
   // plane hooks
   const { t } = useTranslation();
 
@@ -76,11 +102,11 @@ export const ResetPasswordForm = observer(function ResetPasswordForm() {
 
   const isButtonDisabled = useMemo(
     () =>
-      !!resetFormData.password &&
-      getPasswordStrength(resetFormData.password) === E_PASSWORD_STRENGTH.STRENGTH_VALID &&
-      resetFormData.password === resetFormData.confirm_password
-        ? false
-        : true,
+      !(
+        !!resetFormData.password &&
+        getPasswordStrength(resetFormData.password) === E_PASSWORD_STRENGTH.STRENGTH_VALID &&
+        resetFormData.password === resetFormData.confirm_password
+      ),
     [resetFormData]
   );
 
@@ -93,6 +119,21 @@ export const ResetPasswordForm = observer(function ResetPasswordForm() {
     }
   }, [error_code]);
 
+  if (isEdgeBackend && edgeState.done)
+    return (
+      <FormContainer>
+        <AuthFormHeader
+          title="Password changed"
+          description="You're signed out everywhere. Sign in with your new password."
+        />
+        <Link href="/" className="w-full">
+          <Button variant="primary" className="w-full" size="xl">
+            {t("auth.common.back_to_sign_in")}
+          </Button>
+        </Link>
+      </FormContainer>
+    );
+
   const password = resetFormData?.password ?? "";
   const confirmPassword = resetFormData?.confirm_password ?? "";
   const renderPasswordMatchError = !isRetryPasswordInputFocused || confirmPassword.length >= password.length;
@@ -104,13 +145,22 @@ export const ResetPasswordForm = observer(function ResetPasswordForm() {
       {errorInfo && errorInfo?.type === EErrorAlertType.BANNER_ALERT && (
         <AuthBanner message={errorInfo.message} handleBannerData={(value) => setErrorInfo(value)} />
       )}
+      {edgeState.error && (
+        <p className="rounded-md bg-danger-subtle px-3 py-2 text-13 text-danger-primary">
+          {edgeState.error}{" "}
+          <Link href="/accounts/forgot-password" className="underline">
+            Send a new link
+          </Link>
+        </p>
+      )}
       <form
         className="space-y-4"
         method="POST"
         action={`${API_BASE_URL}/auth/reset-password/${uidb64?.toString()}/${token?.toString()}/`}
+        onSubmit={isEdgeBackend ? (event) => void submitOnEdge(event) : undefined}
       >
         <input type="hidden" name="csrfmiddlewaretoken" value={csrfToken} />
-        <div className="space-y-1">
+        <div className={isEdgeBackend ? "hidden" : "space-y-1"}>
           <label className="text-13 font-medium text-tertiary" htmlFor="email">
             {t("auth.common.email.label")}
           </label>
@@ -145,7 +195,6 @@ export const ResetPasswordForm = observer(function ResetPasswordForm() {
               onFocus={() => setIsPasswordInputFocused(true)}
               onBlur={() => setIsPasswordInputFocused(false)}
               autoComplete="new-password"
-              autoFocus
             />
             {showPassword.password ? (
               <EyeOff
@@ -195,7 +244,14 @@ export const ResetPasswordForm = observer(function ResetPasswordForm() {
               <span className="text-13 text-danger-primary">{t("auth.common.password.errors.match")}</span>
             )}
         </div>
-        <Button type="submit" variant="primary" className="w-full" size="xl" disabled={isButtonDisabled}>
+        <Button
+          type="submit"
+          variant="primary"
+          className="w-full"
+          size="xl"
+          disabled={isButtonDisabled || edgeState.sending}
+          loading={edgeState.sending}
+        >
           {t("auth.common.password.submit")}
         </Button>
       </form>

@@ -33,6 +33,10 @@ export const MAGIC_LINK_WINDOW_SECONDS = 15 * 60;
 /** Failed password attempts per email address before a temporary lock. */
 export const LOGIN_FAILURE_LIMIT = 10;
 export const LOGIN_LOCK_SECONDS = 15 * 60;
+/** The sign-in link in an invitation email works once, within this long. */
+export const INVITATION_LINK_TTL_SECONDS = 7 * 24 * 60 * 60;
+/** A password reset link works once, within this long. */
+export const PASSWORD_RESET_TTL_SECONDS = 30 * 60;
 /** A magic-link session may set a password without the current one for this long. */
 export const FRESH_SESSION_SECONDS = 15 * 60;
 
@@ -398,6 +402,7 @@ export class AuthDO extends DurableObject<Env> {
         nowSeconds - LOGIN_LOCK_SECONDS
       );
       this.sql.exec("DELETE FROM magic_links WHERE expires_at < ?", nowSeconds);
+      this.sql.exec("DELETE FROM password_resets WHERE expires_at < ?", nowSeconds);
       // The longest window is one day.
       this.sql.exec("DELETE FROM rate_limits WHERE window_start < ?", nowSeconds - 24 * 60 * 60);
     });
@@ -522,7 +527,9 @@ export class AuthDO extends DurableObject<Env> {
     allowSignup: boolean;
     clientIp?: string;
   }): Promise<TResult<{ user: TUser; session: TSession }>> {
-    if (!input.allowSignup && !this.invited(input.email)) return fail(403, "signup_disabled");
+    // An invitation does not open password sign-up: a password proves nothing about the inbox, so
+    // anyone who knew the invited address could take the seat. Invited people use the emailed link.
+    if (!input.allowSignup) return fail(403, "signup_disabled");
     if (!this.allowIp("signup", input.clientIp)) return fail(429, "rate_limited");
     if (!isAcceptablePassword(input.password)) return fail(400, "weak_password");
     if (this.userByEmail(input.email)) return fail(409, "email_taken");
@@ -617,6 +624,80 @@ export class AuthDO extends DurableObject<Env> {
       );
     });
     return ok(null);
+  }
+
+  // Password reset links
+
+  /**
+   * Emails a link that sets a new password. It works once and expires in 30 minutes. Like magic
+   * links, unknown addresses still report success (no account enumeration).
+   */
+  async requestPasswordReset(input: { email: string; appOrigin: string; clientIp?: string }): Promise<TResult<null>> {
+    if (!this.allowIp("magicLink", input.clientIp)) return fail(429, "rate_limited");
+    if (this.ssoRequired(input.email)) return fail(403, "sso_required");
+    const row = this.userByEmail(input.email);
+    if (!row) return ok(null);
+    const t = now();
+    const recent = this.sql
+      .exec<{ n: number }>(
+        "SELECT count(*) AS n FROM password_resets WHERE user_id = ? AND created_at > ?",
+        row.id,
+        t - MAGIC_LINK_WINDOW_SECONDS
+      )
+      .one().n;
+    if (recent >= MAGIC_LINK_LIMIT) return fail(429, "too_many_requests");
+    const day = new Date(t * 1000).toISOString().slice(0, 10);
+    if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) return fail(503, "email_quota_exhausted");
+
+    const token = randomToken(32);
+    this.sql.exec(
+      "INSERT INTO password_resets (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+      await sha256Hex(token),
+      row.id,
+      t,
+      t + PASSWORD_RESET_TTL_SECONDS
+    );
+    const link = `${new URL(input.appOrigin).origin}/accounts/reset-password?token=${encodeURIComponent(token)}`;
+    try {
+      await this.mailer({
+        to: input.email,
+        subject: "Reset your Friday password",
+        text: `Set a new password for Friday:\n\n${link}\n\nThis link works once and expires in 30 minutes. Using it signs you out everywhere else. If you did not ask for it, ignore this email: your password stays the same.`,
+      });
+    } catch (error) {
+      if (error instanceof MailNotConfiguredError) return fail(503, "email_not_configured");
+      throw error;
+    }
+    return ok(null);
+  }
+
+  /** Uses a reset link: sets the password, spends every open link for the person, ends all sessions. */
+  async resetPassword(input: { token: string; newPassword: string }): Promise<TResult<null>> {
+    const t = now();
+    const tokenHash = await sha256Hex(input.token);
+    const link = this.sql
+      .exec<{ user_id: string; expires_at: number; used_at: number | null }>(
+        "SELECT user_id, expires_at, used_at FROM password_resets WHERE token_hash = ?",
+        tokenHash
+      )
+      .toArray()[0];
+    if (!link || link.used_at !== null || link.expires_at < t) return fail(400, "invalid_or_expired_link");
+    const row = this.userById(link.user_id);
+    if (!row) return fail(400, "invalid_or_expired_link");
+    if (!isAcceptablePassword(input.newPassword)) return fail(400, "weak_password");
+    const hash = await hashPassword(input.newPassword, this.iterations);
+    return this.ctx.storage.transactionSync(() => {
+      // Checked again inside the transaction: two tabs racing on one link must not both succeed.
+      const used = this.sql
+        .exec<{ used_at: number | null }>("SELECT used_at FROM password_resets WHERE token_hash = ?", tokenHash)
+        .one().used_at;
+      if (used !== null) return fail(400, "invalid_or_expired_link");
+      this.sql.exec("UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL", t, row.id);
+      this.sql.exec("UPDATE users SET password_hash = ? WHERE id = ?", hash, row.id);
+      this.sql.exec("UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL", t, row.id);
+      this.sql.exec("DELETE FROM login_failures WHERE email = ?", row.email);
+      return ok(null);
+    });
   }
 
   // Magic links
@@ -875,7 +956,16 @@ export class AuthDO extends DurableObject<Env> {
     );
     const inviter = this.userById(input.invitedBy)?.display_name ?? "Someone";
     const site = new URL(input.appOrigin).origin;
-    const signUp = `${site}/sign-up?email=${encodeURIComponent(input.email)}`;
+    // A one-use sign-in link: opening it proves the inbox, creates the account and joins.
+    const token = randomToken(32);
+    this.sql.exec(
+      "INSERT INTO magic_links (token_hash, email, created_at, expires_at) VALUES (?, ?, ?, ?)",
+      await sha256Hex(token),
+      input.email,
+      t,
+      t + INVITATION_LINK_TTL_SECONDS
+    );
+    const join = `${site}/auth/magic-link?token=${encodeURIComponent(token)}`;
     // The invitation stands either way; when no email goes out, the inviter shares the link.
     let emailSent = false;
     try {
@@ -884,8 +974,10 @@ export class AuthDO extends DurableObject<Env> {
         subject: `${inviter} invited you to ${input.workspace.name} on Friday`,
         text:
           `${inviter} invited you to join the workspace "${input.workspace.name}" on Friday.\n\n` +
-          `Sign up at ${signUp} with this address, or choose "Continue with Google" there with it. ` +
-          `You will be added to the workspace as soon as you are in.\n\nIf you were not expecting this, ignore this email.`,
+          `Join here:\n\n${join}\n\n` +
+          `The link works once and expires in 7 days. You can also choose "Continue with Google" at ${site} ` +
+          `with this address. Either way you are added to the workspace as soon as you are in.\n\n` +
+          `If you were not expecting this, ignore this email.`,
       });
       emailSent = true;
     } catch (error) {

@@ -269,3 +269,52 @@ describe("public endpoints", () => {
     expect((await call("/api/health", { method: "DELETE" })).status).toBe(405);
   });
 });
+
+describe("password reset links", () => {
+  it("sets a new password once and signs out every session", async () => {
+    const user = await signup("reset", "first-password");
+    expect((await call("/api/auth/password-reset", { body: { email: user.email } })).status).toBe(202);
+    const token = await capturedMagicToken(user.email);
+    const weak = await callJson("/api/auth/password-reset/confirm", { body: { token, newPassword: "short" } });
+    expect(weak).toMatchObject({ status: 400, body: { error: "weak_password" } });
+    const reset = await call("/api/auth/password-reset/confirm", { body: { token, newPassword: "second-password" } });
+    expect(reset.status).toBe(200);
+    expect((await call("/api/auth/me", { token: user.token })).status).toBe(401);
+    expect((await call("/api/auth/login", { body: { email: user.email, password: "first-password" } })).status).toBe(
+      401
+    );
+    expect((await call("/api/auth/login", { body: { email: user.email, password: "second-password" } })).status).toBe(
+      200
+    );
+    const again = await callJson("/api/auth/password-reset/confirm", {
+      body: { token, newPassword: "third-password" },
+    });
+    expect(again).toMatchObject({ status: 400, body: { error: "invalid_or_expired_link" } });
+  });
+
+  it("using one link spends the others, and a reset link is not a sign-in link", async () => {
+    const user = await signup("reset2");
+    await call("/api/auth/password-reset", { body: { email: user.email } });
+    const older = await capturedMagicToken(user.email);
+    await call("/api/auth/password-reset", { body: { email: user.email } });
+    const newer = await capturedMagicToken(user.email);
+    expect((await call("/api/auth/magic-link/verify", { body: { token: newer } })).status).toBe(400);
+    await call("/api/auth/password-reset/confirm", { body: { token: newer, newPassword: "second-password" } });
+    const stale = await callJson("/api/auth/password-reset/confirm", {
+      body: { token: older, newPassword: "third-password" },
+    });
+    expect(stale).toMatchObject({ status: 400, body: { error: "invalid_or_expired_link" } });
+  });
+
+  it("rejects expired links and answers the same for unknown addresses", async () => {
+    const user = await signup("reset3");
+    await call("/api/auth/password-reset", { body: { email: user.email } });
+    const token = await capturedMagicToken(user.email);
+    await sql("UPDATE password_resets SET expires_at = 0 WHERE user_id = ?", user.id);
+    const expired = await callJson("/api/auth/password-reset/confirm", {
+      body: { token, newPassword: "new-password" },
+    });
+    expect(expired).toMatchObject({ status: 400, body: { error: "invalid_or_expired_link" } });
+    expect((await call("/api/auth/password-reset", { body: { email: uniqueEmail("nobody") } })).status).toBe(202);
+  });
+});

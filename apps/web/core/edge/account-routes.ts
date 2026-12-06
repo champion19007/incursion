@@ -618,23 +618,3 @@ route(
 );
 
 route("GET", "/api/workspaces/:slug/ai/status", (_r, context, { slug }) => runAiRoute(context.api.aiStatus(slug!)));
-
-route("POST", "/api/workspaces/:slug/ai/agent", (request, context, { slug }) => {
-  const body = bodyOf(request.body);
-  return runAiRoute(
-    context.api.runAiAgent(slug!, {
-      ...(typeof body.command === "string" ? { command: body.command } : {}),
-      ...(typeof body.projectId === "string" ? { projectId: body.projectId } : {}),
-      ...(body.apply === true ? { apply: true } : {}),
-      ...(body.compact === true ? { compact: true } : {}),
-      ...(body.autoCompact === true ? { autoCompact: true } : {}),
-      ...(typeof body.compactedSummary === "string" ? { compactedSummary: body.compactedSummary } : {}),
-      ...(Array.isArray(body.history)
-        ? { history: body.history as Parameters<typeof context.api.runAiAgent>[1]["history"] }
-        : {}),
-      ...(body.plan && typeof body.plan === "object"
-        ? { plan: body.plan as Parameters<typeof context.api.runAiAgent>[1]["plan"] }
-        : {}),
-    })
-  );
-});

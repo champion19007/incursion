@@ -91,22 +91,11 @@ import { USER_HEADER } from "./workspace/workspace-do";
 import { PUBLIC_PAGE_HEADERS, renderBoard, renderDiscover, renderItem } from "./public-board";
 import { APP_ONLY_AI_RULES, aiTextToSafeHtml, getConfiguredAiInfo, isAiAvailable, runAi, runAiJson } from "./ai";
 import {
-  AGENT_COMPACT_HARD_RATIO,
-  AGENT_COMPACT_WARN_RATIO,
-  AGENT_CONTEXT_LIMIT_TOKENS,
   APP_REFUSAL_MESSAGE,
-  buildAiAgentPrompt,
   buildAutomationCustomizePrompt,
-  buildCompactSummaryPrompt,
-  compactAgentHistoryLocally,
   detectOffTopicOrInjection,
-  estimateAgentContextTokens,
   isAppOnlyRequest,
-  planAppCommandLocally,
   planAutomationRuleLocally,
-  sanitizeAgentHistory,
-  validateAiAgentPlanInput,
-  validateAiAgentResponse,
   validateAutomationCustomizeResponse,
   validateAutomationRuleDraft,
 } from "./ai-agent";
@@ -1329,154 +1318,6 @@ route("GET", "/api/workspaces/:slug/ai/status", async (request, env, params) => 
   const { user, stub } = await resolveAiWorkspace(request, env, params);
   unwrap(await stub.info(user.id));
   return json(getConfiguredAiInfo(env));
-});
-
-/** App-scoped AI Agent: turns commands into validated plans, clarifying options, or feature guides with thread memory & compaction. */
-route("POST", "/api/workspaces/:slug/ai/agent", async (request, env, params) => {
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
-  const body = await readJson<{
-    command?: unknown;
-    projectId?: unknown;
-    apply?: unknown;
-    plan?: unknown;
-    history?: unknown;
-    compactedSummary?: unknown;
-    compact?: unknown;
-    autoCompact?: unknown;
-  }>(request);
-  const projectId =
-    typeof body.projectId === "string" && body.projectId.trim()
-      ? isId(body.projectId.trim())
-        ? body.projectId.trim()
-        : (() => {
-            throw new HttpError(404, "not_found");
-          })()
-      : undefined;
-
-  let history = sanitizeAgentHistory(body.history);
-  let compactedSummary = typeof body.compactedSummary === "string" ? body.compactedSummary.trim().slice(0, 2000) : "";
-
-  const compactConversation = async () => {
-    const keepTail = 2;
-    const older = history.length > keepTail ? history.slice(0, -keepTail) : history;
-    const keptHistory = history.length > keepTail ? history.slice(-keepTail) : [];
-    if (older.length === 0) {
-      return { compactedSummary, keptHistory: history, summarizedCount: 0 };
-    }
-    if (isAiAvailable(env)) {
-      await consumeAiQuota(env, user.id);
-      try {
-        const promptSpec = buildCompactSummaryPrompt(older, compactedSummary || undefined);
-        const summaryText = await runAi(env, promptSpec);
-        const trimmedSummary = summaryText.trim().slice(0, 1500);
-        if (trimmedSummary) {
-          return { compactedSummary: trimmedSummary, keptHistory, summarizedCount: older.length };
-        }
-      } catch (error) {
-        if (!(error instanceof HttpError && (error.code === "ai_unavailable" || error.code === "ai_provider_error"))) {
-          throw error;
-        }
-      }
-    }
-    return compactAgentHistoryLocally(history, compactedSummary || undefined);
-  };
-
-  if (body.compact === true) {
-    unwrap(await stub.info(user.id));
-    const compacted = await compactConversation();
-    const tokensUsed = estimateAgentContextTokens(compacted.keptHistory, compacted.compactedSummary);
-    return json({
-      compacted,
-      contextUsage: {
-        tokensUsed,
-        tokenLimit: AGENT_CONTEXT_LIMIT_TOKENS,
-        warnRatio: AGENT_COMPACT_WARN_RATIO,
-      },
-    });
-  }
-
-  if (body.plan && body.apply === true) {
-    const ctx = unwrap(await stub.aiAgentContext(user.id, projectId));
-    const validated = validateAiAgentPlanInput(ctx, body.plan);
-    if (!validated) throw new HttpError(400, "invalid_agent_plan");
-    const execution = unwrap(await stub.executeAiAgentPlan(user.id, validated));
-    return json({ mode: "plan", plan: validated, execution });
-  }
-
-  const command = typeof body.command === "string" ? body.command.trim().slice(0, 2000) : "";
-  if (!command) throw new HttpError(400, "command_required");
-
-  const ctx = unwrap(await stub.aiAgentContext(user.id, projectId));
-  if (!isAppOnlyRequest(command, ctx, history)) {
-    return json({ mode: "refusal", summary: "Outside Qwertyqas scope", reply: APP_REFUSAL_MESSAGE });
-  }
-
-  let compactedResult: { compactedSummary: string; keptHistory: typeof history; summarizedCount: number } | undefined;
-  const projectedTokens = estimateAgentContextTokens(
-    [...history, { role: "user", content: command }],
-    compactedSummary || undefined
-  );
-  if (projectedTokens >= Math.floor(AGENT_CONTEXT_LIMIT_TOKENS * AGENT_COMPACT_HARD_RATIO)) {
-    if (body.autoCompact === true) {
-      compactedResult = await compactConversation();
-      compactedSummary = compactedResult.compactedSummary;
-      history = compactedResult.keptHistory;
-    } else {
-      return json({
-        mode: "compact_required",
-        summary: "Context limit reached",
-        reply:
-          "This conversation reached its context limit. Compact older turns to keep going with full project memory.",
-        tokensUsed: projectedTokens,
-        tokenLimit: AGENT_CONTEXT_LIMIT_TOKENS,
-      });
-    }
-  }
-
-  let agentResponse;
-  if (!isAiAvailable(env)) {
-    agentResponse = planAppCommandLocally(ctx, command, history, compactedSummary || undefined);
-  } else {
-    await consumeAiQuota(env, user.id);
-    try {
-      agentResponse = await runAiJson(
-        env,
-        buildAiAgentPrompt(ctx, command, history, compactedSummary || undefined),
-        (raw) => validateAiAgentResponse(ctx, raw)
-      );
-    } catch (error) {
-      if (error instanceof HttpError && (error.code === "ai_unavailable" || error.code === "ai_provider_error")) {
-        agentResponse = planAppCommandLocally(ctx, command, history, compactedSummary || undefined);
-      } else {
-        throw error;
-      }
-    }
-  }
-
-  const tokensAfter = estimateAgentContextTokens(
-    [
-      ...history,
-      { role: "user", content: command },
-      { role: "assistant", content: "summary" in agentResponse ? agentResponse.summary : "" },
-    ],
-    compactedSummary || undefined
-  );
-  const contextUsage = {
-    tokensUsed: tokensAfter,
-    tokenLimit: AGENT_CONTEXT_LIMIT_TOKENS,
-    warnRatio: AGENT_COMPACT_WARN_RATIO,
-  };
-
-  if (agentResponse.mode === "plan" && body.apply === true) {
-    const execution = unwrap(await stub.executeAiAgentPlan(user.id, agentResponse.plan));
-    return json({
-      ...agentResponse,
-      execution,
-      contextUsage,
-      ...(compactedResult ? { compacted: compactedResult } : {}),
-    });
-  }
-  return json({ ...agentResponse, contextUsage, ...(compactedResult ? { compacted: compactedResult } : {}) });
 });
 
 /** { prompt, context? } from a workspace member; answers { response }. */

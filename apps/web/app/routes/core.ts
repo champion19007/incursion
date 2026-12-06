@@ -108,11 +108,6 @@ export const coreRoutes: RouteConfigEntry[] = [
           route(":workspaceSlug/automations", "./(all)/[workspaceSlug]/(projects)/automations/page.tsx"),
         ]),
 
-        // AI Agent: app-scoped Qwen planner and beginner feature guide
-        layout("./(all)/[workspaceSlug]/(projects)/ai-agent/layout.tsx", [
-          route(":workspaceSlug/ai-agent", "./(all)/[workspaceSlug]/(projects)/ai-agent/page.tsx"),
-        ]),
-
         // Stickies
         layout("./(all)/[workspaceSlug]/(projects)/stickies/layout.tsx", [
           route(":workspaceSlug/stickies", "./(all)/[workspaceSlug]/(projects)/stickies/page.tsx"),

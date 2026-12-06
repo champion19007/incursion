@@ -655,14 +655,6 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
       }),
     aiStatus: () =>
       Promise.resolve({ available: true, model: "@cf/meta/llama-4-scout-17b-16e-instruct", provider: "workers_ai" }),
-    runAiAgent: () =>
-      Promise.resolve({
-        mode: "guide",
-        summary: "How Qwertyqas works",
-        reply: "Use Projects, Work Items, Relations, and Risk registers.",
-        highlights: [],
-        suggestedCommands: [],
-      }),
     publishSettings: (_slug, projectId) => Promise.resolve(published.get(projectId) ?? null),
     publishProject: (_slug, projectId, input) => {
       const settings = {

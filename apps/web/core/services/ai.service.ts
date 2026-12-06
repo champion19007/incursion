@@ -7,8 +7,6 @@
 import { API_BASE_URL } from "@plane/constants";
 import type { AI_EDITOR_TASKS } from "@plane/constants";
 import type {
-  TAiAgentPayload,
-  TAiAgentResponse,
   TAiAutoTriageResult,
   TAiCycleWrapUpResult,
   TAiDraftWorkItem,
@@ -110,14 +108,6 @@ export class AIService extends APIService {
 
   async getStatus(workspaceSlug: string): Promise<TAiStatusResult> {
     return this.get(`/api/workspaces/${workspaceSlug}/ai/status`)
-      .then((res) => res?.data)
-      .catch((error) => {
-        throw error?.response?.data ?? error;
-      });
-  }
-
-  async runAgent(workspaceSlug: string, payload: TAiAgentPayload): Promise<TAiAgentResponse> {
-    return this.post(`/api/workspaces/${workspaceSlug}/ai/agent`, payload)
       .then((res) => res?.data)
       .catch((error) => {
         throw error?.response?.data ?? error;

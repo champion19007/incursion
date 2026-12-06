@@ -5,7 +5,7 @@
  */
 
 import React, { useCallback, useMemo, useState } from "react";
-import { Bot, ChevronDown, Columns3, ListOrdered, ReceiptText, Target } from "lucide-react";
+import { ChevronDown, Columns3, ListOrdered, ReceiptText, Target } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { observer } from "mobx-react";
 import Link from "next/link";
@@ -156,16 +156,6 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         sortOrder: 8,
       },
       {
-        i18n_key: "Agent",
-        key: "ai_agent",
-        name: "Agent",
-        href: `/${slug}/ai-agent?projectId=${id}`,
-        icon: Bot,
-        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER, EUserPermissions.GUEST],
-        shouldRender: true,
-        sortOrder: 8.5,
-      },
-      {
         i18n_key: "agile.costs.heading",
         key: "costs",
         name: "Budget & costs",
@@ -222,16 +212,12 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
       // is active
       const isWorkItemActive = item.key === "work_items" && workItemCondition;
       const isEpicActive = item.key === "epics" && epicCondition;
-      const isProjectAgentActive =
-        item.key === "ai_agent" &&
-        pathname.includes(`/${workspaceSlug}/ai-agent`) &&
-        searchParams.get("projectId") === projectId;
       // pathname condition
       const isPathnameActive = pathname.includes(item.href);
       // return
-      return isWorkItemActive || isEpicActive || isProjectAgentActive || isPathnameActive;
+      return isWorkItemActive || isEpicActive || isPathnameActive;
     },
-    [pathname, searchParams, workItem, workItemId, workspaceSlug, projectId]
+    [pathname, workItem, workItemId, projectId]
   );
 
   if (!project) return null;

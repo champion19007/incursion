@@ -122,30 +122,6 @@ export type TAiStatusResult = {
   provider: "custom_url" | "workers_ai" | "none";
 };
 
-export type TAiChatMessage = {
-  role: "user" | "assistant";
-  content: string;
-};
-
-export type TAiAgentClarifyQuestion = {
-  id: string;
-  question: string;
-  allowMultiple?: boolean;
-  options: { label: string; value: string; description?: string }[];
-};
-
-export type TAiAgentContextUsage = {
-  tokensUsed: number;
-  tokenLimit: number;
-  warnRatio: number;
-};
-
-export type TAiAgentCompactResult = {
-  compactedSummary: string;
-  keptHistory: TAiChatMessage[];
-  summarizedCount: number;
-};
-
 export type TAiAgentAutomationDraft = {
   name: string;
   enabled: boolean;
@@ -205,121 +181,6 @@ export type TAiAutomationCustomizeResult =
   | { mode: "rule"; summary: string; reply: string; draft: TAiAgentAutomationDraft }
   | { mode: "refusal"; summary: string; reply: string };
 
-export type TAiAgentPlan = {
-  project:
-    | {
-        mode: "create";
-        name: string;
-        identifier: string;
-        description: string;
-        network?: 0 | 2;
-      }
-    | {
-        mode: "existing";
-        id: string;
-        name: string;
-        identifier: string;
-      };
-  cycle?: {
-    name: string;
-    start_date: string | null;
-    end_date: string | null;
-  } | null;
-  labels: { name: string; color: string }[];
-  items: {
-    ref: string;
-    name: string;
-    description: string;
-    description_html: string;
-    priority: TAiPriority;
-    labels: string[];
-    target_date: string | null;
-  }[];
-  relations: {
-    itemRef: string;
-    relatedRef: string;
-    type: "blocked_by" | "relates_to";
-    note: string;
-  }[];
-  risks: {
-    title: string;
-    description: string;
-    likelihood: "Low" | "Medium" | "High";
-    impact: "Low" | "Medium" | "High";
-    status: "Identified" | "Mitigating" | "Closed";
-    linkedItemRef: string | null;
-  }[];
-  automations?: TAiAgentAutomationDraft[];
-  digitalPm?: Partial<TDigitalPmConfig>;
-};
-
-export type TAiAgentExecutionResult = {
-  project: { id: string; name: string; identifier: string; created: boolean };
-  createdCycle?: { id: string; name: string } | null;
-  createdItems: { ref: string; id: string; key: string; name: string; priority: string }[];
-  createdRelations: { id: string; itemKey: string; relatedKey: string; type: string }[];
-  createdRisks: { id: string; title: string; likelihood: string; impact: string; status: string }[];
-  createdAutomations?: { id: string; name: string }[];
-  digitalPmEnabled?: boolean | null;
-  riskBoardId: string | null;
-};
-
-export type TAiAgentPayload = {
-  command?: string;
-  projectId?: string;
-  apply?: boolean;
-  plan?: TAiAgentPlan;
-  history?: TAiChatMessage[];
-  compactedSummary?: string;
-  compact?: boolean;
-  autoCompact?: boolean;
-};
-
-export type TAiAgentResponse =
-  | {
-      mode: "plan";
-      summary: string;
-      stepsExplained?: string[];
-      plan: TAiAgentPlan;
-      execution?: TAiAgentExecutionResult;
-      contextUsage?: TAiAgentContextUsage;
-      compacted?: TAiAgentCompactResult;
-    }
-  | {
-      mode: "clarify";
-      summary: string;
-      reply: string;
-      questions: TAiAgentClarifyQuestion[];
-      contextUsage?: TAiAgentContextUsage;
-      compacted?: TAiAgentCompactResult;
-    }
-  | {
-      mode: "guide";
-      summary: string;
-      reply: string;
-      highlights: { title: string; detail: string; path?: string }[];
-      suggestedCommands: string[];
-      contextUsage?: TAiAgentContextUsage;
-      compacted?: TAiAgentCompactResult;
-    }
-  | {
-      mode: "refusal";
-      summary: string;
-      reply: string;
-      contextUsage?: TAiAgentContextUsage;
-    }
-  | {
-      mode: "compact_required";
-      summary: string;
-      reply: string;
-      tokensUsed: number;
-      tokenLimit: number;
-    }
-  | {
-      compacted: TAiAgentCompactResult;
-      contextUsage: TAiAgentContextUsage;
-    };
-
 export interface IEdgeApi {
   me(): Promise<TEdgeUser>;
   workspaces(): Promise<TEdgeWorkspace[]>;
@@ -374,7 +235,6 @@ export interface IEdgeApi {
   weeklyRecap(slug: string, projectId: string): Promise<TAiWeeklyRecapResult>;
   cycleWrapUp(slug: string, projectId: string, cycleId: string): Promise<TAiCycleWrapUpResult>;
   aiStatus(slug: string): Promise<TAiStatusResult>;
-  runAiAgent(slug: string, payload: TAiAgentPayload): Promise<TAiAgentResponse>;
   /** Webhooks in Plane's shape (workspace admins); the secret comes back only on create and regenerate. */
   webhooks(slug: string): Promise<TEdgeWebhook[]>;
   createWebhook(slug: string, input: Record<string, unknown>): Promise<TEdgeWebhook>;
@@ -687,11 +547,6 @@ export const createEdgeApi = (): IEdgeApi => {
         { method: "POST", body: {} }
       ),
     aiStatus: (slug) => request(`/api/workspaces/${encodeURIComponent(slug)}/ai/status`),
-    runAiAgent: (slug, payload) =>
-      request(`/api/workspaces/${encodeURIComponent(slug)}/ai/agent`, {
-        method: "POST",
-        body: payload,
-      }),
     webhooks: async (slug) =>
       (await request<{ webhooks: TEdgeWebhook[] }>(`/api/workspaces/${encodeURIComponent(slug)}/webhooks`)).webhooks,
     createWebhook: async (slug, input) =>

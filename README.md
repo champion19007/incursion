@@ -7,6 +7,20 @@
 
 <p align="center"><b>Plan, track and ship software in one fast app you own.</b></p>
 
+<p align="center">
+  <a href="#try-it-in-two-minutes"><b>Try it</b></a> ·
+  <a href="#put-it-online"><b>Put it online</b></a> ·
+  <a href="#what-you-can-do"><b>Features</b></a> ·
+  <a href="CONTRIBUTING.md"><b>Contributing</b></a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/board-dark.webp">
+    <img src="docs/screenshots/board-light.webp" alt="A project board in Incursion, with work items in Backlog, Todo, In Progress and Done columns" width="100%">
+  </picture>
+</p>
+
 Incursion is an open-source alternative to Jira and Linear. Work items, sprints, epics, docs, goals
 and budgets live in one app, so your team doesn't juggle four separate tools.
 
@@ -34,6 +48,16 @@ Then:
 
 Your data stays in `apps/edge/.wrangler/state` between runs.
 
+Want something to look at first? With the app running, fill it with a demo workspace in a second
+terminal:
+
+```sh
+pnpm --filter=edge seed:local
+```
+
+The demo accounts and their password are listed at the top of
+[apps/edge/seed-local.mjs](apps/edge/seed-local.mjs).
+
 ## Put it online
 
 Incursion deploys to your own Cloudflare account. Follow
@@ -43,16 +67,48 @@ sign-in, backups and alerts.
 
 ## What you can do
 
-- **Work items:** tasks, bugs and stories with a rich-text editor, files, sub-items, relations
-  (blocked by, blocking, relates to), priorities, labels and custom properties.
-- **Agile planning:** a backlog, sprints (cycles), epics with progress, estimates and work-in-progress
-  warnings.
-- **Views:** list, board and table layouts with saved filters you can share.
+### Work items
+
+Tasks, bugs and stories with a rich-text editor, files, sub-items, relations (blocked by, blocking,
+relates to), priorities, labels and custom properties. Show them as a list, a board or a table, and
+save filters to share with your team.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/list-dark.webp">
+  <img src="docs/screenshots/list.webp" alt="The work items list, grouped by state" width="100%">
+</picture>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Sprints</h3>
+      <p>Plan work in cycles and watch progress on a burndown chart.</p>
+      <img src="docs/screenshots/cycles.webp" alt="A sprint with its burndown chart">
+    </td>
+    <td width="50%" valign="top">
+      <h3>Agile planning</h3>
+      <p>A backlog, epics with progress, estimates and work-in-progress warnings.</p>
+      <img src="docs/screenshots/backlog.webp" alt="The agile backlog">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Goals and ideas</h3>
+      <p>Goals with measurable key results, linked to the work that gets them done, and an idea board
+      that turns ideas into work.</p>
+      <img src="docs/screenshots/goals.webp" alt="A goal with its linked work items">
+    </td>
+    <td width="50%" valign="top">
+      <h3>Budget and costs</h3>
+      <p>Set a budget per project and compare it with the expenses you record.</p>
+      <img src="docs/screenshots/budget.webp" alt="A project budget compared with recorded expenses">
+    </td>
+  </tr>
+</table>
+
+### And also
+
 - **Docs:** pages your team edits together live, with templates.
-- **Goals and ideas:** goals with measurable key results, and an idea board that turns ideas into
-  work.
-- **Time and money:** time tracking with weekly timesheets, project budgets, hourly rates and
-  expenses.
 - **Automation:** rules that run when work changes.
 - **Integrations:** a REST API, an MCP server so other tools can work with your projects, GitHub,
   GitLab, Bitbucket and Gogs webhooks that create and update work items, and sign-in with Google or

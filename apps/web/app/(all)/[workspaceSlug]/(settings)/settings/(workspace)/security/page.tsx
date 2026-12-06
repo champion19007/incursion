@@ -13,7 +13,7 @@ import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
 import { WorkspaceSettingsTabHeader } from "@/components/settings/workspace/tab-header";
 import { ApprovedDomains } from "@/components/workspace/settings/approved-domains";
-import { ScimProvisioning, SingleSignOn } from "@/components/workspace/settings/single-sign-on";
+import { ScimProvisioning } from "@/components/workspace/settings/scim-provisioning";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUserPermissions } from "@/hooks/store/user";
 
@@ -31,10 +31,9 @@ function SecurityPage() {
       <div className="flex w-full flex-col gap-y-6">
         <SettingsHeading
           title="Security"
-          description="Who can join this workspace, how they sign in, and how your directory manages them."
+          description="Who can join this workspace, and how your directory manages them."
         />
         <ApprovedDomains workspaceSlug={workspaceSlug?.toString() ?? ""} />
-        <SingleSignOn workspaceSlug={workspaceSlug?.toString() ?? ""} />
         <ScimProvisioning workspaceSlug={workspaceSlug?.toString() ?? ""} />
       </div>
     </SettingsContentWrapper>

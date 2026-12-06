@@ -4,12 +4,10 @@
  * See the LICENSE file for details.
  */
 
-import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // icons
-import { Circle, FileText } from "lucide-react";
-import { AiSummaryModal } from "@/components/ai/summary-modal";
+import { Circle } from "lucide-react";
 import {
   EUserPermissions,
   EUserPermissionsLevel,
@@ -46,7 +44,6 @@ export const IssuesHeader = observer(function IssuesHeader() {
   const { t } = useTranslation();
 
   const { currentProjectDetails, loader } = useProject();
-  const [recapOpen, setRecapOpen] = useState(false);
 
   const { toggleCreateIssueModal } = useCommandPalette();
   const { allowPermissions } = useUserPermissions();
@@ -107,20 +104,6 @@ export const IssuesHeader = observer(function IssuesHeader() {
         )}
       </Header.LeftItem>
       <Header.RightItem>
-        {workspaceSlug && projectId && (
-          <Button
-            type="button"
-            variant="secondary"
-            size="lg"
-            onClick={() => setRecapOpen(true)}
-            aria-label="Weekly recap"
-            title="Weekly recap"
-            className="px-2 sm:px-3"
-          >
-            <FileText className="size-3.5 text-tertiary" aria-hidden="true" />
-            <span className="hidden sm:inline">Weekly recap</span>
-          </Button>
-        )}
         <div className="hidden gap-2 md:flex">
           <HeaderFilters
             projectId={projectId}
@@ -145,15 +128,6 @@ export const IssuesHeader = observer(function IssuesHeader() {
           </Button>
         )}
       </Header.RightItem>
-      {workspaceSlug && projectId && (
-        <AiSummaryModal
-          mode="weekly-recap"
-          isOpen={recapOpen}
-          onClose={() => setRecapOpen(false)}
-          workspaceSlug={workspaceSlug.toString()}
-          projectId={projectId.toString()}
-        />
-      )}
     </Header>
   );
 });

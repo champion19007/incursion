@@ -17,7 +17,6 @@ export type TWorkspaceSettingsTabs =
   | "webhooks"
   | "security"
   | "imports"
-  | "audit-log"
   | "labels"
   | "integrations";
 export type TWorkspaceSettingsItem = {

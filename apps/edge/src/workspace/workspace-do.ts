@@ -67,38 +67,9 @@ import {
   type TWebhookEvents,
 } from "./webhooks";
 import { applyDelivery, hookAnswer, hookRowId, normalize, sha256Hex, type THookRequest, type TProvider } from "./hooks";
-import { isAiAvailable, runAiJson } from "../ai";
-import {
-  buildAutoTriagePrompt,
-  validateAutoTriage,
-  type TAutoTriageSuggestion,
-  type TSplitSubTask,
-} from "../ai-features";
-import {
-  readAiCycleWrapUpContext,
-  readAiIntakeContext,
-  readAiProjectContext,
-  readAiSplitContext,
-  readAiWeeklyRecapContext,
-  type TAiCycleWrapUpContext,
-  type TAiIntakeContext,
-  type TAiProjectContext,
-  type TAiRecapContext,
-  type TAiSplitContext,
-} from "./ai-context";
 import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
 import { nextLoopDueMs } from "./sync/automation";
 import { computeNextRunAt, dueRecurringRules, nextRecurringDueMs, resolveRecurringStateId } from "./sync/recurrence";
-import {
-  dueDigitalPmProjects,
-  executeDigitalPmSweep,
-  nextDigitalPmDueMs,
-  readDigitalPmConfig,
-  readDigitalPmRuns,
-  writeDigitalPmConfig,
-  type TDigitalPmConfig,
-  type TDigitalPmRunReport,
-} from "./digital-pm";
 import { TABLE, type TOpType } from "@plane/edge-sync";
 import {
   formatRestRow,
@@ -172,16 +143,6 @@ const count = (keys: string[]) => {
 /** Text for HTML: the three characters that matter. */
 const escapeText = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-export type TAuditEntry = {
-  seq: number;
-  actor: string;
-  action: string;
-  entity: string;
-  entity_id: string;
-  project: string | null;
-  fields: string[];
-  at: number;
-};
 export type TRoadmapModule = {
   id: string;
   name: string;
@@ -537,14 +498,6 @@ export class WorkspaceDO extends DurableObject<Env> {
       for (const userId of result.resync) this.sendToUser(userId, { type: "resync", seq: this.sync.currentSeq() });
       if (op.entity === "intake_item" && "snoozed_till" in op.fields) void this.setNextAlarm();
       if (op.entity === "recurring_work_item") void this.wakeForRecurring();
-      if (op.entity === "intake_item" && op.type === "create") {
-        const committedIntake = result.ops.find(
-          (c) => c.op.entity === "intake_item" && c.op.entityId === op.entityId
-        )?.op;
-        const pid = committedIntake?.projectId;
-        const itemId = String(op.fields.work_item_id ?? committedIntake?.fields.work_item_id ?? "");
-        if (pid && itemId) this.scheduleAutoTriage(actorId, pid, itemId);
-      }
     }
     return result;
   }
@@ -815,7 +768,6 @@ export class WorkspaceDO extends DurableObject<Env> {
     this.wakeupSnoozedIntake();
     this.runLoops(nowMs);
     this.runRecurring(nowMs);
-    await this.runDueDigitalPms(nowMs);
     if (dailyDue) {
       this.sync.compact();
       dropOrphanContents(this.sql);
@@ -848,8 +800,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     const snoozeDue = earliestSnooze > 0 ? earliestSnooze * 1000 : Number.POSITIVE_INFINITY;
     const loopDue = nextLoopDueMs(this.sql) ?? Number.POSITIVE_INFINITY;
     const recurringDue = nextRecurringDueMs(this.sql) ?? Number.POSITIVE_INFINITY;
-    const digitalPmDue = nextDigitalPmDueMs(this.sql) ?? Number.POSITIVE_INFINITY;
-    await this.ctx.storage.setAlarm(Math.min(daily, digest, snoozeDue, loopDue, recurringDue, digitalPmDue));
+    await this.ctx.storage.setAlarm(Math.min(daily, digest, snoozeDue, loopDue, recurringDue));
   }
 
   /** Runs the scheduled automation rules (loops) that are due. */
@@ -863,94 +814,6 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (due === null) return;
     const current = await this.ctx.storage.getAlarm();
     if (current === null || current > due) await this.ctx.storage.setAlarm(due);
-  }
-
-  private async wakeForDigitalPm() {
-    const due = nextDigitalPmDueMs(this.sql);
-    if (due === null) return;
-    const current = await this.ctx.storage.getAlarm();
-    if (current === null || current > due) await this.ctx.storage.setAlarm(due);
-  }
-
-  async runDueDigitalPms(nowMs = Date.now()) {
-    for (const { projectId, config } of dueDigitalPmProjects(this.sql, nowMs)) {
-      const pr = projectRole(this.sql, config.actorId, projectId);
-      if (pr === null || pr < ROLE.ADMIN) continue;
-      try {
-        // oxlint-disable-next-line no-await-in-loop -- serial execution avoids overlapping DO writes
-        await executeDigitalPmSweep({
-          sql: this.sql,
-          env: this.env,
-          actorId: config.actorId,
-          projectId,
-          config,
-          triggeredBy: "schedule",
-          nowMs,
-          submit: (uid, op) => {
-            const res = this.submit(uid, { id: crypto.randomUUID(), clientId: "digital-pm", ts: Date.now(), ...op });
-            return { ok: res.kind === "committed" };
-          },
-        });
-      } catch (error) {
-        console.error("digital pm scheduled sweep failed", projectId, error);
-      }
-    }
-  }
-
-  digitalPmState(
-    actorId: string,
-    projectId: string
-  ): TResult<{ config: TDigitalPmConfig; runs: TDigitalPmRunReport[] }> {
-    const pr = projectRole(this.sql, actorId, projectId);
-    if (pr === null || pr < ROLE.MEMBER) return fail(403, "not_a_project_member");
-    return ok({
-      config: readDigitalPmConfig(this.sql, projectId),
-      runs: readDigitalPmRuns(this.sql, projectId),
-    });
-  }
-
-  updateDigitalPm(
-    actorId: string,
-    projectId: string,
-    patch: Partial<TDigitalPmConfig>
-  ): TResult<{ config: TDigitalPmConfig; runs: TDigitalPmRunReport[] }> {
-    const pr = projectRole(this.sql, actorId, projectId);
-    if (pr === null || pr < ROLE.ADMIN) return fail(403, "admin_required");
-    const config = writeDigitalPmConfig(this.sql, projectId, patch, actorId);
-    void this.wakeForDigitalPm();
-    return ok({
-      config,
-      runs: readDigitalPmRuns(this.sql, projectId),
-    });
-  }
-
-  async runDigitalPmNow(
-    actorId: string,
-    projectId: string
-  ): Promise<TResult<{ config: TDigitalPmConfig; report: TDigitalPmRunReport; runs: TDigitalPmRunReport[] }>> {
-    const pr = projectRole(this.sql, actorId, projectId);
-    if (pr === null || pr < ROLE.ADMIN) return fail(403, "admin_required");
-    const current = readDigitalPmConfig(this.sql, projectId);
-    const activeConfig = { ...current, actorId };
-    const report = await executeDigitalPmSweep({
-      sql: this.sql,
-      env: this.env,
-      actorId,
-      projectId,
-      config: activeConfig,
-      triggeredBy: "manual",
-      nowMs: Date.now(),
-      submit: (uid, op) => {
-        const res = this.submit(uid, { id: crypto.randomUUID(), clientId: "digital-pm", ts: Date.now(), ...op });
-        return { ok: res.kind === "committed" };
-      },
-    });
-    void this.wakeForDigitalPm();
-    return ok({
-      config: readDigitalPmConfig(this.sql, projectId),
-      report,
-      runs: readDigitalPmRuns(this.sql, projectId),
-    });
   }
 
   /** Runs recurring work item schedules that are due, generating items and advancing next_run_at. */
@@ -2226,169 +2089,6 @@ export class WorkspaceDO extends DurableObject<Env> {
     return ok(null);
   }
 
-  // AI context & mutations
-
-  aiProjectContext(actorId: string, projectId: string): TResult<TAiProjectContext> {
-    return readAiProjectContext(this.sql, actorId, projectId);
-  }
-
-  aiIntakeContext(actorId: string, projectId: string, workItemId: string): TResult<TAiIntakeContext> {
-    return readAiIntakeContext(this.sql, actorId, projectId, workItemId);
-  }
-
-  applyAutoTriage(
-    actorId: string,
-    projectId: string,
-    workItemId: string,
-    suggestion: TAutoTriageSuggestion,
-    forcePriority = true
-  ): TResult<{
-    workItemId: string;
-    intakeId: string;
-    priority: string | null;
-    addedLabelIds: string[];
-    duplicateOfId: string | null;
-  }> {
-    const ctxRes = readAiIntakeContext(this.sql, actorId, projectId, workItemId);
-    if (!ctxRes.ok) return ctxRes;
-    const ctx = ctxRes.value;
-
-    const existingLabels = new Set(ctx.item.label_ids);
-    const addedLabelIds = suggestion.label_ids.filter((id) => !existingLabels.has(id));
-    const mergedLabels = addedLabelIds.length > 0 ? [...existingLabels, ...addedLabelIds] : null;
-    const nextPriority =
-      suggestion.priority !== "none" &&
-      (forcePriority || ctx.item.priority === "none") &&
-      suggestion.priority !== ctx.item.priority
-        ? suggestion.priority
-        : null;
-    const nextDuplicate =
-      suggestion.duplicate_of_id &&
-      suggestion.duplicate_of_id !== ctx.existingDuplicateTo &&
-      (!ctx.existingDuplicateTo || forcePriority)
-        ? suggestion.duplicate_of_id
-        : null;
-
-    const itemFields: Record<string, unknown> = {};
-    if (mergedLabels) itemFields.label_ids = mergedLabels;
-    if (nextPriority) itemFields.priority = nextPriority;
-    if (Object.keys(itemFields).length > 0) {
-      const res = this.submit(actorId, {
-        id: crypto.randomUUID(),
-        clientId: "ai-triage",
-        type: "update",
-        entity: "work_item",
-        entityId: workItemId,
-        fields: itemFields,
-        ts: Date.now(),
-      });
-      if (res.kind === "rejected") return fail(res.status, res.code);
-    }
-
-    if (nextDuplicate) {
-      const res = this.submit(actorId, {
-        id: crypto.randomUUID(),
-        clientId: "ai-triage",
-        type: "update",
-        entity: "intake_item",
-        entityId: ctx.intakeId,
-        fields: { duplicate_to: nextDuplicate },
-        ts: Date.now(),
-      });
-      if (res.kind === "rejected") return fail(res.status, res.code);
-    }
-
-    return ok({
-      workItemId,
-      intakeId: ctx.intakeId,
-      priority: nextPriority,
-      addedLabelIds,
-      duplicateOfId: nextDuplicate,
-    });
-  }
-
-  private scheduleAutoTriage(actorId: string, projectId: string, workItemId: string) {
-    if (!isAiAvailable(this.env)) return;
-    this.ctx.waitUntil(
-      (async () => {
-        try {
-          if (!(await authStub(this.env).allowAiCall(actorId))) return;
-          const ctxRes = this.aiIntakeContext(actorId, projectId, workItemId);
-          if (!ctxRes.ok) return;
-          const suggestion = await runAiJson(this.env, buildAutoTriagePrompt(ctxRes.value), (raw) =>
-            validateAutoTriage(ctxRes.value, raw)
-          );
-          this.applyAutoTriage(actorId, projectId, workItemId, suggestion, false);
-        } catch {
-          // Best-effort background triage; manual Auto-triage in Intake remains available.
-        }
-      })()
-    );
-  }
-
-  aiSplitContext(actorId: string, projectId: string, workItemId: string): TResult<TAiSplitContext> {
-    return readAiSplitContext(this.sql, actorId, projectId, workItemId);
-  }
-
-  applySplitTasks(
-    actorId: string,
-    projectId: string,
-    parentItemId: string,
-    tasks: TSplitSubTask[]
-  ): TResult<{ items: { id: string; key: string; name: string; priority: string }[] }> {
-    const ctxRes = readAiSplitContext(this.sql, actorId, projectId, parentItemId);
-    if (!ctxRes.ok) return ctxRes;
-    const ctx = ctxRes.value;
-    const defaultState = this.sql
-      .exec<{ id: string }>(
-        "SELECT id FROM states WHERE project_id = ? AND is_triage = 0 ORDER BY is_default DESC, sort_order ASC LIMIT 1",
-        projectId
-      )
-      .toArray()[0];
-
-    const items: { id: string; key: string; name: string; priority: string }[] = [];
-    for (const task of tasks.slice(0, 12)) {
-      const entityId = crypto.randomUUID();
-      const fields: Record<string, unknown> = {
-        project_id: projectId,
-        name: task.name,
-        description_html: task.description_html,
-        priority: task.priority,
-        parent_id: parentItemId,
-      };
-      if (defaultState) fields.state_id = defaultState.id;
-      const res = this.submit(actorId, {
-        id: crypto.randomUUID(),
-        clientId: "ai-split",
-        type: "create",
-        entity: "work_item",
-        entityId,
-        fields,
-        ts: Date.now(),
-      });
-      if (res.kind !== "committed")
-        return res.kind === "rejected" ? fail(res.status, res.code) : fail(400, "split_failed");
-      const createdRow = this.sql
-        .exec<{ sequence_id: number }>("SELECT sequence_id FROM work_items WHERE id = ?", entityId)
-        .toArray()[0];
-      items.push({
-        id: entityId,
-        key: `${ctx.project.identifier}-${createdRow?.sequence_id ?? 0}`,
-        name: task.name,
-        priority: task.priority,
-      });
-    }
-    return ok({ items });
-  }
-
-  aiWeeklyRecapContext(actorId: string, projectId: string): TResult<TAiRecapContext> {
-    return readAiWeeklyRecapContext(this.sql, actorId, projectId);
-  }
-
-  aiCycleWrapUpContext(actorId: string, projectId: string, cycleId: string): TResult<TAiCycleWrapUpContext> {
-    return readAiCycleWrapUpContext(this.sql, actorId, projectId, cycleId);
-  }
-
   /** Its creator or a workspace admin deletes an initiative (its modules stay). */
   deleteInitiative(actorId: string, id: string): TResult<null> {
     const row = this.sql
@@ -2398,67 +2098,6 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (row.created_by !== actorId && this.roleOf(actorId) !== ROLE.ADMIN) return fail(403, "admin_required");
     this.sql.exec("DELETE FROM initiatives WHERE id = ?", id);
     return ok(null);
-  }
-
-  /**
-   * Workspace settings > Audit log (admins): who changed what and when, newest first, from the sync
-   * log (kept 30 days). Field names only, not their values; people's own rows and rows the server
-   * derives from a change (activity history, snapshots, deliveries) are left out.
-   */
-  auditLog(
-    actorId: string,
-    before: number | null,
-    filter: { actor?: string; entity?: string; project?: string } = {}
-  ): TResult<{ entries: TAuditEntry[]; more: boolean }> {
-    if (this.roleOf(actorId) !== ROLE.ADMIN) return fail(403, "admin_required");
-    const rows = this.sql
-      .exec<{
-        seq: number;
-        actor_id: string;
-        type: string;
-        entity: string;
-        entity_id: string;
-        identifier: string | null;
-        server_ts: number;
-        fields: string;
-        actor_name: string | null;
-      }>(
-        `SELECT o.seq, o.actor_id, o.type, o.entity, o.entity_id, p.identifier, o.server_ts, o.fields,
-           m.display_name AS actor_name
-         FROM oplog o LEFT JOIN projects p ON p.id = o.project_id LEFT JOIN members m ON m.user_id = o.actor_id
-         WHERE o.seq < ?1 AND o.entity NOT IN (
-           'notification', 'favorite', 'work_item_subscription',
-           'work_item_activity', 'agile_snapshot', 'agile_delivery'
-         )
-           AND (?2 = '' OR o.actor_id = ?2) AND (?3 = '' OR o.entity = ?3) AND (?4 = '' OR o.project_id = ?4)
-         ORDER BY o.seq DESC LIMIT 101`,
-        before ?? Number.MAX_SAFE_INTEGER,
-        filter.actor ?? "",
-        filter.entity ?? "",
-        filter.project ?? ""
-      )
-      .toArray();
-    const entries = rows.slice(0, 100).map((row) => {
-      let fields: string[] = [];
-      try {
-        fields = Object.keys(JSON.parse(row.fields) as Record<string, unknown>).filter(
-          (field) => !["created_at", "updated_at", "created_by", "updated_by"].includes(field)
-        );
-      } catch {
-        // An unreadable entry still shows who did what.
-      }
-      return {
-        seq: row.seq,
-        actor: row.actor_id === "system" ? "System" : (row.actor_name ?? "Former member"),
-        action: row.type,
-        entity: row.entity,
-        entity_id: row.entity_id,
-        project: row.identifier,
-        fields,
-        at: Math.floor(row.server_ts / 1000),
-      };
-    });
-    return ok({ entries, more: rows.length > 100 });
   }
 
   /** Notes a change to how people join or sign in (index.ts), for the audit log. */
@@ -2472,28 +2111,6 @@ export class WorkspaceDO extends DurableObject<Env> {
       t
     );
     this.sql.exec("DELETE FROM security_events WHERE at < ?", t - 365 * 24 * 60 * 60 * 1000);
-  }
-
-  securityEvents(
-    actorId: string
-  ): TResult<{ events: { actor: string; action: string; detail: string; at: number }[] }> {
-    if (this.roleOf(actorId) !== ROLE.ADMIN) return fail(403, "admin_required");
-    const rows = this.sql
-      .exec<{ id: number; actor_id: string; action: string; detail: string; at: number; actor_name: string | null }>(
-        `SELECT e.id, e.actor_id, e.action, e.detail, e.at, m.display_name AS actor_name
-         FROM security_events e LEFT JOIN members m ON m.user_id = e.actor_id
-         ORDER BY e.id DESC LIMIT 500`
-      )
-      .toArray();
-    return ok({
-      events: rows.map((row) => ({
-        id: row.id,
-        actor: row.actor_id === "scim" ? "Directory (SCIM)" : (row.actor_name ?? "Former member"),
-        action: row.action,
-        detail: row.detail,
-        at: Math.floor(row.at / 1000),
-      })),
-    });
   }
 
   /** The daily refresh of every published project's Discover entry. */

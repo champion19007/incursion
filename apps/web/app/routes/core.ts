@@ -307,10 +307,6 @@ export const coreRoutes: RouteConfigEntry[] = [
             "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/integrations/page.tsx"
           ),
           route(
-            ":workspaceSlug/settings/audit-log",
-            "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/audit-log/page.tsx"
-          ),
-          route(
             ":workspaceSlug/settings/imports",
             "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/imports/page.tsx"
           ),

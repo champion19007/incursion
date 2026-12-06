@@ -5,9 +5,8 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { runInAction } from "mobx";
 import { observer } from "mobx-react";
-import { Clock, FileStack, Loader2, MoreHorizontal, MoveRight, Tags } from "lucide-react";
+import { Clock, FileStack, MoreHorizontal, MoveRight } from "lucide-react";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
@@ -23,7 +22,7 @@ import {
   CloseCircleFilledIcon,
 } from "@plane/propel/icons";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { TIssuePriorities, TNameDescriptionLoader } from "@plane/types";
+import type { TNameDescriptionLoader } from "@plane/types";
 import { EInboxIssueStatus } from "@plane/types";
 import { ControlLink, CustomMenu, Row } from "@plane/ui";
 import { copyUrlToClipboard, findHowManyDaysLeft, generateWorkItemLink } from "@plane/utils";
@@ -33,7 +32,6 @@ import { useProject } from "@/hooks/store/use-project";
 import { useProjectInbox } from "@/hooks/store/use-project-inbox";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
-import { AIService } from "@/services/ai.service";
 import type { IInboxIssueStore } from "@/store/inbox/inbox-issue.store";
 // local imports
 import { InboxIssueStatus } from "../inbox-issue-status";
@@ -70,38 +68,8 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
   const [acceptIssueModal, setAcceptIssueModal] = useState(false);
   const [declineIssueModal, setDeclineIssueModal] = useState(false);
   const [deleteIssueModal, setDeleteIssueModal] = useState(false);
-  const [isAutoTriaging, setIsAutoTriaging] = useState(false);
-  const { currentTab, deleteInboxIssue, fetchInboxIssueById, filteredInboxIssueIds } = useProjectInbox();
+  const { currentTab, deleteInboxIssue, filteredInboxIssueIds } = useProjectInbox();
 
-  const handleAutoTriage = async () => {
-    if (!inboxIssue || !currentInboxIssueId || isAutoTriaging) return;
-    setIsAutoTriaging(true);
-    try {
-      const res = await new AIService().autoTriageIntake(workspaceSlug, projectId, currentInboxIssueId);
-      runInAction(() => {
-        if (res.applied.priority) inboxIssue.issue.priority = res.applied.priority as TIssuePriorities;
-        if (res.applied.addedLabelIds.length > 0) {
-          inboxIssue.issue.label_ids = [...(inboxIssue.issue.label_ids ?? []), ...res.applied.addedLabelIds];
-        }
-        if (res.applied.duplicateOfId) inboxIssue.duplicate_to = res.applied.duplicateOfId;
-      });
-      setTimeout(() => void fetchInboxIssueById(workspaceSlug, projectId, currentInboxIssueId), 250);
-      setToast({
-        type: TOAST_TYPE.SUCCESS,
-        title: res.suggestion.duplicate_of_id ? "Auto-triaged (possible duplicate)" : "Auto-triaged",
-        message: res.suggestion.reason || "Updated labels, priority, and duplicate status.",
-      });
-    } catch (error) {
-      const err = error as { detail?: string; error?: string } | undefined;
-      setToast({
-        type: TOAST_TYPE.ERROR,
-        title: "Auto-triage",
-        message: err?.detail ?? err?.error ?? "Could not auto-triage request.",
-      });
-    } finally {
-      setIsAutoTriaging(false);
-    }
-  };
   const { data: currentUser } = useUser();
   const { allowPermissions } = useUserPermissions();
   const { getPartialProjectById } = useProject();
@@ -370,16 +338,6 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            {isAllowed && !isAcceptedOrDeclined && (
-              <Button variant="secondary" size="lg" disabled={isAutoTriaging} onClick={() => void handleAutoTriage()}>
-                {isAutoTriaging ? (
-                  <Loader2 className="size-4 shrink-0 animate-spin" />
-                ) : (
-                  <Tags className="size-4 shrink-0 text-accent-primary" aria-hidden="true" />
-                )}
-                Auto-triage
-              </Button>
-            )}
             {canMarkAsAccepted && (
               <Button
                 variant="secondary"

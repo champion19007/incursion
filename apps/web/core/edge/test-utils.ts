@@ -510,7 +510,8 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
     createWorkspace: (slug, name) => Promise.resolve({ id: "ws-new", slug, name, role: 20 }),
     members: () => Promise.resolve(members),
     webhookSecret: (_slug, integrationId) => Promise.resolve(`secret-for-${integrationId}`),
-    authConfig: () => Promise.resolve({ allowSignup: true, googleEnabled: false, githubEnabled: false }),
+    authConfig: () =>
+      Promise.resolve({ allowSignup: true, googleEnabled: false, githubEnabled: false, gitlabEnabled: false }),
     requestPasswordReset: (email: string) => {
       resetLinks.push(email);
       return Promise.resolve();

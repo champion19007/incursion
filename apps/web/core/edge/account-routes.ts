@@ -33,7 +33,7 @@ const inviteRefusal = (error: EdgeHttpError) => {
 route("GET", "/api/instances", async (_request, context) => {
   const auth = await context.api
     .authConfig()
-    .catch(() => ({ allowSignup: false, googleEnabled: false, githubEnabled: false }));
+    .catch(() => ({ allowSignup: false, googleEnabled: false, githubEnabled: false, gitlabEnabled: false }));
   return {
     instance: {
       id: "edge",
@@ -54,7 +54,7 @@ route("GET", "/api/instances", async (_request, context) => {
       is_workspace_creation_disabled: false,
       is_google_enabled: auth.googleEnabled,
       is_github_enabled: auth.githubEnabled,
-      is_gitlab_enabled: false,
+      is_gitlab_enabled: auth.gitlabEnabled,
       is_gitea_enabled: false,
       is_magic_login_enabled: false,
       is_email_password_enabled: true,

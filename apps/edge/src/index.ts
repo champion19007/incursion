@@ -44,6 +44,14 @@ import {
   type TGitHubClient,
 } from "./auth/github";
 import {
+  exchangeGitLabCode,
+  GITLAB_OAUTH_COOKIE,
+  gitlabAuthUrl,
+  gitlabEnabled,
+  gitlabPerson,
+  type TGitLabClient,
+} from "./auth/gitlab";
+import {
   authorizeUrl,
   discover,
   exchangeCode as exchangeOidcCode,
@@ -244,7 +252,12 @@ route("GET", "/api/health", () => json({ ok: true }));
 
 // Public: what the sign-in screen should offer.
 route("GET", "/api/auth/config", (_request, env) =>
-  json({ allowSignup: allowSignup(env), googleEnabled: googleEnabled(env), githubEnabled: githubEnabled(env) })
+  json({
+    allowSignup: allowSignup(env),
+    googleEnabled: googleEnabled(env),
+    githubEnabled: githubEnabled(env),
+    gitlabEnabled: gitlabEnabled(env),
+  })
 );
 
 route("GET", "/api/source", (_request, env) =>
@@ -410,78 +423,117 @@ route("GET", "/api/auth/google/callback", async (request, env, _params, url) => 
   return new Response(null, { status: 302, headers });
 });
 
-// GitHub (auth/github.ts)
+// GitHub (auth/github.ts) and GitLab (auth/gitlab.ts): the same round trip, one helper.
 
-const githubClient = (env: Env): TGitHubClient => {
-  if (!githubEnabled(env)) throw new HttpError(404, "github_not_configured");
-  return {
-    GITHUB_OAUTH_CLIENT_ID: env.GITHUB_OAUTH_CLIENT_ID!,
-    GITHUB_OAUTH_CLIENT_SECRET: env.GITHUB_OAUTH_CLIENT_SECRET!,
-  };
+type TCodeProvider = {
+  /** Path segment and cookie scope: /api/auth/<id>/start and /callback. */
+  id: "github" | "gitlab";
+  label: string;
+  cookieName: string;
+  enabled: (env: Env) => boolean;
+  authUrl: (env: Env, state: string) => string;
+  /** Swaps the code for the person's verified email and name; null when there is no verified email. */
+  person: (env: Env, code: string) => Promise<{ email: string; name: string } | null>;
+  signIn: "signInWithGitHub" | "signInWithGitLab";
+  noEmail: string;
 };
 
-const githubCookie = (env: Env, value: string, maxAge: number) =>
-  `${GITHUB_OAUTH_COOKIE}=${encodeURIComponent(value)}; Path=/api/auth/github; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${env.APP_ORIGIN.startsWith("https://") ? "; Secure" : ""}`;
+const codeProviderRoutes = (provider: TCodeProvider) => {
+  const cookie = (env: Env, value: string, maxAge: number) =>
+    `${provider.cookieName}=${encodeURIComponent(value)}; Path=/api/auth/${provider.id}; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${env.APP_ORIGIN.startsWith("https://") ? "; Secure" : ""}`;
+  const problem = (env: Env, message: string, status = 400) =>
+    messagePage("Couldn't sign you in", message, status, { "set-cookie": cookie(env, "", 0) });
+  const configured = (env: Env) => {
+    if (!provider.enabled(env)) throw new HttpError(404, `${provider.id}_not_configured`);
+  };
 
-const githubProblem = (env: Env, message: string, status = 400) =>
-  messagePage("Couldn't sign you in", message, status, { "set-cookie": githubCookie(env, "", 0) });
-
-route("GET", "/api/auth/github/start", async (_request, env, _params, url) => {
-  const client = githubClient(env);
-  const state = randomToken(24);
-  // Same cookie format as Google's, with the only purpose GitHub has.
-  const value = oauthCookieValue(state, "signin", safeNextPath(url.searchParams.get("next_path")));
-  return new Response(null, {
-    status: 302,
-    headers: {
-      location: githubAuthUrl(client, env.APP_ORIGIN, state),
-      "set-cookie": githubCookie(env, value, OAUTH_COOKIE_SECONDS),
-    },
+  route("GET", `/api/auth/${provider.id}/start`, async (_request, env, _params, url) => {
+    configured(env);
+    const state = randomToken(24);
+    // Same cookie format as Google's, with the only purpose these providers have.
+    const value = oauthCookieValue(state, "signin", safeNextPath(url.searchParams.get("next_path")));
+    return new Response(null, {
+      status: 302,
+      headers: { location: provider.authUrl(env, state), "set-cookie": cookie(env, value, OAUTH_COOKIE_SECONDS) },
+    });
   });
+
+  route("GET", `/api/auth/${provider.id}/callback`, async (request, env, _params, url) => {
+    configured(env);
+    const saved = parseOauthCookie(getCookie(request, provider.cookieName));
+    if (!saved || url.searchParams.get("state") !== saved.state) {
+      return problem(
+        env,
+        `This ${provider.label} sign-in expired or was started in another browser. Please start again.`
+      );
+    }
+    const code = url.searchParams.get("code");
+    if (url.searchParams.get("error") || !code) return problem(env, `${provider.label} sign-in was cancelled.`);
+    let person: { email: string; name: string } | null;
+    try {
+      person = await provider.person(env, code);
+    } catch {
+      return problem(env, `${provider.label} could not confirm the sign-in. Please try again.`, 502);
+    }
+    if (!person) return problem(env, provider.noEmail);
+    const result = await authStub(env)[provider.signIn]({
+      email: person.email,
+      name: person.name,
+      allowSignup: allowSignup(env),
+      clientIp: clientIp(request),
+    });
+    if (!result.ok) {
+      const message =
+        result.code === "signup_disabled"
+          ? `No account uses this ${provider.label} email, and sign-ups are closed. Ask a workspace admin to let you in.`
+          : result.code === "sso_required"
+            ? "Your company signs in with single sign-on. Use 'Log in with SSO' instead."
+            : "Too many sign-ups from this network. Please try again later.";
+      return problem(env, message, result.status);
+    }
+    const { user, session } = result.value;
+    await afterSignIn(request, env, user, session);
+    const token = await signSessionToken({ sid: session.id, uid: user.id, exp: session.expiresAt }, env.SESSION_SECRET);
+    const headers = new Headers({ location: saved.next });
+    headers.append(
+      "set-cookie",
+      sessionCookie(env.APP_ORIGIN, token, session.expiresAt - Math.floor(Date.now() / 1000))
+    );
+    headers.append("set-cookie", cookie(env, "", 0));
+    return new Response(null, { status: 302, headers });
+  });
+};
+
+const githubClient = (env: Env): TGitHubClient => ({
+  GITHUB_OAUTH_CLIENT_ID: env.GITHUB_OAUTH_CLIENT_ID!,
+  GITHUB_OAUTH_CLIENT_SECRET: env.GITHUB_OAUTH_CLIENT_SECRET!,
 });
 
-route("GET", "/api/auth/github/callback", async (request, env, _params, url) => {
-  const client = githubClient(env);
-  const saved = parseOauthCookie(getCookie(request, GITHUB_OAUTH_COOKIE));
-  if (!saved || url.searchParams.get("state") !== saved.state) {
-    return githubProblem(env, "This GitHub sign-in expired or was started in another browser. Please start again.");
-  }
-  const code = url.searchParams.get("code");
-  if (url.searchParams.get("error") || !code) return githubProblem(env, "GitHub sign-in was cancelled.");
-  let person: Awaited<ReturnType<typeof githubPerson>>;
-  try {
-    person = await githubPerson(await exchangeGitHubCode(client, env.APP_ORIGIN, code));
-  } catch {
-    return githubProblem(env, "GitHub could not confirm the sign-in. Please try again.", 502);
-  }
-  if (!person) {
-    return githubProblem(
-      env,
-      "Your GitHub account has no verified primary email. Verify one on GitHub, then try again."
-    );
-  }
-  const result = await authStub(env).signInWithGitHub({
-    email: person.email,
-    name: person.name,
-    allowSignup: allowSignup(env),
-    clientIp: clientIp(request),
-  });
-  if (!result.ok) {
-    const message =
-      result.code === "signup_disabled"
-        ? "No account uses this GitHub email, and sign-ups are closed. Ask a workspace admin to let you in."
-        : result.code === "sso_required"
-          ? "Your company signs in with single sign-on. Use 'Log in with SSO' instead."
-          : "Too many sign-ups from this network. Please try again later.";
-    return githubProblem(env, message, result.status);
-  }
-  const { user, session } = result.value;
-  await afterSignIn(request, env, user, session);
-  const token = await signSessionToken({ sid: session.id, uid: user.id, exp: session.expiresAt }, env.SESSION_SECRET);
-  const headers = new Headers({ location: saved.next });
-  headers.append("set-cookie", sessionCookie(env.APP_ORIGIN, token, session.expiresAt - Math.floor(Date.now() / 1000)));
-  headers.append("set-cookie", githubCookie(env, "", 0));
-  return new Response(null, { status: 302, headers });
+codeProviderRoutes({
+  id: "github",
+  label: "GitHub",
+  cookieName: GITHUB_OAUTH_COOKIE,
+  enabled: githubEnabled,
+  authUrl: (env, state) => githubAuthUrl(githubClient(env), env.APP_ORIGIN, state),
+  person: async (env, code) => githubPerson(await exchangeGitHubCode(githubClient(env), env.APP_ORIGIN, code)),
+  signIn: "signInWithGitHub",
+  noEmail: "Your GitHub account has no verified primary email. Verify one on GitHub, then try again.",
+});
+
+const gitlabClient = (env: Env): TGitLabClient => ({
+  GITLAB_OAUTH_CLIENT_ID: env.GITLAB_OAUTH_CLIENT_ID!,
+  GITLAB_OAUTH_CLIENT_SECRET: env.GITLAB_OAUTH_CLIENT_SECRET!,
+});
+
+codeProviderRoutes({
+  id: "gitlab",
+  label: "GitLab",
+  cookieName: GITLAB_OAUTH_COOKIE,
+  enabled: gitlabEnabled,
+  authUrl: (env, state) => gitlabAuthUrl(gitlabClient(env), env.APP_ORIGIN, state),
+  person: async (env, code) => gitlabPerson(await exchangeGitLabCode(gitlabClient(env), env.APP_ORIGIN, code)),
+  signIn: "signInWithGitLab",
+  noEmail: "Your GitLab account has no verified email. Verify it on GitLab, then try again.",
 });
 
 // Sessions (Profile > Security)

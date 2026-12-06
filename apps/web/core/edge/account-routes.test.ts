@@ -31,9 +31,14 @@ describe("signing in and inviting on edge", () => {
     expect((await call(context, "GET", "/api/instances/")).data.config).toMatchObject({
       is_github_enabled: false,
       is_google_enabled: false,
+      is_gitlab_enabled: false,
     });
-    context.api.authConfig = () => Promise.resolve({ allowSignup: true, googleEnabled: false, githubEnabled: true });
-    expect((await call(context, "GET", "/api/instances/")).data.config).toMatchObject({ is_github_enabled: true });
+    context.api.authConfig = () =>
+      Promise.resolve({ allowSignup: true, googleEnabled: false, githubEnabled: true, gitlabEnabled: true });
+    expect((await call(context, "GET", "/api/instances/")).data.config).toMatchObject({
+      is_github_enabled: true,
+      is_gitlab_enabled: true,
+    });
   });
 
   it("tells whether the person is an instance admin", async () => {

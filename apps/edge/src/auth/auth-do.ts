@@ -38,6 +38,7 @@ export const EMAIL_PROVING_METHODS: ReadonlySet<TSession["method"]> = new Set([
   "magic_link",
   "google",
   "github",
+  "gitlab",
   "sso",
 ]);
 /** The sign-in link in an invitation email works once, within this long. */
@@ -81,7 +82,7 @@ export type TUser = {
 export type TSession = {
   id: string;
   userId: string;
-  method: "password" | "magic_link" | "google" | "github" | "sso";
+  method: "password" | "magic_link" | "google" | "github" | "gitlab" | "sso";
   createdAt: number;
   expiresAt: number;
 };
@@ -834,10 +835,17 @@ export class AuthDO extends DurableObject<Env> {
     return this.signInWithVerifiedEmail(input, "github");
   }
 
+  /** "Sign in with GitLab": the same rules again, with the email GitLab says is verified. */
+  async signInWithGitLab(
+    input: TProviderSignIn
+  ): Promise<TResult<{ user: TUser; session: TSession; created: boolean }>> {
+    return this.signInWithVerifiedEmail(input, "gitlab");
+  }
+
   /** An identity provider vouched for this email: sign that person in, or create them if allowed. */
   private signInWithVerifiedEmail(
     input: TProviderSignIn,
-    method: "google" | "github"
+    method: "google" | "github" | "gitlab"
   ): TResult<{ user: TUser; session: TSession; created: boolean }> {
     if (this.ssoRequired(input.email)) return fail(403, "sso_required");
     let row = this.userByEmail(input.email);

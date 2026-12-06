@@ -394,7 +394,12 @@ export interface IEdgeApi {
   deleteWebhook(slug: string, webhookId: string): Promise<void>;
   regenerateWebhookSecret(slug: string, webhookId: string): Promise<TEdgeWebhook>;
   /** What the sign-in screen offers: new sign-ups (ALLOW_SIGNUP) and Google sign-in. */
-  authConfig(): Promise<{ allowSignup: boolean; googleEnabled: boolean; githubEnabled: boolean }>;
+  authConfig(): Promise<{
+    allowSignup: boolean;
+    googleEnabled: boolean;
+    githubEnabled: boolean;
+    gitlabEnabled: boolean;
+  }>;
   /** Emails a link that sets a new password; it works once and expires in 30 minutes. */
   requestPasswordReset(email: string): Promise<void>;
   /** Which kinds of email notification this person gets (Plane's field names). */
@@ -736,13 +741,17 @@ export const createEdgeApi = (): IEdgeApi => {
         )
       ).webhook,
     authConfig: async () => {
-      const data = await request<{ allowSignup?: boolean; googleEnabled?: boolean; githubEnabled?: boolean }>(
-        "/api/auth/config"
-      );
+      const data = await request<{
+        allowSignup?: boolean;
+        googleEnabled?: boolean;
+        githubEnabled?: boolean;
+        gitlabEnabled?: boolean;
+      }>("/api/auth/config");
       return {
         allowSignup: data.allowSignup === true,
         googleEnabled: data.googleEnabled === true,
         githubEnabled: data.githubEnabled === true,
+        gitlabEnabled: data.gitlabEnabled === true,
       };
     },
     requestPasswordReset: async (email) => {

@@ -4,7 +4,7 @@
   "private": true,
   "description": "Incursion: project management for software teams",
   "license": "AGPL-3.0",
-  "repository": "https://github.com/champion19007/qwertyqas.git",
+  "repository": "https://github.com/champion19007/incursion.git",
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev --concurrency=18",

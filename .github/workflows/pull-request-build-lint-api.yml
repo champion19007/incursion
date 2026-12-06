@@ -41,7 +41,7 @@ jobs:
       - name: Compile apps/api
         run: python -m compileall -q apps/api/plane
 
-  # The full Django/pytest suite (AGENTS.md rule 5). Runs only when apps/api changes (see the
+  # The full Django/pytest suite. Runs only when apps/api changes (see the
   # path filters above); Django is frozen, so this is mostly the Phase 7 migration tool.
   # Postgres and Valkey run as service containers: no Docker build, no RabbitMQ or MinIO
   # (Celery uses Valkey via AMQP_URL, as in deploy/vm; the suite does not reach object storage).

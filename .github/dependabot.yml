@@ -1,4 +1,4 @@
-# Dependency updates (AGENTS.md rule 2). Monthly and grouped to keep CI minutes and review
+# Dependency updates. Monthly and grouped to keep CI minutes and review
 # work low; security updates arrive separately as soon as GitHub publishes them.
 # Updates merge only when every required check passes: see
 # .github/workflows/dependabot-automerge.yml.

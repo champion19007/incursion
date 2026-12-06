@@ -1,11 +1,41 @@
-# Incursion
+<p align="center">
+  <img src="docs/logo.svg" alt="Incursion logo" width="96" height="96">
+</p>
 
-**Project management for software teams: plan, track and ship in one place.**
+<h1 align="center">Incursion</h1>
 
-Incursion brings work items, sprints, epics, documents, goals and budgets together in one fast app,
-so a team doesn't need four separate tools. It runs on Cloudflare Workers, keeps a copy of your
-workspace in the browser so pages open instantly, and comes with an AI agent that can turn a
-plain description into a project plan.
+<p align="center"><b>Project management for software teams: plan, track and ship in one place.</b></p>
+
+Incursion brings work items, sprints, epics, docs, goals and budgets together in one fast app, so a
+team doesn't need four separate tools. It keeps a copy of your workspace in the browser, so pages
+open instantly, and it runs on Cloudflare Workers, so there's no server to look after.
+
+## Try it in two minutes
+
+You need [Node.js](https://nodejs.org) 22.18 or newer and [pnpm](https://pnpm.io). You don't need
+a Cloudflare account to try it.
+
+```sh
+git clone https://github.com/champion19007/incursion.git
+cd incursion
+pnpm install
+pnpm --filter=edge dev:local
+```
+
+Then:
+
+1. Open http://127.0.0.1:8787 and sign up with any email address.
+2. Copy the sign-in link from the terminal; emails are printed there instead of being sent.
+3. Create a workspace and your first project.
+
+Your data stays in `apps/edge/.wrangler/state` between runs.
+
+## Put it online
+
+Incursion deploys to your own Cloudflare account. Follow
+[First-time setup](docs/operations.md#first-time-setup-each-environment) and then
+[Deploy](docs/operations.md#deploy) in the operations guide. The same guide covers Google and GitHub
+sign-in, backups and alerts.
 
 ## What you can do
 
@@ -19,10 +49,10 @@ plain description into a project plan.
   work.
 - **Time and money:** time tracking with weekly timesheets, project budgets, hourly rates and
   expenses.
-- **Automation and AI:** rules that run on changes, and an agent that drafts plans and explains
-  features.
-- **Integrations:** a REST API, an MCP server for AI tools, GitHub, GitLab, Bitbucket and Gogs
-  webhooks that create and update work items, and sign-in with Google or GitHub.
+- **Automation:** rules that run when work changes.
+- **Integrations:** a REST API, an MCP server so other tools can work with your projects, GitHub,
+  GitLab, Bitbucket and Gogs webhooks that create and update work items, and sign-in with Google or
+  GitHub.
 
 ## How it's built
 
@@ -33,20 +63,9 @@ plain description into a project plan.
 | `packages/edge-sync` | The sync format shared by the server and the browser's local copy.                             |
 | `apps/admin`         | Instance settings for whoever runs the server.                                                 |
 
-## Run it locally
-
-You need Node 22.18 or newer and pnpm (the version pinned in `package.json`).
-
-```sh
-pnpm install
-pnpm --filter=edge dev:local
-```
-
-More detail: [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) and [deploy/README.md](deploy/README.md).
-
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) first. To report a security problem, see
+Read [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem privately, see
 [SECURITY.md](SECURITY.md).
 
 ## License

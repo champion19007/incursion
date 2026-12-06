@@ -5,11 +5,14 @@
   </picture>
 </h1>
 
-<p align="center"><b>Project management for software teams: plan, track and ship in one place.</b></p>
+<p align="center"><b>Plan, track and ship software in one fast app you own.</b></p>
 
-Incursion brings work items, sprints, epics, docs, goals and budgets together in one fast app, so a
-team doesn't need four separate tools. It keeps a copy of your workspace in the browser, so pages
-open instantly, and it runs on Cloudflare Workers, so there's no server to look after.
+Incursion is an open-source alternative to Jira and Linear. Work items, sprints, epics, docs, goals
+and budgets live in one app, so your team doesn't juggle four separate tools.
+
+- **Fast:** it keeps a copy of your workspace in the browser, so pages open instantly.
+- **No server to run:** it runs on Cloudflare Workers, with one small database per workspace.
+- **Yours:** it's free software under the AGPL, and you can run it in your own Cloudflare account.
 
 ## Try it in two minutes
 

@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useTranslation } from "@plane/i18n";
 import { Button, getButtonStyling } from "@plane/propel/button";
 import { PlaneLogo } from "@plane/propel/icons";
+import { ORGANIZATION_SIZE } from "@plane/constants";
 import type { IWorkspace } from "@plane/types";
 // assets
 import WorkspaceCreationDisabled from "@/app/assets/workspace/workspace-creation-disabled.png?url";
@@ -35,7 +36,7 @@ const CreateWorkspacePage = observer(function CreateWorkspacePage() {
   const [defaultValues, setDefaultValues] = useState<Pick<IWorkspace, "name" | "slug" | "organization_size">>({
     name: "",
     slug: "",
-    organization_size: "",
+    organization_size: ORGANIZATION_SIZE[0],
   });
   // derived values
   const isWorkspaceCreationDisabled = config?.is_workspace_creation_disabled ?? false;

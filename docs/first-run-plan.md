@@ -12,38 +12,30 @@ hurt a new person.
 - **Old green "Q" logo** on the server pages ("Couldn't sign you in", the magic-link and
   accept-ownership pages, the public board): now the Incursion mark and blue.
 
-## To fix next
+## Fixed next (PR "first sign-in, all 8")
 
-1. **New visitors land on "Log in… Welcome back".** Someone who has never been here has to spot
-   the small "Sign up" link in the corner. Fix: when this browser has never signed in, open on
-   Create your account, and give the sign-in card a full-width "Create an account" button.
-2. **Email must work before anyone else joins.** Invitations, magic links and password resets
-   are sent through the connected Gmail account. On a fresh server nothing is connected, so these
-   fail and the person never knows. Fix: (a) the owner connects Gmail once at
-   `/api/auth/google/start?purpose=gmail`; (b) show instance admins a banner, "Email isn't set
-   up: invitations and password resets can't be sent", until it is connected.
-3. **Google sign-in can say "expired".** It happens when Google is clicked twice (the second
-   click replaces the first one's code) or an old tab is finished. Fix: keep the last few codes
-   instead of one, and give the error page a "Try Google again" button that starts sign-in
-   again directly, beside "Back to sign-in".
-4. **The Create workspace button stays grey with no reason.** It waits for "How many people
-   will use this workspace?", a question new people don't expect to be required. Fix: default
-   it to "Just myself" (or make it optional), and say what is missing under the button. Enter
-   should submit the form from any field.
-5. **The app never asks for a name.** Home greets people by the start of their email
-   ("Evening, newbie"). Fix: ask "Your name" on Create your account (one field, optional), and
-   use the Google, GitHub or GitLab name when signing in that way.
-6. **Invited people who don't use the link make their own workspace.** If someone signs up
-   directly after being invited, they get Create your workspace with no mention of the
-   invitation. Fix: list pending invitations at the top of that page, "Join Acme instead", with
-   creating a new workspace below.
-7. **Two logo screens in a row.** The full 4-second intro plays on a first visit and again after
-   every sign-out, and a loader shows between pages. Fix: play the full intro once per browser,
-   never right after signing up or signing out; otherwise only the short version.
-8. **The first Home is empty, with a tour on top.** Every panel says "Nothing here". Fix: when
-   a workspace has no projects, Home's main panel becomes "Create your first project", with
-   "Try a practice project" beside it (that already exists at the tour's last step). Start the
-   tour after the first project exists.
+1. **New visitors landed on "Log in… Welcome back".** A browser that has never signed in now opens
+   on Create your account (`incursion:signed-in` in local storage, set on the first sign-in; links
+   with a query such as an invitation or an error stay on Log in). The Log in card has a full-width
+   "Create an account" button.
+2. **Email must work before anyone else joins.** Instance admins see "Email isn't set up:
+   invitations and password resets can't be sent" on Home, with Connect Gmail, until
+   `/api/admin/safety-nets` reports email as ready. The owner still connects Gmail once.
+3. **Google sign-in could say "expired".** Starting again while a sign-in is under way (a second
+   click, a second tab) now reuses the first one's state instead of replacing it, for Google, GitHub
+   and GitLab. The error page has "Try Google again" (or GitHub, GitLab) above Back to sign-in.
+4. **The Create workspace button stayed grey.** "How many people" now starts on "Just myself", so
+   the button is ready once there is a name, and Enter submits.
+5. **The app never asked for a name.** Create your account has an optional "Your name"; Google,
+   GitHub and GitLab sign-ins already used the provider's name.
+6. **Invited people who don't use the link.** Nothing to change on this server: invitations are
+   joined at every sign-in, and a new account opens in its first workspace, so an invited person
+   lands in the workspace they were invited to.
+7. **Two logo screens in a row.** Signing out no longer resets the intro: the full 4-second version
+   plays once per browser, the short one after that.
+8. **The first Home was empty, with a tour on top.** With no projects, Home shows "Create your
+   first project" and "Try a practice project" in place of the empty panels, and tours wait until
+   the workspace has a project.
 
 ## How to check each step
 

@@ -113,6 +113,12 @@ export function EdgeSignInForm({
       >
         {busy ? "Logging in…" : "Log in"}
       </Button>
+      <Link
+        href={`/sign-up${nextPath ? `?next_path=${encodeURIComponent(nextPath)}` : ""}`}
+        className="flex h-10 w-full items-center justify-center rounded-lg border border-subtle text-14 font-medium text-primary transition-colors hover:bg-layer-1"
+      >
+        Create an account
+      </Link>
     </form>
   );
 }

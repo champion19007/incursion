@@ -64,6 +64,8 @@ export const AuthPasswordForm = observer(function AuthPasswordForm(props: Props)
   const [isPasswordInputFocused, setIsPasswordInputFocused] = useState(false);
   const [isRetryPasswordInputFocused, setIsRetryPasswordInputFocused] = useState(false);
   const [isBannerMessage, setBannerMessage] = useState(false);
+  // Optional on sign-up; Home greets people by it instead of the start of their email.
+  const [displayName, setDisplayName] = useState("");
 
   const handleShowPassword = (key: keyof typeof showPassword) =>
     setShowPassword((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -161,7 +163,13 @@ export const AuthPasswordForm = observer(function AuthPasswordForm(props: Props)
             setIsSubmitting(true);
             if (isEdgeBackend) {
               const authMode = mode === EAuthModes.SIGN_IN ? "sign-in" : "sign-up";
-              await edgePasswordAuth(authMode, passwordFormData.email, passwordFormData.password, nextPath);
+              await edgePasswordAuth(
+                authMode,
+                passwordFormData.email,
+                passwordFormData.password,
+                nextPath,
+                displayName
+              );
               return;
             }
             if (formRef.current) formRef.current.submit(); // Manually submit the form if the condition is met
@@ -281,6 +289,24 @@ export const AuthPasswordForm = observer(function AuthPasswordForm(props: Props)
               renderPasswordMatchError && (
                 <span className="text-13 text-danger-primary">{t("auth.common.password.errors.match")}</span>
               )}
+          </div>
+        )}
+
+        {mode === EAuthModes.SIGN_UP && isEdgeBackend && (
+          <div className="space-y-1">
+            <label htmlFor="display-name" className="text-13 font-medium text-tertiary">
+              Your name <span className="font-normal">(optional)</span>
+            </label>
+            <Input
+              id="display-name"
+              name="display_name"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="How teammates will see you"
+              autoComplete="name"
+              maxLength={64}
+              className="h-10 w-full border border-strong !bg-surface-1 placeholder:text-placeholder"
+            />
           </div>
         )}
 

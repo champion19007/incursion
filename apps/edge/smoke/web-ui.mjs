@@ -67,8 +67,7 @@ await check("alice creates a workspace and adds bob", async () => {
   await a.goto(`${base}/create-workspace`);
   await a.fill("#workspaceName", "Smoke");
   await a.fill("#workspaceUrl", slug);
-  await a.click("text=Select a range");
-  await a.click("text=Just myself");
+  // "How many people" starts on "Just myself".
   await a.click("button:has-text('Create workspace')");
   await a.waitForURL((url) => url.pathname.includes(slug), { timeout: 20_000 });
   const added = await a.request.post(`${base}/api/workspaces/${slug}/members`, {

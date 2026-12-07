@@ -9,12 +9,10 @@ import React, { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { Eye, ArrowRight, CalendarDays, FileText } from "lucide-react";
-import { AiSummaryModal } from "@/components/ai/summary-modal";
+import { Eye, ArrowRight, CalendarDays } from "lucide-react";
 import { EUserPermissions, EUserPermissionsLevel, IS_FAVORITE_MENU_OPEN } from "@plane/constants";
 import { useLocalStorage } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
 import { TransferIcon, WorkItemsIcon, MembersPropertyIcon } from "@plane/propel/icons";
 import { setPromiseToast } from "@plane/propel/toast";
 import { Tooltip } from "@plane/propel/tooltip";
@@ -52,7 +50,6 @@ export const CycleListItemAction = observer(function CycleListItemAction(props: 
   const { workspaceSlug, projectId, cycleId, cycleDetails, parentRef, isActive = false } = props;
   const { projectId: routerProjectId } = useParams();
   const [transferIssuesModal, setTransferIssuesModal] = useState(false);
-  const [wrapUpOpen, setWrapUpOpen] = useState(false);
   const { isMobile } = usePlatformOS();
   const { t } = useTranslation();
   const { isProjectTimeZoneDifferent, getProjectUTCOffset, renderFormattedDateInUserTimezone } =
@@ -291,20 +288,6 @@ export const CycleListItemAction = observer(function CycleListItemAction(props: 
           selected={!!cycleDetails.is_favorite}
         />
       )}
-      <Button
-        type="button"
-        variant="secondary"
-        size="base"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setWrapUpOpen(true);
-        }}
-        title="Cycle wrap-up summary"
-      >
-        <FileText className="size-3 text-tertiary" aria-hidden="true" />
-        Wrap-up
-      </Button>
       <div className="hidden md:block">
         <CycleQuickActions
           parentRef={parentRef}
@@ -313,15 +296,6 @@ export const CycleListItemAction = observer(function CycleListItemAction(props: 
           workspaceSlug={workspaceSlug}
         />
       </div>
-      <AiSummaryModal
-        mode="cycle-wrap-up"
-        isOpen={wrapUpOpen}
-        onClose={() => setWrapUpOpen(false)}
-        workspaceSlug={workspaceSlug}
-        projectId={projectId}
-        cycleId={cycleId}
-        cycleName={cycleDetails.name}
-      />
     </>
   );
 });

@@ -56,27 +56,7 @@ export const edgePasswordAuth = async (
   } catch {
     errorCode = "network";
   }
-  // The address's workspace requires single sign-on: go to the company's login instead.
-  if (errorCode === "sso_required" && !(await edgeStartSso(email))) return;
   window.location.assign(edgeAuthRedirect(mode, email, nextPath, errorCode));
-};
-
-/** Starts single sign-on for an address and leaves for the provider; otherwise returns why not. */
-export const edgeStartSso = async (email: string): Promise<string | null> => {
-  try {
-    const response = await fetch("/api/auth/sso/start", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
-    const data = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
-    if (!response.ok || !data.url) return data.error ?? "unknown";
-    window.location.assign(data.url);
-    return null;
-  } catch {
-    return "network";
-  }
 };
 
 /** Signs out of edge. The caller reloads the page. */

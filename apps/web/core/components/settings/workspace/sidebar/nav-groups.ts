@@ -64,8 +64,7 @@ export const SETTINGS_NAV_GROUPS: TSettingsNavGroup[] = [
       workspace("export", "Exports"),
       workspace("integrations", "Integrations"),
       workspace("webhooks", "Webhooks and API"),
-      workspace("security", "Security, SSO and domains"),
-      workspace("audit-log", "Audit log"),
+      workspace("security", "Security and domains"),
     ],
   },
   {

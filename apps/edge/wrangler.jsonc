@@ -67,7 +67,6 @@
       "triggers": { "crons": ["7 * * * *"] },
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "qwertyqas-files-preview" }],
 
-      "ai": { "binding": "AI" },
       "vars": {
         "APP_ORIGIN": "https://qwertyqas-edge-preview.champion19007.workers.dev",
         "SOURCE_URL": "https://github.com/champion19007/qwertyqas",
@@ -94,7 +93,6 @@
       "triggers": { "crons": ["7 * * * *"] },
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "qwertyqas-files" }],
 
-      "ai": { "binding": "AI" },
       "vars": {
         "APP_ORIGIN": "https://qwertyqas-edge.champion19007.workers.dev",
         "SOURCE_URL": "https://github.com/champion19007/qwertyqas",

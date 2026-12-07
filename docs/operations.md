@@ -374,18 +374,12 @@ once every required check passes.
    lost, so do this only after it has been online.
 5. Turn logging off with `localStorage.removeItem("qwertyqas:edge-debug")`.
 
-## AI assistant (Workers AI)
+## AI, single sign-on and audit log (Incursion Pro)
 
-The editor's AI buttons call `POST /api/workspaces/<slug>/ai`, which runs `AI_MODEL` in
-`apps/edge/src/index.ts` through the `AI` binding (preview and production only; tests and local
-dev have none and answer `ai_unavailable`).
-
-- It stays inside Workers AI's free 10,000 neurons a day: at most 120 requests a day for the whole
-  app and 20 an hour per person (`allowAiCall` in `auth-do.ts`). Past that, people see "The AI
-  assistant has done enough for now" until the window resets. Raise the caps only together with
-  the per-request cost from the Workers AI pricing page.
-- Every answer fails with "model was deprecated": Cloudflare retired the model. Pick a current
-  one in the Workers AI model catalog, set `AI_MODEL`, redo the cap arithmetic, deploy.
+These live outside this repository, in the private incursion-agent service, which works through
+the MCP API (`POST /api/v1/mcp`). The open server still keeps the data they read: the sync log,
+`security_events` (changes to approved domains and SCIM, kept a year) and the `sso_connections`
+table, so turning them back on needs no migration.
 
 ## Published projects (public pages)
 
@@ -416,7 +410,7 @@ The owner hands a workspace to another workspace admin under **Settings > Genera
 The new owner accepts from the emailed link within 7 days; until then the owner can cancel. The
 old owner stays an admin.
 
-## Planning, audit log, rollover and offline
+## Planning, rollover and offline
 
 - **Initiatives** (sidebar > More > Initiatives): goals above modules from any project, with a status,
   target date and progress (completed of not-cancelled work). Kept by the workspace object, not synced.
@@ -431,10 +425,6 @@ old owner stays an admin.
 - **Workspace settings > Integrations**: where each integration is set up.
 - **Keyboard**: J/K move through work items on screen, Enter opens one, X selects it; S, P, A, I and L
   act on the open peek or the row last pointed at.
-- **Workspace settings > Audit log** (admins): who changed what in the last 30 days (the sync log's
-  retention), with field names but not values, filtered by person, kind and project, and downloadable
-  as CSV (up to 5,000 changes). **Security events** list every change to approved domains, single
-  sign-on and SCIM, and what the directory did, for a year (`security_events`, workspace v49).
 - **Insights** (sidebar > More > Insights): completed per week, cycle time (started to done) and lead
   time (created to done) as median and 85th percentile over 90 days, open work by state, priority and
   assignee, stale work (open, untouched 30+ days) and cycle velocity. Computed on request from the
@@ -460,20 +450,8 @@ old owner stays an admin.
   method) and can sign out one session or all others. Servers cache sessions for up to 30 seconds,
   so a signed-out device can keep working that long.
 
-## Single sign-on (OpenID Connect) and SCIM
+## SCIM
 
-- **Workspace settings > Security > Single sign-on** (admins): issuer URL, client ID and client
-  secret of a web app made at the identity provider (Okta, Microsoft Entra ID, Google Workspace,
-  Auth0, OneLogin, JumpCloud) with the redirect URI shown there. Sign-in uses the authorization code
-  flow with PKCE, state and nonce; the ID token's issuer, audience, expiry and nonce are checked, and
-  the address must be at an approved domain. The client secret is sealed with `SESSION_SECRET`, so
-  rotating that secret means entering the client secret again. SAML is not supported; every provider
-  above also speaks OpenID Connect.
-- **Require single sign-on**: needs an approved domain. People at those domains are refused password,
-  email-link and Google sign-in (`sso_required`) and sent to the provider instead. The workspace owner
-  is exempt, so a broken provider cannot lock everyone out. To undo it without the owner, delete the
-  row from `sso_connections` in the account database.
-- **Sign-in page > Sign in with single sign-on (SSO)**: finds the workspace by the email's domain.
 - **SCIM 2.0** (Security > User provisioning): makes a bearer token (shown once, only its hash kept)
   and the base URL `/api/scim/v2/<workspace id>`. The directory can create, list, filter
   (`userName eq`), read, activate and deactivate users. Deactivating removes the person from the

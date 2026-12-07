@@ -6,7 +6,6 @@
 
 import { describe, expect, it } from "vitest";
 import { handleEdgeRequest, toEdgeRequest } from "./adapter";
-import { aiTextToHtml } from "./account-routes";
 import { exportFile } from "./personal-routes";
 import type { TEdgeContext } from "./router";
 import { scope } from "./routes";
@@ -294,7 +293,7 @@ describe("profile picture and cover on edge", () => {
   });
 });
 
-describe("publish, AI, logo and account deletion on edge", () => {
+describe("publish, logo and account deletion on edge", () => {
   it("publishes a project, updates it and takes it down", async () => {
     const { context } = await createTestEdge();
     const project = await call(context, "POST", `${W}/projects/`, { name: "Launch", identifier: "LCH" });
@@ -306,42 +305,6 @@ describe("publish, AI, logo and account deletion on edge", () => {
     expect((await call(context, "GET", `${D}/`)).data).toMatchObject({ view_props: { list: true } });
     expect((await call(context, "DELETE", `${D}/${String(made.data.id)}/`)).status).toBe(204);
     expect((await call(context, "GET", `${D}/`)).data).toEqual({});
-  });
-
-  it("asks the AI with Plane's fields, and makes its answer safe to insert", async () => {
-    const { context } = await createTestEdge();
-    const asked = await call(context, "POST", `${W}/ai-assistant/`, { prompt: "Login page", task: "Describe it" });
-    expect(asked.data.response).toBe('Answer to "Describe it" about "Login page"');
-    expect(
-      (await call(context, "POST", `${W}/rephrase-grammar/`, { task: "ASK_ANYTHING", text_input: "Hi" })).data
-    ).toEqual({
-      response: 'Answer to "Hi"',
-    });
-    expect(aiTextToHtml('Plan:\n\n- **First** <img src=x onerror=alert(1)>\n- Second\n\nDone & "dusted"')).toBe(
-      "<p>Plan:</p><ul><li><strong>First</strong> &lt;img src=x onerror=alert(1)&gt;</li><li>Second</li></ul><p>Done &amp; &quot;dusted&quot;</p>"
-    );
-
-    const draft = await call(context, "POST", `${W}/projects/p1/ai/draft-work-item`, {
-      prompt: "Fix dark theme dropdown",
-    });
-    expect(draft).toMatchObject({
-      status: 201,
-      data: { draft: { name: "Fix dark theme dropdown", priority: "medium" } },
-    });
-
-    expect(await call(context, "POST", `${W}/projects/p1/intake/w1/auto-triage`, {})).toMatchObject({
-      data: { applied: { workItemId: "w1" } },
-    });
-    expect(
-      (await call(context, "POST", `${W}/projects/p1/ai/parse-filter`, { query: "Priya bugs" })).data.summary
-    ).toBe("Priya bugs");
-    expect((await call(context, "POST", `${W}/projects/p1/work-items/w1/ai/split`, {})).data.tasks).toHaveLength(1);
-    expect(await call(context, "POST", `${W}/projects/p1/ai/weekly-recap`, {})).toMatchObject({
-      data: { stats: { completedThisWeek: 1 } },
-    });
-    expect(await call(context, "POST", `${W}/projects/p1/cycles/c1/ai/wrap-up`, {})).toMatchObject({
-      data: { cycle: { id: "c1" } },
-    });
   });
 
   it("saves the workspace logo and removes it", async () => {

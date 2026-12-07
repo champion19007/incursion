@@ -15,14 +15,12 @@ import { FormProvider, useForm } from "react-hook-form";
 import { ETabIndices, DEFAULT_WORK_ITEM_FORM_VALUES } from "@plane/constants";
 import type { EditorRefApi } from "@plane/editor";
 // i18n
-import { FilePlus2, Loader2 } from "lucide-react";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import { CloseIcon, LinkIcon } from "@plane/propel/icons";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { TIssue, TWorkspaceDraftIssue } from "@plane/types";
 import { ToggleSwitch } from "@plane/ui";
-import { AIService } from "@/services/ai.service";
 import {
   convertWorkItemDataToSearchResponse,
   getUpdateFormDataForReset,
@@ -96,7 +94,6 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
     dataResetProperties = [],
   } = props;
 
-  const [gptAssistantModal, setGptAssistantModal] = useState(false);
   const [isMoving, setIsMoving] = useState<boolean>(false);
 
   const editorRef = useRef<EditorRefApi>(null);
@@ -188,44 +185,6 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...dataResetProperties]);
 
-  const [aiPrompt, setAiPrompt] = useState("");
-  const [aiDrafting, setAiDrafting] = useState(false);
-
-  const handleAiDraft = async () => {
-    const slug = workspaceSlug?.toString();
-    const prompt = aiPrompt.trim();
-    if (!slug || !projectId || !prompt || aiDrafting) return;
-    setAiDrafting(true);
-    try {
-      const { draft } = await new AIService().draftWorkItem(slug, projectId, prompt);
-      setValue("name", draft.name, { shouldDirty: true, shouldValidate: true });
-      if (draft.description_html) {
-        setValue("description_html", draft.description_html, { shouldDirty: true });
-        editorRef.current?.setEditorValue(draft.description_html, false);
-      }
-      if (draft.priority) setValue("priority", draft.priority, { shouldDirty: true });
-      if (draft.assignee_ids.length > 0) setValue("assignee_ids", draft.assignee_ids, { shouldDirty: true });
-      if (draft.label_ids.length > 0) setValue("label_ids", draft.label_ids, { shouldDirty: true });
-      if (draft.state_id) setValue("state_id", draft.state_id, { shouldDirty: true });
-      if (draft.cycle_id) setValue("cycle_id", draft.cycle_id, { shouldDirty: true });
-      if (draft.target_date) setValue("target_date", draft.target_date, { shouldDirty: true });
-      setToast({
-        type: TOAST_TYPE.SUCCESS,
-        title: "Work item drafted",
-        message: "Review the filled fields and click Create.",
-      });
-    } catch (error) {
-      const err = error as { detail?: string; error?: string } | undefined;
-      setToast({
-        type: TOAST_TYPE.ERROR,
-        title: "AI draft unavailable",
-        message: err?.detail ?? err?.error ?? "Could not draft work item.",
-      });
-    } finally {
-      setAiDrafting(false);
-    }
-  };
-
   // Update the issue type id when the project id changes
   useEffect(() => {
     const issueTypeId = watch("type_id");
@@ -287,7 +246,6 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
 
     await onSubmit(submitData, is_draft_issue)
       .then(() => {
-        setGptAssistantModal(false);
         if (isCreateMoreToggleEnabled && workItemTemplateId) {
           handleTemplateChange({
             workspaceSlug: workspaceSlug?.toString(),
@@ -485,42 +443,6 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
             {/* body: title and description on the left, the field column on the right (below on phones) */}
             <div className="vertical-scrollbar flex scrollbar-sm min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:gap-5 sm:p-5 md:flex-row">
               <div className="flex min-w-0 flex-1 flex-col gap-4">
-                {!data?.id && projectId && (
-                  <div className="flex items-center gap-2 rounded-md border border-subtle bg-layer-1 px-2.5 py-2 transition-colors focus-within:border-accent-strong focus-within:bg-surface-1 focus-within:ring-2 focus-within:ring-accent-strong/20">
-                    <FilePlus2 className="size-4 shrink-0 text-tertiary" aria-hidden="true" />
-                    <input
-                      type="text"
-                      value={aiPrompt}
-                      onChange={(e) => setAiPrompt(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          void handleAiDraft();
-                        }
-                      }}
-                      placeholder="Describe it in one sentence (e.g. Urgent bug for Priya due Friday: fix date dropdown)"
-                      className="min-w-0 flex-1 border-0 bg-transparent text-13 text-primary placeholder:text-placeholder focus:outline-none focus-visible:outline-none"
-                      aria-label="Draft work item from one sentence"
-                    />
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="base"
-                      disabled={!aiPrompt.trim() || aiDrafting}
-                      onClick={() => void handleAiDraft()}
-                    >
-                      {aiDrafting ? (
-                        <span className="inline-flex items-center gap-1">
-                          <Loader2 className="size-3.5 animate-spin" />
-                          Drafting…
-                        </span>
-                      ) : (
-                        "Draft"
-                      )}
-                    </Button>
-                  </div>
-                )}
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="name" className="text-13 font-medium text-secondary">
                     Title
@@ -539,20 +461,16 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
                   <IssueDescriptionEditor
                     control={control}
                     isDraft={isDraft}
-                    issueName={watch("name")}
                     issueId={data?.id}
                     descriptionHtmlData={data?.description_html}
                     editorRef={editorRef}
                     submitBtnRef={submitBtnRef}
-                    gptAssistantModal={gptAssistantModal}
                     workspaceSlug={workspaceSlug?.toString()}
                     projectId={projectId}
                     handleFormChange={handleFormChange}
                     handleDescriptionHTMLDataChange={(description_html) =>
                       setValue<"description_html">("description_html", description_html)
                     }
-                    setGptAssistantModal={setGptAssistantModal}
-                    handleGptAssistantClose={() => reset(getValues())}
                     onAssetUpload={onAssetUpload}
                     onClose={onClose}
                   />

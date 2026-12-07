@@ -613,48 +613,6 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
       ]),
     descriptionVersion: (_slug, _itemId, versionId) =>
       Promise.resolve({ id: versionId, description_html: "<p>Earlier</p>", owned_by: me.id }),
-    askAi: (_slug, prompt, context) => Promise.resolve(`Answer to "${prompt}"${context ? ` about "${context}"` : ""}`),
-    draftWorkItem: (_slug, _projectId, prompt) =>
-      Promise.resolve({
-        draft: {
-          name: prompt.trim().slice(0, 80) || "Draft work item",
-          description_html: `<p>${prompt.trim()}</p>`,
-          priority: "medium",
-          assignee_ids: [],
-          label_ids: [],
-          state_id: null,
-          cycle_id: null,
-          target_date: null,
-        },
-      }),
-    autoTriageIntake: (_slug, _projectId, workItemId) =>
-      Promise.resolve({
-        suggestion: { priority: "medium", label_ids: [], duplicate_of_id: null, reason: "Mock triage" },
-        applied: { workItemId, intakeId: "intake-1", priority: "medium", addedLabelIds: [], duplicateOfId: null },
-      }),
-    parseAiFilter: (_slug, _projectId, query) =>
-      Promise.resolve({ rich_filters: { state_group__in: "backlog,unstarted,started" }, summary: query }),
-    splitWorkItem: () =>
-      Promise.resolve({
-        tasks: [{ name: "Sub-task 1", description_html: "<p>Step 1</p>", priority: "medium" }],
-      }),
-    weeklyRecap: () =>
-      Promise.resolve({
-        markdown: "## Weekly Recap\n- 1 item completed",
-        html: "<p>Weekly Recap</p>",
-        stats: { openCount: 1, createdThisWeek: 1, completedThisWeek: 1, inProgressCount: 0, overdueCount: 0 },
-        periodStart: "2026-11-23",
-        periodEnd: "2026-11-30",
-      }),
-    cycleWrapUp: (_slug, _projectId, cycleId) =>
-      Promise.resolve({
-        markdown: "## Cycle Wrap-up\n- 100% done",
-        html: "<p>Cycle Wrap-up</p>",
-        stats: { totalItems: 1, completedCount: 1, carryOverCount: 0, cancelledCount: 0, completionRate: 100 },
-        cycle: { id: cycleId, name: "Sprint", description: "", start_date: null, end_date: null },
-      }),
-    aiStatus: () =>
-      Promise.resolve({ available: true, model: "@cf/meta/llama-4-scout-17b-16e-instruct", provider: "workers_ai" }),
     publishSettings: (_slug, projectId) => Promise.resolve(published.get(projectId) ?? null),
     publishProject: (_slug, projectId, input) => {
       const settings = {
@@ -736,88 +694,6 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
       return Promise.resolve();
     },
     automationRuns: (_slug, _projectId) => Promise.resolve([]),
-    digitalPmState: () =>
-      Promise.resolve({
-        config: {
-          enabled: false,
-          actorId: me.id,
-          cadence: "daily",
-          autoCreateSubtasks: true,
-          autoAssignUnowned: true,
-          autoCloseStaleDays: 14,
-          autoCloseParentOnDone: true,
-          escalateOverdue: true,
-          autoTriageIntake: true,
-          nextDueMs: null,
-          lastRunAt: null,
-        },
-        runs: [],
-      }),
-    updateDigitalPm: (_slug, _projectId, patch) =>
-      Promise.resolve({
-        config: {
-          enabled: false,
-          actorId: me.id,
-          cadence: "daily",
-          autoCreateSubtasks: true,
-          autoAssignUnowned: true,
-          autoCloseStaleDays: 14,
-          autoCloseParentOnDone: true,
-          escalateOverdue: true,
-          autoTriageIntake: true,
-          nextDueMs: null,
-          lastRunAt: null,
-          ...patch,
-        },
-        runs: [],
-      }),
-    runDigitalPm: (_slug, projectId) =>
-      Promise.resolve({
-        config: {
-          enabled: true,
-          actorId: me.id,
-          cadence: "daily",
-          autoCreateSubtasks: true,
-          autoAssignUnowned: true,
-          autoCloseStaleDays: 14,
-          autoCloseParentOnDone: true,
-          escalateOverdue: true,
-          autoTriageIntake: true,
-          nextDueMs: null,
-          lastRunAt: Date.now(),
-        },
-        report: {
-          id: "pm-run-1",
-          projectId,
-          ranAt: Date.now(),
-          triggeredBy: "manual",
-          summary: "Everything looks healthy — no Digital PM changes needed.",
-          counts: {
-            createdTasks: 0,
-            riskMitigations: 0,
-            assignedItems: 0,
-            escalatedItems: 0,
-            closedParents: 0,
-            closedStale: 0,
-            triagedIntake: 0,
-          },
-          actions: [],
-        },
-        runs: [],
-      }),
-    aiCustomizeAutomation: (_slug, _projectId, input) =>
-      Promise.resolve({
-        mode: "rule",
-        summary: input.command,
-        reply: `Drafted rule for "${input.command}"`,
-        draft: {
-          name: input.command.slice(0, 48),
-          enabled: true,
-          trigger: { event: "work_item_created" },
-          conditions: [{ type: "open" }],
-          actions: [{ action: "add_comment", comment: "Updated by Agent." }],
-        },
-      }),
     pageVersions: (_slug, _projectId, pageId) => Promise.resolve(pageVersions.get(pageId) ?? []),
     pageVersion: (_slug, _projectId, pageId, versionId) => {
       const version = (pageVersions.get(pageId) ?? []).find((v) => v.id === versionId);

@@ -36,7 +36,7 @@ export function OAuthOptions(props: OAuthOptionsProps) {
     <div className={cn("w-full", containerClassName)}>
       <div
         className={cn(
-          "flex gap-4 overflow-hidden transition-all duration-200 ease-in-out",
+          "flex gap-3 overflow-hidden transition-all duration-200 ease-in-out",
           compact ? "flex-row" : "flex-col",
           className
         )}
@@ -54,10 +54,10 @@ export function OAuthOptions(props: OAuthOptionsProps) {
       </div>
 
       {showDivider && (
-        <div className="mt-4 flex items-center transition-all duration-150">
-          <hr className="w-full border-strong transition-colors duration-150" />
-          <p className="mx-3 flex-shrink-0 text-center text-13 text-placeholder transition-colors duration-150">or</p>
-          <hr className="w-full border-strong transition-colors duration-150" />
+        <div className="mt-6 flex items-center">
+          <hr className="w-full border-subtle" />
+          <p className="mx-3 flex-shrink-0 text-center text-12 text-tertiary">or</p>
+          <hr className="w-full border-subtle" />
         </div>
       )}
     </div>

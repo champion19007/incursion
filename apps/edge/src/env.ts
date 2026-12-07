@@ -51,6 +51,10 @@ export interface Env {
   GITHUB_OAUTH_CLIENT_ID?: string;
   /** Its client secret (wrangler secret). */
   GITHUB_OAUTH_CLIENT_SECRET?: string;
+  /** GitLab OAuth application (gitlab.com › Preferences › Applications), for "Sign in with GitLab". */
+  GITLAB_OAUTH_CLIENT_ID?: string;
+  /** Its secret (wrangler secret). */
+  GITLAB_OAUTH_CLIENT_SECRET?: string;
   /** PBKDF2 iterations for new password hashes. */
   PASSWORD_ITERATIONS?: string;
 

@@ -29,7 +29,6 @@
   "dependencies": {
     "@atlaskit/pragmatic-drag-and-drop": "catalog:",
     "@atlaskit/pragmatic-drag-and-drop-hitbox": "catalog:",
-    "@blueprintjs/core": "catalog:",
     "@blueprintjs/popover2": "catalog:",
     "@headlessui/react": "catalog:",
     "@plane/constants": "workspace:*",
@@ -39,14 +38,10 @@
     "@plane/utils": "workspace:*",
     "@popperjs/core": "catalog:",
     "@radix-ui/react-scroll-area": "catalog:",
-    "clsx": "catalog:",
     "lodash-es": "catalog:",
     "lucide-react": "catalog:",
     "react-color": "catalog:",
-    "react-day-picker": "catalog:",
-    "react-popper": "catalog:",
-    "tailwind-merge": "catalog:",
-    "use-font-face-observer": "catalog:"
+    "react-popper": "catalog:"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "catalog:",

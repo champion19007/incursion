@@ -50,27 +50,28 @@ Good to know:
 ## First-time setup (each environment)
 
 Do these once, before any real data. `<env>` is `preview` or `production`; the bucket is
-`qwertyqas-files-preview` or `qwertyqas-files`.
+`incursion-files-preview` or `incursion-files`.
 
-1. **Backups expire after 14 days:**
+1. **Create the bucket:** `pnpm --filter=edge exec wrangler r2 bucket create <bucket>`.
+2. **Backups expire after 14 days:**
    `pnpm --filter=edge exec wrangler r2 bucket lifecycle add <bucket> backups-14d backups/ --expire-days 14`
-2. **Email (Resend):** verify your sending domain in Resend, then:
+3. **Email (Resend):** verify your sending domain in Resend, then:
    - `wrangler secret put RESEND_API_KEY --env <env>`;
    - set the vars `MAIL_MODE = "resend"` and `MAIL_FROM = "Qwertyqas <noreply@your-domain>"` in
      `apps/edge/wrangler.jsonc` for that environment.
-3. **Alert recipient:** `wrangler secret put ALERT_EMAIL_TO --env <env>`.
-4. **Usage and error checks:**
+4. **Alert recipient:** `wrangler secret put ALERT_EMAIL_TO --env <env>`.
+5. **Usage and error checks:**
    - Create an API token with only **Account Analytics: Read**.
    - Run `wrangler secret put CF_ANALYTICS_TOKEN --env <env>`.
    - Set the var `CF_ACCOUNT_ID` in `wrangler.jsonc`.
-5. Deploy (below). Then sign in as the instance admin (the first account created) and check the
+6. Deploy (below). Then sign in as the instance admin (the first account created) and check the
    setup:
    - `curl -H "authorization: Bearer $TOKEN" https://<host>/api/admin/safety-nets` must show
      `email`, `alertRecipient` and `analytics` all `true`.
    - Get `$TOKEN` from `POST /api/auth/login`, under "Admin calls" below.
    - Send a test alert (below) and check it arrives.
-6. The next day, check that the usage check works: the Worker logs (dashboard, Workers,
-   `qwertyqas-edge`, Logs) show one `[scheduled]` line an hour, with no `failures`.
+7. The next day, check that the usage check works: the Worker logs (dashboard, Workers,
+   `incursion-edge`, Logs) show one `[scheduled]` line an hour, with no `failures`.
    - If a check reports an unknown field, Cloudflare renamed an analytics field.
    - Find the new name in the GraphQL API Explorer (graphql.cloudflare.com/explorer).
    - Fix it in `apps/edge/src/ops/alerts.ts`, with its test.
@@ -147,9 +148,9 @@ The `origin` header is required on every call that changes something.
    Without `VITE_BACKEND=edge` the app talks to the Django API and nothing works on edge.
 4. `pnpm --filter=edge deploy:preview`
 5. Run the smoke tests against preview:
-   - `node apps/edge/smoke/two-clients.mjs https://qwertyqas-edge-preview.<subdomain>.workers.dev`.
+   - `node apps/edge/smoke/two-clients.mjs https://incursion-edge-preview.<subdomain>.workers.dev`.
      It must print `joinMs` and `leaveMs` under 1000.
-   - `node apps/edge/smoke/web-ui.mjs https://qwertyqas-edge-preview.<subdomain>.workers.dev`
+   - `node apps/edge/smoke/web-ui.mjs https://incursion-edge-preview.<subdomain>.workers.dev`
      (needs Playwright). It must print `all passed`. Each run signs up two accounts, and sign-up
      allows 10 an hour per address.
 6. `pnpm --filter=edge deploy:production`, then run step 5 against the production URL.
@@ -278,7 +279,7 @@ recounted from the bucket at 03:00 UTC, so space freed by deletions shows the ne
 
 ### Error spike
 
-1. Dashboard, then **Workers & Pages**, then `qwertyqas-edge`, then **Logs**. Filter to errors
+1. Dashboard, then **Workers & Pages**, then `incursion-edge`, then **Logs**. Filter to errors
    from the last hour.
 2. If a release in the last few hours caused it, roll back (above).
 3. Otherwise, fix forward. Add a test that reproduces the error in the same pull request.

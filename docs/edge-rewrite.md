@@ -7,7 +7,7 @@ migration tool has been run and verified.
 ```
 browser ── static web app (Workers Static Assets, free) ──┐
    │  /api/* (HTTPS, cookie)                                │ same origin
-   └── Worker "qwertyqas-edge" (routing + auth check, stateless)
+   └── Worker "incursion-edge" (routing + auth check, stateless)
           ├── AuthDO "global"   SQLite: users, sessions, magic links, workspace registry + member index
           ├── WorkspaceDO <id>  SQLite per workspace: members (phase 2+: all data, op log)
           │      └── hibernating WebSockets (presence now; sync ops from phase 2)
@@ -115,7 +115,7 @@ Code: `apps/edge`. Run it with `pnpm --filter=edge dev`, which needs `apps/edge/
 1. **Cloudflare account and token.** Create an API token with "Edit Cloudflare Workers" plus R2
    edit, and set it as `CLOUDFLARE_API_TOKEN` (and `CLOUDFLARE_ACCOUNT_ID`) in this environment.
    Also allow `api.cloudflare.com` in the environment's network settings. Then:
-   - `wrangler r2 bucket create qwertyqas-files-preview`
+   - `wrangler r2 bucket create incursion-files-preview`
    - `wrangler secret put SESSION_SECRET --env preview`
    - `pnpm --filter=edge deploy:preview`
 

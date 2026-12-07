@@ -28,6 +28,17 @@ export const unseenCount = (releases: TRelease[], lastSeenId: string | null): nu
 
 export const CHANGELOG: TRelease[] = [
   {
+    id: "2026-12-07",
+    date: "7 December 2026",
+    title: "Incursion colours",
+    items: [
+      "The app now uses the logo's blue and orange. The dark theme is a neutral graphite instead of navy.",
+      "The page you're on is marked in the sidebar with an orange bar.",
+      "Work item details and the create forms show each field as a row: the label on the left, the value on the right.",
+      "Loading screens show the animated Incursion logo.",
+    ],
+  },
+  {
     id: "2026-12-04",
     date: "4 December 2026",
     title: "Faster and smoother",

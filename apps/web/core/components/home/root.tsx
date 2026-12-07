@@ -50,7 +50,7 @@ function WidgetCard({ children }: { children: React.ReactNode }) {
   return <div className="min-w-0 rounded-lg border border-subtle bg-surface-1 p-4">{children}</div>;
 }
 
-/** Home, laid out like Shortcut's My Work, with the panels the person chose. */
+/** Home, with the panels the person chose. */
 const HomePanels = observer(function HomePanels({ workspaceSlug, user }: { workspaceSlug: string; user: IUser }) {
   const [shown, setShown] = useState(() => readPanels(workspaceSlug));
   // The header's Manage widgets button opens the same Customize dialog.

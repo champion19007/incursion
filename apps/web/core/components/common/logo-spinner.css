@@ -1,0 +1,31 @@
+/* The loading mark (logo-spinner.tsx): the blue world drifts off the orange one and settles back,
+   the same move the startup intro ends on, looping. */
+
+.qq-loader * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.qq-loader__dot {
+  animation: qq-loader-dot 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate;
+}
+.qq-loader__o {
+  animation: qq-loader-o 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate;
+}
+
+@keyframes qq-loader-dot {
+  to {
+    transform: translate(-7px, -7px) scale(0.86);
+  }
+}
+@keyframes qq-loader-o {
+  to {
+    transform: translate(4px, 4px) scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qq-loader__dot,
+  .qq-loader__o {
+    animation: none;
+  }
+}

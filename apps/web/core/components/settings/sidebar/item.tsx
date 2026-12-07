@@ -8,6 +8,7 @@ import React from "react";
 import Link from "next/link";
 // plane imports
 import { cn } from "@plane/utils";
+import { SIDEBAR_ACTIVE_ROW } from "@/components/sidebar/sidebar-navigation";
 
 type Props = {
   isActive: boolean;
@@ -18,17 +19,17 @@ export function SettingsSidebarItem(props: Props) {
   const { as, isActive, label } = props;
   // common class
   const className = cn(
-    // Shortcut-style row: 28px, bold, no icon; the active row sits on a navy fill.
-    "flex h-7 items-center gap-2 rounded-md px-3 text-left text-13 font-bold text-secondary transition-colors",
+    // 28px rows, no icon; the open page is marked the same way as in the main sidebar.
+    "relative flex h-7 items-center gap-2 rounded-md px-3 text-left text-13 font-medium text-secondary transition-colors",
     {
-      "bg-layer-1-hover text-primary": isActive,
+      [SIDEBAR_ACTIVE_ROW]: isActive,
       "hover:bg-layer-transparent-hover": !isActive,
     }
   );
   // common content
   const content = (
     <>
-      {/* Plain rows like Shortcut's; a project keeps its logo so projects stay easy to tell apart. */}
+      {/* Plain rows; a project keeps its logo so projects stay easy to tell apart. */}
       {props.iconNode}
       <span className="truncate">{label}</span>
     </>

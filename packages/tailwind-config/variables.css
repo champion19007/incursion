@@ -175,7 +175,7 @@
     --brand-1000: oklch(0.3399 0.1214 265);
     --brand-1100: oklch(0.2626 0.0896 265);
     --brand-1200: oklch(0.2093 0.0679 265);
-    --brand-default: #2f5ae0;
+    --brand-default: #2563eb;
     /* Green/Success colors */
     --green-100: oklch(0.9819 0.0181 155.83);
     --green-200: oklch(0.9624 0.0434 156.74);
@@ -241,8 +241,8 @@
     --bg-layer-transparent-selected: var(--alpha-black-300);
     --bg-layer-disabled: var(--neutral-400);
     --bg-accent-primary: var(--brand-default);
-    --bg-accent-primary-hover: #274ec7;
-    --bg-accent-primary-active: #2043b0;
+    --bg-accent-primary-hover: #1d4ed8;
+    --bg-accent-primary-active: #1e40af;
     --bg-accent-subtle: var(--brand-100);
     --bg-accent-subtle-hover: var(--brand-200);
     --bg-accent-subtle-active: var(--brand-300);
@@ -398,36 +398,37 @@
     --bg-plans-brand-solid: var(--brand-1200);
 
     /* ---------- Dark mode color tokens ---------- */
-    /* Neutrals match a calm navy UI: canvas, panel, hover, border, text steps */
+    /* Neutral graphite greys, so the logo's blue and orange are the only colour: canvas, panel,
+       hover, border, text steps */
     @variant dark {
       /* Neutral colors */
-      --neutral-black: #0b1220;
-      --neutral-100: #111a2e;
-      --neutral-200: #1a2540;
-      --neutral-300: #212d4b;
-      --neutral-400: #2b3757;
-      --neutral-500: #36436a;
-      --neutral-600: #44527c;
-      --neutral-700: #56648d;
-      --neutral-800: #74819f;
-      --neutral-900: #8c97b0;
-      --neutral-1000: #a8b3c7;
-      --neutral-1100: #d0d7e3;
-      --neutral-1200: #f8fafc;
+      --neutral-black: #09090b;
+      --neutral-100: #111113;
+      --neutral-200: #18181b;
+      --neutral-300: #1f1f23;
+      --neutral-400: #27272a;
+      --neutral-500: #303036;
+      --neutral-600: #3f3f46;
+      --neutral-700: #52525b;
+      --neutral-800: #71717a;
+      --neutral-900: #8b8b94;
+      --neutral-1000: #a1a1aa;
+      --neutral-1100: #d4d4d8;
+      --neutral-1200: #fafafa;
       --neutral-white: oklch(0.9702 0 0);
       /* Brand colors */
       --brand-100: oklch(0.2029 0.0465 265);
       --brand-200: oklch(0.2513 0.0648 265);
       --brand-300: oklch(0.3208 0.09 265);
-      --brand-400: #3b63db;
-      --brand-500: #4570f0;
+      --brand-400: #2563eb;
+      --brand-500: #3b82f6;
       --brand-700: oklch(0.7408 0.1555 265);
       --brand-800: oklch(0.8318 0.1017 265);
       --brand-900: oklch(0.8969 0.0621 265);
       --brand-1000: oklch(0.9409 0.0355 265);
       --brand-1100: oklch(0.9704 0.0177 265);
       --brand-1200: oklch(0.9856 0.0078 265);
-      --brand-default: #7ca4ff;
+      --brand-default: #60a5fa;
       /* Green colors */
       --green-100: oklch(0.2721 0.067322 152.52);
       --green-200: oklch(0.3935 0.0957 152.28);
@@ -491,9 +492,9 @@
       --bg-layer-transparent-active: var(--alpha-white-200);
       --bg-layer-transparent-selected: var(--alpha-white-300);
       --bg-layer-disabled: var(--neutral-300);
-      --bg-accent-primary: #2f5ae0;
-      --bg-accent-primary-hover: #274ec7;
-      --bg-accent-primary-active: #2043b0;
+      --bg-accent-primary: #2563eb;
+      --bg-accent-primary-hover: #1d4ed8;
+      --bg-accent-primary-active: #1e40af;
       --bg-accent-subtle: var(--brand-100);
       --bg-accent-subtle-hover: var(--brand-200);
       --bg-accent-subtle-active: var(--brand-300);

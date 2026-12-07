@@ -69,7 +69,7 @@ export function ListItem(props: IListItemProps) {
     <div ref={parentRef} className="relative">
       <Row
         className={cn(
-          // Table-dense rows like Shortcut's lists: 44px on desktop, bold titles.
+          // Dense rows: 44px on desktop, bold titles.
           "group flex min-h-11 w-full flex-col items-center justify-between gap-2 border-b border-subtle bg-layer-transparent py-3 text-13 hover:bg-layer-transparent-hover",
           { "xl:flex-row xl:gap-5 xl:py-0": isSidebarOpen, "lg:flex-row lg:gap-5 lg:py-0": !isSidebarOpen },
           className

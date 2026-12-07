@@ -159,7 +159,7 @@ function CumulativeFlow({ flow }: { flow: TInsights["flow"] }) {
   );
 }
 
-/** Shortcut's "› Show table · 14 days" line under a chart. */
+/** The "› Show table · 14 days" line under a chart. */
 function TableToggle({ asTable, onToggle, span }: { asTable: boolean; onToggle: () => void; span: string }) {
   return (
     <button

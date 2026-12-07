@@ -18,19 +18,16 @@ type TSidebarPropertyListItemProps = {
 export function SidebarPropertyListItem(props: TSidebarPropertyListItemProps) {
   const { icon: Icon, label, children, appendElement, childrenClassName } = props;
 
-  // A Shortcut-style tile: icon, then a small label over the value. Tiles stack 2px apart, so a dozen
-  // properties fit in one screen without scrolling.
+  // A borderless row: the label on the left in a fixed column, the value beside it.
   return (
-    <div className="flex items-center gap-2.5 rounded-md border border-subtle px-2.5 py-1 transition-colors focus-within:bg-layer-1-hover hover:bg-layer-1-hover">
-      <Icon className="size-4 shrink-0 text-tertiary" />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1 text-11 leading-4 text-tertiary">
-          <span>{label}</span>
-          {appendElement}
-        </div>
-        <div className={cn("-ml-2 flex flex-wrap items-center gap-1 text-13 font-bold", childrenClassName)}>
-          {children}
-        </div>
+    <div className="flex min-h-8 items-center gap-2 rounded-md px-2 transition-colors focus-within:bg-layer-1-hover hover:bg-layer-1-hover">
+      <div className="flex w-28 shrink-0 items-center gap-2 text-13 text-tertiary">
+        <Icon className="size-4 shrink-0" />
+        <span className="truncate">{label}</span>
+        {appendElement}
+      </div>
+      <div className={cn("flex min-w-0 flex-1 flex-wrap items-center gap-1 text-13", childrenClassName)}>
+        {children}
       </div>
     </div>
   );

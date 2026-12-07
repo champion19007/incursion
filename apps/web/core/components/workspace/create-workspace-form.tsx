@@ -57,7 +57,9 @@ export const CreateWorkspaceForm = observer(function CreateWorkspaceForm(props: 
   // router
   const router = useAppRouter();
   // store hooks
-  const { createWorkspace } = useWorkspace();
+  const { createWorkspace, workspaces } = useWorkspace();
+  // A brand-new account has nowhere to go back to, so Go back shows only to people already in a workspace.
+  const canGoBack = Object.keys(workspaces).length > 0;
   // form info
   const {
     handleSubmit,
@@ -244,7 +246,7 @@ export const CreateWorkspaceForm = observer(function CreateWorkspaceForm(props: 
         <Button variant="primary" type="submit" size="xl" disabled={!isValid} loading={isSubmitting}>
           {isSubmitting ? t(primaryButtonText.loading) : t(primaryButtonText.default)}
         </Button>
-        {!secondaryButton && (
+        {!secondaryButton && canGoBack && (
           <Button variant="secondary" type="button" size="xl" onClick={() => router.back()}>
             {t("common.go_back")}
           </Button>

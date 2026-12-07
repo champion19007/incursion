@@ -56,8 +56,8 @@ const GROUP_ORDER = ["backlog", "unstarted", "started", "completed", "cancelled"
 const COLOR = /^#[0-9a-f]{3,8}$/i;
 
 const STYLE = `
-:root{color-scheme:light dark;--bg:#f6f7f9;--fg:#1d2433;--muted:#667085;--card:#fff;--line:#e4e7ec;--brand:#047857;--brand-fg:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#111318;--fg:#e8eaef;--muted:#98a2b3;--card:#1b1e25;--line:#2b2f38;--brand:#10b981;--brand-fg:#052e1f}}
+:root{color-scheme:light dark;--bg:#f6f7f9;--fg:#1d2433;--muted:#667085;--card:#fff;--line:#e4e7ec;--brand:#2563eb;--brand-fg:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#111318;--fg:#e8eaef;--muted:#98a2b3;--card:#1b1e25;--line:#2b2f38;--brand:#2563eb;--brand-fg:#ffffff}}
 *{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg)}
 a{color:inherit}header{padding:20px 16px 8px;max-width:1400px;margin:0 auto}h1{font-size:20px;margin:0}
 header p{margin:4px 0 0;color:var(--muted)}.desc{white-space:pre-wrap;max-width:70ch}

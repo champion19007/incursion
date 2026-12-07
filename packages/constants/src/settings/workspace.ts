@@ -77,13 +77,6 @@ export const WORKSPACE_SETTINGS: Record<TWorkspaceSettingsTabs, TWorkspaceSettin
     access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER],
     highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/settings/integrations/`,
   },
-  "audit-log": {
-    key: "audit-log",
-    i18n_label: "Audit log",
-    href: `/settings/audit-log`,
-    access: [EUserWorkspaceRoles.ADMIN],
-    highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/settings/audit-log/`,
-  },
   webhooks: {
     key: "webhooks",
     i18n_label: "workspace_settings.settings.webhooks.title",
@@ -103,7 +96,6 @@ export const GROUPED_WORKSPACE_SETTINGS: Record<WORKSPACE_SETTINGS_CATEGORY, TWo
     WORKSPACE_SETTINGS["members"],
     WORKSPACE_SETTINGS["labels"],
     WORKSPACE_SETTINGS["security"],
-    WORKSPACE_SETTINGS["audit-log"],
     WORKSPACE_SETTINGS["imports"],
     WORKSPACE_SETTINGS["export"],
   ],

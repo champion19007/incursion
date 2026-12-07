@@ -62,8 +62,7 @@ route("GET", "/api/instances", async (_request, context) => {
       // Email goes out from the Worker (Gmail or Resend); "Forgot password" sends a sign-in link.
       is_smtp_configured: true,
       has_unsplash_configured: false,
-      // The AI assistant runs on Workers AI (apps/edge index.ts), within its free daily allowance.
-      has_llm_configured: true,
+      has_llm_configured: false,
       is_self_managed: true,
       github_app_name: undefined,
       slack_client_id: undefined,
@@ -414,60 +413,6 @@ route("PATCH", "/api/users/me/notification-preferences", (request, context) =>
 );
 route("GET", "/api/timezones", () => timezoneList());
 
-// AI assistant
-
-const AI_ERRORS: Record<string, string> = {
-  ai_resting: "The AI assistant has done enough for now. Try again in a while.",
-  ai_unavailable: "The AI assistant is not available here.",
-};
-
-const askAi = async (context: TEdgeContext, slug: string, prompt: string, about?: string) => {
-  try {
-    return await context.api.askAi(slug, prompt, about);
-  } catch (error) {
-    if (error instanceof EdgeHttpError) {
-      const code = String(error.data.error ?? "");
-      throw new EdgeHttpError(error.status, { error: AI_ERRORS[code] ?? code });
-    }
-    throw error;
-  }
-};
-
-/**
- * The editor inserts response_html as is: the AI's text is escaped first, then simple Markdown
- * (paragraphs, line breaks, "- " lists, **bold**) becomes HTML, so nothing it says can run.
- */
-const boldOf = (line: string) => line.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-
-export const aiTextToHtml = (text: string) => {
-  const escaped = text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-  return escaped
-    .split(/\n{2,}/)
-    .map((block) => {
-      const lines = block.split("\n").filter((line) => line.trim() !== "");
-      if (lines.length > 0 && lines.every((line) => /^\s*[-*] /.test(line)))
-        return `<ul>${lines.map((line) => `<li>${boldOf(line.replace(/^\s*[-*] /, ""))}</li>`).join("")}</ul>`;
-      return lines.length > 0 ? `<p>${lines.map(boldOf).join("<br>")}</p>` : "";
-    })
-    .join("");
-};
-
-// Plane sends the instruction as `task` and the content it is about as `prompt`.
-route("POST", "/api/workspaces/:slug/ai-assistant", async (request, context, { slug }) => {
-  const input = bodyOf(request.body);
-  const response = await askAi(context, slug!, String(input.task ?? ""), String(input.prompt ?? ""));
-  return { response, response_html: aiTextToHtml(response) };
-});
-
-// The doc editor's "Ask AI": text_input is the request.
-route("POST", "/api/workspaces/:slug/rephrase-grammar", async (request, context, { slug }) => ({
-  response: await askAi(context, slug!, String(bodyOf(request.body).text_input ?? "")),
-}));
-
 // Publishing
 
 // Project > Publish: kept and served by the server (apps/edge public-board.ts). One publish per
@@ -546,95 +491,4 @@ route("PATCH", "/api/workspaces/:slug/sidebar-preferences/:key", (request, conte
   const next = { ...context.prefs.get<Record<string, unknown>>(`sidebar:${slug}`), [key!]: bodyOf(request.body) };
   context.prefs.set(`sidebar:${slug}`, next);
   return next[key!];
-});
-
-const AI_FEATURE_ERRORS: Record<string, string> = {
-  prompt_required: "Please describe what you want AI to create.",
-  command_required: "Please enter a command or question for the AI Agent.",
-  query_required: "Please enter a filter description.",
-  tasks_required: "Select at least one sub-task to create.",
-  invalid_agent_plan: "The agent plan is incomplete or invalid. Try generating the plan again.",
-  ai_unavailable: "AI is not configured on this server (add Workers AI or AI_URL).",
-  ai_resting: "AI limit reached for now. Please try again in a bit.",
-  ai_invalid_response: "AI returned an invalid format. Please try rephrasing.",
-  ai_provider_error: "Could not reach the configured AI model.",
-};
-
-const runAiRoute = async <T>(call: Promise<T>): Promise<T> => {
-  try {
-    return await call;
-  } catch (error) {
-    if (!(error instanceof EdgeHttpError)) {
-      throw new EdgeHttpError(503, { error: "This needs an internet connection." });
-    }
-    const code = String(error.data.error ?? "");
-    throw new EdgeHttpError(error.status, {
-      error: code,
-      detail: AI_FEATURE_ERRORS[code] ?? (typeof error.data.detail === "string" ? error.data.detail : code),
-    });
-  }
-};
-
-route("POST", "/api/workspaces/:slug/projects/:projectId/ai/draft-work-item", (request, context, { slug, projectId }) =>
-  runAiRoute(context.api.draftWorkItem(slug!, projectId!, String(bodyOf(request.body).prompt ?? "")))
-);
-
-route(
-  "POST",
-  "/api/workspaces/:slug/projects/:projectId/intake/:workItemId/auto-triage",
-  (_r, context, { slug, projectId, workItemId }) =>
-    runAiRoute(context.api.autoTriageIntake(slug!, projectId!, workItemId!))
-);
-
-route("POST", "/api/workspaces/:slug/projects/:projectId/ai/parse-filter", (request, context, { slug, projectId }) =>
-  runAiRoute(context.api.parseAiFilter(slug!, projectId!, String(bodyOf(request.body).query ?? "")))
-);
-
-route(
-  "POST",
-  "/api/workspaces/:slug/projects/:projectId/work-items/:itemId/ai/split",
-  (request, context, { slug, projectId, itemId }) => {
-    const body = bodyOf(request.body);
-    return runAiRoute(
-      context.api.splitWorkItem(slug!, projectId!, itemId!, {
-        instruction: typeof body.instruction === "string" ? body.instruction : undefined,
-        apply: body.apply === true,
-        tasks: Array.isArray(body.tasks)
-          ? (body.tasks as Parameters<typeof context.api.splitWorkItem>[3]["tasks"])
-          : undefined,
-      })
-    );
-  }
-);
-
-route("POST", "/api/workspaces/:slug/projects/:projectId/ai/weekly-recap", (_r, context, { slug, projectId }) =>
-  runAiRoute(context.api.weeklyRecap(slug!, projectId!))
-);
-
-route(
-  "POST",
-  "/api/workspaces/:slug/projects/:projectId/cycles/:cycleId/ai/wrap-up",
-  (_r, context, { slug, projectId, cycleId }) => runAiRoute(context.api.cycleWrapUp(slug!, projectId!, cycleId!))
-);
-
-route("GET", "/api/workspaces/:slug/ai/status", (_r, context, { slug }) => runAiRoute(context.api.aiStatus(slug!)));
-
-route("POST", "/api/workspaces/:slug/ai/agent", (request, context, { slug }) => {
-  const body = bodyOf(request.body);
-  return runAiRoute(
-    context.api.runAiAgent(slug!, {
-      ...(typeof body.command === "string" ? { command: body.command } : {}),
-      ...(typeof body.projectId === "string" ? { projectId: body.projectId } : {}),
-      ...(body.apply === true ? { apply: true } : {}),
-      ...(body.compact === true ? { compact: true } : {}),
-      ...(body.autoCompact === true ? { autoCompact: true } : {}),
-      ...(typeof body.compactedSummary === "string" ? { compactedSummary: body.compactedSummary } : {}),
-      ...(Array.isArray(body.history)
-        ? { history: body.history as Parameters<typeof context.api.runAiAgent>[1]["history"] }
-        : {}),
-      ...(body.plan && typeof body.plan === "object"
-        ? { plan: body.plan as Parameters<typeof context.api.runAiAgent>[1]["plan"] }
-        : {}),
-    })
-  );
 });

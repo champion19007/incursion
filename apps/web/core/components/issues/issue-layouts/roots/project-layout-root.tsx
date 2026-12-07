@@ -12,7 +12,6 @@ import { ISSUE_DISPLAY_FILTERS_BY_PAGE, PROJECT_VIEW_TRACKER_ELEMENTS } from "@p
 import { EIssueLayoutTypes, EIssuesStoreType } from "@plane/types";
 import { Spinner } from "@plane/ui";
 import { ProjectLevelWorkItemFiltersHOC } from "@/components/work-item-filters/filters-hoc/project-level";
-import { AiFilterBar } from "@/components/work-item-filters/ai-filter-bar";
 import { WorkItemFiltersRow } from "@/components/work-item-filters/filters-row";
 import { useIssues } from "@/hooks/store/use-issues";
 import { IssuesStoreContext } from "@/hooks/use-issue-layout-store";
@@ -75,15 +74,12 @@ export const ProjectLayoutRoot = observer(function ProjectLayoutRoot() {
         {({ filter: projectWorkItemsFilter }) => (
           <div className="relative flex h-full w-full flex-col overflow-hidden">
             {projectWorkItemsFilter && (
-              <>
-                <AiFilterBar workspaceSlug={workspaceSlug} projectId={projectId} filter={projectWorkItemsFilter} />
-                <WorkItemFiltersRow
-                  filter={projectWorkItemsFilter}
-                  trackerElements={{
-                    saveView: PROJECT_VIEW_TRACKER_ELEMENTS.PROJECT_HEADER_SAVE_AS_VIEW_BUTTON,
-                  }}
-                />
-              </>
+              <WorkItemFiltersRow
+                filter={projectWorkItemsFilter}
+                trackerElements={{
+                  saveView: PROJECT_VIEW_TRACKER_ELEMENTS.PROJECT_HEADER_SAVE_AS_VIEW_BUTTON,
+                }}
+              />
             )}
             <div className="relative h-full w-full overflow-auto bg-surface-1">
               {/* mutation loader */}

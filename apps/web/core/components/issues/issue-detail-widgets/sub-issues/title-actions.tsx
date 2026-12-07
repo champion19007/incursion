@@ -4,11 +4,9 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { cloneDeep } from "lodash-es";
 import { observer } from "mobx-react";
-import { GitBranch } from "lucide-react";
-import { Button } from "@plane/propel/button";
 import {
   EIssueFilterType,
   ISSUE_DISPLAY_FILTERS_BY_PAGE,
@@ -27,7 +25,6 @@ import { useProjectState } from "@/hooks/store/use-project-state";
 import { SubIssueDisplayFilters } from "./display-filters";
 import { SubIssueFilters } from "./filters";
 import { SubIssuesActionButton } from "./quick-action-button";
-import { AiSplitSubIssuesModal } from "./ai-split-modal";
 
 type TSubWorkItemTitleActionsProps = {
   disabled: boolean;
@@ -38,7 +35,6 @@ type TSubWorkItemTitleActionsProps = {
 
 export const SubWorkItemTitleActions = observer(function SubWorkItemTitleActions(props: TSubWorkItemTitleActionsProps) {
   const { disabled, issueServiceType = EIssueServiceType.ISSUES, parentId, projectId } = props;
-  const [aiSplitOpen, setAiSplitOpen] = useState(false);
 
   const {
     subIssues: {
@@ -114,26 +110,7 @@ export const SubWorkItemTitleActions = observer(function SubWorkItemTitleActions
         availableFilters={SUB_WORK_ITEM_AVAILABLE_FILTERS_FOR_WORK_ITEM_PAGE}
       />
       {!disabled && (
-        <>
-          <Button
-            type="button"
-            variant="secondary"
-            size="base"
-            onClick={() => setAiSplitOpen(true)}
-            title="Break down into sub-items"
-          >
-            <GitBranch className="size-3 text-tertiary" aria-hidden="true" />
-            Break down
-          </Button>
-          <SubIssuesActionButton issueId={parentId} disabled={disabled} issueServiceType={issueServiceType} />
-          <AiSplitSubIssuesModal
-            isOpen={aiSplitOpen}
-            onClose={() => setAiSplitOpen(false)}
-            projectId={projectId}
-            parentId={parentId}
-            issueServiceType={issueServiceType}
-          />
-        </>
+        <SubIssuesActionButton issueId={parentId} disabled={disabled} issueServiceType={issueServiceType} />
       )}
     </div>
   );

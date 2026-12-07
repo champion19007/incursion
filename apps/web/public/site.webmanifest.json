@@ -5,7 +5,7 @@
   "start_url": ".",
   "display": "standalone",
   "background_color": "#f9fafb",
-  "theme_color": "#3f76ff",
+  "theme_color": "#2563eb",
   "icons": [
     {
       "src": "/qwertyqas-icon.svg",

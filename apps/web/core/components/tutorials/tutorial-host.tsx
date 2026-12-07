@@ -106,9 +106,14 @@ export const TutorialHost = observer(function TutorialHost() {
         overlayClickBehavior: "nextStep",
         stagePadding: 6,
         stageRadius: 10,
-        steps: tour.steps.map((step) => ({
+        steps: tour.steps.map((step, index) => ({
           element: () => visibleTarget(step.target) as Element,
-          popover: { title: step.title, description: step.body },
+          // No Back on the first step: there is nothing before it.
+          popover: {
+            title: step.title,
+            description: step.body,
+            showButtons: index === 0 ? ["next", "close"] : ["next", "previous", "close"],
+          },
         })),
         onPopoverRender: (popover, { state }) => {
           // Two ways out at every step: this tour only, or every tutorial.

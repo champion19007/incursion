@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- waits for socket messages in order */
 
 // Smoke test against a running `wrangler dev` (or a preview deploy):

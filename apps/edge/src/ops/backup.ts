@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Export and restore of a whole Durable Object database (every table except SQLite's own and
 // `_meta`, which holds the schema version). The export is gzipped JSON with row counts, so a

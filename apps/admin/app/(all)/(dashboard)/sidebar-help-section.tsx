@@ -58,7 +58,7 @@ export const AdminSidebarHelpSection = observer(function AdminSidebarHelpSection
     >
       <div className={`flex items-center gap-1 ${isSidebarCollapsed ? "flex-col justify-center" : "w-full"}`}>
         <Tooltip
-          tooltipContent="Redirect to Qwertyqas"
+          tooltipContent="Redirect to Incursion"
           position="right"
           className="ml-4"
           disabled={!isSidebarCollapsed}
@@ -68,7 +68,7 @@ export const AdminSidebarHelpSection = observer(function AdminSidebarHelpSection
             className={`relative flex items-center gap-1 rounded-sm bg-layer-1 px-2 py-1 text-body-xs-medium whitespace-nowrap text-secondary`}
           >
             <NewTabIcon width={14} height={14} />
-            {!isSidebarCollapsed && "Redirect to Qwertyqas"}
+            {!isSidebarCollapsed && "Redirect to Incursion"}
           </a>
         </Tooltip>
         <Tooltip tooltipContent="Help" position={isSidebarCollapsed ? "right" : "top"} className="ml-4">

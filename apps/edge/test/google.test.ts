@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // "Continue with Google" and sending app email through Gmail (auth/google.ts). Google itself is
 // faked: the tests stand in for its token endpoint.
@@ -205,7 +205,7 @@ describe("Sending app email through Gmail", () => {
     expect(requests[0]!.url).toBe("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
     expect(requests[0]!.auth).toBe("Bearer an-access-token");
     const decoded = atob(requests[0]!.raw.replaceAll("-", "+").replaceAll("_", "/"));
-    expect(decoded).toContain("From: Qwertyqas <sender@gmail.com>");
+    expect(decoded).toContain("From: Incursion <sender@gmail.com>");
     expect(decoded).toContain("To: you@example.com");
 
     // No account connected: the mailer refuses rather than sending nowhere.

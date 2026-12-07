@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Loops: ready-made automation rules, and the schedule helpers they share with the rule builder.
 // A scheduled trigger is stored in UTC ({ event: "schedule", every, minute, weekday }; see

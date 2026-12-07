@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- deliveries must arrive in order */
 
 // Provider connections (Phase 4l): Django's rules from app/views/agile_integrations.py, plus the

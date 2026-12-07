@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Email invitations for people with no account yet, a person's own stored data, and changing
 // one's name (auth/auth-do.ts, index.ts).

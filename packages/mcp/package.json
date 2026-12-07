@@ -2,7 +2,7 @@
   "name": "@qwertyqas/mcp",
   "version": "0.1.0",
   "private": true,
-  "description": "Qwertyqas Model Context Protocol (MCP) server & stdio CLI adapter",
+  "description": "Incursion Model Context Protocol (MCP) server & stdio CLI adapter",
   "license": "AGPL-3.0",
   "bin": {
     "qwertyqas-mcp": "./src/cli.ts"

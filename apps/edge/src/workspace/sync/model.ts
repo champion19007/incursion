@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // The workspace data model behind the sync engine:
 // - prepare(): validate a client operation and check permissions (server only). The rules for

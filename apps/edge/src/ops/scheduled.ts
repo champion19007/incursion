@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // One hourly Cron Trigger drives the checks (the free plan allows five triggers per account,
 // and preview and production each need their own):

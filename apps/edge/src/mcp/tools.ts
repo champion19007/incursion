@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
-// Model Context Protocol (MCP) tool definitions for Qwertyqas.
+// Model Context Protocol (MCP) tool definitions for Incursion.
 
 export type TMcpTool = {
   name: string;

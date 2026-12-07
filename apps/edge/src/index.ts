@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 //
-// Qwertyqas is free software: you can redistribute it and/or modify it under the terms of the
+// Incursion is free software: you can redistribute it and/or modify it under the terms of the
 // GNU Affero General Public License version 3. It is based on Plane (https://plane.so),
 // Copyright (c) 2023-present Plane Software, Inc. The source is published at SOURCE_URL.
 
@@ -188,7 +188,7 @@ route("GET", "/api/auth/config", (_request, env) =>
 
 route("GET", "/api/source", (_request, env) =>
   json({
-    name: "Qwertyqas",
+    name: "Incursion",
     license: "AGPL-3.0-only",
     source: env.SOURCE_URL,
     upstream: { name: "Plane", url: "https://github.com/makeplane/plane", copyright: "Plane Software, Inc." },

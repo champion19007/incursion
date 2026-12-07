@@ -12,9 +12,9 @@ export function PlaneVersionNumber() {
   const { t } = useTranslation();
   return (
     <span>
-      {/* Qwertyqas is released continuously: the build date says which version this is. */}
+      {/* Incursion is released continuously: the build date says which version this is. */}
       {t("version")}:{" "}
-      {process.env.VITE_BUILD_DATE ? `Qwertyqas ${process.env.VITE_BUILD_DATE}` : `v${packageJson.version}`}
+      {process.env.VITE_BUILD_DATE ? `Incursion ${process.env.VITE_BUILD_DATE}` : `v${packageJson.version}`}
     </span>
   );
 }

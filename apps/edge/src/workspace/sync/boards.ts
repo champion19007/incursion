@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Checks for boards and their cards, from Django's app/serializers/board.py:
 // - a board's fields: at most 20, each with a unique id, a name, a type, and options for selects;

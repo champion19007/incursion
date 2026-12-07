@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Profile pictures and covers (index.ts, auth-do.ts setUserImages, workspace-do.ts setMemberAvatar).
 

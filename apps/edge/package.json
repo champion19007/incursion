@@ -2,7 +2,7 @@
   "name": "edge",
   "version": "0.1.0",
   "private": true,
-  "description": "Qwertyqas on Cloudflare: Worker, per-workspace Durable Objects, auth and sync",
+  "description": "Incursion on Cloudflare: Worker, per-workspace Durable Objects, auth and sync",
   "license": "AGPL-3.0",
   "type": "module",
   "scripts": {

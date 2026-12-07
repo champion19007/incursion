@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // The sync operation format, shared by the server (apps/edge) and the browser client.
 // After Phase 2 it is frozen: changing it needs the owner's approval (docs/edge-rewrite.md,

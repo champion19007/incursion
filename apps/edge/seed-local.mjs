@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- every change is sent and confirmed in order */
 
 // Fills a running local app (pnpm --filter=edge dev:local) with a demo workspace to look around

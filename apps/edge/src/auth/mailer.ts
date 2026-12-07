@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Transactional email: sign-in links and operator alerts. MAIL_MODE picks the delivery:
 // - "resend": send through Resend's HTTP API (needs RESEND_API_KEY and MAIL_FROM);
@@ -17,7 +17,7 @@ export type TMailer = (mail: TMail) => Promise<void>;
 export type TMailConfig = {
   MAIL_MODE?: string | undefined;
   RESEND_API_KEY?: string | undefined;
-  /** Sender, for example "Qwertyqas <noreply@example.com>", on a domain verified in Resend. */
+  /** Sender, for example "Incursion <noreply@example.com>", on a domain verified in Resend. */
   MAIL_FROM?: string | undefined;
 };
 
@@ -48,7 +48,7 @@ export const createMailer = (
         const response = await fetcher(GMAIL_SEND_URL, {
           method: "POST",
           headers: { authorization: `Bearer ${access.accessToken}`, "content-type": "application/json" },
-          body: JSON.stringify({ raw: rawEmail(`Qwertyqas <${access.email}>`, mail.to, mail.subject, mail.text) }),
+          body: JSON.stringify({ raw: rawEmail(`Incursion <${access.email}>`, mail.to, mail.subject, mail.text) }),
         });
         if (!response.ok) throw new MailDeliveryError(`gmail responded ${response.status}`);
       };

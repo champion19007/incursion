@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Agile report snapshots (Django: agile_operations.py `capture`): each day, the totals of a
 // project and of each of its cycles that is not archived. The burndown reads them. Only the

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Watch level per project (Taiga): notified when involved (the default), for all activity, or
 // not at all; a choice on one work item still wins (sync/notifications.ts followers).

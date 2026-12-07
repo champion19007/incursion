@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Project sections: a flat grouping tier in a project. Work items hold a nullable section_id
 // (null = the "Unsectioned" group), validated to the project and nulled, not cascaded, on section delete.

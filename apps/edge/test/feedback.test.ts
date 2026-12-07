@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Help > Send feedback (index.ts /api/feedback, auth-do.ts submitFeedback), operator alerts sent
 // through the auth object's mailer, and invitations that say whether their email went out.
@@ -33,7 +33,7 @@ describe("feedback", () => {
     });
     expect(sent.status).toBe(201);
     const mail = await authStub(env).capturedMail(admin.email);
-    expect(mail.at(-1)).toMatchObject({ subject: `Qwertyqas feedback (bug) from ${member.email}` });
+    expect(mail.at(-1)).toMatchObject({ subject: `Incursion feedback (bug) from ${member.email}` });
     expect(mail.at(-1)!.body).toContain("The board will not load");
 
     expect((await call("/api/admin/feedback", { token: member.token })).status).toBe(403);
@@ -67,7 +67,7 @@ describe("operator alerts", () => {
       now: () => new Date(Date.UTC(2032, 5, 1)),
     });
     expect(result).toBe("sent");
-    expect((await authStub(env).capturedMail(recipient)).at(-1)).toMatchObject({ subject: "[Qwertyqas] Disk" });
+    expect((await authStub(env).capturedMail(recipient)).at(-1)).toMatchObject({ subject: "[Incursion] Disk" });
   });
 });
 

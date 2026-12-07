@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Qwertyqas offline shell (registered by app/entry.client.tsx in production).
+// Incursion offline shell (registered by app/entry.client.tsx in production).
 //
 // - Page loads: the network first; with no network, the last app shell. The work itself comes from
 //   the local copy in the browser, and edits made offline are queued and sent on reconnect.

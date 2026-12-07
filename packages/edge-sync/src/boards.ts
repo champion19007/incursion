@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Board templates (Django: app/serializers/board.py BOARD_TEMPLATES). Shared so the server checks
 // the template a board names and the web app lists them, from one copy.

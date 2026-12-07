@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // The browser sync client. It keeps a local copy of the workspace, applies the user's edits at once
 // (optimistically), sends them to the workspace Durable Object, and reconciles with what the server

@@ -12,7 +12,7 @@ import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
 import { WorkspaceSettingsTabHeader } from "@/components/settings/workspace/tab-header";
 
-/** Workspace settings > Integrations: what connects to Qwertyqas, and where each one is set up. */
+/** Workspace settings > Integrations: what connects to Incursion, and where each one is set up. */
 function IntegrationsPage() {
   const { workspaceSlug } = useParams();
   const slug = workspaceSlug?.toString() ?? "";

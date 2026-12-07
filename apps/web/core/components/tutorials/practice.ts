@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 /**
  * The practice project: a real project with sample work whose titles say what to try. People learn
@@ -45,7 +45,7 @@ export async function createPracticeProject(deps: TDeps): Promise<string> {
   const project = await deps.createProject({
     name: PRACTICE_NAME,
     identifier,
-    description: "Sample work to learn Qwertyqas by doing. Delete this project from its settings when you are done.",
+    description: "Sample work to learn Incursion by doing. Delete this project from its settings when you are done.",
     network: 2,
   });
 

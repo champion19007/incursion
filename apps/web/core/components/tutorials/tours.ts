@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 /**
  * The guided tours. A step points at an element marked `data-tour="<target>"`; a step without a
@@ -41,7 +41,7 @@ export const TOURS: TTour[] = [
     offerPractice: true,
     steps: [
       {
-        title: "Welcome to Qwertyqas",
+        title: "Welcome to Incursion",
         body: "A two-minute tour of where everything is. You can skip this tour, or skip all tutorials, at any step.",
       },
       {

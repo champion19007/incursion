@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Every Durable Object database records its schema version in `_meta` and upgrades itself
 // with ordered migrations the first time the object starts after a deploy.

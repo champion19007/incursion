@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Rules for this fork's own features on edge (phase 4), ported from the Django API:
 // - goals, key results and ideas (planning.py, goal_metric.py);

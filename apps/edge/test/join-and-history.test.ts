@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Joining a public project yourself (sync/model.ts canJoinProject), a waiting invitation's role,
 // and description history (workspace-do.ts descriptionVersions).

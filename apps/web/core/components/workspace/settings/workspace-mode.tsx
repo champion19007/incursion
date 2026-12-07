@@ -46,7 +46,7 @@ export const WorkspaceModePicker = observer(function WorkspaceModePicker() {
           Mode
         </h3>
         <p className="text-13 text-tertiary">
-          How much of Qwertyqas this workspace shows. Switching hides or shows features for everyone; it never deletes
+          How much of Incursion this workspace shows. Switching hides or shows features for everyone; it never deletes
           anything.
         </p>
       </div>

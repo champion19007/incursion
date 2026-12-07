@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Compact signed tokens: "v1.<base64url(json payload)>.<base64url(HMAC-SHA256)>".
 // Verification is local (no Durable Object call); revocation is checked by the AuthDO

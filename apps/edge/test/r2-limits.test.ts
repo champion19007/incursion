@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // R2 stays under its free amounts: uploads and backups ask the account object first, and a
 // daily recount corrects the stored total from the bucket itself.

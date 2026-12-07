@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Insights from state history (workspace-do.ts insights): cumulative flow and time in state.
 // Pure, so they can be tested with a small synthetic history.

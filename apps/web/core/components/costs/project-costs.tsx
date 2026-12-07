@@ -13,7 +13,61 @@ import {
   planningInput,
 } from "@/components/planning/styles";
 import { FeatureDialog } from "@/components/planning/feature-dialog";
+import { format } from "date-fns";
 import { BudgetForm, ExpenseForm } from "./cost-forms";
+import { budgetHealth, byCategory, byMonth, expensesCsv, fromCents } from "./cost-breakdown";
+import type { TCostRow } from "./cost-breakdown";
+import { CategoryTable, HealthCards, LargestExpenses, SpendChart } from "./cost-report";
+
+/** Every expense in the range, all pages, for the breakdowns and the CSV. */
+// ponytail: loads every page; fine for a project's expenses, add a server total per group if lists grow to thousands.
+async function allExpenses(slug: string, projectId: string, range: CostRange) {
+  const results: ProjectExpense[] = [];
+  for (let page: number | null = 1; page; ) {
+    // oxlint-disable-next-line no-await-in-loop -- each page names the next
+    const data = await costsService.expenses(slug, projectId, page, range);
+    results.push(...data.results);
+    page = data.next_page;
+  }
+  return results;
+}
+
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+  const link = Object.assign(document.createElement("a"), { href: url, download: name });
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/** A labelled bar per row, scaled to the largest; the value is written beside each bar. */
+function CostBars({ title, rows, currency }: { title: string; rows: TCostRow[]; currency: string }) {
+  const max = Math.max(1, ...rows.map((row) => row.cents));
+  return (
+    <section aria-label={title} className="min-w-0 space-y-3">
+      <h2 className="text-13 font-semibold text-primary">{title}</h2>
+      {rows.length === 0 ? (
+        <p className="text-13 text-secondary">No expenses in this range.</p>
+      ) : (
+        <ul className="space-y-2">
+          {rows.map((row) => (
+            <li key={row.label} className="grid grid-cols-[minmax(0,8rem)_1fr_auto] items-center gap-3 text-13">
+              <span className="truncate text-secondary" title={row.label}>
+                {row.label}
+              </span>
+              <span className="h-2 overflow-hidden rounded-full bg-layer-2">
+                <span
+                  className="block h-full rounded-full bg-accent-primary"
+                  style={{ width: `${(row.cents / max) * 100}%` }}
+                />
+              </span>
+              <span className="text-primary tabular-nums">{amount(currency, fromCents(row.cents))}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 type Props = { workspaceSlug: string; projectId: string };
 function Pages({
@@ -58,19 +112,51 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [budgetEditor, setBudgetEditor] = useState(false);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const today = format(new Date(), "yyyy-MM-dd");
   const report = useSWR(["project-cost-report", workspaceSlug, projectId, range], () =>
     costsService.report(workspaceSlug, projectId, range)
   );
+  const filter = { ...range, ...(search ? { search } : {}), ...(category ? { category } : {}) };
   const expenses = useSWR(
-    report.data?.budget ? ["project-expenses", workspaceSlug, projectId, expensePage, range] : null,
-    () => costsService.expenses(workspaceSlug, projectId, expensePage, range)
+    report.data?.budget ? ["project-expenses", workspaceSlug, projectId, expensePage, filter] : null,
+    () => costsService.expenses(workspaceSlug, projectId, expensePage, filter)
   );
+  // Every expense, whatever the dates chosen: health and the forecast follow the budget period;
+  // the date range narrows only the breakdowns below them.
+  const everyExpense = useSWR(report.data?.budget ? ["project-expenses-all", workspaceSlug, projectId] : null, () =>
+    allExpenses(workspaceSlug, projectId, {})
+  );
+  const inRange = (everyExpense.data ?? []).filter(
+    (expense) =>
+      (!range.start_date || expense.spent_on >= range.start_date) &&
+      (!range.end_date || expense.spent_on <= range.end_date)
+  );
+  const categories = [
+    ...new Set([
+      ...(report.data?.budget?.category_budgets ?? []).map((item) => item.category),
+      ...(everyExpense.data ?? []).map((expense) => expense.category.trim()).filter(Boolean),
+    ]),
+  ];
+  async function exportCsv(currency: string) {
+    try {
+      const list = everyExpense.data ? inRange : await allExpenses(workspaceSlug, projectId, range);
+      download(
+        `expenses${range.start_date ? `-from-${range.start_date}` : ""}${range.end_date ? `-to-${range.end_date}` : ""}.csv`,
+        expensesCsv(list, currency)
+      );
+    } catch (cause) {
+      setError(planningError(cause));
+    }
+  }
   function refresh(message: string) {
     setNotice(message);
     setEditing(undefined);
     setBudgetEditor(false);
     void report.mutate();
     void expenses.mutate();
+    void everyExpense.mutate();
   }
   async function remove() {
     if (!deleting) return;
@@ -95,7 +181,6 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
     setExpensePage(1);
   }
   const budget = report.data?.budget;
-  const summary = report.data?.summary;
   return (
     <section
       aria-label={t("agile.costs.page_label")}
@@ -141,7 +226,7 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
                 </p>
               )}
               {!budget ? (
-                // The same empty state as Views, Goals and Boards: icon, what it is for, the next step.
+                // The same empty state as Views and Goals: icon, what it is for, the next step.
                 <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-subtle px-6 py-10 text-center">
                   <span className="grid size-10 place-items-center rounded-lg bg-layer-2 text-secondary">
                     <Wallet className="size-5" />
@@ -187,6 +272,41 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
                     >
                       {t("agile.costs.new_expense")}
                     </button>
+                  )}
+                  {tab === "expenses" && (
+                    <div className="flex flex-wrap items-end gap-3">
+                      <label className="block space-y-1 text-13 text-primary">
+                        Search
+                        <input
+                          type="search"
+                          value={search}
+                          placeholder="Description contains…"
+                          onChange={(event) => {
+                            setSearch(event.target.value);
+                            setExpensePage(1);
+                          }}
+                          className={planningInput}
+                        />
+                      </label>
+                      <label className="block space-y-1 text-13 text-primary">
+                        Category
+                        <select
+                          value={category}
+                          onChange={(event) => {
+                            setCategory(event.target.value);
+                            setExpensePage(1);
+                          }}
+                          className={planningInput}
+                        >
+                          <option value="">All categories</option>
+                          {categories.map((name) => (
+                            <option key={name} value={name}>
+                              {name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
                   )}
                   <form
                     key={rangeVersion}
@@ -235,24 +355,33 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
                         })
                       : t("agile.costs.range_all")}
                   </p>
-                  {tab === "report" && summary && (
-                    <section
-                      aria-label={t("agile.costs.summary")}
-                      className="grid gap-6 border-b border-subtle py-5 sm:grid-cols-3"
-                    >
-                      {[
-                        [t("agile.costs.planned_budget"), budget.planned_amount],
-                        [t("agile.costs.expense_cost"), summary.expense_cost],
-                        [t("agile.costs.remaining"), summary.remaining],
-                      ].map(([label, value]) => (
-                        <div key={label} className="min-w-0">
-                          <h2 className="text-13 text-secondary">{label}</h2>
-                          <p className="mt-2 text-20 font-semibold break-words text-primary">
-                            {amount(budget.currency, value)}
-                          </p>
-                        </div>
-                      ))}
-                    </section>
+                  {tab === "report" && everyExpense.data && (
+                    <>
+                      <HealthCards budget={budget} health={budgetHealth(everyExpense.data, budget, today)} />
+                      <SpendChart
+                        budget={budget}
+                        expenses={everyExpense.data}
+                        health={budgetHealth(everyExpense.data, budget, today)}
+                        today={today}
+                      />
+                      <div className="grid gap-4 lg:grid-cols-2">
+                        <CategoryTable budget={budget} expenses={inRange} />
+                        <LargestExpenses budget={budget} expenses={inRange} />
+                      </div>
+                      <div className="grid gap-8 md:grid-cols-2">
+                        <CostBars title="By category" rows={byCategory(inRange)} currency={budget.currency} />
+                        <CostBars title="By month" rows={byMonth(inRange)} currency={budget.currency} />
+                      </div>
+                      <div>
+                        <button
+                          type="button"
+                          className={planningButton}
+                          onClick={() => void exportCsv(budget.currency)}
+                        >
+                          Export expenses (CSV)
+                        </button>
+                      </div>
+                    </>
                   )}
                   {tab === "expenses" && (
                     <>
@@ -266,6 +395,7 @@ export function ProjectCosts({ workspaceSlug, projectId }: Props) {
                             workspaceSlug={workspaceSlug}
                             projectId={projectId}
                             currency={budget.currency}
+                            categories={categories}
                             initial={editing ?? undefined}
                             onSaved={() => refresh(t("agile.costs.expense_saved"))}
                             onCancel={() => setEditing(undefined)}

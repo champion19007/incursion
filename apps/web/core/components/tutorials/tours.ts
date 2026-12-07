@@ -47,12 +47,12 @@ export const TOURS: TTour[] = [
       {
         target: "sidebar-nav",
         title: "Your places",
-        body: "Home is your day at a glance and Your work lists what is assigned to you. Views, Initiatives, Insights and Automations work across every project.",
+        body: "Home is your day at a glance and Your work lists what is assigned to you. The Workspace group below holds All work and the pages that span every project.",
       },
       {
         target: "projects",
         title: "Projects",
-        body: "Each project holds its work items, cycles, modules, pages and more. Pin the ones you use most.",
+        body: "Each project shows its everyday tools; the rest wait under More. Pin what you use most and it appears in Pinned.",
       },
       {
         target: "create",
@@ -89,7 +89,7 @@ export const TOURS: TTour[] = [
       {
         target: "layouts",
         title: "Five ways to look",
-        body: "List, board, calendar, spreadsheet and timeline. On the board, drag a card to another column to change its state.",
+        body: "List, board, calendar, spreadsheet and timeline. Each list group and board column shows its work items, points and how many are done. On the board, drag a card to another column to change its state.",
       },
       {
         target: "create",
@@ -149,10 +149,22 @@ export const TOURS: TTour[] = [
     "Initiatives are big goals that span projects. Each groups modules, has an owner and a target date, and gets regular health updates."
   ),
   pageTour(
+    "epics",
+    "Epics",
+    /^\/epics\/?$/,
+    "Large pieces of work across your projects. Switch between Kanban, Column and Table views at the top right; each epic shows how many of its stories are done, its points, target date and owners."
+  ),
+  pageTour(
+    "status",
+    "Status",
+    /^\/status\/?$/,
+    "Who is working on what: each person's stories by workflow state. Pick Swimlanes, Columns or Compact, filter by workflow, epic, state, label, type or priority, colour cards by type, team or priority, and export the stories as CSV."
+  ),
+  pageTour(
     "insights",
-    "Insights",
+    "Reports",
     /^\/insights\/?$/,
-    "Charts of how work moves: what was created and completed, how long it takes, and what is open by state, priority and person."
+    "Charts of how work moves: created and completed, velocity, burndown, cumulative flow and a Gantt chart of sprints. Use Charts to switch more on or off; the same list is in Settings › Preferences."
   ),
   pageTour(
     "automations",

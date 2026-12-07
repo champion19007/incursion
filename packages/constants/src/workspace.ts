@@ -216,8 +216,22 @@ export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS: Record<string, IWorkspa
   // Plain labels: t() returns them unchanged (no translation yet).
   insights: {
     key: "insights",
-    labelTranslationKey: "Insights",
+    labelTranslationKey: "Reports",
     href: `/insights/`,
+    access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER],
+    highlight: (pathname: string, url: string) => pathname.includes(url),
+  },
+  epics: {
+    key: "epics",
+    labelTranslationKey: "Epics",
+    href: `/epics/`,
+    access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER],
+    highlight: (pathname: string, url: string) => pathname.includes(url),
+  },
+  status: {
+    key: "status",
+    labelTranslationKey: "Status",
+    href: `/status/`,
     access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER],
     highlight: (pathname: string, url: string) => pathname.includes(url),
   },
@@ -248,6 +262,8 @@ export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS: Record<string, IWorkspa
 export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS: IWorkspaceSidebarNavigationItem[] = [
   WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["views"],
   WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["initiatives"],
+  WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["epics"],
+  WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["status"],
   WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["insights"],
   WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["automations"],
   WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["archives"],

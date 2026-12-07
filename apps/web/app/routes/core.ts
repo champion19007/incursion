@@ -64,6 +64,8 @@ export const coreRoutes: RouteConfigEntry[] = [
         route(":workspaceSlug/portfolio", "./(all)/[workspaceSlug]/(projects)/portfolio/page.tsx"),
         route(":workspaceSlug/initiatives", "./(all)/[workspaceSlug]/(projects)/initiatives/page.tsx"),
         route(":workspaceSlug/insights", "./(all)/[workspaceSlug]/(projects)/insights/page.tsx"),
+        route(":workspaceSlug/epics", "./(all)/[workspaceSlug]/(projects)/epics/page.tsx"),
+        route(":workspaceSlug/status", "./(all)/[workspaceSlug]/(projects)/status/page.tsx"),
 
         // Active Cycles
         layout("./(all)/[workspaceSlug]/(projects)/active-cycles/layout.tsx", [
@@ -148,10 +150,6 @@ export const coreRoutes: RouteConfigEntry[] = [
           route(
             ":workspaceSlug/projects/:projectId/costs",
             "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/costs/page.tsx"
-          ),
-          route(
-            ":workspaceSlug/projects/:projectId/boards/:boardId?",
-            "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/boards/page.tsx"
           ),
           route(
             ":workspaceSlug/projects/:projectId/planning",

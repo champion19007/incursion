@@ -16,11 +16,11 @@ import type { IWorkspace } from "@plane/types";
 // ui
 import { CustomSelect, Input } from "@plane/ui";
 import { validateWorkspaceName, validateSlug } from "@plane/utils";
-// hooks
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useAppRouter } from "@/hooks/use-app-router";
-// services
 import { WorkspaceService } from "@/services/workspace.service";
+import { SprintQuestion } from "@/components/workspace/sprint-question";
+import { SIMPLE_MODE } from "@/lib/workspace-mode";
 
 type Props = {
   onSubmit?: (res: IWorkspace) => Promise<void>;
@@ -51,10 +51,8 @@ export const CreateWorkspaceForm = observer(function CreateWorkspaceForm(props: 
       default: "workspace_creation.button.default",
     },
   } = props;
-  // states
   const [slugError, setSlugError] = useState(false);
   const [invalidSlug, setInvalidSlug] = useState(false);
-  // router
   const router = useAppRouter();
   // store hooks
   const { createWorkspace, workspaces } = useWorkspace();
@@ -240,6 +238,14 @@ export const CreateWorkspaceForm = observer(function CreateWorkspaceForm(props: 
             )}
           </div>
         </div>
+        <Controller
+          name="mode"
+          control={control}
+          defaultValue={SIMPLE_MODE}
+          render={({ field: { value, onChange } }) => (
+            <SprintQuestion value={value ?? SIMPLE_MODE} onChange={onChange} />
+          )}
+        />
       </div>
       <div className="flex items-center gap-4">
         {secondaryButton}

@@ -103,9 +103,12 @@
         // Google Cloud project qwertyqas-515508, client "Qwertyqas web". Public by design; the
         // secret is a wrangler secret (GOOGLE_CLIENT_SECRET). See docs/operations.md.
         "GOOGLE_CLIENT_ID": "1050364392416-hi70qtscd4cfomadvsmhpqoc7juo3l6o.apps.googleusercontent.com",
-        // GitHub OAuth app "Qwertyqas" (github.com/settings/applications/4065233, owned by
+        // GitHub OAuth app "Incursion" (github.com/settings/applications/4065233, owned by
         // champion19007). Public by design; the secret is a wrangler secret (GITHUB_OAUTH_CLIENT_SECRET).
         "GITHUB_OAUTH_CLIENT_ID": "Ov23liggJPlSO8n5DJzS",
+        // GitLab application "Incursion" (gitlab.com, Preferences > Applications, owned by
+        // champion19007). Public by design; the secret is a wrangler secret (GITLAB_OAUTH_CLIENT_SECRET).
+        "GITLAB_OAUTH_CLIENT_ID": "b2a1208b01b6d77d1d029db405c56d36245217400a064c0f7d0d58d3c64a7f5a",
         // App email goes out from the Gmail account an instance admin connected (docs/operations.md).
         "MAIL_MODE": "gmail",
         "PASSWORD_ITERATIONS": "600000",

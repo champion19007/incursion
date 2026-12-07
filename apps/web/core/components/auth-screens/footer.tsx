@@ -5,5 +5,5 @@
  */
 
 export function AuthFooter() {
-  return <p className="text-center text-13 text-secondary">Incursion · Projects, work items and docs</p>;
+  return <p className="text-center text-12 text-tertiary">Incursion · Projects, work items and docs</p>;
 }

@@ -65,7 +65,7 @@ export type TUser = {
 export type TSession = {
   id: string;
   userId: string;
-  method: "password" | "magic_link" | "google" | "github" | "sso";
+  method: "password" | "magic_link" | "google" | "github" | "gitlab" | "sso";
   createdAt: number;
   expiresAt: number;
 };
@@ -710,17 +710,18 @@ export class AuthDO extends DurableObject<Env> {
     return this.signInWithVerifiedEmail(input, "google");
   }
 
-  /** "Sign in with GitHub": the same rules as Google, with GitHub's primary verified email. */
-  async signInWithGitHub(
-    input: TProviderSignIn
+  /** "Sign in with GitHub" or GitLab: the same rules as Google, with the provider's verified email. */
+  async signInWithProvider(
+    input: TProviderSignIn,
+    method: "github" | "gitlab"
   ): Promise<TResult<{ user: TUser; session: TSession; created: boolean }>> {
-    return this.signInWithVerifiedEmail(input, "github");
+    return this.signInWithVerifiedEmail(input, method);
   }
 
   /** An identity provider vouched for this email: sign that person in, or create them if allowed. */
   private signInWithVerifiedEmail(
     input: TProviderSignIn,
-    method: "google" | "github"
+    method: "google" | "github" | "gitlab"
   ): TResult<{ user: TUser; session: TSession; created: boolean }> {
     let row = this.userByEmail(input.email);
     let created = false;

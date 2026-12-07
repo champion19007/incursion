@@ -164,9 +164,9 @@ export const AuthRoot = observer(function AuthRoot(props: TAuthRoot) {
 
 function AuthContainer({ children }: { children: React.ReactNode }) {
   return (
-    // A card in the middle of the page, as on Shortcut's login.
-    <div className="flex w-full flex-grow flex-col items-center justify-center px-4 py-10">
-      <div className="relative flex w-full max-w-[26rem] flex-col gap-6 rounded-xl border border-subtle bg-surface-1 p-6 shadow-raised-200 sm:p-8">
+    // A card in the middle of the page, as on Shortcut's and Linear's logins.
+    <div className="flex w-full flex-grow flex-col items-center justify-center px-4 py-12">
+      <div className="relative flex w-full max-w-[25rem] flex-col gap-6 rounded-2xl border border-subtle bg-surface-1 px-6 py-8 shadow-raised-200 sm:px-9 sm:py-10">
         {children}
       </div>
     </div>

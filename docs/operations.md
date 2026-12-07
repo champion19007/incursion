@@ -116,6 +116,17 @@ if GitHub has verified it; that address signs in the matching account, or create
    `pnpm --filter=edge exec wrangler secret put GITHUB_OAUTH_CLIENT_SECRET --env <env>`.
 3. Deploy. The GitHub button appears once both are set.
 
+## GitLab sign-in
+
+"Continue with GitLab" uses a gitlab.com OAuth application. GitLab gives the account's primary email; it
+signs someone in only once GitLab has confirmed that address. Code: `apps/edge/src/auth/gitlab.ts`.
+
+1. gitlab.com → **Preferences → Applications → Add new application**. Redirect URI:
+   `https://<host>/api/auth/gitlab/callback`. Tick **Confidential** and only the **read_user** scope.
+2. Put the Application ID in `wrangler.jsonc` as `GITLAB_OAUTH_CLIENT_ID` for the environment, then store the
+   secret yourself: `pnpm --filter=edge exec wrangler secret put GITLAB_OAUTH_CLIENT_SECRET --env <env>`.
+3. Deploy. The GitLab button appears once both are set.
+
 ## Instance admins
 
 The first account on a fresh instance is the instance admin. To choose admins yourself, store a

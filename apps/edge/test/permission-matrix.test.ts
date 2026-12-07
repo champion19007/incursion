@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- each case runs its operations in order */
 
 // Every role against every kind of project data and every action (sync/model.ts prepare, rules in

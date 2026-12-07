@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Settings > General: renaming and deleting a workspace (workspace-do.ts, auth-do.ts).
 

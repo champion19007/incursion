@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Public projects: Discover, likes, the contact form and one work item's page (index.ts /spaces/*,
 // auth-do.ts directory and likes, workspace-do.ts reportToDiscover, contactTarget, publicItem).

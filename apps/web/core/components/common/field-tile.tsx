@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // The field column used by every create form (work item, module, cycle, page, view): stacked tiles,
 // each a small label over its value, grouped into clusters. Put an existing dropdown (state,

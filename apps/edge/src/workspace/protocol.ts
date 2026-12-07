@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // WebSocket messages between a browser and its workspace Durable Object (JSON text frames).
 // The operation format itself is in sync/types.ts; docs/edge-rewrite.md describes the protocol.

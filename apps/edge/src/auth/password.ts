@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Password hashes use Django's text format, "pbkdf2_sha256$<iterations>$<salt>$<base64 hash>",
 // so hashes exported from the existing Postgres database (phase 7) keep working.

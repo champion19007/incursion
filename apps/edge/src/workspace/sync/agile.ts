@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // The agile configuration and its custom project roles, from Django's
 // app/serializers/agile.py (AgileConfigurationInput) and app/permissions/agile_policy.py.

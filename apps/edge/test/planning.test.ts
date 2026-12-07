@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- operations must be committed in order */
 
 // Cycles and modules (Phase 3): Django's rules from cycle/base.py, cycle/issue.py,

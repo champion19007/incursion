@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // In-app notifications (Phase 3). When a work item changes, the server tells the people who
 // follow it, as Plane's issue activity notifications do:

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Small helpers shared by the data model (model.ts) and the feature rules (features.ts): reading
 // rows and roles, refusing an operation, and the shape prepare() returns.

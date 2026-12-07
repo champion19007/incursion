@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Agile work items, their history and votes, from Django's app/serializers/agile.py
 // (AgileItemInput, validate_attributes) and app/views/agile.py (AgileItemEndpoint,

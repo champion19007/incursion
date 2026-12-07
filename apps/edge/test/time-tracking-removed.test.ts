@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Time tracking was removed. The entity stays in the frozen sync format and stored rows are kept,
 // but nobody can add, change or see them any more.

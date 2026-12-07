@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Agile report totals (Django: app/views/agile_operations.py `totals`). Shared so the server's
 // daily snapshots and the browser's live report count the same way.

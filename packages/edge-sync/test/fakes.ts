@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
 import { fromSqliteWasm, type TOo1Database } from "../src/sqlite-wasm";

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Workspace settings > Security (approved email domains, joining by domain) and Profile > Security
 // (active sessions). index.ts, auth-do.ts, workspace-do.ts joinByDomain.

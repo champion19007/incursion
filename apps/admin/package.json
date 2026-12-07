@@ -2,7 +2,7 @@
   "name": "admin",
   "version": "1.4.3",
   "private": true,
-  "description": "Admin UI for Qwertyqas",
+  "description": "Admin UI for Incursion",
   "license": "AGPL-3.0",
   "type": "module",
   "scripts": {

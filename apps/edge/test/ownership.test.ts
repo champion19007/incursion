@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Workspace ownership transfer: the owner offers the workspace to another admin, who accepts with
 // the emailed link while signed in as themselves (index.ts /api/workspaces/:slug/ownership).

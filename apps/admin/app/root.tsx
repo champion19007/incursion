@@ -21,7 +21,7 @@ import "@fontsource/material-symbols-rounded";
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect font/style registration
 import "@fontsource/ibm-plex-mono";
 
-const APP_TITLE = "Qwertyqas | Simple, extensible, open-source project management tool.";
+const APP_TITLE = "Incursion | Simple, extensible, open-source project management tool.";
 const APP_DESCRIPTION =
   "Open-source project management tool to manage work items, sprints, and product roadmaps with peace of mind.";
 

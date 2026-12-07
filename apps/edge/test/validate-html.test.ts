@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Rich-text (description_html / body_html) is rejected at the write boundary when it carries active
 // content, so a payload sent straight to the REST/MCP API cannot be stored for a future renderer to

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Browser smoke test of the web app on the edge backend: two people sign up, share a workspace
 // and a project, and see each other's changes live, including one made offline.

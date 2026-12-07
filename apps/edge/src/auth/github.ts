@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // "Sign in with GitHub" (a GitHub OAuth app). GitHub tells us the person's primary, verified email
 // address; we sign that person in, or create the account when sign-up allows it, exactly as with
@@ -33,7 +33,7 @@ export const githubAuthUrl = (env: TGitHubClient, appOrigin: string, state: stri
 };
 
 // GitHub's API refuses requests without a User-Agent.
-const API_HEADERS = { accept: "application/vnd.github+json", "user-agent": "Qwertyqas" };
+const API_HEADERS = { accept: "application/vnd.github+json", "user-agent": "Incursion" };
 
 /** Swaps the one-time code for an access token. */
 export const exchangeGitHubCode = async (env: TGitHubClient, appOrigin: string, code: string, fetcher = fetch) => {

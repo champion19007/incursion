@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Public pages, readable without signing in (no script; every value escaped; the response's
 // Content-Security-Policy allows nothing but inline styles):
@@ -96,7 +96,7 @@ const page = (title: string, header: string, main: string, mainClass = "") => `<
 <body>
 <header>${header}</header>
 <main class="${mainClass}">${main}</main>
-<footer>Shared from Qwertyqas · <a href="/spaces/discover">Discover public projects</a></footer>
+<footer>Shared from Incursion · <a href="/spaces/discover">Discover public projects</a></footer>
 </body>
 </html>`;
 

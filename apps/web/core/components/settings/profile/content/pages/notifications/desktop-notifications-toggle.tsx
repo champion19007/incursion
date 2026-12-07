@@ -10,7 +10,7 @@ import { ToggleSwitch } from "@plane/ui";
 import { SettingsControlItem } from "@/components/settings/control-item";
 import { desktopNotificationsEnabled, setDesktopNotifications } from "@/edge/desktop-notifications";
 
-/** Pop-up notifications from the browser while Qwertyqas is open in a background tab (this device). */
+/** Pop-up notifications from the browser while Incursion is open in a background tab (this device). */
 export function DesktopNotificationsToggle() {
   const [on, setOn] = useState(desktopNotificationsEnabled);
 
@@ -29,7 +29,7 @@ export function DesktopNotificationsToggle() {
   return (
     <SettingsControlItem
       title="Desktop notifications"
-      description="Show a pop-up for new notifications while Qwertyqas is open in another tab. Set on each device."
+      description="Show a pop-up for new notifications while Incursion is open in another tab. Set on each device."
       control={<ToggleSwitch value={on} onChange={(value) => void change(value)} size="sm" />}
     />
   );

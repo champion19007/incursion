@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- test steps must run in order (rate limits, polling) */
 
 // Workspace membership rules through the real API, so the Durable Object's own checks are exercised.

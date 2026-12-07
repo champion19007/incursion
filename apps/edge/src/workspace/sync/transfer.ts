@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Moving a work item, with everything beneath it, to another project (Django:
 // app/views/agile_transfer.py). A client asks for it by updating the work item's project_id and

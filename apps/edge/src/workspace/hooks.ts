@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Provider connections (Phase 4l): GitHub, GitLab and Bitbucket webhooks that create and update
 // work, add comments, and move work named in commit messages (Django:

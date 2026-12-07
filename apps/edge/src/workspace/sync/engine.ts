@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Commits operations inside a workspace Durable Object: validate, check permissions, apply, number
 // (seq) and log, all in one transaction, then report who may see each committed operation.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // A small branded page for the few moments the Worker answers a browser directly (a Google
 // sign-in that could not finish). Same look as apps/web/public/auth/magic-link.html.
@@ -21,7 +21,7 @@ const MARK = `<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect wid
 export const messagePage = (title: string, message: string, status: number, headers: HeadersInit = {}) =>
   new Response(
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
-      `<meta name="robots" content="noindex"><title>${escapeHtml(title)} · Qwertyqas</title><style>${STYLE}</style></head>` +
+      `<meta name="robots" content="noindex"><title>${escapeHtml(title)} · Incursion</title><style>${STYLE}</style></head>` +
       `<body><main>${MARK}<h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p><a href="/">Back to sign-in</a></main></body></html>`,
     { status, headers: { "content-type": "text/html; charset=utf-8", ...headers } }
   );

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Email digests of in-app notifications. A few minutes after a change, each person who has unread
 // notifications gets one email listing them (the AuthDO drops the kinds they turned off).

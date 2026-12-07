@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Work item activity (Django: issue_activities). After a change is applied, the server writes one
 // row per thing that changed, in Plane's shape, so the work item's feed reads "Alice set the

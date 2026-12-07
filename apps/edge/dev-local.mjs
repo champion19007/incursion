@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Runs the whole edge app on this computer: the web app built for the edge backend, served by
 // the Worker under `wrangler dev`, with its Durable Objects and R2 simulated locally. No

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 import type { AuthDO } from "./auth/auth-do";
 import type { WorkspaceDO } from "./workspace/workspace-do";
@@ -33,7 +33,7 @@ export interface Env {
   MAIL_MODE?: string;
   /** Resend API key (secret). Needed when MAIL_MODE is "resend". */
   RESEND_API_KEY?: string;
-  /** Sender address on a domain verified in Resend, e.g. "Qwertyqas <noreply@example.com>". */
+  /** Sender address on a domain verified in Resend, e.g. "Incursion <noreply@example.com>". */
   MAIL_FROM?: string;
   /** Where operator alerts go (secret, so the address is not in the repository). */
   ALERT_EMAIL_TO?: string;

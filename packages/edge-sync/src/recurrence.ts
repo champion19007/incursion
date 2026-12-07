@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Shared recurring work-item schedule parser and UTC occurrence stepper used by both the server DO
 // alarm engine (apps/edge) and the browser edge router (apps/web).

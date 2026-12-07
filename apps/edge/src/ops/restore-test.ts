@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // The daily restore test. It picks one workspace at random, restores its newest export into a
 // scratch Durable Object, compares row counts with the export, and wipes the scratch object.

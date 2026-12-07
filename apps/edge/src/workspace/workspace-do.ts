@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 import { DurableObject } from "cloudflare:workers";
 import { authStub } from "../auth/stub";
@@ -2383,7 +2383,7 @@ export class WorkspaceDO extends DurableObject<Env> {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "user-agent": "Qwertyqas-Webhook/1",
+          "user-agent": "Incursion-Webhook/1",
           "x-plane-signature": await signWebhook(secret, body),
         },
         body,

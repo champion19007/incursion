@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // One test per rule ported from the Django API (apps/api/plane/app/views/workspace/member.py, invite.py).
 

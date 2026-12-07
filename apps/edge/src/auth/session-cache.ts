@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Caches validated sessions so authenticate() skips the hop to the single global AuthDO on most
 // requests. A hit is served for up to ttlMs, so a logout or password change can take that long to

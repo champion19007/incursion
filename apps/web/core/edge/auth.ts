@@ -39,7 +39,8 @@ export const edgePasswordAuth = async (
   mode: "sign-in" | "sign-up",
   email: string,
   password: string,
-  nextPath?: string
+  nextPath?: string,
+  displayName?: string
 ) => {
   let errorCode: string | undefined;
   try {
@@ -47,7 +48,7 @@ export const edgePasswordAuth = async (
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, ...(displayName?.trim() ? { displayName: displayName.trim() } : {}) }),
     });
     if (!response.ok) {
       const data = (await response.json().catch(() => ({}))) as { error?: string };

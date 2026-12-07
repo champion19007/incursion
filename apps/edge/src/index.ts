@@ -268,7 +268,20 @@ const oauthCookie = (env: Env, value: string, maxAge: number) =>
 
 /** The end of a Google round trip that could not finish: a branded page, and the state cookie cleared. */
 const googleProblem = (env: Env, message: string, status = 400) =>
-  messagePage("Couldn't sign you in", message, status, { "set-cookie": oauthCookie(env, "", 0) });
+  messagePage(
+    "Couldn't sign you in",
+    message,
+    status,
+    { "set-cookie": oauthCookie(env, "", 0) },
+    { href: "/api/auth/google/start", label: "Try Google again" }
+  );
+
+/** The state of a sign-in already under way, so a second click (or a second tab) shares it rather
+ * than replacing it and making the first one's return look expired. */
+const reuseState = (request: Request, cookieName: string, purpose: "signin" | "gmail") => {
+  const saved = parseOauthCookie(getCookie(request, cookieName));
+  return saved?.purpose === purpose ? saved.state : randomToken(24);
+};
 
 // Starts "Continue with Google" (purpose=signin) or, for an instance admin, connecting the Gmail
 // account app email is sent from (purpose=gmail).
@@ -276,7 +289,7 @@ route("GET", "/api/auth/google/start", async (request, env, _params, url) => {
   const client = googleClient(env);
   const purpose = url.searchParams.get("purpose") === "gmail" ? "gmail" : "signin";
   if (purpose === "gmail") await requireInstanceAdmin(request, env);
-  const state = randomToken(24);
+  const state = reuseState(request, OAUTH_COOKIE, purpose);
   const value = oauthCookieValue(state, purpose, safeNextPath(url.searchParams.get("next_path")));
   return new Response(null, {
     status: 302,
@@ -355,14 +368,20 @@ const codeSignInRoutes = (p: TCodeSignIn) => {
   const cookie = (env: Env, value: string, maxAge: number) =>
     `${p.cookie}=${encodeURIComponent(value)}; Path=/api/auth/${p.id}; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${env.APP_ORIGIN.startsWith("https://") ? "; Secure" : ""}`;
   const problem = (env: Env, message: string, status = 400) =>
-    messagePage("Couldn't sign you in", message, status, { "set-cookie": cookie(env, "", 0) });
+    messagePage(
+      "Couldn't sign you in",
+      message,
+      status,
+      { "set-cookie": cookie(env, "", 0) },
+      { href: `/api/auth/${p.id}/start`, label: `Try ${p.label} again` }
+    );
   const configured = (env: Env) => {
     if (!p.enabled(env)) throw new HttpError(404, `${p.id}_not_configured`);
   };
 
-  route("GET", `/api/auth/${p.id}/start`, async (_request, env, _params, url) => {
+  route("GET", `/api/auth/${p.id}/start`, async (request, env, _params, url) => {
     configured(env);
-    const state = randomToken(24);
+    const state = reuseState(request, p.cookie, "signin");
     // Same cookie format as Google's, with the only purpose these providers have.
     const value = oauthCookieValue(state, "signin", safeNextPath(url.searchParams.get("next_path")));
     return new Response(null, {

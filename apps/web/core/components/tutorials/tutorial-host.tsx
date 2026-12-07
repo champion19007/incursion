@@ -149,13 +149,15 @@ export const TutorialHost = observer(function TutorialHost() {
 
   // First visit to a page with a tour: start it once the page has drawn. Not in automated browsers
   // (Playwright, Selenium set navigator.webdriver): the overlay would block every scripted click.
+  // Not before the workspace has a project either: the tours point at things a project fills in.
+  const hasProject = joinedProjectIds.length > 0;
   useEffect(() => {
-    if (!userId || !slug || navigator.webdriver) return;
+    if (!userId || !slug || !hasProject || navigator.webdriver) return;
     const tour = tourForPath(workspacePath(pathname, slug));
     if (!tour || !shouldAutoStart(readProgress(userId), tour.id)) return;
     const timer = window.setTimeout(() => run(tour), 1200);
     return () => window.clearTimeout(timer);
-  }, [pathname, slug, userId, run]);
+  }, [pathname, slug, userId, hasProject, run]);
 
   // Replays from the ? buttons, and the practice project from the Help menu.
   useEffect(() => {

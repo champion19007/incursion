@@ -63,7 +63,7 @@ export const WorkspaceCreateStep = observer(function WorkspaceCreateStep({
     defaultValues: {
       name: "",
       slug: "",
-      organization_size: "",
+      organization_size: ORGANIZATION_SIZE[0],
     },
     mode: "onChange",
   });

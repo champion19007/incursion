@@ -107,6 +107,17 @@ describe("Continue with Google", () => {
     expect(cookie).toContain(state);
   });
 
+  it("shares the state of a sign-in already under way, so a second click doesn't expire the first", async () => {
+    const first = await start();
+    const second = await call("/api/auth/google/start", { redirect: "manual", headers: { cookie: first.cookie } });
+    const secondState = new URL(second.headers.get("location")!).searchParams.get("state");
+    expect(secondState).toBe(first.state);
+    // A mismatched return still fails, with a button that starts again.
+    const page = await (await callback(first.cookie, "another-state")).text();
+    expect(page).toContain('href="/api/auth/google/start"');
+    expect(page).toContain("Try Google again");
+  });
+
   it("signs in the account with Google's verified address, and returns to the page asked for", async () => {
     const existing = await signup("ana");
     fakeGoogle({ id_token: idToken({ email: existing.email.toUpperCase(), name: "Ana" }) });

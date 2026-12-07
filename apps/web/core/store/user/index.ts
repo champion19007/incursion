@@ -22,7 +22,8 @@ import { UserService } from "@/services/user.service";
 import type { IAccountStore } from "@/store/user/account.store";
 import type { IUserProfileStore } from "@/store/user/profile.store";
 import { ProfileStore } from "@/store/user/profile.store";
-import { INTRO_SEEN_KEY } from "@/components/common/startup-intro";
+/** Set once this browser has signed in; until then "/" opens on Create your account. */
+export const SIGNED_IN_KEY = "incursion:signed-in";
 // local imports
 import type { IUserSettingsStore } from "./settings.store";
 import { UserSettingsStore } from "./settings.store";
@@ -120,6 +121,12 @@ export class UserStore implements IUserStore {
       });
       const user = await this.userService.currentUser();
       if (user && user?.id) {
+        // This browser has signed in before: "/" opens on Log in from now on, not Create your account.
+        try {
+          window.localStorage.setItem(SIGNED_IN_KEY, "1");
+        } catch {
+          // Storage blocked: new visitors just see Create your account again.
+        }
         await Promise.all([
           this.userProfile.fetchUserProfile(),
           this.userSettings.fetchCurrentUserSettings(),
@@ -265,12 +272,6 @@ export class UserStore implements IUserStore {
    * @returns {Promise<void>}
    */
   signOut = async (): Promise<void> => {
-    // The next sign-in on this device plays the full startup intro again.
-    try {
-      window.localStorage.removeItem(INTRO_SEEN_KEY);
-    } catch {
-      // Storage blocked: nothing was remembered either.
-    }
     if (isEdgeBackend) {
       await signOutOfEdge();
       return;

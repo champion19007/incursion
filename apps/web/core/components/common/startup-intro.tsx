@@ -10,7 +10,7 @@ import { INCURSION_LETTERS } from "@plane/propel/icons";
 // oxlint-disable-next-line import/no-unassigned-import -- the intro styles
 import "./startup-intro.css";
 
-/** Set once the full intro has played on this device; cleared on sign-out so it plays again. */
+/** Set once the full intro has played on this device: it plays in full once per browser. */
 export const INTRO_SEEN_KEY = "qwertyqas:intro-seen";
 
 type TVariant = "full" | "short" | null;

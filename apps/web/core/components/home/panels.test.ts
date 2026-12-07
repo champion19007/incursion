@@ -28,7 +28,7 @@ describe("togglePanel", () => {
 });
 
 describe("homeLayout", () => {
-  it("lays the default out like Shortcut: open work, checklist over due dates, then Activity", () => {
+  it("lays the default out as open work, checklist over due dates, then Activity", () => {
     expect(homeLayout(DEFAULT_PANELS)).toEqual({
       gettingStarted: false,
       columns: [["open_work"], ["checklist", "upcoming_due"]],

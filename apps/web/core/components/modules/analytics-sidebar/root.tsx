@@ -244,7 +244,7 @@ export const ModuleAnalyticsSidebar = observer(function ModuleAnalyticsSidebar(p
           />
         )}
 
-        {/* The same stacked tiles as the work item page (Shortcut's field tiles), 2px apart. */}
+        {/* The same label/value rows as the work item page. */}
         <div className="flex flex-col gap-0.5 pt-2.5 pb-6">
           <SidebarPropertyListItem icon={StartDatePropertyIcon} label={t("date_range")}>
             <Controller

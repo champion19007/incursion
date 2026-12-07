@@ -22,7 +22,7 @@ export const ViewListHeader = observer(function ViewListHeader() {
     project: { projectMemberIds },
   } = useMember();
 
-  // Shortcut-style labelled toolbar, the same as Modules and Cycles.
+  // Labelled toolbar, the same as Modules and Cycles.
   return (
     <div className="flex items-end gap-3">
       <LabelledControl label="Filter">

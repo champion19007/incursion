@@ -209,7 +209,7 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
         )}
       >
         <ContextMenu parentRef={projectCardRef} items={MENU_ITEMS} />
-        {/* Compact, text-first header like Shortcut's cards (no cover image banner). */}
+        {/* Compact, text-first header (no cover image banner). */}
         <div className="w-full border-b border-subtle">
           <div className="flex h-14 w-full items-center justify-between gap-3 px-4">
             <div className="flex flex-grow items-center gap-2.5 truncate">

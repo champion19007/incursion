@@ -63,7 +63,7 @@ export const InboxIssueListItem = observer(function InboxIssueListItem(props: In
       >
         <Row
           className={cn(
-            // Quiet rows like the work item list; the open one sits on the navy fill.
+            // Quiet rows like the work item list; the open one sits on the hover fill.
             `relative flex cursor-pointer flex-col gap-1.5 border-b border-subtle py-3 transition-colors hover:bg-layer-1-hover`,
             { "bg-layer-1-hover": selectedInboxIssueId === issue.id }
           )}

@@ -72,8 +72,8 @@ export const CycleSidebarDetails = observer(function CycleSidebarDetails(props: 
         />
       )}
 
-      {/* Stacked tiles, the same as the work item page's properties (Shortcut's field tiles). */}
-      <FieldTileGroup className="pt-2.5 pb-6">
+      {/* The same grouped field rows as the create forms. */}
+      <FieldTileGroup className="mt-2.5 mb-6">
         <FieldTile label={t("lead")} icon={<SquareUser className="size-4" />}>
           <span className="flex items-center gap-2">
             <Avatar name={cycleOwnerDetails?.display_name} src={getFileURL(cycleOwnerDetails?.avatar_url ?? "")} />

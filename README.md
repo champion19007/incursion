@@ -1,166 +1,138 @@
-<br /><br />
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/incursion-dark.svg">
+    <img src="docs/incursion-light.svg" alt="Incursion" width="320">
+  </picture>
+</h1>
+
+<p align="center"><b>Plan, track and ship software in one fast app you own.</b></p>
 
 <p align="center">
-<a href="https://plane.so">
-  <img src="https://media.docs.plane.so/logo/plane_github_readme.png" alt="Plane Logo" width="400">
-</a>
+  <a href="#try-it-in-two-minutes"><b>Try it</b></a> ·
+  <a href="#put-it-online"><b>Put it online</b></a> ·
+  <a href="#what-you-can-do"><b>Features</b></a> ·
+  <a href="CONTRIBUTING.md"><b>Contributing</b></a>
 </p>
-<p align="center"><b>Modern project management for all teams</b></p>
 
 <p align="center">
-    <a href="https://plane.so/"><b>Website</b></a> •
-    <a href="https://forum.plane.so"><b>Forum</b></a> •
-    <a href="https://x.com/planepowers"><b>X</b></a> •
-    <a href="https://docs.plane.so/"><b>Documentation</b></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/board-dark.webp">
+    <img src="docs/screenshots/board-light.webp" alt="A project board in Incursion, with work items in Backlog, Todo, In Progress and Done columns" width="100%">
+  </picture>
 </p>
 
-<p>
-    <a href="https://app.plane.so/#gh-light-mode-only" target="_blank">
-      <img
-        src="https://media.docs.plane.so/GitHub-readme/github-top.webp"
-        alt="Plane Screens"
-        width="100%"
-      />
-    </a>
-</p>
+Incursion is an open-source alternative to Jira and Linear. Work items, sprints, epics, docs, goals
+and budgets live in one app, so your team doesn't juggle four separate tools.
 
-Meet [Plane](https://plane.so/), an open-source project management tool to track issues, run ~sprints~ cycles, and manage product roadmaps without the chaos of managing the tool itself. 🧘‍♀️
+- **Fast:** it keeps a copy of your workspace in the browser, so pages open instantly.
+- **No server to run:** it runs on Cloudflare Workers, with one small database per workspace.
+- **Yours:** it's free software under the AGPL, and you can run it in your own Cloudflare account.
 
-> Plane is evolving every day. Your suggestions, ideas, and reported bugs help us immensely. Do not hesitate to join in the conversation on [Forum](https://forum.plane.so) or raise a GitHub issue. We read everything and respond to most.
+## Try it in two minutes
 
-## 🚀 Installation
+You need [Node.js](https://nodejs.org) 22.18 or newer and [pnpm](https://pnpm.io). You don't need
+a Cloudflare account to try it.
 
-Getting started with Plane is simple. Choose the setup that works best for you:
+```sh
+git clone https://github.com/champion19007/incursion.git
+cd incursion
+pnpm install
+pnpm --filter=edge dev:local
+```
 
-- **Plane Cloud**
-  Sign up for a free account on [Plane Cloud](https://app.plane.so)—it's the fastest way to get up and running without worrying about infrastructure.
+Then:
 
-- **Self-host Plane**
-  Prefer full control over your data and infrastructure? Install and run Plane on your own servers. Follow our detailed [deployment guides](https://developers.plane.so/self-hosting/overview) to get started.
+1. Open http://127.0.0.1:8787 and sign up with any email address.
+2. Copy the sign-in link from the terminal; emails are printed there instead of being sent.
+3. Create a workspace and your first project.
 
-| Installation methods | Docs link                                                                                                                                                                               |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Docker               | [![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white)](https://developers.plane.so/self-hosting/methods/docker-compose)         |
-| Kubernetes           | [![Kubernetes](https://img.shields.io/badge/kubernetes-%23326ce5.svg?style=for-the-badge&logo=kubernetes&logoColor=white)](https://developers.plane.so/self-hosting/methods/kubernetes) |
-| Managed hosting      | [<img alt="Deploy with Zenith" src="https://cdn.zenith.hosting/buttons/deploy-with-zenith.svg" height="40">](https://zenith.hosting/host/plane) |
+Your data stays in `apps/edge/.wrangler/state` between runs.
 
-`Instance admins` can configure instance settings with [God mode](https://developers.plane.so/self-hosting/govern/instance-admin).
+Want something to look at first? With the app running, fill it with a demo workspace in a second
+terminal:
 
-## 🌟 Features
+```sh
+pnpm --filter=edge seed:local
+```
 
-- **Work Items**
-  Efficiently create and manage tasks with a robust rich text editor that supports file uploads. Enhance organization and tracking by adding sub-properties and referencing related issues.
+The demo accounts and their password are listed at the top of
+[apps/edge/seed-local.mjs](apps/edge/seed-local.mjs).
 
-- **Cycles**
-  Maintain your team’s momentum with Cycles. Track progress effortlessly using burn-down charts and other insightful tools.
+## Put it online
 
-- **Modules**
-  Simplify complex projects by dividing them into smaller, manageable modules.
+Incursion deploys to your own Cloudflare account. Follow
+[First-time setup](docs/operations.md#first-time-setup-each-environment) and then
+[Deploy](docs/operations.md#deploy) in the operations guide. The same guide covers Google and GitHub
+sign-in, backups and alerts.
 
-- **Views**
-  Customize your workflow by creating filters to display only the most relevant issues. Save and share these views with ease.
+## What you can do
 
-- **Pages**
-  Capture and organize ideas using Plane Pages, complete with AI capabilities and a rich text editor. Format text, insert images, add hyperlinks, or convert your notes into actionable items.
+### Work items
 
-- **Analytics**
-  Access real-time insights across all your Plane data. Visualize trends, remove blockers, and keep your projects moving forward.
+Tasks, bugs and stories with a rich-text editor, files, sub-items, relations (blocked by, blocking,
+relates to), priorities, labels and custom properties. Show them as a list, a board or a table, and
+save filters to share with your team.
 
-## 🛠️ Local development
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/list-dark.webp">
+  <img src="docs/screenshots/list.webp" alt="The work items list, grouped by state" width="100%">
+</picture>
 
-See [CONTRIBUTING](./CONTRIBUTING.md)
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Sprints</h3>
+      <p>Plan work in cycles and watch progress on a burndown chart.</p>
+      <img src="docs/screenshots/cycles.webp" alt="A sprint with its burndown chart">
+    </td>
+    <td width="50%" valign="top">
+      <h3>Agile planning</h3>
+      <p>A backlog, epics with progress, estimates and work-in-progress warnings.</p>
+      <img src="docs/screenshots/backlog.webp" alt="The agile backlog">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Goals and ideas</h3>
+      <p>Goals with measurable key results, linked to the work that gets them done, and an idea board
+      that turns ideas into work.</p>
+      <img src="docs/screenshots/goals.webp" alt="A goal with its linked work items">
+    </td>
+    <td width="50%" valign="top">
+      <h3>Budget and costs</h3>
+      <p>Set a budget per project and compare it with the expenses you record.</p>
+      <img src="docs/screenshots/budget.webp" alt="A project budget compared with recorded expenses">
+    </td>
+  </tr>
+</table>
 
-## ⚙️ Built with
+### And also
 
-[![React Router](https://img.shields.io/badge/-React%20Router-CA4245?logo=react-router&style=for-the-badge&logoColor=white)](https://reactrouter.com/)
-[![Django](https://img.shields.io/badge/Django-092E20?style=for-the-badge&logo=django&logoColor=green)](https://www.djangoproject.com/)
-[![Node JS](https://img.shields.io/badge/node.js-339933?style=for-the-badge&logo=Node.js&logoColor=white)](https://nodejs.org/en)
+- **Docs:** pages your team edits together live, with templates.
+- **Automation:** rules that run when work changes.
+- **Integrations:** a REST API, an MCP server so other tools can work with your projects, GitHub,
+  GitLab, Bitbucket and Gogs webhooks that create and update work items, and sign-in with Google or
+  GitHub.
 
-## 📸 Screenshots
+## How it's built
 
-  <p>
-    <a href="https://plane.so" target="_blank">
-      <img
-        src="https://media.docs.plane.so/GitHub-readme/github-work-items.webp"
-        alt="Plane Views"
-        width="100%"
-      />
-    </a>
-  </p>
-  <p>
-    <a href="https://plane.so" target="_blank">
-      <img
-        src="https://media.docs.plane.so/GitHub-readme/github-cycles.webp"
-        width="100%"
-      />
-    </a>
-  </p>
-  <p>
-    <a href="https://plane.so" target="_blank">
-      <img
-        src="https://media.docs.plane.so/GitHub-readme/github-modules.webp"
-        alt="Plane Cycles and Modules"
-        width="100%"
-      />
-    </a>
-  </p>
-  <p>
-    <a href="https://plane.so" target="_blank">
-      <img
-        src="https://media.docs.plane.so/GitHub-readme/github-views.webp"
-        alt="Plane Analytics"
-        width="100%"
-      />
-    </a>
-  </p>
-   <p>
-    <a href="https://plane.so" target="_blank">
-      <img
-        src="https://media.docs.plane.so/GitHub-readme/github-analytics.webp"
-        alt="Plane Pages"
-        width="100%"
-      />
-    </a>
-  </p>
-</p>
+| Part                 | What it is                                                                                     |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| `apps/web`           | The React app people use.                                                                      |
+| `apps/edge`          | The backend: a Cloudflare Worker, with one Durable Object (with its own SQLite) per workspace. |
+| `packages/edge-sync` | The sync format shared by the server and the browser's local copy.                             |
+| `apps/admin`         | Instance settings for whoever runs the server.                                                 |
 
-## 📝 Documentation
+## Contributing
 
-Explore Plane's [product documentation](https://docs.plane.so/) and [developer documentation](https://developers.plane.so/) to learn about features, setup, and usage.
-
-## ❤️ Community
-
-Join the Plane community on [GitHub Discussions](https://github.com/orgs/makeplane/discussions) and our [Forum](https://forum.plane.so). We follow a [Code of conduct](https://github.com/makeplane/plane/blob/master/CODE_OF_CONDUCT.md) in all our community channels.
-
-Feel free to ask questions, report bugs, participate in discussions, share ideas, request features, or showcase your projects. We’d love to hear from you!
-
-## 🛡️ Security
-
-If you discover a security vulnerability in Plane, please report it responsibly instead of opening a public issue. We take all legitimate reports seriously and will investigate them promptly. See [Security policy](https://github.com/makeplane/plane/blob/master/SECURITY.md) for more info.
-
-To disclose any security issues, please email us at security@plane.so.
-
-## 🤝 Contributing
-
-There are many ways you can contribute to Plane:
-
-- Report [bugs](https://github.com/makeplane/plane/issues/new?assignees=srinivaspendem%2Cpushya22&labels=%F0%9F%90%9Bbug&projects=&template=--bug-report.yaml&title=%5Bbug%5D%3A+) or submit [feature requests](https://github.com/makeplane/plane/issues/new?assignees=srinivaspendem%2Cpushya22&labels=%E2%9C%A8feature&projects=&template=--feature-request.yaml&title=%5Bfeature%5D%3A+).
-- Review the [documentation](https://docs.plane.so/) and submit [pull requests](https://github.com/makeplane/docs) to improve it—whether it's fixing typos or adding new content.
-- Talk or write about Plane or any other ecosystem integration and [let us know](https://forum.plane.so)!
-- Show your support by upvoting [popular feature requests](https://github.com/makeplane/plane/issues).
-
-Please read [CONTRIBUTING.md](https://github.com/makeplane/plane/blob/master/CONTRIBUTING.md) for details on the process for submitting pull requests to us.
-
-### Repo activity
-
-![Plane Repo Activity](https://repobeats.axiom.co/api/embed/2523c6ed2f77c082b7908c33e2ab208981d76c39.svg "Repobeats analytics image")
-
-### We couldn't have done this without you.
-
-<a href="https://github.com/makeplane/plane/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=makeplane/plane" />
-</a>
+Read [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem privately, see
+[SECURITY.md](SECURITY.md).
 
 ## License
 
-This project is licensed under the [GNU Affero General Public License v3.0](https://github.com/makeplane/plane/blob/master/LICENSE.txt).
+Incursion is free software under the [GNU Affero General Public License v3.0](LICENSE.txt), the same
+license as [Plane](https://github.com/makeplane/plane), which it is built on. If you run a modified
+version for other people over a network, you must offer them its source code.
+
+Incursion started from Plane v1.4.3. Plane's copyright notices are kept, as the license requires;
+see [COPYRIGHT.txt](COPYRIGHT.txt).

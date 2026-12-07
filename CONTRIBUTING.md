@@ -1,109 +1,33 @@
-# Contributing to Plane
+# Contributing to Incursion
 
-Thank you for showing an interest in contributing to Plane! All kinds of contributions are valuable to us. In this guide, we will cover how you can quickly onboard and make your first contribution.
+Thanks for helping. Bug reports, fixes, translations and ideas are all welcome.
 
-## Submitting an issue
+## Report a bug or ask for a feature
 
-Before submitting a new issue, please search the [issues](https://github.com/makeplane/plane/issues) tab. Maybe an issue or discussion already exists and might inform you of workarounds. Otherwise, you can give new information.
+Search the [issues](https://github.com/champion19007/incursion/issues) first; someone may already
+have reported it. If not, [open an issue](https://github.com/champion19007/incursion/issues/new/choose).
+For a bug, include the steps that cause it, what you expected and what happened instead.
 
-While we want to fix all the [issues](https://github.com/makeplane/plane/issues), before fixing a bug we need to be able to reproduce and confirm it. Please provide us with a minimal reproduction scenario using a repository or [Gist](https://gist.github.com/). Having a live, reproducible scenario gives us the information without asking questions back & forth with additional questions like:
+To build a feature, open an issue describing it first, so we can agree on it before you spend time.
 
-- 3rd-party libraries being used and their versions
-- a use-case that fails
+## Run it on your computer
 
-Without said minimal reproduction, we won't be able to investigate all [issues](https://github.com/makeplane/plane/issues), and the issue might not be resolved.
+You need Node 22.18 or newer and pnpm (the version pinned in `package.json`). No Cloudflare account
+is needed.
 
-You can open a new issue with this [issue form](https://github.com/makeplane/plane/issues/new).
-
-### Naming conventions for issues
-
-When opening a new issue, please use a clear and concise title that follows this format:
-
-- For bugs: `🐛 Bug: [short description]`
-- For features: `🚀 Feature: [short description]`
-- For improvements: `🛠️ Improvement: [short description]`
-- For documentation: `📘 Docs: [short description]`
-
-**Examples:**
-
-- `🐛 Bug: API token expiry time not saving correctly`
-- `📘 Docs: Clarify RAM requirement for local setup`
-- `🚀 Feature: Allow custom time selection for token expiration`
-
-This helps us triage and manage issues more efficiently.
-
-## Projects setup and Architecture
-
-### Requirements
-
-- Docker Engine installed and running
-- Node.js version 20+ [LTS version](https://nodejs.org/en/about/previous-releases)
-- Python version 3.8+
-- Postgres version v14
-- Redis version v6.2.7
-- **Memory**: Minimum **12 GB RAM** recommended
-  > ⚠️ Running the project on a system with only 8 GB RAM may lead to setup failures or memory crashes (especially during Docker container build/start or dependency install). Use cloud environments like GitHub Codespaces or upgrade local RAM if possible.
-
-### Setup the project
-
-The project is a monorepo, with backend api and frontend in a single repo.
-
-The backend is a django project which is kept inside apps/api
-
-1. Clone the repo
-
-```bash
-git clone https://github.com/makeplane/plane.git [folder-name]
-cd [folder-name]
-chmod +x setup.sh
+```sh
+pnpm install
+pnpm --filter=edge dev:local
 ```
 
-2. Run setup.sh
+Open http://127.0.0.1:8787 and sign up. Sign-in emails are printed in the terminal.
 
-```bash
-./setup.sh
-```
+## Before you open a pull request
 
-3. Start the containers
-
-```bash
-docker compose -f docker-compose-local.yml up
-```
-
-4. Start web apps:
-
-```bash
-pnpm dev
-```
-
-5. Open your browser to http://localhost:3001/god-mode/ and register yourself as instance admin
-6. Open up your browser to http://localhost:3000 then log in using the same credentials from the previous step
-
-That’s it! You’re all set to begin coding. Remember to refresh your browser if changes don’t auto-reload. Happy contributing! 🎉
-
-## Missing a Feature?
-
-If a feature is missing, you can directly _request_ a new one [here](https://github.com/makeplane/plane/issues/new?assignees=&labels=feature&template=feature_request.yml&title=%F0%9F%9A%80+Feature%3A+). You also can do the same by choosing "🚀 Feature" when raising a [New Issue](https://github.com/makeplane/plane/issues/new/choose) on our GitHub Repository.
-If you would like to _implement_ it, an issue with your proposal must be submitted first, to be sure that we can use it. Please consider the guidelines given below.
-
-## Coding guidelines
-
-To ensure consistency throughout the source code, please keep these rules in mind as you are working:
-
-- All features or bug fixes must be tested by one or more specs (unit-tests).
-- We lint with [OxLint](https://oxc.rs/docs/guide/usage/linter) using the shared `.oxlintrc.json` and format with [oxfmt](https://oxc.rs/docs/guide/usage/formatter) using `.oxfmtrc.json`.
-
-## Ways to contribute
-
-- Try Plane Cloud and the self hosting platform and give feedback
-- Add new integrations
-- Add or update translations
-- Help with open [issues](https://github.com/makeplane/plane/issues) or [create your own](https://github.com/makeplane/plane/issues/new/choose)
-- Share your thoughts and suggestions with us
-- Help create tutorials and blog posts
-- Request a feature by submitting a proposal
-- Report a bug
-- **Improve documentation** - fix incomplete or missing [docs](https://docs.plane.so/), bad wording, examples or explanations.
+- Add or update tests for what you changed. Server tests: `pnpm --filter=edge test`.
+- Run `pnpm check` (formatting, lint and types). We lint with [OxLint](https://oxc.rs/docs/guide/usage/linter)
+  and format with [oxfmt](https://oxc.rs/docs/guide/usage/formatter).
+- Open the pull request into `main` and describe what changed and how you checked it.
 
 ## Contributing to language support
 
@@ -242,6 +166,6 @@ Before submitting your contribution, please ensure the following:
 
 Happy translating! 🌍✨
 
-## Need help? Questions and suggestions
+## Questions
 
-Questions, suggestions, and thoughts are most welcome. We can also be reached in our [Forum](https://forum.plane.so).
+Open an [issue](https://github.com/champion19007/incursion/issues) and ask.

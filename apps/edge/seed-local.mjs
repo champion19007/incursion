@@ -233,16 +233,7 @@ await a.create("view", {
   display_filters: { layout: "list" },
 });
 
-// Time, goals, ideas, a risk board and the budget.
-for (const [socket, workItem, offset, minutes, note] of [
-  [a, items.payments, -2, 90, "Provider research"],
-  [a, items.payments, -1, 45, "API keys"],
-  [b, items.cart, -3, 120, "Layout"],
-  [b, items.cart, -1, 60, "Saved items"],
-  [b, items.a11y, 0, 30, "First pass"],
-]) {
-  await socket.create("time_entry", { work_item_id: workItem, spent_on: day(offset), duration_minutes: minutes, note });
-}
+// Goals, ideas, a risk board and the budget. (Time tracking is switched off, so no time entries.)
 const goal = await a.create("goal", {
   project_id: web.id,
   title: "Double online orders",

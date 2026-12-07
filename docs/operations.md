@@ -1,7 +1,7 @@
 # Operations runbook (Cloudflare edge)
 
-Short procedures for `apps/edge`. The design is in [edge-rewrite.md](edge-rewrite.md); the
-standing rules are in [AGENTS.md](../AGENTS.md). The temporary VM stack has its own guide in
+Short procedures for `apps/edge`. The design is in [edge-rewrite.md](edge-rewrite.md).
+The temporary VM stack has its own guide in
 [deploy/vm/README.md](../deploy/vm/README.md).
 
 Items marked **(not built yet)** describe the planned procedure; edge-rewrite.md says which

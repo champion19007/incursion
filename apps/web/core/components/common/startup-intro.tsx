@@ -5,6 +5,8 @@
  */
 
 import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
+import { INCURSION_LETTERS } from "@plane/propel/icons";
 // oxlint-disable-next-line import/no-unassigned-import -- the intro styles
 import "./startup-intro.css";
 
@@ -25,8 +27,9 @@ const pickVariant = (): TVariant => {
 };
 
 /**
- * A cinematic logo reveal over the app while it loads: about 12 s the first time, about 1 s after
- * that. The app keeps loading underneath. Any click or key skips it.
+ * A logo reveal over the app while it loads: about 4 s the first time, under 1 s after that. The
+ * Incursion name breaks up and its blue dot and orange o fall into the mark. The app keeps loading
+ * underneath. Any click or key skips it.
  */
 export function StartupIntro() {
   const [variant] = useState(pickVariant);
@@ -60,20 +63,30 @@ export function StartupIntro() {
       }}
     >
       <div className="qq-intro__stage">
-        <div className="qq-intro__mark">
-          <svg viewBox="0 0 64 64">
-            <rect className="qq-intro__tile" x="1" y="1" width="62" height="62" rx="14" />
-            <circle className="qq-intro__ring" cx="30" cy="30" r="17" />
-            <path className="qq-intro__handle" d="m38 38 14 14" />
-          </svg>
-          <div className="qq-intro__sweep" />
-        </div>
-        {variant === "full" && (
-          <>
-            <div className="qq-intro__name">Qwertyqas</div>
-            <div className="qq-intro__tagline">Projects, work items and docs</div>
-          </>
-        )}
+        {/* Name coordinates match PlaneLockup. */}
+        <svg className="qq-intro__scene" viewBox="-40 -820 3852.7 3222">
+          {INCURSION_LETTERS.map((d, i) => (
+            <path key={d} className="qq-intro__letter" style={{ "--i": i } as CSSProperties} d={d} />
+          ))}
+          {/* Drawn as the finished mark (10x PlaneLogo, centred); each group animates from where
+              the piece starts. */}
+          <g className="qq-intro__glide">
+            <g className="qq-intro__o-fall">
+              <g className="qq-intro__o-merge">
+                <circle cx="1936" cy="841" r="340" fill="#f97316" />
+                {/* The hole of the o, in the background colour; it shrinks so the o fills from its edge. */}
+                <circle className="qq-intro__o-hole" cx="1936" cy="841" r="230" fill="#050505" />
+              </g>
+            </g>
+            <g className="qq-intro__dot-fall">
+              <g className="qq-intro__dot-merge">
+                {/* The gap between the two worlds, in the background colour. */}
+                <circle cx="1776" cy="681" r="305" fill="none" stroke="#050505" strokeWidth="50" />
+                <circle cx="1776" cy="681" r="280" fill="#2563eb" />
+              </g>
+            </g>
+          </g>
+        </svg>
       </div>
       {variant === "full" && <div className="qq-intro__skip">Click or press any key to skip</div>}
     </div>

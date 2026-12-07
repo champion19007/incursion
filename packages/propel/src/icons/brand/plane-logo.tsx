@@ -5,21 +5,24 @@
  */
 import type { ISvgIcons } from "../type";
 
-export function PlaneLogo({ width = "48", height = "48", className, color = "currentColor", ...props }: ISvgIcons) {
+// The Incursion mark: a blue world in front of an orange one, with a thin gap between them.
+// The orange crescent is the orange circle (56,56 r34) minus a circle around the blue one (40,40 r33).
+export const INCURSION_CRESCENT = "M69.23 24.68A34 34 0 1 1 24.68 69.23A33 33 0 0 0 69.23 24.68Z";
+
+export function PlaneLogo({ width = "48", height = "48", className, ...props }: ISvgIcons) {
   return (
     <svg
       width={width}
       height={height}
-      viewBox="0 0 48 48"
-      fill={color}
+      viewBox="8 8 86 86"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       role="img"
-      aria-label="Qwertyqas"
+      aria-label="Incursion"
       {...props}
     >
-      <circle cx="23" cy="23" r="15" fill="none" stroke={color} strokeWidth="5" />
-      <path d="m29 29 12 12" fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" />
+      <path fill="#f97316" d={INCURSION_CRESCENT} />
+      <circle cx="40" cy="40" r="28" fill="#2563eb" />
     </svg>
   );
 }

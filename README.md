@@ -121,7 +121,6 @@ save filters to share with your team.
 | `apps/web`           | The React app people use.                                                                      |
 | `apps/edge`          | The backend: a Cloudflare Worker, with one Durable Object (with its own SQLite) per workspace. |
 | `packages/edge-sync` | The sync format shared by the server and the browser's local copy.                             |
-| `apps/admin`         | Instance settings for whoever runs the server.                                                 |
 
 ## Contributing
 

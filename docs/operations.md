@@ -1,8 +1,7 @@
 # Operations runbook (Cloudflare edge)
 
 Short procedures for `apps/edge`. The design is in [edge-rewrite.md](edge-rewrite.md).
-The temporary VM stack has its own guide in
-[deploy/vm/README.md](../deploy/vm/README.md).
+Self-hosting on your own server or Kubernetes is in [self-hosting.md](self-hosting.md).
 
 Items marked **(not built yet)** describe the planned procedure; edge-rewrite.md says which
 phase builds them. Remove the marker in the pull request that builds each one.

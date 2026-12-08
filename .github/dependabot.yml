@@ -13,9 +13,6 @@
 #   and the PR is never merged. Close it. If it keeps happening, the fallback is Renovate,
 #   a third-party app, which needs the owner's approval first.
 #
-# pip (apps/api, Django) is deliberately absent: that stack is frozen until it is shut down.
-# Enable "Dependabot security updates" in the repository settings to still receive its
-# security fixes.
 version: 2
 updates:
   - package-ecosystem: npm

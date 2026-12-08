@@ -51,6 +51,7 @@ import {
 } from "./auth/gitlab";
 import { messagePage } from "./auth/page";
 import { randomToken, signSessionToken, verifySessionToken } from "./auth/tokens";
+import { jwks } from "./keys";
 import type { Env } from "./env";
 import {
   assertSameOrigin,
@@ -126,7 +127,7 @@ const signedIn = async (request: Request, env: Env, result: { user: TUser; sessi
   await afterSignIn(request, env, result.user, result.session);
   const token = await signSessionToken(
     { sid: result.session.id, uid: result.user.id, exp: result.session.expiresAt },
-    env.SESSION_SECRET
+    env
   );
   const maxAge = result.session.expiresAt - Math.floor(Date.now() / 1000);
   return json(
@@ -151,7 +152,7 @@ const authenticate = async (request: Request, env: Env): Promise<{ user: TUser; 
     if (!user) throw new HttpError(401, "unauthenticated");
     return { user, session: null };
   }
-  const claims = await verifySessionToken(bearer ?? getCookie(request, SESSION_COOKIE), env.SESSION_SECRET);
+  const claims = await verifySessionToken(bearer ?? getCookie(request, SESSION_COOKIE), env);
   if (!claims) throw new HttpError(401, "unauthenticated");
   // Signature alone is not enough: the session may have been revoked (logout, password change).
   // The cache lets most requests skip the hop to the global AuthDO; session-cache.ts covers the lag.
@@ -345,7 +346,7 @@ route("GET", "/api/auth/google/callback", async (request, env, _params, url) => 
   }
   const { user, session } = result.value;
   await afterSignIn(request, env, user, session);
-  const token = await signSessionToken({ sid: session.id, uid: user.id, exp: session.expiresAt }, env.SESSION_SECRET);
+  const token = await signSessionToken({ sid: session.id, uid: user.id, exp: session.expiresAt }, env);
   const headers = new Headers({ location: saved.next });
   headers.append("set-cookie", sessionCookie(env.APP_ORIGIN, token, session.expiresAt - Math.floor(Date.now() / 1000)));
   headers.append("set-cookie", oauthCookie(env, "", 0));
@@ -423,7 +424,7 @@ const codeSignInRoutes = (p: TCodeSignIn) => {
     }
     const { user, session } = result.value;
     await afterSignIn(request, env, user, session);
-    const token = await signSessionToken({ sid: session.id, uid: user.id, exp: session.expiresAt }, env.SESSION_SECRET);
+    const token = await signSessionToken({ sid: session.id, uid: user.id, exp: session.expiresAt }, env);
     const headers = new Headers({ location: saved.next });
     headers.append(
       "set-cookie",
@@ -2248,6 +2249,12 @@ export default {
       } catch (error) {
         return withSecurityHeaders(errorResponse(error));
       }
+    }
+    // The public half of RSA_SIGNING_KEY, for webhook receivers (src/keys.ts).
+    if (url.pathname === "/.well-known/jwks.json") {
+      return Response.json(await jwks(env), {
+        headers: { "cache-control": "public, max-age=300", "access-control-allow-origin": "*" },
+      });
     }
     if (!url.pathname.startsWith("/api/") && url.pathname !== "/collaboration") {
       return env.ASSETS ? env.ASSETS.fetch(request) : new Response("not found", { status: 404 });

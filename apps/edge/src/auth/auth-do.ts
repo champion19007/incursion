@@ -743,7 +743,7 @@ export class AuthDO extends DurableObject<Env> {
        ON CONFLICT(id) DO UPDATE SET email = excluded.email, refresh_token = excluded.refresh_token,
        connected_by = excluded.connected_by, connected_at = excluded.connected_at`,
       email,
-      await seal(this.env.SESSION_SECRET, "gmail-refresh:v1", email, refreshToken),
+      await seal(this.env, "gmail-refresh:v1", email, refreshToken),
       actorId,
       now()
     );
@@ -782,7 +782,7 @@ export class AuthDO extends DurableObject<Env> {
       .exec<{ email: string; refresh_token: string }>("SELECT email, refresh_token FROM gmail_sender WHERE id = 1")
       .toArray()[0];
     if (!row || !googleEnabled(this.env)) return null;
-    const refreshToken = await unseal(this.env.SESSION_SECRET, "gmail-refresh:v1", row.email, row.refresh_token);
+    const refreshToken = await unseal(this.env, "gmail-refresh:v1", row.email, row.refresh_token);
     const accessToken = await refreshAccessToken(
       { GOOGLE_CLIENT_ID: this.env.GOOGLE_CLIENT_ID!, GOOGLE_CLIENT_SECRET: this.env.GOOGLE_CLIENT_SECRET! },
       refreshToken

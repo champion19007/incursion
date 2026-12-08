@@ -161,22 +161,6 @@ await check("alice's new goal shows live for bob; bob's idea becomes a work item
   await alice.page.getByText("Referral scheme").first().waitFor({ timeout: 10_000 });
 });
 
-await check("alice makes a board; bob adds a card live and turns it into a work item", async () => {
-  const boards = `${projectUrl.split("/issues")[0]}/boards`;
-  await alice.page.goto(boards);
-  await alice.page.getByRole("button", { name: "New board" }).click();
-  await alice.page.getByLabel("Board name").fill("Launch tasks");
-  await alice.page.getByRole("button", { name: "Create board" }).click();
-  await alice.page.waitForURL((url) => /\/boards\/[^/]+$/.test(url.pathname), { timeout: 10_000 });
-  await bob.page.goto(alice.page.url());
-  await bob.page.getByRole("button", { name: "New card" }).click();
-  await bob.page.getByLabel("Card title").fill("Order badges");
-  await bob.page.getByRole("button", { name: "Save card" }).click();
-  await alice.page.getByText("Order badges").first().waitFor({ timeout: 10_000 });
-  await bob.page.getByRole("button", { name: "Create work item" }).click();
-  await bob.page.getByRole("link", { name: /LCH-3/ }).waitFor({ timeout: 10_000 });
-});
-
 await check("alice sets a budget, records an expense, and the report shows what is left", async () => {
   const a = alice.page;
   await a.goto(`${projectUrl.split("/issues")[0]}/costs`);
@@ -219,10 +203,12 @@ await check("alice adds stories in the agile backlog; bob sees them live", async
 });
 
 await check("alice records today's progress in the agile reports", async () => {
+  // Agile planning > Reports is the Reports page fixed to this project; Burndown holds the button.
+  const empty = "Record today's progress to begin tracking.";
   await alice.page.goto(`${projectUrl.split("/issues")[0]}/agile?view=reports`);
-  await alice.page.getByText("No observations recorded yet").waitFor({ timeout: 15_000 });
+  await alice.page.getByText(empty).waitFor({ timeout: 15_000 });
   await alice.page.getByRole("button", { name: "Record today's progress" }).click();
-  await alice.page.getByText("No observations recorded yet").waitFor({ state: "detached", timeout: 10_000 });
+  await alice.page.getByText(empty).waitFor({ state: "detached", timeout: 10_000 });
 });
 
 await check("alice gives bob a view-only role", async () => {

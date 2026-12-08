@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 /**
  * What's new: one entry per release, newest first. Add an entry whenever an update ships; the top
@@ -27,6 +27,31 @@ export const unseenCount = (releases: TRelease[], lastSeenId: string | null): nu
 };
 
 export const CHANGELOG: TRelease[] = [
+  {
+    id: "2026-12-07-2",
+    date: "7 December 2026",
+    title: "A calmer sidebar, and the PM tools",
+    items: [
+      "The sidebar is grouped like other tools: Home and Your work at the top, then a Workspace group you can open and close, then Pinned and Projects.",
+      "Everyone picks a layout: Simple (work items, docs and intake) or Project manager (sprints, epics, reports and the rest). Switch in Settings › Preferences.",
+      "An Epics page with Kanban, Column and Table views, and a Status page that shows people across workflow states.",
+      "One Reports page with a chart picker, a Gantt chart, sprint burndown with an ideal line, and velocity.",
+      "Budgets: a budget period, category budgets, a forecast, spending by category and month, and a CSV export.",
+      "Totals on list groups and board columns, goal health, the linked goal on each idea, and dragging ideas.",
+      "Boards & canvases are gone; risks are work items with the Risk label.",
+    ],
+  },
+  {
+    id: "2026-12-07",
+    date: "7 December 2026",
+    title: "Incursion colours",
+    items: [
+      "The app now uses the logo's blue and orange. The dark theme is a neutral graphite instead of navy.",
+      "The page you're on is marked in the sidebar with an orange bar.",
+      "Work item details and the create forms show each field as a row: the label on the left, the value on the right.",
+      "Loading screens show the animated Incursion logo.",
+    ],
+  },
   {
     id: "2026-12-04",
     date: "4 December 2026",

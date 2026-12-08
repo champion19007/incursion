@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Webhooks (Settings > Webhooks): a workspace admin points an address at the workspace, and after
 // each batch of changes to projects, work items, cycles, modules or comments the server POSTs

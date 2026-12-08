@@ -1,11 +1,11 @@
 {
-  "name": "Qwertyqas",
-  "short_name": "Qwertyqas",
-  "description": "Qwertyqas helps you plan your issues, cycles, and product modules.",
+  "name": "Incursion",
+  "short_name": "Incursion",
+  "description": "Incursion helps you plan your issues, cycles, and product modules.",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#f9fafb",
-  "theme_color": "#3f76ff",
+  "theme_color": "#2563eb",
   "icons": [
     {
       "src": "/qwertyqas-icon.svg",

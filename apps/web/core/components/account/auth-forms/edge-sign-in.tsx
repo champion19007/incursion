@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -113,6 +113,12 @@ export function EdgeSignInForm({
       >
         {busy ? "Logging in…" : "Log in"}
       </Button>
+      <Link
+        href={`/sign-up${nextPath ? `?next_path=${encodeURIComponent(nextPath)}` : ""}`}
+        className="flex h-10 w-full items-center justify-center rounded-lg border border-subtle text-14 font-medium text-primary transition-colors hover:bg-layer-1"
+      >
+        Create an account
+      </Link>
     </form>
   );
 }

@@ -64,6 +64,8 @@ export const coreRoutes: RouteConfigEntry[] = [
         route(":workspaceSlug/portfolio", "./(all)/[workspaceSlug]/(projects)/portfolio/page.tsx"),
         route(":workspaceSlug/initiatives", "./(all)/[workspaceSlug]/(projects)/initiatives/page.tsx"),
         route(":workspaceSlug/insights", "./(all)/[workspaceSlug]/(projects)/insights/page.tsx"),
+        route(":workspaceSlug/epics", "./(all)/[workspaceSlug]/(projects)/epics/page.tsx"),
+        route(":workspaceSlug/status", "./(all)/[workspaceSlug]/(projects)/status/page.tsx"),
 
         // Active Cycles
         layout("./(all)/[workspaceSlug]/(projects)/active-cycles/layout.tsx", [
@@ -108,11 +110,6 @@ export const coreRoutes: RouteConfigEntry[] = [
           route(":workspaceSlug/automations", "./(all)/[workspaceSlug]/(projects)/automations/page.tsx"),
         ]),
 
-        // AI Agent: app-scoped Qwen planner and beginner feature guide
-        layout("./(all)/[workspaceSlug]/(projects)/ai-agent/layout.tsx", [
-          route(":workspaceSlug/ai-agent", "./(all)/[workspaceSlug]/(projects)/ai-agent/page.tsx"),
-        ]),
-
         // Stickies
         layout("./(all)/[workspaceSlug]/(projects)/stickies/layout.tsx", [
           route(":workspaceSlug/stickies", "./(all)/[workspaceSlug]/(projects)/stickies/page.tsx"),
@@ -153,10 +150,6 @@ export const coreRoutes: RouteConfigEntry[] = [
           route(
             ":workspaceSlug/projects/:projectId/costs",
             "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/costs/page.tsx"
-          ),
-          route(
-            ":workspaceSlug/projects/:projectId/boards/:boardId?",
-            "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/boards/page.tsx"
           ),
           route(
             ":workspaceSlug/projects/:projectId/planning",
@@ -310,10 +303,6 @@ export const coreRoutes: RouteConfigEntry[] = [
           route(
             ":workspaceSlug/settings/integrations",
             "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/integrations/page.tsx"
-          ),
-          route(
-            ":workspaceSlug/settings/audit-log",
-            "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/audit-log/page.tsx"
           ),
           route(
             ":workspaceSlug/settings/imports",

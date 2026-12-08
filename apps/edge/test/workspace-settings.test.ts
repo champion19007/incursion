@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Settings > General: renaming and deleting a workspace (workspace-do.ts, auth-do.ts).
 
@@ -54,6 +54,27 @@ describe("renaming a workspace", () => {
     expect(switched.body.workspace.mode).toBe("enterprise");
     // Every member's list shows the new mode.
     expect(await modeOf(p.member.token)).toBe("enterprise");
+  });
+
+  it("takes the mode chosen when a workspace is created, and refuses an unknown one", async () => {
+    const owner = await signup("mode-owner");
+    const slug = `mode-${uuid().slice(0, 8)}`;
+    const created = await callJson<{ workspace: { mode: string } }>("/api/workspaces", {
+      token: owner.token,
+      body: { slug, name: "Simple team", mode: "startup" },
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.workspace.mode).toBe("startup");
+    const listed = await callJson<{ workspaces: { slug: string; mode: string }[] }>("/api/workspaces", {
+      token: owner.token,
+    });
+    expect(listed.body.workspaces.find((w) => w.slug === slug)?.mode).toBe("startup");
+    expect(
+      await callJson("/api/workspaces", {
+        token: owner.token,
+        body: { slug: `mode-${uuid().slice(0, 8)}`, name: "Bad", mode: "huge" },
+      })
+    ).toMatchObject({ status: 400, body: { error: "invalid_mode" } });
   });
 
   it("counts each workspace's members in the list (the switcher shows it)", async () => {

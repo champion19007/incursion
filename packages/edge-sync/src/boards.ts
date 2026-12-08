@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Board templates (Django: app/serializers/board.py BOARD_TEMPLATES). Shared so the server checks
 // the template a board names and the web app lists them, from one copy.
@@ -50,6 +50,16 @@ export const BOARD_TEMPLATES: Record<string, TBoardTemplate> = {
       select("category", "Category", ["What worked", "What was difficult", "Try next"]),
       { id: "owner", name: "Owner", type: "text" },
       { id: "review_date", name: "Review date", type: "date" },
+    ],
+  },
+  decisions: {
+    name: "Decision log",
+    description: "Record what was decided, why, and who owns it, so nobody has to ask again.",
+    fields: [
+      select("status", "Status", ["Proposed", "Decided", "Revisited"]),
+      select("impact", "Impact", ["Low", "Medium", "High"]),
+      { id: "owner", name: "Owner", type: "text" },
+      { id: "decided_on", name: "Decided on", type: "date" },
     ],
   },
   risk: {

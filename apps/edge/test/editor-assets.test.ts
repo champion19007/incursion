@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- each address is checked in turn */
 
 // Images inside documents: uploaded into their own folder, shown at the addresses Plane's editor

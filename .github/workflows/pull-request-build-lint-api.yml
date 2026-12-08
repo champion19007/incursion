@@ -28,9 +28,9 @@ jobs:
     timeout-minutes: 10
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12.x"
       - name: Install Ruff
@@ -41,7 +41,7 @@ jobs:
       - name: Compile apps/api
         run: python -m compileall -q apps/api/plane
 
-  # The full Django/pytest suite (AGENTS.md rule 5). Runs only when apps/api changes (see the
+  # The full Django/pytest suite. Runs only when apps/api changes (see the
   # path filters above); Django is frozen, so this is mostly the Phase 7 migration tool.
   # Postgres and Valkey run as service containers: no Docker build, no RabbitMQ or MinIO
   # (Celery uses Valkey via AMQP_URL, as in deploy/vm; the suite does not reach object storage).
@@ -87,9 +87,9 @@ jobs:
       run:
         working-directory: apps/api
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12.x"
           cache: pip

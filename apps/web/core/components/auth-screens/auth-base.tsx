@@ -10,13 +10,23 @@ import type { EAuthModes } from "@/helpers/authentication.helper";
 import { AuthFooter } from "./footer";
 import { AuthHeader } from "./header";
 
+const GLOW =
+  "radial-gradient(38rem 26rem at 32% 38%, rgb(37 99 235 / 0.16), transparent 70%), radial-gradient(34rem 24rem at 70% 68%, rgb(249 115 22 / 0.10), transparent 70%)";
+
+/** Two faint glows behind the card, in the blue and orange of the mark. Put it first inside a
+ * `relative z-10` page wrapper. */
+export function AuthGlow() {
+  return <div aria-hidden className="pointer-events-none absolute inset-0 -z-10" style={{ background: GLOW }} />;
+}
+
 type AuthBaseProps = {
   authType: EAuthModes;
 };
 
 export function AuthBase({ authType }: AuthBaseProps) {
   return (
-    <div className="relative z-10 flex h-screen w-screen flex-col items-center overflow-hidden overflow-y-auto px-8 pt-6 pb-10">
+    <div className="relative z-10 flex h-screen w-screen flex-col items-center overflow-hidden overflow-y-auto px-8 pt-6 pb-8">
+      <AuthGlow />
       <AuthHeader type={authType} />
       <AuthRoot authMode={authType} />
       <AuthFooter />

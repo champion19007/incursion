@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 import { generateKeyPairSync } from "node:crypto";
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
@@ -31,6 +31,8 @@ export default defineConfig({
           GOOGLE_CLIENT_SECRET: "test-google-secret",
           GITHUB_OAUTH_CLIENT_ID: "test-github-client",
           GITHUB_OAUTH_CLIENT_SECRET: "test-github-secret",
+          GITLAB_OAUTH_CLIENT_ID: "test-gitlab-client",
+          GITLAB_OAUTH_CLIENT_SECRET: "test-gitlab-secret",
         },
       },
     }),

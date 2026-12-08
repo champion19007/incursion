@@ -20,7 +20,6 @@ import globalStyles from "@/styles/globals.css?url";
 import type { Route } from "./+types/root";
 import { AppLoader } from "@/components/common/app-loader";
 import { StartupIntro } from "@/components/common/startup-intro";
-import { WorkspaceReveal } from "@/components/common/workspace-reveal";
 // lib
 import { isStaleAssetError, recoverFromStaleAsset } from "@/lib/stale-asset-error";
 // local
@@ -35,7 +34,7 @@ import "@fontsource/material-symbols-rounded";
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect font/style registration
 import "@fontsource/ibm-plex-mono";
 
-const APP_TITLE = "Qwertyqas | Simple, extensible, open-source project management tool.";
+const APP_TITLE = "Incursion | Simple, extensible, open-source project management tool.";
 
 export const links: LinksFunction = () => [
   { rel: "icon", type: "image/svg+xml", href: brandIcon },
@@ -81,10 +80,10 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta charSet="utf-8" />
         {/* viewport-fit=cover lets the phone tab bar pad itself for the home indicator (safe-area insets). */}
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090b" />
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
         {/* Meta info for PWA */}
-        <meta name="application-name" content="Qwertyqas" />
+        <meta name="application-name" content="Incursion" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content={SITE_NAME} />
@@ -126,7 +125,7 @@ export const meta: Route.MetaFunction = () => [
   },
   { property: "og:url", content: process.env.VITE_WEB_BASE_URL || "/" },
   { property: "og:image", content: brandIcon },
-  { property: "og:image:alt", content: "Qwertyqas - Modern project management" },
+  { property: "og:image:alt", content: "Incursion - Modern project management" },
   {
     name: "keywords",
     content:
@@ -134,7 +133,7 @@ export const meta: Route.MetaFunction = () => [
   },
   { name: "twitter:card", content: "summary_large_image" },
   { name: "twitter:image", content: brandIcon },
-  { name: "twitter:image:alt", content: "Qwertyqas - Modern project management" },
+  { name: "twitter:image:alt", content: "Incursion - Modern project management" },
 ];
 
 /** A soft cross-fade of the page when the route changes. Opacity only: a transform on <main> would
@@ -165,7 +164,6 @@ export default function Root() {
         </div>
       </div>
       <StartupIntro />
-      <WorkspaceReveal />
     </AppProvider>
   );
 }

@@ -14,7 +14,6 @@ build/
 **/build/
 **/build-staging/
 dev/preview-client/
-dev/screenshots/
 dev/*.log
 out/
 **/out/

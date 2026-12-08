@@ -72,7 +72,7 @@ export const ModuleViewHeader = observer(function ModuleViewHeader() {
 
   const isFiltersApplied = calculateTotalFilters(filters ?? {}) !== 0 || displayFilters?.favorites;
 
-  // Shortcut-style toolbar: every control has a small label over it, and search is always open.
+  // Toolbar: search is always open; each control is a labelled group for screen readers.
   return (
     <div className="hidden items-end gap-3 sm:flex">
       <LabelledControl label="Filter">

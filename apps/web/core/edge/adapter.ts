@@ -48,9 +48,12 @@ import "./notification-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./goal-routes";
 // oxlint-disable-next-line import/no-unassigned-import
-import "./board-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./cost-routes";
+// oxlint-disable-next-line import/no-unassigned-import
+import "./epic-routes";
+// oxlint-disable-next-line import/no-unassigned-import
+import "./status-routes";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./portfolio-routes";
 // oxlint-disable-next-line import/no-unassigned-import

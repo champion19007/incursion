@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Load test for one workspace: how many people can work in it at once before changes slow down.
 // One workspace is one Durable Object (one thread), so this is the number that limits a team.

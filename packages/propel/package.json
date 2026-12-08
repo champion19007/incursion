@@ -64,10 +64,7 @@
   "dependencies": {
     "@base-ui-components/react": "catalog:",
     "@plane/constants": "workspace:*",
-    "@plane/hooks": "workspace:*",
     "@plane/types": "workspace:*",
-    "@plane/utils": "workspace:*",
-    "@tanstack/react-table": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
     "cmdk": "catalog:",

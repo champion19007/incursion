@@ -2,7 +2,7 @@
   "name": "admin",
   "version": "1.4.3",
   "private": true,
-  "description": "Admin UI for Qwertyqas",
+  "description": "Admin UI for Incursion",
   "license": "AGPL-3.0",
   "type": "module",
   "scripts": {
@@ -42,8 +42,7 @@
     "react-hook-form": "catalog:",
     "react-router": "catalog:",
     "serve": "catalog:",
-    "swr": "catalog:",
-    "uuid": "catalog:"
+    "swr": "catalog:"
   },
   "devDependencies": {
     "@plane/tailwind-config": "workspace:*",

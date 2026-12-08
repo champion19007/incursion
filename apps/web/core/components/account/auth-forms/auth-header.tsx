@@ -7,6 +7,7 @@
 import { observer } from "mobx-react";
 import useSWR from "swr";
 import { useTranslation } from "@plane/i18n";
+import { PlaneLogo } from "@plane/propel/icons";
 import type { IWorkspaceMemberInvitation } from "@plane/types";
 import { LogoSpinner } from "@/components/common/logo-spinner";
 import { WorkspaceLogo } from "@/components/workspace/logo";
@@ -24,15 +25,15 @@ type TAuthHeader = {
 const Titles = {
   [EAuthModes.SIGN_IN]: {
     [EAuthSteps.EMAIL]: {
-      header: "Log in to Qwertyqas",
+      header: "Log in to Incursion",
       subHeader: "Welcome back. Pick up where your team left off.",
     },
     [EAuthSteps.PASSWORD]: {
-      header: "Log in to Qwertyqas",
+      header: "Log in to Incursion",
       subHeader: "Welcome back. Pick up where your team left off.",
     },
     [EAuthSteps.UNIQUE_CODE]: {
-      header: "Log in to Qwertyqas",
+      header: "Log in to Incursion",
       subHeader: "Welcome back. Pick up where your team left off.",
     },
   },
@@ -112,12 +113,12 @@ type TAuthHeaderBase = {
 
 export function AuthHeaderBase(props: TAuthHeaderBase) {
   return (
-    // The app icon over a short title and one line under it, centred at the top of the card.
-    <div className="flex flex-col items-center gap-3 text-center">
-      <img src="/qwertyqas-icon.svg" alt="" className="size-10" />
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[22px] leading-7 font-bold text-primary">{props.header}</h1>
-        <p className="text-14 text-secondary">{props.subHeader}</p>
+    // The bare Incursion mark (no tile around it) over a short title and one line under it.
+    <div className="flex flex-col items-center gap-4 text-center">
+      <PlaneLogo width="44" height="44" aria-hidden="true" />
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-[24px] leading-8 font-semibold tracking-tight text-primary">{props.header}</h1>
+        <p className="text-14 text-tertiary">{props.subHeader}</p>
       </div>
     </div>
   );

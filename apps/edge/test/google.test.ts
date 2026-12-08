@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // "Continue with Google" and sending app email through Gmail (auth/google.ts). Google itself is
 // faked: the tests stand in for its token endpoint.
@@ -107,6 +107,17 @@ describe("Continue with Google", () => {
     expect(cookie).toContain(state);
   });
 
+  it("shares the state of a sign-in already under way, so a second click doesn't expire the first", async () => {
+    const first = await start();
+    const second = await call("/api/auth/google/start", { redirect: "manual", headers: { cookie: first.cookie } });
+    const secondState = new URL(second.headers.get("location")!).searchParams.get("state");
+    expect(secondState).toBe(first.state);
+    // A mismatched return still fails, with a button that starts again.
+    const page = await (await callback(first.cookie, "another-state")).text();
+    expect(page).toContain('href="/api/auth/google/start"');
+    expect(page).toContain("Try Google again");
+  });
+
   it("signs in the account with Google's verified address, and returns to the page asked for", async () => {
     const existing = await signup("ana");
     fakeGoogle({ id_token: idToken({ email: existing.email.toUpperCase(), name: "Ana" }) });
@@ -205,7 +216,7 @@ describe("Sending app email through Gmail", () => {
     expect(requests[0]!.url).toBe("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
     expect(requests[0]!.auth).toBe("Bearer an-access-token");
     const decoded = atob(requests[0]!.raw.replaceAll("-", "+").replaceAll("_", "/"));
-    expect(decoded).toContain("From: Qwertyqas <sender@gmail.com>");
+    expect(decoded).toContain("From: Incursion <sender@gmail.com>");
     expect(decoded).toContain("To: you@example.com");
 
     // No account connected: the mailer refuses rather than sending nowhere.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 import { describe, expect, it } from "vitest";
 import { TOURS, tourForPath, workspacePath } from "./tours";
@@ -12,6 +12,8 @@ describe("tours", () => {
     expect(at("/demo/projects/p1/issues/")).toBe("work-items");
     expect(at("/demo/projects/p1/cycles")).toBe("cycles");
     expect(at("/demo/workspace-views/")).toBe("workspace-views");
+    expect(at("/demo/epics")).toBe("epics");
+    expect(at("/demo/status")).toBe("status");
     // A single work item, or a page inside a list, has no tour of its own.
     expect(at("/demo/projects/p1/issues/i1")).toBeUndefined();
     expect(at("/demo/projects/p1/pages/x1/")).toBeUndefined();

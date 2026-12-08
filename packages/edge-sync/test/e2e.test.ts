@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- polls until a condition holds or a deadline passes */
 
 // End to end: the real Worker and Durable Objects (apps/edge) run locally under wrangler,

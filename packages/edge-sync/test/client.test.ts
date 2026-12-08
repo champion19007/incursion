@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SyncClient, type TRejection, type TSyncClientOptions, type TSyncStatus } from "../src/client";

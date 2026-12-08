@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Writing committed operations to SQLite. The server and every browser copy use this same code,
 // so all copies reach the same state. Fields use the storage form: snake_case columns, flags as

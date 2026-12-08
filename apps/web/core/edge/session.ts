@@ -41,289 +41,10 @@ export class EdgeHttpError extends Error {
   }
 }
 
-export type TAiPriority = "urgent" | "high" | "medium" | "low" | "none";
-
-export type TAiDraftWorkItem = {
-  name: string;
-  description_html: string;
-  priority: TAiPriority;
-  assignee_ids: string[];
-  label_ids: string[];
-  state_id: string | null;
-  cycle_id: string | null;
-  target_date: string | null;
-};
-
-export type TAiAutoTriageResult = {
-  suggestion: {
-    priority: TAiPriority;
-    label_ids: string[];
-    duplicate_of_id: string | null;
-    reason: string;
-  };
-  applied: {
-    workItemId: string;
-    intakeId: string;
-    priority: string | null;
-    addedLabelIds: string[];
-    duplicateOfId: string | null;
-  };
-};
-
-export type TAiNlFilterResult = {
-  rich_filters: Record<string, unknown>;
-  summary: string;
-};
-
-export type TAiSplitTask = {
-  name: string;
-  description_html: string;
-  priority: TAiPriority;
-};
-
-export type TAiSplitCreatedItem = { id: string; key: string; name: string; priority: string };
-
-export type TAiWeeklyRecapResult = {
-  markdown: string;
-  html: string;
-  stats: {
-    openCount: number;
-    createdThisWeek: number;
-    completedThisWeek: number;
-    inProgressCount: number;
-    overdueCount: number;
-  };
-  periodStart: string;
-  periodEnd: string;
-};
-
-export type TAiCycleWrapUpResult = {
-  markdown: string;
-  html: string;
-  stats: {
-    totalItems: number;
-    completedCount: number;
-    carryOverCount: number;
-    cancelledCount: number;
-    completionRate: number;
-  };
-  cycle: {
-    id: string;
-    name: string;
-    description: string;
-    start_date: string | null;
-    end_date: string | null;
-  };
-};
-
-export type TAiStatusResult = {
-  available: boolean;
-  model: string;
-  provider: "custom_url" | "workers_ai" | "none";
-};
-
-export type TAiChatMessage = {
-  role: "user" | "assistant";
-  content: string;
-};
-
-export type TAiAgentClarifyQuestion = {
-  id: string;
-  question: string;
-  allowMultiple?: boolean;
-  options: { label: string; value: string; description?: string }[];
-};
-
-export type TAiAgentContextUsage = {
-  tokensUsed: number;
-  tokenLimit: number;
-  warnRatio: number;
-};
-
-export type TAiAgentCompactResult = {
-  compactedSummary: string;
-  keptHistory: TAiChatMessage[];
-  summarizedCount: number;
-};
-
-export type TAiAgentAutomationDraft = {
-  name: string;
-  enabled: boolean;
-  trigger: Record<string, unknown>;
-  conditions: Record<string, unknown>[];
-  actions: Record<string, unknown>[];
-};
-
-export type TDigitalPmConfig = {
-  enabled: boolean;
-  actorId: string;
-  cadence: "daily" | "weekly";
-  autoCreateSubtasks: boolean;
-  autoAssignUnowned: boolean;
-  autoCloseStaleDays: number;
-  autoCloseParentOnDone: boolean;
-  escalateOverdue: boolean;
-  autoTriageIntake: boolean;
-  nextDueMs: number | null;
-  lastRunAt: number | null;
-};
-
-export type TDigitalPmActionLog = {
-  kind:
-    | "created_task"
-    | "risk_mitigation"
-    | "assigned"
-    | "escalated"
-    | "closed_parent"
-    | "closed_stale"
-    | "triaged_intake";
-  itemId: string;
-  key: string;
-  title: string;
-  detail: string;
-};
-
-export type TDigitalPmRunReport = {
-  id: string;
-  projectId: string;
-  ranAt: number;
-  triggeredBy: "schedule" | "manual";
-  summary: string;
-  counts: {
-    createdTasks: number;
-    riskMitigations: number;
-    assignedItems: number;
-    escalatedItems: number;
-    closedParents: number;
-    closedStale: number;
-    triagedIntake: number;
-  };
-  actions: TDigitalPmActionLog[];
-};
-
-export type TAiAutomationCustomizeResult =
-  | { mode: "rule"; summary: string; reply: string; draft: TAiAgentAutomationDraft }
-  | { mode: "refusal"; summary: string; reply: string };
-
-export type TAiAgentPlan = {
-  project:
-    | {
-        mode: "create";
-        name: string;
-        identifier: string;
-        description: string;
-        network?: 0 | 2;
-      }
-    | {
-        mode: "existing";
-        id: string;
-        name: string;
-        identifier: string;
-      };
-  cycle?: {
-    name: string;
-    start_date: string | null;
-    end_date: string | null;
-  } | null;
-  labels: { name: string; color: string }[];
-  items: {
-    ref: string;
-    name: string;
-    description: string;
-    description_html: string;
-    priority: TAiPriority;
-    labels: string[];
-    target_date: string | null;
-  }[];
-  relations: {
-    itemRef: string;
-    relatedRef: string;
-    type: "blocked_by" | "relates_to";
-    note: string;
-  }[];
-  risks: {
-    title: string;
-    description: string;
-    likelihood: "Low" | "Medium" | "High";
-    impact: "Low" | "Medium" | "High";
-    status: "Identified" | "Mitigating" | "Closed";
-    linkedItemRef: string | null;
-  }[];
-  automations?: TAiAgentAutomationDraft[];
-  digitalPm?: Partial<TDigitalPmConfig>;
-};
-
-export type TAiAgentExecutionResult = {
-  project: { id: string; name: string; identifier: string; created: boolean };
-  createdCycle?: { id: string; name: string } | null;
-  createdItems: { ref: string; id: string; key: string; name: string; priority: string }[];
-  createdRelations: { id: string; itemKey: string; relatedKey: string; type: string }[];
-  createdRisks: { id: string; title: string; likelihood: string; impact: string; status: string }[];
-  createdAutomations?: { id: string; name: string }[];
-  digitalPmEnabled?: boolean | null;
-  riskBoardId: string | null;
-};
-
-export type TAiAgentPayload = {
-  command?: string;
-  projectId?: string;
-  apply?: boolean;
-  plan?: TAiAgentPlan;
-  history?: TAiChatMessage[];
-  compactedSummary?: string;
-  compact?: boolean;
-  autoCompact?: boolean;
-};
-
-export type TAiAgentResponse =
-  | {
-      mode: "plan";
-      summary: string;
-      stepsExplained?: string[];
-      plan: TAiAgentPlan;
-      execution?: TAiAgentExecutionResult;
-      contextUsage?: TAiAgentContextUsage;
-      compacted?: TAiAgentCompactResult;
-    }
-  | {
-      mode: "clarify";
-      summary: string;
-      reply: string;
-      questions: TAiAgentClarifyQuestion[];
-      contextUsage?: TAiAgentContextUsage;
-      compacted?: TAiAgentCompactResult;
-    }
-  | {
-      mode: "guide";
-      summary: string;
-      reply: string;
-      highlights: { title: string; detail: string; path?: string }[];
-      suggestedCommands: string[];
-      contextUsage?: TAiAgentContextUsage;
-      compacted?: TAiAgentCompactResult;
-    }
-  | {
-      mode: "refusal";
-      summary: string;
-      reply: string;
-      contextUsage?: TAiAgentContextUsage;
-    }
-  | {
-      mode: "compact_required";
-      summary: string;
-      reply: string;
-      tokensUsed: number;
-      tokenLimit: number;
-    }
-  | {
-      compacted: TAiAgentCompactResult;
-      contextUsage: TAiAgentContextUsage;
-    };
-
 export interface IEdgeApi {
   me(): Promise<TEdgeUser>;
   workspaces(): Promise<TEdgeWorkspace[]>;
-  createWorkspace(slug: string, name: string): Promise<TEdgeWorkspace>;
+  createWorkspace(slug: string, name: string, mode?: string): Promise<TEdgeWorkspace>;
   members(slug: string): Promise<TEdgeMember[]>;
   /** Adds someone who already has an account. Email invitations come with phase 6. */
   addMember(slug: string, email: string, role: number): Promise<TEdgeMember>;
@@ -360,21 +81,6 @@ export interface IEdgeApi {
   /** A work item's earlier descriptions, newest first (without their text), and one version with it. */
   descriptionVersions(slug: string, itemId: string): Promise<Record<string, unknown>[]>;
   descriptionVersion(slug: string, itemId: string, versionId: string): Promise<Record<string, unknown>>;
-  /** The AI assistant (Workers AI on the server): an instruction, and optionally the content it is about. */
-  askAi(slug: string, prompt: string, context?: string): Promise<string>;
-  draftWorkItem(slug: string, projectId: string, prompt: string): Promise<{ draft: TAiDraftWorkItem }>;
-  autoTriageIntake(slug: string, projectId: string, workItemId: string): Promise<TAiAutoTriageResult>;
-  parseAiFilter(slug: string, projectId: string, query: string): Promise<TAiNlFilterResult>;
-  splitWorkItem(
-    slug: string,
-    projectId: string,
-    itemId: string,
-    input: { instruction?: string; apply?: boolean; tasks?: TAiSplitTask[] }
-  ): Promise<{ tasks?: TAiSplitTask[]; created?: { items: TAiSplitCreatedItem[] } }>;
-  weeklyRecap(slug: string, projectId: string): Promise<TAiWeeklyRecapResult>;
-  cycleWrapUp(slug: string, projectId: string, cycleId: string): Promise<TAiCycleWrapUpResult>;
-  aiStatus(slug: string): Promise<TAiStatusResult>;
-  runAiAgent(slug: string, payload: TAiAgentPayload): Promise<TAiAgentResponse>;
   /** Webhooks in Plane's shape (workspace admins); the secret comes back only on create and regenerate. */
   webhooks(slug: string): Promise<TEdgeWebhook[]>;
   createWebhook(slug: string, input: Record<string, unknown>): Promise<TEdgeWebhook>;
@@ -382,7 +88,12 @@ export interface IEdgeApi {
   deleteWebhook(slug: string, webhookId: string): Promise<void>;
   regenerateWebhookSecret(slug: string, webhookId: string): Promise<TEdgeWebhook>;
   /** What the sign-in screen offers: new sign-ups (ALLOW_SIGNUP) and Google sign-in. */
-  authConfig(): Promise<{ allowSignup: boolean; googleEnabled: boolean; githubEnabled: boolean }>;
+  authConfig(): Promise<{
+    allowSignup: boolean;
+    googleEnabled: boolean;
+    githubEnabled: boolean;
+    gitlabEnabled: boolean;
+  }>;
   /** Emails a one-time sign-in link (also the way back in after a forgotten password). */
   requestSignInLink(email: string): Promise<void>;
   /** Which kinds of email notification this person gets (Plane's field names). */
@@ -394,22 +105,6 @@ export interface IEdgeApi {
   savePageContent(slug: string, pageId: string, body: TPageSave): Promise<void>;
   /** Run log for automation rules in a project. */
   automationRuns(slug: string, projectId: string): Promise<Record<string, unknown>[]>;
-  /** Digital PM autopilot settings & activity runs for a project. */
-  digitalPmState(slug: string, projectId: string): Promise<{ config: TDigitalPmConfig; runs: TDigitalPmRunReport[] }>;
-  updateDigitalPm(
-    slug: string,
-    projectId: string,
-    patch: Partial<TDigitalPmConfig>
-  ): Promise<{ config: TDigitalPmConfig; runs: TDigitalPmRunReport[] }>;
-  runDigitalPm(
-    slug: string,
-    projectId: string
-  ): Promise<{ config: TDigitalPmConfig; report: TDigitalPmRunReport; runs: TDigitalPmRunReport[] }>;
-  aiCustomizeAutomation(
-    slug: string,
-    projectId: string,
-    input: { command: string; existingRule?: TAiAgentAutomationDraft | null }
-  ): Promise<TAiAutomationCustomizeResult>;
   /** Versions of a doc's document. */
   pageVersions(slug: string, projectId: string, pageId: string): Promise<Record<string, unknown>[]>;
   pageVersion(slug: string, projectId: string, pageId: string, versionId: string): Promise<Record<string, unknown>>;
@@ -503,8 +198,8 @@ export const createEdgeApi = (): IEdgeApi => {
         request<{ workspaces: TEdgeWorkspace[] }>("/api/workspaces").then((data) => data.workspaces),
         () => (workspaces = undefined)
       )),
-    createWorkspace: async (slug, name) => {
-      const data = await request<{ workspace: TEdgeWorkspace }>("/api/workspaces", { body: { slug, name } });
+    createWorkspace: async (slug, name, mode) => {
+      const data = await request<{ workspace: TEdgeWorkspace }>("/api/workspaces", { body: { slug, name, mode } });
       workspaces = undefined;
       return data.workspace;
     },
@@ -651,47 +346,6 @@ export const createEdgeApi = (): IEdgeApi => {
           `/api/workspaces/${encodeURIComponent(slug)}/work-items/${encodeURIComponent(itemId)}/description-versions/${encodeURIComponent(versionId)}`
         )
       ).version,
-    askAi: async (slug, prompt, context) =>
-      (
-        await request<{ response: string }>(`/api/workspaces/${encodeURIComponent(slug)}/ai`, {
-          body: { prompt, context },
-        })
-      ).response,
-    draftWorkItem: (slug, projectId, prompt) =>
-      request(
-        `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/ai/draft-work-item`,
-        { body: { prompt } }
-      ),
-    autoTriageIntake: (slug, projectId, workItemId) =>
-      request(
-        `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/intake/${encodeURIComponent(workItemId)}/auto-triage`,
-        { method: "POST", body: {} }
-      ),
-    parseAiFilter: (slug, projectId, query) =>
-      request(`/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/ai/parse-filter`, {
-        body: { query },
-      }),
-    splitWorkItem: (slug, projectId, itemId, input) =>
-      request(
-        `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/work-items/${encodeURIComponent(itemId)}/ai/split`,
-        { body: input }
-      ),
-    weeklyRecap: (slug, projectId) =>
-      request(`/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/ai/weekly-recap`, {
-        method: "POST",
-        body: {},
-      }),
-    cycleWrapUp: (slug, projectId, cycleId) =>
-      request(
-        `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/cycles/${encodeURIComponent(cycleId)}/ai/wrap-up`,
-        { method: "POST", body: {} }
-      ),
-    aiStatus: (slug) => request(`/api/workspaces/${encodeURIComponent(slug)}/ai/status`),
-    runAiAgent: (slug, payload) =>
-      request(`/api/workspaces/${encodeURIComponent(slug)}/ai/agent`, {
-        method: "POST",
-        body: payload,
-      }),
     webhooks: async (slug) =>
       (await request<{ webhooks: TEdgeWebhook[] }>(`/api/workspaces/${encodeURIComponent(slug)}/webhooks`)).webhooks,
     createWebhook: async (slug, input) =>
@@ -720,13 +374,17 @@ export const createEdgeApi = (): IEdgeApi => {
         )
       ).webhook,
     authConfig: async () => {
-      const data = await request<{ allowSignup?: boolean; googleEnabled?: boolean; githubEnabled?: boolean }>(
-        "/api/auth/config"
-      );
+      const data = await request<{
+        allowSignup?: boolean;
+        googleEnabled?: boolean;
+        githubEnabled?: boolean;
+        gitlabEnabled?: boolean;
+      }>("/api/auth/config");
       return {
         allowSignup: data.allowSignup === true,
         googleEnabled: data.googleEnabled === true,
         githubEnabled: data.githubEnabled === true,
+        gitlabEnabled: data.gitlabEnabled === true,
       };
     },
     requestSignInLink: async (email) => {
@@ -755,23 +413,6 @@ export const createEdgeApi = (): IEdgeApi => {
     automationRuns: (slug, projectId) =>
       request<Record<string, unknown>[]>(
         `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/automation-runs`
-      ),
-    digitalPmState: (slug, projectId) =>
-      request(`/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/digital-pm`),
-    updateDigitalPm: (slug, projectId, patch) =>
-      request(`/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/digital-pm`, {
-        method: "PATCH",
-        body: patch,
-      }),
-    runDigitalPm: (slug, projectId) =>
-      request(`/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/digital-pm/run`, {
-        method: "POST",
-        body: {},
-      }),
-    aiCustomizeAutomation: (slug, projectId, input) =>
-      request(
-        `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/automations/ai-customize`,
-        { method: "POST", body: input }
       ),
     pageVersions: (slug, projectId, pageId) =>
       request<Record<string, unknown>[]>(

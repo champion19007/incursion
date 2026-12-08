@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // What the top bar's Create button offers: the main part follows the page (createActionFor), the
 // arrow lists everything else the user may create here.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Presigned R2 URLs (S3 API, SigV4 query signing). Browsers upload and download directly;
 // file bytes never pass through a Worker or Durable Object.

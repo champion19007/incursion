@@ -3,29 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Sign in · Qwertyqas</title>
+    <title>Sign in · Incursion</title>
     <meta name="robots" content="noindex" />
     <style>
       /* Shares its look with the server's sign-in problem page (apps/edge/src/auth/page.ts). */
       :root {
         --bg: #fafaf9;
         --card: #ffffff;
-        --text: #1c1917;
+        --text: #18181b;
         --muted: #57534e;
         --line: #e7e5e4;
-        --brand: #047857;
+        --brand: #2563eb;
         --brand-text: #ffffff;
         --danger: #b91c1c;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #0c0a09;
-          --card: #1c1917;
+          --bg: #09090b;
+          --card: #18181b;
           --text: #f5f5f4;
           --muted: #a8a29e;
-          --line: #292524;
-          --brand: #10b981;
-          --brand-text: #052e1f;
+          --line: #27272a;
+          --brand: #2563eb;
+          --brand-text: #ffffff;
           --danger: #f87171;
         }
       }
@@ -38,7 +38,9 @@
         display: grid;
         place-items: center;
         padding: 1.5rem 1rem;
-        background: var(--bg);
+        background:
+          radial-gradient(38rem 26rem at 32% 38%, rgb(37 99 235 / 0.16), transparent 70%),
+          radial-gradient(34rem 24rem at 70% 68%, rgb(249 115 22 / 0.1), transparent 70%), var(--bg);
         color: var(--text);
         font:
           16px/1.55 system-ui,
@@ -114,12 +116,11 @@
   </head>
   <body>
     <main>
-      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
-        <rect width="64" height="64" rx="14" fill="var(--brand)" />
-        <circle cx="30" cy="30" r="17" fill="none" stroke="#fff" stroke-width="6" />
-        <path d="m38 38 14 14" stroke="#fff" stroke-width="6" stroke-linecap="round" />
+      <svg class="mark" viewBox="8 8 86 86" aria-hidden="true">
+        <path fill="#f97316" d="M69.23 24.68A34 34 0 1 1 24.68 69.23A33 33 0 0 0 69.23 24.68Z" />
+        <circle cx="40" cy="40" r="28" fill="#2563eb" />
       </svg>
-      <h1 id="title">Sign in to Qwertyqas</h1>
+      <h1 id="title">Sign in to Incursion</h1>
       <p id="message">Use the link from your email to finish signing in. It works once.</p>
       <button id="go" type="button">Sign in</button>
       <a class="link" id="back" href="/" hidden>Back to sign-in</a>

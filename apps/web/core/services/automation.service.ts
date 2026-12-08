@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 import { API_BASE_URL } from "@plane/constants";
-import type {
-  TAiAgentAutomationDraft,
-  TAiAutomationCustomizeResult,
-  TDigitalPmConfig,
-  TDigitalPmRunReport,
-} from "@/edge/session";
 import { APIService } from "@/services/api.service";
 
 export type TAutomationRule = {
@@ -66,36 +60,6 @@ class AutomationService extends APIService {
 
   async listRuns(slug: string, projectId: string): Promise<TAutomationRun[]> {
     return (await this.get(`${this.path(slug, projectId)}automation-runs`)).data;
-  }
-
-  async getDigitalPm(
-    slug: string,
-    projectId: string
-  ): Promise<{ config: TDigitalPmConfig; runs: TDigitalPmRunReport[] }> {
-    return (await this.get(`${this.path(slug, projectId)}digital-pm`)).data;
-  }
-
-  async updateDigitalPm(
-    slug: string,
-    projectId: string,
-    patch: Partial<TDigitalPmConfig>
-  ): Promise<{ config: TDigitalPmConfig; runs: TDigitalPmRunReport[] }> {
-    return (await this.patch(`${this.path(slug, projectId)}digital-pm`, patch)).data;
-  }
-
-  async runDigitalPm(
-    slug: string,
-    projectId: string
-  ): Promise<{ config: TDigitalPmConfig; report: TDigitalPmRunReport; runs: TDigitalPmRunReport[] }> {
-    return (await this.post(`${this.path(slug, projectId)}digital-pm/run`, {})).data;
-  }
-
-  async aiCustomize(
-    slug: string,
-    projectId: string,
-    input: { command: string; existingRule?: TAiAgentAutomationDraft | null }
-  ): Promise<TAiAutomationCustomizeResult> {
-    return (await this.post(`${this.path(slug, projectId)}automations/ai-customize`, input)).data;
   }
 }
 

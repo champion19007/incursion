@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Unit tests for the pure parts of webhooks (workspace/webhooks.ts): address checks, event flags,
 // what each batch sends, and the signature.

@@ -16,12 +16,11 @@ import type { IWorkspace } from "@plane/types";
 // ui
 import { CustomSelect, Input } from "@plane/ui";
 import { validateWorkspaceName, validateSlug } from "@plane/utils";
-// hooks
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useAppRouter } from "@/hooks/use-app-router";
-// services
 import { WorkspaceService } from "@/services/workspace.service";
-import { playWorkspaceReveal } from "@/components/common/workspace-reveal";
+import { SprintQuestion } from "@/components/workspace/sprint-question";
+import { SIMPLE_MODE } from "@/lib/workspace-mode";
 
 type Props = {
   onSubmit?: (res: IWorkspace) => Promise<void>;
@@ -52,13 +51,13 @@ export const CreateWorkspaceForm = observer(function CreateWorkspaceForm(props: 
       default: "workspace_creation.button.default",
     },
   } = props;
-  // states
   const [slugError, setSlugError] = useState(false);
   const [invalidSlug, setInvalidSlug] = useState(false);
-  // router
   const router = useAppRouter();
   // store hooks
-  const { createWorkspace } = useWorkspace();
+  const { createWorkspace, workspaces } = useWorkspace();
+  // A brand-new account has nowhere to go back to, so Go back shows only to people already in a workspace.
+  const canGoBack = Object.keys(workspaces).length > 0;
   // form info
   const {
     handleSubmit,
@@ -81,7 +80,6 @@ export const CreateWorkspaceForm = observer(function CreateWorkspaceForm(props: 
             message: t("workspace_creation.toast.success.message"),
           });
 
-          playWorkspaceReveal(workspaceResponse.name);
           if (onSubmit) await onSubmit(workspaceResponse);
         } catch {
           setToast({
@@ -240,13 +238,21 @@ export const CreateWorkspaceForm = observer(function CreateWorkspaceForm(props: 
             )}
           </div>
         </div>
+        <Controller
+          name="mode"
+          control={control}
+          defaultValue={SIMPLE_MODE}
+          render={({ field: { value, onChange } }) => (
+            <SprintQuestion value={value ?? SIMPLE_MODE} onChange={onChange} />
+          )}
+        />
       </div>
       <div className="flex items-center gap-4">
         {secondaryButton}
         <Button variant="primary" type="submit" size="xl" disabled={!isValid} loading={isSubmitting}>
           {isSubmitting ? t(primaryButtonText.loading) : t(primaryButtonText.default)}
         </Button>
-        {!secondaryButton && (
+        {!secondaryButton && canGoBack && (
           <Button variant="secondary" type="button" size="xl" onClick={() => router.back()}>
             {t("common.go_back")}
           </Button>

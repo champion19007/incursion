@@ -8,13 +8,16 @@ import { Fragment, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { SlidersHorizontal } from "lucide-react";
+import useSWR from "swr";
 // plane imports
 import { Button } from "@plane/propel/button";
 import type { IUser } from "@plane/types";
 import { ContentWrapper } from "@plane/ui";
 import { cn } from "@plane/utils";
 // hooks
+import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useHome } from "@/hooks/store/use-home";
+import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
 // plane web imports
 import { StickiesWidget } from "@/components/stickies/widget";
@@ -25,6 +28,7 @@ import { MyChecklistPanel } from "./my-work/checklist";
 import { MyOpenWorkPanel, UpcomingDuePanel } from "./my-work/root";
 import { homeLayout, readPanels, savePanels, togglePanel, type THomePanel } from "./panels";
 import { PageHelp } from "@/components/tutorials/page-help";
+import { startPractice } from "@/components/tutorials/tutorial-host";
 import { UserGreetingsView } from "./user-greetings";
 import { RecentActivityWidget } from "./widgets";
 import { DashboardQuickLinks } from "./widgets/links";
@@ -50,11 +54,56 @@ function WidgetCard({ children }: { children: React.ReactNode }) {
   return <div className="min-w-0 rounded-lg border border-subtle bg-surface-1 p-4">{children}</div>;
 }
 
-/** Home, laid out like Shortcut's My Work, with the panels the person chose. */
+/** Instance admins only (the endpoint answers 403 to everyone else): invitations, emailed sign-in
+ * codes and password resets fail until the server can send email. */
+function EmailSetupBanner() {
+  const { data } = useSWR("ADMIN_SAFETY_NETS", async () => {
+    const response = await fetch("/api/admin/safety-nets", { credentials: "same-origin" });
+    return response.ok ? ((await response.json()) as { configured: { email: boolean } }) : null;
+  });
+  if (!data || data.configured.email) return null;
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-warning-subtle bg-warning-subtle px-4 py-2.5 text-13 text-primary"
+    >
+      <span>Email isn't set up: invitations and password resets can't be sent.</span>
+      <a href="/api/auth/google/start?purpose=gmail" className="font-semibold text-accent-primary hover:underline">
+        Connect Gmail
+      </a>
+    </div>
+  );
+}
+
+/** A workspace with no projects yet: every panel would be empty, so Home offers the first step. */
+function FirstProject() {
+  const { toggleCreateProjectModal } = useCommandPalette();
+  return (
+    <section className="flex flex-1 flex-col items-center justify-center gap-4 rounded-lg border border-subtle bg-surface-1 px-6 py-16 text-center">
+      <h2 className="text-20 font-semibold text-primary">Create your first project</h2>
+      <p className="max-w-md text-14 text-secondary">
+        A project holds your work items, cycles and pages. Start one, or look around a practice project filled with
+        sample work first.
+      </p>
+      <div className="flex flex-wrap justify-center gap-3">
+        <Button variant="primary" size="lg" onClick={() => toggleCreateProjectModal(true)}>
+          Create a project
+        </Button>
+        <Button variant="secondary" size="lg" onClick={() => startPractice()}>
+          Try a practice project
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** Home, with the panels the person chose. */
 const HomePanels = observer(function HomePanels({ workspaceSlug, user }: { workspaceSlug: string; user: IUser }) {
   const [shown, setShown] = useState(() => readPanels(workspaceSlug));
   // The header's Manage widgets button opens the same Customize dialog.
   const { showWidgetSettings, toggleWidgetSettings } = useHome();
+  const { joinedProjectIds, fetchStatus } = useProject();
+  const noProjects = Boolean(fetchStatus) && joinedProjectIds.length === 0;
 
   const toggle = (panel: THomePanel) => {
     const next = togglePanel(shown, panel);
@@ -110,8 +159,9 @@ const HomePanels = observer(function HomePanels({ workspaceSlug, user }: { works
           Customize
         </Button>
       </div>
-      {layout.gettingStarted && <GettingStarted workspaceSlug={workspaceSlug} />}
-      {layout.columnCount === 0 ? (
+      <EmailSetupBanner />
+      {noProjects ? <FirstProject /> : layout.gettingStarted && <GettingStarted workspaceSlug={workspaceSlug} />}
+      {noProjects ? null : layout.columnCount === 0 ? (
         <p className="py-16 text-center text-13 text-tertiary">No panels shown. Use Customize to choose some.</p>
       ) : (
         <div className={cn("grid flex-1 grid-cols-1 gap-4", GRID_CLASS[layout.columnCount])}>

@@ -7,7 +7,7 @@
 // Importing from other tools' export files (Agile settings > Import): a Trello board's JSON, or
 // a CSV export from Jira, Asana or Pivotal Tracker; and a GitHub repository's issues through a
 // personal token the person pastes (used once in the browser, never stored). Each becomes a
-// Qwertyqas planning pack (agile-pack-routes.ts), so it is checked, previewed and imported the
+// Incursion planning pack (agile-pack-routes.ts), so it is checked, previewed and imported the
 // same way as a Taiga export.
 
 type TJson = Record<string, unknown>;

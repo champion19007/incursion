@@ -8,9 +8,7 @@ import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { useSearchParams } from "next/navigation";
 // plane imports
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { OAuthOptions } from "@plane/ui";
-import { edgeStartSso } from "@/edge/auth";
 import { isEdgeBackend } from "@/edge/config";
 // helpers
 import type { TAuthErrorInfo } from "@/helpers/authentication.helper";
@@ -159,51 +157,16 @@ export const AuthRoot = observer(function AuthRoot(props: TAuthRoot) {
           />
         )
       )}
-      {isEdgeBackend && authMode === EAuthModes.SIGN_IN && <SingleSignOnLink email={email} />}
       <TermsAndConditions authType={authMode} />
     </AuthContainer>
   );
 });
 
-const SSO_REFUSALS: Record<string, string> = {
-  sso_not_configured: "Single sign-on isn't set up for that email domain. Sign in another way.",
-  sso_provider_unreachable: "Your company's login page isn't answering. Please try again shortly.",
-  invalid_email: "Enter your work email address.",
-};
-
-/** Sends someone at a company with single sign-on to its identity provider. */
-function SingleSignOnLink({ email }: { email: string }) {
-  const [busy, setBusy] = useState(false);
-  const start = async () => {
-    const address = email.trim() || window.prompt("Your work email address")?.trim() || "";
-    if (!address) return;
-    setBusy(true);
-    const error = await edgeStartSso(address);
-    setBusy(false);
-    if (error)
-      setToast({
-        type: TOAST_TYPE.ERROR,
-        title: "Can't use single sign-on",
-        message: SSO_REFUSALS[error] ?? "Please try again.",
-      });
-  };
-  return (
-    <button
-      type="button"
-      disabled={busy}
-      onClick={() => void start()}
-      className="text-center text-13 font-semibold text-accent-primary hover:underline"
-    >
-      {busy ? "Opening your company's login…" : "Log in with single sign-on (SSO)"}
-    </button>
-  );
-}
-
 function AuthContainer({ children }: { children: React.ReactNode }) {
   return (
-    // A card in the middle of the page, as on Shortcut's login.
-    <div className="flex w-full flex-grow flex-col items-center justify-center px-4 py-10">
-      <div className="relative flex w-full max-w-[26rem] flex-col gap-6 rounded-xl border border-subtle bg-surface-1 p-6 shadow-raised-200 sm:p-8">
+    // A card in the middle of the page.
+    <div className="flex w-full flex-grow flex-col items-center justify-center px-4 py-12">
+      <div className="relative flex w-full max-w-[25rem] flex-col gap-6 rounded-2xl border border-subtle bg-surface-1 px-6 py-8 shadow-raised-200 sm:px-9 sm:py-10">
         {children}
       </div>
     </div>

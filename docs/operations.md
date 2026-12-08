@@ -1,7 +1,7 @@
 # Operations runbook (Cloudflare edge)
 
-Short procedures for `apps/edge`. The design is in [edge-rewrite.md](edge-rewrite.md); the
-standing rules are in [AGENTS.md](../AGENTS.md). The temporary VM stack has its own guide in
+Short procedures for `apps/edge`. The design is in [edge-rewrite.md](edge-rewrite.md).
+The temporary VM stack has its own guide in
 [deploy/vm/README.md](../deploy/vm/README.md).
 
 Items marked **(not built yet)** describe the planned procedure; edge-rewrite.md says which
@@ -50,27 +50,28 @@ Good to know:
 ## First-time setup (each environment)
 
 Do these once, before any real data. `<env>` is `preview` or `production`; the bucket is
-`qwertyqas-files-preview` or `qwertyqas-files`.
+`incursion-files-preview` or `incursion-files`.
 
-1. **Backups expire after 14 days:**
+1. **Create the bucket:** `pnpm --filter=edge exec wrangler r2 bucket create <bucket>`.
+2. **Backups expire after 14 days:**
    `pnpm --filter=edge exec wrangler r2 bucket lifecycle add <bucket> backups-14d backups/ --expire-days 14`
-2. **Email (Resend):** verify your sending domain in Resend, then:
+3. **Email (Resend):** verify your sending domain in Resend, then:
    - `wrangler secret put RESEND_API_KEY --env <env>`;
    - set the vars `MAIL_MODE = "resend"` and `MAIL_FROM = "Qwertyqas <noreply@your-domain>"` in
      `apps/edge/wrangler.jsonc` for that environment.
-3. **Alert recipient:** `wrangler secret put ALERT_EMAIL_TO --env <env>`.
-4. **Usage and error checks:**
+4. **Alert recipient:** `wrangler secret put ALERT_EMAIL_TO --env <env>`.
+5. **Usage and error checks:**
    - Create an API token with only **Account Analytics: Read**.
    - Run `wrangler secret put CF_ANALYTICS_TOKEN --env <env>`.
    - Set the var `CF_ACCOUNT_ID` in `wrangler.jsonc`.
-5. Deploy (below). Then sign in as the instance admin (the first account created) and check the
+6. Deploy (below). Then sign in as the instance admin (the first account created) and check the
    setup:
    - `curl -H "authorization: Bearer $TOKEN" https://<host>/api/admin/safety-nets` must show
      `email`, `alertRecipient` and `analytics` all `true`.
    - Get `$TOKEN` from `POST /api/auth/login`, under "Admin calls" below.
    - Send a test alert (below) and check it arrives.
-6. The next day, check that the usage check works: the Worker logs (dashboard, Workers,
-   `qwertyqas-edge`, Logs) show one `[scheduled]` line an hour, with no `failures`.
+7. The next day, check that the usage check works: the Worker logs (dashboard, Workers,
+   `incursion-edge`, Logs) show one `[scheduled]` line an hour, with no `failures`.
    - If a check reports an unknown field, Cloudflare renamed an analytics field.
    - Find the new name in the GraphQL API Explorer (graphql.cloudflare.com/explorer).
    - Fix it in `apps/edge/src/ops/alerts.ts`, with its test.
@@ -115,6 +116,17 @@ if GitHub has verified it; that address signs in the matching account, or create
    `pnpm --filter=edge exec wrangler secret put GITHUB_OAUTH_CLIENT_SECRET --env <env>`.
 3. Deploy. The GitHub button appears once both are set.
 
+## GitLab sign-in
+
+"Continue with GitLab" uses a gitlab.com OAuth application. GitLab gives the account's primary email; it
+signs someone in only once GitLab has confirmed that address. Code: `apps/edge/src/auth/gitlab.ts`.
+
+1. gitlab.com → **Preferences → Applications → Add new application**. Redirect URI:
+   `https://<host>/api/auth/gitlab/callback`. Tick **Confidential** and only the **read_user** scope.
+2. Put the Application ID in `wrangler.jsonc` as `GITLAB_OAUTH_CLIENT_ID` for the environment, then store the
+   secret yourself: `pnpm --filter=edge exec wrangler secret put GITLAB_OAUTH_CLIENT_SECRET --env <env>`.
+3. Deploy. The GitLab button appears once both are set.
+
 ## Instance admins
 
 The first account on a fresh instance is the instance admin. To choose admins yourself, store a
@@ -147,9 +159,9 @@ The `origin` header is required on every call that changes something.
    Without `VITE_BACKEND=edge` the app talks to the Django API and nothing works on edge.
 4. `pnpm --filter=edge deploy:preview`
 5. Run the smoke tests against preview:
-   - `node apps/edge/smoke/two-clients.mjs https://qwertyqas-edge-preview.<subdomain>.workers.dev`.
+   - `node apps/edge/smoke/two-clients.mjs https://incursion-edge-preview.<subdomain>.workers.dev`.
      It must print `joinMs` and `leaveMs` under 1000.
-   - `node apps/edge/smoke/web-ui.mjs https://qwertyqas-edge-preview.<subdomain>.workers.dev`
+   - `node apps/edge/smoke/web-ui.mjs https://incursion-edge-preview.<subdomain>.workers.dev`
      (needs Playwright). It must print `all passed`. Each run signs up two accounts, and sign-up
      allows 10 an hour per address.
 6. `pnpm --filter=edge deploy:production`, then run step 5 against the production URL.
@@ -279,7 +291,7 @@ recounted from the bucket at 03:00 UTC, so space freed by deletions shows the ne
 
 ### Error spike
 
-1. Dashboard, then **Workers & Pages**, then `qwertyqas-edge`, then **Logs**. Filter to errors
+1. Dashboard, then **Workers & Pages**, then `incursion-edge`, then **Logs**. Filter to errors
    from the last hour.
 2. If a release in the last few hours caused it, roll back (above).
 3. Otherwise, fix forward. Add a test that reproduces the error in the same pull request.
@@ -375,18 +387,12 @@ once every required check passes.
    lost, so do this only after it has been online.
 5. Turn logging off with `localStorage.removeItem("qwertyqas:edge-debug")`.
 
-## AI assistant (Workers AI)
+## AI, single sign-on and audit log (Incursion Pro)
 
-The editor's AI buttons call `POST /api/workspaces/<slug>/ai`, which runs `AI_MODEL` in
-`apps/edge/src/index.ts` through the `AI` binding (preview and production only; tests and local
-dev have none and answer `ai_unavailable`).
-
-- It stays inside Workers AI's free 10,000 neurons a day: at most 120 requests a day for the whole
-  app and 20 an hour per person (`allowAiCall` in `auth-do.ts`). Past that, people see "The AI
-  assistant has done enough for now" until the window resets. Raise the caps only together with
-  the per-request cost from the Workers AI pricing page.
-- Every answer fails with "model was deprecated": Cloudflare retired the model. Pick a current
-  one in the Workers AI model catalog, set `AI_MODEL`, redo the cap arithmetic, deploy.
+These live outside this repository, in the private incursion-agent service, which works through
+the MCP API (`POST /api/v1/mcp`). The open server still keeps the data they read: the sync log,
+`security_events` (changes to approved domains and SCIM, kept a year) and the `sso_connections`
+table, so turning them back on needs no migration.
 
 ## Published projects (public pages)
 
@@ -417,7 +423,7 @@ The owner hands a workspace to another workspace admin under **Settings > Genera
 The new owner accepts from the emailed link within 7 days; until then the owner can cancel. The
 old owner stays an admin.
 
-## Planning, audit log, rollover and offline
+## Planning, rollover and offline
 
 - **Initiatives** (sidebar > More > Initiatives): goals above modules from any project, with a status,
   target date and progress (completed of not-cancelled work). Kept by the workspace object, not synced.
@@ -432,10 +438,6 @@ old owner stays an admin.
 - **Workspace settings > Integrations**: where each integration is set up.
 - **Keyboard**: J/K move through work items on screen, Enter opens one, X selects it; S, P, A, I and L
   act on the open peek or the row last pointed at.
-- **Workspace settings > Audit log** (admins): who changed what in the last 30 days (the sync log's
-  retention), with field names but not values, filtered by person, kind and project, and downloadable
-  as CSV (up to 5,000 changes). **Security events** list every change to approved domains, single
-  sign-on and SCIM, and what the directory did, for a year (`security_events`, workspace v49).
 - **Insights** (sidebar > More > Insights): completed per week, cycle time (started to done) and lead
   time (created to done) as median and 85th percentile over 90 days, open work by state, priority and
   assignee, stale work (open, untouched 30+ days) and cycle velocity. Computed on request from the
@@ -461,20 +463,8 @@ old owner stays an admin.
   method) and can sign out one session or all others. Servers cache sessions for up to 30 seconds,
   so a signed-out device can keep working that long.
 
-## Single sign-on (OpenID Connect) and SCIM
+## SCIM
 
-- **Workspace settings > Security > Single sign-on** (admins): issuer URL, client ID and client
-  secret of a web app made at the identity provider (Okta, Microsoft Entra ID, Google Workspace,
-  Auth0, OneLogin, JumpCloud) with the redirect URI shown there. Sign-in uses the authorization code
-  flow with PKCE, state and nonce; the ID token's issuer, audience, expiry and nonce are checked, and
-  the address must be at an approved domain. The client secret is sealed with `SESSION_SECRET`, so
-  rotating that secret means entering the client secret again. SAML is not supported; every provider
-  above also speaks OpenID Connect.
-- **Require single sign-on**: needs an approved domain. People at those domains are refused password,
-  email-link and Google sign-in (`sso_required`) and sent to the provider instead. The workspace owner
-  is exempt, so a broken provider cannot lock everyone out. To undo it without the owner, delete the
-  row from `sso_connections` in the account database.
-- **Sign-in page > Sign in with single sign-on (SSO)**: finds the workspace by the email's domain.
 - **SCIM 2.0** (Security > User provisioning): makes a bearer token (shown once, only its hash kept)
   and the base URL `/api/scim/v2/<workspace id>`. The directory can create, list, filter
   (`userName eq`), read, activate and deactivate users. Deactivating removes the person from the

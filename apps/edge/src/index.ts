@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 //
-// Qwertyqas is free software: you can redistribute it and/or modify it under the terms of the
+// Incursion is free software: you can redistribute it and/or modify it under the terms of the
 // GNU Affero General Public License version 3. It is based on Plane (https://plane.so),
 // Copyright (c) 2023-present Plane Software, Inc. The source is published at SOURCE_URL.
 
@@ -42,17 +42,14 @@ import {
   type TGitHubClient,
 } from "./auth/github";
 import {
-  authorizeUrl,
-  discover,
-  exchangeCode as exchangeOidcCode,
-  idTokenPerson as oidcPerson,
-  pkceChallenge,
-  randomToken as oidcRandom,
-  SSO_COOKIE,
-  SSO_COOKIE_SECONDS,
-} from "./auth/oidc";
+  exchangeGitLabCode,
+  GITLAB_OAUTH_COOKIE,
+  gitlabAuthUrl,
+  gitlabEnabled,
+  gitlabPerson,
+  type TGitLabClient,
+} from "./auth/gitlab";
 import { messagePage } from "./auth/page";
-import { seal, unseal } from "./seal";
 import { randomToken, signSessionToken, verifySessionToken } from "./auth/tokens";
 import { jwks } from "./keys";
 import type { Env } from "./env";
@@ -90,39 +87,6 @@ import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/res
 import { handleMcpMessage, MAX_MCP_BATCH, type TMcpRequest } from "./mcp/handler";
 import { USER_HEADER } from "./workspace/workspace-do";
 import { PUBLIC_PAGE_HEADERS, renderBoard, renderDiscover, renderItem } from "./public-board";
-import { APP_ONLY_AI_RULES, aiTextToSafeHtml, getConfiguredAiInfo, isAiAvailable, runAi, runAiJson } from "./ai";
-import {
-  AGENT_COMPACT_HARD_RATIO,
-  AGENT_COMPACT_WARN_RATIO,
-  AGENT_CONTEXT_LIMIT_TOKENS,
-  APP_REFUSAL_MESSAGE,
-  buildAiAgentPrompt,
-  buildAutomationCustomizePrompt,
-  buildCompactSummaryPrompt,
-  compactAgentHistoryLocally,
-  detectOffTopicOrInjection,
-  estimateAgentContextTokens,
-  isAppOnlyRequest,
-  planAppCommandLocally,
-  planAutomationRuleLocally,
-  sanitizeAgentHistory,
-  validateAiAgentPlanInput,
-  validateAiAgentResponse,
-  validateAutomationCustomizeResponse,
-  validateAutomationRuleDraft,
-} from "./ai-agent";
-import {
-  buildAutoTriagePrompt,
-  buildCycleWrapUpPrompt,
-  buildDraftWorkItemPrompt,
-  buildParseFilterPrompt,
-  buildSplitWorkItemPrompt,
-  buildWeeklyRecapPrompt,
-  validateAutoTriage,
-  validateDraftWorkItem,
-  validateParsedNlFilter,
-  validateSplitTasks,
-} from "./ai-features";
 
 export { AuthDO } from "./auth/auth-do";
 export { WorkspaceDO } from "./workspace/workspace-do";
@@ -228,12 +192,17 @@ route("GET", "/api/health", () => json({ ok: true }));
 
 // Public: what the sign-in screen should offer.
 route("GET", "/api/auth/config", (_request, env) =>
-  json({ allowSignup: allowSignup(env), googleEnabled: googleEnabled(env), githubEnabled: githubEnabled(env) })
+  json({
+    allowSignup: allowSignup(env),
+    googleEnabled: googleEnabled(env),
+    githubEnabled: githubEnabled(env),
+    gitlabEnabled: gitlabEnabled(env),
+  })
 );
 
 route("GET", "/api/source", (_request, env) =>
   json({
-    name: "Qwertyqas",
+    name: "Incursion",
     license: "AGPL-3.0-only",
     source: env.SOURCE_URL,
     upstream: { name: "Plane", url: "https://github.com/makeplane/plane", copyright: "Plane Software, Inc." },
@@ -300,7 +269,20 @@ const oauthCookie = (env: Env, value: string, maxAge: number) =>
 
 /** The end of a Google round trip that could not finish: a branded page, and the state cookie cleared. */
 const googleProblem = (env: Env, message: string, status = 400) =>
-  messagePage("Couldn't sign you in", message, status, { "set-cookie": oauthCookie(env, "", 0) });
+  messagePage(
+    "Couldn't sign you in",
+    message,
+    status,
+    { "set-cookie": oauthCookie(env, "", 0) },
+    { href: "/api/auth/google/start", label: "Try Google again" }
+  );
+
+/** The state of a sign-in already under way, so a second click (or a second tab) shares it rather
+ * than replacing it and making the first one's return look expired. */
+const reuseState = (request: Request, cookieName: string, purpose: "signin" | "gmail") => {
+  const saved = parseOauthCookie(getCookie(request, cookieName));
+  return saved?.purpose === purpose ? saved.state : randomToken(24);
+};
 
 // Starts "Continue with Google" (purpose=signin) or, for an instance admin, connecting the Gmail
 // account app email is sent from (purpose=gmail).
@@ -308,7 +290,7 @@ route("GET", "/api/auth/google/start", async (request, env, _params, url) => {
   const client = googleClient(env);
   const purpose = url.searchParams.get("purpose") === "gmail" ? "gmail" : "signin";
   if (purpose === "gmail") await requireInstanceAdmin(request, env);
-  const state = randomToken(24);
+  const state = reuseState(request, OAUTH_COOKIE, purpose);
   const value = oauthCookieValue(state, purpose, safeNextPath(url.searchParams.get("next_path")));
   return new Response(null, {
     status: 302,
@@ -371,78 +353,112 @@ route("GET", "/api/auth/google/callback", async (request, env, _params, url) => 
   return new Response(null, { status: 302, headers });
 });
 
-// GitHub (auth/github.ts)
+// GitHub and GitLab (auth/github.ts, auth/gitlab.ts): the same browser round trip, guarded by a
+// random state that must match an HttpOnly cookie set when the flow started.
 
-const githubClient = (env: Env): TGitHubClient => {
-  if (!githubEnabled(env)) throw new HttpError(404, "github_not_configured");
-  return {
-    GITHUB_OAUTH_CLIENT_ID: env.GITHUB_OAUTH_CLIENT_ID!,
-    GITHUB_OAUTH_CLIENT_SECRET: env.GITHUB_OAUTH_CLIENT_SECRET!,
-  };
+type TCodeSignIn = {
+  id: "github" | "gitlab";
+  label: string;
+  cookie: string;
+  enabled: (env: Env) => boolean;
+  authUrl: (env: Env, state: string) => string;
+  person: (env: Env, code: string) => Promise<{ email: string; name: string } | null>;
 };
 
-const githubCookie = (env: Env, value: string, maxAge: number) =>
-  `${GITHUB_OAUTH_COOKIE}=${encodeURIComponent(value)}; Path=/api/auth/github; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${env.APP_ORIGIN.startsWith("https://") ? "; Secure" : ""}`;
+const codeSignInRoutes = (p: TCodeSignIn) => {
+  const cookie = (env: Env, value: string, maxAge: number) =>
+    `${p.cookie}=${encodeURIComponent(value)}; Path=/api/auth/${p.id}; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${env.APP_ORIGIN.startsWith("https://") ? "; Secure" : ""}`;
+  const problem = (env: Env, message: string, status = 400) =>
+    messagePage(
+      "Couldn't sign you in",
+      message,
+      status,
+      { "set-cookie": cookie(env, "", 0) },
+      { href: `/api/auth/${p.id}/start`, label: `Try ${p.label} again` }
+    );
+  const configured = (env: Env) => {
+    if (!p.enabled(env)) throw new HttpError(404, `${p.id}_not_configured`);
+  };
 
-const githubProblem = (env: Env, message: string, status = 400) =>
-  messagePage("Couldn't sign you in", message, status, { "set-cookie": githubCookie(env, "", 0) });
-
-route("GET", "/api/auth/github/start", async (_request, env, _params, url) => {
-  const client = githubClient(env);
-  const state = randomToken(24);
-  // Same cookie format as Google's, with the only purpose GitHub has.
-  const value = oauthCookieValue(state, "signin", safeNextPath(url.searchParams.get("next_path")));
-  return new Response(null, {
-    status: 302,
-    headers: {
-      location: githubAuthUrl(client, env.APP_ORIGIN, state),
-      "set-cookie": githubCookie(env, value, OAUTH_COOKIE_SECONDS),
-    },
+  route("GET", `/api/auth/${p.id}/start`, async (request, env, _params, url) => {
+    configured(env);
+    const state = reuseState(request, p.cookie, "signin");
+    // Same cookie format as Google's, with the only purpose these providers have.
+    const value = oauthCookieValue(state, "signin", safeNextPath(url.searchParams.get("next_path")));
+    return new Response(null, {
+      status: 302,
+      headers: { location: p.authUrl(env, state), "set-cookie": cookie(env, value, OAUTH_COOKIE_SECONDS) },
+    });
   });
+
+  route("GET", `/api/auth/${p.id}/callback`, async (request, env, _params, url) => {
+    configured(env);
+    const saved = parseOauthCookie(getCookie(request, p.cookie));
+    if (!saved || url.searchParams.get("state") !== saved.state) {
+      return problem(env, `This ${p.label} sign-in expired or was started in another browser. Please start again.`);
+    }
+    const code = url.searchParams.get("code");
+    if (url.searchParams.get("error") || !code) return problem(env, `${p.label} sign-in was cancelled.`);
+    let person: { email: string; name: string } | null;
+    try {
+      person = await p.person(env, code);
+    } catch {
+      return problem(env, `${p.label} could not confirm the sign-in. Please try again.`, 502);
+    }
+    if (!person) {
+      return problem(
+        env,
+        `Your ${p.label} account has no verified primary email. Verify one on ${p.label}, then try again.`
+      );
+    }
+    const result = await authStub(env).signInWithProvider(
+      { email: person.email, name: person.name, allowSignup: allowSignup(env), clientIp: clientIp(request) },
+      p.id
+    );
+    if (!result.ok) {
+      const message =
+        result.code === "signup_disabled"
+          ? `No account uses this ${p.label} email, and sign-ups are closed. Ask a workspace admin to let you in.`
+          : "Too many sign-ups from this network. Please try again later.";
+      return problem(env, message, result.status);
+    }
+    const { user, session } = result.value;
+    await afterSignIn(request, env, user, session);
+    const token = await signSessionToken({ sid: session.id, uid: user.id, exp: session.expiresAt }, env);
+    const headers = new Headers({ location: saved.next });
+    headers.append(
+      "set-cookie",
+      sessionCookie(env.APP_ORIGIN, token, session.expiresAt - Math.floor(Date.now() / 1000))
+    );
+    headers.append("set-cookie", cookie(env, "", 0));
+    return new Response(null, { status: 302, headers });
+  });
+};
+
+const githubClient = (env: Env): TGitHubClient => ({
+  GITHUB_OAUTH_CLIENT_ID: env.GITHUB_OAUTH_CLIENT_ID!,
+  GITHUB_OAUTH_CLIENT_SECRET: env.GITHUB_OAUTH_CLIENT_SECRET!,
+});
+codeSignInRoutes({
+  id: "github",
+  label: "GitHub",
+  cookie: GITHUB_OAUTH_COOKIE,
+  enabled: githubEnabled,
+  authUrl: (env, state) => githubAuthUrl(githubClient(env), env.APP_ORIGIN, state),
+  person: async (env, code) => githubPerson(await exchangeGitHubCode(githubClient(env), env.APP_ORIGIN, code)),
 });
 
-route("GET", "/api/auth/github/callback", async (request, env, _params, url) => {
-  const client = githubClient(env);
-  const saved = parseOauthCookie(getCookie(request, GITHUB_OAUTH_COOKIE));
-  if (!saved || url.searchParams.get("state") !== saved.state) {
-    return githubProblem(env, "This GitHub sign-in expired or was started in another browser. Please start again.");
-  }
-  const code = url.searchParams.get("code");
-  if (url.searchParams.get("error") || !code) return githubProblem(env, "GitHub sign-in was cancelled.");
-  let person: Awaited<ReturnType<typeof githubPerson>>;
-  try {
-    person = await githubPerson(await exchangeGitHubCode(client, env.APP_ORIGIN, code));
-  } catch {
-    return githubProblem(env, "GitHub could not confirm the sign-in. Please try again.", 502);
-  }
-  if (!person) {
-    return githubProblem(
-      env,
-      "Your GitHub account has no verified primary email. Verify one on GitHub, then try again."
-    );
-  }
-  const result = await authStub(env).signInWithGitHub({
-    email: person.email,
-    name: person.name,
-    allowSignup: allowSignup(env),
-    clientIp: clientIp(request),
-  });
-  if (!result.ok) {
-    const message =
-      result.code === "signup_disabled"
-        ? "No account uses this GitHub email, and sign-ups are closed. Ask a workspace admin to let you in."
-        : result.code === "sso_required"
-          ? "Your company signs in with single sign-on. Use 'Log in with SSO' instead."
-          : "Too many sign-ups from this network. Please try again later.";
-    return githubProblem(env, message, result.status);
-  }
-  const { user, session } = result.value;
-  await afterSignIn(request, env, user, session);
-  const token = await signSessionToken({ sid: session.id, uid: user.id, exp: session.expiresAt }, env);
-  const headers = new Headers({ location: saved.next });
-  headers.append("set-cookie", sessionCookie(env.APP_ORIGIN, token, session.expiresAt - Math.floor(Date.now() / 1000)));
-  headers.append("set-cookie", githubCookie(env, "", 0));
-  return new Response(null, { status: 302, headers });
+const gitlabClient = (env: Env): TGitLabClient => ({
+  GITLAB_OAUTH_CLIENT_ID: env.GITLAB_OAUTH_CLIENT_ID!,
+  GITLAB_OAUTH_CLIENT_SECRET: env.GITLAB_OAUTH_CLIENT_SECRET!,
+});
+codeSignInRoutes({
+  id: "gitlab",
+  label: "GitLab",
+  cookie: GITLAB_OAUTH_COOKIE,
+  enabled: gitlabEnabled,
+  authUrl: (env, state) => gitlabAuthUrl(gitlabClient(env), env.APP_ORIGIN, state),
+  person: async (env, code) => gitlabPerson(await exchangeGitLabCode(gitlabClient(env), env.APP_ORIGIN, code)),
 });
 
 // Sessions (Profile > Security)
@@ -780,25 +796,6 @@ route("DELETE", `${TEMPLATES}/:templateId`, async (request, env, params) => {
   return new Response(null, { status: 204 });
 });
 
-// Audit log
-
-route("GET", "/api/workspaces/:slug/audit-log", async (request, env, params) => {
-  const { user, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
-  const query = new URL(request.url).searchParams;
-  const before = Number(query.get("before"));
-  const filter = {
-    actor: query.get("actor") ?? "",
-    entity: query.get("entity") ?? "",
-    project: query.get("project") ?? "",
-  };
-  return json(unwrap(await stub.auditLog(user.id, Number.isInteger(before) && before > 0 ? before : null, filter)));
-});
-
-route("GET", "/api/workspaces/:slug/security-events", async (request, env, params) => {
-  const { user, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
-  return json(unwrap(await stub.securityEvents(user.id)));
-});
-
 // Initiatives and roadmap
 
 const INITIATIVES = "/api/workspaces/:slug/initiatives";
@@ -863,132 +860,6 @@ route("DELETE", `${INITIATIVES}/:initiativeId`, async (request, env, params) => 
   const { stub } = await resolveWorkspace(env, params.slug!);
   unwrap(await stub.deleteInitiative(user.id, params.initiativeId ?? ""));
   return new Response(null, { status: 204 });
-});
-
-// Single sign-on (OpenID Connect)
-
-const SSO = "/api/workspaces/:slug/sso";
-
-route("GET", SSO, async (request, env, params) => {
-  const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
-  const origin = new URL(env.APP_ORIGIN).origin;
-  return json({
-    ...(await authStub(env).ssoConnection(workspace.id)),
-    redirect_uri: `${origin}/api/auth/sso/callback`,
-  });
-});
-
-route("PUT", SSO, async (request, env, params) => {
-  const { user, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
-  const input = await readJson<Record<string, unknown>>(request);
-  unwrap(await authStub(env).setSsoConnection(workspace.id, user.id, input));
-  const secret = typeof input.client_secret === "string" && input.client_secret.trim() ? ", new client secret" : "";
-  const required = input.enforced === true ? "required" : "optional";
-  await stub.recordSecurityEvent(user.id, "Saved single sign-on", `${String(input.issuer)}, ${required}${secret}`);
-  return new Response(null, { status: 204 });
-});
-
-route("DELETE", SSO, async (request, env, params) => {
-  const { user, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
-  await authStub(env).deleteSsoConnection(workspace.id);
-  await stub.recordSecurityEvent(user.id, "Turned single sign-on off");
-  return new Response(null, { status: 204 });
-});
-
-const ssoCookie = (env: Env, value: string, maxAge: number) =>
-  `${SSO_COOKIE}=${encodeURIComponent(value)}; Path=/api/auth/sso; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${env.APP_ORIGIN.startsWith("https://") ? "; Secure" : ""}`;
-
-const ssoProblem = (env: Env, message: string, status = 400) =>
-  messagePage("Couldn't sign you in", message, status, { "set-cookie": ssoCookie(env, "", 0) });
-
-/** Starts SSO for an address: its workspace's provider, a sealed state cookie, and where to go. */
-route("POST", "/api/auth/sso/start", async (request, env) => {
-  const { email } = await readJson<{ email?: unknown }>(request);
-  const address = normaliseEmail(email);
-  const connection = await authStub(env).ssoForEmail(address);
-  if (!connection) throw new HttpError(404, "sso_not_configured");
-  let provider: Awaited<ReturnType<typeof discover>>;
-  try {
-    provider = await discover(connection.issuer);
-  } catch {
-    throw new HttpError(502, "sso_provider_unreachable");
-  }
-  const state = oidcRandom();
-  const nonce = oidcRandom();
-  const verifier = oidcRandom(48);
-  const flow = JSON.stringify({ state, nonce, verifier, workspaceId: connection.workspaceId });
-  const sealed = await seal(env, "sso-flow:v1", "sso", flow);
-  const origin = new URL(env.APP_ORIGIN).origin;
-  const url = authorizeUrl(provider, {
-    clientId: connection.clientId,
-    redirectUri: `${origin}/api/auth/sso/callback`,
-    state,
-    nonce,
-    challenge: await pkceChallenge(verifier),
-    loginHint: address,
-  });
-  return json({ url }, { headers: { "set-cookie": ssoCookie(env, sealed, SSO_COOKIE_SECONDS) } });
-});
-
-/** The provider's answer: check everything, sign the person in, put them in the workspace. */
-route("GET", "/api/auth/sso/callback", async (request, env, _params, url) => {
-  let flow: { state: string; nonce: string; verifier: string; workspaceId: string };
-  try {
-    const cookie = getCookie(request, SSO_COOKIE);
-    if (!cookie) throw new Error("no cookie");
-    flow = JSON.parse(await unseal(env, "sso-flow:v1", "sso", cookie)) as typeof flow;
-  } catch {
-    return ssoProblem(env, "This sign-in expired or was started in another browser. Please start again.");
-  }
-  if (url.searchParams.get("state") !== flow.state) {
-    return ssoProblem(env, "This sign-in expired or was started in another browser. Please start again.");
-  }
-  const code = url.searchParams.get("code");
-  if (url.searchParams.get("error") || !code)
-    return ssoProblem(env, "The sign-in was cancelled at your company's login page.");
-  const connection = await authStub(env).ssoConnection(flow.workspaceId);
-  const secret = await authStub(env).ssoClientSecret(flow.workspaceId);
-  if (!connection.configured || !secret)
-    return ssoProblem(env, "Single sign-on is no longer set up for this workspace.");
-  const origin = new URL(env.APP_ORIGIN).origin;
-  let person: ReturnType<typeof oidcPerson>;
-  try {
-    const provider = await discover(connection.issuer);
-    const tokens = await exchangeOidcCode(provider, {
-      clientId: connection.client_id,
-      clientSecret: secret,
-      code,
-      redirectUri: `${origin}/api/auth/sso/callback`,
-      verifier: flow.verifier,
-    });
-    person = oidcPerson(tokens.id_token, {
-      issuer: connection.issuer,
-      clientId: connection.client_id,
-      nonce: flow.nonce,
-      nowSeconds: Math.floor(Date.now() / 1000),
-    });
-  } catch {
-    return ssoProblem(env, "Your company's login could not confirm the sign-in. Please try again.", 502);
-  }
-  if ("error" in person)
-    return ssoProblem(env, `Your company's login answered in a way we cannot accept (${person.error}).`);
-  const result = await authStub(env).signInWithSso({ workspaceId: flow.workspaceId, ...person });
-  if (!result.ok) return ssoProblem(env, "Your address is not at one of this workspace's approved domains.", 403);
-  const { user, session } = result.value;
-  await afterSignIn(request, env, user, session);
-  const joined = await workspaceStub(env, flow.workspaceId).joinByDomain({
-    id: user.id,
-    email: user.email,
-    displayName: user.displayName,
-    avatarUrl: user.avatarUrl,
-  });
-  if (!joined.ok && joined.code !== "already_a_member") console.error("sso join failed", joined.code);
-  const slug = (await authStub(env).listWorkspaces(user.id)).find((w) => w.id === flow.workspaceId)?.slug ?? "";
-  const token = await signSessionToken({ sid: session.id, uid: user.id, exp: session.expiresAt }, env);
-  const headers = new Headers({ location: `${origin}/${slug}` });
-  headers.append("set-cookie", sessionCookie(env.APP_ORIGIN, token, session.expiresAt - Math.floor(Date.now() / 1000)));
-  headers.append("set-cookie", ssoCookie(env, "", 0));
-  return new Response(null, { status: 302, headers });
 });
 
 // SCIM 2.0 (user provisioning)
@@ -1307,292 +1178,6 @@ route(
   }
 );
 
-// AI assistant & structured workflows
-
-const AI_SYSTEM =
-  `${APP_ONLY_AI_RULES}\n\n` +
-  "You help people write and improve Qwertyqas project-management content: work items, descriptions, docs, and beginner guidance on Qwertyqas features. " +
-  "Answer the request directly in plain text or simple Markdown. Be concise and practical. " +
-  "Never invent facts about the person's project.";
-
-const consumeAiQuota = async (env: Env, userId: string) => {
-  if (!isAiAvailable(env)) throw new HttpError(503, "ai_unavailable");
-  if (!(await authStub(env).allowAiCall(userId))) throw new HttpError(429, "ai_resting");
-};
-
-const resolveAiWorkspace = async (request: Request, env: Env, params: Record<string, string | undefined>) => {
-  const { user } = await authenticate(request, env);
-  const { stub } = await resolveWorkspace(env, params.slug!);
-  return { user, stub };
-};
-
-route("GET", "/api/workspaces/:slug/ai/status", async (request, env, params) => {
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
-  unwrap(await stub.info(user.id));
-  return json(getConfiguredAiInfo(env));
-});
-
-/** App-scoped AI Agent: turns commands into validated plans, clarifying options, or feature guides with thread memory & compaction. */
-route("POST", "/api/workspaces/:slug/ai/agent", async (request, env, params) => {
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
-  const body = await readJson<{
-    command?: unknown;
-    projectId?: unknown;
-    apply?: unknown;
-    plan?: unknown;
-    history?: unknown;
-    compactedSummary?: unknown;
-    compact?: unknown;
-    autoCompact?: unknown;
-  }>(request);
-  const projectId =
-    typeof body.projectId === "string" && body.projectId.trim()
-      ? isId(body.projectId.trim())
-        ? body.projectId.trim()
-        : (() => {
-            throw new HttpError(404, "not_found");
-          })()
-      : undefined;
-
-  let history = sanitizeAgentHistory(body.history);
-  let compactedSummary = typeof body.compactedSummary === "string" ? body.compactedSummary.trim().slice(0, 2000) : "";
-
-  const compactConversation = async () => {
-    const keepTail = 2;
-    const older = history.length > keepTail ? history.slice(0, -keepTail) : history;
-    const keptHistory = history.length > keepTail ? history.slice(-keepTail) : [];
-    if (older.length === 0) {
-      return { compactedSummary, keptHistory: history, summarizedCount: 0 };
-    }
-    if (isAiAvailable(env)) {
-      await consumeAiQuota(env, user.id);
-      try {
-        const promptSpec = buildCompactSummaryPrompt(older, compactedSummary || undefined);
-        const summaryText = await runAi(env, promptSpec);
-        const trimmedSummary = summaryText.trim().slice(0, 1500);
-        if (trimmedSummary) {
-          return { compactedSummary: trimmedSummary, keptHistory, summarizedCount: older.length };
-        }
-      } catch (error) {
-        if (!(error instanceof HttpError && (error.code === "ai_unavailable" || error.code === "ai_provider_error"))) {
-          throw error;
-        }
-      }
-    }
-    return compactAgentHistoryLocally(history, compactedSummary || undefined);
-  };
-
-  if (body.compact === true) {
-    unwrap(await stub.info(user.id));
-    const compacted = await compactConversation();
-    const tokensUsed = estimateAgentContextTokens(compacted.keptHistory, compacted.compactedSummary);
-    return json({
-      compacted,
-      contextUsage: {
-        tokensUsed,
-        tokenLimit: AGENT_CONTEXT_LIMIT_TOKENS,
-        warnRatio: AGENT_COMPACT_WARN_RATIO,
-      },
-    });
-  }
-
-  if (body.plan && body.apply === true) {
-    const ctx = unwrap(await stub.aiAgentContext(user.id, projectId));
-    const validated = validateAiAgentPlanInput(ctx, body.plan);
-    if (!validated) throw new HttpError(400, "invalid_agent_plan");
-    const execution = unwrap(await stub.executeAiAgentPlan(user.id, validated));
-    return json({ mode: "plan", plan: validated, execution });
-  }
-
-  const command = typeof body.command === "string" ? body.command.trim().slice(0, 2000) : "";
-  if (!command) throw new HttpError(400, "command_required");
-
-  const ctx = unwrap(await stub.aiAgentContext(user.id, projectId));
-  if (!isAppOnlyRequest(command, ctx, history)) {
-    return json({ mode: "refusal", summary: "Outside Qwertyqas scope", reply: APP_REFUSAL_MESSAGE });
-  }
-
-  let compactedResult: { compactedSummary: string; keptHistory: typeof history; summarizedCount: number } | undefined;
-  const projectedTokens = estimateAgentContextTokens(
-    [...history, { role: "user", content: command }],
-    compactedSummary || undefined
-  );
-  if (projectedTokens >= Math.floor(AGENT_CONTEXT_LIMIT_TOKENS * AGENT_COMPACT_HARD_RATIO)) {
-    if (body.autoCompact === true) {
-      compactedResult = await compactConversation();
-      compactedSummary = compactedResult.compactedSummary;
-      history = compactedResult.keptHistory;
-    } else {
-      return json({
-        mode: "compact_required",
-        summary: "Context limit reached",
-        reply:
-          "This conversation reached its context limit. Compact older turns to keep going with full project memory.",
-        tokensUsed: projectedTokens,
-        tokenLimit: AGENT_CONTEXT_LIMIT_TOKENS,
-      });
-    }
-  }
-
-  let agentResponse;
-  if (!isAiAvailable(env)) {
-    agentResponse = planAppCommandLocally(ctx, command, history, compactedSummary || undefined);
-  } else {
-    await consumeAiQuota(env, user.id);
-    try {
-      agentResponse = await runAiJson(
-        env,
-        buildAiAgentPrompt(ctx, command, history, compactedSummary || undefined),
-        (raw) => validateAiAgentResponse(ctx, raw)
-      );
-    } catch (error) {
-      if (error instanceof HttpError && (error.code === "ai_unavailable" || error.code === "ai_provider_error")) {
-        agentResponse = planAppCommandLocally(ctx, command, history, compactedSummary || undefined);
-      } else {
-        throw error;
-      }
-    }
-  }
-
-  const tokensAfter = estimateAgentContextTokens(
-    [
-      ...history,
-      { role: "user", content: command },
-      { role: "assistant", content: "summary" in agentResponse ? agentResponse.summary : "" },
-    ],
-    compactedSummary || undefined
-  );
-  const contextUsage = {
-    tokensUsed: tokensAfter,
-    tokenLimit: AGENT_CONTEXT_LIMIT_TOKENS,
-    warnRatio: AGENT_COMPACT_WARN_RATIO,
-  };
-
-  if (agentResponse.mode === "plan" && body.apply === true) {
-    const execution = unwrap(await stub.executeAiAgentPlan(user.id, agentResponse.plan));
-    return json({
-      ...agentResponse,
-      execution,
-      contextUsage,
-      ...(compactedResult ? { compacted: compactedResult } : {}),
-    });
-  }
-  return json({ ...agentResponse, contextUsage, ...(compactedResult ? { compacted: compactedResult } : {}) });
-});
-
-/** { prompt, context? } from a workspace member; answers { response }. */
-route("POST", "/api/workspaces/:slug/ai", async (request, env, params) => {
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
-  unwrap(await stub.info(user.id));
-  const body = await readJson<{ prompt?: unknown; context?: unknown }>(request);
-  const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 4000) : "";
-  const context = typeof body.context === "string" ? body.context.trim().slice(0, 8000) : "";
-  if (!prompt) throw new HttpError(400, "prompt_required");
-  // Plainly off-topic or injected prompts are refused whether or not AI is set up. Otherwise say AI is
-  // off before the softer app-topic check, so people learn why nothing will answer.
-  if (detectOffTopicOrInjection(prompt)) return json({ response: APP_REFUSAL_MESSAGE });
-  if (!isAiAvailable(env)) throw new HttpError(503, "ai_unavailable");
-  if (!context && !isAppOnlyRequest(prompt)) return json({ response: APP_REFUSAL_MESSAGE });
-  await consumeAiQuota(env, user.id);
-  const response = await runAi(env, {
-    system: AI_SYSTEM,
-    prompt: context ? `${prompt}\n\nContent:\n${context}` : prompt,
-    maxTokens: 600,
-  });
-  return json({ response });
-});
-
-/** "Describe it, get a work item": turns one sentence into validated work item fields. */
-route("POST", "/api/workspaces/:slug/projects/:projectId/ai/draft-work-item", async (request, env, params) => {
-  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
-  const ctx = unwrap(await stub.aiProjectContext(user.id, params.projectId));
-  const body = await readJson<{ prompt?: unknown }>(request);
-  const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 1500) : "";
-  if (!prompt) throw new HttpError(400, "prompt_required");
-  await consumeAiQuota(env, user.id);
-  const draft = await runAiJson(env, buildDraftWorkItemPrompt(ctx, prompt), (raw) => validateDraftWorkItem(ctx, raw));
-  return json({ draft });
-});
-
-/** Auto-triage an intake item: labels, priority and potential duplicate, checked before saving. */
-route(
-  "POST",
-  "/api/workspaces/:slug/projects/:projectId/intake/:workItemId/auto-triage",
-  async (request, env, params) => {
-    if (!isId(params.projectId) || !isId(params.workItemId)) throw new HttpError(404, "not_found");
-    const { user, stub } = await resolveAiWorkspace(request, env, params);
-    const ctx = unwrap(await stub.aiIntakeContext(user.id, params.projectId, params.workItemId));
-    await consumeAiQuota(env, user.id);
-    const suggestion = await runAiJson(env, buildAutoTriagePrompt(ctx), (raw) => validateAutoTriage(ctx, raw));
-    const applied = unwrap(await stub.applyAutoTriage(user.id, params.projectId, params.workItemId, suggestion, true));
-    return json({ suggestion, applied });
-  }
-);
-
-/** "Ask instead of filtering": natural-language query -> Plane rich_filters expression. */
-route("POST", "/api/workspaces/:slug/projects/:projectId/ai/parse-filter", async (request, env, params) => {
-  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
-  const ctx = unwrap(await stub.aiProjectContext(user.id, params.projectId));
-  const body = await readJson<{ query?: unknown }>(request);
-  const query = typeof body.query === "string" ? body.query.trim().slice(0, 500) : "";
-  if (!query) throw new HttpError(400, "query_required");
-  await consumeAiQuota(env, user.id);
-  const parsed = await runAiJson(env, buildParseFilterPrompt(ctx, user.id, query), (raw) =>
-    validateParsedNlFilter(ctx, user.id, raw)
-  );
-  return json(parsed);
-});
-
-/** "Break it down": splits a work item or epic into actionable sub-items (preview or create). */
-route("POST", "/api/workspaces/:slug/projects/:projectId/work-items/:itemId/ai/split", async (request, env, params) => {
-  if (!isId(params.projectId) || !isId(params.itemId)) throw new HttpError(404, "not_found");
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
-  const body = await readJson<{ instruction?: unknown; apply?: unknown; tasks?: unknown }>(request);
-  if (Array.isArray(body.tasks)) {
-    const validated = validateSplitTasks({ tasks: body.tasks });
-    if (!validated) throw new HttpError(400, "tasks_required");
-    const created = unwrap(await stub.applySplitTasks(user.id, params.projectId, params.itemId, validated));
-    return json({ created });
-  }
-  const ctx = unwrap(await stub.aiSplitContext(user.id, params.projectId, params.itemId));
-  const instruction = typeof body.instruction === "string" ? body.instruction.trim().slice(0, 600) : undefined;
-  await consumeAiQuota(env, user.id);
-  const tasks = await runAiJson(env, buildSplitWorkItemPrompt(ctx, instruction), validateSplitTasks);
-  if (body.apply === true) {
-    const created = unwrap(await stub.applySplitTasks(user.id, params.projectId, params.itemId, tasks));
-    return json({ tasks, created });
-  }
-  return json({ tasks });
-});
-
-/** Weekly project recap summary grounded in the last 7 days of project activity. */
-route("POST", "/api/workspaces/:slug/projects/:projectId/ai/weekly-recap", async (request, env, params) => {
-  if (!isId(params.projectId)) throw new HttpError(404, "not_found");
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
-  const ctx = unwrap(await stub.aiWeeklyRecapContext(user.id, params.projectId));
-  await consumeAiQuota(env, user.id);
-  const markdown = await runAi(env, buildWeeklyRecapPrompt(ctx));
-  return json({
-    markdown,
-    html: aiTextToSafeHtml(markdown),
-    stats: ctx.stats,
-    periodStart: ctx.periodStart,
-    periodEnd: ctx.periodEnd,
-  });
-});
-
-/** Cycle wrap-up summary grounded in cycle completion and carry-over items. */
-route("POST", "/api/workspaces/:slug/projects/:projectId/cycles/:cycleId/ai/wrap-up", async (request, env, params) => {
-  if (!isId(params.projectId) || !isId(params.cycleId)) throw new HttpError(404, "not_found");
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
-  const ctx = unwrap(await stub.aiCycleWrapUpContext(user.id, params.projectId, params.cycleId));
-  await consumeAiQuota(env, user.id);
-  const markdown = await runAi(env, buildCycleWrapUpPrompt(ctx));
-  return json({ markdown, html: aiTextToSafeHtml(markdown), stats: ctx.stats, cycle: ctx.cycle });
-});
-
 // Publishing
 
 // Project > Publish (project or workspace admins): settings in Plane's shape, and the public,
@@ -1835,10 +1420,13 @@ route("GET", "/api/workspaces", async (request, env) => {
 
 route("POST", "/api/workspaces", async (request, env) => {
   const { user } = await authenticate(request, env);
-  const body = await readJson<{ slug?: unknown; name?: unknown }>(request);
+  const body = await readJson<{ slug?: unknown; name?: unknown; mode?: unknown }>(request);
   const slug = normaliseSlug(body.slug);
   // Addresses the server itself answers can never be workspace names.
   if (RESERVED_SLUGS.has(slug)) throw new HttpError(400, "slug_reserved");
+  // The answer to "does your team work in sprints?" at creation (optional).
+  if (body.mode !== undefined && !WORKSPACE_MODES.includes(body.mode as TWorkspaceMode))
+    throw new HttpError(400, "invalid_mode");
   const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 80) : slug;
   const auth = authStub(env);
   const workspace = unwrap(await auth.registerWorkspace({ slug, name, ownerId: user.id }));
@@ -1853,7 +1441,9 @@ route("POST", "/api/workspaces", async (request, env) => {
     await auth.unregisterWorkspace(workspace.id);
     throw error;
   }
-  return json({ workspace: { ...workspace, role: 20 } }, { status: 201 });
+  const mode = (body.mode as TWorkspaceMode | undefined) ?? "combined";
+  if (body.mode !== undefined) await auth.setWorkspaceMode(workspace.id, mode);
+  return json({ workspace: { ...workspace, mode, role: 20 } }, { status: 201 });
 });
 
 route("GET", "/api/workspaces/:slug", async (request, env, params) => {
@@ -2064,56 +1654,6 @@ route("GET", "/api/workspaces/:slug/projects/:projectId/automation-runs", async 
   const { stub } = await resolveWorkspace(env, params.slug!);
   const runs = unwrap(await stub.automationRuns(user.id, params.projectId!));
   return json(runs);
-});
-
-route("GET", "/api/workspaces/:slug/projects/:projectId/digital-pm", async (request, env, params) => {
-  const { user } = await authenticate(request, env);
-  const { stub } = await resolveWorkspace(env, params.slug!);
-  return json(unwrap(await stub.digitalPmState(user.id, params.projectId!)));
-});
-
-route("PATCH", "/api/workspaces/:slug/projects/:projectId/digital-pm", async (request, env, params) => {
-  const { user } = await authenticate(request, env);
-  const { stub } = await resolveWorkspace(env, params.slug!);
-  const patch = await readJson<Record<string, unknown>>(request);
-  return json(unwrap(await stub.updateDigitalPm(user.id, params.projectId!, patch)));
-});
-
-route("POST", "/api/workspaces/:slug/projects/:projectId/digital-pm/run", async (request, env, params) => {
-  const { user } = await authenticate(request, env);
-  const { stub } = await resolveWorkspace(env, params.slug!);
-  return json(unwrap(await stub.runDigitalPmNow(user.id, params.projectId!)));
-});
-
-route("POST", "/api/workspaces/:slug/projects/:projectId/automations/ai-customize", async (request, env, params) => {
-  const { user, stub } = await resolveAiWorkspace(request, env, params);
-  const body = await readJson<{ command?: unknown; existingRule?: unknown }>(request);
-  const command = typeof body.command === "string" ? body.command.trim().slice(0, 1200) : "";
-  if (!command) throw new HttpError(400, "command_required");
-
-  const ctx = unwrap(await stub.aiProjectContext(user.id, params.projectId!));
-  if (ctx.role < 20) throw new HttpError(403, "admin_required");
-
-  if (detectOffTopicOrInjection(command) || !isAppOnlyRequest(command)) {
-    return json({ mode: "refusal", summary: "Outside Qwertyqas scope", reply: APP_REFUSAL_MESSAGE });
-  }
-
-  const existingRule = body.existingRule ? validateAutomationRuleDraft(body.existingRule, user.id) : null;
-  if (!isAiAvailable(env)) {
-    return json(planAutomationRuleLocally(user.id, command, existingRule));
-  }
-
-  await consumeAiQuota(env, user.id);
-  try {
-    const promptSpec = buildAutomationCustomizePrompt(ctx.project.name, user.id, command, existingRule);
-    const result = await runAiJson(env, promptSpec, (raw) => validateAutomationCustomizeResponse(raw, user.id));
-    return json(result);
-  } catch (error) {
-    if (error instanceof HttpError && (error.code === "ai_unavailable" || error.code === "ai_provider_error")) {
-      return json(planAutomationRuleLocally(user.id, command, existingRule));
-    }
-    throw error;
-  }
 });
 
 route("GET", "/api/workspaces/:slug/projects/:projectId/pages/:pageId/versions", async (request, env, params) => {

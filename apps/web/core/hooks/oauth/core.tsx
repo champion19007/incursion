@@ -71,7 +71,9 @@ export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
       text: `${oauthActionText} with GitLab`,
       icon: <img src={gitlabLogo} height={18} width={18} alt="GitLab Logo" />,
       onClick: () => {
-        window.location.assign(`${API_BASE_URL}/auth/gitlab/${next_path ? `?next_path=${next_path}` : ``}`);
+        // Like GitHub: the edge Worker runs GitLab sign-in itself (apps/edge/src/auth/gitlab.ts).
+        const start = isEdgeBackend ? "/api/auth/gitlab/start" : `${API_BASE_URL}/auth/gitlab/`;
+        window.location.assign(`${start}${next_path ? `?next_path=${encodeURIComponent(next_path)}` : ``}`);
       },
       enabled: config?.is_gitlab_enabled,
     },

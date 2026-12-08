@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // The sidebar's create button follows the page: on a cycle it adds a work item to that cycle, on the
 // cycles list it makes a cycle, and so on. The work item modal already pre-fills the cycle or module

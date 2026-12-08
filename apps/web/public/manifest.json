@@ -1,6 +1,6 @@
 {
-  "name": "Qwertyqas",
-  "short_name": "Qwertyqas",
+  "name": "Incursion",
+  "short_name": "Incursion",
   "icons": [
     {
       "src": "/qwertyqas-icon.svg",
@@ -21,8 +21,8 @@
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#0b1220",
-  "background_color": "#0b1220",
+  "theme_color": "#09090b",
+  "background_color": "#09090b",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait"

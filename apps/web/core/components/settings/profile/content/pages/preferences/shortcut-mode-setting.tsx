@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 import { setShortcutMode, useShortcutMode } from "@/components/power-k/core/shortcut-mode";
 import type { TShortcutMode } from "@/components/power-k/core/shortcut-mode";

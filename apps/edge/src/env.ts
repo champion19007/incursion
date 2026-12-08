@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 import type { AuthDO } from "./auth/auth-do";
 import type { WorkspaceDO } from "./workspace/workspace-do";
@@ -11,14 +11,6 @@ export interface Env {
   WORKSPACE: DurableObjectNamespace<WorkspaceDO>;
   /** File storage. Browsers upload/download with signed URLs; bytes never pass through the Worker. */
   FILES: R2Bucket;
-  /** Workers AI (the AI assistant). Absent in tests and local dev, where AI answers "unavailable". */
-  AI?: Ai;
-  /** OpenAI-compatible chat completions URL for self-hosters or custom models (e.g. Ollama with Qwen, vLLM). */
-  AI_URL?: string;
-  /** Model id for Workers AI or AI_URL (optional; defaults to Llama 4 Scout on Workers AI). */
-  AI_MODEL?: string;
-  /** Bearer API key sent to AI_URL when the endpoint requires authentication. */
-  AI_API_KEY?: string;
   /** Static web app (apps/web build). */
   ASSETS?: Fetcher;
 
@@ -52,7 +44,7 @@ export interface Env {
   MAIL_MODE?: string;
   /** Resend API key (secret). Needed when MAIL_MODE is "resend". */
   RESEND_API_KEY?: string;
-  /** Sender address on a domain verified in Resend, e.g. "Qwertyqas <noreply@example.com>". */
+  /** Sender address on a domain verified in Resend, e.g. "Incursion <noreply@example.com>". */
   MAIL_FROM?: string;
   /** Where operator alerts go (secret, so the address is not in the repository). */
   ALERT_EMAIL_TO?: string;
@@ -70,6 +62,10 @@ export interface Env {
   GITHUB_OAUTH_CLIENT_ID?: string;
   /** Its client secret (wrangler secret). */
   GITHUB_OAUTH_CLIENT_SECRET?: string;
+  /** GitLab OAuth application (gitlab.com › Preferences › Applications), for "Sign in with GitLab". */
+  GITLAB_OAUTH_CLIENT_ID?: string;
+  /** Its secret (wrangler secret). */
+  GITLAB_OAUTH_CLIENT_SECRET?: string;
   /** PBKDF2 iterations for new password hashes. */
   PASSWORD_ITERATIONS?: string;
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Operator alerts by email (through the auth object's mailer: Resend or Gmail), and the hourly checks that raise them: usage against the
 // Cloudflare free-plan limits, and error spikes. Each alert is sent at most once per UTC day
@@ -49,7 +49,7 @@ export const sendAlert = async (
     });
   await mailer({
     to: env.ALERT_EMAIL_TO,
-    subject: `[Qwertyqas] ${subject}`,
+    subject: `[Incursion] ${subject}`,
     text: `${text}\n\nWhat to do: docs/operations.md, "Alerts".`,
   });
   // Marked only after sending, so a failed send is retried by the next check.

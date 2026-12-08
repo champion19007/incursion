@@ -62,7 +62,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
     className,
     isEpic = false,
   } = props;
-  // Only properties with a value are drawn, so rows stay as quiet as a Shortcut card.
+  // Only properties with a value are drawn, so rows stay quiet.
   const displayProperties = chosenDisplayProperties ? shownProperties(chosenDisplayProperties, issue) : undefined;
   // i18n
   const { t } = useTranslation();

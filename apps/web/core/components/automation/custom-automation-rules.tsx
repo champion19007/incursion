@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 import React, { useEffect, useState, useCallback } from "react";
 import { observer } from "mobx-react";
@@ -17,7 +17,6 @@ import {
   Plus,
   Search,
   ShieldAlert,
-  Sparkles,
   Trash2,
   XCircle,
   type LucideIcon,
@@ -25,10 +24,8 @@ import {
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { ToggleSwitch, Button } from "@plane/ui";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { TAiAgentAutomationDraft } from "@/edge/session";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
 import { automationService, type TAutomationRule, type TAutomationRun } from "@/services/automation.service";
-import { DigitalPmPanel } from "./digital-pm-panel";
 import {
   LOOP_CATEGORIES,
   LOOP_TEMPLATES,
@@ -212,12 +209,6 @@ export const CustomAutomationRules = observer(function CustomAutomationRules(pro
   const [query, setQuery] = useState("");
   const [showBuilder, setShowBuilder] = useState(false);
 
-  const [aiCommand, setAiCommand] = useState("");
-  const [aiLoading, setAiLoading] = useState(false);
-  const [customizingRule, setCustomizingRule] = useState<TAutomationRule | null>(null);
-  const [aiDraft, setAiDraft] = useState<{ reply: string; draft: TAiAgentAutomationDraft } | null>(null);
-  const [aiError, setAiError] = useState<string | null>(null);
-
   const loadData = useCallback(async () => {
     if (!workspaceSlug || !projectId) return;
     setLoading(true);
@@ -296,65 +287,6 @@ export const CustomAutomationRules = observer(function CustomAutomationRules(pro
     }
   };
 
-  const handleAiCustomize = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const command = aiCommand.trim();
-    if (!command || aiLoading || !canEdit) return;
-    setAiLoading(true);
-    setAiError(null);
-    try {
-      const existingRule = customizingRule
-        ? {
-            name: customizingRule.name,
-            enabled: customizingRule.enabled,
-            trigger: customizingRule.trigger,
-            conditions: customizingRule.conditions,
-            actions: customizingRule.actions,
-          }
-        : null;
-      const res = await automationService.aiCustomize(workspaceSlug, projectId, { command, existingRule });
-      if (res.mode === "refusal") {
-        setAiDraft(null);
-        setAiError(res.reply);
-      } else {
-        setAiDraft({ reply: res.reply, draft: res.draft });
-      }
-    } catch {
-      setAiError("Could not draft that automation right now.");
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
-  const applyAiDraft = async () => {
-    if (!aiDraft || submitting) return;
-    if (customizingRule) {
-      setSubmitting(true);
-      try {
-        const updated = await automationService.updateRule(workspaceSlug, projectId, customizingRule.id, aiDraft.draft);
-        setRules((prev) => prev.map((r) => (r.id === customizingRule.id ? updated : r)));
-        setToast({
-          type: TOAST_TYPE.SUCCESS,
-          title: "Automation customized",
-          message: `Updated “${updated.name}”.`,
-        });
-        setCustomizingRule(null);
-        setAiDraft(null);
-        setAiCommand("");
-      } catch {
-        setToast({ type: TOAST_TYPE.ERROR, title: "Failed to update automation" });
-      } finally {
-        setSubmitting(false);
-      }
-    } else {
-      const ok = await create(aiDraft.draft);
-      if (ok) {
-        setAiDraft(null);
-        setAiCommand("");
-      }
-    }
-  };
-
   const needle = query.trim().toLowerCase();
   const visibleTemplates = LOOP_TEMPLATES.filter(
     (t) =>
@@ -368,96 +300,6 @@ export const CustomAutomationRules = observer(function CustomAutomationRules(pro
 
   return (
     <div className="mt-6 space-y-8">
-      <DigitalPmPanel
-        workspaceSlug={workspaceSlug}
-        projectId={projectId}
-        canEdit={canEdit}
-        onSweepCompleted={() => void loadData()}
-      />
-
-      {canEdit && (
-        <section className="space-y-3 rounded-lg border border-subtle bg-surface-1 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Sparkles className="size-4 text-accent-primary" aria-hidden />
-              <h2 className="text-14 font-semibold text-primary">
-                {customizingRule ? `Customize “${customizingRule.name}” with Agent` : "Create or customize with Agent"}
-              </h2>
-            </div>
-            {customizingRule && (
-              <button
-                type="button"
-                onClick={() => {
-                  setCustomizingRule(null);
-                  setAiDraft(null);
-                  setAiError(null);
-                }}
-                className="text-12 text-tertiary hover:text-primary"
-              >
-                Cancel customization
-              </button>
-            )}
-          </div>
-
-          <form onSubmit={(e) => void handleAiCustomize(e)} className="flex flex-col gap-2 sm:flex-row">
-            <input
-              type="text"
-              value={aiCommand}
-              onChange={(e) => setAiCommand(e.target.value)}
-              placeholder={
-                customizingRule
-                  ? "Tell the Agent what to change (e.g. 'change stale wait to 7 days and notify me')"
-                  : "e.g. Every Friday at 5pm close stale tasks untouched for 14 days and comment why"
-              }
-              aria-label="Describe automation for Agent"
-              className={FIELD}
-            />
-            <Button type="submit" variant="primary" size="sm" disabled={aiLoading || !aiCommand.trim()}>
-              {aiLoading ? "Drafting..." : customizingRule ? "Customize" : "Draft rule"}
-            </Button>
-          </form>
-
-          {aiError && <p className="text-12 text-secondary">{aiError}</p>}
-
-          {aiDraft && (
-            <div className="space-y-2.5 rounded-md border border-subtle bg-layer-1 p-3.5 text-13">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-medium text-primary">{aiDraft.draft.name}</p>
-                  <p className="text-12 text-tertiary">{aiDraft.reply}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setAiDraft(null)}
-                    className="rounded px-2 py-1 text-12 text-tertiary hover:text-primary"
-                  >
-                    Discard
-                  </button>
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    disabled={submitting}
-                    onClick={() => void applyAiDraft()}
-                  >
-                    {customizingRule ? "Save changes" : "Add automation"}
-                  </Button>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-12">
-                <Step word="When">{triggerChip(aiDraft.draft.trigger)}</Step>
-                <Step word="If">
-                  {aiDraft.draft.conditions.length
-                    ? aiDraft.draft.conditions.map(formatCondition).join(" and ")
-                    : "always"}
-                </Step>
-                <Step word="Then">{aiDraft.draft.actions.map((a) => formatAction(a, me)).join(", ")}</Step>
-              </div>
-            </div>
-          )}
-        </section>
-      )}
       {canEdit && (
         <section aria-labelledby="recipes-title" className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
@@ -598,19 +440,6 @@ export const CustomAutomationRules = observer(function CustomAutomationRules(pro
                 </div>
                 {canEdit && (
                   <div className="flex shrink-0 items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCustomizingRule(rule);
-                        setAiDraft(null);
-                        setAiError(null);
-                        setAiCommand("");
-                      }}
-                      className="inline-flex items-center gap-1 rounded-md border border-subtle px-2 py-1 text-12 text-secondary hover:border-strong hover:text-primary"
-                    >
-                      <Sparkles className="size-3 text-accent-primary" aria-hidden />
-                      Customize
-                    </button>
                     <ToggleSwitch
                       value={rule.enabled}
                       onChange={() => void handleToggle(rule)}

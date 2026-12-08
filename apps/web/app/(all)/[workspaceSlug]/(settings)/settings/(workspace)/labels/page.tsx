@@ -31,7 +31,7 @@ function WorkspaceLabelsPage() {
     return (await response.json()) as TLabels;
   });
   const [name, setName] = useState("");
-  const [color, setColor] = useState("#3f76ff");
+  const [color, setColor] = useState("#2563eb");
 
   const addEverywhere = async (labelName: string, labelColor: string) => {
     const response = await fetch(url, {

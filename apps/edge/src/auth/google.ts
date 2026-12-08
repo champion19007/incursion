@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Google OAuth 2.0 (one Google Cloud OAuth client, two uses):
 // - "signin": "Continue with Google". Google tells us a verified email; we sign that person in.

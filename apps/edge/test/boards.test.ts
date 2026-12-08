@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 /* oxlint-disable no-await-in-loop -- operations must be committed in order */
 // Boards and cards (Phase 4): Django's rules from app/views/board.py and

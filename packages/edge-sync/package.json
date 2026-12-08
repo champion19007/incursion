@@ -2,7 +2,7 @@
   "name": "@plane/edge-sync",
   "version": "0.1.0",
   "private": true,
-  "description": "Qwertyqas sync: operation format, shared apply rules and the browser sync client",
+  "description": "Incursion sync: operation format, shared apply rules and the browser sync client",
   "license": "AGPL-3.0",
   "type": "module",
   "exports": {

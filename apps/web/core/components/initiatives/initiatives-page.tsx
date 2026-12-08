@@ -188,7 +188,7 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
-      {/* Shortcut-style page header: bold title, then a labelled control row (as on Insights). */}
+      {/* Page header: bold title, then the control row (as on Insights). */}
       <header className="flex shrink-0 flex-col gap-2 px-5 pt-4 pb-3">
         <h1 className="text-18 font-bold">Initiatives</h1>
         <div className="flex items-end gap-3">

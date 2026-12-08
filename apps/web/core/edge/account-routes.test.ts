@@ -32,7 +32,8 @@ describe("signing in and inviting on edge", () => {
       is_github_enabled: false,
       is_google_enabled: false,
     });
-    context.api.authConfig = () => Promise.resolve({ allowSignup: true, googleEnabled: false, githubEnabled: true });
+    context.api.authConfig = () =>
+      Promise.resolve({ allowSignup: true, googleEnabled: false, githubEnabled: true, gitlabEnabled: false });
     expect((await call(context, "GET", "/api/instances/")).data.config).toMatchObject({ is_github_enabled: true });
   });
 

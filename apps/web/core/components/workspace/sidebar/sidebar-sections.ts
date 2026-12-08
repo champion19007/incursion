@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 /** The page "All work" opens: every work item in the workspace. */
 export const ALL_WORK_HREF = "/workspace-views/all-issues/";

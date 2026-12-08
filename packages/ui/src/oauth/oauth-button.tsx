@@ -23,7 +23,7 @@ const OAuthButton = React.forwardRef(function OAuthButton(
     <button
       ref={ref}
       className={cn(
-        "bg-onboarding-background-200 hover:bg-onboarding-background-300 flex h-9 w-full items-center justify-center gap-2 rounded-md border border-strong px-4 py-2.5 text-13 font-medium text-primary duration-150",
+        "flex h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-subtle bg-surface-1 px-4 text-14 font-medium text-primary transition-colors duration-150 hover:bg-layer-1",
         className
       )}
       {...rest}

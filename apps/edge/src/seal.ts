@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Encrypts small secrets the server must keep (a Slack webhook address, a Gmail refresh token).
 // `purpose` separates kinds of secret and `bound` ties a ciphertext to its row, so one cannot be

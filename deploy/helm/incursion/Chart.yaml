@@ -1,0 +1,7 @@
+apiVersion: v2
+name: incursion
+description: Incursion project management, self-hosted (one server, data on a persistent volume)
+type: application
+version: 0.1.0
+appVersion: "latest"
+home: https://github.com/champion19007/incursion

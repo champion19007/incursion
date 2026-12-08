@@ -103,6 +103,18 @@ describe("password sign-up and login", () => {
     });
     expect(result).toEqual({ ok: false, status: 403, code: "signup_disabled" });
   });
+
+  it("lets an INSTANCE_ADMIN_EMAILS address sign up while sign-up is closed, as an admin", async () => {
+    const result = await authStub(env).signup({
+      email: "second-admin@example.com",
+      password: "a-strong-password",
+      allowSignup: false,
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      value: { user: { email: "second-admin@example.com", isInstanceAdmin: true } },
+    });
+  });
 });
 
 describe("sessions", () => {

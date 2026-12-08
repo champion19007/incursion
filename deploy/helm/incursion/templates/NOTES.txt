@@ -1,0 +1,11 @@
+Incursion is starting at {{ .Values.appOrigin }}
+  Status:   kubectl -n {{ .Release.Namespace }} get pod {{ include "incursion.name" . }}-0
+  Logs:     kubectl -n {{ .Release.Namespace }} logs {{ include "incursion.name" . }}-0 -c app -f
+  Backup:   kubectl -n {{ .Release.Namespace }} exec {{ include "incursion.name" . }}-0 -c backup -- incursion-entrypoint backup
+{{- if not .Values.ingress.enabled }}
+  Try it:   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "incursion.name" . }} 8080:{{ .Values.service.port }}
+{{- end }}
+{{- if eq .Values.config.MAIL_MODE "console" }}
+Email is off (config.MAIL_MODE=console): sign-in links and invitations appear in the app log.
+{{- end }}
+The data volume is kept if the release is uninstalled. See docs/self-hosting.md for restores.

@@ -1,0 +1,12 @@
+# SITE_ADDRESS is your domain (HTTPS, certificate fetched and renewed automatically) or ":80"
+# (plain HTTP, for trying it out or when another proxy terminates TLS). Set in .env.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	reverse_proxy app:8080 {
+		# The app rate-limits sign-in by this address (apps/edge/selfhost/entry.ts).
+		header_up X-Real-IP {remote_host}
+		# While the app restarts or upgrades, hold requests for up to 30 s instead of failing.
+		lb_try_duration 30s
+		lb_try_interval 1s
+	}
+}

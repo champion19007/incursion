@@ -1,0 +1,18 @@
+// Self-hosted build (workerd, not Cloudflare). Used to bundle selfhost/entry.ts
+// (`wrangler deploy --dry-run --outdir`) and by selfhost/vitest.config.ts. Never deployed: the
+// runtime bindings live in workerd.capnp.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "incursion-selfhost",
+  "main": "entry.ts",
+  "compatibility_date": "2026-10-15",
+  "durable_objects": {
+    "bindings": [
+      { "name": "AUTH", "class_name": "AuthDO" },
+      { "name": "WORKSPACE", "class_name": "WorkspaceDO" },
+      { "name": "FILES_STORE", "class_name": "FilesDO" },
+      { "name": "CRON", "class_name": "CronDO" },
+    ],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AuthDO", "WorkspaceDO", "FilesDO", "CronDO"] }],
+}

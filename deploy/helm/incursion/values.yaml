@@ -1,0 +1,54 @@
+# The address people open, exactly as typed in the browser. Required.
+appOrigin: ""
+
+image:
+  repository: ghcr.io/champion19007/incursion
+  # Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Settings passed to the app as environment variables (see deploy/docker/.env.example).
+config:
+  INSTANCE_ADMIN_EMAILS: ""
+  ALLOW_SIGNUP: "0"
+  MAIL_MODE: console
+  MAIL_FROM: ""
+  ALERT_EMAIL_TO: ""
+  ALLOW_GOOGLE_SIGNUP: "0"
+
+# Secret settings (RESEND_API_KEY, GOOGLE_CLIENT_SECRET, GITHUB_OAUTH_CLIENT_SECRET, ...).
+# Either list them here, or name a Secret you manage in existingSecret.
+# SESSION_SECRET and the RSA keys are created on first start and kept on the volume unless set.
+secrets: {}
+existingSecret: ""
+
+persistence:
+  size: 10Gi
+  storageClass: ""
+
+backup:
+  enabled: true
+  keep: 7
+  everyHours: 24
+  size: 10Gi
+  storageClass: ""
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  # e.g. cert-manager.io/cluster-issuer: letsencrypt
+  annotations: {}
+  host: ""
+  tls: true
+
+resources:
+  requests: { cpu: 100m, memory: 256Mi }
+  limits: { memory: 1Gi }
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

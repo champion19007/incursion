@@ -1,5 +1,10 @@
 # Deploying Qwertyqas
 
+> **Self-hosting Incursion?** Use [docker/](docker/) (one command on a Linux server) or the
+> [helm/incursion](helm/incursion/) chart, described in
+> [docs/self-hosting.md](../docs/self-hosting.md). The rest of this page is the older
+> Django/VM setup, kept until it is removed (docs/edge-rewrite.md).
+
 Status (2026-11-04): the front end goes to Vercel (`vercel.ts`); the backend runs on one VM
 with Docker Compose ([vm/README.md](vm/README.md)). Nothing has been provisioned yet.
 

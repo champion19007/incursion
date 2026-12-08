@@ -1,0 +1,108 @@
+#!/bin/sh
+# Incursion container commands. The image runs `serve`; the backup sidecar runs `backup-loop`.
+#   serve           start the app (creates missing secrets in /data/secrets on first start)
+#   backup          write one backup to /backups now
+#   backup-loop     back up whenever the newest backup is older than BACKUP_EVERY_HOURS
+#   restore FILE    replace /data with a backup (the app must be stopped)
+set -eu
+
+DATA=/data
+BACKUPS=/backups
+SECRETS=$DATA/secrets
+
+log() { echo "incursion: $*" >&2; }
+
+# Use NAME from the environment if set; otherwise the value saved in /data/secrets, made once.
+secret() {
+  name=$1 file=$SECRETS/$2 make=$3
+  eval "current=\${$name:-}"
+  if [ -z "$current" ]; then
+    if [ ! -s "$file" ]; then
+      mkdir -p "$SECRETS" && chmod 700 "$SECRETS"
+      (umask 077 && $make >"$file.tmp" && mv "$file.tmp" "$file")
+      log "created $name in $file. It is part of every backup; keep backups private."
+    fi
+    export "$name=$(cat "$file")"
+  fi
+}
+hex32() { openssl rand -hex 32; }
+# PKCS#8 PEM body on one line (src/keys.ts accepts it without the header lines).
+rsa2048() { openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null | grep -v -- '-----' | tr -d '\n'; }
+
+serve() {
+  if [ -z "${APP_ORIGIN:-}" ]; then
+    log "APP_ORIGIN is not set. Set it to the address people open, e.g. https://pm.example.com"
+    exit 64
+  fi
+  secret SESSION_SECRET session_secret hex32
+  secret RSA_SIGNING_KEY rsa_signing_key rsa2048
+  secret RSA_SEALING_KEY rsa_sealing_key rsa2048
+  export MAIL_MODE="${MAIL_MODE:-console}" ALLOW_SIGNUP="${ALLOW_SIGNUP:-0}" SELF_HOSTED=1
+  exec workerd serve /app/workerd.capnp
+}
+
+backup() {
+  stamp=$(date -u +%Y%m%d-%H%M%S)
+  work=$BACKUPS/.incursion-$stamp
+  rm -rf "$work" && mkdir -p "$work"
+  trap 'rm -rf "$work" "$BACKUPS/incursion-$stamp.tar.gz.partial"' EXIT
+  # Databases through SQLite's online backup (consistent while the app writes); other files copied.
+  (cd "$DATA" && find . -type f ! -name '*-wal' ! -name '*-shm' ! -path './.restore-*') | while read -r file; do
+    mkdir -p "$work/$(dirname "$file")"
+    case $file in
+      *.sqlite)
+        sqlite3 "$DATA/$file" ".timeout 30000" ".backup '$work/$file'"
+        [ "$(sqlite3 "$work/$file" 'PRAGMA quick_check;')" = ok ] || { log "check failed: $file"; exit 1; }
+        ;;
+      *) cp -p "$DATA/$file" "$work/$file" ;;
+    esac
+  done
+  tar -czf "$BACKUPS/incursion-$stamp.tar.gz.partial" -C "$work" .
+  mv "$BACKUPS/incursion-$stamp.tar.gz.partial" "$BACKUPS/incursion-$stamp.tar.gz"
+  rm -rf "$work"
+  trap - EXIT
+  # Keep the newest BACKUP_KEEP archives.
+  ls -1t "$BACKUPS"/incursion-*.tar.gz | tail -n +"$((${BACKUP_KEEP:-7} + 1))" | xargs -r rm -f
+  log "backup written: $BACKUPS/incursion-$stamp.tar.gz ($(du -h "$BACKUPS/incursion-$stamp.tar.gz" | cut -f1))"
+}
+
+backup_loop() {
+  every=$((${BACKUP_EVERY_HOURS:-24} * 3600))
+  while :; do
+    newest=$(ls -1t "$BACKUPS"/incursion-*.tar.gz 2>/dev/null | head -n 1)
+    age=$every
+    [ -n "$newest" ] && age=$(($(date +%s) - $(stat -c %Y "$newest")))
+    if [ "$age" -ge "$every" ]; then
+      # Its own process, so `set -e` still stops a bad backup; a failure is retried next hour.
+      "$0" backup || log "backup failed; retrying in an hour"
+    fi
+    sleep 3600
+  done
+}
+
+restore() {
+  file=${1:?usage: restore FILE}
+  [ -f "$file" ] || file=$BACKUPS/$file
+  [ -f "$file" ] || { log "no such backup: $1"; exit 1; }
+  if curl -fsS -m 2 http://127.0.0.1:8080/api/health >/dev/null 2>&1; then
+    log "the app is running; stop it before restoring"
+    exit 1
+  fi
+  tar -tzf "$file" >/dev/null || { log "not a readable backup: $file"; exit 1; }
+  saved=$BACKUPS/before-restore-$(date -u +%Y%m%d-%H%M%S).tar.gz
+  tar -czf "$saved" -C "$DATA" .
+  log "current data saved to $saved"
+  find "$DATA" -mindepth 1 -delete
+  tar -xzf "$file" -C "$DATA"
+  log "restored $file"
+}
+
+command=${1:-serve}
+[ $# -gt 0 ] && shift
+case $command in
+  serve) serve ;;
+  backup) backup ;;
+  backup-loop) backup_loop ;;
+  restore) restore "$@" ;;
+  *) exec "$command" "$@" ;;
+esac

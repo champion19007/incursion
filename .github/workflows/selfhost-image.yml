@@ -1,0 +1,80 @@
+name: Self-host image
+
+# Builds the self-hosted image (apps/edge/selfhost/Dockerfile) and runs deploy/docker/smoke.sh
+# against it. On main and on version tags it then publishes ghcr.io/<owner>/incursion for
+# linux/amd64 and linux/arm64: `latest` from main, `X.Y.Z` from tag vX.Y.Z.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/edge/**"
+      - "apps/web/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - "deploy/docker/**"
+      - ".github/workflows/selfhost-image.yml"
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "apps/edge/**"
+      - "apps/web/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - "deploy/docker/**"
+      - ".github/workflows/selfhost-image.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: docker build -f apps/edge/selfhost/Dockerfile -t incursion:ci .
+      - name: Smoke test the Docker kit
+        run: deploy/docker/smoke.sh incursion:ci
+
+  publish:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - name: Tags and registry login
+        id: tags
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/incursion"
+          if [[ $GITHUB_REF == refs/tags/v* ]]; then
+            tags="$image:${GITHUB_REF_NAME#v}"
+          else
+            tags="$image:latest,$image:sha-${GITHUB_SHA::7}"
+          fi
+          echo "tags=$tags" >>"$GITHUB_OUTPUT"
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/edge/selfhost/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

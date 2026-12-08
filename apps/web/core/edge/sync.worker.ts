@@ -71,6 +71,8 @@ const openNow = async (slug: string, userId: string) => {
     onChange: (entities) => copy.handle({ type: "change", entities: [...entities] }),
     onReject: (rejection) => copy.handle({ type: "reject", rejection }),
     onStatus: (status) => copy.handle({ type: "status", status }),
+    // The page reloads (worker-copy.ts); a worker cannot.
+    onOutdated: () => scope.postMessage({ outdated: true }, []),
   });
   copy.attach(client);
   // A worker's postMessage takes a transfer list, not a target origin.

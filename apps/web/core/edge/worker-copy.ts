@@ -5,10 +5,18 @@
  */
 
 import type { TSyncStatus } from "@plane/edge-sync";
+import { recoverFromStaleAsset } from "@/lib/stale-asset-error";
 import type { ILocalCopy, TLocalEvent, TOutcome } from "./local-copy";
 
 type TPending = { resolve: (value: unknown) => void; reject: (error: Error) => void };
-type TMessage = { id?: number; result?: unknown; error?: string; event?: TLocalEvent; slug?: string };
+type TMessage = {
+  id?: number;
+  result?: unknown;
+  error?: string;
+  event?: TLocalEvent;
+  slug?: string;
+  outdated?: boolean;
+};
 
 let worker: Worker | undefined;
 let nextId = 0;
@@ -19,7 +27,12 @@ const getWorker = () => {
   if (worker) return worker;
   worker = new Worker(new URL("./sync.worker.ts", import.meta.url), { type: "module" });
   worker.addEventListener("message", (message: MessageEvent<TMessage>) => {
-    const { id, result, error, event, slug } = message.data;
+    const { id, result, error, event, slug, outdated } = message.data;
+    // A newer version was deployed: reload once (guarded against loops) to get it.
+    if (outdated) {
+      recoverFromStaleAsset();
+      return;
+    }
     if (event && slug) {
       for (const listener of listeners.get(slug) ?? []) listener(event);
       return;

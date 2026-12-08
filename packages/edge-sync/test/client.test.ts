@@ -3,6 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SyncClient, type TRejection, type TSyncClientOptions, type TSyncStatus } from "../src/client";
+import { CLIENT_SCHEMA_VERSION } from "../src/client-schema";
 import type { TSqlLike } from "../src/apply";
 import type { TCommittedOp, TSnapshot } from "../src/types";
 import { committed, FakeSocket, memoryDb, projectFixture, workItemFields } from "./fakes";
@@ -75,8 +76,28 @@ describe("sync client", () => {
   it("says hello with its last seq and goes live", async () => {
     const t = await setup();
     const socket = await goLive(t);
-    expect(socket.sent[0]).toEqual({ type: "hello", clientId: "client-self-0001", lastSeq: 0 });
+    expect(socket.sent[0]).toEqual({
+      type: "hello",
+      clientId: "client-self-0001",
+      lastSeq: 0,
+      schema: CLIENT_SCHEMA_VERSION,
+    });
     expect(t.statuses).toEqual(["connecting", "live"]);
+  });
+
+  it("stops and reports when the server says its code is outdated, without reconnecting", async () => {
+    vi.useFakeTimers();
+    let outdated = 0;
+    const t = await setup(undefined, { onOutdated: () => (outdated += 1) });
+    t.client.start();
+    const socket = t.sockets.at(-1)!;
+    socket.open();
+    socket.receive({ type: "reload" });
+    await t.client.whenIdle();
+    expect(outdated).toBe(1);
+    expect(socket.closed).toBe(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(t.sockets).toHaveLength(1);
   });
 
   it("shows an edit at once, sends it, and replaces it with the server's version on ack", async () => {

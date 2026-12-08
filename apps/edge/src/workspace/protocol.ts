@@ -14,7 +14,8 @@ export const PING = '{"type":"ping"}';
 export const PONG = '{"type":"pong"}';
 
 export type TClientMessage =
-  | { type: "hello"; clientId: string; lastSeq?: number }
+  /** schema: the client's CLIENT_SCHEMA_VERSION; absent from pages built before it was sent. */
+  | { type: "hello"; clientId: string; lastSeq?: number; schema?: number }
   | { type: "ping" }
   | { type: "ops"; ops: TOperation[] };
 
@@ -38,6 +39,8 @@ export type TServerMessage =
   /** Committed operations: catch-up pages and live changes made by others. */
   | { type: "ops"; ops: TCommittedOp[] }
   | { type: "caught_up"; seq: number }
+  /** The client's code is older than the server's: it stops and the page reloads. */
+  | { type: "reload" }
   /** The sender's operation was committed (or was a duplicate); ops carries it plus any derived ones. */
   | { type: "ack"; opId: string; ops: TCommittedOp[]; duplicateOfSeq?: number }
   | { type: "reject"; opId: string; status: number; code: string; field?: string }
@@ -93,10 +96,11 @@ export const parseClientMessage = (raw: string | ArrayBuffer): TClientMessage | 
   const message = value as Record<string, unknown>;
   if (message.type === "ping") return { type: "ping" };
   if (message.type === "hello" && typeof message.clientId === "string" && CLIENT_ID.test(message.clientId)) {
-    const lastSeq = message.lastSeq;
-    return typeof lastSeq === "number" && Number.isInteger(lastSeq) && lastSeq >= 0
-      ? { type: "hello", clientId: message.clientId, lastSeq }
-      : { type: "hello", clientId: message.clientId };
+    const hello: TClientMessage = { type: "hello", clientId: message.clientId };
+    const { lastSeq, schema } = message;
+    if (typeof lastSeq === "number" && Number.isInteger(lastSeq) && lastSeq >= 0) hello.lastSeq = lastSeq;
+    if (typeof schema === "number" && Number.isInteger(schema) && schema > 0) hello.schema = schema;
+    return hello;
   }
   if (
     message.type === "ops" &&

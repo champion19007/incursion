@@ -29,7 +29,8 @@ image() { local value; value=$(env_value INCURSION_IMAGE); echo "${value:-ghcr.i
 
 wait_healthy() {
   local id state
-  for _ in $(seq 1 90); do
+  # INCURSION_HEALTH_WAIT: seconds to wait (tests shorten it).
+  for _ in $(seq 1 $((${INCURSION_HEALTH_WAIT:-180} / 2))); do
     id=$(compose ps -q app)
     state=$([ -n "$id" ] && docker inspect -f '{{.State.Health.Status}}' "$id" 2>/dev/null || echo starting)
     [ "$state" = healthy ] && return 0
@@ -42,7 +43,7 @@ started() {
   if wait_healthy; then
     say "Incursion is running at $(env_value APP_ORIGIN)"
   else
-    say "The app did not become healthy in 3 minutes. Recent logs:"
+    say "The app did not become healthy in ${INCURSION_HEALTH_WAIT:-180} seconds. Recent logs:"
     compose logs --tail 40 app
     say "Run 'incursion doctor' for common causes."
     return 1
@@ -83,19 +84,32 @@ cmd_restore() {
   started
 }
 
-cmd_upgrade() {
-  local version=${1:-} target current_id
-  if [ -n "$version" ]; then
-    target="${INCURSION_IMAGE_REPO:-ghcr.io/champion19007/incursion}:${version#v}"
-    sed -i "s#^INCURSION_IMAGE=.*#INCURSION_IMAGE=$target#" .env
-    grep -q '^INCURSION_IMAGE=' .env || echo "INCURSION_IMAGE=$target" >>.env
+set_image() {
+  if grep -q '^INCURSION_IMAGE=' .env; then
+    sed -i "s#^INCURSION_IMAGE=.*#INCURSION_IMAGE=$1#" .env
+  else
+    echo "INCURSION_IMAGE=$1" >>.env
   fi
+}
+
+cmd_upgrade() {
+  local version=${1:-} previous target current_id
+  previous=$(image)
+  current_id=$(docker inspect -f '{{.Image}}' "$(compose ps -q app)" 2>/dev/null || true)
+  [ -z "$version" ] || set_image "${INCURSION_IMAGE_REPO:-ghcr.io/champion19007/incursion}:${version#v}"
   target=$(image)
   say "Backing up before the upgrade..."
-  cmd_backup
-  current_id=$(docker inspect -f '{{.Image}}' "$(compose ps -q app)" 2>/dev/null || true)
+  if ! cmd_backup; then
+    set_image "$previous"
+    say "The backup failed, so nothing was changed. See: incursion logs backup"
+    return 1
+  fi
   say "Fetching $target..."
-  compose pull app backup
+  if ! compose pull app backup; then
+    set_image "$previous"
+    say "Could not fetch $target (no such version, or no network). Nothing was changed."
+    return 1
+  fi
   if [ -n "$current_id" ] && [ "$(docker image inspect -f '{{.Id}}' "$target")" = "$current_id" ]; then
     say "Already on the newest image."
     return 0
@@ -105,13 +119,17 @@ cmd_upgrade() {
     docker image prune -f >/dev/null
     return 0
   fi
-  if [ -n "$current_id" ]; then
-    say "Rolling back to the previous version..."
+  [ -n "$current_id" ] || return 1
+  say "Rolling back to the previous version..."
+  if [ "$target" = "$previous" ]; then
+    # Same tag (e.g. latest) now names the new image: point it back at the one that worked.
     docker tag "$current_id" "$target"
-    compose up -d --force-recreate app backup
-    started
-    say "Rolled back. Your data is untouched; the backup above is there if you need it."
+  else
+    set_image "$previous"
   fi
+  compose up -d --force-recreate app backup
+  started
+  say "Rolled back. Your data is untouched; the backup above is there if you need it."
   return 1
 }
 

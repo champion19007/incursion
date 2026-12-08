@@ -36,13 +36,39 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Build
         run: docker build -f apps/edge/selfhost/Dockerfile -t incursion:ci .
       - name: Smoke test the Docker kit
         run: deploy/docker/smoke.sh incursion:ci
+      # Upgrade from what people run: the newest release tag that has the self-host image
+      # (the older tags are Plane's), or main until there is one.
+      - name: Find the previous release
+        id: previous
+        run: |
+          git fetch --force origin main
+          head=$(git rev-parse HEAD)
+          # Has the self-host image, and is not this commit (a release tag points at itself).
+          usable() { git cat-file -e "$1:apps/edge/selfhost/Dockerfile" 2>/dev/null && [ "$(git rev-parse "$1^{commit}")" != "$head" ]; }
+          ref=""
+          for tag in $(git tag --sort=-v:refname); do
+            if usable "$tag"; then ref=$tag; break; fi
+          done
+          [ -n "$ref" ] || ! usable origin/main || ref=origin/main
+          echo "ref=$ref" >>"$GITHUB_OUTPUT"
+          echo "Upgrading from: ${ref:-nothing earlier, skipped}"
+      - name: Upgrade test from the previous release
+        if: steps.previous.outputs.ref != ''
+        env:
+          PREVIOUS: ${{ steps.previous.outputs.ref }}
+        run: |
+          git worktree add ../previous "$PREVIOUS"
+          docker build -f ../previous/apps/edge/selfhost/Dockerfile -t incursion:previous ../previous
+          deploy/docker/upgrade-test.sh incursion:previous incursion:ci
 
   publish:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'

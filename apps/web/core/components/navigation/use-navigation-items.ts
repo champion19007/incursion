@@ -5,14 +5,13 @@
  */
 
 import { useMemo, useCallback } from "react";
-import { Columns3, ListOrdered, ReceiptText, Target } from "lucide-react";
-// plane imports
+import { ListOrdered, ReceiptText, Target } from "lucide-react";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { CycleIcon, IntakeIcon, ModuleIcon, PageIcon, ViewsIcon, WorkItemsIcon } from "@plane/propel/icons";
 import type { EUserProjectRoles, IPartialProject } from "@plane/types";
 import type { TNavigationItem } from "@/components/navigation/tab-navigation-root";
-import { useWorkspace } from "@/hooks/store/use-workspace";
 import { isHiddenInMode } from "@/lib/workspace-mode";
+import { useLayoutMode } from "@/lib/layout-choice";
 
 type UseNavigationItemsProps = {
   workspaceSlug: string;
@@ -32,7 +31,8 @@ export const useNavigationItems = ({
   project,
   allowPermissions,
 }: UseNavigationItemsProps): TNavigationItem[] => {
-  const mode = useWorkspace().currentWorkspace?.mode;
+  // Each person's own layout, else the workspace default (lib/layout-choice.ts).
+  const mode = useLayoutMode();
   // Base navigation items
   const baseNavigation = useCallback(
     // oxlint-disable-next-line no-shadow
@@ -108,16 +108,6 @@ export const useNavigationItems = ({
         sortOrder: 7.5,
       },
       {
-        i18n_key: "agile.boards.heading",
-        key: "boards",
-        name: "Boards & canvases",
-        href: `/${workspaceSlug}/projects/${projectId}/boards`,
-        icon: Columns3,
-        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
-        shouldRender: !!project?.boards_view,
-        sortOrder: 8,
-      },
-      {
         i18n_key: "agile.costs.heading",
         key: "costs",
         name: "Budget & costs",
@@ -146,9 +136,8 @@ export const useNavigationItems = ({
     const navItems = baseNavigation(workspaceSlug, projectId);
 
     // Filter by permissions and shouldRender
-    const enabled = navItems.filter((item) => item.shouldRender).map((item) => item.key);
     const filteredItems = navItems.filter((item) => {
-      if (!item.shouldRender || isHiddenInMode(mode, item.key, enabled)) return false;
+      if (!item.shouldRender || isHiddenInMode(mode, item.key)) return false;
       const hasAccess = allowPermissions(item.access, EUserPermissionsLevel.PROJECT, workspaceSlug, project?.id ?? "");
       return hasAccess;
     });

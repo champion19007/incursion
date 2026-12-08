@@ -11,9 +11,11 @@ import { useTranslation } from "@plane/i18n";
 import { ProfileSettingsHeading } from "@/components/settings/profile/heading";
 // hooks
 import { useUserProfile } from "@/hooks/store/user";
+import { ReportChartsSetting } from "@/components/insights/chart-picker";
 // local imports
 import { ProfileSettingsDefaultPreferencesList } from "./default-list";
 import { ProfileSettingsLanguageAndTimezonePreferencesList } from "./language-and-timezone-list";
+import { LayoutSetting } from "./layout-setting";
 import { ShortcutModeSetting } from "./shortcut-mode-setting";
 
 export const PreferencesProfileSettings = observer(function PreferencesProfileSettings() {
@@ -31,10 +33,16 @@ export const PreferencesProfileSettings = observer(function PreferencesProfileSe
       />
       <div className="mt-7 flex w-full flex-col gap-6">
         <section>
+          <LayoutSetting />
+        </section>
+        <section>
           <ProfileSettingsDefaultPreferencesList />
         </section>
         <section>
           <ShortcutModeSetting />
+        </section>
+        <section>
+          <ReportChartsSetting />
         </section>
         <section className="flex flex-col gap-y-3">
           <div className="text-h6-medium text-primary">{t("language_and_time")}</div>

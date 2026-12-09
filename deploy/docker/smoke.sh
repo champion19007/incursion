@@ -10,7 +10,11 @@ ORIGIN=http://localhost:$PORT
 WORK=$(mktemp -d)
 cp "$(dirname "$0")"/{docker-compose.yml,Caddyfile,incursion,.env.example} "$WORK/"
 cd "$WORK"
-export COMPOSE_PROJECT_NAME=incursion-smoke
+# Its own project, so `down -v` below can never remove a real install's volumes. Set in the copied
+# file, not COMPOSE_PROJECT_NAME: that variable is lost on the way to docker.exe from WSL, and the
+# compose file's `name: incursion` would win.
+sed -i 's/^name: .*/name: incursion-smoke/' docker-compose.yml
+grep -q '^name: incursion-smoke$' docker-compose.yml || { echo "FAIL: could not rename the compose project" >&2; exit 1; }
 
 cleanup() { docker compose down -v --remove-orphans >/dev/null 2>&1 || true; rm -rf "$WORK"; }
 trap cleanup EXIT

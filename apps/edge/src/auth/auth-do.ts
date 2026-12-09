@@ -517,7 +517,7 @@ export class AuthDO extends DurableObject<Env> {
     allowSignup: boolean;
     clientIp?: string;
   }): Promise<TResult<{ user: TUser; session: TSession }>> {
-    if (!input.allowSignup && !this.invited(input.email)) return fail(403, "signup_disabled");
+    if (!this.mayJoin(input.email, input.allowSignup)) return fail(403, "signup_disabled");
     if (!this.allowIp("signup", input.clientIp)) return fail(429, "rate_limited");
     if (!isAcceptablePassword(input.password)) return fail(400, "weak_password");
     if (this.userByEmail(input.email)) return fail(409, "email_taken");
@@ -637,7 +637,7 @@ export class AuthDO extends DurableObject<Env> {
     if (recent >= MAGIC_LINK_LIMIT) return fail(429, "too_many_requests");
 
     const exists = Boolean(this.userByEmail(input.email));
-    if (!exists && !input.allowSignup && !this.invited(input.email)) return ok(null);
+    if (!exists && !this.mayJoin(input.email, input.allowSignup)) return ok(null);
 
     // Protect the email provider's daily quota (and the sending domain's reputation).
     const day = new Date(t * 1000).toISOString().slice(0, 10);
@@ -687,7 +687,7 @@ export class AuthDO extends DurableObject<Env> {
       let row = this.userByEmail(link.email);
       let created = false;
       if (!row) {
-        if (!input.allowSignup && !this.invited(link.email)) return fail(403, "signup_disabled");
+        if (!this.mayJoin(link.email, input.allowSignup)) return fail(403, "signup_disabled");
         row = this.insertUser(link.email, displayNameFromEmail(link.email), null);
         created = true;
       }
@@ -726,7 +726,7 @@ export class AuthDO extends DurableObject<Env> {
     let row = this.userByEmail(input.email);
     let created = false;
     if (!row) {
-      if (!input.allowSignup && !this.invited(input.email)) return fail(403, "signup_disabled");
+      if (!this.mayJoin(input.email, input.allowSignup)) return fail(403, "signup_disabled");
       if (!this.allowIp("signup", input.clientIp)) return fail(429, "rate_limited");
       row = this.insertUser(input.email, input.name.trim().slice(0, 80) || displayNameFromEmail(input.email), null);
       created = true;
@@ -833,6 +833,14 @@ export class AuthDO extends DurableObject<Env> {
 
   private invited(email: string) {
     return this.sql.exec("SELECT 1 FROM invitations WHERE email = ?", email).toArray().length > 0;
+  }
+
+  /**
+   * Whether an address without an account may create one: sign-up is open, it was invited, or it
+   * is listed in INSTANCE_ADMIN_EMAILS (so a closed instance can still make its first admin).
+   */
+  private mayJoin(email: string, allowSignup: boolean) {
+    return allowSignup || this.invited(email) || this.listedAdmins().includes(email);
   }
 
   /**

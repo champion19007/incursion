@@ -1,0 +1,17 @@
+# Used instead of the repository's .dockerignore when building with this Dockerfile.
+.git
+.env
+**/.env
+**/.dev.vars
+**/node_modules/
+**/.turbo/
+**/build/
+**/build-staging/
+**/dist/
+**/.wrangler/
+apps/edge/selfhost/data/
+apps/edge/selfhost/static/
+apps/api/
+apps/live/
+dev/
+graphify-out/

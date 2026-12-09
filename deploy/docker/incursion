@@ -1,0 +1,195 @@
+#!/usr/bin/env bash
+# Manage a Docker Compose install of Incursion. install.sh links this to /usr/local/bin/incursion.
+set -euo pipefail
+
+DIR=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
+cd "$DIR"
+
+usage() {
+  cat <<'EOF'
+Usage: incursion <command>
+
+  status            what is running, health, last backup, free disk
+  start | stop      start or stop everything
+  restart           apply changes made to .env
+  logs [service]    follow logs (app, backup or proxy; default app)
+  backup            make a backup now (written to ./backups)
+  restore FILE      replace all data with a backup (asks first)
+  upgrade [VERSION] back up, then move to the latest (or a given) version; rolls back if it fails
+  doctor            check for common problems
+EOF
+}
+
+say() { printf '%s\n' "$*"; }
+ok() { printf '  ok    %s\n' "$*"; }
+warn() { printf '  WARN  %s\n' "$*"; problems=$((problems + 1)); }
+env_value() { sed -n "s/^$1=//p" .env | tail -n 1; }
+compose() { docker compose "$@"; }
+image() { local value; value=$(env_value INCURSION_IMAGE); echo "${value:-ghcr.io/champion19007/incursion:latest}"; }
+
+wait_healthy() {
+  local id state
+  for _ in $(seq 1 90); do
+    id=$(compose ps -q app)
+    state=$([ -n "$id" ] && docker inspect -f '{{.State.Health.Status}}' "$id" 2>/dev/null || echo starting)
+    [ "$state" = healthy ] && return 0
+    sleep 2
+  done
+  return 1
+}
+
+started() {
+  if wait_healthy; then
+    say "Incursion is running at $(env_value APP_ORIGIN)"
+  else
+    say "The app did not become healthy in 3 minutes. Recent logs:"
+    compose logs --tail 40 app
+    say "Run 'incursion doctor' for common causes."
+    return 1
+  fi
+}
+
+latest_backup() { ls -1t backups/incursion-*.tar.gz 2>/dev/null | head -n 1; }
+
+cmd_status() {
+  compose ps
+  say ""
+  say "Address:     $(env_value APP_ORIGIN)"
+  say "Version:     $(image)"
+  local last; last=$(latest_backup)
+  say "Last backup: ${last:-none yet}"
+  local root; root=$(docker info -f '{{.DockerRootDir}}' 2>/dev/null); [ -d "$root" ] || root=/
+  say "Free disk:   $(df -h "$root" | awk 'NR==2 {print $4 " of " $2}')"
+}
+
+cmd_backup() {
+  compose exec -T backup incursion-entrypoint backup
+}
+
+cmd_restore() {
+  local file=${1:?usage: incursion restore FILE}
+  [ -f "$file" ] || file=backups/$file
+  [ -f "$file" ] || { say "No such backup: $1 (see ls $DIR/backups)"; exit 1; }
+  if [ "$(dirname "$(readlink -f "$file")")" != "$DIR/backups" ]; then
+    cp "$file" backups/ && file=backups/$(basename "$file")
+  fi
+  say "This replaces ALL current data with $(basename "$file")."
+  say "Current data is saved to backups/before-restore-<time>.tar.gz first."
+  read -r -p "Type 'restore' to continue: " answer </dev/tty
+  [ "$answer" = restore ] || { say "Cancelled."; exit 1; }
+  compose stop app backup
+  compose run --rm --no-deps app restore "$(basename "$file")"
+  compose up -d
+  started
+}
+
+cmd_upgrade() {
+  local version=${1:-} target current_id
+  if [ -n "$version" ]; then
+    target="${INCURSION_IMAGE_REPO:-ghcr.io/champion19007/incursion}:${version#v}"
+    sed -i "s#^INCURSION_IMAGE=.*#INCURSION_IMAGE=$target#" .env
+    grep -q '^INCURSION_IMAGE=' .env || echo "INCURSION_IMAGE=$target" >>.env
+  fi
+  target=$(image)
+  say "Backing up before the upgrade..."
+  cmd_backup
+  current_id=$(docker inspect -f '{{.Image}}' "$(compose ps -q app)" 2>/dev/null || true)
+  say "Fetching $target..."
+  compose pull app backup
+  if [ -n "$current_id" ] && [ "$(docker image inspect -f '{{.Id}}' "$target")" = "$current_id" ]; then
+    say "Already on the newest image."
+    return 0
+  fi
+  compose up -d
+  if started; then
+    docker image prune -f >/dev/null
+    return 0
+  fi
+  if [ -n "$current_id" ]; then
+    say "Rolling back to the previous version..."
+    docker tag "$current_id" "$target"
+    compose up -d --force-recreate app backup
+    started
+    say "Rolled back. Your data is untouched; the backup above is there if you need it."
+  fi
+  return 1
+}
+
+cmd_doctor() {
+  problems=0
+  say "Checking Incursion in $DIR"
+  docker info >/dev/null 2>&1 && ok "Docker is running" || { warn "Docker is not running: systemctl start docker"; exit 1; }
+  systemctl is-enabled docker >/dev/null 2>&1 && ok "Docker starts after a reboot" \
+    || warn "Docker may not start after a reboot: systemctl enable docker"
+
+  local service id state
+  for service in app backup proxy; do
+    id=$(compose ps -q "$service")
+    state=$([ -n "$id" ] && docker inspect -f '{{.State.Status}}' "$id" || echo missing)
+    [ "$state" = running ] && ok "$service is running" || warn "$service is $state: incursion start, then incursion logs $service"
+  done
+  id=$(compose ps -q app)
+  [ -n "$id" ] && [ "$(docker inspect -f '{{.State.Health.Status}}' "$id")" = healthy ] && ok "app answers its health check" \
+    || warn "app is not healthy: incursion logs app"
+  [ -n "$id" ] && [ "$(docker inspect -f '{{.RestartCount}}' "$id")" -gt 3 ] && warn "app keeps restarting: incursion logs app"
+
+  local origin host; origin=$(env_value APP_ORIGIN); host=${origin#*://}; host=${host%%[:/]*}
+  if [ "$host" != localhost ] && ! [[ $host =~ ^[0-9.]+$ ]]; then
+    getent hosts "$host" >/dev/null && ok "$host resolves ($(getent hosts "$host" | awk '{print $1}' | head -n 1))" \
+      || warn "$host does not resolve: point its DNS A/AAAA record at this server"
+  fi
+  curl -fsS -m 10 -o /dev/null "$origin/api/health" && ok "$origin is reachable from this server" \
+    || warn "$origin is not reachable: check DNS, firewall (ports 80 and 443) and 'incursion logs proxy'"
+  if [[ $origin == https://* ]] && command -v openssl >/dev/null; then
+    local end days
+    end=$(echo | openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+    if [ -n "$end" ]; then
+      days=$((($(date -d "$end" +%s) - $(date +%s)) / 86400))
+      [ "$days" -gt 14 ] && ok "certificate valid for $days more days" || warn "certificate expires in $days days: incursion logs proxy"
+    else
+      warn "no HTTPS certificate yet: Let's Encrypt needs ports 80 and 443 open and DNS pointing here"
+    fi
+  fi
+
+  local root free_gb
+  root=$(docker info -f '{{.DockerRootDir}}')
+  # Docker Desktop keeps it inside its VM; measure / instead.
+  [ -d "$root" ] || root=/
+  free_gb=$(df -BG "$root" | awk 'NR==2 {gsub("G","",$4); print $4}')
+  [ "$free_gb" -ge 5 ] && ok "disk: ${free_gb} GB free" || warn "disk nearly full (${free_gb} GB free): remove old files or grow the disk"
+
+  local last age
+  last=$(latest_backup)
+  if [ -z "$last" ]; then
+    warn "no backup yet: incursion backup"
+  else
+    age=$((($(date +%s) - $(stat -c %Y "$last")) / 3600))
+    [ "$age" -le 36 ] && ok "last backup $age h ago ($(basename "$last"))" || warn "last backup is $age h old: incursion logs backup"
+  fi
+
+  if [ "$(env_value MAIL_MODE)" = resend ]; then
+    if compose exec -T app curl -sS -m 10 -o /dev/null https://api.resend.com 2>/dev/null; then
+      ok "the app can reach Resend for email"
+    else
+      warn "the app cannot reach api.resend.com: check outbound network"
+    fi
+  elif [ "$(env_value MAIL_MODE)" = console ]; then
+    warn "email is off (MAIL_MODE=console): sign-in links and invitations only appear in 'incursion logs'"
+  fi
+
+  say ""
+  [ "$problems" -eq 0 ] && say "No problems found." || say "$problems problem(s) found."
+}
+
+case ${1:-} in
+  status) cmd_status ;;
+  start) compose up -d && started ;;
+  stop) compose stop ;;
+  restart) compose up -d --force-recreate && started ;;
+  logs) shift; compose logs -f --tail 200 "${@:-app}" ;;
+  backup) cmd_backup ;;
+  restore) shift; cmd_restore "$@" ;;
+  upgrade) shift; cmd_upgrade "$@" ;;
+  doctor) cmd_doctor ;;
+  *) usage; [ -z "${1:-}" ] || exit 64 ;;
+esac

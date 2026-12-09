@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "incursion.name" . }}
+  labels: {{- include "incursion.labels" . | nindent 4 }}
+data:
+  APP_ORIGIN: {{ required "set appOrigin, e.g. https://pm.example.com" .Values.appOrigin | quote }}
+  BACKUP_KEEP: {{ .Values.backup.keep | quote }}
+  BACKUP_EVERY_HOURS: {{ .Values.backup.everyHours | quote }}
+  {{- range $key, $value := .Values.config }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}
+{{- if and .Values.secrets (not .Values.existingSecret) }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "incursion.name" . }}
+  labels: {{- include "incursion.labels" . | nindent 4 }}
+stringData:
+  {{- range $key, $value := .Values.secrets }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}
+{{- end }}

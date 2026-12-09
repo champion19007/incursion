@@ -1,0 +1,98 @@
+# One replica: the app keeps its databases on the volume (SQLite), so it cannot run twice at once.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "incursion.name" . }}
+  labels: {{- include "incursion.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  serviceName: {{ include "incursion.name" . }}
+  selector:
+    matchLabels: {{- include "incursion.labels" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "incursion.labels" . | nindent 8 }}
+      annotations:
+        # Restart when settings change.
+        checksum/config: {{ include (print $.Template.BasePath "/config.yaml") . | sha256sum }}
+    spec:
+      securityContext:
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        runAsNonRoot: true
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: app
+          image: {{ include "incursion.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: [serve]
+          {{- include "incursion.env" . | nindent 10 }}
+          ports:
+            - { name: http, containerPort: 8080 }
+          startupProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 15
+            failureThreshold: 4
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: backups, mountPath: /backups }
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+        {{- if .Values.backup.enabled }}
+        - name: backup
+          image: {{ include "incursion.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: [backup-loop]
+          {{- include "incursion.env" . | nindent 10 }}
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: backups, mountPath: /backups }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 256Mi }
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if not .Values.backup.enabled }}
+      volumes:
+        - { name: backups, emptyDir: {} }
+      {{- end }}
+  # Kept when the release is uninstalled, so data is never lost by accident.
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.persistence.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests: { storage: {{ .Values.persistence.size }} }
+    {{- if .Values.backup.enabled }}
+    - metadata:
+        name: backups
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.backup.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests: { storage: {{ .Values.backup.size }} }
+    {{- end }}

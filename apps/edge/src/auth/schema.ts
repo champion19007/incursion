@@ -342,4 +342,19 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 17,
+    name: "recent errors",
+    up: (sql) => {
+      // The newest unexpected server errors, redacted, for the admin diagnostics (ops/diagnostics.ts).
+      sql.exec(`
+        CREATE TABLE recent_errors (
+          id INTEGER PRIMARY KEY,
+          at INTEGER NOT NULL,
+          path TEXT NOT NULL,
+          message TEXT NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];

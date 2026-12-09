@@ -20,6 +20,7 @@ import { seal, unseal } from "../seal";
 import { googleEnabled, refreshAccessToken } from "./google";
 import { createMailer, MailNotConfiguredError, type TMail, type TMailer } from "./mailer";
 import { DEFAULT_PBKDF2_ITERATIONS, hashPassword, isAcceptablePassword, needsRehash, verifyPassword } from "./password";
+import { MAX_RECENT_ERRORS } from "../ops/diagnostics";
 import { AUTH_MIGRATIONS } from "./schema";
 import { randomToken, sha256Hex } from "./tokens";
 
@@ -770,6 +771,30 @@ export class AuthDO extends DurableObject<Env> {
   }
 
   /** Whether email can go out now: Resend keys set, or a Gmail sender connected. */
+  /** Keeps an unexpected server error for the admin diagnostics; the caller has redacted it. */
+  async recordError(input: { path: string; message: string }) {
+    this.sql.exec("INSERT INTO recent_errors (at, path, message) VALUES (?, ?, ?)", now(), input.path, input.message);
+    this.sql.exec(
+      "DELETE FROM recent_errors WHERE id NOT IN (SELECT id FROM recent_errors ORDER BY id DESC LIMIT ?)",
+      MAX_RECENT_ERRORS
+    );
+  }
+
+  /** The newest errors, and how many of the kept ones came in the last 24 hours. */
+  async recentErrors(limit = 20) {
+    const errors = this.sql
+      .exec<{ at: number; path: string; message: string }>(
+        "SELECT at, path, message FROM recent_errors ORDER BY id DESC LIMIT ?",
+        limit
+      )
+      .toArray()
+      .map((row) => ({ at: new Date(row.at * 1000).toISOString(), path: row.path, message: row.message }));
+    const { count } = this.sql
+      .exec<{ count: number }>("SELECT COUNT(*) AS count FROM recent_errors WHERE at > ?", now() - 24 * 60 * 60)
+      .one();
+    return { errorsLastDay: count, recentErrors: errors };
+  }
+
   async mailReady(): Promise<boolean> {
     if (this.env.MAIL_MODE === "resend") return Boolean(this.env.RESEND_API_KEY && this.env.MAIL_FROM);
     if (this.env.MAIL_MODE === "gmail") return (await this.gmailSenderEmail()) !== null;

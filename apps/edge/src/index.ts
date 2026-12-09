@@ -65,7 +65,12 @@ import {
   SESSION_COOKIE,
   sessionCookie,
 } from "./http";
+import { CLIENT_SCHEMA_VERSION } from "@plane/edge-sync";
+import { AUTH_MIGRATIONS } from "./auth/schema";
 import { defaultDeps, sendAlert } from "./ops/alerts";
+import { COMPATIBILITY_DATE, redact, redactPath } from "./ops/diagnostics";
+import { PROTOCOL_VERSION } from "./workspace/protocol";
+import { WORKSPACE_SCHEMA_VERSION } from "./workspace/schema";
 import { authBackupKey, EXPORT_DAYS, exportKey, workspaceBackupKey } from "./ops/backup";
 import { runRestoreTest } from "./ops/restore-test";
 import { runScheduled } from "./ops/scheduled";
@@ -2190,6 +2195,33 @@ route("GET", "/api/admin/feedback", async (request, env) => {
   });
 });
 
+// Help > Diagnostics: what to paste into a bug report. Presence of settings only, never values.
+route("GET", "/api/admin/diagnostics", async (request, env) => {
+  await requireInstanceAdmin(request, env);
+  const auth = authStub(env);
+  return json({
+    hosting: env.SELF_HOSTED === "1" ? "self-hosted" : "cloudflare",
+    compatibilityDate: COMPATIBILITY_DATE,
+    syncProtocol: PROTOCOL_VERSION,
+    clientSchema: CLIENT_SCHEMA_VERSION,
+    workspaceSchema: WORKSPACE_SCHEMA_VERSION,
+    authSchema: AUTH_MIGRATIONS.length,
+    origin: env.APP_ORIGIN,
+    signUp: env.ALLOW_SIGNUP === "1" ? "open" : "invitation only",
+    email: { mode: env.MAIL_MODE || "not set", ready: await auth.mailReady() },
+    configured: {
+      rsaSigningKey: Boolean(env.RSA_SIGNING_KEY),
+      rsaSealingKey: Boolean(env.RSA_SEALING_KEY),
+      alertRecipient: Boolean(env.ALERT_EMAIL_TO),
+      googleSignIn: Boolean(env.GOOGLE_CLIENT_ID),
+      githubSignIn: Boolean(env.GITHUB_OAUTH_CLIENT_ID),
+      gitlabSignIn: Boolean(env.GITLAB_OAUTH_CLIENT_ID),
+    },
+    ...(await auth.recentErrors()),
+    generatedAt: new Date().toISOString(),
+  });
+});
+
 route("GET", "/api/admin/safety-nets", async (request, env) => {
   await requireInstanceAdmin(request, env);
   const tests = await env.FILES.list({ prefix: "backups/restore-tests/" });
@@ -2239,15 +2271,28 @@ const withSecurityHeaders = (response: Response) => {
   return secured;
 };
 
+/** The error response; unexpected errors are also kept, redacted, for the admin diagnostics. */
+const failed = (thrown: unknown, env: Env, url: URL, ctx: ExecutionContext) => {
+  if (!(thrown instanceof HttpError)) {
+    const message = redact(thrown instanceof Error ? `${thrown.name}: ${thrown.message}` : String(thrown));
+    ctx.waitUntil(
+      authStub(env)
+        .recordError({ path: redactPath(url.pathname), message })
+        .catch(() => undefined)
+    );
+  }
+  return withSecurityHeaders(errorResponse(thrown));
+};
+
 export default {
-  async fetch(request, env): Promise<Response> {
+  async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
     // Published projects' public pages set their own headers (public-board.ts).
     if (url.pathname.startsWith("/spaces/")) {
       try {
         return await handleApi(request, env, url);
       } catch (error) {
-        return withSecurityHeaders(errorResponse(error));
+        return failed(error, env, url, ctx);
       }
     }
     // The public half of RSA_SIGNING_KEY, for webhook receivers (src/keys.ts).
@@ -2262,7 +2307,7 @@ export default {
     try {
       return withSecurityHeaders(await handleApi(request, env, url));
     } catch (error) {
-      return withSecurityHeaders(errorResponse(error));
+      return failed(error, env, url, ctx);
     }
   },
 

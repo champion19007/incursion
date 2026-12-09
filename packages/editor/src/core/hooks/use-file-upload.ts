@@ -22,6 +22,8 @@ type TUploaderArgs = {
   loadFileFromFileSystem?: (file: string) => void;
   maxFileSize: number;
   onInvalidFile: (error: EFileError, file: File, message: string) => void;
+  /** A failed upload, with the error's own message (a full workspace, for one). */
+  onUploadError: (message: string) => void;
   onUpload: (url: string, file: File) => void;
 };
 
@@ -33,6 +35,7 @@ export const useUploader = (args: TUploaderArgs) => {
     loadFileFromFileSystem,
     maxFileSize,
     onInvalidFile,
+    onUploadError,
     onUpload,
   } = args;
   // states
@@ -56,16 +59,16 @@ export const useUploader = (args: TUploaderArgs) => {
       try {
         if (loadFileFromFileSystem) {
           const reader = new FileReader();
-          reader.onload = () => {
+          reader.addEventListener("load", () => {
             if (reader.result) {
               loadFileFromFileSystem(reader.result as string);
             } else {
               console.error("Failed to read the file: reader.result is null");
             }
-          };
-          reader.onerror = () => {
+          });
+          reader.addEventListener("error", () => {
             console.error("Error reading file");
-          };
+          });
           reader.readAsDataURL(file);
         }
         const url = await editorCommand(file);
@@ -74,8 +77,9 @@ export const useUploader = (args: TUploaderArgs) => {
           throw new Error("Something went wrong while uploading the file.");
         }
         onUpload(url, file);
-      } catch {
-        console.error("useFileUpload: Error in uploading file");
+      } catch (error) {
+        console.error("useFileUpload: Error in uploading file", error);
+        onUploadError(error instanceof Error && error.message ? error.message : "The file could not be uploaded.");
       } finally {
         handleProgressStatus?.(false);
         setIsUploading(false);
@@ -88,6 +92,7 @@ export const useUploader = (args: TUploaderArgs) => {
       loadFileFromFileSystem,
       maxFileSize,
       onInvalidFile,
+      onUploadError,
       onUpload,
     ]
   );

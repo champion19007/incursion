@@ -121,6 +121,7 @@ export function CustomImageUploader(props: CustomImageUploaderProps) {
     loadFileFromFileSystem: loadImageFromFileSystem,
     maxFileSize,
     onInvalidFile: handleInvalidFile,
+    onUploadError: alert,
     onUpload,
   });
 
@@ -209,6 +210,7 @@ export function CustomImageUploader(props: CustomImageUploaderProps) {
   );
 
   return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- upstream: a drop zone inside the editor; inserting an image by keyboard opens the file picker itself
     <div
       className={cn(
         "image-upload-component flex cursor-default items-center justify-start gap-2 rounded-lg border border-dashed bg-layer-3 px-2 py-3 text-tertiary transition-all duration-200 ease-in-out",

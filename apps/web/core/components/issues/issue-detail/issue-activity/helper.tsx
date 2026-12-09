@@ -15,6 +15,7 @@ import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
+import { EdgeUploadError } from "@/services/file.service";
 
 export const useWorkItemCommentOperations = (
   workspaceSlug: string | undefined,
@@ -55,13 +56,13 @@ export const useWorkItemCommentOperations = (
             sequenceId: issueDetails.sequence_id,
           });
           const commentLink = `${workItemLink}#comment-${id}`;
-          copyUrlToClipboard(commentLink).then(() => {
+          void copyUrlToClipboard(commentLink).then(() =>
             setToast({
               title: t("common.success"),
               type: TOAST_TYPE.SUCCESS,
               message: t("issue.comments.copy_link.success"),
-            });
-          });
+            })
+          );
         } catch (error) {
           console.error("Error in copying comment link:", error);
           setToast({
@@ -139,7 +140,8 @@ export const useWorkItemCommentOperations = (
           return res;
         } catch (error) {
           console.log("Error in uploading comment asset:", error);
-          throw new Error(t("issue.comments.upload.error"));
+          if (error instanceof EdgeUploadError) throw error;
+          throw new Error(t("issue.comments.upload.error"), { cause: error });
         }
       },
       duplicateCommentAsset: async (assetId, commentId) => {
@@ -210,6 +212,7 @@ export const useWorkItemCommentOperations = (
       },
     };
     return ops;
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- upstream: the store functions are stable; the list is unchanged here
   }, [workspaceSlug, projectId, issueId, createComment, updateComment, uploadEditorAsset, removeComment]);
 
   return operations;

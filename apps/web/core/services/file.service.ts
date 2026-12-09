@@ -53,6 +53,9 @@ export enum TFileAssetType {
   WORKSPACE_LOGO = "WORKSPACE_LOGO",
 }
 
+/** A refused upload whose message is meant for the person (see edgeUploadErrorMessage). */
+export class EdgeUploadError extends Error {}
+
 /** A clear message for a workspace upload the server refused (it answers with a code). */
 export const edgeUploadErrorMessage = (error: unknown) => {
   const code = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
@@ -82,7 +85,7 @@ const uploadEditorAssetToEdge = async (
       onUploadProgress: uploadProgressHandler,
     })
     .catch((error: unknown) => {
-      throw new Error(edgeUploadErrorMessage(error));
+      throw new EdgeUploadError(edgeUploadErrorMessage(error));
     });
   const assetId = btoa(String.fromCharCode(...new TextEncoder().encode(stored.data.key)))
     .replaceAll("+", "-")

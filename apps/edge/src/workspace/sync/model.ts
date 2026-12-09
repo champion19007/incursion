@@ -76,7 +76,7 @@ import {
   shareMap,
   slug,
 } from "./validate";
-import { MAX_UPLOAD_BYTES, workspacePrefix } from "../../r2";
+import { isImageFile, MAX_UPLOAD_BYTES, workspacePrefix } from "../../r2";
 import { preparePageMove, prepareTransfer } from "./transfer";
 
 const PRIORITIES = ["urgent", "high", "medium", "low", "none"] as const;
@@ -1104,6 +1104,9 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
           const key = String(fields.file_key);
           if (!key.startsWith(workspacePrefix(workspaceId)) || key.includes("..")) {
             throw new InvalidField("file_key", "must be a file uploaded to this workspace");
+          }
+          if (isImageFile(String(fields.content_type), String(fields.name))) {
+            throw new InvalidField("content_type", "images can't be attached");
           }
         }
         fields.project_id = projectId;

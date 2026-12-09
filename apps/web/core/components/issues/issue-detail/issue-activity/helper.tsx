@@ -15,7 +15,6 @@ import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
-import { EdgeUploadError } from "@/services/file.service";
 
 export const useWorkItemCommentOperations = (
   workspaceSlug: string | undefined,
@@ -140,7 +139,6 @@ export const useWorkItemCommentOperations = (
           return res;
         } catch (error) {
           console.log("Error in uploading comment asset:", error);
-          if (error instanceof EdgeUploadError) throw error;
           throw new Error(t("issue.comments.upload.error"), { cause: error });
         }
       },

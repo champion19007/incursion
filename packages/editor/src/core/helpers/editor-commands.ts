@@ -9,7 +9,6 @@ import type { Editor, Range } from "@tiptap/core";
 import { CORE_EXTENSIONS } from "@/constants/extension";
 // extensions
 import { replaceCodeWithText } from "@/extensions/code/utils/replace-code-block-with-text";
-import type { InsertImageComponentProps } from "@/extensions/custom-image/types";
 // helpers
 import type { ExtendedEmojiStorage } from "@/extensions/emoji/emoji";
 import { findTableAncestor } from "@/helpers/common";
@@ -98,8 +97,8 @@ export const insertTableCommand = (editor: Editor, range?: Range) => {
     const selection = window.getSelection();
     if (selection) {
       if (selection.rangeCount !== 0) {
-        const range = selection.getRangeAt(0);
-        if (findTableAncestor(range.startContainer)) {
+        const selectionRange = selection.getRangeAt(0);
+        if (findTableAncestor(selectionRange.startContainer)) {
           return;
         }
       }
@@ -107,27 +106,6 @@ export const insertTableCommand = (editor: Editor, range?: Range) => {
   }
   if (range) editor.chain().focus().deleteRange(range).clearNodes().insertTable({ rows: 3, cols: 3 }).run();
   else editor.chain().focus().clearNodes().insertTable({ rows: 3, cols: 3 }).run();
-};
-
-export const insertImage = ({
-  editor,
-  event,
-  pos,
-  file,
-  range,
-}: {
-  editor: Editor;
-  event: "insert" | "drop";
-  pos?: number | null;
-  file?: File;
-  range?: Range;
-}) => {
-  if (range) editor.chain().focus().deleteRange(range).run();
-
-  const imageOptions: InsertImageComponentProps = { event };
-  if (pos) imageOptions.pos = pos;
-  if (file) imageOptions.file = file;
-  return editor?.chain().focus().insertImageComponent(imageOptions).run();
 };
 
 export const unsetLinkEditor = (editor: Editor) => {

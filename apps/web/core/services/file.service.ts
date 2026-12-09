@@ -53,9 +53,6 @@ export enum TFileAssetType {
   WORKSPACE_LOGO = "WORKSPACE_LOGO",
 }
 
-/** A refused upload whose message is meant for the person (see edgeUploadErrorMessage). */
-export class EdgeUploadError extends Error {}
-
 /** A clear message for a workspace upload the server refused (it answers with a code). */
 export const edgeUploadErrorMessage = (error: unknown) => {
   const code = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
@@ -77,16 +74,12 @@ const uploadEditorAssetToEdge = async (
   uploadProgressHandler?: AxiosRequestConfig["onUploadProgress"]
 ): Promise<TFileSignedURLResponse> => {
   const meta = await getFileMetaDataForUpload(file);
-  const stored = await axios
-    .put<{ key: string }>(`/api/workspaces/${workspaceSlug}/files/upload`, file, {
-      params: { name: meta.name, kind: "editor" },
-      headers: { "content-type": meta.type || "application/octet-stream" },
-      withCredentials: true,
-      onUploadProgress: uploadProgressHandler,
-    })
-    .catch((error: unknown) => {
-      throw new EdgeUploadError(edgeUploadErrorMessage(error));
-    });
+  const stored = await axios.put<{ key: string }>(`/api/workspaces/${workspaceSlug}/files/upload`, file, {
+    params: { name: meta.name, kind: "editor" },
+    headers: { "content-type": meta.type || "application/octet-stream" },
+    withCredentials: true,
+    onUploadProgress: uploadProgressHandler,
+  });
   const assetId = btoa(String.fromCharCode(...new TextEncoder().encode(stored.data.key)))
     .replaceAll("+", "-")
     .replaceAll("/", "_")

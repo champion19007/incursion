@@ -101,7 +101,7 @@ type InsertFilesSafelyArgs = {
 };
 
 export const insertFilesSafely = async (args: InsertFilesSafelyArgs) => {
-  const { disabledExtensions, editor, event, files, initialPos, type } = args;
+  const { editor, event, files, initialPos, type } = args;
   let pos = initialPos;
 
   for (const file of files) {
@@ -120,13 +120,8 @@ export const insertFilesSafely = async (args: InsertFilesSafelyArgs) => {
         else if (ACCEPTED_ATTACHMENT_MIME_TYPES.includes(file.type)) fileType = "attachment";
       }
       // insert file depending on the type at the current position
-      if (fileType === "image" && !disabledExtensions?.includes("image")) {
-        editor.commands.insertImageComponent({
-          file,
-          pos,
-          event,
-        });
-      } else if (fileType === "attachment") {
+      // Images are no longer uploaded from the editor: a pasted or dropped image is ignored.
+      if (fileType === "attachment") {
       }
     } catch (error) {
       console.error(`Error while ${event}ing file:`, error);

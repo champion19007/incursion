@@ -22,7 +22,6 @@ import { useWorkspace } from "@/hooks/store/use-workspace";
 import useKeypress from "@/hooks/use-keypress";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // plane web services
-import { EdgeUploadError } from "@/services/file.service";
 import { WorkspaceService } from "@/services/workspace.service";
 const workspaceService = new WorkspaceService();
 
@@ -155,7 +154,6 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
                     return asset_id;
                   } catch (error) {
                     console.log("Error in uploading issue asset:", error);
-                    if (error instanceof EdgeUploadError) throw error;
                     throw new Error("Asset upload failed. Please try again later.", { cause: error });
                   }
                 }}

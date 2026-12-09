@@ -6,9 +6,7 @@
 
 import React, { useMemo } from "react";
 import { observer } from "mobx-react";
-import { ChevronRight, Ellipsis } from "lucide-react";
-import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
+import { Ellipsis } from "lucide-react";
 // plane imports
 import {
   WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS,
@@ -16,13 +14,8 @@ import {
   WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS_LINKS,
 } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
-import { WorkItemsIcon } from "@plane/propel/icons";
-import { cn, joinUrlPath } from "@plane/utils";
 // components
-import { SIDEBAR_SECTION_LABEL, SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
-import useLocalStorage from "@/hooks/use-local-storage";
-import { useLayoutMode } from "@/lib/layout-choice";
-import { modeKind } from "@/lib/workspace-mode";
+import { SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
 // store hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import {
@@ -30,21 +23,11 @@ import {
   useWorkspaceNavigationPreferences,
 } from "@/hooks/use-navigation-preferences";
 import { SidebarItemBase } from "./sidebar-item";
-import { ALL_WORK_HREF, isAllWorkActive, isViewsActive } from "./sidebar-sections";
+import { isViewsActive } from "./sidebar-sections";
 
 export const SidebarMenuItems = observer(function SidebarMenuItems() {
   // store hooks
-  const { isExtendedSidebarOpened, toggleExtendedSidebar, toggleSidebar } = useAppTheme();
-  const { workspaceSlug } = useParams();
-  const pathname = usePathname();
-  // Workspace-wide pages sit in one group, like Linear's "Workspace" and Asana's "Insights": shut
-  // until opened in the Simple layout, open in Project manager, then as each person leaves it.
-  const isProjectManager = modeKind(useLayoutMode()) === "agile";
-  const { storedValue, setValue: setWorkspaceOpen } = useLocalStorage<boolean | null>(
-    "qq-sidebar-workspace-open",
-    null
-  );
-  const workspaceOpen = storedValue ?? isProjectManager;
+  const { isExtendedSidebarOpened, toggleExtendedSidebar } = useAppTheme();
   // hooks
   const { preferences: personalPreferences } = usePersonalNavigationPreferences();
   const { preferences: workspacePreferences, isWorkspaceItemPinned } = useWorkspaceNavigationPreferences();
@@ -87,68 +70,37 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
     [workspacePreferences]
   );
 
-  // Top: Home and Your work. Then the Workspace group: All work, the workspace pages in
-  // their saved order, and Customize. Pinned and Projects follow (sidebar.tsx).
+  // Main: Home, Your work, then the workspace links in their saved order, then Customize.
   return (
-    <>
-      <div data-tour="sidebar-nav" className="flex flex-col gap-0.5">
-        {filteredStaticNavigationItems.map((item) => (
-          <SidebarItemBase key={item.key} item={item} />
-        ))}
-      </div>
-      <div className="flex flex-col gap-0.5">
+    <div data-tour="sidebar-nav" className="flex flex-col gap-0.5">
+      {filteredStaticNavigationItems.map((item) => (
+        <SidebarItemBase key={item.key} item={item} />
+      ))}
+      {sortedNavigationItems.map((item) => (
+        <SidebarItemBase key={item.key} item={item} />
+      ))}
+      {/* More holds what is unpinned. With everything pinned it is still the way to unpin
+          and reorder, so it stays, named for that. */}
+      <SidebarNavItem>
         <button
           type="button"
-          className="flex h-7 w-full items-center justify-between rounded-sm px-2 text-left"
-          aria-expanded={workspaceOpen}
-          onClick={() => setWorkspaceOpen(!workspaceOpen)}
+          onClick={() => toggleExtendedSidebar()}
+          className="flex flex-grow items-center gap-1.5 text-13 font-medium text-tertiary"
+          id="extended-sidebar-toggle"
+          aria-label={t(isExtendedSidebarOpened ? "Hide more items" : "Show more items")}
         >
-          <span className={SIDEBAR_SECTION_LABEL}>{t("Workspace")}</span>
-          <ChevronRight
-            className={cn("size-3 text-placeholder transition-transform", { "rotate-90": workspaceOpen })}
-          />
+          <Ellipsis className="size-4 flex-shrink-0" />
+          <span>
+            {t(
+              isExtendedSidebarOpened
+                ? "Hide"
+                : sortedNavigationItems.some((item) => !isWorkspaceItemPinned(item.key))
+                  ? "More"
+                  : "Customize"
+            )}
+          </span>
         </button>
-        {workspaceOpen && (
-          <>
-            <Link
-              href={joinUrlPath(workspaceSlug?.toString() ?? "", ALL_WORK_HREF)}
-              onClick={() => window.innerWidth < 768 && toggleSidebar()}
-            >
-              <SidebarNavItem isActive={isAllWorkActive(pathname)}>
-                <span className="flex items-center gap-1.5 text-13 font-medium">
-                  <WorkItemsIcon className="size-4 flex-shrink-0" />
-                  {t("All work")}
-                </span>
-              </SidebarNavItem>
-            </Link>
-            {sortedNavigationItems.map((item) => (
-              <SidebarItemBase key={item.key} item={item} />
-            ))}
-            {/* More holds what is unpinned. With everything pinned it is still the way to unpin
-                and reorder, so it stays, named for that. */}
-            <SidebarNavItem>
-              <button
-                type="button"
-                onClick={() => toggleExtendedSidebar()}
-                className="flex flex-grow items-center gap-1.5 text-13 font-medium text-tertiary"
-                id="extended-sidebar-toggle"
-                aria-label={t(isExtendedSidebarOpened ? "Hide more items" : "Show more items")}
-              >
-                <Ellipsis className="size-4 flex-shrink-0" />
-                <span>
-                  {t(
-                    isExtendedSidebarOpened
-                      ? "Hide"
-                      : sortedNavigationItems.some((item) => !isWorkspaceItemPinned(item.key))
-                        ? "More"
-                        : "Customize"
-                  )}
-                </span>
-              </button>
-            </SidebarNavItem>
-          </>
-        )}
-      </div>
-    </>
+      </SidebarNavItem>
+    </div>
   );
 });

@@ -453,15 +453,18 @@ export class AuthDO extends DurableObject<Env> {
   }
 
   private insertUser(email: string, displayName: string, passwordHash: string | null): TUserRow {
-    const isFirstUser = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM users").one().n === 0;
-    const listed = this.listedAdmins().includes(email);
+    const admins = this.listedAdmins();
+    // With no INSTANCE_ADMIN_EMAILS, the first account on a fresh instance administers it (as in
+    // Plane's instance setup). With a list, only listed addresses do: otherwise whoever signs up
+    // first on a new public deployment would become its admin.
+    const isFirstUser =
+      admins.length === 0 && this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM users").one().n === 0;
+    const listed = admins.includes(email);
     const row: TUserRow = {
       id: crypto.randomUUID(),
       email,
       display_name: displayName,
       password_hash: passwordHash,
-      // The first account on a fresh instance administers it (same as Plane's instance setup).
-      // A listed address administers it too (INSTANCE_ADMIN_EMAILS).
       is_instance_admin: isFirstUser || listed ? 1 : 0,
       avatar_url: "",
       cover_url: "",

@@ -76,6 +76,20 @@ export class FilesDO extends DurableObject<unknown> {
     });
   }
 
+  /** Deletes the objects under `prefix` uploaded before `before`: what an R2 lifecycle rule does. */
+  expire(prefix: string, before: number) {
+    const match = "substr(key, 1, ?) = ? AND uploaded < ?";
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec(
+        `DELETE FROM chunks WHERE key IN (SELECT key FROM objects WHERE ${match})`,
+        prefix.length,
+        prefix,
+        before
+      );
+      this.sql.exec(`DELETE FROM objects WHERE ${match}`, prefix.length, prefix, before);
+    });
+  }
+
   /** Keys in order; the cursor is the last key of the previous page. */
   list(prefix: string, cursor: string | undefined, limit: number) {
     const rows = this.sql
@@ -96,6 +110,10 @@ export class FilesDO extends DurableObject<unknown> {
 }
 
 type TFilesStub = DurableObjectStub<FilesDO>;
+
+/** The one FilesDO that holds every file. */
+export const filesStub = (namespace: DurableObjectNamespace<FilesDO>): TFilesStub =>
+  namespace.get(namespace.idFromName("files"));
 
 const r2Object = (meta: TMeta) => ({
   key: meta.key,
@@ -137,7 +155,7 @@ const objectBody = (stub: TFilesStub, meta: TMeta) => {
 export const filesBucket = (namespace: DurableObjectNamespace<FilesDO>): R2Bucket => {
   // A stub belongs to the request that made it (workerd refuses I/O across requests), and this
   // bucket lives for the whole isolate, so each call gets its own.
-  const files = (): TFilesStub => namespace.get(namespace.idFromName("files"));
+  const files = () => filesStub(namespace);
   const bucket = {
     async put(key: string, value: unknown, options?: R2PutOptions) {
       const data = await new Response(value as BodyInit | null).arrayBuffer();

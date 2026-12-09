@@ -254,10 +254,11 @@ example; not run for this page).
 
 **Database exports.** The Worker's nightly exports and the 03:07 restore test run self-hosted
 too, into the file store on the volume, and the admin calls below work the same way (the
-workspace export, list and restore were run on the Docker image). One difference, found by
-reading the code and not run: the file store has no lifecycle rule, so exports are never
-deleted, and after 15 days the restore test reports "Exports older than 14 days still exist"
-every day.
+workspace export, list and restore were run on the Docker image). The file store has no
+lifecycle rule, so the hourly job does its work: each run deletes everything under `backups/`
+uploaded more than 14 days ago, as the rule does on Cloudflare (`CronDO` in
+[`selfhost/entry.ts`](../apps/edge/selfhost/entry.ts), tested in `selfhost/files.test.ts`). The
+archives above are separate and follow `BACKUP_KEEP`.
 
 ## Restore a workspace
 

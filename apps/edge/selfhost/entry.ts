@@ -13,7 +13,7 @@ import worker, { AuthDO as CloudAuthDO, WorkspaceDO as CloudWorkspaceDO } from "
 import { defaultDeps } from "../src/ops/alerts";
 import { runScheduled } from "../src/ops/scheduled";
 import { staticAssets } from "./assets";
-import { FilesDO, filesBucket } from "./files";
+import { FilesDO, filesBucket, filesStub } from "./files";
 
 export { FilesDO };
 
@@ -56,13 +56,15 @@ export class WorkspaceDO extends CloudWorkspaceDO {
 }
 
 const HOUR_MS = 60 * 60 * 1000;
+/** On Cloudflare the bucket's lifecycle rule deletes `backups/` after 14 days (docs/operations.md). */
+const BACKUP_RETENTION_MS = 14 * 24 * HOUR_MS;
 /** Minute 7 of the next hour, like the Cloudflare trigger "7 * * * *". */
 export const nextRun = (now: number) => {
   const thisHour = Math.floor(now / HOUR_MS) * HOUR_MS + 7 * 60 * 1000;
   return thisHour > now ? thisHour : thisHour + HOUR_MS;
 };
 
-/** Stands in for the hourly Cron Trigger. */
+/** Stands in for the hourly Cron Trigger, and for the R2 lifecycle rule on `backups/`. */
 export class CronDO extends DurableObject<TSelfHostEnv> {
   async start() {
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(nextRun(Date.now()));
@@ -70,6 +72,7 @@ export class CronDO extends DurableObject<TSelfHostEnv> {
 
   override async alarm() {
     try {
+      await filesStub(this.env.FILES_STORE).expire("backups/", Date.now() - BACKUP_RETENTION_MS);
       await runScheduled(appEnv(this.env), defaultDeps());
     } finally {
       await this.ctx.storage.setAlarm(nextRun(Date.now()));

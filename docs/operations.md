@@ -183,50 +183,9 @@ the new code.
 
 ## Backups and restore
 
-Each workspace exports itself once a day, when its daily alarm runs, to
-`backups/workspaces/<workspace-id>/<YYYY-MM-DD>.json.gz` in the R2 bucket. The account database
-(users, sessions, the workspace list) exports to `backups/auth/<YYYY-MM-DD>.json.gz` the same way.
-Exports are kept 14 days.
-
-Exports contain password hashes. Never make the bucket public, and never copy an export
-anywhere else.
-
-**Export now** (for example, before a risky change):
-`admin -d '{}' $HOST/api/admin/workspaces/<slug>/backup`. For the account database:
-`admin -d '{}' $HOST/api/admin/auth/backup`.
-
-### Restore a workspace
-
-1. Pick the date. `admin $HOST/api/admin/workspaces/<slug>/backups` lists the exports, newest
-   first.
-2. `admin -d '{"date":"YYYY-MM-DD"}' $HOST/api/admin/workspaces/<slug>/restore`
-   - It replaces all of the workspace's data with the export, in one transaction.
-   - Every connected browser reloads its copy. Browsers that saw changes made after the export
-     also reload when they next connect.
-   - Edits a browser made offline after the export are still sent. The server checks them
-     against the restored data as usual.
-3. The response has `expected` (from the export) and `actual` (after the restore) row counts.
-   They must be equal.
-
-### A workspace was deleted by mistake
-
-An admin's delete (Settings > General) first writes a final export to
-`backups/workspaces/<workspace id>/<day>.json.gz`, then removes the workspace, its uploaded files
-and people's own data for it. If the export cannot be written, nothing is deleted.
-
-- The export is kept for 14 days (the R2 lifecycle rule), then it is gone for good.
-- Uploaded files are not in the export; attachments and images are lost.
-- There is no one-step restore for a deleted workspace: the restore above needs the workspace
-  to exist. Bringing one back is manual engineering work from that export.
-
-### Restore the account database
-
-`admin -d '{"date":"YYYY-MM-DD"}' $HOST/api/admin/auth/restore`.
-
-- It restores users and the workspace list, and ends every session, so everyone signs in again.
-- Accounts created after the export are gone. Their owners sign up again and are added back to
-  their workspaces.
-- Do this only if the account database itself is damaged.
+Each workspace and the account database export themselves to R2 once a day; exports are kept
+14 days and tested by the daily restore test. The format, the schedule and every restore step
+(a workspace, the account database, a deleted workspace) are in [backups.md](backups.md).
 
 ## Rotate secrets
 
@@ -308,9 +267,9 @@ The restore test runs daily at 03:07 UTC on one random workspace. It also checks
    It names the workspace and each problem.
 2. Treat it as urgent: until it is fixed, a real restore may also fail.
 3. By problem:
-   - **No recent export:** run "Export now" for that workspace and read the error it returns.
+   - **No recent export:** export that workspace now ([backups.md](backups.md#on-cloudflare)) and read the error it returns.
    - **Old exports still exist:** the lifecycle rule is missing. Add it (First-time setup,
-     step 1).
+     step 2).
    - **Row counts differ:** the export or restore code has a bug. Fix it with a test that
      reproduces it.
 4. Rerun the test: `admin -d '{}' $HOST/api/admin/restore-test`.

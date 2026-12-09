@@ -141,8 +141,14 @@ export function CustomImageUploader(props: CustomImageUploaderProps) {
     const meta = imageComponentImageFileMap?.get(imageEntityId ?? "");
     if (meta) {
       if (meta.event === "drop" && "file" in meta) {
-        hasTriedUploadingOnMountRef.current = true;
-        uploadFile(meta.file);
+        // Start once ProseMirror has finished the update that mounted this view (it renders node
+        // views synchronously). The upload changes the node's attributes, and changing them in the
+        // middle of that update rebuilt the view, whose new copy sent the file a second time.
+        const timer = setTimeout(() => {
+          hasTriedUploadingOnMountRef.current = true;
+          void uploadFile(meta.file);
+        });
+        return () => clearTimeout(timer);
       } else if (meta.event === "insert" && fileInputRef.current && !hasTriggeredFilePickerRef.current) {
         if (meta.hasOpenedFileInputOnce) return;
         if (!isTouchDevice) {

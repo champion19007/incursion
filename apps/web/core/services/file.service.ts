@@ -53,6 +53,16 @@ export enum TFileAssetType {
   WORKSPACE_LOGO = "WORKSPACE_LOGO",
 }
 
+/** A clear message for a workspace upload the server refused (it answers with a code). */
+export const edgeUploadErrorMessage = (error: unknown) => {
+  const code = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
+  if (code === "workspace_storage_full")
+    return "This workspace has used all the storage an instance admin allowed. Remove some files, or ask an instance admin to raise the limit.";
+  if (code === "storage_full") return "Storage on this server is nearly full. Please tell your administrator.";
+  if (code === "file_too_large") return "Files can be up to 25 MB.";
+  return "The file could not be uploaded.";
+};
+
 /**
  * Edge: an image inside a document goes to the app's own server (same origin, so storage needs no
  * CORS rule) into the folder for document images. Its asset id is the stored key, base64url, which
@@ -64,12 +74,16 @@ const uploadEditorAssetToEdge = async (
   uploadProgressHandler?: AxiosRequestConfig["onUploadProgress"]
 ): Promise<TFileSignedURLResponse> => {
   const meta = await getFileMetaDataForUpload(file);
-  const stored = await axios.put<{ key: string }>(`/api/workspaces/${workspaceSlug}/files/upload`, file, {
-    params: { name: meta.name, kind: "editor" },
-    headers: { "content-type": meta.type || "application/octet-stream" },
-    withCredentials: true,
-    onUploadProgress: uploadProgressHandler,
-  });
+  const stored = await axios
+    .put<{ key: string }>(`/api/workspaces/${workspaceSlug}/files/upload`, file, {
+      params: { name: meta.name, kind: "editor" },
+      headers: { "content-type": meta.type || "application/octet-stream" },
+      withCredentials: true,
+      onUploadProgress: uploadProgressHandler,
+    })
+    .catch((error: unknown) => {
+      throw new Error(edgeUploadErrorMessage(error));
+    });
   const assetId = btoa(String.fromCharCode(...new TextEncoder().encode(stored.data.key)))
     .replaceAll("+", "-")
     .replaceAll("/", "_")

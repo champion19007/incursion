@@ -73,6 +73,9 @@ export type TSession = {
 export type TWorkspaceRef = { id: string; slug: string; name: string };
 export type TWorkspaceMode = "startup" | "combined" | "enterprise";
 export const WORKSPACE_MODES: readonly TWorkspaceMode[] = ["startup", "combined", "enterprise"];
+export type TWorkspaceCreation = "everyone" | "admins";
+export const WORKSPACE_CREATION: readonly TWorkspaceCreation[] = ["everyone", "admins"];
+export type TInstanceSettings = { workspaceCreation: TWorkspaceCreation; attachmentCapMb: number | null };
 export type TWorkspaceListItem = TWorkspaceRef & {
   role: number;
   logoUrl: string;
@@ -358,6 +361,54 @@ export class AuthDO extends DurableObject<Env> {
       "INSERT INTO r2_usage (id, stored_bytes, month, writes) VALUES (1, ?, '', 0) ON CONFLICT(id) DO UPDATE SET stored_bytes = excluded.stored_bytes",
       bytes
     );
+  }
+
+  /** Each workspace's real stored bytes, from the daily recount; workspaces not listed hold none. */
+  setWorkspaceStoredBytes(bytesByWorkspace: Record<string, number>) {
+    this.sql.exec("UPDATE workspaces SET stored_bytes = 0");
+    for (const [id, bytes] of Object.entries(bytesByWorkspace)) {
+      this.sql.exec("UPDATE workspaces SET stored_bytes = ? WHERE id = ?", bytes, id);
+    }
+  }
+
+  /** Instance admin guardrails, with the defaults (anyone creates workspaces, no cap) until saved. */
+  instanceSettings(): TInstanceSettings {
+    const row = this.sql
+      .exec<{ workspace_creation: TWorkspaceCreation; attachment_cap_mb: number | null }>(
+        "SELECT workspace_creation, attachment_cap_mb FROM instance_settings"
+      )
+      .toArray()[0];
+    return {
+      workspaceCreation: row?.workspace_creation ?? "everyone",
+      attachmentCapMb: row?.attachment_cap_mb ?? null,
+    };
+  }
+
+  setInstanceSettings(settings: TInstanceSettings): TInstanceSettings {
+    this.sql.exec(
+      "INSERT INTO instance_settings (id, workspace_creation, attachment_cap_mb) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET workspace_creation = excluded.workspace_creation, attachment_cap_mb = excluded.attachment_cap_mb",
+      settings.workspaceCreation,
+      settings.attachmentCapMb
+    );
+    return this.instanceSettings();
+  }
+
+  /**
+   * A file upload into a workspace: refused past the workspace's cap (instance settings), then
+   * past the bucket's free-plan ceiling; counted against both when accepted.
+   */
+  reserveUpload(workspaceId: string, bytes: number): "workspace_storage_full" | "storage_full" | null {
+    const cap = this.instanceSettings().attachmentCapMb;
+    if (cap !== null) {
+      const used =
+        this.sql
+          .exec<{ stored_bytes: number }>("SELECT stored_bytes FROM workspaces WHERE id = ?", workspaceId)
+          .toArray()[0]?.stored_bytes ?? 0;
+      if (used + bytes > cap * 1024 * 1024) return "workspace_storage_full";
+    }
+    if (!this.reserveR2Write(bytes, "upload")) return "storage_full";
+    this.sql.exec("UPDATE workspaces SET stored_bytes = stored_bytes + ? WHERE id = ?", bytes, workspaceId);
+    return null;
   }
 
   /**

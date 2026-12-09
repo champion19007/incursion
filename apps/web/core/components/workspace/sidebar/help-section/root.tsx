@@ -7,7 +7,17 @@
 import React, { useState } from "react";
 import { observer } from "mobx-react";
 import { cn } from "@plane/utils";
-import { Activity, Compass, GraduationCap, HelpCircle, Inbox, MessageSquare, Shield, Sprout } from "lucide-react";
+import {
+  Activity,
+  Compass,
+  GraduationCap,
+  HelpCircle,
+  Inbox,
+  MessageSquare,
+  Settings2,
+  Shield,
+  Sprout,
+} from "lucide-react";
 import useSWR from "swr";
 import { useTranslation } from "@plane/i18n";
 // ui
@@ -16,6 +26,7 @@ import { CustomMenu } from "@plane/ui";
 import { DiagnosticsModal } from "@/components/feedback/diagnostics-modal";
 import { FeedbackInboxModal } from "@/components/feedback/feedback-inbox-modal";
 import { FeedbackModal, openFeedback } from "@/components/feedback/feedback-modal";
+import { InstanceSettingsModal } from "@/components/feedback/instance-settings-modal";
 import { PlaneVersionNumber } from "@/components/global/version-number";
 // hooks
 import { restartTours } from "@/components/tutorials/progress";
@@ -35,6 +46,7 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
   const [isNeedHelpOpen, setIsNeedHelpOpen] = useState(false);
   const [isInboxOpen, setIsInboxOpen] = useState(false);
   const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   // Instance admins also read what everyone sent.
   const { data: adminStatus } = useSWR("CURRENT_USER_INSTANCE_ADMIN", () =>
     userService.currentUserInstanceAdminStatus()
@@ -47,6 +59,7 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
         <>
           <FeedbackInboxModal isOpen={isInboxOpen} onClose={() => setIsInboxOpen(false)} />
           <DiagnosticsModal isOpen={isDiagnosticsOpen} onClose={() => setIsDiagnosticsOpen(false)} />
+          <InstanceSettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
         </>
       )}
 
@@ -108,6 +121,14 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
             <div className="flex items-center gap-x-2 rounded-sm text-11">
               <Activity className="h-3.5 w-3.5 text-secondary" size={14} />
               <span className="text-11">Diagnostics</span>
+            </div>
+          </CustomMenu.MenuItem>
+        )}
+        {adminStatus?.is_instance_admin && (
+          <CustomMenu.MenuItem onClick={() => setIsSettingsOpen(true)}>
+            <div className="flex items-center gap-x-2 rounded-sm text-11">
+              <Settings2 className="h-3.5 w-3.5 text-secondary" size={14} />
+              <span className="text-11">Instance settings</span>
             </div>
           </CustomMenu.MenuItem>
         )}

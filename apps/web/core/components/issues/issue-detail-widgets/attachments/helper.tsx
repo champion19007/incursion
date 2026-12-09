@@ -50,7 +50,8 @@ export const useAttachmentOperations = (
           },
           error: {
             title: "Attachment not uploaded",
-            message: () => "The attachment could not be uploaded",
+            message: (error) =>
+              (error as unknown as { error?: string } | undefined)?.error ?? "The attachment could not be uploaded",
           },
         });
 

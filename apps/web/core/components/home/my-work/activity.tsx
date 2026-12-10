@@ -17,10 +17,10 @@ import { Panel, PanelEmpty, PanelLoader, useRefreshOnEdgeChange, WorkItemLink } 
 const notificationService = new WorkspaceNotificationService();
 const PAGE = 30;
 
-type TProps = { workspaceSlug: string; userId: string; className?: string };
+type TProps = { workspaceSlug: string; userId: string; className?: string; action?: React.ReactNode };
 
 /** What happened on the person's work items (their inbox notifications), newest first, by day. */
-export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug, className }: TProps) {
+export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug, className, action }: TProps) {
   const [tab, setTab] = useState<TActivityTab>("all");
   const [shown, setShown] = useState(PAGE);
   // The inbox lists mentions apart from everything else, so read both and merge them.
@@ -41,6 +41,7 @@ export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug
     <Panel
       title="Activity"
       className={className}
+      action={action}
       tabs={
         <div role="tablist" aria-label="Activity" className="flex border-b border-subtle px-2">
           {ACTIVITY_TABS.map((option) => (

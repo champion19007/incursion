@@ -11,7 +11,6 @@ import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view
 import { PageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
-import { WorkspaceSettingsTabHeader } from "@/components/settings/workspace/tab-header";
 import { ApprovedDomains } from "@/components/workspace/settings/approved-domains";
 import { ScimProvisioning } from "@/components/workspace/settings/scim-provisioning";
 import { useWorkspace } from "@/hooks/store/use-workspace";
@@ -26,7 +25,7 @@ function SecurityPage() {
   if (workspaceUserInfo && !isAdmin) return <NotAuthorizedView section="settings" className="h-auto" />;
 
   return (
-    <SettingsContentWrapper header={<WorkspaceSettingsTabHeader tab="security" />} hugging>
+    <SettingsContentWrapper hugging>
       <PageHead title={currentWorkspace?.name ? `${currentWorkspace.name} - Security` : undefined} />
       <div className="flex w-full flex-col gap-y-6">
         <SettingsHeading

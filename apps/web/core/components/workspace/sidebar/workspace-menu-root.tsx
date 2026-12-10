@@ -8,12 +8,11 @@ import { Fragment, useState, useEffect } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
 // icons
-import { ChevronsUpDown, CirclePlus, LogOut, Mails } from "lucide-react";
+import { ChevronsUpDown, CirclePlus, Mails } from "lucide-react";
 // ui
 import { Menu, Transition } from "@headlessui/react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { IWorkspace } from "@plane/types";
 import { Loader } from "@plane/ui";
 import { orderWorkspacesList, cn } from "@plane/utils";
@@ -38,7 +37,6 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
   const { toggleSidebar, toggleAnySidebarDropdown } = useAppTheme();
   const { config } = useInstance();
   const { data: currentUser } = useUser();
-  const { signOut } = useUser();
   const { updateUserProfile } = useUserProfile();
   const { currentWorkspace: activeWorkspace, workspaces } = useWorkspace();
   // derived values
@@ -49,16 +47,6 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
   const [isWorkspaceMenuOpen, setIsWorkspaceMenuOpen] = useState(false);
 
   const handleWorkspaceNavigation = (workspace: IWorkspace) => updateUserProfile({ last_workspace_id: workspace?.id });
-
-  const handleSignOut = async () => {
-    await signOut().catch(() =>
-      setToast({
-        type: TOAST_TYPE.ERROR,
-        title: t("auth.sign_out.toast.error.title"),
-        message: t("auth.sign_out.toast.error.message"),
-      })
-    );
-  };
 
   const handleItemClick = () => {
     if (window.innerWidth < 768) {
@@ -81,7 +69,7 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
         "flex-grow justify-stretch truncate text-left": variant === "top-navigation",
       })}
     >
-      {({ open, close }: { open: boolean; close: () => void }) => {
+      {({ open }: { open: boolean }) => {
         // Update local state directly
         if (isWorkspaceMenuOpen !== open) {
           setIsWorkspaceMenuOpen(open);
@@ -168,7 +156,6 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
                             activeWorkspace={activeWorkspace}
                             handleItemClick={handleItemClick}
                             handleWorkspaceNavigation={handleWorkspaceNavigation}
-                            handleClose={close}
                           />
                         ))}
                       </div>
@@ -203,18 +190,6 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
                         {t("workspace_invites")}
                       </Menu.Item>
                     </Link>
-
-                    <div className="w-full">
-                      <Menu.Item
-                        as="button"
-                        type="button"
-                        className="flex w-full items-center gap-2 rounded-sm px-2 py-1 text-13 font-medium text-danger-primary hover:bg-layer-transparent-hover"
-                        onClick={handleSignOut}
-                      >
-                        <LogOut className="size-4 flex-shrink-0" />
-                        {t("sign_out")}
-                      </Menu.Item>
-                    </div>
                   </div>
                 </div>
               </Menu.Items>

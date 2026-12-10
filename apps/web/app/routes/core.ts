@@ -278,6 +278,12 @@ export const coreRoutes: RouteConfigEntry[] = [
       // SETTINGS SECTION
       // ====================================================================
       layout("./(all)/[workspaceSlug]/(settings)/layout.tsx", [
+        // Your account, inside the same settings menu as the workspace and project pages
+        route(
+          ":workspaceSlug/settings/account/:profileTabId",
+          "./(all)/[workspaceSlug]/(settings)/settings/account/[profileTabId]/page.tsx"
+        ),
+
         // --------------------------------------------------------------------
         // WORKSPACE SETTINGS
         // --------------------------------------------------------------------

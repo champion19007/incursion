@@ -5,19 +5,26 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { GROUPED_PROFILE_SETTINGS, GROUPED_WORKSPACE_SETTINGS, WORKSPACE_SETTINGS } from "@plane/constants";
-import { getSettingsNavHref, SETTINGS_NAV_GROUPS } from "./nav-groups";
+import {
+  GROUPED_PROFILE_SETTINGS,
+  GROUPED_PROJECT_SETTINGS,
+  GROUPED_WORKSPACE_SETTINGS,
+  WORKSPACE_SETTINGS,
+} from "@plane/constants";
+import { getSettingsNavHref, getSettingsNavLabel, SETTINGS_NAV_GROUPS } from "./nav-groups";
 
 const newHrefs = SETTINGS_NAV_GROUPS.flatMap((group) => group.items).map((item) =>
   getSettingsNavHref(item, "acme", "p1")
 );
 
 describe("SETTINGS_NAV_GROUPS", () => {
-  it("has the three groups in order", () => {
+  it("has the five groups in order", () => {
     expect(SETTINGS_NAV_GROUPS.map((group) => group.label)).toEqual([
-      "Your account",
-      "Workspace",
-      "Features and workflow",
+      "My account",
+      "Workspace settings",
+      "Workspace features",
+      "Project settings",
+      "Developer",
     ]);
   });
 
@@ -32,7 +39,7 @@ describe("SETTINGS_NAV_GROUPS", () => {
   it("lists every route of the old profile settings menu exactly once", () => {
     const oldHrefs = Object.values(GROUPED_PROFILE_SETTINGS)
       .flat()
-      .map((item) => `/settings/profile/${item.key}/`);
+      .map((item) => `/acme/settings/account/${item.key}/`);
     for (const href of oldHrefs) expect(newHrefs.filter((h) => h === href)).toHaveLength(1);
   });
 
@@ -51,5 +58,21 @@ describe("SETTINGS_NAV_GROUPS", () => {
 
   it("builds project links under the chosen project", () => {
     expect(newHrefs).toContain("/acme/settings/projects/p1/states/");
+  });
+
+  it("lists every page of the old project settings menu exactly once", () => {
+    const oldHrefs = Object.values(GROUPED_PROJECT_SETTINGS)
+      .flat()
+      .map((item) => `/acme/settings/projects/p1${item.href}/`);
+    expect(oldHrefs.length).toBeGreaterThan(0);
+    for (const href of oldHrefs) expect(newHrefs.filter((h) => h === href)).toHaveLength(1);
+  });
+
+  it("names the page for the title, the longest matching link winning", () => {
+    expect(getSettingsNavLabel("/acme/settings/", "acme")).toBe("General");
+    expect(getSettingsNavLabel("/acme/settings/webhooks/w1/", "acme")).toBe("Webhooks and API");
+    expect(getSettingsNavLabel("/acme/settings/account/preferences/", "acme")).toBe("Preferences");
+    expect(getSettingsNavLabel("/acme/settings/projects/p1/", "acme", "p1")).toBe("General");
+    expect(getSettingsNavLabel("/acme/settings/projects/p1/labels/", "acme", "p1")).toBe("Labels");
   });
 });

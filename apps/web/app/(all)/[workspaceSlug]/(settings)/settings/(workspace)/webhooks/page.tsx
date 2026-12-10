@@ -25,7 +25,6 @@ import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUserPermissions } from "@/hooks/store/user";
 // local imports
 import type { Route } from "./+types/page";
-import { WebhooksWorkspaceSettingsHeader } from "./header";
 
 function WebhooksListPage({ params }: Route.ComponentProps) {
   // states
@@ -62,7 +61,7 @@ function WebhooksListPage({ params }: Route.ComponentProps) {
   if (!webhooks) return <WebhookSettingsLoader />;
 
   return (
-    <SettingsContentWrapper header={<WebhooksWorkspaceSettingsHeader />}>
+    <SettingsContentWrapper>
       <PageHead title={pageTitle} />
       <div className="w-full">
         <CreateWebhookModal

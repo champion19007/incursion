@@ -18,7 +18,6 @@ import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
 // local imports
-import { LabelsProjectSettingsHeader } from "./header";
 
 function LabelsSettingsPage() {
   // store hooks
@@ -53,7 +52,7 @@ function LabelsSettingsPage() {
   }
 
   return (
-    <SettingsContentWrapper header={<LabelsProjectSettingsHeader />}>
+    <SettingsContentWrapper>
       <PageHead title={pageTitle} />
       <div ref={scrollableContainerRef} className="size-full">
         <ProjectSettingsLabelList />

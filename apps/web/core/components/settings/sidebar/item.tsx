@@ -19,8 +19,8 @@ export function SettingsSidebarItem(props: Props) {
   const { as, isActive, label } = props;
   // common class
   const className = cn(
-    // 28px rows, no icon; the open page is marked the same way as in the main sidebar.
-    "relative flex h-7 items-center gap-2 rounded-md px-3 text-left text-13 font-medium text-secondary transition-colors",
+    // 32px rows, no icon; the open page is marked the same way as in the main sidebar.
+    "relative flex h-8 items-center gap-2 rounded-md px-3 text-left text-13 font-medium text-secondary transition-colors",
     {
       [SIDEBAR_ACTIVE_ROW]: isActive,
       "hover:bg-layer-transparent-hover": !isActive,

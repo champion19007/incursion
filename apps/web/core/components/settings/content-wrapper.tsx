@@ -1,31 +1,47 @@
-/**
- * Copyright (c) 2023-present Plane Software, Inc. and contributors
- * SPDX-License-Identifier: AGPL-3.0-only
- * See the LICENSE file for details.
- */
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Incursion contributors
 
+import { observer } from "mobx-react";
+import { useParams, usePathname } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 // plane imports
 import { ScrollArea } from "@plane/propel/scrollarea";
 import { cn } from "@plane/utils";
-// components
-import { AppHeader } from "@/components/core/app-header";
+// local imports
+import { getSettingsNavLabel } from "./workspace/sidebar/nav-groups";
+
+/** "Settings › Page" over a full-width rule, as in Shortcut. The page name comes from the settings menu. */
+export const SettingsTitle = observer(function SettingsTitle() {
+  const { workspaceSlug = "", projectId } = useParams();
+  const pathname = usePathname();
+  const label = getSettingsNavLabel(pathname, workspaceSlug.toString(), projectId?.toString());
+
+  return (
+    <div className="shrink-0 border-b border-subtle px-page-x py-5 lg:px-8">
+      <h1 className="flex items-center gap-1.5 text-18 font-medium">
+        <span className="text-tertiary">Settings</span>
+        {label && (
+          <>
+            <ChevronRight className="size-4 text-placeholder" aria-hidden />
+            <span className="text-primary">{label}</span>
+          </>
+        )}
+      </h1>
+    </div>
+  );
+});
 
 type Props = {
   children: React.ReactNode;
-  header?: React.ReactNode;
   hugging?: boolean;
 };
 
 export function SettingsContentWrapper(props: Props) {
-  const { children, header, hugging = false } = props;
+  const { children, hugging = false } = props;
 
   return (
     <div className="@container flex size-full grow flex-col overflow-hidden">
-      {header && (
-        <div className="w-full shrink-0">
-          <AppHeader header={header} />
-        </div>
-      )}
+      <SettingsTitle />
       <ScrollArea scrollType="hover" orientation="vertical" size="sm" className="size-full grow overflow-y-scroll">
         <div
           className={cn("qq-settings py-6", {

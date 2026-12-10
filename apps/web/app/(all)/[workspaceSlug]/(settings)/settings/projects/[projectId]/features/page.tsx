@@ -19,7 +19,6 @@ import { ProjectSettingsFeatureControlItem } from "@/components/settings/project
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
 import type { Route } from "./+types/page";
-import { FeaturesProjectSettingsHeader } from "./header";
 
 type TFeature = {
   property: keyof IProject;
@@ -102,7 +101,7 @@ function FeaturesSettingsPage({ params }: Route.ComponentProps) {
   }
 
   return (
-    <SettingsContentWrapper header={<FeaturesProjectSettingsHeader />}>
+    <SettingsContentWrapper>
       <PageHead title={currentProjectDetails?.name ? `${currentProjectDetails.name} settings - Features` : undefined} />
       <SettingsHeading
         title="Features"

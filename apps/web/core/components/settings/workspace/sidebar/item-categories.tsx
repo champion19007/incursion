@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { usePathname } from "next/navigation";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 // plane imports
 import { EUserPermissionsLevel } from "@plane/constants";
 // components
@@ -21,14 +21,20 @@ import { getSettingsNavHref, SETTINGS_NAV_GROUPS } from "./nav-groups";
 
 export const WorkspaceSettingsSidebarItemCategories = observer(function WorkspaceSettingsSidebarItemCategories() {
   // params
-  const { workspaceSlug = "" } = useParams();
+  const { workspaceSlug = "", projectId: projectIdInPath } = useParams();
   const pathname = usePathname();
+  const navigate = useNavigate();
   // store hooks
   const { allowPermissions } = useUserPermissions();
   const { joinedProjectIds } = useProject();
-  // project-level items open the chosen project's settings (first joined project by default)
+  // Project items open the project in the address, else the one picked here, else the first joined one.
   const [pickedProjectId, setPickedProjectId] = useState<string | null>(null);
-  const projectId = pickedProjectId ?? joinedProjectIds[0];
+  const projectId = projectIdInPath ?? pickedProjectId ?? joinedProjectIds[0];
+  // Switching project on a project page stays on the same page of the other project.
+  const pickProject = (id: string) => {
+    setPickedProjectId(id);
+    if (projectIdInPath) navigate(pathname.replace(`/projects/${projectIdInPath}/`, `/projects/${id}/`));
+  };
 
   return (
     <nav aria-label="Settings" className="mt-3 flex flex-col divide-y divide-subtle px-3 pb-3">
@@ -46,11 +52,11 @@ export const WorkspaceSettingsSidebarItemCategories = observer(function Workspac
         return (
           <div key={group.key} className="shrink-0 py-3 first:pt-0 last:pb-0">
             <div className="px-1 pb-1.5 text-12 font-semibold text-tertiary">{group.label}</div>
-            {hasProjectItems && joinedProjectIds.length > 1 && (
+            {hasProjectItems && (
               <div className="px-2 pb-2">
                 <ProjectDropdown
                   value={projectId ?? null}
-                  onChange={setPickedProjectId}
+                  onChange={pickProject}
                   multiple={false}
                   buttonVariant="border-with-text"
                   buttonContainerClassName="w-full text-left"
@@ -61,8 +67,8 @@ export const WorkspaceSettingsSidebarItemCategories = observer(function Workspac
             <div className="flex flex-col">
               {items.map((item) => {
                 const href = getSettingsNavHref(item, workspaceSlug, projectId);
-                // general is the settings root, so it must match exactly
-                const isActive = item.key === "workspace-general" ? pathname === href : pathname.startsWith(href);
+                // A General page is the root of its section, so it must match exactly.
+                const isActive = item.key.endsWith("-general") ? pathname === href : pathname.startsWith(href);
 
                 return (
                   <SettingsSidebarItem key={item.key} as="link" href={href} isActive={isActive} label={item.label} />

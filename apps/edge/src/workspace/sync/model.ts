@@ -281,7 +281,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
   // user_id is set by the server: a favourite always belongs to whoever made it.
   favorite: {
     entity_type: {
-      parse: oneOf("project", "cycle", "module", "view", "page", "folder"),
+      parse: oneOf("project", "cycle", "module", "view", "page", "issue", "folder"),
       required: true,
       createOnly: true,
     },

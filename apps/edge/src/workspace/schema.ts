@@ -1412,6 +1412,34 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 55,
+    name: "pinned work items",
+    up: (sql) => {
+      // Work items can be pinned too (Shortcut's "Pin Story"): the type check gains 'issue', which
+      // SQLite can only change by building the table again.
+      sql.exec(`
+        CREATE TABLE favorites_new (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          entity_type TEXT NOT NULL CHECK (entity_type IN ('project', 'cycle', 'module', 'view', 'page', 'issue', 'folder')),
+          entity_identifier TEXT,
+          project_id TEXT,
+          name TEXT NOT NULL DEFAULT '',
+          parent_id TEXT,
+          sequence REAL NOT NULL DEFAULT 65535,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        INSERT INTO favorites_new SELECT id, user_id, entity_type, entity_identifier, project_id, name, parent_id,
+          sequence, created_by, created_at, updated_at FROM favorites;
+        DROP TABLE favorites;
+        ALTER TABLE favorites_new RENAME TO favorites;
+        CREATE INDEX favorites_user ON favorites(user_id);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

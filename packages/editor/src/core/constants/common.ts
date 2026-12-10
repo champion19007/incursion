@@ -18,7 +18,6 @@ import {
   Heading4,
   Heading5,
   Heading6,
-  Image,
   Italic,
   List,
   ListOrdered,
@@ -161,12 +160,9 @@ export const USER_ACTION_ITEMS: ToolbarMenuItem<"quote" | "code">[] = [
   { itemKey: "code", renderKey: "code", name: "Code", icon: Code2, editors: ["lite", "document"] },
 ];
 
-export const COMPLEX_ITEMS: ToolbarMenuItem<"table" | "image">[] = [
+export const COMPLEX_ITEMS: ToolbarMenuItem<"table">[] = [
   { itemKey: "table", renderKey: "table", name: "Table", icon: Table, editors: ["document"] },
-  { itemKey: "image", renderKey: "image", name: "Image", icon: Image, editors: ["lite", "document"] },
 ];
-
-export const IMAGE_ITEM = COMPLEX_ITEMS.find((item): item is ToolbarMenuItem<"image"> => item.itemKey === "image")!;
 
 export const TOOLBAR_ITEMS: {
   [editorType in TEditorTypes]: {
@@ -178,7 +174,6 @@ export const TOOLBAR_ITEMS: {
     alignment: TEXT_ALIGNMENT_ITEMS.filter((item) => item.editors.includes("lite")),
     list: LIST_ITEMS.filter((item) => item.editors.includes("lite")),
     userAction: USER_ACTION_ITEMS.filter((item) => item.editors.includes("lite")),
-    complex: COMPLEX_ITEMS.filter((item) => item.editors.includes("lite")),
   },
   document: {
     basic: BASIC_MARK_ITEMS.filter((item) => item.editors.includes("document")),

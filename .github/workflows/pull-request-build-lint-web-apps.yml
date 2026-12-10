@@ -99,4 +99,4 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build
-        run: VITE_BACKEND=edge VITE_API_BASE_URL= pnpm turbo run build --filter=web
+        run: VITE_BACKEND=edge VITE_API_BASE_URL='' pnpm turbo run build --filter=web

@@ -23,15 +23,23 @@ export const RESTORE_TEST_HOUR_UTC = 3;
 export const recountR2 = async (env: Env) => {
   let bytes = 0;
   let objects = 0;
+  // Files under ws/<workspace id>/ also count toward that workspace's cap (instance settings).
+  const byWorkspace: Record<string, number> = {};
   let cursor: string | undefined;
   do {
     // oxlint-disable-next-line no-await-in-loop -- each page needs the previous page's cursor
     const page = await env.FILES.list(cursor ? { cursor } : {});
-    for (const object of page.objects) bytes += object.size;
+    for (const object of page.objects) {
+      bytes += object.size;
+      const workspaceId = object.key.match(/^ws\/([^/]+)\//)?.[1];
+      if (workspaceId) byWorkspace[workspaceId] = (byWorkspace[workspaceId] ?? 0) + object.size;
+    }
     objects += page.objects.length;
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
-  await authStub(env).setR2StoredBytes(bytes);
+  const auth = authStub(env);
+  await auth.setR2StoredBytes(bytes);
+  await auth.setWorkspaceStoredBytes(byWorkspace);
   return { bytes, objects };
 };
 

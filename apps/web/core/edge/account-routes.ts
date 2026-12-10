@@ -323,7 +323,8 @@ route("GET", "/api/workspaces/:slug/invitations", async (_r, context, { slug }) 
     responded_at: null,
     message: "",
     token: "",
-    invite_link: "",
+    // Signing up with this address joins the workspace, so the link works without email.
+    invite_link: `/sign-up?email=${encodeURIComponent(invitation.email)}`,
     created_at: new Date(invitation.createdAt * 1000).toISOString(),
     created_by: invitation.invitedBy,
     workspace: { id: workspace.id, name: workspace.name, slug: workspace.slug, logo_url: "" },
@@ -377,7 +378,7 @@ route("POST", "/api/workspaces/:slug/invitations", async (request, context, { sl
   if (notEmailed.length > 0) {
     return {
       email_not_sent: true,
-      message: `No email could be sent to ${notEmailed.join(", ")}. Send them this link to sign up with that address: ${globalThis.location?.origin ?? ""}/sign-up`,
+      message: `No email could be sent to ${notEmailed.join(", ")}. Copy each one's link from the invitation list (⋯ > Copy link) and send it to them.`,
     };
   }
   return { message: "Members added or invited" };

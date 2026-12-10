@@ -48,26 +48,15 @@ export type TCustomImageAttributes = {
   [ECustomImageAttributeNames.STATUS]: ECustomImageStatus;
 };
 
-export type UploadEntity = ({ event: "insert" } | { event: "drop"; file: File }) & { hasOpenedFileInputOnce?: boolean };
-
-export type InsertImageComponentProps = {
-  file?: File;
-  pos?: number;
-  event: "insert" | "drop";
-};
-
 export type CustomImageExtensionOptions = {
   getImageDownloadSource: TFileHandler["getAssetDownloadSrc"];
   getImageSource: TFileHandler["getAssetSrc"];
   restoreImage: TFileHandler["restore"];
-  uploadImage?: TFileHandler["upload"];
   duplicateImage?: TFileHandler["duplicate"];
 };
 
 export type CustomImageExtensionStorage = {
-  fileMap: Map<string, UploadEntity>;
   deletedImageSet: Map<string, boolean>;
-  maxFileSize: number;
 };
 
 export type CustomImageExtensionType = Node<CustomImageExtensionOptions, CustomImageExtensionStorage>;

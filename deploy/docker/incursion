@@ -80,7 +80,8 @@ cmd_restore() {
   [ "$answer" = restore ] || { say "Cancelled."; exit 1; }
   compose stop app backup
   compose run --rm --no-deps app restore "$(basename "$file")"
-  compose up -d
+  # Fails while the app is unhealthy (the proxy waits on it); health below decides.
+  compose up -d || true
   started
 }
 
@@ -114,7 +115,8 @@ cmd_upgrade() {
     say "Already on the newest image."
     return 0
   fi
-  compose up -d
+  # Fails while the app is unhealthy (the proxy waits on it); health below decides.
+  compose up -d || true
   if started; then
     docker image prune -f >/dev/null
     return 0
@@ -127,7 +129,7 @@ cmd_upgrade() {
   else
     set_image "$previous"
   fi
-  compose up -d --force-recreate app backup
+  compose up -d --force-recreate app backup || true
   started
   say "Rolled back. Your data is untouched; the backup above is there if you need it."
   return 1
@@ -201,9 +203,9 @@ cmd_doctor() {
 
 case ${1:-} in
   status) cmd_status ;;
-  start) compose up -d && started ;;
+  start) compose up -d || true; started ;;
   stop) compose stop ;;
-  restart) compose up -d --force-recreate && started ;;
+  restart) compose up -d --force-recreate || true; started ;;
   logs) shift; compose logs -f --tail 200 "${@:-app}" ;;
   backup) cmd_backup ;;
   restore) shift; cmd_restore "$@" ;;

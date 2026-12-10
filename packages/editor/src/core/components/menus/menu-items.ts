@@ -12,7 +12,6 @@ import {
   Heading2,
   Heading3,
   TextQuote,
-  ImageIcon,
   TableIcon,
   ListIcon,
   ListOrderedIcon,
@@ -35,7 +34,6 @@ import { CORE_EXTENSIONS } from "@/constants/extension";
 // helpers
 import {
   insertHorizontalRule,
-  insertImage,
   insertTableCommand,
   setLinkEditor,
   setText,
@@ -190,14 +188,6 @@ export const TableItem = (editor: Editor): EditorMenuItem<"table"> => ({
   icon: TableIcon,
 });
 
-export const ImageItem = (editor: Editor): EditorMenuItem<"image"> => ({
-  key: "image",
-  name: "Image",
-  isActive: () => editor?.isActive(CORE_EXTENSIONS.IMAGE) || editor?.isActive(CORE_EXTENSIONS.CUSTOM_IMAGE),
-  command: () => insertImage({ editor, event: "insert", pos: editor.state.selection.from }),
-  icon: ImageIcon,
-});
-
 export const HorizontalRuleItem = (editor: Editor): EditorMenuItem<"divider"> =>
   ({
     key: "divider",
@@ -276,7 +266,6 @@ export const getEditorMenuItems = (editor: Editor | null): EditorMenuItem<TEdito
     NumberedListItem(editor),
     QuoteItem(editor),
     TableItem(editor),
-    ImageItem(editor),
     HorizontalRuleItem(editor),
     LinkItem(editor),
     TextColorItem(editor),

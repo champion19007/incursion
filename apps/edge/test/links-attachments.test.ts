@@ -170,6 +170,31 @@ describe("work item attachments", () => {
     expect((await open(p.workspace.slug, p.member.token, key2)).status).toBe(404);
   });
 
+  it("refuses images as attachments, by type or by file name", async () => {
+    const p = await setupProject();
+    const { itemId } = await p.createItem(p.member);
+    const stored = await upload(p.workspace.slug, p.member.token, "not really a picture", "photo.png", "image/png");
+    const { key } = (await stored.json()) as { key: string };
+    const record = { work_item_id: itemId, file_key: key, size: 20 };
+    for (const image of [
+      { name: "photo.png", content_type: "image/png" },
+      { name: "photo.JPG", content_type: "application/octet-stream" },
+      { name: "scan", content_type: "image/webp" },
+    ]) {
+      expectRejected(
+        await p.run(p.member, op("work_item_attachment", "create", uuid(), { ...record, ...image })),
+        400,
+        "invalid_field"
+      );
+    }
+    expectCommitted(
+      await p.run(
+        p.member,
+        op("work_item_attachment", "create", uuid(), { ...record, name: "spec.pdf", content_type: "application/pdf" })
+      )
+    );
+  });
+
   it("downloads anything that could run script, and refuses keys from another workspace", async () => {
     const p = await setupProject();
     const svg = await upload(p.workspace.slug, p.member.token, "<svg onload=alert(1)/>", "x.svg", "image/svg+xml");

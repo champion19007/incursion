@@ -35,10 +35,16 @@ import type { WorkspaceDO } from "../src/workspace/workspace-do";
 import { callJson, connect, type TTestUser } from "./helpers";
 import { expectCommitted, setupProject, uuid } from "./sync-helpers";
 
-const makeInstanceAdmin = (user: TTestUser) =>
-  runInDurableObject(authStub(env), (_instance, state) => {
+const makeInstanceAdmin = async (user: TTestUser) => {
+  await runInDurableObject(authStub(env), (_instance, state) => {
     state.storage.sql.exec("UPDATE users SET is_instance_admin = 1 WHERE id = ?", user.id);
   });
+  // A new session: the cached one still says the user is not an admin.
+  const { body } = await callJson<{ token: string }>("/api/auth/login", {
+    body: { email: user.email, password: "a-strong-password" },
+  });
+  user.token = body.token;
+};
 
 /** Alert deps for a fixed, unique day, with captured mail. */
 let dayCounter = 0;

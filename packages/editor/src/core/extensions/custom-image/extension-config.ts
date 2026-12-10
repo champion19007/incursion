@@ -15,16 +15,10 @@ import type {
   TCustomImageAttributes,
   CustomImageExtensionType,
   CustomImageExtensionStorage,
-  InsertImageComponentProps,
 } from "./types";
 import { DEFAULT_CUSTOM_IMAGE_ATTRIBUTES } from "./utils";
 
 declare module "@tiptap/core" {
-  interface Commands<ReturnType> {
-    [CORE_EXTENSIONS.CUSTOM_IMAGE]: {
-      insertImageComponent: ({ file, pos, event }: InsertImageComponentProps) => ReturnType;
-    };
-  }
   interface Storage {
     [CORE_EXTENSIONS.CUSTOM_IMAGE]: CustomImageExtensionStorage;
   }

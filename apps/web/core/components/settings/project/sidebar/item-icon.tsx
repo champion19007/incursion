@@ -8,16 +8,7 @@ import type { LucideIcon } from "lucide-react";
 import { FileStack, LayoutGrid, Rows3, Users, Zap } from "lucide-react";
 // plane imports
 import type { ISvgIcons } from "@plane/propel/icons";
-import {
-  CycleIcon,
-  EstimatePropertyIcon,
-  IntakeIcon,
-  LabelPropertyIcon,
-  ModuleIcon,
-  PageIcon,
-  StatePropertyIcon,
-  ViewsIcon,
-} from "@plane/propel/icons";
+import { EstimatePropertyIcon, LabelPropertyIcon, StatePropertyIcon } from "@plane/propel/icons";
 import type { TProjectSettingsTabs } from "@plane/types";
 // components
 import { SettingIcon } from "@/components/icons/attachment";
@@ -25,12 +16,7 @@ import { SettingIcon } from "@/components/icons/attachment";
 export const PROJECT_SETTINGS_ICONS: Record<TProjectSettingsTabs, LucideIcon | React.FC<ISvgIcons>> = {
   general: SettingIcon,
   members: Users,
-  features_cycles: CycleIcon,
-  features_modules: ModuleIcon,
-  features_views: ViewsIcon,
-  features_pages: PageIcon,
-  features_intake: IntakeIcon,
-  features_more: LayoutGrid,
+  features: LayoutGrid,
   states: StatePropertyIcon,
   labels: LabelPropertyIcon,
   sections: Rows3,

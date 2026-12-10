@@ -63,11 +63,20 @@ function AutomationSettingsPage({ params }: Route.ComponentProps) {
           title={t("project_settings.automations.heading")}
           description={t("project_settings.automations.description")}
         />
-        <div className="mt-6">
-          <AutoArchiveAutomation handleChange={handleChange} />
-          <AutoCloseAutomation handleChange={handleChange} />
-        </div>
-        <CustomAutomationRules />
+        <CustomAutomationRules
+          builtIn={
+            <section aria-labelledby="built-in-title" className="rounded-lg border border-subtle px-5 pt-5 pb-3">
+              <h3 id="built-in-title" className="text-14 font-semibold text-primary">
+                Built in
+              </h3>
+              <p className="mt-1 text-13 text-tertiary">Housekeeping that every project can switch on.</p>
+              <div className="mt-2 [&>*:last-child>div]:border-b-0">
+                <AutoArchiveAutomation handleChange={handleChange} />
+                <AutoCloseAutomation handleChange={handleChange} />
+              </div>
+            </section>
+          }
+        />
       </section>
     </SettingsContentWrapper>
   );

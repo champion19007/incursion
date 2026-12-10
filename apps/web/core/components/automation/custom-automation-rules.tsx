@@ -177,6 +177,8 @@ const FIELD =
 const LABEL = "mb-1 block text-12 font-medium text-secondary";
 
 type Props = {
+  /** Rules that come with every project (auto-archive, auto-close), shown under your own. */
+  builtIn?: React.ReactNode;
   /** The project; defaults to the one in the address. */
   projectId?: string;
 };
@@ -300,125 +302,27 @@ export const CustomAutomationRules = observer(function CustomAutomationRules(pro
 
   return (
     <div className="mt-6 space-y-8">
-      {canEdit && (
-        <section aria-labelledby="recipes-title" className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 id="recipes-title" className="text-16 font-semibold text-primary">
-                Recipes
-              </h2>
-              <p className="mt-1 text-13 text-secondary">
-                Ready-made automations for bugs, reminders and chores. Add one, then switch it on or off any time.
-              </p>
-            </div>
+      <section className="rounded-lg border border-subtle p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-14 font-semibold text-primary">
+              Your automations{rules.length > 0 && <span className="ml-1.5 text-tertiary">{rules.length}</span>}
+            </h3>
+            <p className="mt-1 text-13 text-tertiary">
+              Each automation runs as the person who made it, so it can do nothing they could not.
+            </p>
+          </div>
+          {canEdit && (
             <Button variant="neutral-primary" size="sm" onClick={() => setShowBuilder((open) => !open)}>
               {showBuilder ? "Close the builder" : "Build your own"}
             </Button>
-          </div>
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[200px_minmax(0,1fr)]">
-            <div className="space-y-2">
-              <label className="flex items-center gap-2 rounded-md border border-subtle px-2.5 py-1.5 focus-within:border-accent-strong">
-                <Search className="size-3.5 shrink-0 text-tertiary" aria-hidden />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Find a recipe"
-                  aria-label="Find a recipe"
-                  className="w-full bg-transparent text-13 text-primary outline-none placeholder:text-placeholder"
-                />
-              </label>
-              <nav aria-label="Recipe categories" className="flex gap-1 overflow-x-auto md:flex-col">
-                {CATEGORY_FILTERS.map((filter) => {
-                  const Icon = filter === "All" ? ListChecks : CATEGORY_ICON[filter].icon;
-                  return (
-                    <button
-                      key={filter}
-                      type="button"
-                      aria-pressed={category === filter}
-                      onClick={() => setCategory(filter)}
-                      className={`flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-13 transition-colors ${
-                        category === filter
-                          ? "bg-layer-1 font-medium text-primary"
-                          : "text-secondary hover:bg-layer-transparent-hover"
-                      }`}
-                    >
-                      <Icon className="size-3.5 shrink-0" aria-hidden />
-                      <span className="flex-1">{filter}</span>
-                      <span className="text-11 text-tertiary">{countOf(filter)}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-            </div>
-            <ul className="divide-y divide-subtle rounded-lg border border-subtle">
-              {visibleTemplates.length === 0 && (
-                <li className="p-4 text-13 text-tertiary">No recipe matches. Build your own instead.</li>
-              )}
-              {visibleTemplates.map((template) => {
-                const draft = template.build(me);
-                const added = rules.find((r) => r.name === draft.name);
-                const { icon: Icon, color } = CATEGORY_ICON[template.category];
-                return (
-                  <li key={template.id} className="flex items-start gap-3 p-4">
-                    <Icon className={`mt-0.5 size-4 shrink-0 ${color}`} aria-hidden />
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="text-14 font-medium text-primary">{template.title}</div>
-                      <p className="text-13 text-secondary">{template.description}</p>
-                      <div className="flex flex-wrap gap-1.5 text-12">
-                        <Step word="When">{triggerChip(draft.trigger)}</Step>
-                        <Step word="If">
-                          {draft.conditions.length ? draft.conditions.map(formatCondition).join(" and ") : "always"}
-                        </Step>
-                        <Step word="Then">
-                          {draft.actions
-                            .map((a) => (a.action === "add_comment" ? "add a comment" : formatAction(a, me)))
-                            .join(", ")}
-                        </Step>
-                      </div>
-                    </div>
-                    {added ? (
-                      // Added: switch it on or off here; delete it in the list below.
-                      <label className="flex shrink-0 items-center gap-2 text-12 text-secondary">
-                        {added.enabled ? "On" : "Off"}
-                        <ToggleSwitch
-                          value={added.enabled}
-                          onChange={() => void handleToggle(added)}
-                          label={template.title}
-                          size="sm"
-                        />
-                      </label>
-                    ) : (
-                      <Button
-                        variant="neutral-primary"
-                        size="sm"
-                        disabled={submitting}
-                        onClick={() => void create(draft)}
-                        className="shrink-0"
-                        aria-label={`Add ${template.title}`}
-                      >
-                        <Plus className="mr-1 inline size-3.5" />
-                        Add
-                      </Button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </section>
-      )}
-
-      <section className="rounded-lg border border-subtle p-5">
-        <h3 className="text-14 font-semibold text-primary">Automations in this project</h3>
-        <p className="mt-1 text-13 text-tertiary">
-          Each automation runs as the person who made it, so it can do nothing they could not.
-        </p>
+          )}
+        </div>
         {loading ? (
           <div className="py-6 text-center text-13 text-tertiary">Loading automations…</div>
         ) : rules.length === 0 ? (
           <div className="py-6 text-center text-13 text-tertiary">
-            No automations yet. {canEdit ? "Add a recipe above, or build your own." : ""}
+            No automations yet. {canEdit ? "Add a recipe below, or build your own." : ""}
           </div>
         ) : (
           <div className="mt-4 divide-y divide-subtle">
@@ -607,6 +511,114 @@ export const CustomAutomationRules = observer(function CustomAutomationRules(pro
             </Button>
           </div>
         </form>
+      )}
+
+      {props.builtIn}
+
+      {canEdit && (
+        <section aria-labelledby="recipes-title" className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="recipes-title" className="text-16 font-semibold text-primary">
+                Add from a recipe
+              </h2>
+              <p className="mt-1 text-13 text-secondary">
+                Ready-made automations for bugs, reminders and chores. Add one, then switch it on or off any time.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[200px_minmax(0,1fr)]">
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 rounded-md border border-subtle px-2.5 py-1.5 focus-within:border-accent-strong">
+                <Search className="size-3.5 shrink-0 text-tertiary" aria-hidden />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Find a recipe"
+                  aria-label="Find a recipe"
+                  className="w-full bg-transparent text-13 text-primary outline-none placeholder:text-placeholder"
+                />
+              </label>
+              <nav aria-label="Recipe categories" className="flex gap-1 overflow-x-auto md:flex-col">
+                {CATEGORY_FILTERS.map((filter) => {
+                  const Icon = filter === "All" ? ListChecks : CATEGORY_ICON[filter].icon;
+                  return (
+                    <button
+                      key={filter}
+                      type="button"
+                      aria-pressed={category === filter}
+                      onClick={() => setCategory(filter)}
+                      className={`flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-13 transition-colors ${
+                        category === filter
+                          ? "bg-layer-1 font-medium text-primary"
+                          : "text-secondary hover:bg-layer-transparent-hover"
+                      }`}
+                    >
+                      <Icon className="size-3.5 shrink-0" aria-hidden />
+                      <span className="flex-1">{filter}</span>
+                      <span className="text-11 text-tertiary">{countOf(filter)}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+            <ul className="divide-y divide-subtle rounded-lg border border-subtle">
+              {visibleTemplates.length === 0 && (
+                <li className="p-4 text-13 text-tertiary">No recipe matches. Build your own instead.</li>
+              )}
+              {visibleTemplates.map((template) => {
+                const draft = template.build(me);
+                const added = rules.find((r) => r.name === draft.name);
+                const { icon: Icon, color } = CATEGORY_ICON[template.category];
+                return (
+                  <li key={template.id} className="flex items-start gap-3 p-4">
+                    <Icon className={`mt-0.5 size-4 shrink-0 ${color}`} aria-hidden />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="text-14 font-medium text-primary">{template.title}</div>
+                      <p className="text-13 text-secondary">{template.description}</p>
+                      <div className="flex flex-wrap gap-1.5 text-12">
+                        <Step word="When">{triggerChip(draft.trigger)}</Step>
+                        <Step word="If">
+                          {draft.conditions.length ? draft.conditions.map(formatCondition).join(" and ") : "always"}
+                        </Step>
+                        <Step word="Then">
+                          {draft.actions
+                            .map((a) => (a.action === "add_comment" ? "add a comment" : formatAction(a, me)))
+                            .join(", ")}
+                        </Step>
+                      </div>
+                    </div>
+                    {added ? (
+                      // Added: switch it on or off here; delete it in the list below.
+                      <label className="flex shrink-0 items-center gap-2 text-12 text-secondary">
+                        {added.enabled ? "On" : "Off"}
+                        <ToggleSwitch
+                          value={added.enabled}
+                          onChange={() => void handleToggle(added)}
+                          label={template.title}
+                          size="sm"
+                        />
+                      </label>
+                    ) : (
+                      <Button
+                        variant="neutral-primary"
+                        size="sm"
+                        disabled={submitting}
+                        onClick={() => void create(draft)}
+                        className="shrink-0"
+                        aria-label={`Add ${template.title}`}
+                      >
+                        <Plus className="mr-1 inline size-3.5" />
+                        Add
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
       )}
 
       {runs.length > 0 && (

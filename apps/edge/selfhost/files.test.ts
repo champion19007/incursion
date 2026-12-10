@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import { env } from "cloudflare:test";
+import { env, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { nextRun, withClientIp } from "./entry";
-import { CHUNK_BYTES, type FilesDO, filesBucket } from "./files";
+import { type CronDO, nextRun, withClientIp } from "./entry";
+import { CHUNK_BYTES, type FilesDO, filesBucket, filesStub } from "./files";
 
 const bucket = () => filesBucket((env as unknown as { FILES_STORE: DurableObjectNamespace<FilesDO> }).FILES_STORE);
 
@@ -42,6 +42,30 @@ describe("self-hosted file storage", () => {
     await files.delete(["p/1", "p/3"]);
     expect((await files.list({ prefix: "p/" })).objects.map((o) => o.key)).toEqual(["p/2"]);
     expect(await files.get("p/1")).toBeNull();
+  });
+
+  it("deletes backups older than 14 days every hour, like the R2 lifecycle rule", async () => {
+    const files = bucket();
+    const old = ["backups/workspaces/w1/old.json", "backups/restore-tests/old.json", "backups/alerts/old.json"];
+    const kept = ["backups/workspaces/w1/new.json", "uploads/old.bin"];
+    await Promise.all([...old, ...kept].map((key) => files.put(key, key)));
+    const store = (env as unknown as { FILES_STORE: DurableObjectNamespace<FilesDO> }).FILES_STORE;
+    await runInDurableObject(filesStub(store), (_, state) => {
+      state.storage.sql.exec(
+        "UPDATE objects SET uploaded = ? WHERE key != ?",
+        Date.now() - 15 * 24 * 60 * 60 * 1000,
+        "backups/workspaces/w1/new.json"
+      );
+    });
+
+    const crons = (env as unknown as { CRON: DurableObjectNamespace<CronDO> }).CRON;
+    const cron = crons.get(crons.idFromName("cron"));
+    await cron.start();
+    expect(await runDurableObjectAlarm(cron)).toBe(true);
+
+    const left = (await files.list()).objects.map((o) => o.key);
+    expect(left.filter((key) => [...old, ...kept].includes(key)).toSorted()).toEqual(kept.toSorted());
+    expect(await files.get(old[0]!)).toBeNull();
   });
 
   it("runs the hourly checks at minute 7, like the Cloudflare cron", () => {

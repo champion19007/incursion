@@ -100,17 +100,14 @@ kubectl cp incursion-0:/backups/<file> ./<file> -c backup            # copy a ba
 helm upgrade incursion ./deploy/helm/incursion --reuse-values --set image.tag=<version>
 ```
 
-To restore: scale to zero, run a pod with both volumes mounted that runs
-`incursion-entrypoint restore <file>`, then scale back to one.
+To restore, see [backups.md](backups.md#helm).
 
 ## Backups
 
-A backup is one `.tar.gz` of the data volume: the account database, one database per workspace,
-uploaded files and the secrets. Databases are copied with SQLite's online backup and checked, so
-backups are consistent while people work. The newest 7 are kept (`BACKUP_KEEP`).
-
-Backups on the same disk do not survive losing the server. Copy them somewhere else: for example
-a nightly `rclone copy /opt/incursion/backups remote:incursion` from cron.
+The `backup` container writes a `.tar.gz` of the data volume (databases, uploaded files and
+secrets) every 24 hours and keeps the newest 7. Copy them off the server. What is in an archive,
+how to restore one, and how to roll back a single workspace instead are in
+[backups.md](backups.md).
 
 ## Troubleshooting
 

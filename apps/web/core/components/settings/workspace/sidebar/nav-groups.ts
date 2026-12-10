@@ -68,7 +68,11 @@ export const SETTINGS_NAV_GROUPS: TSettingsNavGroup[] = [
   {
     key: "features",
     label: "Workspace features",
-    items: [workspace("integrations", "Integrations"), workspace("labels", "Labels for every project")],
+    items: [
+      workspace("integrations", "Integrations"),
+      workspace("labels", "Labels for every project"),
+      workspace("workflows", "Workflows"),
+    ],
   },
   {
     key: "project",

@@ -18,6 +18,7 @@ export type TWorkspaceSettingsTabs =
   | "security"
   | "imports"
   | "labels"
+  | "workflows"
   | "integrations";
 export type TWorkspaceSettingsItem = {
   key: TWorkspaceSettingsTabs;

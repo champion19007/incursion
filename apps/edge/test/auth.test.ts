@@ -115,6 +115,13 @@ describe("password sign-up and login", () => {
       value: { user: { email: "second-admin@example.com", isInstanceAdmin: true } },
     });
   });
+
+  it("does not make the first account an admin when INSTANCE_ADMIN_EMAILS names the admins", async () => {
+    // A fresh account database, as on a new deployment where a stranger might sign up first.
+    const fresh = env.AUTH.get(env.AUTH.idFromName(`fresh-${crypto.randomUUID()}`));
+    const result = await fresh.signup({ email: "first@example.com", password: "a-strong-password", allowSignup: true });
+    expect(result).toMatchObject({ ok: true, value: { user: { isInstanceAdmin: false } } });
+  });
 });
 
 describe("sessions", () => {

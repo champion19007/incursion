@@ -14,7 +14,10 @@ import { EIssueServiceType } from "@plane/types";
 // services
 import { isEdgeBackend } from "@/edge/config";
 import { APIService } from "@/services/api.service";
+import { edgeUploadErrorMessage } from "@/services/file.service";
 import { FileUploadService } from "@/services/file-upload.service";
+
+const IMAGE_FILE_NAME = /\.(png|jpe?g|gif|webp|bmp|svg|ico|heic|heif|avif|tiff?)$/i;
 
 export class IssueAttachmentService extends APIService {
   private fileUploadService: FileUploadService;
@@ -49,16 +52,24 @@ export class IssueAttachmentService extends APIService {
     file: File,
     uploadProgressHandler?: AxiosRequestConfig["onUploadProgress"]
   ): Promise<TIssueAttachment> {
+    // Images are not attachments here (the server refuses them too); say so before uploading.
+    if (/^image\//i.test(file.type) || IMAGE_FILE_NAME.test(file.name))
+      throw { error: "Images can't be attached. Attach a document or other file instead." };
     const fileMetaData = await getFileMetaDataForUpload(file);
     if (isEdgeBackend) {
       // Edge: the file goes to the app's own server (same origin, so storage needs no CORS rule),
       // which stores it and answers with its key; the attachment record is then made with it.
-      const stored = await axios.put<{ key: string }>(`/api/workspaces/${workspaceSlug}/files/upload`, file, {
-        params: { name: fileMetaData.name },
-        headers: { "content-type": fileMetaData.type || "application/octet-stream" },
-        withCredentials: true,
-        onUploadProgress: uploadProgressHandler,
-      });
+      const stored = await axios
+        .put<{ key: string }>(`/api/workspaces/${workspaceSlug}/files/upload`, file, {
+          params: { name: fileMetaData.name },
+          headers: { "content-type": fileMetaData.type || "application/octet-stream" },
+          withCredentials: true,
+          onUploadProgress: uploadProgressHandler,
+        })
+        .catch((error: unknown) => {
+          // A workspace past its storage cap, for one, says so instead of a generic failure.
+          throw { error: edgeUploadErrorMessage(error) };
+        });
       return this.post(
         `/api/assets/v2/workspaces/${workspaceSlug}/projects/${projectId}/${this.serviceType}/${issueId}/attachments/`,
         { ...fileMetaData, file_key: stored.data.key }

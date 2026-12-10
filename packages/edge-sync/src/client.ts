@@ -11,7 +11,7 @@
 // consistent; see docs/edge-rewrite.md for when to optimise it.
 
 import { applyCommitted, TABLE, TABLES_CHILDREN_FIRST, type TSqlLike } from "./apply";
-import { ensureClientSchema } from "./client-schema";
+import { CLIENT_SCHEMA_VERSION, ensureClientSchema } from "./client-schema";
 import {
   ENTITIES,
   MAX_OPS_PER_BATCH,
@@ -45,6 +45,11 @@ export type TSyncClientOptions = {
   /** Called when the server refused one of this client's edits (it has been rolled back). */
   onReject?: (rejection: TRejection) => void;
   onStatus?: (status: TSyncStatus) => void;
+  /**
+   * The server runs a newer version of this code: syncing has stopped, and the page should
+   * reload to get it. The new code then replaces the local copy (CLIENT_SCHEMA_VERSION).
+   */
+  onOutdated?: () => void;
   newId?: () => string;
   now?: () => number;
   /** Reconnect backoff bounds in ms. */
@@ -165,7 +170,14 @@ export class SyncClient {
     const socket = this.options.openSocket();
     this.socket = socket;
     socket.addEventListener("open", () => {
-      socket.send(JSON.stringify({ type: "hello", clientId: this.options.clientId, lastSeq: this.lastSeq }));
+      socket.send(
+        JSON.stringify({
+          type: "hello",
+          clientId: this.options.clientId,
+          lastSeq: this.lastSeq,
+          schema: CLIENT_SCHEMA_VERSION,
+        })
+      );
       this.startHeartbeat(socket);
     });
     socket.addEventListener("message", (event) => {
@@ -232,6 +244,10 @@ export class SyncClient {
         this.goLive();
         return;
       }
+      case "reload":
+        this.stop();
+        this.options.onOutdated?.();
+        return;
       case "caught_up":
         this.setLastSeq(Math.max(this.lastSeq, Number(message.seq)));
         this.goLive();

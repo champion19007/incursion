@@ -128,7 +128,8 @@ signs someone in only once GitLab has confirmed that address. Code: `apps/edge/s
 
 ## Instance admins
 
-The first account on a fresh instance is the instance admin. To choose admins yourself, store a
+Set the admins before anyone signs up: with sign-up open, the first account on a fresh instance
+becomes its admin unless a list is set. With a list, only listed addresses are admins. Store a
 comma-separated list of addresses (a secret, so they stay out of the repository):
 `pnpm --filter=edge exec wrangler secret put INSTANCE_ADMIN_EMAILS --env <env>`, then deploy. Listed
 accounts become admins when the auth object next starts, and a listed address that signs up later

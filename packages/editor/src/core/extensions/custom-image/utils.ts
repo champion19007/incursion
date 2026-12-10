@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-import type { Editor } from "@tiptap/core";
 import { AlignCenter, AlignLeft, AlignRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 // local imports
@@ -20,8 +19,6 @@ export const DEFAULT_CUSTOM_IMAGE_ATTRIBUTES: TCustomImageAttributes = {
   [ECustomImageAttributeNames.ALIGNMENT]: "left",
   [ECustomImageAttributeNames.STATUS]: ECustomImageStatus.PENDING,
 };
-
-export const getImageComponentImageFileMap = (editor: Editor) => editor.storage.imageComponent?.fileMap;
 
 export const ensurePixelString = <TDefault>(
   value: Pixel | TDefault | number | undefined | null,

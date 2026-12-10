@@ -14,7 +14,6 @@ import {
   Heading4,
   Heading5,
   Heading6,
-  ImageIcon,
   List,
   ListOrdered,
   ListTodo,
@@ -36,7 +35,6 @@ import {
   toggleHeading,
   toggleTextColor,
   toggleBackgroundColor,
-  insertImage,
   insertCallout,
   setText,
   openEmojiPicker,
@@ -288,19 +286,6 @@ export const getSlashCommandFilteredSections =
     ];
 
     const internalAdditionalOptions: TSlashCommandAdditionalOption[] = [];
-    if (!disabledExtensions?.includes("image")) {
-      internalAdditionalOptions.push({
-        commandKey: "image",
-        key: "image",
-        title: "Image",
-        icon: <ImageIcon className="size-3.5" />,
-        description: "Insert an image",
-        searchTerms: ["img", "photo", "picture", "media", "upload"],
-        command: ({ editor, range }: CommandProps) => insertImage({ editor, event: "insert", range }),
-        section: "general",
-        pushAfter: "code",
-      });
-    }
 
     [
       ...internalAdditionalOptions,
@@ -319,6 +304,7 @@ export const getSlashCommandFilteredSections =
       }
     });
 
+    // oxlint-disable-next-line no-map-spread -- upstream: a handful of sections, rebuilt per keystroke
     const filteredSlashSections = SLASH_COMMAND_SECTIONS.map((section) => ({
       ...section,
       items: section.items.filter((item) => {

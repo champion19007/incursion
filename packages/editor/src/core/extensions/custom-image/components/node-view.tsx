@@ -5,6 +5,7 @@
  */
 
 import { NodeViewWrapper } from "@tiptap/react";
+import { ImageIcon } from "lucide-react";
 import type { NodeViewProps } from "@tiptap/react";
 import { useEffect, useRef, useState } from "react";
 // local imports
@@ -12,7 +13,6 @@ import type { CustomImageExtensionType, TCustomImageAttributes } from "../types"
 import { ECustomImageAttributeNames, ECustomImageStatus } from "../types";
 import { hasImageDuplicationFailed } from "../utils";
 import { CustomImageBlock } from "./block";
-import { CustomImageUploader } from "./uploader";
 
 export type CustomImageNodeViewProps = Omit<NodeViewProps, "extension" | "updateAttributes"> & {
   extension: CustomImageExtensionType;
@@ -23,13 +23,12 @@ export type CustomImageNodeViewProps = Omit<NodeViewProps, "extension" | "update
 };
 
 export function CustomImageNodeView(props: CustomImageNodeViewProps) {
-  const { editor, extension, node, updateAttributes } = props;
+  const { extension, node, updateAttributes } = props;
   const { src: imgNodeSrc, status } = node.attrs;
 
   const [isUploaded, setIsUploaded] = useState(!!imgNodeSrc);
   const [resolvedSrc, setResolvedSrc] = useState<string | undefined>(undefined);
   const [resolvedDownloadSrc, setResolvedDownloadSrc] = useState<string | undefined>(undefined);
-  const [imageFromFileSystem, setImageFromFileSystem] = useState<string | undefined>(undefined);
   const [failedToLoadImage, setFailedToLoadImage] = useState(false);
 
   const [editorContainer, setEditorContainer] = useState<HTMLDivElement | null>(null);
@@ -49,7 +48,6 @@ export function CustomImageNodeView(props: CustomImageNodeViewProps) {
   useEffect(() => {
     if (resolvedSrc || imgNodeSrc) {
       setIsUploaded(true);
-      setImageFromFileSystem(undefined);
     } else {
       setIsUploaded(false);
     }
@@ -133,7 +131,7 @@ export function CustomImageNodeView(props: CustomImageNodeViewProps) {
   }, [status]);
 
   const hasDuplicationFailed = hasImageDuplicationFailed(status);
-  const hasValidImageSource = imageFromFileSystem || (isUploaded && resolvedSrc);
+  const hasValidImageSource = isUploaded && resolvedSrc;
   const shouldShowBlock = hasValidImageSource && !failedToLoadImage && !hasDuplicationFailed;
 
   return (
@@ -142,7 +140,7 @@ export function CustomImageNodeView(props: CustomImageNodeViewProps) {
         {shouldShowBlock && !hasDuplicationFailed ? (
           <CustomImageBlock
             editorContainer={editorContainer}
-            imageFromFileSystem={imageFromFileSystem}
+            imageFromFileSystem={undefined}
             setEditorContainer={setEditorContainer}
             setFailedToLoadImage={setFailedToLoadImage}
             src={resolvedSrc}
@@ -150,14 +148,15 @@ export function CustomImageNodeView(props: CustomImageNodeViewProps) {
             {...props}
           />
         ) : (
-          <CustomImageUploader
-            failedToLoadImage={failedToLoadImage}
-            hasDuplicationFailed={hasDuplicationFailed}
-            loadImageFromFileSystem={setImageFromFileSystem}
-            maxFileSize={(editor.storage.imageComponent as { maxFileSize?: number } | undefined)?.maxFileSize ?? 0}
-            setIsUploaded={setIsUploaded}
-            {...props}
-          />
+          // Images can no longer be added, so a node without a usable image (an upload that never
+          // finished, or one that failed to load) just says so.
+          <div
+            className="flex items-center gap-2 rounded-lg border border-dashed border-subtle bg-layer-3 px-2 py-3 text-14 font-medium text-tertiary"
+            contentEditable={false}
+          >
+            <ImageIcon className="size-4" />
+            Image could not be loaded
+          </div>
         )}
       </div>
     </NodeViewWrapper>

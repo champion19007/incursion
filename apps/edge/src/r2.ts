@@ -10,6 +10,10 @@ import { HttpError } from "./http";
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
+/** Images can't be work item attachments: by declared type or by file name, since the type is the client's word. */
+export const isImageFile = (contentType: string, name: string) =>
+  /^image\//i.test(contentType) || /\.(png|jpe?g|gif|webp|bmp|svg|ico|heic|heif|avif|tiff?)$/i.test(name);
+
 /**
  * Ceilings under R2's free amounts (10 GB stored, 1 million class A writes a month), so the
  * bucket never bills. Uploads stop first; backups keep running a little longer. Writes that are

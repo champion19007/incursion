@@ -81,11 +81,15 @@ export const CreateWorkspaceForm = observer(function CreateWorkspaceForm(props: 
           });
 
           if (onSubmit) await onSubmit(workspaceResponse);
-        } catch {
+        } catch (error) {
+          const code = (error as { error?: string } | undefined)?.error;
           setToast({
             type: TOAST_TYPE.ERROR,
             title: t("workspace_creation.toast.error.title"),
-            message: t("workspace_creation.toast.error.message"),
+            message:
+              code === "workspace_creation_admins_only"
+                ? "Only instance admins can create workspaces on this server. Ask one to create it for you."
+                : t("workspace_creation.toast.error.message"),
           });
         }
       } else {

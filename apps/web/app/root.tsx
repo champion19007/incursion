@@ -59,7 +59,9 @@ export const links: LinksFunction = () => [
  */
 const STALE_SCRIPT_RECOVERY = `addEventListener("error", function (event) {
   var target = event.target;
-  var url = target && (target.src || target.href);
+  // Only the app's own scripts and stylesheets: a broken image (editor images live under /api/assets/) must not reload the page.
+  if (!target || (target.tagName !== "SCRIPT" && target.tagName !== "LINK")) return;
+  var url = target.src || target.href;
   if (!url || url.indexOf("/assets/") === -1) return;
   try {
     var last = Number(sessionStorage.getItem("__plane_chunk_reload"));

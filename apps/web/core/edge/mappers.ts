@@ -117,7 +117,13 @@ export const toSection = (row: TRow, context: TMapContext) => ({
 
 export const toWorkItem = (
   row: TRow,
-  extra: { subIssuesCount?: number; stateGroup?: string | null; linkCount?: number; attachmentCount?: number } = {}
+  extra: {
+    subIssuesCount?: number;
+    subIssuesDoneCount?: number;
+    stateGroup?: string | null;
+    linkCount?: number;
+    attachmentCount?: number;
+  } = {}
 ) => ({
   id: String(row.id),
   sequence_id: Number(row.sequence_id),
@@ -132,6 +138,7 @@ export const toWorkItem = (
   estimate_point: row.estimate_point ? String(row.estimate_point) : null,
   sla_started_at: row.sla_started_at === null || row.sla_started_at === undefined ? null : Number(row.sla_started_at),
   sub_issues_count: extra.subIssuesCount ?? 0,
+  sub_issues_done_count: extra.subIssuesDoneCount ?? 0,
   // The work item page shows its Links and Attachments sections only when these are above 0.
   attachment_count: extra.attachmentCount ?? 0,
   link_count: extra.linkCount ?? 0,

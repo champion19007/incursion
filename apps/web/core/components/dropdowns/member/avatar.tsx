@@ -22,6 +22,12 @@ type AvatarProps = {
   size?: "sm" | "md" | "base" | "lg" | number;
 };
 
+/** Shortcut's person hover card: full name, then @handle. */
+const personCard = (user: { first_name?: string; last_name?: string; display_name: string }) => ({
+  tooltipHeading: `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.display_name,
+  tooltipContent: `@${user.display_name}`,
+});
+
 export const ButtonAvatars = observer(function ButtonAvatars(props: AvatarProps) {
   const { showTooltip, userIds, icon: Icon, size = "md" } = props;
   // store hooks
@@ -35,7 +41,14 @@ export const ButtonAvatars = observer(function ButtonAvatars(props: AvatarProps)
             const userDetails = getUserDetails(userId);
 
             if (!userDetails) return;
-            return <Avatar key={userId} src={getFileURL(userDetails.avatar_url)} name={userDetails.display_name} />;
+            return (
+              <Avatar
+                key={userId}
+                src={getFileURL(userDetails.avatar_url)}
+                name={userDetails.display_name}
+                {...personCard(userDetails)}
+              />
+            );
           })}
         </AvatarGroup>
       );
@@ -46,6 +59,7 @@ export const ButtonAvatars = observer(function ButtonAvatars(props: AvatarProps)
         <Avatar
           src={getFileURL(userDetails?.avatar_url ?? "")}
           name={userDetails?.display_name}
+          {...(userDetails ? personCard(userDetails) : {})}
           size={size}
           showTooltip={!showTooltip}
         />

@@ -180,6 +180,8 @@ export const KanBan = observer(function KanBan(props: IKanBan) {
                         count={getGroupIssueCount(subList.id, undefined, false) ?? 0}
                         issueIds={issueIds}
                         issuesMap={issuesMap}
+                        title={subList.name}
+                        orderBy={orderBy}
                       />
                     }
                     issuePayload={subList.payload}

@@ -5,6 +5,7 @@
  */
 
 // ui
+import type { ReactNode } from "react";
 import { Tooltip } from "@plane/propel/tooltip";
 // helpers
 import { cn } from "../utils";
@@ -33,6 +34,9 @@ type Props = {
    * @default true
    */
   showTooltip?: boolean;
+  /** A richer hover card than the name alone: a heading and a line under it. */
+  tooltipHeading?: string;
+  tooltipContent?: ReactNode;
   /**
    * The size of the avatars
    * Possible values: "sm", "md", "base", "lg"
@@ -62,6 +66,8 @@ export function Avatar(props: Props) {
     fallbackText,
     fallbackTextColor,
     showTooltip = true,
+    tooltipHeading,
+    tooltipContent,
     size = "md",
     shape = "circle",
     src,
@@ -72,7 +78,11 @@ export function Avatar(props: Props) {
   const sizeInfo = getSizeInfo(size);
 
   return (
-    <Tooltip tooltipContent={fallbackText ?? name ?? "?"} disabled={!showTooltip}>
+    <Tooltip
+      tooltipHeading={tooltipHeading}
+      tooltipContent={tooltipContent ?? fallbackText ?? name ?? "?"}
+      disabled={!showTooltip}
+    >
       <div
         className={cn("grid place-items-center overflow-hidden", getBorderRadius(shape), {
           [sizeInfo.avatarSize]: !isAValidNumber(size),

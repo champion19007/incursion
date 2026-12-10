@@ -90,6 +90,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
   const stateDetails = getStateById(issue.state_id);
   const dueDateClass = useDueDateClass(issue.project_id, issue.target_date, stateDetails?.group);
   const subIssueCount = issue?.sub_issues_count ?? 0;
+  const subIssueDoneCount = issue?.sub_issues_done_count ?? 0;
 
   const issueOperations = useMemo(
     () => ({
@@ -428,7 +429,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         >
           <Tooltip
             tooltipHeading={t("common.sub_work_items")}
-            tooltipContent={`${subIssueCount}`}
+            tooltipContent={`${subIssueDoneCount} of ${subIssueCount} done`}
             isMobile={isMobile}
             renderByDefault={false}
           >
@@ -448,7 +449,9 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
               )}
             >
               <ViewsIcon className="h-3 w-3 flex-shrink-0" strokeWidth={2} />
-              <div className="text-caption-sm-regular">{subIssueCount}</div>
+              <div className="text-caption-sm-regular">
+                {subIssueDoneCount}/{subIssueCount}
+              </div>
             </div>
           </Tooltip>
         </WithDisplayPropertiesHOC>

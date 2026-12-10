@@ -57,6 +57,8 @@ export type TBaseIssue = {
   sla_started_at?: number | null;
 
   sub_issues_count: number;
+  /** How many of those sub-items are in a completed state. */
+  sub_issues_done_count?: number;
   attachment_count: number;
   link_count: number;
 

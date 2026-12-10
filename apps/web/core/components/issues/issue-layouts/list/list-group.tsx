@@ -285,7 +285,15 @@ export const ListGroup = observer(function ListGroup(props: Props) {
           selectionHelpers={selectionHelpers}
           handleCollapsedGroups={handleCollapsedGroups}
           isEpic={isEpic}
-          totals={<GroupTotalsRow count={groupIssueCount} issueIds={groupIssueIds} issuesMap={issuesMap} />}
+          totals={
+            <GroupTotalsRow
+              count={groupIssueCount}
+              issueIds={groupIssueIds}
+              issuesMap={issuesMap}
+              title={group.name}
+              orderBy={orderBy}
+            />
+          }
         />
       </Row>
       {shouldExpand && (

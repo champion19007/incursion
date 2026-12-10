@@ -6,7 +6,6 @@
 
 import { Popover, Transition } from "@headlessui/react";
 import * as React from "react";
-import * as ColorPicker from "react-color";
 import type { ColorResult } from "react-color";
 import { usePopper } from "react-popper";
 // helpers
@@ -14,6 +13,9 @@ import { Button } from "../button";
 import { cn } from "../utils";
 // components
 import { Input } from "./input";
+
+// The picker only shows after a click; loading react-color then keeps it out of every page using @plane/ui.
+const SketchPicker = React.lazy(() => import("react-color").then((m) => ({ default: m.SketchPicker })));
 
 export interface InputColorPickerProps {
   hasError: boolean;
@@ -99,7 +101,9 @@ export function InputColorPicker(props: InputColorPickerProps) {
                   style={styles.popper}
                   {...attributes.popper}
                 >
-                  <ColorPicker.SketchPicker color={value} onChange={handleColorChange} />
+                  <React.Suspense fallback={null}>
+                    <SketchPicker color={value} onChange={handleColorChange} />
+                  </React.Suspense>
                 </div>
               </Popover.Panel>
             </Transition>

@@ -5,22 +5,18 @@
  */
 
 import { Outlet } from "react-router";
-// components
-import { ContentWrapper } from "@/components/core/content-wrapper";
 import { ProjectsAppPowerKProvider } from "@/components/power-k/projects-app-provider";
+import { ProjectAppSidebar } from "../(projects)/_sidebar";
 
+// Settings keeps the app sidebar, like every other page; the settings menu lives inside the content card.
 export default function SettingsLayout() {
   return (
     <>
       <ProjectsAppPowerKProvider />
-      <div className="relative ml-2 flex size-full overflow-hidden rounded-xl md:ml-4">
-        <main className="relative flex size-full flex-col overflow-hidden">
-          {/* Content */}
-          <ContentWrapper className="w-full bg-surface-1 md:flex">
-            <div className="size-full overflow-hidden">
-              <Outlet />
-            </div>
-          </ContentWrapper>
+      <div className="relative flex size-full overflow-hidden">
+        <ProjectAppSidebar />
+        <main className="relative flex h-full w-full flex-col overflow-hidden rounded-xl bg-surface-1 md:ml-1">
+          <Outlet />
         </main>
       </div>
     </>

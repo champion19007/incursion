@@ -27,6 +27,7 @@ const FOR_WHOM: Partial<Record<keyof IProject, string>> = {
 };
 
 type Props = {
+  className?: string;
   description?: React.ReactNode;
   disabled?: boolean;
   projectId: string;
@@ -37,7 +38,7 @@ type Props = {
 };
 
 export const ProjectSettingsFeatureControlItem = observer(function ProjectSettingsFeatureControlItem(props: Props) {
-  const { description, disabled, featureProperty, projectId, title, value, workspaceSlug } = props;
+  const { className, description, disabled, featureProperty, projectId, title, value, workspaceSlug } = props;
   // store hooks
   const { getProjectById, updateProject } = useProject();
   // derived values
@@ -70,6 +71,7 @@ export const ProjectSettingsFeatureControlItem = observer(function ProjectSettin
 
   return (
     <SettingsBoxedControlItem
+      className={className}
       title={title}
       description={
         FOR_WHOM[featureProperty] ? (

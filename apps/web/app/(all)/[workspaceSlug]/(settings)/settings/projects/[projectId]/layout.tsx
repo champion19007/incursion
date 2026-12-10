@@ -14,7 +14,7 @@ import { SettingsMobileNav } from "@/components/settings/mobile/nav";
 import { ProjectAuthWrapper } from "@/layouts/auth-layout/project-wrapper";
 // types
 import type { Route } from "./+types/layout";
-import { ProjectSettingsSidebarRoot } from "@/components/settings/project/sidebar";
+import { WorkspaceSettingsSidebarRoot } from "@/components/settings/workspace/sidebar";
 
 function ProjectDetailSettingsLayout({ params }: Route.ComponentProps) {
   const { workspaceSlug, projectId } = params;
@@ -24,13 +24,14 @@ function ProjectDetailSettingsLayout({ params }: Route.ComponentProps) {
   return (
     <>
       <SettingsMobileNav
-        hamburgerContent={(props) => <ProjectSettingsSidebarRoot {...props} projectId={projectId} />}
+        hamburgerContent={WorkspaceSettingsSidebarRoot}
         activePath={getProjectActivePath(pathname) || ""}
       />
       <div className="inset-y-0 flex h-full w-full flex-row">
         <div className="relative flex size-full">
           <div className="hidden h-full shrink-0 md:block">
-            <ProjectSettingsSidebarRoot projectId={projectId} />
+            {/* The same settings menu as the workspace pages, so moving between them changes nothing on the left. */}
+            <WorkspaceSettingsSidebarRoot />
           </div>
           <ProjectAuthWrapper workspaceSlug={workspaceSlug} projectId={projectId}>
             <Outlet />

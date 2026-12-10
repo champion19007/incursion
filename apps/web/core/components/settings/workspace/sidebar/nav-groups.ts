@@ -8,8 +8,8 @@
 import { PROJECT_SETTINGS, WORKSPACE_SETTINGS } from "@plane/constants";
 import type { EUserProjectRoles, EUserWorkspaceRoles, TProfileSettingsTabs } from "@plane/types";
 
-// One settings menu in three groups. Each item points at a route that already exists:
-// - account: /settings/profile/<tab> (outside the workspace)
+// One settings menu in five groups, ordered like Shortcut. Each item points at a route that already exists:
+// - account: /<slug>/settings/account/<tab> (the same pages as /settings/profile/<tab>)
 // - workspace: /<slug><href>, with the workspace roles from WORKSPACE_SETTINGS
 // - project: /<slug>/settings/projects/<projectId><href>, with the project roles from PROJECT_SETTINGS
 export type TSettingsNavItem =
@@ -23,7 +23,7 @@ const account = (key: TProfileSettingsTabs, label: string): TSettingsNavItem => 
   key: `account-${key}`,
   label,
   scope: "account",
-  href: `/settings/profile/${key}`,
+  href: `/settings/account/${key}`,
 });
 
 const workspace = (key: keyof typeof WORKSPACE_SETTINGS, label: string): TSettingsNavItem => ({
@@ -45,7 +45,7 @@ const project = (key: keyof typeof PROJECT_SETTINGS, label: string): TSettingsNa
 export const SETTINGS_NAV_GROUPS: TSettingsNavGroup[] = [
   {
     key: "account",
-    label: "Your account",
+    label: "My account",
     items: [
       account("general", "Profile"),
       account("preferences", "Preferences"),
@@ -56,34 +56,55 @@ export const SETTINGS_NAV_GROUPS: TSettingsNavGroup[] = [
   },
   {
     key: "workspace",
-    label: "Workspace",
+    label: "Workspace settings",
     items: [
       workspace("general", "General"),
       workspace("members", "Members and invites"),
       workspace("imports", "Imports"),
       workspace("export", "Exports"),
-      workspace("integrations", "Integrations"),
-      workspace("webhooks", "Webhooks and API"),
       workspace("security", "Security and domains"),
     ],
   },
   {
     key: "features",
-    label: "Features and workflow",
+    label: "Workspace features",
+    items: [workspace("integrations", "Integrations"), workspace("labels", "Labels for every project")],
+  },
+  {
+    key: "project",
+    label: "Project settings",
     items: [
-      project("features_cycles", "Project features"),
+      project("general", "General"),
+      project("members", "Members"),
+      project("features", "Features"),
       project("automations", "Automations"),
-      workspace("labels", "Labels"),
       project("states", "States and workflows"),
+      project("labels", "Labels"),
+      project("sections", "Sections"),
       project("estimates", "Estimates"),
       project("templates", "Templates"),
     ],
+  },
+  {
+    key: "developer",
+    label: "Developer",
+    items: [workspace("webhooks", "Webhooks and API")],
   },
 ];
 
 /** Full path with a trailing slash; project items need a project. */
 export const getSettingsNavHref = (item: TSettingsNavItem, workspaceSlug: string, projectId?: string) => {
-  if (item.scope === "account") return `${item.href}/`;
-  if (item.scope === "workspace") return `/${workspaceSlug}${item.href}/`;
+  if (item.scope !== "project") return `/${workspaceSlug}${item.href}/`;
   return `/${workspaceSlug}/settings/projects/${projectId}${item.href}/`;
+};
+
+/** The menu label of the page at pathname, for the "Settings › Page" title: the longest matching link wins. */
+export const getSettingsNavLabel = (pathname: string, workspaceSlug: string, projectId?: string) => {
+  let best = { href: "", label: "" };
+  for (const item of SETTINGS_NAV_GROUPS.flatMap((group) => group.items)) {
+    if (item.scope === "project" && !projectId) continue;
+    const href = getSettingsNavHref(item, workspaceSlug, projectId);
+    if (pathname.startsWith(href) && href.length > best.href.length) best = { href, label: item.label };
+  }
+  return best.label;
 };

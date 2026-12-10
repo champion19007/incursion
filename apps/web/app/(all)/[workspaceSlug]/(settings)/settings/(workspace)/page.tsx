@@ -20,7 +20,6 @@ import { isEdgeBackend } from "@/edge/config";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUserPermissions } from "@/hooks/store/user";
 // local imports
-import { GeneralWorkspaceSettingsHeader } from "./header";
 
 function GeneralWorkspaceSettingsPage() {
   // store hooks
@@ -34,7 +33,7 @@ function GeneralWorkspaceSettingsPage() {
     : undefined;
 
   return (
-    <SettingsContentWrapper header={<GeneralWorkspaceSettingsHeader />}>
+    <SettingsContentWrapper>
       <PageHead title={pageTitle} />
       <WorkspaceDetails />
       {isEdgeBackend && <WorkspaceModePicker />}

@@ -12,7 +12,7 @@ import { Bell } from "lucide-react";
 import { cn } from "@plane/utils";
 import { TopNavPowerK } from "@/components/navigation";
 import { HelpMenuRoot } from "@/components/workspace/sidebar/help-section/root";
-import { UserMenuRoot } from "@/components/workspace/sidebar/user-menu-root";
+import { AccountMenu } from "@/components/workspace/sidebar/sidebar-footer";
 import { WorkspaceMenuRoot } from "@/components/workspace/sidebar/workspace-menu-root";
 import { AppSidebarToggleButton } from "@/components/sidebar/sidebar-toggle-button";
 import { WhatsNewButton } from "@/components/whats-new/whats-new-button";
@@ -21,6 +21,7 @@ import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { usePowerK } from "@/hooks/store/use-power-k";
 import { useAppRailPreferences } from "@/hooks/use-navigation-preferences";
 // local imports
+import { ActivityFeedButton } from "./activity-feed";
 import { TopNavCreateButton } from "./top-nav-create-button";
 
 const isMac = typeof navigator !== "undefined" && navigator.platform.toUpperCase().includes("MAC");
@@ -94,8 +95,10 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
         <div className="hidden md:block">
           <HelpMenuRoot />
         </div>
-        <div className="flex size-8 items-center justify-center rounded-md hover:bg-layer-1-hover">
-          <UserMenuRoot />
+        <ActivityFeedButton />
+        {/* On wider screens the account menu sits at the foot of the sidebar. */}
+        <div className="md:hidden">
+          <AccountMenu variant="avatar" />
         </div>
       </div>
     </div>

@@ -15,7 +15,9 @@ import {
   type TEmailPreferences,
   type TSession,
   type TUser,
+  type TWorkspaceCreation,
   type TWorkspaceMode,
+  WORKSPACE_CREATION,
   WORKSPACE_MODES,
 } from "./auth/auth-do";
 import { authStub, workspaceStub } from "./auth/stub";
@@ -1425,6 +1427,10 @@ route("GET", "/api/workspaces", async (request, env) => {
 
 route("POST", "/api/workspaces", async (request, env) => {
   const { user } = await authenticate(request, env);
+  const auth = authStub(env);
+  // Instance settings can keep workspace creation to instance admins (a guardrail, not a limit).
+  if (!user.isInstanceAdmin && (await auth.instanceSettings()).workspaceCreation === "admins")
+    throw new HttpError(403, "workspace_creation_admins_only");
   const body = await readJson<{ slug?: unknown; name?: unknown; mode?: unknown }>(request);
   const slug = normaliseSlug(body.slug);
   // Addresses the server itself answers can never be workspace names.
@@ -1433,7 +1439,6 @@ route("POST", "/api/workspaces", async (request, env) => {
   if (body.mode !== undefined && !WORKSPACE_MODES.includes(body.mode as TWorkspaceMode))
     throw new HttpError(400, "invalid_mode");
   const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 80) : slug;
-  const auth = authStub(env);
   const workspace = unwrap(await auth.registerWorkspace({ slug, name, ownerId: user.id }));
   try {
     unwrap(
@@ -1540,11 +1545,23 @@ route("POST", "/api/workspaces/:slug/leave", async (request, env, params) => {
   return json({ ok: true });
 });
 
+/**
+ * Counts a workspace upload, or refuses it: past the workspace's cap (instance settings), or
+ * near R2's free amounts so storage never bills.
+ */
+const reserveUpload = async (env: Env, workspaceId: string, size: number) => {
+  const refused = await authStub(env).reserveUpload(workspaceId, size);
+  if (refused) throw new HttpError(507, refused);
+};
+
 route("POST", "/api/workspaces/:slug/files/upload-url", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
   const workspace = unwrap(await stub.checkUpload(user.id));
   const body = await readJson<{ fileName?: unknown; contentType?: unknown; size?: unknown }>(request);
+  // An invalid size is refused by presignUpload; a valid one counts once the link is handed out.
+  const size = Number(body.size);
+  if (Number.isInteger(size) && size > 0 && size <= MAX_UPLOAD_BYTES) await reserveUpload(env, workspace.id, size);
   return json(
     await presignUpload(env, {
       workspaceId: workspace.id,
@@ -1571,8 +1588,7 @@ route("PUT", "/api/workspaces/:slug/files/upload", async (request, env, params, 
   const size = Number(request.headers.get("content-length"));
   if (!Number.isInteger(size) || size <= 0) throw new HttpError(411, "length_required");
   if (size > MAX_UPLOAD_BYTES) throw new HttpError(413, "file_too_large");
-  // Refused near R2's free amounts, so storage never bills.
-  if (!(await authStub(env).reserveR2Write(size, "upload"))) throw new HttpError(507, "storage_full");
+  await reserveUpload(env, workspace.id, size);
   const contentType = request.headers.get("content-type") ?? "";
   // Images inside documents (kind=editor) live in their own folder, which the daily orphan
   // clean-up leaves alone: unlike attachments, nothing records them as rows.
@@ -2220,6 +2236,28 @@ route("GET", "/api/admin/diagnostics", async (request, env) => {
     ...(await auth.recentErrors()),
     generatedAt: new Date().toISOString(),
   });
+});
+
+// Help > Instance settings: soft guardrails. Defaults: anyone creates workspaces, no storage cap.
+route("GET", "/api/admin/settings", async (request, env) => {
+  await requireInstanceAdmin(request, env);
+  return json(await authStub(env).instanceSettings());
+});
+
+route("PUT", "/api/admin/settings", async (request, env) => {
+  await requireInstanceAdmin(request, env);
+  const body = await readJson<{ workspaceCreation?: unknown; attachmentCapMb?: unknown }>(request);
+  if (!WORKSPACE_CREATION.includes(body.workspaceCreation as TWorkspaceCreation))
+    throw new HttpError(400, "invalid_workspace_creation");
+  const cap = body.attachmentCapMb ?? null;
+  if (cap !== null && !(Number.isInteger(cap) && (cap as number) > 0 && (cap as number) <= 10_000_000))
+    throw new HttpError(400, "invalid_attachment_cap");
+  return json(
+    await authStub(env).setInstanceSettings({
+      workspaceCreation: body.workspaceCreation as TWorkspaceCreation,
+      attachmentCapMb: cap as number | null,
+    })
+  );
 });
 
 route("GET", "/api/admin/safety-nets", async (request, env) => {

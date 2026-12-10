@@ -36,6 +36,8 @@ interface IHeaderGroupByCard {
   isEpic?: boolean;
   /** Shown in place of the plain count while the column is open. */
   totals?: React.ReactNode;
+  /** Wraps the column name, e.g. in its hover card. */
+  renderTitle?: (title: React.ReactElement) => React.ReactNode;
 }
 
 export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHeaderGroupByCard) {
@@ -51,6 +53,7 @@ export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHea
     disableIssueCreation,
     addIssuesToView,
     totals,
+    renderTitle = (node) => node,
     isEpic = false,
   } = props;
   const verticalAlignPosition = sub_group_by ? false : collapsedGroups?.group_by.includes(column_id);
@@ -124,13 +127,15 @@ export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHea
             verticalAlignPosition ? `flex-col items-center` : `w-full flex-row items-baseline overflow-hidden`
           }`}
         >
-          <div
-            className={`line-clamp-1 inline-block truncate overflow-hidden text-[13px] font-bold text-primary ${
-              verticalAlignPosition ? `max-h-[400px] vertical-lr` : ``
-            }`}
-          >
-            {title}
-          </div>
+          {renderTitle(
+            <div
+              className={`line-clamp-1 inline-block truncate overflow-hidden text-[13px] font-bold text-primary ${
+                verticalAlignPosition ? `max-h-[400px] vertical-lr` : ``
+              }`}
+            >
+              {title}
+            </div>
+          )}
           {totals && !verticalAlignPosition ? (
             <div className="flex-shrink-0 pl-2">{totals}</div>
           ) : (

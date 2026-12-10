@@ -24,6 +24,8 @@ type ITooltipProps = {
   side?: TSide;
   align?: TAlign;
   sideOffset?: number;
+  /** "card": Shortcut's dark hover card with a pointer; tooltipContent is drawn as given. */
+  variant?: "default" | "card";
 };
 
 export function Tooltip(props: ITooltipProps) {
@@ -40,7 +42,9 @@ export function Tooltip(props: ITooltipProps) {
     sideOffset = 10,
     closeDelay,
     isMobile = false,
+    variant = "default",
   } = props;
+  const isCard = variant === "card";
   const { finalSide, finalAlign } = React.useMemo(() => {
     if (position) {
       const converted = convertPlacementToSideAndAlign(position);
@@ -56,7 +60,9 @@ export function Tooltip(props: ITooltipProps) {
         <BaseTooltip.Portal>
           <BaseTooltip.Positioner
             className={cn(
-              "z-50 max-w-xs gap-1 overflow-hidden rounded-lg border border-subtle-1 bg-layer-2 px-2 py-1.5 break-words shadow-overlay-200",
+              isCard
+                ? "z-50 rounded-lg bg-[#1d2030] px-4 py-3 text-14 text-[#d6d9e3] shadow-[0_8px_24px_rgba(0,0,0,0.35)] ring-1 ring-white/10"
+                : "z-50 max-w-xs gap-1 overflow-hidden rounded-lg border border-subtle-1 bg-layer-2 px-2 py-1.5 break-words shadow-overlay-200",
               {
                 hidden: isMobile,
               },
@@ -67,8 +73,12 @@ export function Tooltip(props: ITooltipProps) {
             align={finalAlign}
             render={
               <BaseTooltip.Popup>
-                {tooltipHeading && <p className="text-caption-md-medium text-primary">{tooltipHeading}</p>}
-                {tooltipContent && (
+                {isCard && (
+                  <BaseTooltip.Arrow className="absolute size-3 rotate-45 bg-[#1d2030] data-[side=bottom]:-top-1.5 data-[side=left]:-right-1.5 data-[side=right]:-left-1.5 data-[side=top]:-bottom-1.5" />
+                )}
+                {isCard && tooltipContent}
+                {!isCard && tooltipHeading && <p className="text-caption-md-medium text-primary">{tooltipHeading}</p>}
+                {!isCard && tooltipContent && (
                   <p
                     className={cn("text-caption-sm-regular text-secondary", {
                       "mt-1": tooltipHeading && tooltipHeading !== "",

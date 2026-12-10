@@ -428,8 +428,12 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
           shouldRenderProperty={(properties) => !!properties.sub_issue_count && !!subIssueCount}
         >
           <Tooltip
-            tooltipHeading={t("common.sub_work_items")}
-            tooltipContent={`${subIssueDoneCount} of ${subIssueCount} done`}
+            variant="card"
+            tooltipContent={
+              <span className="text-14 font-medium text-white">
+                {subIssueDoneCount} of {subIssueCount} sub-work items completed
+              </span>
+            }
             isMobile={isMobile}
             renderByDefault={false}
           >

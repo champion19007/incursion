@@ -6,6 +6,7 @@
 
 import { observer } from "mobx-react";
 // plane imports
+import { CircleCheck } from "lucide-react";
 import { StateGroupIcon } from "@plane/propel/icons";
 import { Tooltip } from "@plane/propel/tooltip";
 import type { TIssueIdentifierProps } from "@plane/types";
@@ -13,6 +14,7 @@ import type { TIssueIdentifierProps } from "@plane/types";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
+import { HoverCardPill, HoverCardTitle } from "@/components/common/hover-card";
 import { IdentifierText } from "@/components/issues/issue-detail/identifier-text";
 
 export const IssueIdentifier = observer(function IssueIdentifier(props: TIssueIdentifierProps) {
@@ -38,22 +40,29 @@ export const IssueIdentifier = observer(function IssueIdentifier(props: TIssueId
   const state = getStateById(issue?.state_id);
   const parent = issue?.parent_id ? getIssueById(issue.parent_id) : undefined;
   const card = state && (
-    <div className="flex flex-col gap-1.5">
-      <span className="flex items-center gap-1.5">
-        <StateGroupIcon stateGroup={state.group} color={state.color} className="size-3.5 flex-shrink-0" />
-        {state.name}
-      </span>
+    <span className="flex max-w-80 flex-col gap-1">
+      <HoverCardTitle icon={<StateGroupIcon stateGroup={state.group} color={state.color} className="size-4" />}>
+        {identifier}
+      </HoverCardTitle>
+      <span className="pl-6 text-13 text-[#a9adbd]">{state.name}</span>
       {parent && (
-        <span className="max-w-64 truncate">
-          Sub-item of {getProjectIdentifierById(parent.project_id)}-{parent.sequence_id} {parent.name}
+        <span className="mt-2 flex flex-col gap-1 border-t border-white/10 pt-2">
+          <span className="text-13 text-[#a9adbd]">Sub-item of:</span>
+          <span className="flex items-center gap-2">
+            <span className="min-w-0 truncate text-14 font-semibold text-white">{parent.name}</span>
+            <HoverCardPill>
+              <CircleCheck className="size-3 text-[#8b90a3]" />
+              {parent.sub_issues_done_count ?? 0}/{parent.sub_issues_count}
+            </HoverCardPill>
+          </span>
         </span>
       )}
-    </div>
+    </span>
   );
 
   return (
     // The copy tooltip wins where the ID copies on click.
-    <Tooltip tooltipHeading={identifier} tooltipContent={card} disabled={!card || enableClickToCopyIdentifier}>
+    <Tooltip variant="card" position="top-start" tooltipContent={card} disabled={!card || enableClickToCopyIdentifier}>
       <div className="flex shrink-0 items-center space-x-2">
         <IdentifierText
           identifier={identifier}

@@ -14,6 +14,7 @@ import { cn, getFileURL } from "@plane/utils";
 // helpers
 // hooks
 import { useMember } from "@/hooks/store/use-member";
+import { HoverCardPill, HoverCardTitle } from "@/components/common/hover-card";
 
 type AvatarProps = {
   showTooltip: boolean;
@@ -22,10 +23,19 @@ type AvatarProps = {
   size?: "sm" | "md" | "base" | "lg" | number;
 };
 
-/** Shortcut's person hover card: full name, then @handle. */
-const personCard = (user: { first_name?: string; last_name?: string; display_name: string }) => ({
-  tooltipHeading: `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.display_name,
-  tooltipContent: `@${user.display_name}`,
+/** Shortcut's person hover card: the avatar, full name and an @handle pill. */
+const personCard = (user: { avatar_url?: string; first_name?: string; last_name?: string; display_name: string }) => ({
+  tooltipContent: (
+    <span className="flex items-center gap-3 pr-2">
+      <Avatar src={getFileURL(user.avatar_url ?? "")} name={user.display_name} size={32} showTooltip={false} />
+      <span className="flex flex-col gap-1">
+        <HoverCardTitle>
+          {`${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.display_name}
+        </HoverCardTitle>
+        <HoverCardPill>@{user.display_name}</HoverCardPill>
+      </span>
+    </span>
+  ),
 });
 
 export const ButtonAvatars = observer(function ButtonAvatars(props: AvatarProps) {

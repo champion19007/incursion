@@ -44,7 +44,7 @@ import {
   highlightIssueOnDrop,
 } from "../utils";
 import { IssueBlocksList } from "./blocks-list";
-import { GroupTotalsRow } from "../group-totals-row";
+import { GroupSummaryCard, GroupTotalsRow } from "../group-totals-row";
 import { resultsLabel } from "../group-totals";
 import { HeaderGroupByCard } from "./headers/group-by-card";
 import type { TRenderQuickActions } from "./list-view-types";
@@ -285,15 +285,19 @@ export const ListGroup = observer(function ListGroup(props: Props) {
           selectionHelpers={selectionHelpers}
           handleCollapsedGroups={handleCollapsedGroups}
           isEpic={isEpic}
-          totals={
-            <GroupTotalsRow
+          totals={<GroupTotalsRow count={groupIssueCount} issueIds={groupIssueIds} issuesMap={issuesMap} />}
+          renderTitle={(node) => (
+            <GroupSummaryCard
+              title={group.name}
+              icon={group.icon}
+              orderBy={orderBy}
               count={groupIssueCount}
               issueIds={groupIssueIds}
               issuesMap={issuesMap}
-              title={group.name}
-              orderBy={orderBy}
-            />
-          }
+            >
+              {node}
+            </GroupSummaryCard>
+          )}
         />
       </Row>
       {shouldExpand && (

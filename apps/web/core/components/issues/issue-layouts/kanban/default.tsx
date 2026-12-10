@@ -33,7 +33,7 @@ import type { TRenderQuickActions } from "../list/list-view-types";
 import type { GroupDropLocation } from "../utils";
 import { getGroupByColumns, isWorkspaceLevel, getApproximateCardHeight } from "../utils";
 // components
-import { GroupTotalsRow } from "../group-totals-row";
+import { GroupSummaryCard, GroupTotalsRow } from "../group-totals-row";
 import { HeaderGroupByCard } from "./headers/group-by-card";
 import { KanbanGroup } from "./kanban-group";
 
@@ -180,10 +180,20 @@ export const KanBan = observer(function KanBan(props: IKanBan) {
                         count={getGroupIssueCount(subList.id, undefined, false) ?? 0}
                         issueIds={issueIds}
                         issuesMap={issuesMap}
-                        title={subList.name}
-                        orderBy={orderBy}
                       />
                     }
+                    renderTitle={(node) => (
+                      <GroupSummaryCard
+                        title={subList.name}
+                        icon={subList.icon}
+                        orderBy={orderBy}
+                        count={getGroupIssueCount(subList.id, undefined, false) ?? 0}
+                        issueIds={issueIds}
+                        issuesMap={issuesMap}
+                      >
+                        {node}
+                      </GroupSummaryCard>
+                    )}
                     issuePayload={subList.payload}
                     disableIssueCreation={
                       disableIssueCreation ||

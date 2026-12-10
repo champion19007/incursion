@@ -34,8 +34,7 @@ type Props = {
    * @default true
    */
   showTooltip?: boolean;
-  /** A richer hover card than the name alone: a heading and a line under it. */
-  tooltipHeading?: string;
+  /** A hover card in place of the plain name, drawn as Shortcut's dark card. */
   tooltipContent?: ReactNode;
   /**
    * The size of the avatars
@@ -66,7 +65,6 @@ export function Avatar(props: Props) {
     fallbackText,
     fallbackTextColor,
     showTooltip = true,
-    tooltipHeading,
     tooltipContent,
     size = "md",
     shape = "circle",
@@ -79,7 +77,7 @@ export function Avatar(props: Props) {
 
   return (
     <Tooltip
-      tooltipHeading={tooltipHeading}
+      variant={tooltipContent ? "card" : "default"}
       tooltipContent={tooltipContent ?? fallbackText ?? name ?? "?"}
       disabled={!showTooltip}
     >

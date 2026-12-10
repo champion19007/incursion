@@ -1,38 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
+import type { ReactElement, ReactNode } from "react";
 import { observer } from "mobx-react";
-import { CircleCheck, FileText, SignalHigh } from "lucide-react";
+import { ArrowUpDown, CircleCheck, FileText, SignalHigh } from "lucide-react";
 import { EEstimateSystem, ISSUE_ORDER_BY_OPTIONS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { Tooltip } from "@plane/propel/tooltip";
 import type { TIssue, TIssueOrderByOptions } from "@plane/types";
+import { HoverCardRows, HoverCardTitle } from "@/components/common/hover-card";
 import { useProjectEstimates } from "@/hooks/store/estimates/use-project-estimate";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { groupTotals, pointsOf } from "./group-totals";
 
-/**
- * Shortcut's numbers on a list group or kanban column: work items, points (from each project's
- * points estimate) and done items. Points and done count the items loaded so far.
- */
-export const GroupTotalsRow = observer(function GroupTotalsRow({
-  count,
-  issueIds,
-  issuesMap,
-  title,
-  orderBy,
-}: {
-  /** The column's name, for its hover card. */
-  title?: string;
-  orderBy?: TIssueOrderByOptions;
+type TGroupProps = {
   count: number;
   issueIds: string[];
   issuesMap: Record<string, TIssue | undefined>;
-}) {
-  const { t } = useTranslation();
+};
+
+/** Points (from each project's points estimate) and done items, over the items loaded so far. */
+function useGroupTotals({ issueIds, issuesMap }: TGroupProps) {
   const { getStateById } = useProjectState();
   const { currentActiveEstimateIdByProjectId, estimateById } = useProjectEstimates();
-  const totals = groupTotals(
+  return groupTotals(
     issueIds.flatMap((id) => {
       const issue = issuesMap[id];
       if (!issue) return [];
@@ -45,42 +36,58 @@ export const GroupTotalsRow = observer(function GroupTotalsRow({
       return [{ done: getStateById(issue.state_id)?.group === "completed", points: pointsOf(value) }];
     })
   );
-  const order = ISSUE_ORDER_BY_OPTIONS.find((option) => option.key === orderBy);
-  // Shortcut's column hover card: what each number is, and how the column is sorted.
-  const rows: [string, string | number][] = [
-    ["Work items", count],
-    ["Points", totals.points],
-    ["Done", totals.done],
-    ...(order ? [["Sort order", t(order.titleTranslationKey)] as [string, string]] : []),
-  ];
+}
+
+/** Shortcut's numbers on a list group or kanban column: work items, points and done items. */
+export const GroupTotalsRow = observer(function GroupTotalsRow(props: TGroupProps) {
+  const totals = useGroupTotals(props);
+  return (
+    <span className="flex flex-shrink-0 items-center gap-2.5 text-12 font-medium text-tertiary">
+      <span className="flex items-center gap-1">
+        <FileText className="size-3.5" />
+        {props.count}
+      </span>
+      <span className="flex items-center gap-1">
+        <SignalHigh className="size-3.5" />
+        {totals.points}
+      </span>
+      <span className="flex items-center gap-1">
+        <CircleCheck className="size-3.5" />
+        {totals.done}
+      </span>
+    </span>
+  );
+});
+
+/** Shortcut's column hover card: the column's name, what each number is, and its sort order. */
+export const GroupSummaryCard = observer(function GroupSummaryCard(
+  props: TGroupProps & { title: string; icon?: ReactNode; orderBy?: TIssueOrderByOptions; children: ReactElement }
+) {
+  const { t } = useTranslation();
+  const totals = useGroupTotals(props);
+  const order = ISSUE_ORDER_BY_OPTIONS.find((option) => option.key === props.orderBy);
+  const icon = "size-3.5";
   return (
     <Tooltip
-      tooltipHeading={title}
+      variant="card"
+      position="top-start"
       tooltipContent={
-        <span className="grid grid-cols-[auto_auto] gap-x-4 gap-y-1">
-          {rows.map(([label, value]) => (
-            <span key={label} className="contents">
-              <span className="text-tertiary">{label}</span>
-              <span className="text-right font-medium text-primary">{value}</span>
-            </span>
-          ))}
+        <span className="flex w-60 flex-col">
+          <HoverCardTitle icon={props.icon}>{props.title}</HoverCardTitle>
+          <HoverCardRows
+            rows={[
+              { icon: <FileText className={icon} />, label: "Total work items", value: props.count },
+              { icon: <SignalHigh className={icon} />, label: "Points", value: totals.points },
+              { icon: <CircleCheck className={icon} />, label: "Done", value: totals.done },
+              ...(order
+                ? [{ icon: <ArrowUpDown className={icon} />, label: "Sort order", value: t(order.titleTranslationKey) }]
+                : []),
+            ]}
+          />
         </span>
       }
     >
-      <span className="flex flex-shrink-0 items-center gap-2.5 text-12 font-medium text-tertiary">
-        <span className="flex items-center gap-1">
-          <FileText className="size-3.5" />
-          {count}
-        </span>
-        <span className="flex items-center gap-1">
-          <SignalHigh className="size-3.5" />
-          {totals.points}
-        </span>
-        <span className="flex items-center gap-1">
-          <CircleCheck className="size-3.5" />
-          {totals.done}
-        </span>
-      </span>
+      {props.children}
     </Tooltip>
   );
 });

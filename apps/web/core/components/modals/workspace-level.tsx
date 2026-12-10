@@ -4,11 +4,15 @@
  * See the LICENSE file for details.
  */
 
+import { lazy } from "react";
 import { observer } from "mobx-react";
-// components
-import { CreateProjectModal } from "@/components/project/create-project-modal";
 // hooks
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
+import { OpenedOnce } from "./opened-once";
+
+const CreateProjectModal = lazy(() =>
+  import("@/components/project/create-project-modal").then((m) => ({ default: m.CreateProjectModal }))
+);
 
 export type TWorkspaceLevelModalsProps = {
   workspaceSlug: string;
@@ -21,11 +25,13 @@ export const WorkspaceLevelModals = observer(function WorkspaceLevelModals(props
 
   return (
     <>
-      <CreateProjectModal
-        isOpen={isCreateProjectModalOpen}
-        onClose={() => toggleCreateProjectModal(false)}
-        workspaceSlug={workspaceSlug.toString()}
-      />
+      <OpenedOnce open={isCreateProjectModalOpen}>
+        <CreateProjectModal
+          isOpen={isCreateProjectModalOpen}
+          onClose={() => toggleCreateProjectModal(false)}
+          workspaceSlug={workspaceSlug.toString()}
+        />
+      </OpenedOnce>
     </>
   );
 });

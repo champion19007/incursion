@@ -14,7 +14,6 @@ import {
   stripAndTruncateHTML,
 } from "@plane/utils";
 // components
-import { LiteTextEditor } from "@/components/editor/lite-text";
 import {
   ADDITIONAL_NOTIFICATION_CONTENT_MAP,
   renderAdditionalAction,
@@ -82,9 +81,9 @@ export const BASE_NOTIFICATION_CONTENT_MAP: TNotificationContentMap = {
     value: null,
     showConnector: true,
   }),
-  comment: ({ newValue }, renderCommentBox?: boolean) => ({
+  comment: ({ newValue }) => ({
     action: "commented",
-    value: renderCommentBox ? null : sanitizeCommentForNotification(newValue),
+    value: sanitizeCommentForNotification(newValue),
     showConnector: false,
   }),
   archived_at: ({ newValue }) => ({
@@ -117,23 +116,13 @@ export const BASE_NOTIFICATION_CONTENT_MAP: TNotificationContentMap = {
 };
 
 // Helper to get content details from maps
-const getNotificationContentDetails = (
-  fieldData: TNotificationFieldData,
-  renderCommentBox?: boolean
-): TNotificationContentDetails | null => {
+const getNotificationContentDetails = (fieldData: TNotificationFieldData): TNotificationContentDetails | null => {
   const { field } = fieldData;
   if (!field) return null;
 
   // Check base map first
   const baseHandler = BASE_NOTIFICATION_CONTENT_MAP[field];
   if (baseHandler) {
-    // Special case for comment field that needs renderCommentBox
-    if (field === "comment") {
-      return (baseHandler as (data: TNotificationFieldData, renderCommentBox?: boolean) => TNotificationContentDetails)(
-        fieldData,
-        renderCommentBox
-      );
-    }
     return baseHandler(fieldData);
   }
 
@@ -146,19 +135,7 @@ const getNotificationContentDetails = (
   return null;
 };
 
-export function NotificationContent({
-  notification,
-  workspaceId,
-  workspaceSlug,
-  projectId,
-  renderCommentBox = false,
-}: {
-  notification: TNotification;
-  workspaceId: string;
-  workspaceSlug: string;
-  projectId: string;
-  renderCommentBox?: boolean;
-}) {
+export function NotificationContent({ notification }: { notification: TNotification }) {
   const { data, triggered_by_details: triggeredBy } = notification;
   const notificationField = data?.issue_activity.field;
   const newValue = data?.issue_activity.new_value;
@@ -179,7 +156,7 @@ export function NotificationContent({
   );
 
   // Get content details from map
-  const contentDetails = getNotificationContentDetails(fieldData, renderCommentBox);
+  const contentDetails = getNotificationContentDetails(fieldData);
 
   // Render action - use map value if defined, otherwise fall through to default handler
   // Note: undefined = fall through to default, null = explicitly no action text
@@ -211,21 +188,6 @@ export function NotificationContent({
         <>
           {showConnector && <span className="text-tertiary">to </span>}
           <span className="font-medium text-primary">{renderValue()}</span>
-          {notificationField === "comment" && renderCommentBox && (
-            <div className="origin-left scale-75">
-              <LiteTextEditor
-                editable={false}
-                id=""
-                initialValue={newValue ?? ""}
-                workspaceId={workspaceId}
-                workspaceSlug={workspaceSlug}
-                projectId={projectId}
-                displayConfig={{
-                  fontSize: "small-font",
-                }}
-              />
-            </div>
-          )}
           {"."}
         </>
       )}

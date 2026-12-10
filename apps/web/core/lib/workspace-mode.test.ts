@@ -14,7 +14,7 @@ import {
   workspaceModeOf,
 } from "./workspace-mode";
 
-const ALL = ["work_items", "cycles", "modules", "views", "pages", "intake", "agile", "planning", "costs"];
+const ALL = ["work_items", "cycles", "modules", "views", "pages", "intake", "agile", "planning", "costs", "status"];
 const placed = (mode: string, where: string) => ALL.filter((key) => projectNavPlacement(mode, key) === where);
 
 describe("workspace mode", () => {
@@ -28,16 +28,25 @@ describe("workspace mode", () => {
 
   it("shows only the essentials in Simple mode", () => {
     expect(placed("startup", "main")).toEqual(["work_items", "pages", "intake"]);
-    expect(placed("startup", "more")).toEqual([]);
     expect(isHiddenInMode("startup", "cycles")).toBe(true);
     expect(isHiddenInMode("startup", "costs")).toBe(true);
   });
 
-  it("shows the everyday PM tools and tucks the rest into More", () => {
-    expect(placed("enterprise", "main")).toEqual(["work_items", "cycles", "modules", "pages", "intake"]);
-    expect(placed("enterprise", "more")).toEqual(["views", "agile", "planning", "costs"]);
-    expect(isHiddenInMode("enterprise", "costs")).toBe(false);
+  it("shows every PM tool in the Project manager layout, all in the sidebar", () => {
+    expect(placed("enterprise", "main")).toEqual([
+      "work_items",
+      "cycles",
+      "modules",
+      "views",
+      "pages",
+      "intake",
+      "agile",
+      "planning",
+      "costs",
+      "status",
+    ]);
     expect(isHiddenInMode("startup", "planning")).toBe(true);
+    expect(placed("enterprise", "hidden")).toEqual([]);
   });
 
   it("keeps items a mode does not know about", () => {

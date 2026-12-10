@@ -5,17 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import {
-  SIDEBAR_AGILE_VIEWS,
-  isHiddenInMode,
-  isWorkspaceItemShown,
-  modeKind,
-  projectNavPlacement,
-  workspaceModeOf,
-} from "./workspace-mode";
-
-const ALL = ["work_items", "cycles", "modules", "views", "pages", "intake", "agile", "planning", "costs", "status"];
-const placed = (mode: string, where: string) => ALL.filter((key) => projectNavPlacement(mode, key) === where);
+import { SIDEBAR_AGILE_VIEWS, modeKind, newProjectFeatures, workspaceModeOf } from "./workspace-mode";
 
 describe("workspace mode", () => {
   it("reads the stored values as Simple or Agile; the old default behaves as Agile", () => {
@@ -26,46 +16,19 @@ describe("workspace mode", () => {
     expect(workspaceModeOf("huge")).toBe("combined");
   });
 
-  it("shows only the essentials in Simple mode", () => {
-    expect(placed("startup", "main")).toEqual(["work_items", "pages", "intake"]);
-    expect(isHiddenInMode("startup", "cycles")).toBe(true);
-    expect(isHiddenInMode("startup", "costs")).toBe(true);
+  it("starts a project made in Simple with only work items, pages and intake", () => {
+    const simple = newProjectFeatures("startup");
+    expect(Object.values(simple).every((on) => on === false)).toBe(true);
+    expect(Object.keys(simple)).toContain("cycle_view");
+    expect(Object.keys(simple)).not.toContain("page_view");
+    expect(Object.keys(simple)).not.toContain("inbox_view");
   });
 
-  it("shows every PM tool in the Project manager layout, all in the sidebar", () => {
-    expect(placed("enterprise", "main")).toEqual([
-      "work_items",
-      "cycles",
-      "modules",
-      "views",
-      "pages",
-      "intake",
-      "agile",
-      "planning",
-      "costs",
-      "status",
-    ]);
-    expect(isHiddenInMode("startup", "planning")).toBe(true);
-    expect(placed("enterprise", "hidden")).toEqual([]);
-  });
-
-  it("keeps items a mode does not know about", () => {
-    expect(projectNavPlacement("startup", "plugin_thing")).toBe("main");
+  it("leaves a project made in the Project manager layout on the server's defaults", () => {
+    expect(newProjectFeatures("enterprise")).toEqual({});
   });
 
   it("lists only the agile views that repeat nothing else in the sidebar", () => {
     expect([...SIDEBAR_AGILE_VIEWS]).toEqual(["backlog", "reports"]);
-  });
-
-  it("keeps the PM workspace pages out of the Simple layout only", () => {
-    expect(isWorkspaceItemShown("startup", "initiatives")).toBe(false);
-    expect(isWorkspaceItemShown("startup", "views")).toBe(false);
-    expect(isWorkspaceItemShown("startup", "epics")).toBe(false);
-    expect(isWorkspaceItemShown("startup", "status")).toBe(false);
-    expect(isWorkspaceItemShown("startup", "insights")).toBe(false);
-    expect(isWorkspaceItemShown("startup", "automations")).toBe(false);
-    expect(isWorkspaceItemShown("enterprise", "insights")).toBe(true);
-    expect(isWorkspaceItemShown("startup", "home")).toBe(true);
-    expect(isWorkspaceItemShown("enterprise", "initiatives")).toBe(true);
   });
 });

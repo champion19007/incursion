@@ -10,7 +10,6 @@ import useSWR from "swr";
 import type { TNotification } from "@plane/types";
 import { calculateTimeAgo, cn } from "@plane/utils";
 import { NotificationContent } from "@/components/workspace-notifications/sidebar/notification-card/content";
-import { useWorkspace } from "@/hooks/store/use-workspace";
 import { WorkspaceNotificationService } from "@/services/workspace-notification.service";
 import { ACTIVITY_TABS, filterActivity, groupByDay, mergeActivity, type TActivityTab } from "./helpers";
 import { Panel, PanelEmpty, PanelLoader, useRefreshOnEdgeChange, WorkItemLink } from "./shared";
@@ -24,7 +23,6 @@ type TProps = { workspaceSlug: string; userId: string; className?: string };
 export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug, className }: TProps) {
   const [tab, setTab] = useState<TActivityTab>("all");
   const [shown, setShown] = useState(PAGE);
-  const { currentWorkspace } = useWorkspace();
   // The inbox lists mentions apart from everything else, so read both and merge them.
   const { data, isLoading, mutate } = useSWR(["HOME_MY_ACTIVITY", workspaceSlug], async () => {
     const [changes, mentions] = await Promise.all(
@@ -87,12 +85,7 @@ export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug
               return (
                 <li key={entry.id} className="rounded-md px-2 py-1.5 text-13 hover:bg-layer-transparent-hover">
                   <p className="line-clamp-2 break-words">
-                    <NotificationContent
-                      notification={entry}
-                      workspaceId={currentWorkspace?.id ?? ""}
-                      workspaceSlug={workspaceSlug}
-                      projectId={entry.project ?? ""}
-                    />
+                    <NotificationContent notification={entry} />
                   </p>
                   <div className="mt-0.5 flex items-center gap-2 text-12 text-tertiary">
                     {issue?.id && (

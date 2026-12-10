@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { Fragment, useState } from "react";
+import { Fragment, lazy, Suspense, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { SlidersHorizontal } from "lucide-react";
@@ -20,7 +20,6 @@ import { useHome } from "@/hooks/store/use-home";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
 // plane web imports
-import { StickiesWidget } from "@/components/stickies/widget";
 // local imports
 import { GettingStarted } from "./getting-started";
 import { MyActivityPanel } from "./my-work/activity";
@@ -34,6 +33,9 @@ import { RecentActivityWidget } from "./widgets";
 import { DashboardQuickLinks } from "./widgets/links";
 import { ManageWidgetsModal } from "./widgets/manage";
 import { HomePeekOverviewsRoot } from "../issues/peek-overview/peek-overviews";
+
+// Stickies use the editor and are an optional panel: load them only when the panel is shown.
+const StickiesWidget = lazy(() => import("@/components/stickies/widget").then((m) => ({ default: m.StickiesWidget })));
 
 // Grid columns by how many columns the shown panels need on the widest screens: three at 1280px and
 // up, two from 768px (Activity drops below, full width), one on phones.
@@ -128,7 +130,9 @@ const HomePanels = observer(function HomePanels({ workspaceSlug, user }: { works
     ),
     stickies: (
       <WidgetCard>
-        <StickiesWidget />
+        <Suspense fallback={null}>
+          <StickiesWidget />
+        </Suspense>
       </WidgetCard>
     ),
   };

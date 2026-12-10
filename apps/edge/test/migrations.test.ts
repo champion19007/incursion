@@ -19,6 +19,70 @@ const v2: TMigration = {
   up: (sql) => sql.exec("ALTER TABLE members ADD COLUMN nickname TEXT"),
 };
 
+/** Tables and their columns, ignoring SQLite's and Cloudflare's own. */
+const shape = (sql: SqlStorage) => {
+  const tables = sql
+    .exec<{ name: string }>(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name"
+    )
+    .toArray();
+  return Object.fromEntries(
+    tables.map(({ name }) => [
+      name,
+      sql
+        .exec<{ name: string }>(`PRAGMA table_info("${name}")`)
+        .toArray()
+        .map((c) => c.name)
+        .toSorted(),
+    ])
+  );
+};
+
+/** Drops every table, view and trigger, leaving an empty database (a fresh one is already migrated). */
+const empty = (sql: SqlStorage) => {
+  sql.exec("PRAGMA foreign_keys = OFF");
+  for (let pass = 0; pass < 10; pass++) {
+    const left = sql
+      .exec<{ name: string; type: string }>(
+        "SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'"
+      )
+      .toArray();
+    if (left.length === 0) return;
+    for (const { name, type } of left) {
+      try {
+        sql.exec(`DROP ${type === "view" ? "VIEW" : "TABLE"} IF EXISTS "${name}"`);
+      } catch {
+        // A full-text index's own table: gone once the index itself is dropped.
+      }
+    }
+  }
+  throw new Error("could not empty the database");
+};
+
+describe("upgrading a database from its first version", () => {
+  // Every migration is kept, so a database untouched since the first release still upgrades.
+  for (const [label, migrations, stubFor] of [
+    ["workspace", WORKSPACE_MIGRATIONS, () => workspaceStub(env, crypto.randomUUID())],
+    ["auth", AUTH_MIGRATIONS, () => authStub(env)],
+  ] as const) {
+    it(`brings a version-1 ${label} database to the same shape as a new one`, async () => {
+      const fresh = await runInDurableObject(stubFor(), (_instance, state) => shape(state.storage.sql));
+      // Emptied and rebuilt in a throwaway object: the shared auth object stays as it is.
+      await runInDurableObject(workspaceStub(env, crypto.randomUUID()), (_instance, state) => {
+        empty(state.storage.sql);
+        expect(migrate(state.storage, migrations.slice(0, 1))).toBe(migrations[0]!.version);
+        const latest = Math.max(...migrations.map((m) => m.version));
+        expect(migrate(state.storage, migrations)).toBe(latest);
+        const upgraded = shape(state.storage.sql);
+        delete upgraded._meta;
+        const expected = { ...fresh };
+        delete expected._meta;
+        expect(upgraded).toEqual(expected);
+      });
+    });
+  }
+});
+
 describe("schema versions and migrations", () => {
   it("records the schema version in every workspace database", async () => {
     const stub = workspaceStub(env, crypto.randomUUID());

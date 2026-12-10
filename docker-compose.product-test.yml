@@ -1,8 +1,0 @@
-services:
-  test-mq:
-    healthcheck:
-      test: ["CMD", "su", "rabbitmq", "-s", "/bin/sh", "-c", "rabbitmq-diagnostics -q ping"]
-  api-tests:
-    image: plane-product-api:local
-    build:
-      dockerfile: Dockerfile.local

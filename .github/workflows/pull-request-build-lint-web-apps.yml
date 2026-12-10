@@ -67,9 +67,9 @@ jobs:
       - name: Test edge sync client
         run: pnpm --filter=@plane/edge-sync test
 
-  # Production builds of the three static front ends deployed to Vercel.
+  # Production build of the web app, as the Worker serves it.
   build:
-    name: build (web, admin, space)
+    name: build (web)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
@@ -99,4 +99,4 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build
-        run: pnpm turbo run build --filter=web --filter=admin --filter=space
+        run: VITE_BACKEND=edge VITE_API_BASE_URL='' pnpm turbo run build --filter=web

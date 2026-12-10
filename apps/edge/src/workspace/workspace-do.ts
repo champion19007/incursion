@@ -71,7 +71,7 @@ import { applyDelivery, hookAnswer, hookRowId, normalize, sha256Hex, type THookR
 import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
 import { nextLoopDueMs } from "./sync/automation";
 import { computeNextRunAt, dueRecurringRules, nextRecurringDueMs, resolveRecurringStateId } from "./sync/recurrence";
-import { TABLE, type TOpType } from "@plane/edge-sync";
+import { CLIENT_SCHEMA_VERSION, TABLE, type TOpType } from "@plane/edge-sync";
 import {
   formatRestRow,
   restGetProject,
@@ -2636,6 +2636,12 @@ export class WorkspaceDO extends DurableObject<Env> {
         return;
       }
       case "hello": {
+        // A page built before the last client-schema change would misread new rows: send it to reload.
+        if (message.schema !== undefined && message.schema < CLIENT_SCHEMA_VERSION) {
+          this.send(ws, { type: "reload" });
+          ws.close(4000, "client outdated");
+          return;
+        }
         const firstHello = attachment.clientId === null;
         this.setAttachment(ws, { ...attachment, clientId: message.clientId } satisfies TSocketAttachment);
         const seq = this.sync.currentSeq();

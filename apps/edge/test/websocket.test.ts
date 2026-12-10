@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
+import { CLIENT_SCHEMA_VERSION } from "@plane/edge-sync";
 import { WORKSPACE_SCHEMA_VERSION } from "../src/workspace/schema";
 import { describe, expect, it } from "vitest";
 import { ROLE } from "../src/workspace/permissions";
@@ -45,6 +46,24 @@ describe("workspace WebSocket", () => {
       presence: [{ userId: alice.id, clientId: "alice-tab-1" }],
     });
     client!.close();
+  });
+
+  it("sends a page with older client code to reload, and welcomes current and unversioned pages", async () => {
+    const { alice, slug } = await twoMembers();
+    const old = (await connect(slug, alice)).client!;
+    old.send({ ...hello("alice-tab-1"), schema: CLIENT_SCHEMA_VERSION - 1 });
+    expect(await old.next((m) => m.type === "reload")).toEqual({ type: "reload" });
+    old.close();
+
+    const current = (await connect(slug, alice)).client!;
+    current.send({ ...hello("alice-tab-2"), schema: CLIENT_SCHEMA_VERSION });
+    expect(await current.next((m) => m.type === "welcome")).toMatchObject({ type: "welcome" });
+    current.close();
+
+    const unversioned = (await connect(slug, alice)).client!;
+    unversioned.send(hello("alice-tab-3"));
+    expect(await unversioned.next((m) => m.type === "welcome")).toMatchObject({ type: "welcome" });
+    unversioned.close();
   });
 
   it("two clients see each other join and leave within a second", async () => {

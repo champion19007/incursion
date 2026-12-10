@@ -20,6 +20,7 @@ import { seal, unseal } from "../seal";
 import { googleEnabled, refreshAccessToken } from "./google";
 import { createMailer, MailNotConfiguredError, type TMail, type TMailer } from "./mailer";
 import { DEFAULT_PBKDF2_ITERATIONS, hashPassword, isAcceptablePassword, needsRehash, verifyPassword } from "./password";
+import { MAX_RECENT_ERRORS } from "../ops/diagnostics";
 import { AUTH_MIGRATIONS } from "./schema";
 import { randomToken, sha256Hex } from "./tokens";
 
@@ -72,6 +73,9 @@ export type TSession = {
 export type TWorkspaceRef = { id: string; slug: string; name: string };
 export type TWorkspaceMode = "startup" | "combined" | "enterprise";
 export const WORKSPACE_MODES: readonly TWorkspaceMode[] = ["startup", "combined", "enterprise"];
+export type TWorkspaceCreation = "everyone" | "admins";
+export const WORKSPACE_CREATION: readonly TWorkspaceCreation[] = ["everyone", "admins"];
+export type TInstanceSettings = { workspaceCreation: TWorkspaceCreation; attachmentCapMb: number | null };
 export type TWorkspaceListItem = TWorkspaceRef & {
   role: number;
   logoUrl: string;
@@ -359,6 +363,54 @@ export class AuthDO extends DurableObject<Env> {
     );
   }
 
+  /** Each workspace's real stored bytes, from the daily recount; workspaces not listed hold none. */
+  setWorkspaceStoredBytes(bytesByWorkspace: Record<string, number>) {
+    this.sql.exec("UPDATE workspaces SET stored_bytes = 0");
+    for (const [id, bytes] of Object.entries(bytesByWorkspace)) {
+      this.sql.exec("UPDATE workspaces SET stored_bytes = ? WHERE id = ?", bytes, id);
+    }
+  }
+
+  /** Instance admin guardrails, with the defaults (anyone creates workspaces, no cap) until saved. */
+  instanceSettings(): TInstanceSettings {
+    const row = this.sql
+      .exec<{ workspace_creation: TWorkspaceCreation; attachment_cap_mb: number | null }>(
+        "SELECT workspace_creation, attachment_cap_mb FROM instance_settings"
+      )
+      .toArray()[0];
+    return {
+      workspaceCreation: row?.workspace_creation ?? "everyone",
+      attachmentCapMb: row?.attachment_cap_mb ?? null,
+    };
+  }
+
+  setInstanceSettings(settings: TInstanceSettings): TInstanceSettings {
+    this.sql.exec(
+      "INSERT INTO instance_settings (id, workspace_creation, attachment_cap_mb) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET workspace_creation = excluded.workspace_creation, attachment_cap_mb = excluded.attachment_cap_mb",
+      settings.workspaceCreation,
+      settings.attachmentCapMb
+    );
+    return this.instanceSettings();
+  }
+
+  /**
+   * A file upload into a workspace: refused past the workspace's cap (instance settings), then
+   * past the bucket's free-plan ceiling; counted against both when accepted.
+   */
+  reserveUpload(workspaceId: string, bytes: number): "workspace_storage_full" | "storage_full" | null {
+    const cap = this.instanceSettings().attachmentCapMb;
+    if (cap !== null) {
+      const used =
+        this.sql
+          .exec<{ stored_bytes: number }>("SELECT stored_bytes FROM workspaces WHERE id = ?", workspaceId)
+          .toArray()[0]?.stored_bytes ?? 0;
+      if (used + bytes > cap * 1024 * 1024) return "workspace_storage_full";
+    }
+    if (!this.reserveR2Write(bytes, "upload")) return "storage_full";
+    this.sql.exec("UPDATE workspaces SET stored_bytes = stored_bytes + ? WHERE id = ?", bytes, workspaceId);
+    return null;
+  }
+
   /**
    * Restores the account database from an export. Every session is then ended: sessions in
    * the export may have been revoked since, so everyone signs in again.
@@ -453,15 +505,18 @@ export class AuthDO extends DurableObject<Env> {
   }
 
   private insertUser(email: string, displayName: string, passwordHash: string | null): TUserRow {
-    const isFirstUser = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM users").one().n === 0;
-    const listed = this.listedAdmins().includes(email);
+    const admins = this.listedAdmins();
+    // With no INSTANCE_ADMIN_EMAILS, the first account on a fresh instance administers it (as in
+    // Plane's instance setup). With a list, only listed addresses do: otherwise whoever signs up
+    // first on a new public deployment would become its admin.
+    const isFirstUser =
+      admins.length === 0 && this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM users").one().n === 0;
+    const listed = admins.includes(email);
     const row: TUserRow = {
       id: crypto.randomUUID(),
       email,
       display_name: displayName,
       password_hash: passwordHash,
-      // The first account on a fresh instance administers it (same as Plane's instance setup).
-      // A listed address administers it too (INSTANCE_ADMIN_EMAILS).
       is_instance_admin: isFirstUser || listed ? 1 : 0,
       avatar_url: "",
       cover_url: "",
@@ -767,6 +822,30 @@ export class AuthDO extends DurableObject<Env> {
   }
 
   /** Whether email can go out now: Resend keys set, or a Gmail sender connected. */
+  /** Keeps an unexpected server error for the admin diagnostics; the caller has redacted it. */
+  async recordError(input: { path: string; message: string }) {
+    this.sql.exec("INSERT INTO recent_errors (at, path, message) VALUES (?, ?, ?)", now(), input.path, input.message);
+    this.sql.exec(
+      "DELETE FROM recent_errors WHERE id NOT IN (SELECT id FROM recent_errors ORDER BY id DESC LIMIT ?)",
+      MAX_RECENT_ERRORS
+    );
+  }
+
+  /** The newest errors, and how many of the kept ones came in the last 24 hours. */
+  async recentErrors(limit = 20) {
+    const errors = this.sql
+      .exec<{ at: number; path: string; message: string }>(
+        "SELECT at, path, message FROM recent_errors ORDER BY id DESC LIMIT ?",
+        limit
+      )
+      .toArray()
+      .map((row) => ({ at: new Date(row.at * 1000).toISOString(), path: row.path, message: row.message }));
+    const { count } = this.sql
+      .exec<{ count: number }>("SELECT COUNT(*) AS count FROM recent_errors WHERE at > ?", now() - 24 * 60 * 60)
+      .one();
+    return { errorsLastDay: count, recentErrors: errors };
+  }
+
   async mailReady(): Promise<boolean> {
     if (this.env.MAIL_MODE === "resend") return Boolean(this.env.RESEND_API_KEY && this.env.MAIL_FROM);
     if (this.env.MAIL_MODE === "gmail") return (await this.gmailSenderEmail()) !== null;

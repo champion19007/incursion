@@ -342,4 +342,38 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 17,
+    name: "recent errors",
+    up: (sql) => {
+      // The newest unexpected server errors, redacted, for the admin diagnostics (ops/diagnostics.ts).
+      sql.exec(`
+        CREATE TABLE recent_errors (
+          id INTEGER PRIMARY KEY,
+          at INTEGER NOT NULL,
+          path TEXT NOT NULL,
+          message TEXT NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
+  {
+    version: 18,
+    name: "instance settings and workspace storage",
+    up: (sql) => {
+      sql.exec(`
+        -- Instance admin guardrails (one row, absent until first saved): who may create
+        -- workspaces, and an optional cap on each workspace's stored files (NULL = no cap).
+        CREATE TABLE instance_settings (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          workspace_creation TEXT NOT NULL DEFAULT 'everyone' CHECK (workspace_creation IN ('everyone', 'admins')),
+          attachment_cap_mb INTEGER CHECK (attachment_cap_mb > 0)
+        ) STRICT;
+
+        -- Bytes each workspace has stored: counted on upload, reset from the bucket by the
+        -- daily recount (ops/scheduled.ts), which is also where deletions are seen.
+        ALTER TABLE workspaces ADD COLUMN stored_bytes INTEGER NOT NULL DEFAULT 0;
+      `);
+    },
+  },
 ];

@@ -1,8 +1,7 @@
 # Operations runbook (Cloudflare edge)
 
 Short procedures for `apps/edge`. The design is in [edge-rewrite.md](edge-rewrite.md).
-The temporary VM stack has its own guide in
-[deploy/vm/README.md](../deploy/vm/README.md).
+Self-hosting on your own server or Kubernetes is in [self-hosting.md](self-hosting.md).
 
 Items marked **(not built yet)** describe the planned procedure; edge-rewrite.md says which
 phase builds them. Remove the marker in the pull request that builds each one.
@@ -129,7 +128,8 @@ signs someone in only once GitLab has confirmed that address. Code: `apps/edge/s
 
 ## Instance admins
 
-The first account on a fresh instance is the instance admin. To choose admins yourself, store a
+Set the admins before anyone signs up: with sign-up open, the first account on a fresh instance
+becomes its admin unless a list is set. With a list, only listed addresses are admins. Store a
 comma-separated list of addresses (a secret, so they stay out of the repository):
 `pnpm --filter=edge exec wrangler secret put INSTANCE_ADMIN_EMAILS --env <env>`, then deploy. Listed
 accounts become admins when the auth object next starts, and a listed address that signs up later

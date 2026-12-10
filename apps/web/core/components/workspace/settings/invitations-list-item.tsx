@@ -76,16 +76,17 @@ export const WorkspaceInvitationsListItem = observer(function WorkspaceInvitatio
   if (!invitationDetails || !currentWorkspaceMemberInfo) return null;
 
   const handleCopyText = async () => {
+    const inviteLink = new URL(invitationDetails.invite_link, window.location.origin).href;
     try {
-      const inviteLink = new URL(invitationDetails.invite_link, window.location.origin).href;
       await copyTextToClipboard(inviteLink);
       setToast({
         type: TOAST_TYPE.SUCCESS,
         title: t("common.link_copied"),
         message: t("entity.link_copied_to_clipboard", { entity: t("common.invite") }),
       });
-    } catch (error) {
-      console.error("Error generating invite link:", error);
+    } catch {
+      // The browser refused the clipboard: show the link so it can be copied by hand.
+      setToast({ type: TOAST_TYPE.WARNING, title: "Copy this link and send it to them", message: inviteLink });
     }
   };
 

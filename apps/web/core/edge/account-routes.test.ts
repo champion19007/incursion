@@ -42,13 +42,15 @@ describe("signing in and inviting on edge", () => {
     expect((await call(context, "GET", "/api/users/me/instance-admin/")).data).toEqual({ is_instance_admin: false });
   });
 
-  it("gives the sign-up link to share when an invitation email could not go out", async () => {
+  it("says where to copy the sign-up link when an invitation email could not go out", async () => {
     const { context } = await createTestEdge();
     const invite = (email: string) =>
       call(context, "POST", "/api/workspaces/acme/invitations/", { emails: [{ email, role: 15 }] });
     expect((await invite("new@newco.test")).data).toEqual({ message: "Members added or invited" });
     const unsent = await invite("nomail@newco.test");
     expect(unsent.data).toMatchObject({ email_not_sent: true });
-    expect(String(unsent.data.message)).toContain("/sign-up");
+    // The link itself is on the invitation's row (invite_link), copied with ⋯ > Copy link.
+    expect(String(unsent.data.message)).toContain("nomail@newco.test");
+    expect(String(unsent.data.message)).toContain("Copy link");
   });
 });

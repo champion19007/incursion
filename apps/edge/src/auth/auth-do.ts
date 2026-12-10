@@ -1601,6 +1601,16 @@ export class AuthDO extends DurableObject<Env> {
       .toArray()[0];
     if (!row || row.expires_at <= now()) return fail(400, "invalid_or_expired_link");
     if (row.to_user !== actorId) return fail(403, "wrong_account");
+    // Offered to an admin, who may have been removed or demoted since (the workspace object keeps
+    // this index current on every member change).
+    const member = this.sql
+      .exec<{ role: number }>(
+        "SELECT role FROM workspace_members WHERE workspace_id = ? AND user_id = ?",
+        row.workspace_id,
+        actorId
+      )
+      .toArray()[0];
+    if (member?.role !== 20) return fail(403, "new_owner_must_be_admin");
     const owned = this.sql
       .exec<{ n: number }>("SELECT count(*) AS n FROM workspaces WHERE owner_id = ?", actorId)
       .one().n;

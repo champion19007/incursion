@@ -410,6 +410,19 @@ export class WorkspaceDO extends DurableObject<Env> {
     return ok(null);
   }
 
+  /**
+   * Whether this workspace's directory (SCIM) may see or change a person: a member now, or someone
+   * it provisioned before (its actions are in the security log, by email). Anyone else is another
+   * workspace's business.
+   */
+  scimStatus(userId: string, email: string): "member" | "former" | null {
+    if (this.roleOf(userId) !== null) return "member";
+    const provisioned = this.sql
+      .exec("SELECT 1 FROM security_events WHERE actor_id = 'scim' AND detail = ? LIMIT 1", email)
+      .toArray();
+    return provisioned.length > 0 ? "former" : null;
+  }
+
   /** Members as a directory sees them (SCIM). */
   scimMembers() {
     return this.sql
@@ -951,9 +964,21 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   // Provider connections
 
-  /** Who made a connection (the Worker reveals its signing secret to that person only). */
+  /**
+   * Who made a connection (the Worker reveals its signing secret to that person only), while they
+   * are still an admin of its project: deliveries need the same (hooks.ts), and leaving the
+   * workspace removes them from its projects.
+   */
   hookOwner(integrationId: string): string | null {
-    const row = this.sql.exec("SELECT created_by FROM agile_integrations WHERE id = ?", integrationId).toArray()[0];
+    const row = this.sql
+      .exec(
+        `SELECT i.created_by FROM agile_integrations i JOIN project_members m
+           ON m.project_id = i.project_id AND m.user_id = i.created_by AND m.role = ?
+         WHERE i.id = ?`,
+        ROLE.ADMIN,
+        integrationId
+      )
+      .toArray()[0];
     return row ? String(row.created_by) : null;
   }
 
@@ -1005,12 +1030,11 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   // Slack connections
 
-  /** Stores a Slack connection's webhook address; only whoever made the connection may set it. */
+  /** Stores a Slack connection's webhook address; only whoever made it, while still its project's admin. */
   async setSlackWebhook(actorId: string, integrationId: string, url: string): Promise<TResult<null>> {
-    const row = this.sql
-      .exec("SELECT created_by, provider FROM agile_integrations WHERE id = ?", integrationId)
-      .toArray()[0];
-    if (!row || row.created_by !== actorId || row.provider !== "slack") return fail(404, "not_found");
+    if (this.hookOwner(integrationId) !== actorId) return fail(404, "not_found");
+    const row = this.sql.exec("SELECT provider FROM agile_integrations WHERE id = ?", integrationId).toArray()[0];
+    if (row?.provider !== "slack") return fail(404, "not_found");
     if (!isChatUrl(url)) return fail(400, "invalid_slack_url");
     this.sql.exec(
       "INSERT INTO integration_secrets (integration_id, value) VALUES (?, ?) ON CONFLICT(integration_id) DO UPDATE SET value = excluded.value",

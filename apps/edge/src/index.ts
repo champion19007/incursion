@@ -950,14 +950,18 @@ route("GET", "/api/scim/v2/:workspaceId/Users", async (request, env, params, url
   });
 });
 
+/** An account this workspace's directory may see (workspace-do.ts scimStatus), or null for anyone else's. */
+const scimPerson = async (env: Env, stub: ReturnType<typeof workspaceStub>, userId: string | undefined) => {
+  const user = await authStub(env).userForScim(userId ?? "");
+  const status = user ? await stub.scimStatus(user.id, user.email) : null;
+  return user && status ? { user, member: status === "member" } : null;
+};
+
 route("GET", "/api/scim/v2/:workspaceId/Users/:userId", async (request, env, params) => {
   const stub = await scimScope(request, env, params.workspaceId);
   if (!stub) return scimError(401, "Invalid token");
-  const member = (await stub.scimMembers()).find((row) => row.user_id === params.userId);
-  if (member)
-    return scimJson(scimUserView({ id: member.user_id, email: member.email, displayName: member.display_name }, true));
-  const user = await authStub(env).userForScim(params.userId ?? "");
-  return user ? scimJson(scimUserView(user, false)) : scimError(404, "User not found");
+  const person = await scimPerson(env, stub, params.userId);
+  return person ? scimJson(scimUserView(person.user, person.member)) : scimError(404, "User not found");
 });
 
 route("POST", "/api/scim/v2/:workspaceId/Users", async (request, env, params) => {
@@ -967,7 +971,11 @@ route("POST", "/api/scim/v2/:workspaceId/Users", async (request, env, params) =>
   const email = normaliseEmail(input.userName ?? (input.emails as { value?: string }[] | undefined)?.[0]?.value);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return scimError(400, "userName must be an email address");
   const user = await authStub(env).scimUser(email, scimNameOf(input));
-  if (input.active === false) return scimJson(scimUserView(user, false), 201);
+  if (input.active === false) {
+    // Logged so the directory can activate them later (scimStatus).
+    await stub.recordSecurityEvent("scim", "Added a person, not yet active", user.email);
+    return scimJson(scimUserView(user, false), 201);
+  }
   const joined = await stub.joinByDomain({
     id: user.id,
     email: user.email,
@@ -981,8 +989,9 @@ route("POST", "/api/scim/v2/:workspaceId/Users", async (request, env, params) =>
 
 /** Activates or deactivates someone (PATCH and PUT both end here). */
 const scimSetActive = async (env: Env, stub: ReturnType<typeof workspaceStub>, userId: string, active: boolean) => {
-  const user = await authStub(env).userForScim(userId);
-  if (!user) return scimError(404, "User not found");
+  const person = await scimPerson(env, stub, userId);
+  if (!person) return scimError(404, "User not found");
+  const { user } = person;
   if (active) {
     await stub.joinByDomain({
       id: user.id,
@@ -994,6 +1003,8 @@ const scimSetActive = async (env: Env, stub: ReturnType<typeof workspaceStub>, u
   } else {
     const removed = await stub.removeMemberBySystem(user.id);
     if (!removed.ok) return scimError(409, "The workspace's last admin cannot be deactivated");
+    // Someone already gone is not this directory's to sign out again.
+    if (!person.member) return scimJson(scimUserView(user, false));
     await authStub(env).revokeAllSessions(user.id);
     await stub.recordSecurityEvent("scim", "Deactivated a person and ended their sessions", user.email);
   }
@@ -1014,9 +1025,8 @@ route("PATCH", "/api/scim/v2/:workspaceId/Users/:userId", async (request, env, p
     }
   }
   if (active === undefined) {
-    const member = (await stub.scimMembers()).find((row) => row.user_id === params.userId);
-    const user = await authStub(env).userForScim(params.userId ?? "");
-    return user ? scimJson(scimUserView(user, !!member)) : scimError(404, "User not found");
+    const person = await scimPerson(env, stub, params.userId);
+    return person ? scimJson(scimUserView(person.user, person.member)) : scimError(404, "User not found");
   }
   return scimSetActive(env, stub, params.userId ?? "", active);
 });

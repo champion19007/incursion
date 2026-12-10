@@ -28,7 +28,7 @@ export type TDigest = { userId: string; items: { kind: TEmailKind; line: string 
 export const digestsFor = (sql: SqlStorage, after: number, upTo: number): TDigest[] => {
   const notes = sql
     .exec<TNote>(
-      `SELECT n.receiver_id, n.field, n.is_mention, n.new_value, n.project_id, m.display_name AS actor,
+      `SELECT n.receiver_id, n.field, n.verb, n.is_mention, n.new_value, n.project_id, m.display_name AS actor,
               p.identifier, w.sequence_id, w.name AS item
        FROM notifications n
        LEFT JOIN members m ON m.user_id = n.actor_id
@@ -62,6 +62,9 @@ export const digestsFor = (sql: SqlStorage, after: number, upTo: number): TDiges
         .toArray()[0]?.state_group;
       kind = group === "completed" ? "issue_completed" : "state_change";
       line = `${who} moved ${what} to ${note.new_value ?? "another state"}`;
+    } else if (note.field === "sla") {
+      kind = "property_change";
+      line = `${what} ${note.verb === "breached" ? "missed its SLA" : "is at risk of missing its SLA"} (${note.new_value ?? ""})`;
     } else if (note.field === "comment") {
       kind = "comment";
       line = `${who} commented on ${what}${note.new_value ? `: "${note.new_value}"` : ""}`;

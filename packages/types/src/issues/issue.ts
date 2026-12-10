@@ -53,6 +53,8 @@ export type TBaseIssue = {
   label_ids: string[];
   assignee_ids: string[];
   estimate_point: string | null;
+  /** When the SLA clock started (unix seconds), set by the server; null when the item has none. */
+  sla_started_at?: number | null;
 
   sub_issues_count: number;
   attachment_count: number;

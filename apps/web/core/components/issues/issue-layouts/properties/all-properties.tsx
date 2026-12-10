@@ -40,6 +40,7 @@ import { usePlatformOS } from "@/hooks/use-platform-os";
 // local components
 import { WorkItemBlockerBadges } from "./blocker-badge";
 import { IssuePropertyLabels } from "./labels";
+import { SlaBadge } from "../../sla-badge";
 import { WithDisplayPropertiesHOC } from "./with-display-properties-HOC";
 import { shownProperties } from "./shown-properties";
 
@@ -235,6 +236,17 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             showTooltip
           />
         </div>
+      </WithDisplayPropertiesHOC>
+
+      {/* SLA, only where the project has one for this priority */}
+      <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="priority">
+        <SlaBadge
+          projectId={issue.project_id}
+          priority={issue.priority}
+          slaStartedAt={issue.sla_started_at}
+          stateGroup={stateDetails?.group}
+          isMobile={isMobile}
+        />
       </WithDisplayPropertiesHOC>
 
       {/* merged dates */}

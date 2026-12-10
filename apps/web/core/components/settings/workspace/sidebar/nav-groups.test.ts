@@ -74,5 +74,6 @@ describe("SETTINGS_NAV_GROUPS", () => {
     expect(getSettingsNavLabel("/acme/settings/account/preferences/", "acme")).toBe("Preferences");
     expect(getSettingsNavLabel("/acme/settings/projects/p1/", "acme", "p1")).toBe("General");
     expect(getSettingsNavLabel("/acme/settings/projects/p1/labels/", "acme", "p1")).toBe("Labels");
+    expect(getSettingsNavLabel("/acme/settings/projects/p1/slas", "acme", "p1")).toBe("SLAs");
   });
 });

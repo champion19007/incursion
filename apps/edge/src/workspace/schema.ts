@@ -1392,6 +1392,26 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 54,
+    name: "service level agreements",
+    up: (sql) => {
+      sql.exec(`
+        -- Hours per priority ({"urgent": 4, ...}); a priority left out has no SLA (@plane/edge-sync sla.ts).
+        ALTER TABLE projects ADD COLUMN sla_hours TEXT NOT NULL DEFAULT '{}';
+        -- When the item's SLA clock started: set by the server when it is created with, or moved to,
+        -- a priority that has hours; null when it has no SLA.
+        ALTER TABLE work_items ADD COLUMN sla_started_at INTEGER;
+        -- Server-only: the last alert sent for an item (1 at risk, 2 breached) for the clock that
+        -- started at started_at, so each alert goes out once and a restarted clock alerts again.
+        CREATE TABLE sla_alerts (
+          work_item_id TEXT PRIMARY KEY REFERENCES work_items(id) ON DELETE CASCADE,
+          started_at INTEGER NOT NULL,
+          level INTEGER NOT NULL CHECK (level IN (1, 2))
+        ) STRICT;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

@@ -34,7 +34,7 @@ import {
   ROLE,
   type TRole,
 } from "../permissions";
-import { applyCommitted, ENTITIES, TABLE, type TSqlLike } from "@plane/edge-sync";
+import { applyCommitted, ENTITIES, parseSlaHours, slaHoursFor, TABLE, type TSqlLike } from "@plane/edge-sync";
 import { checkProjectRole } from "./agile";
 import { canSeeFeature, FEATURE_FIELDS, featureSnapshot, isFeature, prepareFeature } from "./features";
 import {
@@ -75,6 +75,7 @@ import {
   nonNegative,
   shareMap,
   slug,
+  type TParser,
 } from "./validate";
 import { isImageFile, MAX_UPLOAD_BYTES, workspacePrefix } from "../../r2";
 import { preparePageMove, prepareTransfer } from "./transfer";
@@ -96,6 +97,18 @@ const HANGS_OFF_WORK_ITEM = new Set<TEntity>([
 const ESTIMATE_TYPES = ["points", "categories", "time"] as const;
 /** Stored relation types; "blocking" is blocked_by read from the other side. */
 const RELATION_TYPES = ["blocked_by", "duplicate", "relates_to"] as const;
+/** projects.sla_hours: only known priorities with 1 to 8760 hours, stored as JSON text. */
+const slaHours: TParser = (value, field) => {
+  const json = String(jsonObject(500)(value, field));
+  const rules = parseSlaHours(json);
+  if (Object.keys(rules).length !== Object.keys(JSON.parse(json) as object).length) {
+    throw new InvalidField(field, "give urgent, high, medium or low 1 to 8760 hours");
+  }
+  return JSON.stringify(rules);
+};
+/** Whether a work item with this priority gets an SLA clock in this project. */
+const startsSla = (project: TRow, priority: unknown) =>
+  slaHoursFor(parseSlaHours(project.sla_hours), priority) !== null;
 /** Client-writable fields per entity. `createOnly` fields cannot change afterwards. */
 const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
   project: {
@@ -117,6 +130,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     archived_at: { parse: nullable(finite) },
     wiki_links: { parse: linkList },
     due_soon_days: { parse: integer(0, 365) },
+    sla_hours: { parse: slaHours },
   },
   project_member: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -611,6 +625,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         }
         if (fields.state_id === undefined) throw new Rejection(400, "project_has_no_default_state");
         fields.priority ??= "none";
+        fields.sla_started_at = startsSla(project, fields.priority) ? nowSeconds : null;
         fields.sort_order ??= nextSortOrder(sql, "work_items", projectId);
         fields.sequence_id =
           Number(
@@ -653,6 +668,10 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
             },
           });
         }
+      }
+      // A new priority restarts the SLA clock, or stops it when that priority has no hours.
+      if (op.type === "update" && "priority" in fields && fields.priority !== existing?.priority) {
+        fields.sla_started_at = startsSla(project, fields.priority) ? nowSeconds : null;
       }
       if (op.type !== "delete") {
         checkWorkItemRefs(sql, projectId, op.entityId, fields, utcDate(nowSeconds), existing);

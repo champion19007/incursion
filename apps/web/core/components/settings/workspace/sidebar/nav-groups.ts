@@ -83,6 +83,7 @@ export const SETTINGS_NAV_GROUPS: TSettingsNavGroup[] = [
       project("sections", "Sections"),
       project("estimates", "Estimates"),
       project("templates", "Templates"),
+      project("slas", "SLAs"),
     ],
   },
   {
@@ -101,10 +102,12 @@ export const getSettingsNavHref = (item: TSettingsNavItem, workspaceSlug: string
 /** The menu label of the page at pathname, for the "Settings › Page" title: the longest matching link wins. */
 export const getSettingsNavLabel = (pathname: string, workspaceSlug: string, projectId?: string) => {
   let best = { href: "", label: "" };
+  // Links end in a slash; a typed address may not.
+  const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   for (const item of SETTINGS_NAV_GROUPS.flatMap((group) => group.items)) {
     if (item.scope === "project" && !projectId) continue;
     const href = getSettingsNavHref(item, workspaceSlug, projectId);
-    if (pathname.startsWith(href) && href.length > best.href.length) best = { href, label: item.label };
+    if (path.startsWith(href) && href.length > best.href.length) best = { href, label: item.label };
   }
   return best.label;
 };

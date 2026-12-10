@@ -31,7 +31,7 @@ const ids = (value: unknown): string[] => {
  * The creator, assignees and commenters; then each project member's watch level (all activity
  * adds them, none takes them out); then each person's own choice on this work item, which wins.
  */
-const followers = (sql: TSqlLike, item: TRow) => {
+export const followers = (sql: TSqlLike, item: TRow) => {
   const people = new Set<string>([String(item.created_by), ...ids(item.assignee_ids)]);
   for (const row of sql.exec("SELECT DISTINCT created_by FROM comments WHERE work_item_id = ?", item.id).toArray()) {
     people.add(String(row.created_by));

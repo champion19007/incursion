@@ -54,7 +54,7 @@ import { SyncEngine, type TCommitted } from "./sync/engine";
 import { nextSortOrder, projectRole, snapshotFor, type TRow } from "./sync/model";
 import { snapshotWrites } from "./sync/snapshots";
 import { digestsFor, DIGEST_DELAY_MS } from "./email-digest";
-import { chatRequest, isChatUrl, isSlackWorthy, openSlackUrl, sealSlackUrl, slackLines } from "./slack";
+import { chatRequest, isChatUrl, isSlackWorthy, openSlackUrl, sealSlackUrl, slackEscape, slackLines } from "./slack";
 import {
   checkWebhookUrl,
   eventsOf,
@@ -71,6 +71,8 @@ import { applyDelivery, hookAnswer, hookRowId, normalize, sha256Hex, type THookR
 import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
 import { nextLoopDueMs } from "./sync/automation";
 import { computeNextRunAt, dueRecurringRules, nextRecurringDueMs, resolveRecurringStateId } from "./sync/recurrence";
+import { followers } from "./sync/notifications";
+import { dueSlaAlerts, nextSlaAlertMs } from "./sync/sla-alerts";
 import { CLIENT_SCHEMA_VERSION, TABLE, type TOpType } from "@plane/edge-sync";
 import {
   formatRestRow,
@@ -782,6 +784,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     this.wakeupSnoozedIntake();
     this.runLoops(nowMs);
     this.runRecurring(nowMs);
+    this.runSla(nowMs);
     if (dailyDue) {
       this.sync.compact();
       dropOrphanContents(this.sql);
@@ -814,7 +817,79 @@ export class WorkspaceDO extends DurableObject<Env> {
     const snoozeDue = earliestSnooze > 0 ? earliestSnooze * 1000 : Number.POSITIVE_INFINITY;
     const loopDue = nextLoopDueMs(this.sql) ?? Number.POSITIVE_INFINITY;
     const recurringDue = nextRecurringDueMs(this.sql) ?? Number.POSITIVE_INFINITY;
-    await this.ctx.storage.setAlarm(Math.min(daily, digest, snoozeDue, loopDue, recurringDue));
+    const slaDue = nextSlaAlertMs(this.sql, now()) ?? Number.POSITIVE_INFINITY;
+    await this.ctx.storage.setAlarm(Math.min(daily, digest, snoozeDue, loopDue, recurringDue, slaDue));
+  }
+
+  /**
+   * SLA lines crossed since the last alert: each follower of the item (creator, assignees,
+   * commenters, watchers) still in the project gets a notification, which also reaches the email
+   * digest, and the project's Slack channels get a line. Each alert goes out once per clock.
+   */
+  runSla(nowMs = Date.now()) {
+    const nowSeconds = Math.floor(nowMs / 1000);
+    for (const alert of dueSlaAlerts(this.sql, nowSeconds)) {
+      const item = this.sql.exec("SELECT * FROM work_items WHERE id = ?", alert.itemId).toArray()[0];
+      if (!item) continue;
+      const members = new Set(
+        this.sql
+          .exec<{ user_id: string }>("SELECT user_id FROM project_members WHERE project_id = ?", alert.projectId)
+          .toArray()
+          .map((row) => row.user_id)
+      );
+      const verb = alert.level === 2 ? "breached" : "at_risk";
+      this.deliver(
+        [...followers(this.sql, item)]
+          .filter((userId) => members.has(userId))
+          .map((receiverId) =>
+            this.sync.commitSystem(
+              "system",
+              "notification",
+              "create",
+              crypto.randomUUID(),
+              {
+                project_id: alert.projectId,
+                receiver_id: receiverId,
+                work_item_id: alert.itemId,
+                actor_id: "system",
+                new_value: alert.summary,
+                old_value: null,
+                comment_id: null,
+                read_at: null,
+                archived_at: null,
+                field: "sla",
+                verb,
+                is_mention: 0,
+                created_by: "system",
+                created_at: nowSeconds,
+                updated_at: nowSeconds,
+              },
+              alert.projectId,
+              receiverId
+            )
+          )
+      );
+      this.sql.exec(
+        "INSERT INTO sla_alerts (work_item_id, started_at, level) VALUES (?, ?, ?) ON CONFLICT(work_item_id) DO UPDATE SET started_at = excluded.started_at, level = excluded.level",
+        alert.itemId,
+        alert.startedAt,
+        alert.level
+      );
+      this.postSlaToSlack(
+        alert.projectId,
+        alert.itemId,
+        alert.level === 2 ? "missed its SLA" : "is at risk of missing its SLA",
+        alert.summary
+      );
+    }
+  }
+
+  /** A work item whose SLA clock (re)started may cross a line before the alarm: wake for it. */
+  private async wakeForSla() {
+    const due = nextSlaAlertMs(this.sql, now());
+    if (due === null) return;
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || current > due) await this.ctx.storage.setAlarm(due);
   }
 
   /** Runs the scheduled automation rules (loops) that are due. */
@@ -1060,6 +1135,30 @@ export class WorkspaceDO extends DurableObject<Env> {
       // ponytail: one post per change batch; Slack allows about one a second per webhook, so a
       // burst of separate changes may be throttled. Queue and merge if that shows up.
       if (text) this.ctx.waitUntil(this.postToSlack(hook.id, hook.project_id, hook.value, text));
+    }
+  }
+
+  /** One SLA line to the Slack connections of the item's project. */
+  private postSlaToSlack(projectId: string, itemId: string, what: string, summary: string) {
+    const workspace = this.workspace();
+    const item = this.sql
+      .exec<{ name: string; sequence_id: number; identifier: string }>(
+        "SELECT w.name, w.sequence_id, p.identifier FROM work_items w JOIN projects p ON p.id = w.project_id WHERE w.id = ?",
+        itemId
+      )
+      .toArray()[0];
+    if (!workspace || !item) return;
+    const reference = `${item.identifier}-${item.sequence_id}`;
+    const url = `${new URL(this.env.APP_ORIGIN).origin}/${workspace.slug}/browse/${reference}`;
+    const text = `:rotating_light: <${url}|${slackEscape(`${reference} ${item.name}`)}> ${what} (${slackEscape(summary)})`;
+    for (const hook of this.sql
+      .exec<{ id: string; value: string }>(
+        `SELECT i.id, s.value FROM agile_integrations i JOIN integration_secrets s ON s.integration_id = i.id
+         WHERE i.provider = 'slack' AND i.is_active = 1 AND i.project_id = ?`,
+        projectId
+      )
+      .toArray()) {
+      this.ctx.waitUntil(this.postToSlack(hook.id, projectId, hook.value, text));
     }
   }
 
@@ -2873,6 +2972,8 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (committed.length === 0) return;
     if (committed.some((c) => c.op.entity === "notification")) void this.scheduleDigest();
     if (committed.some((c) => c.op.entity === "automation_rule")) void this.wakeForLoops();
+    if (committed.some((c) => c.op.entity === "work_item" && typeof c.op.fields.sla_started_at === "number"))
+      void this.wakeForSla();
     if (committed.some((c) => isSlackWorthy(c.op))) this.notifySlack(committed.map((c) => c.op));
     this.notifyWebhooks(committed.map((c) => c.op));
     this.recordDescriptionVersions(committed.map((c) => c.op));

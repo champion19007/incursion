@@ -13,7 +13,7 @@ import { TABLE, type TSqlLike } from "./apply";
 // 33: no table change; reloads copies so they get the features workspace v43 switched on.
 // 34: cycles.rolled_over_at (workspace v44).
 // 35: checklist_items (workspace v50).
-export const CLIENT_SCHEMA_VERSION = 37;
+export const CLIENT_SCHEMA_VERSION = 38;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -24,7 +24,8 @@ export const clientEntityTables = (p: string) => `
     cycle_view INTEGER NOT NULL DEFAULT 1, module_view INTEGER NOT NULL DEFAULT 1, issue_views_view INTEGER NOT NULL DEFAULT 1,
     agile_view INTEGER NOT NULL DEFAULT 0, planning_view INTEGER NOT NULL DEFAULT 0, boards_view INTEGER NOT NULL DEFAULT 0,
     costs_view INTEGER NOT NULL DEFAULT 0, estimate TEXT, inbox_view INTEGER NOT NULL DEFAULT 0,
-    page_view INTEGER NOT NULL DEFAULT 1, wiki_links TEXT NOT NULL DEFAULT '[]', due_soon_days INTEGER NOT NULL DEFAULT 0
+    page_view INTEGER NOT NULL DEFAULT 1, wiki_links TEXT NOT NULL DEFAULT '[]', due_soon_days INTEGER NOT NULL DEFAULT 0,
+    sla_hours TEXT NOT NULL DEFAULT '{}'
   );
   CREATE TABLE IF NOT EXISTS ${p}project_members (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, user_id TEXT NOT NULL, role INTEGER NOT NULL,
@@ -49,7 +50,7 @@ export const clientEntityTables = (p: string) => `
     assignee_ids TEXT NOT NULL DEFAULT '[]', label_ids TEXT NOT NULL DEFAULT '[]', parent_id TEXT,
     start_date TEXT, target_date TEXT, sort_order REAL NOT NULL,
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
-    cycle_id TEXT, module_ids TEXT NOT NULL DEFAULT '[]', archived_at INTEGER, estimate_point TEXT, section_id TEXT
+    cycle_id TEXT, module_ids TEXT NOT NULL DEFAULT '[]', archived_at INTEGER, estimate_point TEXT, section_id TEXT, sla_started_at INTEGER
   );
   CREATE INDEX IF NOT EXISTS ${p}work_items_project ON ${p}work_items(project_id);
   CREATE INDEX IF NOT EXISTS ${p}work_items_section ON ${p}work_items(section_id);

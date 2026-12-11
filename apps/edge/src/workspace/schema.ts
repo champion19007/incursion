@@ -1440,6 +1440,42 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 56,
+    name: "workflows",
+    up: (sql) => {
+      // A project can split its states into workflows (Shortcut's Engineering, Feature Requests,
+      // Marketing): each state belongs to one, and a name need only be unique within its workflow,
+      // so every workflow can have its own "Backlog". Existing states go into "Default".
+      // Changing the UNIQUE rule means building the table again. work_items points at "states", and a
+      // rename would repoint it, so the rows are copied aside, the table is dropped and made again under
+      // the same name. The foreign key check waits for the commit, and putting each state back clears
+      // the work items that point at it.
+      sql.exec(`
+        PRAGMA defer_foreign_keys = ON;
+        CREATE TABLE states_old AS SELECT * FROM states;
+        DROP TABLE states;
+        CREATE TABLE states (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          color TEXT NOT NULL,
+          state_group TEXT NOT NULL CHECK (state_group IN ('backlog', 'unstarted', 'started', 'completed', 'cancelled')),
+          sort_order REAL NOT NULL,
+          is_default INTEGER NOT NULL DEFAULT 0,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          is_triage INTEGER NOT NULL DEFAULT 0,
+          workflow TEXT NOT NULL DEFAULT 'Default',
+          UNIQUE (project_id, workflow, name)
+        ) STRICT;
+        INSERT INTO states SELECT id, project_id, name, color, state_group, sort_order, is_default, created_by,
+          created_at, updated_at, is_triage, 'Default' FROM states_old;
+        DROP TABLE states_old;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

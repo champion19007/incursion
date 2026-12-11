@@ -13,7 +13,8 @@ import { TABLE, type TSqlLike } from "./apply";
 // 33: no table change; reloads copies so they get the features workspace v43 switched on.
 // 34: cycles.rolled_over_at (workspace v44).
 // 35: checklist_items (workspace v50).
-export const CLIENT_SCHEMA_VERSION = 38;
+// 39: states.workflow (workspace v56).
+export const CLIENT_SCHEMA_VERSION = 39;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -36,7 +37,7 @@ export const clientEntityTables = (p: string) => `
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, color TEXT NOT NULL, state_group TEXT NOT NULL,
     sort_order REAL NOT NULL, is_default INTEGER NOT NULL DEFAULT 0,
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
-    is_triage INTEGER NOT NULL DEFAULT 0
+    is_triage INTEGER NOT NULL DEFAULT 0, workflow TEXT NOT NULL DEFAULT 'Default'
   );
   CREATE INDEX IF NOT EXISTS ${p}states_project ON ${p}states(project_id);
   CREATE TABLE IF NOT EXISTS ${p}labels (

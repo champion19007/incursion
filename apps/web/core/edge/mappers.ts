@@ -95,6 +95,7 @@ export const toState = (row: TRow, context: TMapContext) => ({
   workspace_id: context.workspaceId,
   sequence: Number(row.sort_order),
   order: Number(row.sort_order),
+  workflow: String(row.workflow ?? "Default"),
 });
 
 export const toLabel = (row: TRow, context: TMapContext) => ({
@@ -406,6 +407,7 @@ export const STATE_FIELDS = {
   group: "state_group",
   sequence: "sort_order",
   default: "is_default",
+  workflow: "workflow",
 };
 export const LABEL_FIELDS = { name: "name", color: "color", sort_order: "sort_order" };
 export const SECTION_FIELDS = { name: "name", sort_order: "sort_order" };

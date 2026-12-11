@@ -11,11 +11,13 @@ import { Popover } from "@plane/propel/popover";
 import { EViewAccess } from "@plane/types";
 import { cn } from "@plane/utils";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
-import { useProject } from "@/hooks/store/use-project";
+import { useProjectState } from "@/hooks/store/use-project-state";
+import { boardStates, workflowNames, workflowOf } from "@/lib/workflow-templates";
 import { useProjectView } from "@/hooks/store/use-project-view";
 import { useUser } from "@/hooks/store/user";
 
-type TMenuItem = { id: string; name: string; href: string; icon?: ReactNode };
+/** An item opens a page (href) or does something in place (onSelect). */
+type TMenuItem = { id: string; name: string; href?: string; onSelect?: () => void; icon?: ReactNode; active?: boolean };
 
 /** A pill that opens a searchable list, in groups, with an optional action above and below. */
 function SearchMenu({
@@ -66,17 +68,35 @@ function SearchMenu({
             return (
               <div key={group.title ?? "items"} className="py-1">
                 {group.title && <p className="px-2 py-1 text-12 text-tertiary">{group.title}</p>}
-                {items.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    onClick={close}
-                    className="flex items-center gap-2 rounded-md px-2 py-1.5 text-13 text-primary hover:bg-layer-transparent-hover"
-                  >
-                    {item.icon}
-                    <span className="truncate">{item.name}</span>
-                  </Link>
-                ))}
+                {items.map((item) => {
+                  const className = cn(
+                    "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-13 text-primary hover:bg-layer-transparent-hover",
+                    item.active && "bg-layer-transparent-active font-medium"
+                  );
+                  const body = (
+                    <>
+                      {item.icon}
+                      <span className="truncate">{item.name}</span>
+                    </>
+                  );
+                  return item.href ? (
+                    <Link key={item.id} href={item.href} onClick={close} className={className}>
+                      {body}
+                    </Link>
+                  ) : (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        item.onSelect?.();
+                        close();
+                      }}
+                      className={className}
+                    >
+                      {body}
+                    </button>
+                  );
+                })}
               </div>
             );
           })}
@@ -87,7 +107,7 @@ function SearchMenu({
   );
 }
 
-/** Each project's states are its workflow; choosing one opens that project's board. */
+/** A project's workflows (Engineering, Feature requests, ...); the board shows the chosen one's columns. */
 export const WorkflowPicker = observer(function WorkflowPicker({
   slug,
   projectId,
@@ -95,17 +115,20 @@ export const WorkflowPicker = observer(function WorkflowPicker({
   slug: string;
   projectId: string;
 }) {
-  const { joinedProjectIds, getProjectById } = useProject();
-  const items = joinedProjectIds.map((id) => ({
-    id,
-    name: getProjectById(id)?.name ?? "",
-    href: `/${slug}/projects/${id}/issues/`,
+  const { getProjectStates, boardWorkflow, setBoardWorkflow } = useProjectState();
+  const states = getProjectStates(projectId) ?? [];
+  const shown = workflowOf(boardStates(states, boardWorkflow[projectId])[0] ?? {});
+  const items = workflowNames(states).map((name) => ({
+    id: name,
+    name,
+    active: name === shown,
+    onSelect: () => setBoardWorkflow(projectId, name),
   }));
   return (
     <SearchMenu
       label={
         <>
-          Workflow: <span className="font-medium text-primary">{getProjectById(projectId)?.name}</span>
+          Workflow: <span className="font-medium text-primary">{shown}</span>
         </>
       }
       groups={[{ items }]}

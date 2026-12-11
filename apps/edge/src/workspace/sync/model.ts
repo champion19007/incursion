@@ -145,6 +145,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     state_group: { parse: oneOf(...STATE_GROUPS), required: true },
     sort_order: { parse: finite },
     is_default: { parse: flag },
+    workflow: { parse: text(1, 60) },
   },
   label: {
     project_id: { parse: id, required: true, createOnly: true },

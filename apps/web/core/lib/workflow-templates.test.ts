@@ -2,21 +2,32 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import { describe, expect, it } from "vitest";
-import { ENGINEERING_WORKFLOW, missingStates } from "./workflow-templates";
+import { boardStates, templatesToAdd, workflowNames } from "./workflow-templates";
 
-describe("engineering workflow", () => {
-  it("adds only the states a project lacks, ignoring case", () => {
-    const added = missingStates([{ name: "backlog" }, { name: "Todo" }, { name: "In Development " }]);
-    expect(added.map((state) => state.name)).toEqual([
-      "Unscheduled",
-      "Ready for Development",
-      "Ready for Review",
-      "Ready for Deploy",
-      "Completed",
-    ]);
+const states = [
+  { name: "Todo", default: true },
+  { name: "Done" },
+  { name: "Backlog", workflow: "Engineering" },
+  { name: "Completed", workflow: "Engineering" },
+  { name: "Backlog", workflow: "Marketing" },
+];
+const names = (list: { name: string }[]) => list.map((state) => state.name);
+
+describe("workflows", () => {
+  it("puts states without a workflow in Default", () => {
+    expect(workflowNames(states)).toEqual(["Default", "Engineering", "Marketing"]);
   });
 
-  it("adds nothing the second time", () => {
-    expect(missingStates(ENGINEERING_WORKFLOW)).toEqual([]);
+  it("shows only the chosen workflow's states on the board", () => {
+    expect(names(boardStates(states, "Engineering"))).toEqual(["Backlog", "Completed"]);
+  });
+
+  it("falls back to the default state's workflow when none, or a gone one, is chosen", () => {
+    expect(names(boardStates(states))).toEqual(["Todo", "Done"]);
+    expect(names(boardStates(states, "Deleted"))).toEqual(["Todo", "Done"]);
+  });
+
+  it("offers only the templates a project does not have yet", () => {
+    expect(templatesToAdd(states)).toEqual(["Feature Requests", "Bugs"]);
   });
 });

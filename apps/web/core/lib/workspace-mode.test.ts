@@ -29,6 +29,6 @@ describe("workspace mode", () => {
   });
 
   it("lists only the agile views that repeat nothing else in the sidebar", () => {
-    expect([...SIDEBAR_AGILE_VIEWS]).toEqual(["backlog", "reports"]);
+    expect([...SIDEBAR_AGILE_VIEWS]).toEqual(["backlog", "epics", "status", "reports"]);
   });
 });

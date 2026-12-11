@@ -47,7 +47,7 @@ export const newProjectFeatures = (mode: unknown) => (modeKind(mode) === "simple
  * Team, Wiki, Archive, Settings) stay as tabs on the page: they repeat Work items, Cycles, Pages and
  * Archives, so listing them again only made the sidebar long.
  */
-export const SIDEBAR_AGILE_VIEWS: ReadonlySet<string> = new Set(["backlog", "reports"]);
+export const SIDEBAR_AGILE_VIEWS: ReadonlySet<string> = new Set(["backlog", "epics", "status", "reports"]);
 
 export const WORKSPACE_MODE_OPTIONS: { value: TWorkspaceMode; kind: TModeKind; title: string; description: string }[] =
   [

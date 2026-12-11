@@ -307,10 +307,11 @@ function AddEpic({
   );
 }
 
-export function EpicsPage({ workspaceSlug }: { workspaceSlug: string }) {
+/** With projectId (a project's Agile planning), only that project's epics; the layout sits in ?layout=, since ?view= picks the Agile view. */
+export function EpicsPage({ workspaceSlug, projectId }: { workspaceSlug: string; projectId?: string }) {
   const [params, setParams] = useSearchParams();
-  const view: TView =
-    params.get("view") === "kanban" || params.get("view") === "column" ? (params.get("view") as TView) : "table";
+  const layout = params.get("layout");
+  const view: TView = layout === "kanban" || layout === "column" ? layout : "table";
   const [filter, setFilter] = useState(EMPTY_EPIC_FILTER);
   const [groupBy, setGroupBy] = useState<TEpicGroupBy>("none");
   const [expanded, setExpanded] = useState<TEpicColumn | null>(null);
@@ -322,20 +323,27 @@ export function EpicsPage({ workspaceSlug }: { workspaceSlug: string }) {
   );
   const names = useMemo(() => new Map(data?.members.map((m) => [m.id, m.name])), [data]);
   const teams = useMemo(() => new Map(data?.projects.map((p) => [p.id, p.name])), [data]);
-  const epics = useMemo(() => filterEpics(data?.epics ?? [], filter), [data, filter]);
+  const epics = useMemo(
+    () =>
+      filterEpics(
+        (data?.epics ?? []).filter((epic) => !projectId || epic.project_id === projectId),
+        filter
+      ),
+    [data, filter, projectId]
+  );
   const byColumn = (key: TEpicColumn) => epics.filter((epic) => epicColumn(epic.state_group) === key);
 
   const setView = (next: TView) => {
     const copy = new URLSearchParams(params);
-    if (next === "table") copy.delete("view");
-    else copy.set("view", next);
+    if (next === "table") copy.delete("layout");
+    else copy.set("layout", next);
     setParams(copy, { replace: true });
   };
   const add = (
     <AddEpic
       slug={workspaceSlug}
       projects={data?.projects ?? []}
-      defaultProject={filter.projects.length === 1 ? filter.projects[0] : undefined}
+      defaultProject={projectId ?? (filter.projects.length === 1 ? filter.projects[0] : undefined)}
       onAdded={() => void mutate()}
     />
   );
@@ -353,7 +361,9 @@ export function EpicsPage({ workspaceSlug }: { workspaceSlug: string }) {
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-surface-1 px-page-x py-4">
       <p className="text-13 text-secondary">
-        Large pieces of work across your projects, with how many of their stories are done.
+        {projectId
+          ? "Large pieces of work in this project, with how many of their stories are done."
+          : "Large pieces of work across your projects, with how many of their stories are done."}
       </p>
 
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
@@ -378,13 +388,15 @@ export function EpicsPage({ workspaceSlug }: { workspaceSlug: string }) {
             selected={filter.owners}
             onChange={(owners) => setFilter({ ...filter, owners })}
           />
-          <ChecklistFilter
-            label="Teams"
-            icon={<Users className="size-3.5" />}
-            options={data?.projects ?? []}
-            selected={filter.projects}
-            onChange={(projects) => setFilter({ ...filter, projects })}
-          />
+          {!projectId && (
+            <ChecklistFilter
+              label="Teams"
+              icon={<Users className="size-3.5" />}
+              options={data?.projects ?? []}
+              selected={filter.projects}
+              onChange={(projects) => setFilter({ ...filter, projects })}
+            />
+          )}
           <ChecklistFilter
             label="States"
             icon={<Flag className="size-3.5" />}

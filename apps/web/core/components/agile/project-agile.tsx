@@ -29,6 +29,8 @@ import { AgileKanban } from "./kanban";
 import { useAgileLabels } from "./labels";
 import { AgileDialog, EmptyState, StateLabel } from "./primitives";
 import { InsightsPage } from "@/components/insights/insights-page";
+import { EpicsPage } from "@/components/epics/epics-page";
+import { StatusPage } from "@/components/status/status-page";
 import { AgileTimeline } from "./reports";
 import { AgileVote } from "./vote";
 import { AgileTransfer } from "./admin-tools";
@@ -898,6 +900,8 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
               />
             </div>
           )}
+          {view === "epics" && <EpicsPage workspaceSlug={workspaceSlug} projectId={projectId} />}
+          {view === "status" && <StatusPage workspaceSlug={workspaceSlug} projectId={projectId} />}
           {view === "reports" && <InsightsPage workspaceSlug={workspaceSlug} projectId={projectId} />}
           {view === "activity" && (
             <div className="qa-body">

@@ -37,6 +37,7 @@ import { planningInput } from "@/components/planning/styles";
 import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
+import { agileService } from "@/services/agile.service";
 import {
   DEFAULT_OBJECTIVE_FILTER,
   EMPTY_OBJECTIVE_FILTER,
@@ -55,7 +56,9 @@ import {
   type THealthKey,
   type TInitiative,
   type TMilestone,
-  type TModule,
+  type TLinkedEpic,
+  toLinkedEpic,
+  withEpicProgress,
   type TObjectiveFilter,
   type TObjectiveGroupBy,
   type TUpdate,
@@ -77,7 +80,7 @@ type TObjectiveColumn =
   | "state"
   | "milestones"
   | "progress"
-  | "modules"
+  | "epics"
   | "stories"
   | "target"
   | "created"
@@ -91,8 +94,8 @@ const TABLE_COLUMNS: TDisplayColumn<TObjectiveColumn>[] = [
   { key: "teams", label: "Teams", shown: true },
   { key: "state", label: "State" },
   { key: "milestones", label: "Milestone Progress", shown: true },
-  { key: "progress", label: "Module Progress", shown: true },
-  { key: "modules", label: "Modules" },
+  { key: "progress", label: "Epic Progress", shown: true },
+  { key: "epics", label: "Epics" },
   { key: "stories", label: "Stories" },
   { key: "target", label: "Target", shown: true },
   { key: "created", label: "Created On", shown: true },
@@ -193,10 +196,12 @@ const showError = (title: string, error: unknown) =>
 const DAY = 24 * 60 * 60 * 1000;
 const time = (date: string) => Date.parse(`${date.slice(0, 10)}T00:00:00Z`);
 
-/** Workspace > Objectives (Shortcut's name; initiatives here): goals above modules from any project, with health updates and milestones. */
+/** Workspace > Objectives (Shortcut's name; initiatives here): goals above epics from any project, with health updates and milestones. */
 export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug }: { workspaceSlug: string }) {
   const base = `/api/workspaces/${encodeURIComponent(workspaceSlug)}/initiatives`;
   const data = useSWR(["initiatives", workspaceSlug], async () => (await api(base)) as unknown as TData);
+  // Same key as the Epics page, so the two share one fetch.
+  const epicData = useSWR(["workspace-epics", workspaceSlug], () => agileService.workspaceEpics(workspaceSlug));
   const {
     workspace: { getWorkspaceMemberDetails, workspaceMemberIds },
   } = useMember();
@@ -233,7 +238,7 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
       status: editing.status ?? "planned",
       target_date: editing.target_date || null,
       owner_id: editing.owner_id || null,
-      module_ids: editing.module_ids ?? [],
+      epic_ids: editing.epic_ids ?? [],
     };
     try {
       await (editing.id ? api(`${base}/${editing.id}`, "PATCH", body) : api(base, "POST", body));
@@ -304,7 +309,7 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
 
   const remove = async (id: string) => {
     if (
-      !window.confirm("Delete this objective with its updates and milestones? Its modules stay. This cannot be undone.")
+      !window.confirm("Delete this objective with its updates and milestones? Its epics stay. This cannot be undone.")
     )
       return;
     try {
@@ -319,13 +324,13 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
     }
   };
 
-  const modules = data.data?.modules ?? [];
-  const initiatives = data.data?.initiatives ?? [];
-  const moduleById = new Map(modules.map((module) => [module.id, module]));
-  const shownObjectives = filterObjectives(initiatives, filter, moduleById);
-  const teamOptions = [...new Set(modules.map((module) => module.project_id))].map((id) => ({
+  const epics = (epicData.data?.epics ?? []).map(toLinkedEpic);
+  const epicById = new Map(epics.map((epic) => [epic.id, epic]));
+  const initiatives = withEpicProgress(data.data?.initiatives ?? [], epicById);
+  const shownObjectives = filterObjectives(initiatives, filter, epicById);
+  const teamOptions = [...new Set(epics.map((epic) => epic.project_id))].map((id) => ({
     id,
-    name: getProjectById(id)?.name ?? modules.find((module) => module.project_id === id)?.identifier ?? id,
+    name: getProjectById(id)?.name ?? epics.find((epic) => epic.project_id === id)?.identifier ?? id,
   }));
   // Shortcut lists you first, then everyone else under "Other Members".
   const ownerOptions: TChecklistOption[] = [
@@ -399,7 +404,7 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
           </span>
         ) : null;
       case "teams":
-        return <Teams ids={teamsOf(initiative, moduleById)} nameOf={(id) => getProjectById(id)?.name ?? id} />;
+        return <Teams ids={teamsOf(initiative, epicById)} nameOf={(id) => getProjectById(id)?.name ?? id} />;
       case "state":
         return STATE_LABEL[initiative.status];
       case "milestones":
@@ -414,8 +419,8 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
         ) : (
           <Progress value={percent(initiative.done, initiative.total)} />
         );
-      case "modules":
-        return initiative.module_ids.length;
+      case "epics":
+        return initiative.epic_ids.length;
       case "stories":
         return initiative.total;
       case "target":
@@ -436,7 +441,7 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
       <header className="flex shrink-0 flex-col gap-3 px-5 pt-4 pb-3">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-18 font-bold">Objectives</h1>
-          <Button variant="primary" size="lg" onClick={() => setEditing({ status: "planned", module_ids: [] })}>
+          <Button variant="primary" size="lg" onClick={() => setEditing({ status: "planned", epic_ids: [] })}>
             Create Objective
           </Button>
         </div>
@@ -551,15 +556,15 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
         {data.error && <p className="text-13 text-danger-primary">Could not load objectives. Check your connection.</p>}
         {!data.data && !data.error && <p className="text-13 text-secondary">Loading objectives…</p>}
         {view === "roadmap" ? (
-          <Roadmap modules={modules} initiatives={shownObjectives} />
+          <Roadmap epics={epics} initiatives={shownObjectives} />
         ) : data.data && initiatives.length === 0 ? (
           <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center">
             <h2 className="text-18 font-bold text-primary">Plan the big goals</h2>
             <p className="text-13 text-secondary">
-              An objective groups modules from any project under one goal, with an owner, a state, a target date, health
+              An objective groups epics from any project under one goal, with an owner, a state, a target date, health
               updates and milestones.
             </p>
-            <Button variant="primary" size="sm" onClick={() => setEditing({ status: "planned", module_ids: [] })}>
+            <Button variant="primary" size="sm" onClick={() => setEditing({ status: "planned", epic_ids: [] })}>
               Create the first objective
             </Button>
           </div>
@@ -606,29 +611,29 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
             </p>
           </div>
         ) : (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(420px,1fr))] items-start gap-4">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] items-start gap-4">
             {shownObjectives.map((initiative) => {
               const owner = member(initiative.owner_id);
               return (
                 <li
                   key={initiative.id}
-                  className="flex flex-col gap-4 rounded-lg border border-subtle bg-surface-1 p-5"
+                  className="shadow-sm flex flex-col gap-3 rounded-lg border border-subtle bg-surface-1 p-4"
                 >
                   <div className="flex items-center gap-2">
                     <HealthBadge health={healthOf(initiative)} />
                   </div>
                   <button
                     type="button"
-                    className="-mt-1 text-left text-18 font-medium text-primary hover:underline"
+                    className="text-15 text-left font-semibold text-primary hover:underline"
                     onClick={() => setEditing(initiative)}
                   >
                     {initiative.name}
                   </button>
                   <div className="grid grid-cols-2 divide-x divide-subtle">
                     <div className="flex flex-col gap-1.5 pr-4">
-                      <span className="text-13 text-secondary">Milestone Progress</span>
+                      <span className="text-12 text-secondary">Milestone Progress</span>
                       {initiative.milestones.length === 0 ? (
-                        <span className="text-13 text-tertiary">No Milestones</span>
+                        <span className="text-12 text-tertiary">No Milestones</span>
                       ) : (
                         <Progress
                           value={percent(milestonesDone(initiative), initiative.milestones.length)}
@@ -637,9 +642,9 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
                       )}
                     </div>
                     <div className="flex flex-col gap-1.5 pl-4">
-                      <span className="text-13 text-secondary">Module Progress</span>
-                      {initiative.module_ids.length === 0 ? (
-                        <span className="text-13 text-tertiary">No Modules</span>
+                      <span className="text-12 text-secondary">Epic Progress</span>
+                      {initiative.epic_ids.length === 0 ? (
+                        <span className="text-12 text-tertiary">No Epics</span>
                       ) : (
                         <Progress value={percent(initiative.done, initiative.total)} />
                       )}
@@ -658,21 +663,21 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
                   </div>
                   <div className="flex items-center gap-2">
                     <Person name={nameOf(initiative.owner_id)} src={owner?.avatar_url} />
-                    <Teams ids={teamsOf(initiative, moduleById)} nameOf={(id) => getProjectById(id)?.name ?? id} />
+                    <Teams ids={teamsOf(initiative, epicById)} nameOf={(id) => getProjectById(id)?.name ?? id} />
                   </div>
                   {initiative.description && <p className="text-13 text-secondary">{initiative.description}</p>}
-                  {(initiative.module_ids.length > 0 || initiative.milestones.length > 0) && (
+                  {(initiative.epic_ids.length > 0 || initiative.milestones.length > 0) && (
                     <ul className="flex flex-col divide-y divide-subtle rounded-md border border-subtle">
-                      {initiative.module_ids.map((id) => {
-                        const module = moduleById.get(id);
-                        return module ? (
+                      {initiative.epic_ids.map((id) => {
+                        const epic = epicById.get(id);
+                        return epic ? (
                           <li key={id} className="flex items-start gap-3 px-3 py-2.5">
                             <Flag className="mt-0.5 size-4 shrink-0 text-accent-primary" />
                             <span className="flex min-w-0 flex-1 flex-col gap-1">
                               <span className="truncate text-13 text-primary">
-                                {module.identifier} · {module.name}
+                                {epic.identifier} · {epic.name}
                               </span>
-                              <Progress value={percent(module.done, module.total)} />
+                              <Progress value={percent(epic.done, epic.total)} />
                             </span>
                           </li>
                         ) : null;
@@ -746,14 +751,14 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
                       <button
                         type="button"
                         onClick={() => setEditing(initiative)}
-                        className="flex items-center gap-1 rounded-md border border-subtle px-2.5 py-1 text-13 text-primary hover:bg-layer-1-hover"
+                        className="flex items-center gap-1 rounded-md border border-subtle px-2 py-0.5 text-12 text-primary hover:bg-layer-1-hover"
                       >
-                        Add Modules <Plus className="size-3.5" />
+                        Add Epics <Plus className="size-3.5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setAddingMilestone(addingMilestone === initiative.id ? null : initiative.id)}
-                        className="flex items-center gap-1 rounded-md border border-subtle px-2.5 py-1 text-13 text-primary hover:bg-layer-1-hover"
+                        className="flex items-center gap-1 rounded-md border border-subtle px-2 py-0.5 text-12 text-primary hover:bg-layer-1-hover"
                       >
                         Add Milestone <Plus className="size-3.5" />
                       </button>
@@ -887,21 +892,20 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
                 </label>
                 <section className="flex flex-col gap-2">
                   <div>
-                    <h4 className="text-14 font-bold text-primary">Modules</h4>
-                    <p className="text-12 text-secondary">
-                      Pick the modules, from any project, that deliver this goal.
-                    </p>
+                    <h4 className="text-14 font-bold text-primary">Epics</h4>
+                    <p className="text-12 text-secondary">Pick the epics, from any project, that deliver this goal.</p>
                   </div>
-                  {modules.length === 0 ? (
+                  {epics.length === 0 ? (
                     <p className="rounded-lg border border-dashed border-subtle px-3 py-4 text-center text-13 text-secondary">
-                      No modules in your projects yet. Create one in a project, then link it here.
+                      No epics in your projects yet. Create one under a project&apos;s Agile planning, then link it
+                      here.
                     </p>
                   ) : (
                     <ul className="flex max-h-48 flex-col gap-0.5 overflow-auto">
-                      {modules.map((module) => {
-                        const checked = editing.module_ids?.includes(module.id) ?? false;
+                      {epics.map((epic) => {
+                        const checked = editing.epic_ids?.includes(epic.id) ?? false;
                         return (
-                          <li key={module.id}>
+                          <li key={epic.id}>
                             <label
                               className={cn(
                                 "flex cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-2 text-13 transition-colors",
@@ -916,16 +920,16 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
                                 onChange={(event) =>
                                   setEditing({
                                     ...editing,
-                                    module_ids: event.target.checked
-                                      ? [...(editing.module_ids ?? []), module.id]
-                                      : (editing.module_ids ?? []).filter((id) => id !== module.id),
+                                    epic_ids: event.target.checked
+                                      ? [...(editing.epic_ids ?? []), epic.id]
+                                      : (editing.epic_ids ?? []).filter((id) => id !== epic.id),
                                   })
                                 }
                               />
                               <span className="rounded-sm bg-layer-2 px-1.5 text-11 font-semibold text-secondary">
-                                {module.identifier}
+                                {epic.identifier}
                               </span>
-                              <span className="truncate font-semibold text-primary">{module.name}</span>
+                              <span className="truncate font-semibold text-primary">{epic.name}</span>
                             </label>
                           </li>
                         );
@@ -936,8 +940,8 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
               </div>
               <FieldColumn className="md:pt-9">
                 <p className="rounded-lg border border-accent-subtle bg-accent-subtle px-3 py-2.5 text-13 leading-5 text-primary">
-                  An objective is a big goal. It groups modules from any project, with an owner, a target date and
-                  regular health updates.
+                  An objective is a big goal. It groups epics from any project, with an owner, a target date and regular
+                  health updates.
                 </p>
                 <FieldTileGroup>
                   <FieldTile label="State">
@@ -1000,21 +1004,21 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
   );
 });
 
-/** Modules with dates on a month timeline, grouped by objective (with its milestones), then the rest. */
-function Roadmap({ modules, initiatives }: { modules: TModule[]; initiatives: TInitiative[] }) {
-  const dated = modules.filter((module) => module.start_date || module.target_date);
+/** Epics with dates on a month timeline, grouped by objective (with its milestones), then the rest. */
+function Roadmap({ epics, initiatives }: { epics: TLinkedEpic[]; initiatives: TInitiative[] }) {
+  const dated = epics.filter((epic) => epic.start_date || epic.target_date);
   const milestoneDates = initiatives.flatMap((initiative) =>
     initiative.milestones.filter((milestone) => milestone.target_date).map((milestone) => time(milestone.target_date!))
   );
   if (dated.length === 0 && milestoneDates.length === 0) {
     return (
       <p className="text-13 text-secondary">
-        Give modules a start or target date, or objectives dated milestones, to see them on the roadmap.
+        Give epics a start or target date, or objectives dated milestones, to see them on the roadmap.
       </p>
     );
   }
-  const starts = [...dated.map((module) => time(module.start_date ?? module.target_date!)), ...milestoneDates];
-  const ends = [...dated.map((module) => time(module.target_date ?? module.start_date!)), ...milestoneDates];
+  const starts = [...dated.map((epic) => time(epic.start_date ?? epic.target_date!)), ...milestoneDates];
+  const ends = [...dated.map((epic) => time(epic.target_date ?? epic.start_date!)), ...milestoneDates];
   const first = new Date(Math.min(...starts));
   const from = Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1);
   const last = new Date(Math.max(...ends));
@@ -1031,13 +1035,13 @@ function Roadmap({ modules, initiatives }: { modules: TModule[]; initiatives: TI
       key: initiative.id,
       title: initiative.name,
       milestones: initiative.milestones.filter((milestone) => milestone.target_date),
-      rows: dated.filter((module) => initiative.module_ids.includes(module.id)),
+      rows: dated.filter((epic) => initiative.epic_ids.includes(epic.id)),
     })),
     {
       key: "rest",
       title: "Not in an objective",
       milestones: [] as TMilestone[],
-      rows: dated.filter((module) => !initiatives.some((initiative) => initiative.module_ids.includes(module.id))),
+      rows: dated.filter((epic) => !initiatives.some((initiative) => initiative.epic_ids.includes(epic.id))),
     },
   ].filter((group) => group.rows.length > 0 || group.milestones.length > 0);
 
@@ -1065,13 +1069,13 @@ function Roadmap({ modules, initiatives }: { modules: TModule[]; initiatives: TI
               ))}
             </div>
           </div>
-          {group.rows.map((module) => {
-            const start = time(module.start_date ?? module.target_date!);
-            const end = time(module.target_date ?? module.start_date!) + DAY;
+          {group.rows.map((epic) => {
+            const start = time(epic.start_date ?? epic.target_date!);
+            const end = time(epic.target_date ?? epic.start_date!) + DAY;
             return (
-              <div key={module.id} className="flex h-8 items-center">
-                <div className="w-56 shrink-0 truncate pr-2 text-13" title={`${module.identifier} · ${module.name}`}>
-                  {module.identifier} · {module.name}
+              <div key={epic.id} className="flex h-8 items-center">
+                <div className="w-56 shrink-0 truncate pr-2 text-13" title={`${epic.identifier} · ${epic.name}`}>
+                  {epic.identifier} · {epic.name}
                 </div>
                 <div className="relative h-full flex-1">
                   {today >= from && today <= to && (
@@ -1084,11 +1088,11 @@ function Roadmap({ modules, initiatives }: { modules: TModule[]; initiatives: TI
                   <div
                     className="absolute top-1.5 h-5 overflow-hidden rounded-sm bg-accent-subtle"
                     style={{ left: left(start), width: `${Math.max(((end - start) / span) * 100, 1)}%` }}
-                    title={`${module.start_date ?? "?"} → ${module.target_date ?? "?"} · ${percent(module.done, module.total)}% done`}
+                    title={`${epic.start_date ?? "?"} → ${epic.target_date ?? "?"} · ${percent(epic.done, epic.total)}% done`}
                   >
                     <div
                       className="h-full bg-accent-primary/60"
-                      style={{ width: `${percent(module.done, module.total)}%` }}
+                      style={{ width: `${percent(epic.done, epic.total)}%` }}
                     />
                   </div>
                 </div>

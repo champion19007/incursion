@@ -57,7 +57,8 @@ export const toProject = (
   members: context.memberIds,
   // Features not on edge yet are switched off, which hides them in the project's navigation.
   cycle_view: row.cycle_view === undefined ? true : Boolean(row.cycle_view),
-  module_view: row.module_view === undefined ? true : Boolean(row.module_view),
+  // Modules are retired: off everywhere, whatever the project saved. Objectives link epics instead.
+  module_view: false,
   issue_views_view: row.issue_views_view === undefined ? true : Boolean(row.issue_views_view),
   // Optional modules, off unless the project switched them on.
   agile_view: Boolean(row.agile_view),

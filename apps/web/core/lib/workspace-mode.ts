@@ -61,6 +61,6 @@ export const WORKSPACE_MODE_OPTIONS: { value: TWorkspaceMode; kind: TModeKind; t
       value: AGILE_MODE,
       kind: "agile",
       title: "Project manager",
-      description: "New projects start with cycles, modules, views, agile planning, goals and budget turned on.",
+      description: "New projects start with cycles, views, agile planning, goals and budget turned on.",
     },
   ];

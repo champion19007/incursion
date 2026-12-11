@@ -29,6 +29,11 @@ export class ProjectPageService extends APIService {
       });
   }
 
+  /** Every doc in the workspace's projects, archived ones too (the Docs pages). */
+  async fetchWorkspacePages(workspaceSlug: string): Promise<TPage[]> {
+    return (await this.get(`/api/workspaces/${workspaceSlug}/pages/`)).data;
+  }
+
   async fetchById(workspaceSlug: string, projectId: string, pageId: string, trackVisit: boolean): Promise<TPage> {
     return this.get(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/`, {
       params: {

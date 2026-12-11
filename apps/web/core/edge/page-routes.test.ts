@@ -18,6 +18,22 @@ const call = async (context: TEdgeContext, method: string, url: string, body?: u
 };
 
 describe("docs on edge", () => {
+  it("lists every project's docs for the workspace Docs pages", async () => {
+    const { context } = await createTestEdge();
+    const docIn = async (name: string, identifier: string) => {
+      const project = await call(context, "POST", "/api/workspaces/acme/projects/", { name, identifier });
+      await call(context, "POST", `/api/workspaces/acme/projects/${String(project.data.id)}/pages/`, {
+        name: `${name} spec`,
+      });
+    };
+    await Promise.all([docIn("Launch", "LCH"), docIn("Ops", "OPS")]);
+    const all = await call(context, "GET", "/api/workspaces/acme/pages/");
+    expect(all.status).toBe(200);
+    const names = all.data.map((page) => (page as { name: string }).name);
+    expect(names).toHaveLength(2);
+    expect(names).toEqual(expect.arrayContaining(["Launch spec", "Ops spec"]));
+  });
+
   it("creates, favourites, locks, archives and deletes a doc", async () => {
     const { context } = await createTestEdge();
     const project = await call(context, "POST", "/api/workspaces/acme/projects/", {

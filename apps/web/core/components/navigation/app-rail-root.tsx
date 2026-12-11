@@ -33,11 +33,9 @@ export const AppRailRoot = observer(() => {
 
   return (
     <div
-      className="z-[26] h-full flex-shrink-0 bg-canvas transition-all duration-150 ease-in-out"
-      style={{
-        width: railWidth,
-        display: "block",
-      }}
+      // Phones use the bottom tab bar instead.
+      className="z-[26] hidden h-full flex-shrink-0 bg-canvas transition-all duration-150 ease-in-out md:block"
+      style={{ width: railWidth }}
     >
       <ContextMenu>
         <ContextMenu.Trigger className="h-full">

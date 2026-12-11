@@ -168,6 +168,7 @@ export type TInitiativeView = {
   created_at: number;
   updated_at: number;
   module_ids: string[];
+  epic_ids: string[];
   done: number;
   total: number;
   latest_update?: { health: string; body: string; created_at: number; author: string | null } | null;
@@ -1602,6 +1603,18 @@ export class WorkspaceDO extends DurableObject<Env> {
       .filter((module) => projects.has(module.project_id));
   }
 
+  /** Epics this person can see (agile items of kind epic in their projects). */
+  private visibleEpicIds(actorId: string) {
+    const projects = this.contentProjects(actorId);
+    return new Set(
+      this.sql
+        .exec<{ id: string; project_id: string }>("SELECT id, project_id FROM agile_items WHERE kind = 'epic'")
+        .toArray()
+        .filter((epic) => projects.has(epic.project_id))
+        .map((epic) => epic.id)
+    );
+  }
+
   /** Initiatives with the modules this person can see in each, and their combined progress. */
   listInitiatives(actorId: string): TResult<{ initiatives: TInitiativeView[]; modules: TRoadmapModule[] }> {
     const role = this.roleOf(actorId);
@@ -1611,6 +1624,11 @@ export class WorkspaceDO extends DurableObject<Env> {
     const links = this.sql
       .exec<{ initiative_id: string; module_id: string }>("SELECT initiative_id, module_id FROM initiative_modules")
       .toArray();
+    const epics = this.visibleEpicIds(actorId);
+    const epicLinks = this.sql
+      .exec<{ initiative_id: string; epic_id: string }>("SELECT initiative_id, epic_id FROM initiative_epics")
+      .toArray()
+      .filter((link) => epics.has(link.epic_id));
     const initiatives = this.sql
       .exec<{
         id: string;
@@ -1649,6 +1667,7 @@ export class WorkspaceDO extends DurableObject<Env> {
         // The row is this query's own object, so the totals go straight onto it.
         return Object.assign(initiative, {
           module_ids: mine.map((module) => module.id),
+          epic_ids: epicLinks.filter((link) => link.initiative_id === initiative.id).map((link) => link.epic_id),
           done: mine.reduce((sum, module) => sum + module.done, 0),
           total: mine.reduce((sum, module) => sum + module.total, 0),
           latest_update: latest ?? null,
@@ -1678,6 +1697,10 @@ export class WorkspaceDO extends DurableObject<Env> {
     const visible = new Set(this.visibleModules(actorId).map((module) => module.id));
     const moduleIds = Array.isArray(input.module_ids) ? [...new Set(input.module_ids.map(String))] : undefined;
     if (moduleIds?.some((moduleId) => !visible.has(moduleId))) return fail(400, "module_not_found");
+    // Epics work the same way: only visible ones can be linked, and hidden links are left alone.
+    const visibleEpics = this.visibleEpicIds(actorId);
+    const epicIds = Array.isArray(input.epic_ids) ? [...new Set(input.epic_ids.map(String))] : undefined;
+    if (epicIds?.some((epicId) => !visibleEpics.has(epicId))) return fail(400, "epic_not_found");
 
     const initiativeId = id ?? crypto.randomUUID();
     const t = now();
@@ -1713,6 +1736,14 @@ export class WorkspaceDO extends DurableObject<Env> {
             initiativeId,
             moduleId
           );
+        }
+      }
+      if (epicIds) {
+        for (const epicId of visibleEpics) {
+          this.sql.exec("DELETE FROM initiative_epics WHERE initiative_id = ? AND epic_id = ?", initiativeId, epicId);
+        }
+        for (const epicId of epicIds) {
+          this.sql.exec("INSERT INTO initiative_epics (initiative_id, epic_id) VALUES (?, ?)", initiativeId, epicId);
         }
       }
     });

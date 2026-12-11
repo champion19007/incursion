@@ -9,7 +9,7 @@
 import { observer } from "mobx-react";
 import { Kanban, Target, Wallet } from "lucide-react";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { CycleIcon, IntakeIcon, ModuleIcon, PageIcon, ViewsIcon } from "@plane/propel/icons";
+import { CycleIcon, IntakeIcon, PageIcon, ViewsIcon } from "@plane/propel/icons";
 import type { IProject } from "@plane/types";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { PageHead } from "@/components/core/page-title";
@@ -56,12 +56,6 @@ const GROUPS: { title: string; description: string; features: TFeature[] }[] = [
     title: "Advanced",
     description: "For bigger projects and teams that need more.",
     features: [
-      {
-        property: "module_view",
-        title: "Modules",
-        description: "Adds a Modules tab for grouping work items.",
-        icon: ModuleIcon,
-      },
       {
         property: "issue_views_view",
         title: "Views",

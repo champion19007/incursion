@@ -5,14 +5,14 @@
  */
 
 import React, { useCallback, useMemo, useState } from "react";
-import { ChevronDown, ListOrdered, ReceiptText, Target } from "lucide-react";
+import { ChevronDown, ListOrdered, ReceiptText } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { EUserPermissionsLevel, EUserPermissions } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
-import { CycleIcon, IntakeIcon, ModuleIcon, PageIcon, ViewsIcon, WorkItemsIcon } from "@plane/propel/icons";
+import { CycleIcon, IntakeIcon, ModuleIcon, ViewsIcon, WorkItemsIcon } from "@plane/propel/icons";
 import type { EUserProjectRoles } from "@plane/types";
 // plane ui
 import { SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
@@ -115,26 +115,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         shouldRender: project?.issue_views_view ?? false,
         sortOrder: 4,
       },
-      {
-        i18n_key: "sidebar.pages",
-        key: "pages",
-        name: "Pages",
-        href: `/${slug}/projects/${id}/pages`,
-        icon: PageIcon,
-        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER, EUserPermissions.GUEST],
-        shouldRender: project?.page_view ?? false,
-        sortOrder: 5,
-      },
-      {
-        i18n_key: "agile.planning.heading",
-        key: "planning",
-        name: "Goals & ideas",
-        href: `/${slug}/projects/${id}/planning`,
-        icon: Target,
-        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
-        shouldRender: !!project?.planning_view,
-        sortOrder: 7,
-      },
+      // Pages and Goals & ideas live in the Docs panel (the rail's Docs).
       {
         i18n_key: "agile.workbench.agile_planning",
         key: "agile",

@@ -1476,6 +1476,21 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 57,
+    name: "objectives link epics",
+    up: (sql) => {
+      // Modules are retired in the app; an objective (initiative) groups epics from any project, as
+      // in Shortcut. Old module links stay in initiative_modules, unused.
+      sql.exec(`
+        CREATE TABLE initiative_epics (
+          initiative_id TEXT NOT NULL REFERENCES initiatives(id) ON DELETE CASCADE,
+          epic_id TEXT NOT NULL REFERENCES agile_items(id) ON DELETE CASCADE,
+          PRIMARY KEY (initiative_id, epic_id)
+        ) STRICT;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

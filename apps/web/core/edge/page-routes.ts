@@ -96,6 +96,11 @@ route("GET", `${P}/pages`, async (_r, context, { slug, projectId }) =>
   pagesWhere(context, await scope(context, slug!), "project_id = ?", projectId)
 );
 
+// Every doc in every project of the synced copy, archived ones too: the workspace Docs pages.
+route("GET", "/api/workspaces/:slug/pages", async (_r, context, { slug }) =>
+  pagesWhere(context, await scope(context, slug!), "1 = 1")
+);
+
 route("GET", `${P}/archived-pages`, async (_r, context, { slug, projectId }) =>
   pagesWhere(context, await scope(context, slug!), "project_id = ? AND archived_at IS NOT NULL", projectId)
 );

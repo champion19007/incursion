@@ -237,7 +237,7 @@ export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS: Record<string, IWorkspa
   },
   initiatives: {
     key: "initiatives",
-    labelTranslationKey: "Initiatives",
+    labelTranslationKey: "Objectives",
     href: `/initiatives/`,
     access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER],
     highlight: (pathname: string, url: string) => pathname.includes(url),

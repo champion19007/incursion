@@ -165,6 +165,8 @@ export type TInitiativeView = {
   status: string;
   target_date: string | null;
   created_by: string;
+  created_at: number;
+  updated_at: number;
   module_ids: string[];
   done: number;
   total: number;
@@ -1618,7 +1620,11 @@ export class WorkspaceDO extends DurableObject<Env> {
         status: string;
         target_date: string | null;
         created_by: string;
-      }>("SELECT id, name, description, owner_id, status, target_date, created_by FROM initiatives ORDER BY created_at")
+        created_at: number;
+        updated_at: number;
+      }>(
+        "SELECT id, name, description, owner_id, status, target_date, created_by, created_at, updated_at FROM initiatives ORDER BY created_at"
+      )
       .toArray()
       .map((initiative) => {
         const mine = links

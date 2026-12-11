@@ -78,7 +78,7 @@ export const PRACTICE_WORK_ITEMS: TLesson[] = [
     name: "Share progress with initiatives and reports",
     intro: "Show where the work stands without a status meeting.",
     steps: [
-      "<strong>Initiatives</strong> group projects toward a bigger goal.",
+      "<strong>Objectives</strong> group projects toward a bigger goal.",
       "<strong>Reports</strong> chart the work across projects.",
       "Any list or board can be saved as a <strong>view</strong> to share.",
     ],

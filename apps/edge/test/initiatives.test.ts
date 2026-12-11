@@ -48,6 +48,8 @@ describe("initiatives", () => {
         module_ids: [p.moduleId],
         done: 1,
         total: 2,
+        created_at: expect.any(Number),
+        updated_at: expect.any(Number),
       }),
     ]);
     expect(listed.modules.map((m) => m.name)).toEqual(["Payments"]);

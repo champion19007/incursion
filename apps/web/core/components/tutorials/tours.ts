@@ -47,7 +47,7 @@ export const TOURS: TTour[] = [
       {
         target: "sidebar-nav",
         title: "Your places",
-        body: "Home is your day at a glance and Your work lists what is assigned to you. Views, Initiatives, Reports and Automations work across every project.",
+        body: "Home is your day at a glance and Your work lists what is assigned to you. Views, Objectives, Reports and Automations work across every project.",
       },
       {
         target: "projects",
@@ -144,9 +144,9 @@ export const TOURS: TTour[] = [
   ),
   pageTour(
     "initiatives",
-    "Initiatives",
+    "Objectives",
     /^\/initiatives\/?$/,
-    "Initiatives are big goals that span projects. Each groups modules, has an owner and a target date, and gets regular health updates."
+    "Objectives are big goals that span projects. Each groups modules, has an owner and a target date, and gets regular health updates."
   ),
   pageTour(
     "epics",

@@ -49,6 +49,16 @@ import {
   yDocToPreviewHtml,
 } from "./pages";
 import { WORKSPACE_MIGRATIONS } from "./schema";
+import {
+  addPageComment,
+  deletePageComment,
+  followedPages,
+  pageExtras,
+  publishedPage,
+  recordPageView,
+  setPageFollow,
+  setPagePublished,
+} from "./page-extras";
 import { cumulativeFlow, timeInState, type TStateChange } from "./insights-flow";
 import { SyncEngine, type TCommitted } from "./sync/engine";
 import { nextSortOrder, projectRole, snapshotFor, type TRow } from "./sync/model";
@@ -536,6 +546,43 @@ export class WorkspaceDO extends DurableObject<Env> {
     const workspace = this.workspace();
     if (check) return denied(check);
     return workspace ? ok(workspace) : fail(404, "workspace_not_found");
+  }
+
+  // Doc comments, views, follows and publishing (page-extras.ts)
+
+  pageExtras(actorId: string, pageId: string) {
+    return pageExtras(this.sql, actorId, pageId);
+  }
+
+  recordPageView(actorId: string, pageId: string) {
+    return recordPageView(this.sql, actorId, pageId, now());
+  }
+
+  setPageFollow(actorId: string, pageId: string, follow: boolean) {
+    return setPageFollow(this.sql, actorId, pageId, follow, now());
+  }
+
+  followedPages(actorId: string) {
+    return ok(followedPages(this.sql, actorId));
+  }
+
+  addPageComment(actorId: string, pageId: string, input: Record<string, unknown>) {
+    return addPageComment(this.sql, actorId, pageId, input, crypto.randomUUID(), now());
+  }
+
+  deletePageComment(actorId: string, pageId: string, commentId: string) {
+    return deletePageComment(this.sql, actorId, pageId, commentId);
+  }
+
+  setPagePublished(actorId: string, pageId: string, publish: boolean) {
+    const anchor = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join(
+      ""
+    );
+    return setPagePublished(this.sql, actorId, pageId, publish, anchor, now());
+  }
+
+  publishedPage(anchor: string) {
+    return publishedPage(this.sql, anchor);
   }
 
   // Doc content

@@ -6,6 +6,7 @@
 
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
+import { Folder, Library } from "lucide-react";
 // plane imports
 import { PageIcon } from "@plane/propel/icons";
 import type { ICustomSearchSelectOption } from "@plane/types";
@@ -17,7 +18,7 @@ import { PageAccessIcon } from "@/components/common/page-access-icon";
 import { SwitcherIcon, SwitcherLabel } from "@/components/common/switcher-label";
 import { PageHeaderActions } from "@/components/pages/header/actions";
 import { PageSyncingBadge } from "@/components/pages/header/syncing-badge";
-import { CommonProjectBreadcrumbs } from "@/components/breadcrumbs/common";
+import { collectionHref } from "@/components/docs/use-workspace-docs";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 import { useAppRouter } from "@/hooks/use-app-router";
@@ -34,7 +35,7 @@ export const PageDetailsHeader = observer(function PageDetailsHeader() {
   const router = useAppRouter();
   const { workspaceSlug, pageId, projectId } = useParams();
   // store hooks
-  const { loader } = useProject();
+  const { loader, getProjectById } = useProject();
   const { getPageById, getCurrentProjectPageIds } = usePageStore(storeType);
   const page = usePage({
     pageId: pageId?.toString() ?? "",
@@ -67,13 +68,22 @@ export const PageDetailsHeader = observer(function PageDetailsHeader() {
       <Header.LeftItem>
         <div>
           <Breadcrumbs isLoading={loader === "init-loader"}>
-            <CommonProjectBreadcrumbs workspaceSlug={workspaceSlug?.toString()} projectId={projectId?.toString()} />
+            {/* A doc lives in Docs, in its project's collection. */}
             <Breadcrumbs.Item
               component={
                 <BreadcrumbLink
-                  label="Pages"
-                  href={`/${workspaceSlug}/projects/${projectId}/pages/`}
-                  icon={<PageIcon className="h-4 w-4 text-tertiary" />}
+                  label="Docs"
+                  href={`/${workspaceSlug}/docs`}
+                  icon={<Library className="h-4 w-4 text-tertiary" />}
+                />
+              }
+            />
+            <Breadcrumbs.Item
+              component={
+                <BreadcrumbLink
+                  label={getProjectById(projectId?.toString() ?? "")?.name ?? "Collection"}
+                  href={collectionHref(workspaceSlug?.toString() ?? "", projectId?.toString() ?? "")}
+                  icon={<Folder className="h-4 w-4 text-tertiary" />}
                 />
               }
             />

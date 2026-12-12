@@ -12,6 +12,7 @@ import type { TPageInstance } from "@/store/pages/base-page";
 import { PageNavigationPaneAssetsTabPanel } from "./assets";
 import { PageNavigationPaneInfoTabPanel } from "./info/root";
 import { PageNavigationPaneOutlineTabPanel } from "./outline";
+import { PageNavigationPaneAnalyticsTabPanel, PageNavigationPaneCommentsTabPanel } from "./doc-extras";
 import { Tabs } from "@plane/propel/tabs";
 import { ORDERED_PAGE_NAVIGATION_TABS_LIST } from ".";
 
@@ -30,6 +31,8 @@ export function PageNavigationPaneTabPanelsRoot(props: Props) {
           {tab.key === "outline" && <PageNavigationPaneOutlineTabPanel page={page} />}
           {tab.key === "info" && <PageNavigationPaneInfoTabPanel page={page} versionHistory={versionHistory} />}
           {tab.key === "assets" && <PageNavigationPaneAssetsTabPanel page={page} />}
+          {tab.key === "comments" && <PageNavigationPaneCommentsTabPanel page={page} />}
+          {tab.key === "analytics" && <PageNavigationPaneAnalyticsTabPanel page={page} />}
         </Tabs.Content>
       ))}
     </>

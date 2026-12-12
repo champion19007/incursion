@@ -7,6 +7,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react";
+import { mutate as refresh } from "swr";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import {
   ChevronRight,
@@ -407,6 +408,7 @@ export const DocsCollection = observer(function DocsCollection({
   const isPublic = project?.network === PUBLIC_PROJECT;
   const addPage = async () => {
     const page = await pageService.create(workspaceSlug, projectId, { name: "", access: 0 });
+    void refresh(["workspace-docs", workspaceSlug]);
     void navigate(docHref(workspaceSlug, { id: page.id, project_ids: [projectId] }));
   };
 

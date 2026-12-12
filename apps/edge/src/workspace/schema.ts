@@ -1491,6 +1491,45 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 58,
+    name: "doc comments, views, follows and publishing",
+    up: (sql) => {
+      // Server only, like initiatives: read and written through REST, not the synced copy. No
+      // foreign keys: moving a doc deletes and re-creates it with the same id (migration 35), and
+      // pages.ts dropOrphanContents clears rows whose doc is gone. page_views keeps one row per
+      // reader: how often they opened the doc and when last.
+      sql.exec(`
+        CREATE TABLE page_comments (
+          id TEXT PRIMARY KEY,
+          page_id TEXT NOT NULL,
+          body TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX page_comments_page ON page_comments(page_id, created_at);
+        CREATE TABLE page_views (
+          page_id TEXT NOT NULL,
+          user_id TEXT NOT NULL,
+          views INTEGER NOT NULL,
+          last_viewed_at INTEGER NOT NULL,
+          PRIMARY KEY (page_id, user_id)
+        ) STRICT;
+        CREATE TABLE published_pages (
+          page_id TEXT PRIMARY KEY,
+          anchor TEXT NOT NULL UNIQUE,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE TABLE page_follows (
+          page_id TEXT NOT NULL,
+          user_id TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          PRIMARY KEY (page_id, user_id)
+        ) STRICT;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

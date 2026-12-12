@@ -66,7 +66,9 @@ export const mergePageState = (sql: SqlStorage, pageId: string, update: Uint8Arr
 /** Removes documents and history whose page or work item is gone (deleted, or its project deleted). */
 export const dropOrphanContents = (sql: SqlStorage) => {
   sql.exec("DELETE FROM page_contents WHERE page_id NOT IN (SELECT id FROM pages)");
-  sql.exec("DELETE FROM page_versions WHERE page_id NOT IN (SELECT id FROM pages)");
+  for (const table of ["page_versions", "page_comments", "page_views", "published_pages", "page_follows"]) {
+    sql.exec(`DELETE FROM ${table} WHERE page_id NOT IN (SELECT id FROM pages)`);
+  }
   sql.exec("DELETE FROM description_versions WHERE work_item_id NOT IN (SELECT id FROM work_items)");
 };
 

@@ -68,6 +68,7 @@ export const coreRoutes: RouteConfigEntry[] = [
         route(":workspaceSlug/status", "./(all)/[workspaceSlug]/(projects)/status/page.tsx"),
         route(":workspaceSlug/docs", "./(all)/[workspaceSlug]/(projects)/docs/page.tsx"),
         route(":workspaceSlug/docs/library", "./(all)/[workspaceSlug]/(projects)/docs/library/page.tsx"),
+        route(":workspaceSlug/docs/templates", "./(all)/[workspaceSlug]/(projects)/docs/templates/page.tsx"),
         route(
           ":workspaceSlug/docs/collections/:collectionId",
           "./(all)/[workspaceSlug]/(projects)/docs/collections/[collectionId]/page.tsx"

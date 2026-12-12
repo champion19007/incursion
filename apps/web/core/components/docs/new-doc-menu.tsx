@@ -5,6 +5,7 @@
  */
 
 import { observer } from "mobx-react";
+import { mutate } from "swr";
 import { useNavigate } from "react-router";
 import { Plus } from "lucide-react";
 import { CustomMenu } from "@plane/ui";
@@ -26,6 +27,8 @@ export const NewDocMenu = observer(function NewDocMenu({
 
   const create = async (projectId: string) => {
     const page = await pageService.create(workspaceSlug, projectId, { name: "", access: 0 });
+    // The Docs panel, Home and Library list docs from this cache; show the new one there too.
+    void mutate(["workspace-docs", workspaceSlug]);
     void navigate(docHref(workspaceSlug, { id: page.id, project_ids: [projectId] }));
   };
 

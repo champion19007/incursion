@@ -40,6 +40,7 @@ export type TPageActions =
   | "archive-restore"
   | "delete"
   | "version-history"
+  | "analytics"
   | "export"
   | "move"
   | "share";

@@ -9,7 +9,20 @@ import type { ReactNode } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { ChevronDown, ChevronRight, FileText, Folder, Home, Library, Plus, Target } from "lucide-react";
+import {
+  Bell,
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  Folder,
+  Home,
+  LayoutTemplate,
+  Library,
+  Plus,
+  Target,
+} from "lucide-react";
+import useSWR from "swr";
+import { docApi } from "@/components/pages/navigation-pane/tab-panels/doc-extras";
 import type { TPage } from "@plane/types";
 import { cn } from "@plane/utils";
 import { SIDEBAR_SECTION_LABEL, SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
@@ -108,7 +121,7 @@ function CollectionNode({ slug, id, name, pages }: { slug: string; id: string; n
   );
 }
 
-/** The Docs panel beside the rail: Home, Library, then Collections, Shared, Private, Archives and Goals & ideas. */
+/** The Docs panel beside the rail: Home, Library, Templates, then Collections, Following, Shared, Private, Archives and Goals & ideas. */
 export const DocsSidebar = observer(function DocsSidebar() {
   const { workspaceSlug } = useParams();
   const slug = workspaceSlug?.toString() ?? "";
@@ -124,6 +137,15 @@ export const DocsSidebar = observer(function DocsSidebar() {
     docs
   );
   const library = `/${slug}/docs/library`;
+  const templates = `/${slug}/docs/templates`;
+  const { data: followed } = useSWR(
+    slug ? ["followed-pages", slug] : null,
+    async () =>
+      ((await docApi(`/api/workspaces/${encodeURIComponent(slug)}/followed-pages`)) as { page_ids: string[] }).page_ids
+  );
+  const followedDocs = (followed ?? [])
+    .map((id) => docs.find((doc) => doc.id === id))
+    .filter((doc): doc is TPage => doc !== undefined);
   const pageRows = (pages: TPage[]) =>
     pages.map((doc) => (
       <Row
@@ -141,6 +163,7 @@ export const DocsSidebar = observer(function DocsSidebar() {
       <div className="flex flex-col gap-0.5">
         <Row href={`/${slug}/docs`} icon={<Home />} label="Home" active={/\/docs\/?$/.test(pathname)} />
         <Row href={library} icon={<Library />} label="Library" active={pathname.startsWith(library)} />
+        <Row href={templates} icon={<LayoutTemplate />} label="Templates" active={pathname.startsWith(templates)} />
       </div>
       <Section
         title="Collections"
@@ -169,6 +192,17 @@ export const DocsSidebar = observer(function DocsSidebar() {
             id={collection.id}
             name={getProjectById(collection.id)?.name ?? "Project"}
             pages={collection.pages}
+          />
+        ))}
+      </Section>
+      <Section title="Following" empty="Follow a doc from its header to keep it here.">
+        {followedDocs.map((doc) => (
+          <Row
+            key={doc.id}
+            href={docHref(slug, doc)}
+            icon={<Bell />}
+            label={doc.name || "Untitled"}
+            active={pathname.includes(`/pages/${doc.id}`)}
           />
         ))}
       </Section>

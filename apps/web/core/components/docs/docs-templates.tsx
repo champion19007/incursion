@@ -46,13 +46,32 @@ const ICONS: Record<string, ComponentType<{ className?: string }>> = {
   "risk-review": Flag,
 };
 
-/** Makes a doc, from a template or blank, in the chosen collection (the first one by default) and opens it. */
+/** The collection new docs go to, kept per browser and workspace so Home and Templates agree. */
+const collectionKey = (slug: string) => `qwertyqas:new-doc-collection:${slug}`;
+const readCollection = (slug: string) => {
+  try {
+    return globalThis.localStorage?.getItem(collectionKey(slug)) ?? "";
+  } catch {
+    return "";
+  }
+};
+
+/** Makes a doc, from a template or blank, in the chosen collection (the last one used, else the first) and opens it. */
 function useCreateDoc(workspaceSlug: string) {
   const navigate = useNavigate();
   const { joinedProjectIds, getProjectById } = useProject();
   const collections = joinedProjectIds.map((id) => getProjectById(id)).filter((project) => project?.page_view);
-  const [chosen, setChosen] = useState("");
-  const projectId = chosen || collections[0]?.id || "";
+  const [chosen, setChosenState] = useState(() => readCollection(workspaceSlug));
+  const setChosen = (id: string) => {
+    setChosenState(id);
+    try {
+      globalThis.localStorage?.setItem(collectionKey(workspaceSlug), id);
+    } catch {
+      // Storage blocked: the choice holds until the page reloads.
+    }
+  };
+  // A remembered collection you have since left, or whose Pages were turned off, falls back to the first.
+  const projectId = collections.some((project) => project?.id === chosen) ? chosen : (collections[0]?.id ?? "");
   const [creating, setCreating] = useState<string | null>(null);
 
   const create = async (template: PageTemplate | null) => {
@@ -81,41 +100,66 @@ function useCreateDoc(workspaceSlug: string) {
   return { collections, projectId, setChosen, creating, create };
 }
 
+/** "Create in [collection]": where the next new doc goes. */
+function CollectionPicker({ create }: { create: ReturnType<typeof useCreateDoc> }) {
+  return (
+    <label className="flex items-center gap-2 text-13 text-secondary">
+      Create in
+      <select
+        value={create.projectId}
+        onChange={(event) => create.setChosen(event.target.value)}
+        className="h-8 rounded-md border border-subtle bg-surface-1 px-2 text-13 text-primary"
+      >
+        {create.collections.map((project) => (
+          <option key={project!.id} value={project!.id}>
+            {project!.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** "Start a new doc": Blank doc and every template in one scrolling row, as on Docs > Home. */
 export const TemplateStrip = observer(function TemplateStrip({ workspaceSlug }: { workspaceSlug: string }) {
-  const { collections, creating, create } = useCreateDoc(workspaceSlug);
+  const creator = useCreateDoc(workspaceSlug);
+  const { collections, creating, create } = creator;
   if (collections.length === 0) return null;
   const tile =
     "flex h-16 w-52 shrink-0 items-center gap-3 rounded-md border border-subtle bg-surface-1 px-3 text-left text-13 font-medium text-primary transition-colors hover:border-strong hover:bg-layer-1 disabled:opacity-60";
   return (
-    <div className="flex gap-3 overflow-x-auto pb-2">
-      <button type="button" disabled={creating !== null} onClick={() => void create(null)} className={tile}>
-        <FilePlus2 className="size-5 shrink-0 text-accent-primary" />
-        {creating === "blank" ? "Creating…" : "Blank doc"}
-      </button>
-      {pageTemplates.map((template) => {
-        const Icon = ICONS[template.id] ?? FileText;
-        return (
-          <button
-            key={template.id}
-            type="button"
-            disabled={creating !== null}
-            onClick={() => void create(template)}
-            title={template.purpose}
-            className={tile}
-          >
-            <Icon className="size-5 shrink-0 text-accent-primary" />
-            <span className="line-clamp-2">{creating === template.id ? "Creating…" : template.name}</span>
-          </button>
-        );
-      })}
+    <div className="flex flex-col gap-2">
+      <CollectionPicker create={creator} />
+      <div className="flex gap-3 overflow-x-auto pb-2">
+        <button type="button" disabled={creating !== null} onClick={() => void create(null)} className={tile}>
+          <FilePlus2 className="size-5 shrink-0 text-accent-primary" />
+          {creating === "blank" ? "Creating…" : "Blank doc"}
+        </button>
+        {pageTemplates.map((template) => {
+          const Icon = ICONS[template.id] ?? FileText;
+          return (
+            <button
+              key={template.id}
+              type="button"
+              disabled={creating !== null}
+              onClick={() => void create(template)}
+              title={template.purpose}
+              className={tile}
+            >
+              <Icon className="size-5 shrink-0 text-accent-primary" />
+              <span className="line-clamp-2">{creating === template.id ? "Creating…" : template.name}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 });
 
 /** Docs > Templates: starter docs for the team. One click makes the doc in the chosen collection and opens it. */
 export const DocsTemplates = observer(function DocsTemplates({ workspaceSlug }: { workspaceSlug: string }) {
-  const { collections, projectId, setChosen, creating, create } = useCreateDoc(workspaceSlug);
+  const creator = useCreateDoc(workspaceSlug);
+  const { collections, creating, create } = creator;
 
   const card =
     "flex min-h-24 items-start gap-3 rounded-md border border-subtle bg-surface-1 p-4 text-left transition-colors hover:border-strong hover:bg-layer-1 disabled:opacity-60";
@@ -129,22 +173,7 @@ export const DocsTemplates = observer(function DocsTemplates({ workspaceSlug }: 
             Starter docs for your team, with headings and prompts to fill in.
           </p>
         </div>
-        {collections.length > 0 && (
-          <label className="flex items-center gap-2 text-13 text-secondary">
-            Create in
-            <select
-              value={projectId}
-              onChange={(event) => setChosen(event.target.value)}
-              className="h-8 rounded-md border border-subtle bg-surface-1 px-2 text-13 text-primary"
-            >
-              {collections.map((project) => (
-                <option key={project!.id} value={project!.id}>
-                  {project!.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        {collections.length > 0 && <CollectionPicker create={creator} />}
       </div>
       {collections.length === 0 ? (
         <p className="rounded-md border border-dashed border-subtle p-6 text-center text-13 text-tertiary">

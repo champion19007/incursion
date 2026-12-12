@@ -75,6 +75,19 @@ describe("doc analytics and following", () => {
       ])
     );
     expect(body.contributors.map((c) => c.user_id)).toEqual([p.member.id]);
+
+    // Docs > Home lists what each person opened, for that person only.
+    const viewed = await callJson<{ views: { page_id: string }[] }>(
+      `/api/workspaces/${p.workspace.slug}/viewed-pages`,
+      {
+        token: p.member2.token,
+      }
+    );
+    expect(viewed.body.views.map((view) => view.page_id)).toEqual([p.pageId]);
+    const none = await callJson<{ views: unknown[] }>(`/api/workspaces/${p.workspace.slug}/viewed-pages`, {
+      token: p.admin.token,
+    });
+    expect(none.body.views).toEqual([]);
   });
 
   it("follows and unfollows a doc", async () => {

@@ -58,6 +58,7 @@ import {
   recordPageView,
   setPageFollow,
   setPagePublished,
+  viewedPages,
 } from "./page-extras";
 import { cumulativeFlow, timeInState, type TStateChange } from "./insights-flow";
 import { SyncEngine, type TCommitted } from "./sync/engine";
@@ -564,6 +565,10 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   followedPages(actorId: string) {
     return ok(followedPages(this.sql, actorId));
+  }
+
+  viewedPages(actorId: string) {
+    return ok(viewedPages(this.sql, actorId));
   }
 
   addPageComment(actorId: string, pageId: string, input: Record<string, unknown>) {

@@ -42,36 +42,6 @@
         }
       }
     },
-    "toasts": {
-      "errors": {
-        "wrong_name": "Yapışkan not adı 100 karakterden uzun olamaz.",
-        "already_exists": "Açıklaması olmayan bir yapışkan not zaten mevcut"
-      },
-      "created": {
-        "title": "Yapışkan not oluşturuldu",
-        "message": "Yapışkan not başarıyla oluşturuldu"
-      },
-      "not_created": {
-        "title": "Yapışkan not oluşturulamadı",
-        "message": "Yapışkan not oluşturulamadı"
-      },
-      "updated": {
-        "title": "Yapışkan not güncellendi",
-        "message": "Yapışkan not başarıyla güncellendi"
-      },
-      "not_updated": {
-        "title": "Yapışkan not güncellenemedi",
-        "message": "Yapışkan not güncellenemedi"
-      },
-      "removed": {
-        "title": "Yapışkan not kaldırıldı",
-        "message": "Yapışkan not başarıyla kaldırıldı"
-      },
-      "not_removed": {
-        "title": "Yapışkan not kaldırılamadı",
-        "message": "Yapışkan not kaldırılamadı"
-      }
-    },
     "open_button": "Navigasyon panelini aç",
     "close_button": "Navigasyon panelini kapat",
     "outline_floating_button": "Ana hatları aç"

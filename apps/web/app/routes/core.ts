@@ -69,6 +69,7 @@ export const coreRoutes: RouteConfigEntry[] = [
         route(":workspaceSlug/docs", "./(all)/[workspaceSlug]/(projects)/docs/page.tsx"),
         route(":workspaceSlug/docs/library", "./(all)/[workspaceSlug]/(projects)/docs/library/page.tsx"),
         route(":workspaceSlug/docs/templates", "./(all)/[workspaceSlug]/(projects)/docs/templates/page.tsx"),
+        route(":workspaceSlug/docs/following", "./(all)/[workspaceSlug]/(projects)/docs/following/page.tsx"),
         route(
           ":workspaceSlug/docs/collections/:collectionId",
           "./(all)/[workspaceSlug]/(projects)/docs/collections/[collectionId]/page.tsx"
@@ -116,11 +117,6 @@ export const coreRoutes: RouteConfigEntry[] = [
         // Automations: scheduled and event rules for every project
         layout("./(all)/[workspaceSlug]/(projects)/automations/layout.tsx", [
           route(":workspaceSlug/automations", "./(all)/[workspaceSlug]/(projects)/automations/page.tsx"),
-        ]),
-
-        // Stickies
-        layout("./(all)/[workspaceSlug]/(projects)/stickies/layout.tsx", [
-          route(":workspaceSlug/stickies", "./(all)/[workspaceSlug]/(projects)/stickies/page.tsx"),
         ]),
 
         // Workspace Views

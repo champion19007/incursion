@@ -1748,6 +1748,12 @@ route("GET", "/api/workspaces/:slug/followed-pages", async (request, env, params
   return json({ page_ids: unwrap(await stub.followedPages(user.id)) });
 });
 
+route("GET", "/api/workspaces/:slug/viewed-pages", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json({ views: unwrap(await stub.viewedPages(user.id)) });
+});
+
 route("POST", `${PAGE}/comments`, async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);

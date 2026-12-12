@@ -46,8 +46,8 @@ const ICONS: Record<string, ComponentType<{ className?: string }>> = {
   "risk-review": Flag,
 };
 
-/** Docs > Templates: starter docs for the team. One click makes the doc in the chosen collection and opens it. */
-export const DocsTemplates = observer(function DocsTemplates({ workspaceSlug }: { workspaceSlug: string }) {
+/** Makes a doc, from a template or blank, in the chosen collection (the first one by default) and opens it. */
+function useCreateDoc(workspaceSlug: string) {
   const navigate = useNavigate();
   const { joinedProjectIds, getProjectById } = useProject();
   const collections = joinedProjectIds.map((id) => getProjectById(id)).filter((project) => project?.page_view);
@@ -78,6 +78,44 @@ export const DocsTemplates = observer(function DocsTemplates({ workspaceSlug }: 
       setCreating(null);
     }
   };
+  return { collections, projectId, setChosen, creating, create };
+}
+
+/** "Start a new doc": Blank doc and every template in one scrolling row, as on Docs > Home. */
+export const TemplateStrip = observer(function TemplateStrip({ workspaceSlug }: { workspaceSlug: string }) {
+  const { collections, creating, create } = useCreateDoc(workspaceSlug);
+  if (collections.length === 0) return null;
+  const tile =
+    "flex h-16 w-52 shrink-0 items-center gap-3 rounded-md border border-subtle bg-surface-1 px-3 text-left text-13 font-medium text-primary transition-colors hover:border-strong hover:bg-layer-1 disabled:opacity-60";
+  return (
+    <div className="flex gap-3 overflow-x-auto pb-2">
+      <button type="button" disabled={creating !== null} onClick={() => void create(null)} className={tile}>
+        <FilePlus2 className="size-5 shrink-0 text-accent-primary" />
+        {creating === "blank" ? "Creating…" : "Blank doc"}
+      </button>
+      {pageTemplates.map((template) => {
+        const Icon = ICONS[template.id] ?? FileText;
+        return (
+          <button
+            key={template.id}
+            type="button"
+            disabled={creating !== null}
+            onClick={() => void create(template)}
+            title={template.purpose}
+            className={tile}
+          >
+            <Icon className="size-5 shrink-0 text-accent-primary" />
+            <span className="line-clamp-2">{creating === template.id ? "Creating…" : template.name}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+});
+
+/** Docs > Templates: starter docs for the team. One click makes the doc in the chosen collection and opens it. */
+export const DocsTemplates = observer(function DocsTemplates({ workspaceSlug }: { workspaceSlug: string }) {
+  const { collections, projectId, setChosen, creating, create } = useCreateDoc(workspaceSlug);
 
   const card =
     "flex min-h-24 items-start gap-3 rounded-md border border-subtle bg-surface-1 p-4 text-left transition-colors hover:border-strong hover:bg-layer-1 disabled:opacity-60";

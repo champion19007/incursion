@@ -7,7 +7,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react";
-import { mutate as refresh } from "swr";
+import useSWR, { mutate as refresh } from "swr";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import {
   ChevronRight,
@@ -27,18 +27,15 @@ import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { TPage } from "@plane/types";
 import { Avatar, CustomMenu } from "@plane/ui";
 import { calculateTimeAgo, cn, copyUrlToClipboard, getFileURL } from "@plane/utils";
-import { StickiesWidget } from "@/components/stickies/widget";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
-import { useCurrentTime } from "@/hooks/use-current-time";
-import { getLocalClockParts } from "@/helpers/local-clock";
-import { useTranslation } from "@plane/i18n";
 import type { TCollection, TDocsTab } from "./docs-data";
 import { DOCS_TABS, collectionsOf, docsForTab, docsTabOf, updatedAt } from "./docs-data";
-import { NewDocMenu } from "./new-doc-menu";
-import { collectionHref, docHref, pageService, useWorkspaceDocs } from "./use-workspace-docs";
+import { docApi } from "@/components/pages/navigation-pane/tab-panels/doc-extras";
+import { TemplateStrip } from "./docs-templates";
+import { collectionHref, docHref, pageService, useFollowedPages, useWorkspaceDocs } from "./use-workspace-docs";
 
 const PUBLIC_PROJECT = 2;
 const TAB_ICONS: Record<TDocsTab, ReactNode> = {
@@ -133,7 +130,17 @@ function Access({ isPrivate, publicLabel }: { isPrivate: boolean; publicLabel: s
   );
 }
 
-function PageRow({ slug, doc, showCollection }: { slug: string; doc: TPage; showCollection: boolean }) {
+const PageRow = observer(function PageRow({
+  slug,
+  doc,
+  showCollection,
+  at,
+}: {
+  slug: string;
+  doc: TPage;
+  showCollection: boolean;
+  at?: number;
+}) {
   const { getProjectById } = useProject();
   return (
     <tr className="border-b border-subtle hover:bg-layer-transparent-hover">
@@ -152,13 +159,13 @@ function PageRow({ slug, doc, showCollection }: { slug: string; doc: TPage; show
       <td className="py-2">
         <Access isPrivate={doc.access === 1} publicLabel="Collection" />
       </td>
-      <td className="py-2 text-tertiary">{timeAgo(doc.updated_at)}</td>
+      <td className="py-2 text-tertiary">{timeAgo(at ?? doc.updated_at)}</td>
       <td className="py-2 text-right">
         <PageMenu slug={slug} doc={doc} />
       </td>
     </tr>
   );
-}
+});
 
 const CollectionRow = observer(function CollectionRow({ slug, collection }: { slug: string; collection: TCollection }) {
   const { getProjectById } = useProject();
@@ -236,55 +243,86 @@ function Empty({ text, action }: { text: string; action?: ReactNode }) {
   );
 }
 
-/** Docs > Home: a greeting, the docs you touched last, and your stickies. */
+/** The docs behind a list of ids, in that order, leaving out any this person can no longer see. */
+const docsByIds = (docs: TPage[], ids: string[]) =>
+  ids.map((id) => docs.find((doc) => doc.id === id)).filter((doc): doc is TPage => doc !== undefined);
+
+const DAY = 86_400_000;
+/** "Today", "Yesterday" or "Earlier", from the start of the local day. */
+const dayGroup = (time: number) => {
+  const today = new Date().setHours(0, 0, 0, 0);
+  return time >= today ? "Today" : time >= today - DAY ? "Yesterday" : "Earlier";
+};
+
+/** A page heading with "Start a new doc" and the template row under it, as on Docs > Home and Following. */
+function DocsPageHead({ workspaceSlug, title, note }: { workspaceSlug: string; title: string; note?: string }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <h1 className="text-20 font-semibold text-primary">{title}</h1>
+        {note && <p className="mt-1 text-13 text-secondary">{note}</p>}
+      </div>
+      <p className="flex items-center gap-3 text-13">
+        <span className="font-medium text-primary">Start a new doc</span>
+        <Link to={`/${workspaceSlug}/docs/templates`} className="text-accent-primary hover:underline">
+          View all templates
+        </Link>
+      </p>
+      <TemplateStrip workspaceSlug={workspaceSlug} />
+    </div>
+  );
+}
+
+/** Docs > Home: start a doc from a template, then the docs you opened last, by day. */
 export const DocsHome = observer(function DocsHome({ workspaceSlug }: { workspaceSlug: string }) {
-  const { data: docs, isLoading } = useWorkspaceDocs(workspaceSlug);
-  const { data: me } = useUser();
-  const { getProjectById } = useProject();
-  const { currentTime } = useCurrentTime();
-  const { t } = useTranslation();
-  const { greeting } = getLocalClockParts(currentTime);
-  const recent = docsForTab(docs ?? [], "recent", me?.id).slice(0, 8);
+  const { data: docs } = useWorkspaceDocs(workspaceSlug);
+  const { data: views, isLoading } = useSWR(workspaceSlug ? ["viewed-pages", workspaceSlug] : null, async () => {
+    const body = (await docApi(`/api/workspaces/${encodeURIComponent(workspaceSlug)}/viewed-pages`)) as {
+      views: { page_id: string; last_viewed_at: number }[];
+    };
+    return body.views;
+  });
+  const viewedAt = new Map((views ?? []).map((view) => [view.page_id, view.last_viewed_at * 1000]));
+  const viewed = docsByIds(docs ?? [], [...viewedAt.keys()]);
+  const groups = ["Today", "Yesterday", "Earlier"]
+    .map((label) => ({ label, docs: viewed.filter((doc) => dayGroup(viewedAt.get(doc.id ?? "")!) === label) }))
+    .filter((group) => group.docs.length > 0);
 
   return (
-    <div className="mx-auto flex h-full w-full max-w-4xl flex-col gap-8 overflow-y-auto px-6 py-10">
-      <div className="text-center">
-        <h1 className="text-20 font-semibold text-primary">
-          <span className="capitalize">{t(greeting)}</span>, {me?.first_name || me?.display_name}
-        </h1>
-        <p className="mt-1 text-14 text-tertiary">
-          {currentTime.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}{" "}
-          {currentTime.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-        </p>
-      </div>
-      <section className="flex flex-col gap-2">
-        <h2 className="text-14 font-semibold text-tertiary">Recents</h2>
-        {!isLoading && recent.length === 0 && (
-          <Empty
-            text="No docs yet. Write the first one in any collection."
-            action={<NewDocMenu workspaceSlug={workspaceSlug} />}
-          />
-        )}
-        <div className="flex flex-col">
-          {recent.map((doc) => (
-            <Link
-              key={doc.id}
-              to={docHref(workspaceSlug, doc)}
-              className="flex items-center gap-2 rounded-md px-2 py-2 hover:bg-layer-transparent-hover"
-            >
-              <FileText className="size-4 flex-shrink-0 text-tertiary" />
-              <span className="truncate text-14 font-medium text-primary">{doc.name || "Untitled"}</span>
-              <span className="flex-shrink-0 text-12 text-tertiary">{timeAgo(doc.updated_at)}</span>
-              <span className="ml-auto flex-shrink-0 truncate text-12 text-tertiary">
-                {getProjectById(doc.project_ids?.[0])?.name}
-              </span>
-            </Link>
+    <div className="mx-auto flex h-full w-full max-w-6xl flex-col gap-6 overflow-y-auto px-6 py-8">
+      <DocsPageHead workspaceSlug={workspaceSlug} title="Recently viewed docs" />
+      {!isLoading && groups.length === 0 && <Empty text="Docs you open show up here, newest first." />}
+      {groups.map((group) => (
+        <Table key={group.label} heads={[group.label, "Collection", "Owner", "Access", "Your last view"]}>
+          {group.docs.map((doc) => (
+            <PageRow key={doc.id} slug={workspaceSlug} doc={doc} showCollection at={viewedAt.get(doc.id ?? "")} />
           ))}
-        </div>
-      </section>
-      <section className="border-t border-subtle pt-6">
-        <StickiesWidget />
-      </section>
+        </Table>
+      ))}
+    </div>
+  );
+});
+
+/** Docs > Following: the docs you follow, most recently updated first. */
+export const DocsFollowing = observer(function DocsFollowing({ workspaceSlug }: { workspaceSlug: string }) {
+  const { data: docs } = useWorkspaceDocs(workspaceSlug);
+  const { data: followed, isLoading } = useFollowedPages(workspaceSlug);
+  const following = sortedBy(docsByIds(docs ?? [], followed ?? []), (a, b) => updatedAt(b) - updatedAt(a));
+  return (
+    <div className="mx-auto flex h-full w-full max-w-6xl flex-col gap-6 overflow-y-auto px-6 py-8">
+      <DocsPageHead
+        workspaceSlug={workspaceSlug}
+        title="Following"
+        note="Follow a doc from its header to keep it on this list."
+      />
+      {!isLoading && following.length === 0 && <Empty text="You don't follow any docs yet." />}
+      {following.length > 0 && (
+        <Table heads={["Title", "Collection", "Owner", "Access", "Last updated"]}>
+          {following.map((doc) => (
+            <PageRow key={doc.id} slug={workspaceSlug} doc={doc} showCollection />
+          ))}
+        </Table>
+      )}
     </div>
   );
 });

@@ -168,15 +168,6 @@
     "analytics_no_intake": {
       "title": "Configura la entrada para gestionar las solicitudes entrantes y rastrear cómo se aceptan y rechazan"
     },
-    "home_widget_stickies": {
-      "title": "Anota una idea, captura un descubrimiento o registra una lluvia de ideas. Agrega una nota adhesiva para comenzar."
-    },
-    "stickies": {
-      "title": "Captura ideas al instante",
-      "description": "Crea notas adhesivas para notas rápidas y tareas pendientes, y mantenlas contigo dondequiera que vayas.",
-      "cta_primary": "Crear primera nota adhesiva",
-      "cta_secondary": "Documentación"
-    },
     "active_cycles": {
       "title": "No hay ciclos activos",
       "description": "No tienes ningún ciclo en curso en este momento. Los ciclos activos aparecen aquí cuando incluyen la fecha de hoy."

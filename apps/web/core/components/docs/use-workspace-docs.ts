@@ -5,6 +5,7 @@
  */
 
 import useSWR from "swr";
+import { docApi } from "@/components/pages/navigation-pane/tab-panels/doc-extras";
 import { ProjectPageService } from "@/services/page/project-page.service";
 
 const pageService = new ProjectPageService();
@@ -22,3 +23,12 @@ export { pageService };
 
 export const collectionHref = (workspaceSlug: string, projectId: string) =>
   `/${workspaceSlug}/docs/collections/${projectId}`;
+
+/** Ids of the docs this person follows. The header's Follow button refreshes this key. */
+export const useFollowedPages = (workspaceSlug: string) =>
+  useSWR(workspaceSlug ? ["followed-pages", workspaceSlug] : null, async () => {
+    const body = (await docApi(`/api/workspaces/${encodeURIComponent(workspaceSlug)}/followed-pages`)) as {
+      page_ids: string[];
+    };
+    return body.page_ids;
+  });

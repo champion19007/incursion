@@ -104,6 +104,17 @@ export const followedPages = (sql: SqlStorage, actorId: string): string[] =>
     .map((row) => row.page_id)
     .filter((pageId) => pageAccess(sql, actorId, pageId) !== null);
 
+/** The docs this person opened, last opened first: Docs > Home's "Recently viewed". */
+export const viewedPages = (sql: SqlStorage, actorId: string, limit = 50) =>
+  sql
+    .exec<{ page_id: string; last_viewed_at: number }>(
+      "SELECT page_id, last_viewed_at FROM page_views WHERE user_id = ? ORDER BY last_viewed_at DESC",
+      actorId
+    )
+    .toArray()
+    .filter((row) => pageAccess(sql, actorId, row.page_id) !== null)
+    .slice(0, limit);
+
 /** Anyone who can read a page may comment on it, unless it is archived. Comments are plain text. */
 export const addPageComment = (
   sql: SqlStorage,

@@ -4,22 +4,15 @@
  * See the LICENSE file for details.
  */
 
-import { Bot } from "lucide-react";
 import { WorkspacePageHead } from "@/components/core/page-title";
+import { AgentComposer } from "@/components/agent/agent-composer";
 
-// The AI agent is an Incursion Pro feature and runs as a separate service, not in this open-source app.
+// The agent itself is Incursion Pro, a separate service; this page is only the screen that talks to it.
 export default function WorkspaceAgentPage() {
   return (
     <>
       <WorkspacePageHead title="AI agent" />
-      <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-        <Bot className="size-10 text-placeholder" />
-        <h1 className="text-18 font-semibold text-primary">AI agent</h1>
-        <p className="max-w-md text-13 text-tertiary">
-          The AI agent is part of Incursion Pro, which runs as a separate service. It is not connected to this
-          workspace.
-        </p>
-      </div>
+      <AgentComposer />
     </>
   );
 }

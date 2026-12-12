@@ -6,26 +6,26 @@
 
 import type { TPage } from "@plane/types";
 
-export type TDocsTab = "all" | "recent" | "favorites" | "shared" | "private" | "archived";
+export type TDocsTab = "collections" | "recent" | "favorites" | "shared" | "private" | "archived";
 
+/** The Library's tabs. Archived docs live in the sidebar's Archives section instead. */
 export const DOCS_TABS: { key: TDocsTab; label: string }[] = [
-  { key: "all", label: "All" },
+  { key: "collections", label: "Collections" },
   { key: "recent", label: "Recent" },
   { key: "favorites", label: "Favorites" },
   { key: "shared", label: "Shared" },
   { key: "private", label: "Private" },
-  { key: "archived", label: "Archived" },
 ];
 
 export const docsTabOf = (value: string | null): TDocsTab =>
-  DOCS_TABS.some((tab) => tab.key === value) ? (value as TDocsTab) : "all";
+  DOCS_TABS.some((tab) => tab.key === value) ? (value as TDocsTab) : "collections";
 
 const PRIVATE = 1;
-const updatedAt = (page: TPage) => new Date(page.updated_at ?? 0).getTime();
+export const updatedAt = (page: TPage) => new Date(page.updated_at ?? 0).getTime();
 
 /**
- * The docs a Library tab lists. Private docs are yours; Shared are someone else's private docs
- * that were shared with you. Archived docs show only under Archived.
+ * The docs a tab or sidebar section lists. Private docs are yours; Shared are someone else's private
+ * docs shared with you. Archived docs show only under Archived; Collections lists every live doc.
  */
 export const docsForTab = (pages: TPage[], tab: TDocsTab, userId: string | undefined): TPage[] => {
   if (tab === "archived") return pages.filter((page) => page.archived_at);
@@ -37,4 +37,16 @@ export const docsForTab = (pages: TPage[], tab: TDocsTab, userId: string | undef
   if (tab === "private") return live.filter((page) => page.access === PRIVATE && page.owned_by === userId);
   if (tab === "shared") return live.filter((page) => page.access === PRIVATE && page.owned_by !== userId);
   return live;
+};
+
+/** A collection is a project's pages: its live docs, newest first, and when one last changed. */
+export type TCollection = { id: string; pages: TPage[]; lastActivity: number };
+
+export const collectionsOf = (projectIds: string[], pages: TPage[]): TCollection[] => {
+  // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is not available in this target
+  const live = pages.filter((page) => !page.archived_at).sort((a, b) => updatedAt(b) - updatedAt(a));
+  return projectIds.map((id) => {
+    const own = live.filter((page) => page.project_ids?.[0] === id);
+    return { id, pages: own, lastActivity: own.length ? updatedAt(own[0]) : 0 };
+  });
 };

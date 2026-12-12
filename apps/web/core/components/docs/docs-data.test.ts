@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { TPage } from "@plane/types";
-import { docsForTab, docsTabOf } from "./docs-data";
+import { collectionsOf, docsForTab, docsTabOf } from "./docs-data";
 
 const page = (id: string, extra: Partial<TPage> = {}) =>
   ({
@@ -32,7 +32,7 @@ const names = (tab: Parameters<typeof docsForTab>[1]) => docsForTab(pages, tab, 
 describe("docsForTab", () => {
   it("keeps archived docs under Archived only", () => {
     expect(names("archived")).toEqual(["old"]);
-    expect(names("all")).not.toContain("old");
+    expect(names("collections")).not.toContain("old");
   });
   it("splits private docs into yours and shared with you", () => {
     expect(names("private")).toEqual(["mine-private"]);
@@ -42,8 +42,27 @@ describe("docsForTab", () => {
     expect(names("favorites")).toEqual(["starred"]);
     expect(names("recent")[0]).toBe("starred");
   });
-  it("falls back to All for an unknown tab", () => {
-    expect(docsTabOf("nope")).toBe("all");
+  it("falls back to Collections for an unknown or retired tab", () => {
+    expect(docsTabOf("nope")).toBe("collections");
+    expect(docsTabOf("archived")).toBe("collections");
     expect(docsTabOf("shared")).toBe("shared");
+  });
+});
+
+describe("collectionsOf", () => {
+  it("gives each project its live docs, newest first, and its last activity", () => {
+    const inProject = (id: string, project: string, extra: Partial<TPage> = {}) =>
+      page(id, { project_ids: [project], ...extra });
+    const [launch, ops] = collectionsOf(
+      ["launch", "ops"],
+      [
+        inProject("spec", "launch", { updated_at: new Date("2026-01-01") }),
+        inProject("notes", "launch", { updated_at: new Date("2026-02-01") }),
+        inProject("gone", "launch", { archived_at: "2026-02-02" }),
+      ]
+    );
+    expect(launch.pages.map((p) => p.id)).toEqual(["notes", "spec"]);
+    expect(launch.lastActivity).toBe(new Date("2026-02-01").getTime());
+    expect(ops).toEqual({ id: "ops", pages: [], lastActivity: 0 });
   });
 });

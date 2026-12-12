@@ -19,3 +19,6 @@ export const docHref = (workspaceSlug: string, page: { id?: string; project_ids?
   `/${workspaceSlug}/projects/${page.project_ids?.[0] ?? ""}/pages/${page.id ?? ""}`;
 
 export { pageService };
+
+export const collectionHref = (workspaceSlug: string, projectId: string) =>
+  `/${workspaceSlug}/docs/collections/${projectId}`;

@@ -4,19 +4,25 @@
  * See the LICENSE file for details.
  */
 
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
-import { useParams, usePathname, useSearchParams } from "next/navigation";
-import { Archive, FileText, Folder, Home, Library, Target } from "lucide-react";
+import { useParams, usePathname } from "next/navigation";
+import { ChevronDown, ChevronRight, FileText, Folder, Home, Library, Plus, Target } from "lucide-react";
+import type { TPage } from "@plane/types";
+import { cn } from "@plane/utils";
 import { SIDEBAR_SECTION_LABEL, SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
+import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useProject } from "@/hooks/store/use-project";
+import { useUser } from "@/hooks/store/user";
+import { collectionsOf, docsForTab } from "./docs-data";
 import { NewDocMenu } from "./new-doc-menu";
-import { docHref, useWorkspaceDocs } from "./use-workspace-docs";
+import { collectionHref, docHref, useWorkspaceDocs } from "./use-workspace-docs";
 
 function Row({ href, icon, label, active }: { href: string; icon: ReactNode; label: string; active: boolean }) {
   return (
-    <Link href={href}>
+    <Link href={href} className="min-w-0 flex-1">
       <SidebarNavItem isActive={active}>
         <div className="flex min-w-0 items-center gap-1.5 py-[1px]">
           <span className="flex-shrink-0 text-tertiary [&>svg]:size-4">{icon}</span>
@@ -27,48 +33,66 @@ function Row({ href, icon, label, active }: { href: string; icon: ReactNode; lab
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/** A sidebar section that folds away, with optional header actions and a line for when it is empty. */
+function Section({
+  title,
+  actions,
+  empty,
+  children,
+}: {
+  title: string;
+  actions?: ReactNode;
+  empty?: string;
+  children: ReactNode[];
+}) {
+  const [open, setOpen] = useState(true);
   return (
     <div className="flex flex-col gap-0.5">
-      <p className={`${SIDEBAR_SECTION_LABEL} px-2 pb-1`}>{title}</p>
-      {children}
+      <div className="group flex items-center gap-1 px-2 pb-1">
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          className={`${SIDEBAR_SECTION_LABEL} flex flex-1 items-center justify-between text-left`}
+          aria-expanded={open}
+        >
+          {title}
+          <ChevronDown className={cn("size-3.5 transition-transform", { "-rotate-90": !open })} />
+        </button>
+        {actions && <span className="flex items-center gap-1 text-tertiary">{actions}</span>}
+      </div>
+      {open &&
+        (children.length > 0 ? children : <p className="px-2 py-1 text-center text-12 text-tertiary">{empty}</p>)}
     </div>
   );
 }
 
-/** The Docs panel beside the rail: Home, Library, Archive, then Goals & ideas and each project's pages. */
-export const DocsSidebar = observer(function DocsSidebar() {
-  const { workspaceSlug } = useParams();
-  const slug = workspaceSlug?.toString() ?? "";
+/** One collection (a project's pages) in the tree: its row, then its pages when unfolded. */
+function CollectionNode({ slug, id, name, pages }: { slug: string; id: string; name: string; pages: TPage[] }) {
   const pathname = usePathname();
-  const tab = useSearchParams().get("tab");
-  const { joinedProjectIds, getProjectById } = useProject();
-  const { data: docs } = useWorkspaceDocs(slug);
-  const projects = joinedProjectIds.map((id) => getProjectById(id)).filter((project) => project !== undefined);
-  const favorites = (docs ?? []).filter((doc) => doc.is_favorite && !doc.archived_at);
-  const library = `/${slug}/docs/library`;
-
+  const [open, setOpen] = useState(
+    pathname.includes(`/projects/${id}/`) || pathname.includes(`/docs/collections/${id}`)
+  );
   return (
-    <>
-      <NewDocMenu workspaceSlug={slug} />
-      <div className="flex flex-col gap-0.5">
-        <Row href={`/${slug}/docs`} icon={<Home />} label="Home" active={/\/docs\/?$/.test(pathname)} />
+    <div className="flex flex-col gap-0.5">
+      <div className="flex items-center">
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          className="flex size-5 flex-shrink-0 items-center justify-center rounded text-tertiary hover:bg-layer-transparent-hover"
+          aria-label={open ? `Fold ${name}` : `Unfold ${name}`}
+        >
+          <ChevronRight className={cn("size-3.5 transition-transform", { "rotate-90": open })} />
+        </button>
         <Row
-          href={library}
-          icon={<Library />}
-          label="Library"
-          active={pathname.startsWith(library) && tab !== "archived"}
-        />
-        <Row
-          href={`${library}?tab=archived`}
-          icon={<Archive />}
-          label="Archive"
-          active={pathname.startsWith(library) && tab === "archived"}
+          href={collectionHref(slug, id)}
+          icon={<Folder />}
+          label={name}
+          active={pathname.includes(`/docs/collections/${id}`)}
         />
       </div>
-      {favorites.length > 0 && (
-        <Section title="Favorites">
-          {favorites.map((doc) => (
+      {open && (
+        <div className="ml-4 flex flex-col gap-0.5 border-l border-subtle pl-1">
+          {pages.map((doc) => (
             <Row
               key={doc.id}
               href={docHref(slug, doc)}
@@ -77,9 +101,87 @@ export const DocsSidebar = observer(function DocsSidebar() {
               active={pathname.includes(`/pages/${doc.id}`)}
             />
           ))}
-        </Section>
+          {pages.length === 0 && <p className="px-2 py-1 text-12 text-tertiary">No pages yet</p>}
+        </div>
       )}
-      <Section title="Goals & ideas">
+    </div>
+  );
+}
+
+/** The Docs panel beside the rail: Home, Library, then Collections, Shared, Private, Archives and Goals & ideas. */
+export const DocsSidebar = observer(function DocsSidebar() {
+  const { workspaceSlug } = useParams();
+  const slug = workspaceSlug?.toString() ?? "";
+  const pathname = usePathname();
+  const { data: me } = useUser();
+  const { toggleCreateProjectModal } = useCommandPalette();
+  const { joinedProjectIds, getProjectById } = useProject();
+  const { data } = useWorkspaceDocs(slug);
+  const docs = data ?? [];
+  const projects = joinedProjectIds.map((id) => getProjectById(id)).filter((project) => project !== undefined);
+  const collections = collectionsOf(
+    projects.filter((project) => project.page_view).map((project) => project.id),
+    docs
+  );
+  const library = `/${slug}/docs/library`;
+  const pageRows = (pages: TPage[]) =>
+    pages.map((doc) => (
+      <Row
+        key={doc.id}
+        href={docHref(slug, doc)}
+        icon={<FileText />}
+        label={doc.name || "Untitled"}
+        active={pathname.includes(`/pages/${doc.id}`)}
+      />
+    ));
+
+  return (
+    <>
+      <NewDocMenu workspaceSlug={slug} />
+      <div className="flex flex-col gap-0.5">
+        <Row href={`/${slug}/docs`} icon={<Home />} label="Home" active={/\/docs\/?$/.test(pathname)} />
+        <Row href={library} icon={<Library />} label="Library" active={pathname.startsWith(library)} />
+      </div>
+      <Section
+        title="Collections"
+        empty="Turn on Pages in a project to get a collection."
+        actions={
+          <>
+            <Link href={library} aria-label="Library" title="Library" className="hover:text-primary">
+              <Library className="size-3.5" />
+            </Link>
+            <button
+              type="button"
+              onClick={() => toggleCreateProjectModal(true)}
+              aria-label="Create collection"
+              title="Create collection (a new project)"
+              className="hover:text-primary"
+            >
+              <Plus className="size-3.5" />
+            </button>
+          </>
+        }
+      >
+        {collections.map((collection) => (
+          <CollectionNode
+            key={collection.id}
+            slug={slug}
+            id={collection.id}
+            name={getProjectById(collection.id)?.name ?? "Project"}
+            pages={collection.pages}
+          />
+        ))}
+      </Section>
+      <Section title="Shared" empty="No shared pages">
+        {pageRows(docsForTab(docs, "shared", me?.id))}
+      </Section>
+      <Section title="Private" empty="No private pages">
+        {pageRows(docsForTab(docs, "private", me?.id))}
+      </Section>
+      <Section title="Archives" empty="No archived pages">
+        {pageRows(docsForTab(docs, "archived", me?.id))}
+      </Section>
+      <Section title="Goals & ideas" empty="Turn on Goals & ideas in a project's Features.">
         {projects
           .filter((project) => project.planning_view)
           .map((project) => (
@@ -89,22 +191,6 @@ export const DocsSidebar = observer(function DocsSidebar() {
               icon={<Target />}
               label={project.name}
               active={pathname.includes(`/projects/${project.id}/planning`)}
-            />
-          ))}
-        {!projects.some((project) => project.planning_view) && (
-          <p className="px-2 text-12 text-tertiary">Turn on Goals &amp; ideas in a project&apos;s Features.</p>
-        )}
-      </Section>
-      <Section title="Collections">
-        {projects
-          .filter((project) => project.page_view)
-          .map((project) => (
-            <Row
-              key={project.id}
-              href={`/${slug}/projects/${project.id}/pages`}
-              icon={<Folder />}
-              label={project.name}
-              active={pathname.includes(`/projects/${project.id}/pages`)}
             />
           ))}
       </Section>

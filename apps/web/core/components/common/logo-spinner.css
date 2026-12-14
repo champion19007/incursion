@@ -1,6 +1,17 @@
 /* The loading mark (logo-spinner.tsx): the blue world drifts off the orange one and settles back,
    the same move the startup intro ends on, looping. */
 
+/* Hidden for its first 300ms, like the skeletons and spinners (tailwind-config/animations.css),
+   so a quick load never flashes it. Kept under reduced motion: it is a wait, not movement. */
+.qq-loader {
+  animation: qq-loader-wait 0s 300ms both;
+}
+@keyframes qq-loader-wait {
+  from {
+    visibility: hidden;
+  }
+}
+
 .qq-loader * {
   transform-box: fill-box;
   transform-origin: center;

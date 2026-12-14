@@ -41,6 +41,7 @@ import { useEditorFlagging } from "@/hooks/use-editor-flagging";
 import type { TPageInstance } from "@/store/pages/base-page";
 // local imports
 import { PageContentLoader } from "../loaders/page-content-loader";
+import { DocCollectionPill } from "../doc-collection-pill";
 import { PageEditorHeaderRoot } from "./header";
 import { PageContentBrowser } from "./summary";
 
@@ -263,6 +264,13 @@ export const PageEditorBody = observer(function PageEditorBody(props: Props) {
             handleEditorReady={handleEditorReady}
             ref={editorForwardRef}
             titleRef={titleEditorRef}
+            afterTitleSlot={
+              <DocCollectionPill
+                workspaceSlug={workspaceSlug}
+                currentProjectId={projectId ?? page.project_ids?.[0] ?? ""}
+                page={page}
+              />
+            }
             containerClassName="h-full p-0 pb-64"
             displayConfig={displayConfig}
             getEditorMetaData={getEditorMetaData}

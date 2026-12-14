@@ -16,8 +16,12 @@ export const useWorkspaceDocs = (workspaceSlug: string) =>
     pageService.fetchWorkspacePages(workspaceSlug)
   );
 
-export const docHref = (workspaceSlug: string, page: { id?: string; project_ids?: string[] }) =>
-  `/${workspaceSlug}/projects/${page.project_ids?.[0] ?? ""}/pages/${page.id ?? ""}`;
+export const docHref = (workspaceSlug: string, page: { id?: string; project_ids?: string[] }) => {
+  const projectId = page.project_ids?.[0];
+  return projectId
+    ? `/${workspaceSlug}/projects/${projectId}/pages/${page.id ?? ""}`
+    : `/${workspaceSlug}/docs/pages/${page.id ?? ""}`;
+};
 
 export { pageService };
 

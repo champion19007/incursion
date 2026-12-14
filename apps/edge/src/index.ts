@@ -1688,38 +1688,30 @@ route("GET", "/api/workspaces/:slug/projects/:projectId/automation-runs", async 
   return json(runs);
 });
 
-route("GET", "/api/workspaces/:slug/projects/:projectId/pages/:pageId/versions", async (request, env, params) => {
-  const { user } = await authenticate(request, env);
-  const { stub } = await resolveWorkspace(env, params.slug!);
-  const versions = unwrap(await stub.pageVersions(user.id, params.pageId!));
-  return json(versions);
-});
+const PAGE = "/api/workspaces/:slug/pages/:pageId";
 
-route(
-  "GET",
-  "/api/workspaces/:slug/projects/:projectId/pages/:pageId/versions/:versionId",
-  async (request, env, params) => {
+for (const prefix of ["/api/workspaces/:slug/projects/:projectId/pages/:pageId", PAGE]) {
+  route("GET", `${prefix}/versions`, async (request, env, params) => {
+    const { user } = await authenticate(request, env);
+    const { stub } = await resolveWorkspace(env, params.slug!);
+    const versions = unwrap(await stub.pageVersions(user.id, params.pageId!));
+    return json(versions);
+  });
+
+  route("GET", `${prefix}/versions/:versionId`, async (request, env, params) => {
     const { user } = await authenticate(request, env);
     const { stub } = await resolveWorkspace(env, params.slug!);
     const version = unwrap(await stub.pageVersion(user.id, params.pageId!, params.versionId!));
     return json(version);
-  }
-);
+  });
 
-route(
-  "POST",
-  "/api/workspaces/:slug/projects/:projectId/pages/:pageId/versions/:versionId/restore",
-  async (request, env, params) => {
+  route("POST", `${prefix}/versions/:versionId/restore`, async (request, env, params) => {
     const { user } = await authenticate(request, env);
     const { stub } = await resolveWorkspace(env, params.slug!);
     unwrap(await stub.restorePageVersion(user.id, params.pageId!, params.versionId!));
     return json({ ok: true });
-  }
-);
-
-// A doc's comments, readers, followers and public copy (workspace/page-extras.ts).
-
-const PAGE = "/api/workspaces/:slug/pages/:pageId";
+  });
+}
 
 route("GET", `${PAGE}/extras`, async (request, env, params) => {
   const { user } = await authenticate(request, env);

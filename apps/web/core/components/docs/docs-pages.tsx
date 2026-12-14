@@ -151,13 +151,16 @@ const PageRow = observer(function PageRow({
         </Link>
       </td>
       {showCollection && (
-        <td className="truncate py-2 text-secondary">{getProjectById(doc.project_ids?.[0])?.name ?? "-"}</td>
+        <td className="truncate py-2 text-secondary">
+          {doc.project_ids?.[0] ? (getProjectById(doc.project_ids[0])?.name ?? "-") : "Standalone"}
+        </td>
       )}
       <td className="py-2 text-secondary">
         <Owner userId={doc.owned_by} />
       </td>
       <td className="py-2">
-        <Access isPrivate={doc.access === 1} publicLabel="Collection" />
+        {/* A public doc is open to its collection's members, or to the whole workspace when standalone. */}
+        <Access isPrivate={doc.access === 1} publicLabel={doc.project_ids?.[0] ? "Collection" : "Workspace"} />
       </td>
       <td className="py-2 text-tertiary">{timeAgo(at ?? doc.updated_at)}</td>
       <td className="py-2 text-right">

@@ -4,10 +4,20 @@
  * See the LICENSE file for details.
  */
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { ArchiveRestoreIcon, FileOutput, LockKeyhole, LockKeyholeOpen, Share2 } from "lucide-react";
+import { mutate as refresh } from "swr";
+import {
+  ArchiveRestoreIcon,
+  Bell,
+  BellOff,
+  FileOutput,
+  LockKeyhole,
+  LockKeyholeOpen,
+  Share2,
+  Star,
+} from "lucide-react";
 // constants
 import { EPageAccess } from "@plane/constants";
 // plane editor
@@ -20,6 +30,7 @@ import { cn } from "@plane/utils";
 import { DeletePageModal } from "@/components/pages/modals/delete-page-modal";
 import { MovePageModal } from "@/components/pages/modals/move-page-modal";
 import { SharePageModal } from "@/components/pages/modals/share-page-modal";
+import { docApi, showDocError, useDocExtras } from "@/components/pages/navigation-pane/tab-panels/doc-extras";
 // hooks
 import { usePageOperations } from "@/hooks/use-page-operations";
 // plane web hooks
@@ -29,6 +40,8 @@ import { usePageFlag } from "@/hooks/use-page-flag";
 import type { TPageInstance } from "@/store/pages/base-page";
 
 export type TPageActions =
+  | "favorite"
+  | "follow"
   | "full-screen"
   | "sticky-toolbar"
   | "copy-markdown"
@@ -61,6 +74,8 @@ export const PageActions = observer(function PageActions(props: Props) {
   const [sharePageModal, setSharePageModal] = useState(false);
   // params
   const { workspaceSlug } = useParams();
+  // doc extras (follow status)
+  const { data: docExtras, mutate: mutateDocExtras, path: docExtrasPath } = useDocExtras(page.id);
   // page flag
   const { isMovePageEnabled, isPageSharingEnabled } = usePageFlag({
     workspaceSlug: workspaceSlug?.toString() ?? "",
@@ -73,19 +88,53 @@ export const PageActions = observer(function PageActions(props: Props) {
   const {
     access,
     archived_at,
+    is_favorite,
     is_locked,
     canCurrentUserArchivePage,
     canCurrentUserChangeAccess,
     canCurrentUserDeletePage,
     canCurrentUserDuplicatePage,
+    canCurrentUserFavoritePage,
     canCurrentUserLockPage,
     canCurrentUserMovePage,
     isCurrentUserOwner,
   } = page;
+
+  const toggleFollow = useCallback(async () => {
+    if (!docExtrasPath || !docExtras) return;
+    const following = !docExtras.following;
+    await mutateDocExtras({ ...docExtras, following }, { revalidate: false });
+    try {
+      await docApi(`${docExtrasPath}/follow`, "PUT", { following });
+      if (workspaceSlug) void refresh(["followed-pages", workspaceSlug.toString()]);
+    } catch (error) {
+      await mutateDocExtras();
+      showDocError("Could not change following", error);
+    }
+  }, [docExtras, docExtrasPath, mutateDocExtras, workspaceSlug]);
+
   // menu items
   const MENU_ITEMS = useMemo(
     function MENU_ITEMS() {
       const menuItems: (TContextMenuItem & { key: TPageActions })[] = [
+        {
+          key: "favorite",
+          action: () => {
+            pageOperations.toggleFavorite();
+          },
+          title: is_favorite ? "Unfavorite" : "Favorite",
+          icon: Star,
+          shouldRender: canCurrentUserFavoritePage,
+        },
+        {
+          key: "follow",
+          action: () => {
+            void toggleFollow();
+          },
+          title: docExtras?.following ? "Unfollow" : "Follow",
+          icon: docExtras?.following ? BellOff : Bell,
+          shouldRender: Boolean(docExtras),
+        },
         {
           key: "toggle-lock",
           action: () => {
@@ -123,7 +172,7 @@ export const PageActions = observer(function PageActions(props: Props) {
           action: () => {
             pageOperations.duplicate();
           },
-          title: "Make a copy",
+          title: "Duplicate",
           icon: CopyIcon,
           shouldRender: canCurrentUserDuplicatePage,
         },
@@ -167,6 +216,10 @@ export const PageActions = observer(function PageActions(props: Props) {
     },
     [
       extraOptions,
+      is_favorite,
+      canCurrentUserFavoritePage,
+      docExtras,
+      toggleFollow,
       is_locked,
       canCurrentUserLockPage,
       access,

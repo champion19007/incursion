@@ -21,6 +21,12 @@ export class ProjectPageService extends APIService {
     this.fileUploadService = new FileUploadService();
   }
 
+  private pageBase(workspaceSlug: string, projectId?: string | null) {
+    return projectId
+      ? `/api/workspaces/${workspaceSlug}/projects/${projectId}/pages`
+      : `/api/workspaces/${workspaceSlug}/pages`;
+  }
+
   async fetchAll(workspaceSlug: string, projectId: string): Promise<TPage[]> {
     return this.get(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/`)
       .then((response) => response?.data)
@@ -35,7 +41,7 @@ export class ProjectPageService extends APIService {
   }
 
   async fetchById(workspaceSlug: string, projectId: string, pageId: string, trackVisit: boolean): Promise<TPage> {
-    return this.get(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/`, {
+    return this.get(`${this.pageBase(workspaceSlug, projectId)}/${pageId}/`, {
       params: {
         track_visit: trackVisit,
       },
@@ -47,7 +53,7 @@ export class ProjectPageService extends APIService {
   }
 
   async create(workspaceSlug: string, projectId: string, data: Partial<TPage>): Promise<TPage> {
-    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/`, data)
+    return this.post(`${this.pageBase(workspaceSlug, projectId)}/`, data)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -55,7 +61,7 @@ export class ProjectPageService extends APIService {
   }
 
   async update(workspaceSlug: string, projectId: string, pageId: string, data: Partial<TPage>): Promise<TPage> {
-    return this.patch(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/`, data)
+    return this.patch(`${this.pageBase(workspaceSlug, projectId)}/${pageId}/`, data)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -68,7 +74,7 @@ export class ProjectPageService extends APIService {
     pageId: string,
     data: Pick<TPage, "access">
   ): Promise<void> {
-    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/access/`, data)
+    return this.post(`${this.pageBase(workspaceSlug, projectId)}/${pageId}/access/`, data)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -76,7 +82,7 @@ export class ProjectPageService extends APIService {
   }
 
   async remove(workspaceSlug: string, projectId: string, pageId: string): Promise<void> {
-    return this.delete(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/`)
+    return this.delete(`${this.pageBase(workspaceSlug, projectId)}/${pageId}/`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -92,7 +98,10 @@ export class ProjectPageService extends APIService {
   }
 
   async addToFavorites(workspaceSlug: string, projectId: string, pageId: string): Promise<void> {
-    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/favorite-pages/${pageId}/`)
+    const path = projectId
+      ? `/api/workspaces/${workspaceSlug}/projects/${projectId}/favorite-pages/${pageId}/`
+      : `/api/workspaces/${workspaceSlug}/favorite-pages/${pageId}/`;
+    return this.post(path)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -100,7 +109,10 @@ export class ProjectPageService extends APIService {
   }
 
   async removeFromFavorites(workspaceSlug: string, projectId: string, pageId: string): Promise<void> {
-    return this.delete(`/api/workspaces/${workspaceSlug}/projects/${projectId}/favorite-pages/${pageId}/`)
+    const path = projectId
+      ? `/api/workspaces/${workspaceSlug}/projects/${projectId}/favorite-pages/${pageId}/`
+      : `/api/workspaces/${workspaceSlug}/favorite-pages/${pageId}/`;
+    return this.delete(path)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -122,7 +134,7 @@ export class ProjectPageService extends APIService {
   ): Promise<{
     archived_at: string;
   }> {
-    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/archive/`)
+    return this.post(`${this.pageBase(workspaceSlug, projectId)}/${pageId}/archive/`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -130,7 +142,7 @@ export class ProjectPageService extends APIService {
   }
 
   async restore(workspaceSlug: string, projectId: string, pageId: string): Promise<void> {
-    return this.delete(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/archive/`)
+    return this.delete(`${this.pageBase(workspaceSlug, projectId)}/${pageId}/archive/`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -138,7 +150,7 @@ export class ProjectPageService extends APIService {
   }
 
   async lock(workspaceSlug: string, projectId: string, pageId: string): Promise<void> {
-    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/lock/`)
+    return this.post(`${this.pageBase(workspaceSlug, projectId)}/${pageId}/lock/`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -146,7 +158,7 @@ export class ProjectPageService extends APIService {
   }
 
   async unlock(workspaceSlug: string, projectId: string, pageId: string): Promise<void> {
-    return this.delete(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/lock/`)
+    return this.delete(`${this.pageBase(workspaceSlug, projectId)}/${pageId}/lock/`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -154,7 +166,7 @@ export class ProjectPageService extends APIService {
   }
 
   async fetchDescriptionBinary(workspaceSlug: string, projectId: string, pageId: string): Promise<any> {
-    return this.get(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/description/`, {
+    return this.get(`${this.pageBase(workspaceSlug, projectId)}/${pageId}/description/`, {
       headers: {
         "Content-Type": "application/octet-stream",
       },
@@ -172,7 +184,7 @@ export class ProjectPageService extends APIService {
     pageId: string,
     data: TDocumentPayload
   ): Promise<any> {
-    return this.patch(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/description/`, data)
+    return this.patch(`${this.pageBase(workspaceSlug, projectId)}/${pageId}/description/`, data)
       .then((response) => response?.data)
       .catch((error) => {
         throw error;
@@ -180,15 +192,15 @@ export class ProjectPageService extends APIService {
   }
 
   async duplicate(workspaceSlug: string, projectId: string, pageId: string): Promise<TPage> {
-    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/duplicate/`)
+    return this.post(`${this.pageBase(workspaceSlug, projectId)}/${pageId}/duplicate/`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
       });
   }
 
-  async move(workspaceSlug: string, projectId: string, pageId: string, newProjectId: string): Promise<void> {
-    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/move/`, {
+  async move(workspaceSlug: string, projectId: string, pageId: string, newProjectId: string | null): Promise<void> {
+    return this.post(`${this.pageBase(workspaceSlug, projectId)}/${pageId}/move/`, {
       new_project_id: newProjectId,
     })
       .then((response) => response?.data)
@@ -202,7 +214,7 @@ export class ProjectPageService extends APIService {
     projectId: string,
     pageId: string
   ): Promise<{ user_id: string; access: "view" | "edit" }[]> {
-    return this.get(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/shares/`)
+    return this.get(`${this.pageBase(workspaceSlug, projectId)}/${pageId}/shares/`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -215,7 +227,7 @@ export class ProjectPageService extends APIService {
     pageId: string,
     shares: { user_id: string; access: "view" | "edit" }[]
   ): Promise<void> {
-    return this.put(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/shares/`, { shares })
+    return this.put(`${this.pageBase(workspaceSlug, projectId)}/${pageId}/shares/`, { shares })
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

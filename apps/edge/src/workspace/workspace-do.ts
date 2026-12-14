@@ -616,8 +616,9 @@ export class WorkspaceDO extends DurableObject<Env> {
         : fail(400, "invalid_document");
     }
     const state = readPageState(this.sql, pageId);
+    const pageProjectId = access.page.project_id ? String(access.page.project_id) : null;
     if (state) {
-      maybeRecordPageVersion(this.sql, pageId, String(access.page.project_id), actorId, state, html, now());
+      maybeRecordPageVersion(this.sql, pageId, pageProjectId, actorId, state, html, now());
     }
     if (html !== access.page.description_html) {
       const page = access.page;
@@ -628,7 +629,7 @@ export class WorkspaceDO extends DurableObject<Env> {
           "update",
           pageId,
           { description_html: html },
-          String(page.project_id),
+          pageProjectId,
           String(page.owned_by)
         ),
       ]);
@@ -663,7 +664,7 @@ export class WorkspaceDO extends DurableObject<Env> {
         "update",
         pageId,
         { description_html: restored.description_html },
-        String(access.page.project_id),
+        access.page.project_id ? String(access.page.project_id) : null,
         String(access.page.owned_by)
       ),
     ]);
@@ -2920,7 +2921,8 @@ export class WorkspaceDO extends DurableObject<Env> {
     Y.applyUpdate(doc, state);
     const html = yDocToPreviewHtml(doc);
     if (html) {
-      maybeRecordPageVersion(this.sql, pageId, String(access.page.project_id), actorId, state, html, now());
+      const pageProjectId = access.page.project_id ? String(access.page.project_id) : null;
+      maybeRecordPageVersion(this.sql, pageId, pageProjectId, actorId, state, html, now());
       if (html !== access.page.description_html) {
         const page = access.page;
         this.deliver([
@@ -2930,7 +2932,7 @@ export class WorkspaceDO extends DurableObject<Env> {
             "update",
             pageId,
             { description_html: html },
-            String(page.project_id),
+            pageProjectId,
             String(page.owned_by)
           ),
         ]);

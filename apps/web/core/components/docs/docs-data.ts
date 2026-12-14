@@ -39,6 +39,12 @@ export const docsForTab = (pages: TPage[], tab: TDocsTab, userId: string | undef
   return live;
 };
 
+export const standaloneDocs = (pages: TPage[]): TPage[] =>
+  // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is not available in this target
+  pages
+    .filter((page) => !page.archived_at && !page.project_ids?.length && page.access !== PRIVATE)
+    .sort((a, b) => updatedAt(b) - updatedAt(a));
+
 /** A collection is a project's pages: its live docs, newest first, and when one last changed. */
 export type TCollection = { id: string; pages: TPage[]; lastActivity: number };
 

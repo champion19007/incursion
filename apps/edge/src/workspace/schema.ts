@@ -1530,6 +1530,57 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 59,
+    name: "standalone docs",
+    up: (sql) => {
+      // A doc can live on its own without belonging to a project (project_id = NULL).
+      sql.exec(`
+        PRAGMA defer_foreign_keys = ON;
+        CREATE TABLE pages_old AS SELECT * FROM pages;
+        DROP TABLE pages;
+        CREATE TABLE pages (
+          id TEXT PRIMARY KEY,
+          project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL DEFAULT '',
+          access INTEGER NOT NULL DEFAULT 0 CHECK (access IN (0, 1)),
+          color TEXT NOT NULL DEFAULT '',
+          logo_props TEXT NOT NULL DEFAULT '{}',
+          is_locked INTEGER NOT NULL DEFAULT 0,
+          archived_at INTEGER,
+          owned_by TEXT NOT NULL,
+          parent_id TEXT,
+          sort_order REAL NOT NULL DEFAULT 65535,
+          description_html TEXT NOT NULL DEFAULT '<p></p>',
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          shared_with TEXT NOT NULL DEFAULT '{}',
+          slug TEXT
+        ) STRICT;
+        INSERT INTO pages SELECT id, project_id, name, access, color, logo_props, is_locked, archived_at,
+          owned_by, parent_id, sort_order, description_html, created_by, created_at, updated_at,
+          shared_with, slug FROM pages_old;
+        DROP TABLE pages_old;
+        CREATE INDEX pages_project ON pages(project_id);
+
+        CREATE TABLE page_versions_new (
+          id TEXT PRIMARY KEY,
+          page_id TEXT NOT NULL,
+          project_id TEXT,
+          state BLOB NOT NULL,
+          description_html TEXT NOT NULL DEFAULT '<p></p>',
+          owned_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        ) STRICT;
+        INSERT INTO page_versions_new SELECT id, page_id, project_id, state, description_html, owned_by, created_at
+          FROM page_versions;
+        DROP TABLE page_versions;
+        ALTER TABLE page_versions_new RENAME TO page_versions;
+        CREATE INDEX page_versions_page ON page_versions(page_id, created_at DESC);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

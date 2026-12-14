@@ -29,7 +29,7 @@ export const NewDocMenu = observer(function NewDocMenu({
     const page = await pageService.create(workspaceSlug, projectId, { name: "", access: 0 });
     // The Docs panel, Home and Library list docs from this cache; show the new one there too.
     void mutate(["workspace-docs", workspaceSlug]);
-    void navigate(docHref(workspaceSlug, { id: page.id, project_ids: [projectId] }));
+    void navigate(docHref(workspaceSlug, { id: page.id, project_ids: projectId ? [projectId] : [] }));
   };
 
   return (
@@ -50,9 +50,7 @@ export const NewDocMenu = observer(function NewDocMenu({
         </span>
       }
     >
-      {projects.length === 0 && (
-        <CustomMenu.MenuItem disabled>Turn on Pages in a project&apos;s Features first.</CustomMenu.MenuItem>
-      )}
+      <CustomMenu.MenuItem onClick={() => void create("")}>Standalone (none)</CustomMenu.MenuItem>
       {projects.map((project) => (
         <CustomMenu.MenuItem key={project!.id} onClick={() => void create(project!.id)}>
           In {project!.name}

@@ -452,7 +452,7 @@ route("GET", "/api/workspaces/:slug/recent-visits", async (request, context, { s
     const pages = await rows(
       s.copy,
       `SELECT pg.id, pg.name, pg.logo_props, pg.project_id, pg.owned_by, pg.updated_at, p.identifier FROM pages pg
-       JOIN projects p ON p.id = pg.project_id
+       LEFT JOIN projects p ON p.id = pg.project_id
        WHERE pg.owned_by = ? AND pg.archived_at IS NULL ORDER BY pg.updated_at DESC LIMIT 10`,
       s.me.id
     );
@@ -493,9 +493,9 @@ const pageEntry = (row: TRow) => {
       id: String(row.id),
       name: String(row.name),
       logo_props: logo,
-      project_id: String(row.project_id),
+      project_id: row.project_id ? String(row.project_id) : null,
       owned_by: String(row.owned_by),
-      project_identifier: String(row.identifier),
+      project_identifier: row.identifier ? String(row.identifier) : null,
     },
   };
 };

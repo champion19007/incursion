@@ -27,7 +27,7 @@ import { SIDEBAR_SECTION_LABEL, SidebarNavItem } from "@/components/sidebar/side
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
-import { collectionsOf, docsForTab } from "./docs-data";
+import { collectionsOf, docsForTab, standaloneDocs } from "./docs-data";
 import { NewDocMenu } from "./new-doc-menu";
 import { collectionHref, docHref, useWorkspaceDocs } from "./use-workspace-docs";
 
@@ -157,6 +157,9 @@ export const DocsSidebar = observer(function DocsSidebar() {
         <Row href={following} icon={<Bell />} label="Following" active={pathname.startsWith(following)} />
         <Row href={templates} icon={<LayoutTemplate />} label="Templates" active={pathname.startsWith(templates)} />
       </div>
+      <Section title="Standalone" empty="No standalone pages">
+        {pageRows(standaloneDocs(docs))}
+      </Section>
       <Section
         title="Collections"
         empty="Turn on Pages in a project to get a collection."

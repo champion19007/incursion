@@ -7,9 +7,9 @@
 // socket, each live edit. Merging rather than replacing means a stale save cannot erase edits.
 
 import * as Y from "yjs";
-import { canSeeView, ROLE, type TRole } from "./permissions";
-import { projectRole, rowOf, type TRow, type TSqlLike } from "./sync/model";
-import { pageShare } from "./sync/rows";
+import { canSeeView, ROLE } from "./permissions";
+import { rowOf, type TRow, type TSqlLike } from "./sync/model";
+import { pageActorAccess, pageShare } from "./sync/rows";
 
 /** At most this much document per page (merged Yjs state). */
 export const MAX_PAGE_BYTES = 2 * 1024 * 1024;
@@ -24,17 +24,16 @@ export type TPageAccess = { page: TRow; canEdit: boolean };
 export const pageAccess = (sql: TSqlLike, userId: string, pageId: string): TPageAccess | null => {
   const page = rowOf(sql, "page", pageId);
   if (!page) return null;
-  const projectId = String(page.project_id);
-  const project = rowOf(sql, "project", projectId);
-  const pr: TRole | null = projectRole(sql, userId, projectId);
+  const actor = pageActorAccess(sql, userId, page);
+  if (!actor) return null;
   const isOwner = page.owned_by === userId;
   const share = pageShare(page, userId);
-  if (!canSeeView(pr, project?.guest_view_all_features === 1, page.access === 0, isOwner || !!share)) {
+  if (!canSeeView(actor.role, actor.guestViewAll, page.access === 0, isOwner || !!share)) {
     return null;
   }
   // A private doc is edited by its owner and those it was shared with to edit.
   const mayWrite = page.access === 0 || isOwner || share === "edit";
-  const canEdit = pr !== null && pr >= ROLE.MEMBER && mayWrite && page.is_locked !== 1 && page.archived_at === null;
+  const canEdit = actor.role >= ROLE.MEMBER && mayWrite && page.is_locked !== 1 && page.archived_at === null;
   return { page, canEdit };
 };
 
@@ -78,7 +77,7 @@ export const DOC_VERSION_INTERVAL_SECONDS = 5 * 60;
 export type TPageVersionRow = {
   id: string;
   page_id: string;
-  project_id: string;
+  project_id: string | null;
   state: ArrayBuffer;
   description_html: string;
   owned_by: string;
@@ -116,7 +115,7 @@ const toVersionObject = (row: Omit<TPageVersionRow, "state"> & { state?: ArrayBu
 export const maybeRecordPageVersion = (
   sql: SqlStorage,
   pageId: string,
-  projectId: string,
+  projectId: string | null,
   actorId: string,
   state: Uint8Array,
   html: string,

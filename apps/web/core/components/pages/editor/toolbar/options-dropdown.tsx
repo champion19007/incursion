@@ -147,18 +147,19 @@ export const PageOptionsDropdown = observer(function PageOptionsDropdown(props: 
       <PageActions
         extraOptions={EXTRA_MENU_OPTIONS}
         optionsOrder={[
-          "full-screen",
-          "sticky-toolbar",
+          "favorite",
+          "follow",
+          "make-a-copy",
+          "archive-restore",
+          "delete",
+          "move",
+          "toggle-lock",
           "copy-markdown",
           "version-history",
           "analytics",
-          "make-a-copy",
-          "move",
-          "toggle-access",
-          "share",
           "export",
-          "archive-restore",
-          "delete",
+          "full-screen",
+          "sticky-toolbar",
         ]}
         page={page}
         storeType={storeType}

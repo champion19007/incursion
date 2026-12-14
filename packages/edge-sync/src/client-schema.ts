@@ -14,7 +14,8 @@ import { TABLE, type TSqlLike } from "./apply";
 // 34: cycles.rolled_over_at (workspace v44).
 // 35: checklist_items (workspace v50).
 // 39: states.workflow (workspace v56).
-export const CLIENT_SCHEMA_VERSION = 39;
+// 40: standalone docs (pages.project_id nullable, workspace v59).
+export const CLIENT_SCHEMA_VERSION = 40;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -140,7 +141,7 @@ export const clientEntityTables = (p: string) => `
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
   CREATE TABLE IF NOT EXISTS ${p}pages (
-    id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', access INTEGER NOT NULL DEFAULT 0,
+    id TEXT PRIMARY KEY NOT NULL, project_id TEXT, name TEXT NOT NULL DEFAULT '', access INTEGER NOT NULL DEFAULT 0,
     color TEXT NOT NULL DEFAULT '', logo_props TEXT NOT NULL DEFAULT '{}', is_locked INTEGER NOT NULL DEFAULT 0,
     archived_at INTEGER, owned_by TEXT NOT NULL, parent_id TEXT, sort_order REAL NOT NULL DEFAULT 65535,
     description_html TEXT NOT NULL DEFAULT '<p></p>',

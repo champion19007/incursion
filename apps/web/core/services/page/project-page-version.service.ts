@@ -16,8 +16,14 @@ export class ProjectPageVersionService extends APIService {
     super(API_BASE_URL);
   }
 
+  private base(workspaceSlug: string, projectId: string, pageId: string) {
+    return projectId
+      ? `/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/versions`
+      : `/api/workspaces/${workspaceSlug}/pages/${pageId}/versions`;
+  }
+
   async fetchAllVersions(workspaceSlug: string, projectId: string, pageId: string): Promise<TPageVersion[]> {
-    return this.get(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/versions/`)
+    return this.get(`${this.base(workspaceSlug, projectId, pageId)}/`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -30,7 +36,7 @@ export class ProjectPageVersionService extends APIService {
     pageId: string,
     versionId: string
   ): Promise<TPageVersion> {
-    return this.get(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/versions/${versionId}/`)
+    return this.get(`${this.base(workspaceSlug, projectId, pageId)}/${versionId}/`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -38,9 +44,7 @@ export class ProjectPageVersionService extends APIService {
   }
 
   async restoreVersion(workspaceSlug: string, projectId: string, pageId: string, versionId: string): Promise<void> {
-    return this.post(
-      `/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/versions/${versionId}/restore/`
-    )
+    return this.post(`${this.base(workspaceSlug, projectId, pageId)}/${versionId}/restore/`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

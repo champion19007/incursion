@@ -181,9 +181,9 @@ export const DocCollectionPill = observer(function DocCollectionPill({
   const lowered = trimmed.toLowerCase();
   const filtered = collections.filter((project) => project.name.toLowerCase().includes(lowered));
   const exactMatch = collections.some((project) => project.name.trim().toLowerCase() === lowered);
+  // Always offered first, as in the New page and Create in pickers.
   const showStandaloneOption =
-    Boolean(currentProjectId) &&
-    (!lowered || "none standalone remove".includes(lowered) || "none (standalone)".includes(lowered));
+    !lowered || "none standalone remove".includes(lowered) || "none (standalone)".includes(lowered);
   const showCreateOption = Boolean(trimmed) && !exactMatch && canCreateCollection;
 
   return (
@@ -266,6 +266,20 @@ export const DocCollectionPill = observer(function DocCollectionPill({
             className="mb-1 h-8 w-full rounded-md border border-subtle bg-surface-2 px-2.5 text-13 text-primary placeholder:text-placeholder focus:border-accent-strong focus:outline-none"
           />
           <div className="max-h-56 overflow-y-auto py-0.5">
+            {showStandaloneOption && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void moveTo(null)}
+                className="mb-0.5 flex w-full items-center justify-between gap-2 rounded-md border-b border-subtle px-2.5 pt-1.5 pb-2 text-left text-13 text-primary hover:bg-layer-1 disabled:opacity-60"
+              >
+                <span className="flex items-center gap-2">
+                  <FileText className="size-3.5 shrink-0 text-tertiary" />
+                  None (Standalone)
+                </span>
+                {!currentProjectId && <Check className="size-3.5 shrink-0 text-accent-primary" />}
+              </button>
+            )}
             {filtered.map((project) => (
               <button
                 key={project.id}
@@ -281,17 +295,6 @@ export const DocCollectionPill = observer(function DocCollectionPill({
                 {project.id === currentProjectId && <Check className="size-3.5 shrink-0 text-accent-primary" />}
               </button>
             ))}
-            {showStandaloneOption && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void moveTo(null)}
-                className="mt-0.5 flex w-full items-center gap-2 border-t border-subtle px-2.5 pt-2 pb-1.5 text-left text-13 text-secondary hover:bg-layer-1 hover:text-primary disabled:opacity-60"
-              >
-                <FileText className="size-3.5 shrink-0 text-tertiary" />
-                <span>None (Standalone)</span>
-              </button>
-            )}
             {showCreateOption && (
               <button
                 type="button"

@@ -149,19 +149,19 @@
     /* -------------------- Light mode color tokens -------------------- */
     /* Neutral colors */
     --neutral-white: oklch(1 0 0);
-    --neutral-100: oklch(0.9848 0.0003 230.66);
-    --neutral-200: oklch(0.9696 0.0007 230.67);
-    --neutral-300: oklch(0.9543 0.001 230.67);
-    --neutral-400: oklch(0.9389 0.0014 230.68);
-    --neutral-500: oklch(0.9235 0.001733 230.6853);
-    --neutral-600: oklch(0.8925 0.0024 230.7);
-    --neutral-700: oklch(0.8612 0.0032 230.71);
-    --neutral-800: oklch(0.6668 0.0079 230.82);
-    --neutral-900: oklch(0.538 0.0085 230.87);
-    --neutral-1000: oklch(0.495 0.0083 230.88);
-    --neutral-1100: oklch(0.4377 0.0066 230.87);
-    --neutral-1200: oklch(0.2378 0.0029 230.83);
-    --neutral-black: oklch(0.1472 0.0034 230.83);
+    --neutral-100: oklch(0.9848 0.0015 75);
+    --neutral-200: oklch(0.9696 0.0015 75);
+    --neutral-300: oklch(0.9543 0.0022 75);
+    --neutral-400: oklch(0.9389 0.0031 75);
+    --neutral-500: oklch(0.9235 0.0038 75);
+    --neutral-600: oklch(0.8925 0.0053 75);
+    --neutral-700: oklch(0.8612 0.007 75);
+    --neutral-800: oklch(0.6668 0.0174 75);
+    --neutral-900: oklch(0.538 0.0187 75);
+    --neutral-1000: oklch(0.495 0.0183 75);
+    --neutral-1100: oklch(0.4377 0.0145 75);
+    --neutral-1200: oklch(0.2378 0.0064 75);
+    --neutral-black: oklch(0.1472 0.006 75);
     /* Brand colors */
     /* accent = blue (hue 265); keep every --brand-* stop at this hue, re-hue them together if it ever changes */
     --brand-100: oklch(0.9847 0.0129 265);
@@ -176,6 +176,11 @@
     --brand-1100: oklch(0.2626 0.0896 265);
     --brand-1200: oklch(0.2093 0.0679 265);
     --brand-default: #2563eb;
+    /* Ember: the logo orange, second accent beside the logo blue. Create, counts, the current place. */
+    --ember: #f97316;
+    --ember-hover: #ea580c;
+    --ember-subtle: color-mix(in srgb, #f97316 12%, transparent);
+    --ember-text: #c2410c;
     /* Green/Success colors */
     --green-100: oklch(0.9819 0.0181 155.83);
     --green-200: oklch(0.9624 0.0434 156.74);
@@ -402,19 +407,19 @@
        hover, border, text steps */
     @variant dark {
       /* Neutral colors */
-      --neutral-black: #09090b;
-      --neutral-100: #111113;
-      --neutral-200: #18181b;
-      --neutral-300: #1f1f23;
-      --neutral-400: #27272a;
-      --neutral-500: #303036;
-      --neutral-600: #3f3f46;
-      --neutral-700: #52525b;
-      --neutral-800: #71717a;
-      --neutral-900: #8b8b94;
-      --neutral-1000: #a1a1aa;
-      --neutral-1100: #d4d4d8;
-      --neutral-1200: #fafafa;
+      --neutral-black: #0c0b0a;
+      --neutral-100: #141312;
+      --neutral-200: #1a1917;
+      --neutral-300: #211f1d;
+      --neutral-400: #2a2826;
+      --neutral-500: #33302d;
+      --neutral-600: #44403c;
+      --neutral-700: #57534e;
+      --neutral-800: #78716c;
+      --neutral-900: #8f8984;
+      --neutral-1000: #a8a29e;
+      --neutral-1100: #d6d3d1;
+      --neutral-1200: #fafaf9;
       --neutral-white: oklch(0.9702 0 0);
       /* Brand colors */
       --brand-100: oklch(0.2029 0.0465 265);
@@ -429,6 +434,8 @@
       --brand-1100: oklch(0.9704 0.0177 265);
       --brand-1200: oklch(0.9856 0.0078 265);
       --brand-default: #60a5fa;
+      --ember-subtle: color-mix(in srgb, #f97316 16%, transparent);
+      --ember-text: #fdba74;
       /* Green colors */
       --green-100: oklch(0.2721 0.067322 152.52);
       --green-200: oklch(0.3935 0.0957 152.28);
@@ -755,6 +762,10 @@
   --background-color-scrollbar-thumb-active: var(--scrollbar-thumb-active);
   /* Background colors */
   --background-color-canvas: var(--bg-canvas);
+  --color-ember: var(--ember);
+  --color-ember-hover: var(--ember-hover);
+  --color-ember-subtle: var(--ember-subtle);
+  --color-ember-text: var(--ember-text);
   --background-color-surface-1: var(--bg-surface-1);
   --background-color-surface-2: var(--bg-surface-2);
   --background-color-layer-1: var(--bg-layer-1);

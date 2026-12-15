@@ -11,7 +11,7 @@ export const SIDEBAR_SECTION_LABEL = "text-12 font-bold text-tertiary";
 
 /** The open page's row: a light blue fill and an orange marker on its left edge, the logo's colours. */
 export const SIDEBAR_ACTIVE_ROW =
-  "bg-accent-subtle text-accent-primary before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-[#f97316]";
+  "bg-ember-subtle text-ember-text before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-ember";
 
 type TSidebarNavItem = {
   className?: string;

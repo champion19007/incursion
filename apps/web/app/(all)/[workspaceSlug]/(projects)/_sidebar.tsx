@@ -13,7 +13,6 @@ import { useLocalStorage } from "@plane/hooks";
 import { ResizableSidebar } from "@/components/sidebar/resizable-sidebar";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
-import { useWorkspacePaths } from "@/hooks/use-workspace-paths";
 // local imports
 import { ExtendedAppSidebar } from "./extended-sidebar";
 import { AppSidebar } from "./sidebar";
@@ -33,13 +32,9 @@ export const ProjectAppSidebar = observer(function ProjectAppSidebar() {
   const [sidebarWidth, setSidebarWidth] = useState<number>(storedValue ?? SIDEBAR_WIDTH);
   // derived values
   const isAnyExtendedSidebarOpen = isExtendedSidebarOpened;
-  // Inbox brings its own list, and the AI agent page needs none, as in Linear.
-  const { isNotificationsPath, isAgentPath } = useWorkspacePaths();
 
   // handlers
   const handleWidthChange = (width: number) => setValue(width);
-
-  if (isNotificationsPath || isAgentPath) return null;
 
   return (
     <>

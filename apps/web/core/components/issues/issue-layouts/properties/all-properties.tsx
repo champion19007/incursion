@@ -217,7 +217,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             onChange={handleState}
             projectId={issue.project_id}
             disabled={isReadOnly}
-            buttonVariant="border-with-text"
+            buttonVariant="transparent-with-text"
             renderByDefault={isMobile}
             showTooltip
           />
@@ -232,7 +232,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             value={issue?.priority}
             onChange={handlePriority}
             disabled={isReadOnly}
-            buttonVariant="border-without-text"
+            buttonVariant="transparent-without-text"
             renderByDefault={isMobile}
             showTooltip
           />
@@ -272,7 +272,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             }}
             isClearable
             mergeDates
-            buttonVariant={issue.start_date || issue.target_date ? "border-with-text" : "border-without-text"}
+            buttonVariant={issue.start_date || issue.target_date ? "transparent-with-text" : "transparent-without-text"}
             buttonClassName={dueDateClass}
             clearIconClassName="text-primary!"
             disabled={isReadOnly}
@@ -298,7 +298,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             maxDate={maxDate}
             placeholder={t("common.order_by.start_date")}
             icon={<StartDatePropertyIcon className="h-3 w-3 flex-shrink-0" />}
-            buttonVariant={issue.start_date ? "border-with-text" : "border-without-text"}
+            buttonVariant={issue.start_date ? "transparent-with-text" : "transparent-without-text"}
             optionsClassName="z-10"
             disabled={isReadOnly}
             renderByDefault={isMobile}
@@ -322,7 +322,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             minDate={minDate}
             placeholder={t("common.order_by.due_date")}
             icon={<DueDatePropertyIcon className="h-3 w-3 shrink-0" />}
-            buttonVariant={issue.target_date ? "border-with-text" : "border-without-text"}
+            buttonVariant={issue.target_date ? "transparent-with-text" : "transparent-without-text"}
             buttonClassName={dueDateClass}
             clearIconClassName="text-primary!"
             optionsClassName="z-10"
@@ -344,7 +344,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             onChange={handleAssignee}
             disabled={isReadOnly}
             multiple
-            buttonVariant={issue.assignee_ids?.length > 0 ? "transparent-without-text" : "border-without-text"}
+            buttonVariant={issue.assignee_ids?.length > 0 ? "transparent-without-text" : "transparent-without-text"}
             buttonClassName={issue.assignee_ids?.length > 0 ? "hover:bg-transparent px-0" : ""}
             showTooltip={issue?.assignee_ids?.length === 0}
             placeholder={t("common.assignees")}
@@ -371,7 +371,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
                     disabled={isReadOnly}
                     renderByDefault={isMobile}
                     multiple
-                    buttonVariant="border-with-text"
+                    buttonVariant="transparent-with-text"
                     showCount
                     showTooltip
                   />
@@ -390,7 +390,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
                     value={issue?.cycle_id}
                     onChange={handleCycle}
                     disabled={isReadOnly}
-                    buttonVariant="border-with-text"
+                    buttonVariant="transparent-with-text"
                     renderByDefault={isMobile}
                     showTooltip
                   />
@@ -411,7 +411,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
               onChange={handleEstimate}
               projectId={issue.project_id}
               disabled={isReadOnly}
-              buttonVariant="border-with-text"
+              buttonVariant="transparent-with-text"
               renderByDefault={isMobile}
               showTooltip
             />
@@ -520,6 +520,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
           renderByDefault={isMobile}
           hideDropdownArrow
           maxRender={3}
+          noLabelBorder
         />
       </WithDisplayPropertiesHOC>
     </div>

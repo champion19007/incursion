@@ -8,14 +8,12 @@ import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 // plane helpers
 import { useOutsideClickDetector } from "@plane/hooks";
-import { PreferencesIcon } from "@plane/propel/icons";
 import { ScrollArea } from "@plane/propel/scrollarea";
 import { CustomizeNavigationDialog } from "@/components/navigation/customize-navigation-dialog";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import useSize from "@/hooks/use-window-size";
 // plane web components
-import { AppSidebarToggleButton } from "./sidebar-toggle-button";
-import { IconButton } from "@plane/propel/icon-button";
+import { SidebarTop } from "./sidebar-top";
 
 type TSidebarWrapperProps = {
   title: string;
@@ -49,23 +47,8 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
     <>
       <CustomizeNavigationDialog isOpen={isCustomizeNavDialogOpen} onClose={() => setIsCustomizeNavDialogOpen(false)} />
       <div ref={ref} className="flex h-full w-full animate-fade-in flex-col">
-        {/* The switcher sits right above in the top bar. The controls float in the corner and show on
-            hover (or keyboard focus), so the menu starts right under the switcher. */}
         <span className="sr-only">{title}</span>
-        <div className="absolute top-1.5 right-2 z-10 opacity-75 transition-opacity group-hover/sidebar:opacity-100 focus-within:opacity-100">
-          <div className="flex items-center gap-1 rounded-md bg-canvas/90 p-0.5 backdrop-blur-xs">
-            <div className="flex items-center gap-1">
-              <IconButton
-                size="base"
-                variant="ghost"
-                icon={PreferencesIcon}
-                onClick={() => setIsCustomizeNavDialogOpen(true)}
-                aria-label="Sidebar preferences"
-              />
-              <AppSidebarToggleButton />
-            </div>
-          </div>
-        </div>
+        <SidebarTop onCustomize={() => setIsCustomizeNavDialogOpen(true)} />
 
         <ScrollArea
           orientation="vertical"

@@ -40,6 +40,15 @@ import type { TRenderQuickActions } from "../list/list-view-types";
 import { IssueProperties } from "../properties/all-properties";
 import { staleness } from "../properties/card-signals";
 
+// The card edge per priority, from the theme's priority colours.
+const PRIORITY_EDGE: Record<string, string> = {
+  urgent: "before:bg-(--priority-urgent)",
+  high: "before:bg-(--priority-high)",
+  medium: "before:bg-(--priority-medium)",
+  low: "before:bg-(--priority-low)",
+  none: "",
+};
+
 interface IssueBlockProps {
   issueId: string;
   groupId: string;
@@ -276,7 +285,9 @@ export const KanbanIssueBlock = observer(function KanbanIssueBlock(props: IssueB
           href={workItemLink}
           ref={cardRef}
           className={cn(
-            "block w-full rounded-md border border-subtle bg-layer-1 p-3 text-13 shadow-raised-100 outline-[0.5px] outline-transparent transition-all hover:border-strong hover:shadow-raised-200",
+            // Shortcut-style card: a coloured edge for priority, flat until hovered.
+            "relative block w-full overflow-hidden rounded-lg border border-subtle bg-layer-1 py-2.5 pr-3 pl-3.5 text-13 transition-colors before:absolute before:inset-y-0 before:left-0 before:w-[3px] hover:border-strong",
+            PRIORITY_EDGE[issue.priority ?? "none"],
             { "hover:cursor-pointer": isDragAllowed },
             { "border border-accent-strong hover:border-accent-strong": getIsIssuePeeked(issue.id) },
             { "z-[100] bg-layer-1": isCurrentBlockDragging },

@@ -22,7 +22,8 @@ import { topNavCreateMenu } from "./top-nav-create";
 import type { TTopNavCreateKind } from "./top-nav-create";
 
 /** Create split button: the main part follows the page, the arrow (a "+" on phones) lists the rest. */
-export const TopNavCreateButton = observer(function TopNavCreateButton() {
+/** compact: the sidebar version, a logo-orange "+" (the label shows on hover) beside the menu arrow. */
+export const TopNavCreateButton = observer(function TopNavCreateButton({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const router = useAppRouter();
   const params = useParams();
@@ -71,6 +72,40 @@ export const TopNavCreateButton = observer(function TopNavCreateButton() {
     return toggleCreateIssueModal(true);
   };
   const primaryLabel = primary.label === "New work item" ? t("sidebar.new_work_item") : primary.label;
+
+  if (compact)
+    return (
+      <div data-tour="create" className="flex h-7 shrink-0 items-center overflow-hidden rounded-lg bg-ember text-white">
+        <button
+          type="button"
+          title={primaryLabel}
+          aria-label={primaryLabel}
+          onClick={() => create(primary.kind)}
+          disabled={primary.disabled}
+          className="flex h-full w-7 items-center justify-center hover:bg-ember-hover disabled:opacity-60"
+        >
+          <Plus className="size-4" />
+        </button>
+        {items.length > 0 && (
+          <CustomMenu
+            customButton={<ChevronDown className="size-3" />}
+            customButtonClassName="flex h-7 w-4 items-center justify-center border-l border-white/25 hover:bg-ember-hover"
+            ariaLabel="More things to create"
+            placement="bottom-start"
+            closeOnSelect
+          >
+            {items.map((item) => (
+              <CustomMenu.MenuItem key={item.kind} onClick={() => create(item.kind)}>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-13">{item.kind === "work_item" ? t("sidebar.new_work_item") : item.label}</span>
+                  {item.keys && <KeySequenceBadge sequence={item.keys} />}
+                </div>
+              </CustomMenu.MenuItem>
+            ))}
+          </CustomMenu>
+        )}
+      </div>
+    );
 
   return (
     <div data-tour="create" className="flex shrink-0 items-center">

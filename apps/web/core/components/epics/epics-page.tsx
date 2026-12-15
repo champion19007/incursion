@@ -294,7 +294,7 @@ function AddEpic({
       <div className="flex gap-2">
         <button
           type="submit"
-          className="rounded-md bg-accent-primary px-3 py-1 text-13 font-semibold text-on-color disabled:opacity-50"
+          className="rounded-md bg-accent-primary px-3 py-1 text-13 font-semibold text-on-accent disabled:opacity-50"
           disabled={!name.trim()}
         >
           Add epic

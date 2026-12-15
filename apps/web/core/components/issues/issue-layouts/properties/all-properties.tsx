@@ -54,19 +54,6 @@ export interface IIssueProperties {
   isEpic?: boolean;
 }
 
-const PILL_BUTTON_CLASS =
-  "!h-5 !rounded-full bg-layer-1 !px-2 !text-[11px] !leading-4 !font-medium text-secondary hover:bg-layer-1-hover";
-
-const PRIORITY_PILL_CLASSES: Record<TIssuePriorities, string> = {
-  urgent:
-    "!h-5 !rounded-full !px-2 bg-[color-mix(in_srgb,var(--priority-urgent)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--priority-urgent)_20%,transparent)] [&_span]:!text-priority-urgent [&_span]:!text-[11px] [&_span]:!font-medium",
-  high: "!h-5 !rounded-full !px-2 bg-[color-mix(in_srgb,var(--priority-high)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--priority-high)_20%,transparent)] [&_span]:!text-priority-high [&_span]:!text-[11px] [&_span]:!font-medium",
-  medium:
-    "!h-5 !rounded-full !px-2 bg-[color-mix(in_srgb,var(--priority-medium)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--priority-medium)_20%,transparent)] [&_span]:!text-priority-medium [&_span]:!text-[11px] [&_span]:!font-medium",
-  low: "!h-5 !rounded-full !px-2 bg-[color-mix(in_srgb,var(--priority-low)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--priority-low)_20%,transparent)] [&_span]:!text-priority-low [&_span]:!text-[11px] [&_span]:!font-medium",
-  none: "!h-5 !rounded-full !px-2 bg-layer-1 hover:bg-layer-1-hover [&_span]:!text-secondary [&_span]:!text-[11px] [&_span]:!font-medium",
-};
-
 export const IssueProperties = observer(function IssueProperties(props: IIssueProperties) {
   const {
     issue,
@@ -225,13 +212,13 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
         <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
           <StateDropdown
-            buttonContainerClassName="truncate max-w-40 rounded-full"
-            buttonClassName={PILL_BUTTON_CLASS}
+            buttonContainerClassName="truncate max-w-40"
             value={issue.state_id}
             onChange={handleState}
             projectId={issue.project_id}
             disabled={isReadOnly}
-            buttonVariant="transparent-with-text"
+            // Linear-style: rows and cards show the coloured state icon; the name is in the tooltip.
+            buttonVariant="transparent-without-text"
             renderByDefault={isMobile}
             showTooltip
           />
@@ -246,10 +233,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             value={issue?.priority}
             onChange={handlePriority}
             disabled={isReadOnly}
-            buttonVariant="transparent-with-text"
-            buttonContainerClassName="rounded-full"
-            buttonClassName={PRIORITY_PILL_CLASSES[issue?.priority ?? "none"]}
-            highlightUrgent={false}
+            buttonVariant="transparent-without-text"
             renderByDefault={isMobile}
             showTooltip
           />
@@ -290,8 +274,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             isClearable
             mergeDates
             buttonVariant={issue.start_date || issue.target_date ? "transparent-with-text" : "transparent-without-text"}
-            buttonContainerClassName="rounded-full"
-            buttonClassName={cn(PILL_BUTTON_CLASS, dueDateClass)}
+            buttonClassName={dueDateClass}
             clearIconClassName="text-primary!"
             disabled={isReadOnly}
             renderByDefault={isMobile}
@@ -317,13 +300,11 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             placeholder={t("common.order_by.start_date")}
             icon={<StartDatePropertyIcon className="h-3 w-3 flex-shrink-0" />}
             buttonVariant={issue.start_date ? "transparent-with-text" : "transparent-without-text"}
-            buttonContainerClassName="rounded-full"
-            buttonClassName={PILL_BUTTON_CLASS}
             optionsClassName="z-10"
             disabled={isReadOnly}
             renderByDefault={isMobile}
             showTooltip
-            labelClassName="!text-[11px] !font-medium"
+            labelClassName="text-caption-sm-regular"
           />
         </div>
       </WithDisplayPropertiesHOC>
@@ -343,14 +324,13 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             placeholder={t("common.order_by.due_date")}
             icon={<DueDatePropertyIcon className="h-3 w-3 shrink-0" />}
             buttonVariant={issue.target_date ? "transparent-with-text" : "transparent-without-text"}
-            buttonContainerClassName="rounded-full"
-            buttonClassName={cn(PILL_BUTTON_CLASS, dueDateClass)}
+            buttonClassName={dueDateClass}
             clearIconClassName="text-primary!"
             optionsClassName="z-10"
             disabled={isReadOnly}
             renderByDefault={isMobile}
             showTooltip
-            labelClassName="!text-[11px] !font-medium"
+            labelClassName="text-caption-sm-regular"
           />
         </div>
       </WithDisplayPropertiesHOC>
@@ -365,9 +345,8 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             onChange={handleAssignee}
             disabled={isReadOnly}
             multiple
-            buttonVariant={issue.assignee_ids?.length === 1 ? "transparent-with-text" : "transparent-without-text"}
-            buttonContainerClassName="rounded-full"
-            buttonClassName="!h-5 !rounded-full bg-layer-1 !px-1.5 !text-[11px] !font-medium text-secondary hover:bg-layer-1-hover [&_span]:!text-[11px] [&_span]:!font-medium"
+            buttonVariant={issue.assignee_ids?.length > 0 ? "transparent-without-text" : "transparent-without-text"}
+            buttonClassName={issue.assignee_ids?.length > 0 ? "hover:bg-transparent px-0" : ""}
             showTooltip={issue?.assignee_ids?.length === 0}
             placeholder={t("common.assignees")}
             optionsClassName="z-10"
@@ -386,8 +365,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
                 {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
                 <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
                   <ModuleDropdown
-                    buttonContainerClassName="truncate max-w-40 rounded-full hover:bg-transparent"
-                    buttonClassName={PILL_BUTTON_CLASS}
+                    buttonContainerClassName="truncate max-w-40"
                     projectId={issue?.project_id}
                     value={issue?.module_ids ?? []}
                     onChange={handleModule}
@@ -408,8 +386,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
                 {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
                 <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
                   <CycleDropdown
-                    buttonContainerClassName="truncate max-w-40 rounded-full hover:bg-transparent"
-                    buttonClassName={PILL_BUTTON_CLASS}
+                    buttonContainerClassName="truncate max-w-40"
                     projectId={issue?.project_id}
                     value={issue?.cycle_id}
                     onChange={handleCycle}
@@ -436,8 +413,6 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
               projectId={issue.project_id}
               disabled={isReadOnly}
               buttonVariant="transparent-with-text"
-              buttonContainerClassName="rounded-full"
-              buttonClassName={PILL_BUTTON_CLASS}
               renderByDefault={isMobile}
               showTooltip
             />
@@ -472,14 +447,14 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
                 if (subIssueCount) redirectToIssueDetail();
               }}
               className={cn(
-                "flex h-5 flex-shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-full bg-layer-1 px-2 py-0.5 text-secondary",
+                "flex h-5 flex-shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm border-[0.5px] border-strong px-2.5 py-1",
                 {
-                  "cursor-pointer hover:bg-layer-1-hover": subIssueCount,
+                  "cursor-pointer hover:bg-layer-1": subIssueCount,
                 }
               )}
             >
               <ViewsIcon className="h-3 w-3 flex-shrink-0" strokeWidth={2} />
-              <div className="text-[11px] leading-4 font-medium">
+              <div className="text-caption-sm-regular">
                 {subIssueDoneCount}/{subIssueCount}
               </div>
             </div>
@@ -501,12 +476,12 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         >
           {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
           <div
-            className="flex h-5 flex-shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-full bg-layer-1 px-2 py-0.5 text-secondary"
+            className="flex h-5 flex-shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm border-[0.5px] border-strong px-2.5 py-1"
             onFocus={handleEventPropagation}
             onClick={handleEventPropagation}
           >
             <Paperclip className="h-3 w-3 flex-shrink-0" strokeWidth={2} />
-            <div className="text-[11px] leading-4 font-medium">{issue.attachment_count}</div>
+            <div className="text-caption-sm-regular">{issue.attachment_count}</div>
           </div>
         </Tooltip>
       </WithDisplayPropertiesHOC>
@@ -525,12 +500,12 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         >
           {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
           <div
-            className="flex h-5 flex-shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-full bg-layer-1 px-2 py-0.5 text-secondary"
+            className="flex h-5 flex-shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm border-[0.5px] border-strong px-2.5 py-1"
             onFocus={handleEventPropagation}
             onClick={handleEventPropagation}
           >
             <LinkIcon className="h-3 w-3 flex-shrink-0" strokeWidth={2} />
-            <div className="text-[11px] leading-4 font-medium">{issue.link_count}</div>
+            <div className="text-caption-sm-regular">{issue.link_count}</div>
           </div>
         </Tooltip>
       </WithDisplayPropertiesHOC>

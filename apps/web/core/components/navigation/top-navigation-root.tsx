@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import useSWR from "swr";
 import { Bell } from "lucide-react";
+import { PlaneLogo } from "@plane/propel/icons";
 import { cn } from "@plane/utils";
 import { TopNavPowerK } from "@/components/navigation";
 import { HelpMenuRoot } from "@/components/workspace/sidebar/help-section/root";
@@ -52,6 +53,13 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
         "md:pl-1": showLabel,
       })}
     >
+      <Link
+        href={`/${workspaceSlug?.toString() ?? ""}/`}
+        aria-label="Incursion home"
+        className="grid size-8 shrink-0 place-items-center rounded-md hover:bg-layer-transparent-hover"
+      >
+        <PlaneLogo width="20" height="20" aria-hidden="true" />
+      </Link>
       {/* Reopens a collapsed sidebar; on every page, since the top bar is. */}
       {sidebarCollapsed && <AppSidebarToggleButton />}
       {/* Workspace Menu */}
@@ -84,7 +92,7 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
           <Bell className="size-4 text-tertiary" />
           <span>Inbox</span>
           {unread > 0 && (
-            <span className="min-w-4 rounded-full bg-ember px-1 text-center text-10 leading-4 font-medium text-white">
+            <span className="min-w-4 rounded-full bg-accent-primary px-1 text-center text-10 leading-4 font-medium text-on-accent">
               {unread > 99 ? "99+" : unread}
             </span>
           )}

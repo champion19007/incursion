@@ -27,9 +27,6 @@ import { CustomErrorComponent } from "./error";
 import { AppProvider } from "./provider";
 // fonts
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect font/style registration
-import "@fontsource-variable/bricolage-grotesque";
-import bricolageGrotesqueVariableWoff2 from "@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2?url";
-// oxlint-disable-next-line import/no-unassigned-import -- side-effect font/style registration
 import "@fontsource-variable/inter";
 import interVariableWoff2 from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect font/style registration
@@ -48,13 +45,6 @@ export const links: LinksFunction = () => [
   {
     rel: "preload",
     href: interVariableWoff2,
-    as: "font",
-    type: "font/woff2",
-    crossOrigin: "anonymous",
-  },
-  {
-    rel: "preload",
-    href: bricolageGrotesqueVariableWoff2,
     as: "font",
     type: "font/woff2",
     crossOrigin: "anonymous",
@@ -92,8 +82,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta charSet="utf-8" />
         {/* viewport-fit=cover lets the phone tab bar pad itself for the home indicator (safe-area insets). */}
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0b0a" />
-        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf7f2" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090b" />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
         {/* Meta info for PWA */}
         <meta name="application-name" content="Incursion" />
         <meta name="apple-mobile-web-app-capable" content="yes" />

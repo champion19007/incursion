@@ -95,7 +95,7 @@ export const WorkItemBlockerBadges = observer(function WorkItemBlockerBadges({ i
             // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex -- focus shows the tooltip
             tabIndex={0}
             aria-label={`Blocked by ${blockedBy.length}`}
-            className="flex h-5 flex-shrink-0 items-center gap-1 rounded-full bg-danger-subtle px-2 py-0.5 text-[11px] leading-4 font-medium text-danger-primary"
+            className="flex h-5 flex-shrink-0 items-center gap-1 rounded-sm border-[0.5px] border-subtle px-1.5 text-caption-sm-regular text-danger-primary"
           >
             <Ban className="size-3" strokeWidth={2} />
             {blockedBy.length}
@@ -103,7 +103,7 @@ export const WorkItemBlockerBadges = observer(function WorkItemBlockerBadges({ i
         </Tooltip>
       )}
       {blocks > 0 && (
-        <span className="flex h-5 flex-shrink-0 items-center rounded-full bg-layer-1 px-2 py-0.5 text-[11px] leading-4 font-medium text-secondary">
+        <span className="flex h-5 flex-shrink-0 items-center rounded-sm border-[0.5px] border-subtle px-1.5 text-caption-sm-regular text-tertiary">
           blocks {blocks}
         </span>
       )}

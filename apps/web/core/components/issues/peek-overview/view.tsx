@@ -116,14 +116,13 @@ export const IssueView = observer(function IssueView(props: IIssueView) {
 
   const peekOverviewIssueClassName = cn(
     !embedIssue
-      ? "z-[30] flex flex-col overflow-hidden rounded-xl border border-subtle bg-surface-1 transition-all duration-150"
+      ? "z-[30] flex flex-col overflow-hidden rounded-sm border border-subtle bg-surface-1 transition-all duration-150"
       : `h-full w-full`,
     !embedIssue && {
-      "fixed inset-0 border-0 md:absolute md:inset-y-0 md:right-0 md:left-auto md:w-[50%] md:rounded-none md:border-l":
+      "fixed inset-0 border-0 md:absolute md:inset-y-0 md:right-0 md:left-auto md:w-[50%] md:border-l":
         peekMode === "side-peek",
-      "fixed inset-3 rounded-[16px] md:absolute md:inset-auto md:top-[8.33%] md:left-[8.33%] md:size-5/6":
-        peekMode === "modal",
-      "fixed inset-0 md:absolute md:inset-0 md:m-4 md:rounded-[16px]": peekMode === "full-screen",
+      "fixed inset-3 md:absolute md:inset-auto md:top-[8.33%] md:left-[8.33%] md:size-5/6": peekMode === "modal",
+      "fixed inset-0 md:absolute md:inset-0 md:m-4": peekMode === "full-screen",
     }
   );
 

@@ -8,6 +8,7 @@ import { ChevronDown, Plus } from "lucide-react";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { Button, getButtonStyling } from "@plane/propel/button";
+import { ComposeIcon } from "@plane/propel/icons";
 import { EUserProjectRoles } from "@plane/types";
 import { CustomMenu } from "@plane/ui";
 import { cn } from "@plane/utils";
@@ -22,7 +23,7 @@ import { topNavCreateMenu } from "./top-nav-create";
 import type { TTopNavCreateKind } from "./top-nav-create";
 
 /** Create split button: the main part follows the page, the arrow (a "+" on phones) lists the rest. */
-/** compact: the sidebar version, a logo-orange "+" (the label shows on hover) beside the menu arrow. */
+/** compact: the sidebar version, a quiet full-width "New work item" row beside the menu arrow, top left as in Shortcut. */
 export const TopNavCreateButton = observer(function TopNavCreateButton({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const router = useAppRouter();
@@ -75,21 +76,25 @@ export const TopNavCreateButton = observer(function TopNavCreateButton({ compact
 
   if (compact)
     return (
-      <div data-tour="create" className="flex h-7 shrink-0 items-center overflow-hidden rounded-lg bg-ember text-white">
+      <div
+        data-tour="create"
+        className="flex h-7 w-full shrink-0 items-center overflow-hidden rounded-lg border border-subtle text-secondary"
+      >
         <button
           type="button"
           title={primaryLabel}
           aria-label={primaryLabel}
           onClick={() => create(primary.kind)}
           disabled={primary.disabled}
-          className="flex h-full w-7 items-center justify-center hover:bg-ember-hover disabled:opacity-60"
+          className="flex h-full flex-1 items-center gap-2 px-2 text-13 font-medium hover:bg-layer-transparent-hover hover:text-primary disabled:opacity-60"
         >
-          <Plus className="size-4" />
+          <ComposeIcon className="size-4 shrink-0" />
+          <span className="truncate">{primaryLabel}</span>
         </button>
         {items.length > 0 && (
           <CustomMenu
             customButton={<ChevronDown className="size-3" />}
-            customButtonClassName="flex h-7 w-4 items-center justify-center border-l border-white/25 hover:bg-ember-hover"
+            customButtonClassName="flex h-7 w-7 items-center justify-center border-l border-subtle hover:bg-layer-transparent-hover"
             ariaLabel="More things to create"
             placement="bottom-start"
             closeOnSelect
@@ -111,10 +116,7 @@ export const TopNavCreateButton = observer(function TopNavCreateButton({ compact
     <div data-tour="create" className="flex shrink-0 items-center">
       <Button
         size="lg"
-        className={cn(
-          "hidden max-w-48 border-ember bg-ember text-white hover:border-ember-hover hover:bg-ember-hover active:bg-ember-hover md:inline-flex",
-          { "rounded-r-none": items.length > 0 }
-        )}
+        className={cn("hidden max-w-48 md:inline-flex", { "rounded-r-none": items.length > 0 })}
         onClick={() => create(primary.kind)}
         disabled={primary.disabled}
       >
@@ -128,10 +130,7 @@ export const TopNavCreateButton = observer(function TopNavCreateButton({ compact
               <ChevronDown className="hidden size-3.5 md:block" />
             </>
           }
-          customButtonClassName={cn(
-            getButtonStyling("primary", "lg"),
-            "w-8 border-ember bg-ember px-0 text-white hover:border-ember-hover hover:bg-ember-hover active:bg-ember-hover md:ml-px md:w-6 md:rounded-l-none"
-          )}
+          customButtonClassName={cn(getButtonStyling("primary", "lg"), "w-8 px-0 md:ml-px md:w-6 md:rounded-l-none")}
           ariaLabel="More things to create"
           placement="bottom-start"
           closeOnSelect

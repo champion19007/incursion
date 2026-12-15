@@ -10,7 +10,7 @@ import { PanelLeft } from "lucide-react";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { IconButton } from "@plane/propel/icon-button";
 
-export const AppSidebarToggleButton = observer(function AppSidebarToggleButton({ className }: { className?: string }) {
+export const AppSidebarToggleButton = observer(function AppSidebarToggleButton() {
   // store hooks
   const { toggleSidebar, sidebarPeek, toggleSidebarPeek } = useAppTheme();
 
@@ -20,7 +20,6 @@ export const AppSidebarToggleButton = observer(function AppSidebarToggleButton({
       size="base"
       variant="ghost"
       icon={PanelLeft}
-      className={className}
       onClick={() => {
         if (sidebarPeek) toggleSidebarPeek(false);
         toggleSidebar();

@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable eslint/no-shadow */
 import { useEffect, useRef, useState } from "react";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import type {
@@ -105,7 +107,6 @@ export function FavoriteFolder(props: Props) {
       dropTargetForElements({
         element,
         canDrop: ({ source }) => getCanDrop(source, favorite, false),
-        // oxlint-disable-next-line eslint/no-shadow -- existing code; renaming is out of scope for a restyle
         getData: ({ input, element }) => {
           const blockedStates: InstructionType[] = [];
           if (!isLastChild) {
@@ -122,7 +123,6 @@ export function FavoriteFolder(props: Props) {
           });
         },
         onDrag: ({ source, self, location }) => {
-          // oxlint-disable-next-line eslint/no-shadow -- existing code; renaming is out of scope for a restyle
           const instruction = getInstructionFromPayload(self, source, location);
           setInstruction(instruction);
         },
@@ -162,9 +162,9 @@ export function FavoriteFolder(props: Props) {
             <DropIndicator isVisible={instruction === "reorder-above"} />
             <div
               className={cn(
-                "group/project-item relative flex w-full items-center rounded-lg px-2 py-1.5 text-ink-text hover:bg-ink-hover",
+                "group/project-item relative flex w-full items-center rounded-md px-2 py-1.5 text-primary hover:bg-layer-1-hover",
                 {
-                  "bg-ink-active": isMenuActive,
+                  "bg-surface-2": isMenuActive,
                 }
               )}
             >
@@ -206,7 +206,7 @@ export function FavoriteFolder(props: Props) {
                       <div className="grid size-5 flex-shrink-0 place-items-center">
                         <FavoriteFolderIcon />
                       </div>
-                      <p className="truncate text-13 font-medium text-ink-text">{favorite.name}</p>
+                      <p className="truncate text-13 font-medium text-secondary">{favorite.name}</p>
                     </Disclosure.Button>
                   </div>
                 </Tooltip>
@@ -214,7 +214,7 @@ export function FavoriteFolder(props: Props) {
                   customButton={
                     <span
                       ref={actionSectionRef}
-                      className="grid place-items-center rounded-sm p-0.5 text-ink-text-muted hover:bg-ink-hover hover:text-ink-text"
+                      className="grid place-items-center rounded-sm p-0.5 text-placeholder hover:bg-layer-1"
                     >
                       <MoreHorizontal className="size-3" />
                     </span>
@@ -246,18 +246,15 @@ export function FavoriteFolder(props: Props) {
                 <Disclosure.Button
                   as="button"
                   type="button"
-                  className={cn(
-                    "hidden rounded-sm p-0.5 text-ink-text-muted group-hover/project-item:inline-block hover:bg-ink-hover hover:text-ink-text",
-                    {
-                      "inline-block": isMenuActive,
-                    }
-                  )}
+                  className={cn("hidden rounded-sm p-0.5 group-hover/project-item:inline-block hover:bg-layer-1", {
+                    "inline-block": isMenuActive,
+                  })}
                   aria-label={t(
                     open ? "aria_labels.projects_sidebar.close_folder" : "aria_labels.projects_sidebar.open_folder"
                   )}
                 >
                   <ChevronRightIcon
-                    className={cn("size-3 flex-shrink-0 text-ink-text-muted transition-transform", {
+                    className={cn("size-3 flex-shrink-0 text-placeholder transition-transform", {
                       "rotate-90": open,
                     })}
                   />

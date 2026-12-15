@@ -9,9 +9,9 @@ import { cn } from "@plane/utils";
 import { useProject } from "@/hooks/store/use-project";
 
 const LOOK: Record<TSlaStatus, { label: string; className: string }> = {
-  on_track: { label: "On track", className: "bg-layer-1 text-secondary" },
-  at_risk: { label: "At risk", className: "bg-warning-subtle text-warning-primary" },
-  breached: { label: "Missed SLA", className: "bg-danger-subtle text-danger-primary" },
+  on_track: { label: "On track", className: "border-subtle text-secondary" },
+  at_risk: { label: "At risk", className: "border-warning-subtle bg-warning-subtle text-warning-primary" },
+  breached: { label: "Missed SLA", className: "border-danger-subtle bg-danger-subtle text-danger-primary" },
 };
 
 const span = (seconds: number) => {
@@ -50,7 +50,7 @@ export const SlaBadge = observer(function SlaBadge(props: Props) {
     >
       <span
         className={cn(
-          "flex h-5 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] leading-4 font-medium",
+          "flex h-5 shrink-0 items-center gap-1 rounded-sm border px-1.5 text-11 font-medium",
           look.className
         )}
       >

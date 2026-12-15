@@ -4,15 +4,19 @@
  * See the LICENSE file for details.
  */
 
-import { BarChart3, Columns3, Flag, Repeat, Target } from "lucide-react";
 import {
   AnalyticsIcon,
   ArchiveIcon,
+  AutomationsIcon,
+  BoardLayoutIcon,
   CycleIcon,
   DraftIcon,
+  EpicIcon,
   HomeIcon,
   InboxIcon,
+  ObjectivesIcon,
   ProjectIcon,
+  ReportsIcon,
   ViewsIcon,
   YourWorkIcon,
 } from "@plane/propel/icons";
@@ -34,15 +38,15 @@ export const getSidebarNavigationItemIcon = (key: string, className: string = ""
     case "portfolio":
       return <AnalyticsIcon className={cn("size-4 flex-shrink-0", className)} />;
     case "insights":
-      return <BarChart3 className={cn("size-4 flex-shrink-0", className)} />;
+      return <ReportsIcon className={cn("size-4 flex-shrink-0", className)} />;
     case "epics":
-      return <Flag className={cn("size-4 flex-shrink-0", className)} />;
+      return <EpicIcon className={cn("size-4 flex-shrink-0", className)} />;
     case "status":
-      return <Columns3 className={cn("size-4 flex-shrink-0", className)} />;
+      return <BoardLayoutIcon className={cn("size-4 flex-shrink-0", className)} />;
     case "initiatives":
-      return <Target className={cn("size-4 flex-shrink-0", className)} />;
+      return <ObjectivesIcon className={cn("size-4 flex-shrink-0", className)} />;
     case "automations":
-      return <Repeat className={cn("size-4 flex-shrink-0", className)} />;
+      return <AutomationsIcon className={cn("size-4 flex-shrink-0", className)} />;
     case "your_work":
       return <YourWorkIcon className={cn("size-4 flex-shrink-0", className)} />;
     case "drafts":

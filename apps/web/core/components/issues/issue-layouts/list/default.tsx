@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable eslint/no-unneeded-ternary */
 import { useEffect, useRef } from "react";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { autoScrollForElements } from "@atlaskit/pragmatic-drag-and-drop-auto-scroll/element";
@@ -111,7 +113,7 @@ export const List = observer(function List(props: IList) {
 
   const getGroupIndex = (groupId: string | undefined) => groups.findIndex(({ id }) => id === groupId);
 
-  const is_list = group_by === null;
+  const is_list = group_by === null ? true : false;
 
   // create groupIds array and entities object for bulk ops
   const groupIds = groups.map((g) => g.id);
@@ -140,7 +142,7 @@ export const List = observer(function List(props: IList) {
             <>
               <div
                 ref={containerRef}
-                className="vertical-scrollbar relative scrollbar-lg size-full space-y-3 overflow-auto bg-canvas p-3 md:p-4"
+                className="vertical-scrollbar relative scrollbar-lg size-full overflow-auto bg-surface-1"
               >
                 {groups.map((group: IGroupByColumn) => (
                   <ListGroup

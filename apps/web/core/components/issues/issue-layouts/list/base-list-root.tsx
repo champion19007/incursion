@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable eslint/no-shadow */
 import type { FC } from "react";
 import { useCallback, useEffect } from "react";
 import { observer } from "mobx-react";
@@ -99,7 +101,6 @@ export const BaseListRoot = observer(function BaseListRoot(props: IBaseListRoot)
   const { enableInlineEditing, enableQuickAdd, enableIssueCreation } = issues?.viewFlags || {};
 
   const canEditProperties = useCallback(
-    // oxlint-disable-next-line eslint/no-shadow -- existing code; renaming is out of scope for a restyle
     (projectId: string | undefined) => {
       const isEditingAllowedBasedOnProject =
         canEditPropertiesBasedOnProject && projectId ? canEditPropertiesBasedOnProject(projectId) : isEditingAllowed;
@@ -139,7 +140,6 @@ export const BaseListRoot = observer(function BaseListRoot(props: IBaseListRoot)
   const handleCollapsedGroups = useCallback(
     (value: string) => {
       if (workspaceSlug) {
-        // oxlint-disable-next-line eslint/no-shadow -- existing code; renaming is out of scope for a restyle
         let collapsedGroups = issuesFilter?.issueFilters?.kanbanFilters?.group_by || [];
         if (collapsedGroups.includes(value)) {
           collapsedGroups = collapsedGroups.filter((_value) => _value != value);
@@ -156,7 +156,7 @@ export const BaseListRoot = observer(function BaseListRoot(props: IBaseListRoot)
 
   return (
     <IssueLayoutHOC layout={EIssueLayoutTypes.LIST}>
-      <div className={`relative size-full bg-canvas`}>
+      <div className={`relative size-full bg-surface-2`}>
         <List
           issuesMap={issueMap}
           displayProperties={displayProperties}

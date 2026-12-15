@@ -148,56 +148,42 @@
 
     /* -------------------- Light mode color tokens -------------------- */
     /* Neutral colors */
-    --neutral-white: #ffffff;
-    --neutral-100: #fbf9f5;
-    --neutral-200: #f4efe6;
-    --neutral-300: #ece6da;
-    --neutral-400: #e4ddd0;
-    --neutral-500: #dbd2c2;
-    --neutral-600: #c8beac;
-    --neutral-700: #b2a794;
-    --neutral-800: oklch(0.6668 0.0174 75);
-    --neutral-900: oklch(0.538 0.0187 75);
-    --neutral-1000: oklch(0.495 0.0183 75);
-    --neutral-1100: oklch(0.4377 0.0145 75);
-    --neutral-1200: oklch(0.2378 0.0064 75);
-    --neutral-black: oklch(0.1472 0.006 75);
-    /* Ink: deep navy for the sidebar (kept in both light and dark), derived from logo blue #2563eb. */
-    --ink: #0f1b33;
-    --ink-hover: rgb(255 255 255 / 0.06);
-    --ink-active: rgb(255 255 255 / 0.11);
-    --ink-surface: rgb(255 255 255 / 0.08);
-    --ink-border: rgb(255 255 255 / 0.12);
-    --ink-text: #e7ecf6;
-    --ink-text-muted: #9aa8c4;
-    /* Primary action button: ink-navy in light, light ink-blue in dark; keeps --bg-accent-primary logo blue. */
-    --bg-button-primary: #0f1b33;
-    --bg-button-primary-hover: #1a2d52;
-    --bg-button-primary-active: #0a1224;
-    --border-button-primary: #0f1b33;
-    --txt-button-primary: #ffffff;
-    /* Story card lift shadows */
-    --card-shadow: 0 1px 0 rgba(0, 0, 0, 0.04), 0 2px 8px -2px rgba(15, 27, 51, 0.1);
-    --card-shadow-hover: 0 1px 0 rgba(0, 0, 0, 0.05), 0 6px 14px -3px rgba(15, 27, 51, 0.14);
+    /* Cool near-neutral greys (hue 270, barely tinted): calm chrome so state, priority, labels and
+       the one accent carry the colour. */
+    --neutral-white: oklch(1 0 0);
+    --neutral-100: oklch(0.9851 0 0);
+    --neutral-200: oklch(0.9702 0 0);
+    --neutral-300: oklch(0.9561 0 0);
+    --neutral-400: oklch(0.9286 0 0);
+    --neutral-500: oklch(0.9018 0 0);
+    --neutral-600: oklch(0.8601 0 0);
+    --neutral-700: oklch(0.7887 0 0);
+    --neutral-800: oklch(0.6496 0 0);
+    --neutral-900: oklch(0.5487 0 0);
+    --neutral-1000: oklch(0.4936 0 0);
+    --neutral-1100: oklch(0.3816 0 0);
+    --neutral-1200: oklch(0.2103 0 0);
+    --neutral-black: oklch(0.1452 0 0);
     /* Brand colors */
-    /* accent = blue (hue 265); keep every --brand-* stop at this hue, re-hue them together if it ever changes */
-    --brand-100: oklch(0.9847 0.0129 265);
-    --brand-200: oklch(0.9715 0.0259 265);
-    --brand-300: oklch(0.9428 0.0529 265);
-    --brand-400: oklch(0.9008 0.091 265);
-    --brand-500: oklch(0.8414 0.1468 265);
-    --brand-600: oklch(0.7649 0.21 265);
-    --brand-700: oklch(0.6766 0.21 265);
-    --brand-900: oklch(0.4347 0.1613 265);
-    --brand-1000: oklch(0.3399 0.1214 265);
-    --brand-1100: oklch(0.2626 0.0896 265);
-    --brand-1200: oklch(0.2093 0.0679 265);
-    --brand-default: #2563eb;
-    /* Ember: the logo orange, second accent beside the logo blue. Create, counts, the current place. */
-    --ember: #f97316;
-    --ember-hover: #ea580c;
-    --ember-subtle: color-mix(in srgb, #f97316 12%, transparent);
-    --ember-text: #c2410c;
+    /* accent = black in light mode, white in dark mode: the brand ramp is the neutral greys */
+    --brand-100: oklch(0.9811 0 0);
+    --brand-200: oklch(0.9622 0 0);
+    --brand-300: oklch(0.9263 0 0);
+    --brand-400: oklch(0.8787 0 0);
+    --brand-500: oklch(0.8045 0 0);
+    --brand-600: oklch(0.7086 0 0);
+    --brand-700: oklch(0.6232 0 0);
+    --brand-900: oklch(0.4693 0 0);
+    --brand-1000: oklch(0.3853 0 0);
+    --brand-1100: oklch(0.3042 0 0);
+    --brand-1200: oklch(0.2312 0 0);
+    --brand-default: #171717;
+    /* Ember is now the same iris accent: the create button, counts and the current place. The name
+       stays so existing classes keep working. */
+    --ember: #171717;
+    --ember-hover: #2f2f2f;
+    --ember-subtle: color-mix(in srgb, #171717 6%, transparent);
+    --ember-text: #171717;
     /* Green/Success colors */
     --green-100: oklch(0.9819 0.0181 155.83);
     --green-200: oklch(0.9624 0.0434 156.74);
@@ -242,11 +228,9 @@
     --scrollbar-thumb-hover: var(--alpha-black-400);
     --scrollbar-thumb-active: var(--alpha-black-500);
     /* Background colors */
-    --bg-canvas: #faf7f2;
+    --bg-canvas: var(--neutral-300);
     --bg-surface-1: var(--neutral-white);
-    --bg-surface-2: var(--neutral-200);
-    --bg-lane: #f2ede4;
-    --bg-card: var(--neutral-white);
+    --bg-surface-2: var(--neutral-100);
     --bg-layer-1: var(--neutral-200);
     --bg-layer-1-hover: var(--neutral-300);
     --bg-layer-1-active: var(--neutral-400);
@@ -265,8 +249,8 @@
     --bg-layer-transparent-selected: var(--alpha-black-300);
     --bg-layer-disabled: var(--neutral-400);
     --bg-accent-primary: var(--brand-default);
-    --bg-accent-primary-hover: #1d4ed8;
-    --bg-accent-primary-active: #1e40af;
+    --bg-accent-primary-hover: #2f2f2f;
+    --bg-accent-primary-active: #3c3c3c;
     --bg-accent-subtle: var(--brand-100);
     --bg-accent-subtle-hover: var(--brand-200);
     --bg-accent-subtle-active: var(--brand-300);
@@ -313,6 +297,7 @@
     --txt-accent-primary: var(--brand-default);
     --txt-accent-secondary: var(--brand-900);
     --txt-on-color: var(--neutral-white);
+    --txt-on-accent: var(--neutral-white);
     --txt-on-color-disabled: var(--neutral-1000);
     --txt-inverse: var(--neutral-white);
     --txt-success-primary: var(--green-900);
@@ -422,39 +407,41 @@
     --bg-plans-brand-solid: var(--brand-1200);
 
     /* ---------- Dark mode color tokens ---------- */
-    /* Neutral graphite greys, so the logo's blue and orange are the only colour: canvas, panel,
-       hover, border, text steps */
+    /* Cool charcoal greys: the canvas (sidebar) darkest, the content panel one step up, then hover,
+       border and text steps */
     @variant dark {
       /* Neutral colors */
-      --neutral-black: #0c0b0a;
-      --neutral-100: #141312;
-      --neutral-200: #1a1917;
-      --neutral-300: #211f1d;
-      --neutral-400: #2a2826;
-      --neutral-500: #33302d;
-      --neutral-600: #44403c;
-      --neutral-700: #57534e;
-      --neutral-800: #78716c;
-      --neutral-900: #8f8984;
-      --neutral-1000: #a8a29e;
-      --neutral-1100: #d6d3d1;
-      --neutral-1200: #fafaf9;
+      --neutral-black: #0a0a0a;
+      --neutral-100: #111111;
+      --neutral-200: #171717;
+      --neutral-300: #1e1e1e;
+      --neutral-400: #262626;
+      --neutral-500: #2f2f2f;
+      --neutral-600: #3c3c3c;
+      --neutral-700: #525252;
+      --neutral-800: #6e6e6e;
+      --neutral-900: #8c8c8c;
+      --neutral-1000: #a6a6a6;
+      --neutral-1100: #d1d1d1;
+      --neutral-1200: #f5f5f5;
       --neutral-white: oklch(0.9702 0 0);
       /* Brand colors */
-      --brand-100: oklch(0.2029 0.0465 265);
-      --brand-200: oklch(0.2513 0.0648 265);
-      --brand-300: oklch(0.3208 0.09 265);
-      --brand-400: #2563eb;
-      --brand-500: #3b82f6;
-      --brand-700: oklch(0.7408 0.1555 265);
-      --brand-800: oklch(0.8318 0.1017 265);
-      --brand-900: oklch(0.8969 0.0621 265);
-      --brand-1000: oklch(0.9409 0.0355 265);
-      --brand-1100: oklch(0.9704 0.0177 265);
-      --brand-1200: oklch(0.9856 0.0078 265);
-      --brand-default: #60a5fa;
-      --ember-subtle: color-mix(in srgb, #f97316 16%, transparent);
-      --ember-text: #fdba74;
+      --brand-100: oklch(0.2347 0 0);
+      --brand-200: oklch(0.2771 0 0);
+      --brand-300: oklch(0.3383 0 0);
+      --brand-400: #8c8c8c;
+      --brand-500: #a6a6a6;
+      --brand-700: oklch(0.7356 0 0);
+      --brand-800: oklch(0.8188 0 0);
+      --brand-900: oklch(0.8857 0 0);
+      --brand-1000: oklch(0.9366 0 0);
+      --brand-1100: oklch(0.9681 0 0);
+      --brand-1200: oklch(0.9851 0 0);
+      --brand-default: #f5f5f5;
+      --ember: #f5f5f5;
+      --ember-hover: #d1d1d1;
+      --ember-subtle: color-mix(in srgb, #ffffff 10%, transparent);
+      --ember-text: #f5f5f5;
       /* Green colors */
       --green-100: oklch(0.2721 0.067322 152.52);
       --green-200: oklch(0.3935 0.0957 152.28);
@@ -501,16 +488,6 @@
       --bg-canvas: var(--neutral-black);
       --bg-surface-1: var(--neutral-100);
       --bg-surface-2: var(--neutral-200);
-      --bg-lane: #151412;
-      --bg-card: #1d1b19;
-      /* Ink sidebar stays deep navy in dark mode; primary action buttons flip to light ink-blue. */
-      --bg-button-primary: #93c5fd;
-      --bg-button-primary-hover: #bfdbfe;
-      --bg-button-primary-active: #60a5fa;
-      --border-button-primary: #93c5fd;
-      --txt-button-primary: #0f1b33;
-      --card-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 2px 8px -2px rgba(0, 0, 0, 0.45);
-      --card-shadow-hover: 0 1px 0 rgba(0, 0, 0, 0.45), 0 6px 14px -3px rgba(0, 0, 0, 0.55);
       --bg-layer-1: var(--neutral-200);
       --bg-layer-1-hover: var(--neutral-300);
       --bg-layer-1-active: var(--neutral-400);
@@ -528,9 +505,9 @@
       --bg-layer-transparent-active: var(--alpha-white-200);
       --bg-layer-transparent-selected: var(--alpha-white-300);
       --bg-layer-disabled: var(--neutral-300);
-      --bg-accent-primary: #2563eb;
-      --bg-accent-primary-hover: #1d4ed8;
-      --bg-accent-primary-active: #1e40af;
+      --bg-accent-primary: #f5f5f5;
+      --bg-accent-primary-hover: #d1d1d1;
+      --bg-accent-primary-active: #a6a6a6;
       --bg-accent-subtle: var(--brand-100);
       --bg-accent-subtle-hover: var(--brand-200);
       --bg-accent-subtle-active: var(--brand-300);
@@ -560,7 +537,7 @@
       --border-strong-1: var(--neutral-700);
       --border-inverse: var(--neutral-100);
       --border-disabled: var(--neutral-300);
-      --border-accent-strong: #5c87ff;
+      --border-accent-strong: #f5f5f5;
       --border-accent-subtle: var(--brand-300);
       --border-success-strong: var(--green-400);
       --border-success-subtle: var(--green-200);
@@ -577,6 +554,7 @@
       --txt-accent-primary: var(--brand-default);
       --txt-accent-secondary: var(--brand-800);
       --txt-on-color: #ffffff;
+      --txt-on-accent: #0a0a0a;
       --txt-on-color-disabled: var(--neutral-900);
       --txt-inverse: var(--neutral-black);
       --txt-success-primary: var(--green-900);
@@ -757,7 +735,7 @@
   --shadow-direction-left: -10px 0px 30px -5px #292f3d05, -5px 0px 80px -5px #292f3d0a;
   --shadow-direction-right: 10px 0px 30px -5px #0000000a, 5px 0px 80px -5px #0000000a;
   /* --------- Height --------- */
-  --height-header: 3.25rem;
+  --height-header: 3rem;
   /* --------- Padding --------- */
   --padding-page: 1rem;
   --padding-page-x: 1rem;
@@ -791,22 +769,6 @@
   --background-color-scrollbar-thumb-active: var(--scrollbar-thumb-active);
   /* Background colors */
   --background-color-canvas: var(--bg-canvas);
-  --background-color-lane: var(--bg-lane);
-  --background-color-card: var(--bg-card);
-  --color-ink: var(--ink);
-  --color-ink-hover: var(--ink-hover);
-  --color-ink-active: var(--ink-active);
-  --color-ink-surface: var(--ink-surface);
-  --color-ink-border: var(--ink-border);
-  --color-ink-text: var(--ink-text);
-  --color-ink-text-muted: var(--ink-text-muted);
-  --background-color-button-primary: var(--bg-button-primary);
-  --background-color-button-primary-hover: var(--bg-button-primary-hover);
-  --background-color-button-primary-active: var(--bg-button-primary-active);
-  --border-color-button-primary: var(--border-button-primary);
-  --text-color-button-primary: var(--txt-button-primary);
-  --shadow-card: var(--card-shadow);
-  --shadow-card-hover: var(--card-shadow-hover);
   --color-ember: var(--ember);
   --color-ember-hover: var(--ember-hover);
   --color-ember-subtle: var(--ember-subtle);
@@ -909,6 +871,7 @@
   --text-color-accent-primary: var(--txt-accent-primary);
   --text-color-accent-secondary: var(--txt-accent-secondary);
   --text-color-on-color: var(--txt-on-color);
+  --text-color-on-accent: var(--txt-on-accent);
   --text-color-on-color-disabled: var(--txt-on-color-disabled);
   --text-color-inverse: var(--txt-inverse);
   --text-color-success-primary: var(--txt-success-primary);
@@ -1047,8 +1010,8 @@
   /* ---------- Font family ---------- */
   --font-*: initial;
   --font-heading:
-    "Bricolage Grotesque Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
-    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    "Inter Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+    "Noto Color Emoji";
   --font-body:
     "Inter Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
     "Noto Color Emoji";
@@ -1070,7 +1033,7 @@
   --text-10: 0.625rem;
   --text-11: 0.6875rem;
   --text-12: 0.75rem;
-  --text-13: 0.75rem; /* body text at 12px for a denser, calmer UI */
+  --text-13: 0.8125rem; /* body text at 13px, as in Linear and Shortcut */
   --text-14: 0.875rem;
   --text-16: 1rem;
   --text-18: 1.125rem;

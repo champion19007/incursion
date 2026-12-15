@@ -74,7 +74,7 @@ export const IssueTitleInput = observer(function IssueTitleInput(props: TIssueTi
             aria-invalid={Boolean(errors.name)}
             placeholder={t("title")}
             className={cn(
-              "w-full resize-none bg-transparent px-0 py-1 font-heading text-20 font-semibold text-primary outline-none placeholder:text-placeholder",
+              "w-full resize-none bg-transparent px-0 py-1 text-18 font-semibold text-primary outline-none placeholder:text-placeholder",
               errors.name && "placeholder:text-danger-primary"
             )}
             // oxlint-disable-next-line jsx-a11y/no-autofocus -- the title is the first thing to type

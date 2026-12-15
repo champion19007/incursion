@@ -43,7 +43,10 @@ export const MyChecklistPanel = observer(function MyChecklistPanel({ workspaceSl
       )}
       <ul className="flex flex-col gap-0.5">
         {data?.map((item) => (
-          <li key={item.id} className="flex items-start gap-2.5 rounded-[10px] px-2.5 py-2 hover:bg-surface-1/80">
+          <li
+            key={item.id}
+            className="flex items-start gap-2.5 rounded-md px-2 py-1.5 hover:bg-layer-transparent-hover"
+          >
             <Checkbox
               checked={false}
               onChange={() => void tick(item)}
@@ -57,9 +60,9 @@ export const MyChecklistPanel = observer(function MyChecklistPanel({ workspaceSl
                 projectId={item.project_id}
                 issueId={item.work_item_id}
                 sequenceId={item.sequence_id}
-                className="mt-0.5 flex min-w-0 items-center gap-1.5 text-12 text-tertiary hover:text-secondary"
+                className="flex min-w-0 gap-1 text-12 text-tertiary hover:text-secondary"
               >
-                <span className="flex-shrink-0 rounded-full bg-layer-1 px-1.5 py-0.5 font-code text-[11px] font-medium text-secondary">
+                <span className="flex-shrink-0 font-medium">
                   {item.project_identifier}-{item.sequence_id}
                 </span>
                 <span className="truncate">{item.item_name}</span>

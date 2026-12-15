@@ -235,7 +235,7 @@ export const PageAccessDropdown = observer(function PageAccessDropdown({ page }:
                         type="button"
                         disabled={busy}
                         onClick={() => void openIndividuals()}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-accent-primary px-2.5 py-1 text-11 font-medium text-on-color hover:opacity-90 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 rounded-md bg-accent-primary px-2.5 py-1 text-11 font-medium text-on-accent hover:opacity-90 disabled:opacity-60"
                       >
                         <UserPlus className="size-3" />
                         Add Individuals

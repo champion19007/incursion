@@ -86,7 +86,7 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
   useKeypress("Escape", handleKeyDown);
 
   return (
-    <div className="relative rounded-xl border border-subtle bg-surface-1">
+    <div className="relative rounded-lg border border-subtle">
       {descriptionHtmlData === undefined || !projectId ? (
         <Loader className="max-h-64 min-h-[120px] space-y-2 overflow-hidden rounded-md border border-subtle p-3 py-2 pt-3">
           <Loader.Item width="100%" height="26px" />

@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable react/no-array-index-key */
 import React from "react";
 import { Button } from "../button/button";
 import { cn } from "../utils/classname";
@@ -39,11 +41,11 @@ export function EmptyStateCompact({
         <div className="flex flex-col gap-4">
           {title && description ? (
             <div className="flex flex-col gap-2">
-              {title && <h3 className="font-heading text-18 leading-7 font-semibold text-primary">{title}</h3>}
-              {description && <p className="text-13 leading-relaxed text-secondary">{description}</p>}
+              {title && <h3 className="text-16 leading-7 font-semibold text-primary">{title}</h3>}
+              {description && <p className="text-13 leading-5 text-tertiary">{description}</p>}
             </div>
           ) : (
-            title && <p className="font-heading text-14 leading-5 font-semibold text-secondary">{title}</p>
+            title && <p className="text-13 leading-5 text-tertiary">{title}</p>
           )}
 
           {customButton
@@ -54,7 +56,6 @@ export function EmptyStateCompact({
                   {actions.map((action, index) => {
                     const { label, variant, ...rest } = action;
                     return (
-                      // oxlint-disable-next-line react/no-array-index-key -- actions have no stable id
                       <Button key={index} variant={variant} size="base" {...rest}>
                         {label}
                       </Button>

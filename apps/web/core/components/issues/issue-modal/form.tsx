@@ -407,15 +407,15 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
   return (
     <FormProvider {...methods}>
       <div className="flex gap-2 bg-transparent">
-        <div className="w-full rounded-[16px]">
+        <div className="w-full rounded-lg">
           <form
             ref={formRef}
             onSubmit={handleSubmit((data) => handleFormSubmit(data))}
-            className="flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-[16px] border border-subtle bg-surface-1 shadow-overlay-200 sm:max-h-[calc(100dvh-5rem)] md:max-h-[calc(100dvh-10rem)]"
+            className="flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-lg bg-surface-1 shadow-raised-200 sm:max-h-[calc(100dvh-5rem)] md:max-h-[calc(100dvh-10rem)]"
           >
             {/* header */}
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-subtle px-4 py-3 sm:px-5">
-              <h3 className="truncate font-heading text-16 font-semibold text-primary">{title}</h3>
+              <h3 className="truncate text-14 font-semibold text-primary">{title}</h3>
               <div className="flex shrink-0 items-center gap-1">
                 {workItemLink && (
                   <button

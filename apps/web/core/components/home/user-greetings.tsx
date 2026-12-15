@@ -26,10 +26,10 @@ export function UserGreetingsView(props: IUserGreetingsView) {
     <div className="flex min-w-0 items-center gap-3">
       <Avatar src={getFileURL(user.avatar_url)} name={user.display_name} size="lg" />
       <div className="min-w-0">
-        <h1 className="font-heading text-24 leading-tight font-bold tracking-tight text-primary">
+        <h1 className="text-18 font-semibold text-primary">
           <span className="capitalize">{t(greeting)}</span>, {user.first_name || user.display_name}
         </h1>
-        <p className="mt-0.5 text-13 text-tertiary">
+        <p className="text-12 text-tertiary">
           {currentTime.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
         </p>
       </div>

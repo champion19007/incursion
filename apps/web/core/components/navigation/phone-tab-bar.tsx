@@ -41,7 +41,7 @@ export const PhoneTabBar = observer(function PhoneTabBar() {
             <tab.icon className="size-5" />
             {tab.label}
             {tab.key === "inbox" && unread > 0 && (
-              <span className="absolute top-1.5 left-1/2 ml-1 min-w-4 rounded-full bg-ember px-1 text-center text-10 leading-4 text-white">
+              <span className="absolute top-1.5 left-1/2 ml-1 min-w-4 rounded-full bg-accent-primary px-1 text-center text-10 leading-4 text-on-accent">
                 {unread > 99 ? "99+" : unread}
               </span>
             )}

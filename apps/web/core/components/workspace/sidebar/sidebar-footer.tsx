@@ -117,13 +117,13 @@ export const AccountMenu = observer(function AccountMenu({ variant }: { variant:
         customButtonClassName={cn({ "w-full": variant === "chip" })}
         customButton={
           variant === "chip" ? (
-            <span className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-ink-hover">
+            <span className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-layer-transparent-hover">
               {avatar(24)}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-13 font-medium text-ink-text">{currentUser?.display_name}</span>
-                <span className="block truncate text-11 text-ink-text-muted">{currentUser?.email}</span>
+                <span className="block truncate text-13 font-medium text-primary">{currentUser?.display_name}</span>
+                <span className="block truncate text-11 text-tertiary">{currentUser?.email}</span>
               </span>
-              <ChevronsUpDown className="size-3.5 shrink-0 text-ink-text-muted" />
+              <ChevronsUpDown className="size-3.5 shrink-0 text-tertiary" />
             </span>
           ) : (
             <span className="flex size-8 items-center justify-center rounded-md hover:bg-layer-1-hover">
@@ -212,7 +212,7 @@ export const AccountMenu = observer(function AccountMenu({ variant }: { variant:
 
 export function SidebarFooter() {
   return (
-    <div className="border-t border-ink-border px-2 py-2">
+    <div className="border-t border-subtle px-2 py-2">
       <AccountMenu variant="chip" />
     </div>
   );

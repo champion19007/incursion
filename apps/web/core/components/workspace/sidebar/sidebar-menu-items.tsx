@@ -86,7 +86,7 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
         <button
           type="button"
           onClick={() => toggleExtendedSidebar()}
-          className="flex flex-grow items-center gap-1.5 text-13 font-medium text-ink-text-muted hover:text-ink-text"
+          className="flex flex-grow items-center gap-1.5 text-13 font-medium text-tertiary"
           id="extended-sidebar-toggle"
           aria-label={t(isExtendedSidebarOpened ? "Hide more items" : "Show more items")}
         >

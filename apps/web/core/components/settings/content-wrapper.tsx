@@ -10,19 +10,19 @@ import { cn } from "@plane/utils";
 // local imports
 import { getSettingsNavLabel } from "./workspace/sidebar/nav-groups";
 
-/** "Settings › Page" in the 52px header bar; no bottom rule. */
+/** "Settings › Page" over a full-width rule, as in Shortcut. The page name comes from the settings menu. */
 export const SettingsTitle = observer(function SettingsTitle() {
   const { workspaceSlug = "", projectId } = useParams();
   const pathname = usePathname();
   const label = getSettingsNavLabel(pathname, workspaceSlug.toString(), projectId?.toString());
 
   return (
-    <div className="flex h-[52px] shrink-0 items-center bg-surface-1 px-page-x lg:px-8">
-      <h1 className="flex items-center gap-1.5 font-heading text-18 font-bold">
-        <span className="font-semibold text-tertiary">Settings</span>
+    <div className="flex h-11 shrink-0 items-center border-b border-subtle px-page-x lg:px-8">
+      <h1 className="flex items-center gap-1.5 text-14 font-semibold">
+        <span className="text-tertiary">Settings</span>
         {label && (
           <>
-            <ChevronRight className="size-4 text-placeholder" aria-hidden />
+            <ChevronRight className="size-3.5 text-placeholder" aria-hidden />
             <span className="text-primary">{label}</span>
           </>
         )}

@@ -260,19 +260,15 @@ export const ListGroup = observer(function ListGroup(props: Props) {
   return validateEmptyIssueGroups(groupIssueCount) ? (
     <div
       ref={groupRef}
-      className={cn(`relative flex flex-shrink-0 flex-col rounded-[12px] border border-subtle bg-card shadow-card`, {
+      className={cn(`relative flex flex-shrink-0 flex-col`, {
         "border-accent-strong": isDraggingOverColumn,
         "border-danger-subtle": isDraggingOverColumn && isDropDisabled,
       })}
     >
       <Row
-        className={cn(
-          "w-full flex-shrink-0 rounded-t-[11px] border-b border-subtle bg-lane py-1 pr-3 hover:bg-layer-1-hover",
-          {
-            "sticky top-0 z-[2]": isExpanded && groupIssueCount > 0,
-            "rounded-b-[11px] border-b-0": !shouldExpand,
-          }
-        )}
+        className={cn("w-full flex-shrink-0 border-b border-subtle bg-layer-1 py-1 pr-3 hover:bg-layer-1-hover", {
+          "sticky top-0 z-[2]": isExpanded && groupIssueCount > 0,
+        })}
       >
         <HeaderGroupByCard
           groupID={group.id}
@@ -346,7 +342,8 @@ export const ListGroup = observer(function ListGroup(props: Props) {
               </>
             ))}
 
-          {groupIssueCount > 0 && (
+          {/* Only worth saying when some of the group is still unloaded. */}
+          {groupIssueIds.length < groupIssueCount && (
             <div className="border-b border-subtle px-6 py-1.5 text-12 text-tertiary">
               {resultsLabel(groupIssueIds.length, groupIssueCount)}
             </div>
@@ -362,7 +359,7 @@ export const ListGroup = observer(function ListGroup(props: Props) {
                   layout={EIssueLayoutTypes.LIST}
                   QuickAddButton={ListQuickAddIssueButton}
                   prePopulatedData={prePopulateQuickAddData(group_by, group.id)}
-                  containerClassName="rounded-b-[11px] border-t border-subtle bg-card"
+                  containerClassName="border-b border-subtle bg-surface-1"
                   quickAddCallback={quickAddCallback}
                   isEpic={isEpic}
                 />

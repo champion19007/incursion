@@ -5,8 +5,9 @@
  */
 import type { ISvgIcons } from "../type";
 
-// The Incursion mark: a blue world in front of an orange one, with a thin gap between them.
-// The orange crescent is the orange circle (56,56 r34) minus a circle around the blue one (40,40 r33).
+// The Incursion mark: a solid world in front of a faint one, with a thin gap between them. Both take the
+// text colour, so the mark is black in light mode and white in dark mode.
+// The crescent is the back circle (56,56 r34) minus a circle around the front one (40,40 r33).
 export const INCURSION_CRESCENT = "M69.23 24.68A34 34 0 1 1 24.68 69.23A33 33 0 0 0 69.23 24.68Z";
 
 export function PlaneLogo({ width = "48", height = "48", className, ...props }: ISvgIcons) {
@@ -21,8 +22,8 @@ export function PlaneLogo({ width = "48", height = "48", className, ...props }: 
       aria-label="Incursion"
       {...props}
     >
-      <path fill="#f97316" d={INCURSION_CRESCENT} />
-      <circle cx="40" cy="40" r="28" fill="#2563eb" />
+      <path fill="currentColor" fillOpacity="0.45" d={INCURSION_CRESCENT} />
+      <circle cx="40" cy="40" r="28" fill="currentColor" />
     </svg>
   );
 }

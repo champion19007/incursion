@@ -5,14 +5,14 @@
  */
 
 import React, { useCallback, useMemo, useState } from "react";
-import { ChevronDown, ListOrdered, ReceiptText } from "lucide-react";
+import { ChevronDown, ReceiptText } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { EUserPermissionsLevel, EUserPermissions } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
-import { CycleIcon, IntakeIcon, ModuleIcon, ViewsIcon, WorkItemsIcon } from "@plane/propel/icons";
+import { CycleIcon, IntakeIcon, ModuleIcon, TimelineLayoutIcon, ViewsIcon, WorkItemsIcon } from "@plane/propel/icons";
 import type { EUserProjectRoles } from "@plane/types";
 // plane ui
 import { SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
@@ -121,7 +121,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         key: "agile",
         name: "Agile planning",
         href: `/${slug}/projects/${id}/agile`,
-        icon: ListOrdered,
+        icon: TimelineLayoutIcon,
         access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
         shouldRender: !!project?.agile_view,
         sortOrder: 7.5,
@@ -214,7 +214,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
             <SidebarNavItem isActive={agileActive && !expanded}>
               <div className="flex w-full items-center justify-between gap-1.5 py-[1px]">
                 <span className="flex items-center gap-1.5 text-11 font-medium">
-                  <ListOrdered className="size-4 stroke-[1.5]" />
+                  <TimelineLayoutIcon className="size-4" />
                   {t(item.i18n_key)}
                 </span>
                 <ChevronDown className={`size-3 transition-transform ${expanded ? "" : "-rotate-90"}`} />
@@ -222,7 +222,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
             </SidebarNavItem>
           </button>
           {expanded && (
-            <nav aria-label={t("agile.workbench.agile_view")} className="ml-3 border-l border-ink-border pl-2">
+            <nav aria-label={t("agile.workbench.agile_view")} className="ml-3 border-l border-subtle pl-2">
               {agileViews
                 // The sidebar lists the views of its own; the page's tabs reach the rest.
                 .filter((view) => SIDEBAR_AGILE_VIEWS.has(view.id) || (agileActive && currentAgileView === view.id))
@@ -252,7 +252,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
               <item.icon className={`size-4 flex-shrink-0 ${item.name === "Intake" ? "stroke-1" : "stroke-[1.5]"}`} />
               <span className="text-11 font-medium">{t(item.i18n_key)}</span>
             </div>
-            {shouldShowCount && <span className="text-11 font-medium text-ink-text-muted">{project.intake_count}</span>}
+            {shouldShowCount && <span className="text-11 font-medium text-tertiary">{project.intake_count}</span>}
           </div>
         </SidebarNavItem>
       </Link>

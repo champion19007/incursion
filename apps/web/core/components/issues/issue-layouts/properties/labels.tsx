@@ -62,8 +62,8 @@ const NoLabel = observer(function NoLabel({ isMobile, noLabelBorder, fullWidth, 
     >
       <div
         className={cn(
-          "flex h-5 items-center justify-center gap-1.5 rounded-full bg-layer-1 px-2 py-0.5 text-[11px] leading-4 font-medium text-secondary hover:bg-layer-1-hover",
-          !noLabelBorder && "border-[0.5px] border-strong",
+          "flex h-full items-center justify-center gap-2 rounded-sm px-2.5 py-1 text-caption-sm-regular hover:bg-layer-1",
+          noLabelBorder ? "rounded-none" : "border-[0.5px] border-strong",
           fullWidth && "w-full"
         )}
       >
@@ -88,9 +88,9 @@ function LabelSummary({ isMobile, fullWidth, noLabelBorder, disabled, projectLab
   return (
     <div
       className={cn(
-        "flex h-5 flex-shrink-0 items-center justify-center rounded-full bg-layer-1 px-2 text-[11px] leading-4 font-medium hover:bg-layer-1-hover",
+        "flex h-5 flex-shrink-0 items-center justify-center rounded-sm px-2.5 text-caption-sm-regular",
         fullWidth && "w-full",
-        !noLabelBorder && "border-[0.5px] border-strong",
+        noLabelBorder ? "rounded-none" : "border-[0.5px] border-strong",
         disabled ? "cursor-not-allowed" : "cursor-pointer"
       )}
     >
@@ -142,16 +142,13 @@ const LabelItem = observer(function LabelItem({
     >
       <div
         className={cn(
-          "flex h-5 max-w-full flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-layer-1 px-2 text-[11px] leading-4 font-medium",
+          "flex h-full max-w-full flex-shrink-0 items-center justify-center overflow-hidden rounded-sm px-2.5 text-caption-sm-regular hover:bg-layer-1",
           !disabled && "cursor-pointer",
           fullWidth && "w-full",
-          !noLabelBorder && "border-[0.5px] border-strong"
+          noLabelBorder ? "rounded-none" : "border-[0.5px] border-strong"
         )}
-        style={{
-          backgroundColor: label?.color ? `color-mix(in srgb, ${label.color} 14%, transparent)` : undefined,
-        }}
       >
-        <div className="flex max-w-full items-center gap-1.5 overflow-hidden text-primary">
+        <div className="flex max-w-full items-center gap-1.5 overflow-hidden text-secondary">
           <span
             className="h-2 w-2 flex-shrink-0 rounded-full"
             style={{

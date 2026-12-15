@@ -43,10 +43,15 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [windowSize]);
 
+  // Wider screens always show the sidebar, as in Linear: only phones can close it.
+  useEffect(() => {
+    if (windowSize[0] >= 768 && sidebarCollapsed) toggleSidebar(false);
+  }, [windowSize, sidebarCollapsed, toggleSidebar]);
+
   return (
     <>
       <CustomizeNavigationDialog isOpen={isCustomizeNavDialogOpen} onClose={() => setIsCustomizeNavDialogOpen(false)} />
-      <div ref={ref} className="flex h-full w-full animate-fade-in flex-col text-ink-text">
+      <div ref={ref} className="flex h-full w-full animate-fade-in flex-col">
         <span className="sr-only">{title}</span>
         <SidebarTop onCustomize={() => setIsCustomizeNavDialogOpen(true)} />
 

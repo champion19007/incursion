@@ -203,7 +203,7 @@ export const SidebarFavoritesMenu = observer(function SidebarFavoritesMenu() {
           >
             {/* Favorites, named Pinned in the UI. */}
             <span className={SIDEBAR_SECTION_LABEL}>Pinned</span>
-            <span className="rounded-full bg-ink-surface px-1.5 text-11 text-ink-text-muted">
+            <span className="rounded-sm bg-layer-1 px-1 text-11 text-tertiary">
               {pinnedCount(Object.values(groupedFavorites))}
             </span>
           </Disclosure.Button>
@@ -218,13 +218,12 @@ export const SidebarFavoritesMenu = observer(function SidebarFavoritesMenu() {
                 }}
                 aria-label={t("aria_labels.projects_sidebar.create_favorites_folder")}
                 icon={FolderPlus}
-                className="text-ink-text-muted hover:bg-ink-hover hover:text-ink-text"
               />
             </Tooltip>
             <Disclosure.Button
               as="button"
               type="button"
-              className="grid flex-shrink-0 place-items-center rounded-sm p-0.5 text-ink-text-muted hover:bg-ink-hover hover:text-ink-text"
+              className="grid flex-shrink-0 place-items-center rounded-sm p-0.5 hover:bg-layer-transparent-hover"
               onClick={() => toggleFavoriteMenu(!isFavoriteMenuOpen)}
               aria-label={t(
                 isFavoriteMenuOpen
@@ -254,7 +253,7 @@ export const SidebarFavoritesMenu = observer(function SidebarFavoritesMenu() {
               {createNewFolder && <NewFavoriteFolder setCreateNewFolder={setCreateNewFolder} actionType="create" />}
               {Object.keys(groupedFavorites).length === 0 ? (
                 <>
-                  <span className="px-2 py-1 text-13 text-ink-text-muted">Nothing pinned yet</span>
+                  <span className="px-2 py-1 text-13 text-tertiary">Nothing pinned yet</span>
                 </>
               ) : (
                 orderBy(Object.values(groupedFavorites), "sequence", "desc")

@@ -17,12 +17,7 @@ type Props = {
 export function IssueDetailWidgetButton(props: Props) {
   const { icon, title, disabled = false } = props;
   return (
-    <Button
-      variant="ghost"
-      disabled={disabled}
-      size="lg"
-      className="rounded-[10px] border border-dashed border-strong bg-surface-1/60 hover:bg-surface-1"
-    >
+    <Button variant="ghost" disabled={disabled} size="lg" className="border border-dashed border-subtle">
       {icon}
       <span className="text-body-xs-medium">{title}</span>
     </Button>

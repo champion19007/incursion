@@ -8,7 +8,7 @@ import { Fragment, useState, useEffect } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
 // icons
-import { ChevronsUpDown, CirclePlus, Mails } from "lucide-react";
+import { ChevronDown, CirclePlus, Mails } from "lucide-react";
 // ui
 import { Menu, Transition } from "@headlessui/react";
 // plane imports
@@ -29,11 +29,10 @@ import SidebarDropdownItem from "./dropdown-item";
 
 type WorkspaceMenuRootProps = {
   variant: "sidebar" | "top-navigation";
-  tone?: "surface" | "ink";
 };
 
 export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: WorkspaceMenuRootProps) {
-  const { variant, tone = "surface" } = props;
+  const { variant } = props;
   // store hooks
   const { toggleSidebar, toggleAnySidebarDropdown } = useAppTheme();
   const { config } = useInstance();
@@ -67,7 +66,8 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
       as="div"
       className={cn("relative flex h-full w-fit max-w-48 truncate whitespace-nowrap", {
         "w-full justify-center text-center": variant === "sidebar",
-        "flex-grow justify-stretch truncate text-left": variant === "top-navigation",
+        // Fill the slot it is given (capped by max-w-48) so a long name truncates instead of overflowing.
+        "w-full flex-grow justify-stretch truncate text-left": variant === "top-navigation",
       })}
     >
       {({ open }: { open: boolean }) => {
@@ -101,37 +101,24 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
             {variant === "top-navigation" && (
               <Menu.Button
                 className={cn(
-                  "group/menu-button flex h-[30px] flex-grow items-center justify-between gap-1 truncate rounded-lg border px-1.5 text-12 font-bold focus:outline-none",
-                  tone === "ink"
-                    ? {
-                        "border-transparent bg-transparent text-ink-text hover:bg-ink-hover": !open,
-                        "border-transparent bg-ink-active text-ink-text": open,
-                      }
-                    : {
-                        "border-subtle bg-surface-1 text-primary hover:bg-layer-1-hover": !open,
-                        "border-subtle bg-layer-1-hover text-primary": open,
-                      }
+                  "group/menu-button flex h-[30px] max-w-full items-center gap-1.5 truncate rounded-lg px-1.5 text-13 font-semibold text-primary hover:bg-layer-transparent-hover focus:outline-none",
+                  {
+                    "bg-layer-transparent-hover": open,
+                  }
                 )}
                 aria-label={t("aria_labels.projects_sidebar.open_workspace_switcher")}
               >
-                <div className="flex flex-grow items-center gap-2 truncate">
+                <div className="flex min-w-0 items-center gap-2 truncate">
                   <WorkspaceLogo
                     logo={activeWorkspace?.logo_url}
                     name={activeWorkspace?.name}
                     classNames="rounded-sm size-5 text-10"
                   />
-                  <h4
-                    className={cn(
-                      "truncate font-heading text-14 font-semibold",
-                      tone === "ink" ? "text-ink-text" : "text-primary"
-                    )}
-                  >
+                  <h4 className="truncate text-13 font-semibold text-primary">
                     {activeWorkspace?.name ?? t("loading")}
                   </h4>
                 </div>
-                <ChevronsUpDown
-                  className={cn("size-3.5 flex-shrink-0", tone === "ink" ? "text-ink-text-muted" : "text-tertiary")}
-                />
+                <ChevronDown className="size-3.5 flex-shrink-0 text-tertiary" />
               </Menu.Button>
             )}
             <Transition

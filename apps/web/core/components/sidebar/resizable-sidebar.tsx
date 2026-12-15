@@ -184,7 +184,7 @@ export function ResizableSidebar({
       <div
         id="main-sidebar"
         className={cn(
-          "z-20 h-full bg-ink text-ink-text max-md:border-r max-md:border-ink-border",
+          "z-20 h-full bg-canvas max-md:border-r max-md:border-subtle",
           !isResizing && "transition-all duration-150 ease-in-out",
           isCollapsed ? "w-0 translate-x-[-100%] opacity-0" : "translate-x-0 opacity-100",
           // Overlay the page on any narrow window, not only on touch devices.
@@ -202,7 +202,7 @@ export function ResizableSidebar({
       >
         <aside
           className={cn(
-            "group/sidebar relative flex h-full w-full flex-col overflow-hidden bg-ink pt-1 text-ink-text md:rounded-r-xl",
+            "group/sidebar relative flex h-full w-full flex-col overflow-hidden bg-canvas pt-1",
             isAnyExtendedSidebarExpanded && "rounded-none"
           )}
         >
@@ -212,8 +212,8 @@ export function ResizableSidebar({
           <div
             className={cn(
               "absolute z-[20] h-full w-1 cursor-ew-resize transition-all duration-200",
-              !isResizing && "hover:bg-ink-hover",
-              isResizing && "w-1.5 bg-ink-active",
+              !isResizing && "hover:bg-surface-2",
+              isResizing && "w-1.5 bg-layer-1",
               "top-0 right-0"
             )}
             // onDoubleClick toggle sidebar
@@ -227,7 +227,7 @@ export function ResizableSidebar({
       {/* Peek View */}
       <div
         className={cn(
-          "shadow-sm absolute left-0 z-20 h-full bg-ink text-ink-text",
+          "shadow-sm absolute left-0 z-20 h-full bg-surface-1",
           !isResizing && "transition-all duration-150 ease-in-out",
           isCollapsed && showPeek ? "translate-x-0 opacity-100" : "translate-x-[-100%] opacity-0",
           "pointer-events-none",
@@ -244,8 +244,8 @@ export function ResizableSidebar({
       >
         <aside
           className={cn(
-            "group/sidebar relative z-20 flex h-full w-full flex-col overflow-hidden bg-ink pt-4 text-ink-text",
-            "self-center rounded-xl rounded-tl-none rounded-bl-none border-r border-ink-border",
+            "group/sidebar relative z-20 flex h-full w-full flex-col overflow-hidden bg-surface-1 pt-4",
+            "self-center rounded-md rounded-tl-none rounded-bl-none border-r border-subtle",
             isAnyExtendedSidebarExpanded && "rounded-none"
           )}
         >
@@ -254,8 +254,8 @@ export function ResizableSidebar({
           <div
             className={cn(
               "absolute z-[20] h-full w-1 cursor-ew-resize transition-all duration-200",
-              !isResizing && "hover:bg-ink-hover",
-              isResizing && "bg-ink-active",
+              !isResizing && "hover:bg-surface-2",
+              isResizing && "bg-layer-1",
               "top-0 right-0"
             )}
             // onDoubleClick toggle sidebar

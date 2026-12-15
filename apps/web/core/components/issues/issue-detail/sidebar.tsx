@@ -83,7 +83,7 @@ export const IssueDetailsSidebar = observer(function IssueDetailsSidebar(props: 
     <>
       <div className="flex h-full w-full flex-col items-center divide-y-2 divide-subtle-1 overflow-hidden">
         <div className="h-full w-full overflow-y-auto px-4">
-          <h5 className="px-2 pt-4 font-heading text-13 font-semibold text-secondary">{t("common.properties")}</h5>
+          <h5 className="px-2 pt-4 text-12 font-medium text-tertiary">{t("common.properties")}</h5>
           <div className={`mt-2 mb-2 space-y-0.5 truncate ${!isEditable ? "opacity-60" : ""}`}>
             <SidebarPropertyListItem icon={StatePropertyIcon} label={t("common.state")}>
               <StateDropdown

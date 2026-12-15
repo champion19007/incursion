@@ -107,12 +107,9 @@ export const GettingStarted = observer(function GettingStarted({ workspaceSlug }
   if (seen.includes("hidden") || doneCount === steps.length) return null;
 
   return (
-    <section
-      className="rounded-[12px] border border-subtle bg-card px-4 py-3.5 shadow-card"
-      aria-label="Getting started"
-    >
+    <section className="rounded-lg border border-subtle bg-surface-1 px-4 py-3" aria-label="Getting started">
       <div className="mb-2 flex items-center gap-3">
-        <h3 className="font-heading text-16 font-semibold whitespace-nowrap text-primary">Getting started</h3>
+        <h3 className="text-14 font-bold whitespace-nowrap text-primary">Getting started</h3>
         <p className="text-12 whitespace-nowrap text-tertiary">
           {doneCount} of {steps.length} done
         </p>
@@ -138,7 +135,7 @@ export const GettingStarted = observer(function GettingStarted({ workspaceSlug }
               <span
                 className={cn(
                   "grid size-4 flex-shrink-0 place-items-center rounded-full border transition-colors",
-                  step.done ? "border-transparent bg-accent-primary text-on-color" : "border-strong"
+                  step.done ? "border-transparent bg-accent-primary text-on-accent" : "border-strong"
                 )}
               >
                 {step.done && <Check className="size-2.5" strokeWidth={3} />}

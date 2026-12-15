@@ -152,7 +152,7 @@ export const PageShareControls = observer(function PageShareControls({ page }: {
             aria-label="Open comments"
           />
           {comments > 0 && (
-            <span className="pointer-events-none absolute -top-0.5 -right-0.5 grid min-w-3.5 place-items-center rounded-full bg-accent-primary px-0.5 text-[9px] leading-3.5 text-on-color">
+            <span className="pointer-events-none absolute -top-0.5 -right-0.5 grid min-w-3.5 place-items-center rounded-full bg-accent-primary px-0.5 text-[9px] leading-3.5 text-on-accent">
               {comments}
             </span>
           )}

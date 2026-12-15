@@ -40,15 +40,6 @@ import type { TRenderQuickActions } from "../list/list-view-types";
 import { IssueProperties } from "../properties/all-properties";
 import { staleness } from "../properties/card-signals";
 
-// The card edge per priority, from the theme's priority colours.
-const PRIORITY_EDGE: Record<string, string> = {
-  urgent: "before:bg-(--priority-urgent)",
-  high: "before:bg-(--priority-high)",
-  medium: "before:bg-(--priority-medium)",
-  low: "before:bg-(--priority-low)",
-  none: "",
-};
-
 interface IssueBlockProps {
   issueId: string;
   groupId: string;
@@ -266,7 +257,7 @@ export const KanbanIssueBlock = observer(function KanbanIssueBlock(props: IssueB
         id={`issue-${issueId}`}
         onMouseEnter={() => pointAtWorkItem(issueId)}
         // make Z-index higher at the beginning of drag, to have a issue drag image of issue block without any overlaps
-        className={cn("group/kanban-block relative mb-2", { "z-[1]": isCurrentBlockDragging })}
+        className={cn("group/kanban-block relative mb-1.5", { "z-[1]": isCurrentBlockDragging })}
         onDragStart={() => {
           if (isDragAllowed) setIsCurrentBlockDragging(true);
           else {
@@ -285,12 +276,11 @@ export const KanbanIssueBlock = observer(function KanbanIssueBlock(props: IssueB
           href={workItemLink}
           ref={cardRef}
           className={cn(
-            // Incursion story card: white surface, 1px border, 12px radius, soft lift shadow, and priority edge.
-            "relative block w-full overflow-hidden rounded-[12px] border border-subtle bg-card py-2.5 pr-3 pl-3.5 text-13 shadow-card transition-[border-color,box-shadow] before:absolute before:inset-y-0 before:left-0 before:w-[3px] hover:border-strong hover:shadow-card-hover",
-            PRIORITY_EDGE[issue.priority ?? "none"],
+            // Shortcut-style story card: raised on the lane, border firms up on hover.
+            "relative block w-full overflow-hidden rounded-lg border border-subtle bg-layer-2 px-3 py-2.5 text-13 shadow-raised-200 transition-colors hover:border-strong",
             { "hover:cursor-pointer": isDragAllowed },
             { "border border-accent-strong hover:border-accent-strong": getIsIssuePeeked(issue.id) },
-            { "z-[100] bg-card shadow-card-hover": isCurrentBlockDragging },
+            { "z-[100] bg-layer-1": isCurrentBlockDragging },
             stale && [stale.className, "focus-within:opacity-100 hover:opacity-100"]
           )}
           title={stale?.title}

@@ -404,7 +404,7 @@ export const DocsLibrary = observer(function DocsLibrary({ workspaceSlug }: { wo
             type="button"
             onClick={() => toggleCreateProjectModal(true)}
             title="A collection is a project: its pages are the collection's pages."
-            className="flex h-7 items-center gap-1 rounded-md bg-accent-primary px-2.5 text-13 font-medium text-on-color"
+            className="flex h-7 items-center gap-1 rounded-md bg-accent-primary px-2.5 text-13 font-medium text-on-accent"
           >
             <Plus className="size-3.5" /> New collection
           </button>
@@ -478,7 +478,7 @@ export const DocsCollection = observer(function DocsCollection({
           <button
             type="button"
             onClick={() => void addPage()}
-            className="flex h-8 flex-shrink-0 items-center gap-1 rounded-md bg-accent-primary px-3 text-13 font-medium text-on-color"
+            className="flex h-8 flex-shrink-0 items-center gap-1 rounded-md bg-accent-primary px-3 text-13 font-medium text-on-accent"
           >
             <Plus className="size-4" /> Add page
           </button>

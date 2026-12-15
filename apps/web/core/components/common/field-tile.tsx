@@ -20,7 +20,7 @@ export function FieldTile({ label, icon, children, className }: TFieldTileProps)
   return (
     <div
       className={cn(
-        "flex min-h-9 items-center gap-2 rounded-md px-2.5 transition-colors focus-within:bg-layer-1-hover hover:bg-layer-1-hover",
+        "flex min-h-9 items-center gap-2 rounded-lg px-2.5 transition-colors focus-within:bg-layer-1-hover hover:bg-layer-1-hover",
         className
       )}
     >
@@ -41,7 +41,12 @@ export function FieldTileGroup({ children, className }: { children: ReactNode; c
 /** The whole right-hand column: one tinted panel, groups stacked with a gap. */
 export function FieldColumn({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("flex w-full flex-col gap-2 rounded-xl bg-surface-2 p-1.5 md:w-64 md:shrink-0", className)}>
+    <div
+      className={cn(
+        "flex w-full flex-col gap-2 rounded-[14px] border border-subtle bg-surface-2 p-2 md:w-64 md:shrink-0",
+        className
+      )}
+    >
       {children}
     </div>
   );

@@ -46,8 +46,8 @@ export function EmptyStateDetailed({
         >
           {(title || description) && (
             <div className="flex flex-col gap-2">
-              {title && <h3 className="text-16 leading-7 font-semibold text-primary">{title}</h3>}
-              {description && <p className="text-13 leading-5 text-tertiary">{description}</p>}
+              {title && <h3 className="font-heading text-20 leading-7 font-bold text-primary">{title}</h3>}
+              {description && <p className="text-14 leading-relaxed text-secondary">{description}</p>}
             </div>
           )}
 
@@ -59,6 +59,7 @@ export function EmptyStateDetailed({
                   {actions.map((action, index) => {
                     const { label, variant, ...rest } = action;
                     return (
+                      // oxlint-disable-next-line react/no-array-index-key -- actions have no stable id
                       <Button key={index} variant={variant} size="xl" {...rest}>
                         {label}
                       </Button>

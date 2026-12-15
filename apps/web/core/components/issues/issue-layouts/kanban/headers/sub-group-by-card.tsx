@@ -41,9 +41,11 @@ export const HeaderSubGroupByCard = observer(function HeaderSubGroupByCard(props
         {icon ? icon : <Circle width={14} strokeWidth={2} />}
       </div>
 
-      <div className="flex flex-shrink-0 items-center gap-1 text-13">
-        <div className="line-clamp-1 text-primary">{title}</div>
-        <div className="pl-2 text-13 font-medium text-tertiary">{count || 0}</div>
+      <div className="flex flex-shrink-0 items-center gap-1.5 text-13">
+        <div className="line-clamp-1 font-heading text-14 font-semibold text-primary">{title}</div>
+        <div className="rounded-full border border-subtle bg-surface-1 px-2 py-0.5 text-11 font-semibold text-secondary">
+          {count || 0}
+        </div>
       </div>
     </div>
   );

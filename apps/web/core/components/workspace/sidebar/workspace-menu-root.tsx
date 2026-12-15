@@ -29,10 +29,11 @@ import SidebarDropdownItem from "./dropdown-item";
 
 type WorkspaceMenuRootProps = {
   variant: "sidebar" | "top-navigation";
+  tone?: "surface" | "ink";
 };
 
 export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: WorkspaceMenuRootProps) {
-  const { variant } = props;
+  const { variant, tone = "surface" } = props;
   // store hooks
   const { toggleSidebar, toggleAnySidebarDropdown } = useAppTheme();
   const { config } = useInstance();
@@ -100,10 +101,16 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
             {variant === "top-navigation" && (
               <Menu.Button
                 className={cn(
-                  "group/menu-button flex h-[30px] flex-grow items-center justify-between gap-1 truncate rounded-lg border border-subtle bg-surface-1 px-1.5 text-12 font-bold text-primary hover:bg-layer-1-hover focus:outline-none",
-                  {
-                    "bg-layer-1-hover": open,
-                  }
+                  "group/menu-button flex h-[30px] flex-grow items-center justify-between gap-1 truncate rounded-lg border px-1.5 text-12 font-bold focus:outline-none",
+                  tone === "ink"
+                    ? {
+                        "border-transparent bg-transparent text-ink-text hover:bg-ink-hover": !open,
+                        "border-transparent bg-ink-active text-ink-text": open,
+                      }
+                    : {
+                        "border-subtle bg-surface-1 text-primary hover:bg-layer-1-hover": !open,
+                        "border-subtle bg-layer-1-hover text-primary": open,
+                      }
                 )}
                 aria-label={t("aria_labels.projects_sidebar.open_workspace_switcher")}
               >
@@ -113,9 +120,18 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
                     name={activeWorkspace?.name}
                     classNames="rounded-sm size-5 text-10"
                   />
-                  <h4 className="truncate text-12 font-bold text-primary">{activeWorkspace?.name ?? t("loading")}</h4>
+                  <h4
+                    className={cn(
+                      "truncate font-heading text-14 font-semibold",
+                      tone === "ink" ? "text-ink-text" : "text-primary"
+                    )}
+                  >
+                    {activeWorkspace?.name ?? t("loading")}
+                  </h4>
                 </div>
-                <ChevronsUpDown className="size-3.5 flex-shrink-0 text-tertiary" />
+                <ChevronsUpDown
+                  className={cn("size-3.5 flex-shrink-0", tone === "ink" ? "text-ink-text-muted" : "text-tertiary")}
+                />
               </Menu.Button>
             )}
             <Transition

@@ -76,7 +76,7 @@ export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug
       {data &&
         days.map((day) => (
           <div key={day.label} className="mb-4 last:mb-0">
-            <h4 className="sticky top-0 z-[1] bg-surface-1 px-2 py-1.5 text-14 font-medium text-primary">
+            <h4 className="sticky top-0 z-[1] bg-lane px-2 py-1.5 font-heading text-14 font-semibold text-primary">
               {day.label}
             </h4>
             {day.entries.length === 0 && <p className="px-2 py-1 text-13 text-tertiary">No activity.</p>}
@@ -85,7 +85,7 @@ export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug
                 const issue = entry.data?.issue;
                 const actor = entry.triggered_by_details;
                 return (
-                  <li key={entry.id} className="flex gap-3 rounded-md px-2 py-2.5 hover:bg-layer-transparent-hover">
+                  <li key={entry.id} className="flex gap-3 rounded-[10px] px-2.5 py-2.5 hover:bg-surface-1/80">
                     <Avatar
                       name={actor?.display_name || actor?.first_name}
                       src={getFileURL(actor?.avatar_url ?? "")}

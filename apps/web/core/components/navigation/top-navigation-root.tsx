@@ -84,7 +84,7 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
           <Bell className="size-4 text-tertiary" />
           <span>Inbox</span>
           {unread > 0 && (
-            <span className="min-w-4 rounded-full bg-accent-primary px-1 text-center text-10 leading-4 font-medium text-on-color">
+            <span className="min-w-4 rounded-full bg-ember px-1 text-center text-10 leading-4 font-medium text-white">
               {unread > 99 ? "99+" : unread}
             </span>
           )}

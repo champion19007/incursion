@@ -36,6 +36,9 @@ catalogs:
     '@floating-ui/react':
       specifier: ^0.26.4
       version: 0.26.28
+    '@fontsource-variable/bricolage-grotesque':
+      specifier: 5.3.2
+      version: 5.3.2
     '@fontsource-variable/inter':
       specifier: 5.2.8
       version: 5.2.8
@@ -571,6 +574,9 @@ importers:
       '@atlaskit/pragmatic-drag-and-drop-hitbox':
         specifier: 'catalog:'
         version: 1.1.0
+      '@fontsource-variable/bricolage-grotesque':
+        specifier: 'catalog:'
+        version: 5.3.2
       '@fontsource-variable/inter':
         specifier: 'catalog:'
         version: 5.2.8
@@ -2115,6 +2121,9 @@ packages:
 
   '@floating-ui/utils@0.2.10':
     resolution: {integrity: sha512-aGTxbpbg8/b5JfU1HXSrbH3wXZuLPJcNEcZQFMxLs3oSzgtVu6nFPkbbGGUvBcUjKV2YyB9Wxxabo+HEH9tcRQ==}
+
+  '@fontsource-variable/bricolage-grotesque@5.3.2':
+    resolution: {integrity: sha512-Q4zdPkiFwxUc4xSvYU5fUrmBErcyiB/Il1ovE91Esz5GG/IzVHRK5GJsYmc/TINqlWnoM8UVqJkpjP7x2awYIQ==}
 
   '@fontsource-variable/inter@5.2.8':
     resolution: {integrity: sha512-kOfP2D+ykbcX/P3IFnokOhVRNoTozo5/JxhAIVYLpea/UBmCQ/YWPBfWIDuBImXX/15KH+eKh4xpEUyS2sQQGQ==}
@@ -9637,6 +9646,8 @@ snapshots:
       tabbable: 6.2.0
 
   '@floating-ui/utils@0.2.10': {}
+
+  '@fontsource-variable/bricolage-grotesque@5.3.2': {}
 
   '@fontsource-variable/inter@5.2.8': {}
 

@@ -23,13 +23,9 @@ export const AppHeader = observer(function AppHeader(props: AppHeaderProps) {
 
   return (
     <div className={cn("z-[18]", className)}>
-      {/* Page title row, Linear-style: a slim bar with a hairline under it; the current page reads as the
-          title (styles/globals.css, .qq-page-header). */}
+      {/* Page title row: 52px tall, no bottom rule; canvas/card contrast separates it from the page. */}
       <Row
-        className={cn(
-          "qq-page-header flex h-11 w-full items-center gap-2 border-b border-subtle bg-surface-1 px-4 md:px-5",
-          rowClassName
-        )}
+        className={cn("qq-page-header flex h-[52px] w-full items-center gap-2 bg-surface-1 px-4 md:px-5", rowClassName)}
       >
         <div data-tour="page-header" className="flex min-w-0 flex-1 items-center overflow-hidden">
           <ExtendedAppHeader header={header} />

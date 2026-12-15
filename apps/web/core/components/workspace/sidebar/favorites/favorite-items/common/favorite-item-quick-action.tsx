@@ -30,7 +30,10 @@ export const FavoriteItemQuickAction = observer(function FavoriteItemQuickAction
   return (
     <CustomMenu
       customButton={
-        <span ref={ref} className="grid place-items-center rounded-sm p-0.5 text-placeholder hover:bg-layer-1">
+        <span
+          ref={ref}
+          className="grid place-items-center rounded-sm p-0.5 text-ink-text-muted hover:bg-ink-hover hover:text-ink-text"
+        >
           <MoreHorizontal className="size-4" />
         </span>
       }

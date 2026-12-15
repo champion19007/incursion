@@ -63,15 +63,17 @@ export function Panel({ title, count, action, tabs, className, children }: TPane
     <section
       aria-label={title}
       className={cn(
-        "flex max-h-[560px] min-h-0 min-w-0 flex-col rounded-xl border border-subtle bg-surface-2",
+        "flex max-h-[560px] min-h-0 min-w-0 flex-col rounded-[14px] border border-subtle bg-lane",
         className
       )}
     >
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 pt-2">
-        <h3 className="flex min-w-0 items-center gap-2 text-13 font-semibold whitespace-nowrap text-primary">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 pt-2.5">
+        <h3 className="flex min-w-0 items-center gap-2 font-heading text-16 font-semibold whitespace-nowrap text-primary">
           <span className="truncate">{title}</span>
           {count !== undefined && (
-            <span className="rounded-full bg-layer-3 px-1.5 text-11 font-medium text-secondary">{count}</span>
+            <span className="rounded-full border border-subtle bg-surface-1 px-2 py-0.5 text-11 font-semibold text-secondary">
+              {count}
+            </span>
           )}
         </h3>
         <div className="flex-shrink-0 whitespace-nowrap">{action}</div>
@@ -83,7 +85,11 @@ export function Panel({ title, count, action, tabs, className, children }: TPane
 }
 
 export function PanelEmpty({ children }: { children: React.ReactNode }) {
-  return <p className="grid h-full min-h-24 place-items-center px-4 text-center text-13 text-tertiary">{children}</p>;
+  return (
+    <p className="grid h-full min-h-24 place-items-center px-4 text-center text-13 leading-relaxed text-tertiary">
+      {children}
+    </p>
+  );
 }
 
 export function PanelLoader() {
@@ -167,7 +173,7 @@ export const WorkItemLink = observer(function WorkItemLink(props: TWorkItemLinkP
 /** A chip like the due date's, for short text such as an identifier. */
 export function Chip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="flex-shrink-0 rounded-sm border-[0.5px] border-subtle px-1.5 py-0.5 text-11 font-medium text-secondary">
+    <span className="inline-flex flex-shrink-0 items-center rounded-full bg-layer-1 px-2 py-0.5 font-code text-[11px] leading-4 font-medium text-secondary">
       {children}
     </span>
   );
@@ -187,8 +193,8 @@ export function DueDateChip({ date }: { date: string | null }) {
     <span
       title={overdue ? "Overdue" : "Due date"}
       className={cn(
-        "flex flex-shrink-0 items-center gap-1 rounded-sm border-[0.5px] px-1.5 py-0.5 text-11 font-medium",
-        overdue ? "border-danger-subtle text-danger-primary" : "border-subtle text-secondary"
+        "inline-flex flex-shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] leading-4 font-medium",
+        overdue ? "bg-danger-subtle text-danger-primary" : "bg-layer-1 text-secondary"
       )}
     >
       <CalendarDays className="size-3" />

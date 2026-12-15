@@ -324,13 +324,15 @@ html[data-theme*="dark"] :is([data-popper-placement], [role="menu"][class*="roun
   }
 }
 
-/* Page title row (core/components/core/app-header.tsx): the current page is the title, 14px
-   semibold, earlier breadcrumbs stay small and grey. */
+/* Page title row (core/components/core/app-header.tsx): the current page is the title, 18px
+   bold in the heading font; earlier breadcrumbs stay small and muted. */
 .qq-page-header [data-breadcrumb-last] {
   height: auto;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 .qq-page-header [data-breadcrumb-last] .max-w-\[150px\] {
   max-width: min(420px, 100%);
@@ -385,6 +387,7 @@ body {
   border-color: var(--bg-surface-1);
 }
 .driver-popover.qq-tour .driver-popover-title {
+  font-family: var(--font-heading);
   font-size: 15px;
   font-weight: 700;
   color: var(--txt-primary);

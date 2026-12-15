@@ -148,20 +148,37 @@
 
     /* -------------------- Light mode color tokens -------------------- */
     /* Neutral colors */
-    --neutral-white: oklch(1 0 0);
-    --neutral-100: oklch(0.9848 0.0015 75);
-    --neutral-200: oklch(0.9696 0.0015 75);
-    --neutral-300: oklch(0.9543 0.0022 75);
-    --neutral-400: oklch(0.9389 0.0031 75);
-    --neutral-500: oklch(0.9235 0.0038 75);
-    --neutral-600: oklch(0.8925 0.0053 75);
-    --neutral-700: oklch(0.8612 0.007 75);
+    --neutral-white: #ffffff;
+    --neutral-100: #fbf9f5;
+    --neutral-200: #f4efe6;
+    --neutral-300: #ece6da;
+    --neutral-400: #e4ddd0;
+    --neutral-500: #dbd2c2;
+    --neutral-600: #c8beac;
+    --neutral-700: #b2a794;
     --neutral-800: oklch(0.6668 0.0174 75);
     --neutral-900: oklch(0.538 0.0187 75);
     --neutral-1000: oklch(0.495 0.0183 75);
     --neutral-1100: oklch(0.4377 0.0145 75);
     --neutral-1200: oklch(0.2378 0.0064 75);
     --neutral-black: oklch(0.1472 0.006 75);
+    /* Ink: deep navy for the sidebar (kept in both light and dark), derived from logo blue #2563eb. */
+    --ink: #0f1b33;
+    --ink-hover: rgb(255 255 255 / 0.06);
+    --ink-active: rgb(255 255 255 / 0.11);
+    --ink-surface: rgb(255 255 255 / 0.08);
+    --ink-border: rgb(255 255 255 / 0.12);
+    --ink-text: #e7ecf6;
+    --ink-text-muted: #9aa8c4;
+    /* Primary action button: ink-navy in light, light ink-blue in dark; keeps --bg-accent-primary logo blue. */
+    --bg-button-primary: #0f1b33;
+    --bg-button-primary-hover: #1a2d52;
+    --bg-button-primary-active: #0a1224;
+    --border-button-primary: #0f1b33;
+    --txt-button-primary: #ffffff;
+    /* Story card lift shadows */
+    --card-shadow: 0 1px 0 rgba(0, 0, 0, 0.04), 0 2px 8px -2px rgba(15, 27, 51, 0.1);
+    --card-shadow-hover: 0 1px 0 rgba(0, 0, 0, 0.05), 0 6px 14px -3px rgba(15, 27, 51, 0.14);
     /* Brand colors */
     /* accent = blue (hue 265); keep every --brand-* stop at this hue, re-hue them together if it ever changes */
     --brand-100: oklch(0.9847 0.0129 265);
@@ -225,9 +242,11 @@
     --scrollbar-thumb-hover: var(--alpha-black-400);
     --scrollbar-thumb-active: var(--alpha-black-500);
     /* Background colors */
-    --bg-canvas: var(--neutral-300);
+    --bg-canvas: #faf7f2;
     --bg-surface-1: var(--neutral-white);
-    --bg-surface-2: var(--neutral-100);
+    --bg-surface-2: var(--neutral-200);
+    --bg-lane: #f2ede4;
+    --bg-card: var(--neutral-white);
     --bg-layer-1: var(--neutral-200);
     --bg-layer-1-hover: var(--neutral-300);
     --bg-layer-1-active: var(--neutral-400);
@@ -482,6 +501,16 @@
       --bg-canvas: var(--neutral-black);
       --bg-surface-1: var(--neutral-100);
       --bg-surface-2: var(--neutral-200);
+      --bg-lane: #151412;
+      --bg-card: #1d1b19;
+      /* Ink sidebar stays deep navy in dark mode; primary action buttons flip to light ink-blue. */
+      --bg-button-primary: #93c5fd;
+      --bg-button-primary-hover: #bfdbfe;
+      --bg-button-primary-active: #60a5fa;
+      --border-button-primary: #93c5fd;
+      --txt-button-primary: #0f1b33;
+      --card-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 2px 8px -2px rgba(0, 0, 0, 0.45);
+      --card-shadow-hover: 0 1px 0 rgba(0, 0, 0, 0.45), 0 6px 14px -3px rgba(0, 0, 0, 0.55);
       --bg-layer-1: var(--neutral-200);
       --bg-layer-1-hover: var(--neutral-300);
       --bg-layer-1-active: var(--neutral-400);
@@ -728,7 +757,7 @@
   --shadow-direction-left: -10px 0px 30px -5px #292f3d05, -5px 0px 80px -5px #292f3d0a;
   --shadow-direction-right: 10px 0px 30px -5px #0000000a, 5px 0px 80px -5px #0000000a;
   /* --------- Height --------- */
-  --height-header: 3rem;
+  --height-header: 3.25rem;
   /* --------- Padding --------- */
   --padding-page: 1rem;
   --padding-page-x: 1rem;
@@ -762,6 +791,22 @@
   --background-color-scrollbar-thumb-active: var(--scrollbar-thumb-active);
   /* Background colors */
   --background-color-canvas: var(--bg-canvas);
+  --background-color-lane: var(--bg-lane);
+  --background-color-card: var(--bg-card);
+  --color-ink: var(--ink);
+  --color-ink-hover: var(--ink-hover);
+  --color-ink-active: var(--ink-active);
+  --color-ink-surface: var(--ink-surface);
+  --color-ink-border: var(--ink-border);
+  --color-ink-text: var(--ink-text);
+  --color-ink-text-muted: var(--ink-text-muted);
+  --background-color-button-primary: var(--bg-button-primary);
+  --background-color-button-primary-hover: var(--bg-button-primary-hover);
+  --background-color-button-primary-active: var(--bg-button-primary-active);
+  --border-color-button-primary: var(--border-button-primary);
+  --text-color-button-primary: var(--txt-button-primary);
+  --shadow-card: var(--card-shadow);
+  --shadow-card-hover: var(--card-shadow-hover);
   --color-ember: var(--ember);
   --color-ember-hover: var(--ember-hover);
   --color-ember-subtle: var(--ember-subtle);
@@ -1002,8 +1047,8 @@
   /* ---------- Font family ---------- */
   --font-*: initial;
   --font-heading:
-    "Inter Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
-    "Noto Color Emoji";
+    "Bricolage Grotesque Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --font-body:
     "Inter Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
     "Noto Color Emoji";

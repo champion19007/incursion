@@ -167,7 +167,7 @@ export const SidebarProjectsList = observer(function SidebarProjectsList() {
                   placement="bottom-end"
                   closeOnSelect
                   ariaLabel={t("projects")}
-                  buttonClassName="text-placeholder"
+                  buttonClassName="text-ink-text-muted hover:text-ink-text"
                 >
                   {isAuthorizedUser && (
                     <CustomMenu.MenuItem onClick={() => setIsProjectModalOpen(true)}>
@@ -194,7 +194,7 @@ export const SidebarProjectsList = observer(function SidebarProjectsList() {
                   size="sm"
                   icon={ChevronRightIcon}
                   onClick={() => toggleListDisclosure(!isAllProjectsListOpen)}
-                  className="text-placeholder"
+                  className="text-ink-text-muted hover:bg-ink-hover hover:text-ink-text focus:bg-ink-active active:bg-ink-active"
                   iconClassName={cn("transition-transform", {
                     "rotate-90": isAllProjectsListOpen,
                   })}
@@ -253,7 +253,7 @@ export const SidebarProjectsList = observer(function SidebarProjectsList() {
                         <button
                           type="button"
                           onClick={() => toggleExtendedProjectSidebar()}
-                          className="flex flex-grow items-center gap-1.5 text-13 font-medium text-tertiary"
+                          className="flex flex-grow items-center gap-1.5 text-13 font-medium text-ink-text-muted hover:text-ink-text"
                           id="extended-project-sidebar-toggle"
                           aria-label={t(isExtendedProjectSidebarOpened ? "Hide more projects" : "Show more projects")}
                         >
@@ -273,7 +273,7 @@ export const SidebarProjectsList = observer(function SidebarProjectsList() {
           <button
             type="button"
             data-ph-element={PROJECT_TRACKER_ELEMENTS.SIDEBAR_CREATE_PROJECT_BUTTON}
-            className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-13 leading-5 font-medium text-secondary hover:bg-surface-2"
+            className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-13 leading-5 font-medium text-ink-text-muted hover:bg-ink-hover hover:text-ink-text"
             onClick={() => {
               toggleCreateProjectModal(true);
             }}

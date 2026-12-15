@@ -36,7 +36,7 @@ function Row({ href, icon, label, active }: { href: string; icon: ReactNode; lab
     <Link href={href} className="min-w-0 flex-1">
       <SidebarNavItem isActive={active}>
         <div className="flex min-w-0 items-center gap-1.5 py-[1px]">
-          <span className="flex-shrink-0 text-tertiary [&>svg]:size-4">{icon}</span>
+          <span className="flex-shrink-0 text-ink-text-muted [&>svg]:size-4">{icon}</span>
           <p className="truncate text-13 leading-5 font-medium">{label}</p>
         </div>
       </SidebarNavItem>
@@ -69,10 +69,10 @@ function Section({
           {title}
           <ChevronDown className={cn("size-3.5 transition-transform", { "-rotate-90": !open })} />
         </button>
-        {actions && <span className="flex items-center gap-1 text-tertiary">{actions}</span>}
+        {actions && <span className="flex items-center gap-1 text-ink-text-muted">{actions}</span>}
       </div>
       {open &&
-        (children.length > 0 ? children : <p className="px-2 py-1 text-center text-12 text-tertiary">{empty}</p>)}
+        (children.length > 0 ? children : <p className="px-2 py-1 text-center text-12 text-ink-text-muted">{empty}</p>)}
     </div>
   );
 }
@@ -89,7 +89,7 @@ function CollectionNode({ slug, id, name, pages }: { slug: string; id: string; n
         <button
           type="button"
           onClick={() => setOpen(!open)}
-          className="flex size-5 flex-shrink-0 items-center justify-center rounded text-tertiary hover:bg-layer-transparent-hover"
+          className="flex size-5 flex-shrink-0 items-center justify-center rounded text-ink-text-muted hover:bg-ink-hover hover:text-ink-text"
           aria-label={open ? `Fold ${name}` : `Unfold ${name}`}
         >
           <ChevronRight className={cn("size-3.5 transition-transform", { "rotate-90": open })} />
@@ -102,7 +102,7 @@ function CollectionNode({ slug, id, name, pages }: { slug: string; id: string; n
         />
       </div>
       {open && (
-        <div className="ml-4 flex flex-col gap-0.5 border-l border-subtle pl-1">
+        <div className="ml-4 flex flex-col gap-0.5 border-l border-ink-border pl-1">
           {pages.map((doc) => (
             <Row
               key={doc.id}
@@ -112,7 +112,7 @@ function CollectionNode({ slug, id, name, pages }: { slug: string; id: string; n
               active={pathname.includes(`/pages/${doc.id}`)}
             />
           ))}
-          {pages.length === 0 && <p className="px-2 py-1 text-12 text-tertiary">No pages yet</p>}
+          {pages.length === 0 && <p className="px-2 py-1 text-12 text-ink-text-muted">No pages yet</p>}
         </div>
       )}
     </div>
@@ -165,7 +165,7 @@ export const DocsSidebar = observer(function DocsSidebar() {
         empty="Turn on Pages in a project to get a collection."
         actions={
           <>
-            <Link href={library} aria-label="Library" title="Library" className="hover:text-primary">
+            <Link href={library} aria-label="Library" title="Library" className="hover:text-ink-text">
               <Library className="size-3.5" />
             </Link>
             <button
@@ -173,7 +173,7 @@ export const DocsSidebar = observer(function DocsSidebar() {
               onClick={() => toggleCreateProjectModal(true)}
               aria-label="Create collection"
               title="Create collection (a new project)"
-              className="hover:text-primary"
+              className="hover:text-ink-text"
             >
               <Plus className="size-3.5" />
             </button>

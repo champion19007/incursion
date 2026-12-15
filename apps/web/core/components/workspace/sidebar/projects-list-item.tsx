@@ -284,11 +284,17 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
           <DropIndicator classNames="absolute top-0" isVisible={instruction === "DRAG_OVER"} />
           <div
             className={cn(
-              "group/project-item relative flex h-7 w-full items-center rounded-md px-2 text-primary hover:bg-layer-transparent-hover",
-              {
-                "bg-surface-2": isMenuActive,
-                "bg-layer-1": shouldHighlightProject,
-              }
+              "group/project-item relative flex h-7 w-full items-center rounded-lg px-2",
+              renderInExtendedSidebar
+                ? {
+                    "text-primary hover:bg-layer-transparent-hover": true,
+                    "bg-surface-2": isMenuActive,
+                    "bg-layer-1": shouldHighlightProject,
+                  }
+                : {
+                    "text-ink-text hover:bg-ink-hover": true,
+                    "bg-ink-active": isMenuActive || shouldHighlightProject,
+                  }
             )}
             id={`${project?.id}`}
           >
@@ -304,7 +310,8 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
                 <button
                   type="button"
                   className={cn(
-                    "absolute top-1/2 -left-3 hidden -translate-y-1/2 cursor-grab items-center justify-center rounded-sm text-placeholder group-hover/project-item:flex",
+                    "absolute top-1/2 -left-3 hidden -translate-y-1/2 cursor-grab items-center justify-center rounded-sm group-hover/project-item:flex",
+                    renderInExtendedSidebar ? "text-placeholder" : "text-ink-text-muted",
                     {
                       "cursor-not-allowed opacity-60": project.sort_order === null,
                       "cursor-grabbing": isDragging,
@@ -333,14 +340,28 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
                     <div className="grid size-4 flex-shrink-0 place-items-center">
                       <Logo logo={project.logo_props} size={16} />
                     </div>
-                    <p className="truncate text-13 font-medium text-secondary">{project.name}</p>
+                    <p
+                      className={cn(
+                        "truncate text-13 font-medium",
+                        renderInExtendedSidebar ? "text-secondary" : "text-ink-text"
+                      )}
+                    >
+                      {project.name}
+                    </p>
                   </Disclosure.Button>
                 ) : (
                   <div className="flex w-full flex-grow items-center gap-1.5 text-left select-none">
                     <div className="grid size-4 flex-shrink-0 place-items-center">
                       <Logo logo={project.logo_props} size={16} />
                     </div>
-                    <p className="truncate text-13 font-medium text-secondary">{project.name}</p>
+                    <p
+                      className={cn(
+                        "truncate text-13 font-medium",
+                        renderInExtendedSidebar ? "text-secondary" : "text-ink-text"
+                      )}
+                    >
+                      {project.name}
+                    </p>
                   </div>
                 )}
               </ControlLink>
@@ -353,7 +374,11 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
                       size="sm"
                       icon={MoreHorizontal}
                       onClick={() => setIsMenuActive(!isMenuActive)}
-                      className="text-placeholder"
+                      className={
+                        renderInExtendedSidebar
+                          ? "text-placeholder"
+                          : "text-ink-text-muted hover:bg-ink-hover hover:text-ink-text"
+                      }
                     />
                   }
                   className={cn(
@@ -443,9 +468,15 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
                     size="sm"
                     icon={ChevronRightIcon}
                     onClick={() => setIsProjectListOpen(!isProjectListOpen)}
-                    className={cn("hidden text-placeholder group-hover/project-item:inline-flex", {
-                      "inline-flex": isMenuActive,
-                    })}
+                    className={cn(
+                      "hidden group-hover/project-item:inline-flex",
+                      renderInExtendedSidebar
+                        ? "text-placeholder"
+                        : "text-ink-text-muted hover:bg-ink-hover hover:text-ink-text",
+                      {
+                        "inline-flex": isMenuActive,
+                      }
+                    )}
                     iconClassName={cn("transition-transform", {
                       "rotate-90": isProjectListOpen,
                     })}
@@ -472,7 +503,10 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
               {isProjectListOpen && (
                 <Disclosure.Panel
                   as="div"
-                  className="mt-0.5 mb-1 ml-[15px] flex flex-col gap-0.5 border-l border-subtle pl-2"
+                  className={cn(
+                    "mt-0.5 mb-1 ml-[15px] flex flex-col gap-0.5 border-l pl-2",
+                    renderInExtendedSidebar ? "border-subtle" : "border-ink-border"
+                  )}
                 >
                   {/* Feature links hang off a thin guide line under the project's icon. */}
                   <ProjectNavigation workspaceSlug={workspaceSlug.toString()} projectId={projectId.toString()} />

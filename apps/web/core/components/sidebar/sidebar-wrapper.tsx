@@ -46,7 +46,7 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
   return (
     <>
       <CustomizeNavigationDialog isOpen={isCustomizeNavDialogOpen} onClose={() => setIsCustomizeNavDialogOpen(false)} />
-      <div ref={ref} className="flex h-full w-full animate-fade-in flex-col">
+      <div ref={ref} className="flex h-full w-full animate-fade-in flex-col text-ink-text">
         <span className="sr-only">{title}</span>
         <SidebarTop onCustomize={() => setIsCustomizeNavDialogOpen(true)} />
 

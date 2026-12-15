@@ -266,7 +266,7 @@ export const KanbanIssueBlock = observer(function KanbanIssueBlock(props: IssueB
         id={`issue-${issueId}`}
         onMouseEnter={() => pointAtWorkItem(issueId)}
         // make Z-index higher at the beginning of drag, to have a issue drag image of issue block without any overlaps
-        className={cn("group/kanban-block relative mb-1.5", { "z-[1]": isCurrentBlockDragging })}
+        className={cn("group/kanban-block relative mb-2", { "z-[1]": isCurrentBlockDragging })}
         onDragStart={() => {
           if (isDragAllowed) setIsCurrentBlockDragging(true);
           else {
@@ -285,12 +285,12 @@ export const KanbanIssueBlock = observer(function KanbanIssueBlock(props: IssueB
           href={workItemLink}
           ref={cardRef}
           className={cn(
-            // Shortcut-style card: a coloured edge for priority, flat until hovered.
-            "relative block w-full overflow-hidden rounded-lg border border-subtle bg-layer-1 py-2.5 pr-3 pl-3.5 text-13 transition-colors before:absolute before:inset-y-0 before:left-0 before:w-[3px] hover:border-strong",
+            // Incursion story card: white surface, 1px border, 12px radius, soft lift shadow, and priority edge.
+            "relative block w-full overflow-hidden rounded-[12px] border border-subtle bg-card py-2.5 pr-3 pl-3.5 text-13 shadow-card transition-[border-color,box-shadow] before:absolute before:inset-y-0 before:left-0 before:w-[3px] hover:border-strong hover:shadow-card-hover",
             PRIORITY_EDGE[issue.priority ?? "none"],
             { "hover:cursor-pointer": isDragAllowed },
             { "border border-accent-strong hover:border-accent-strong": getIsIssuePeeked(issue.id) },
-            { "z-[100] bg-layer-1": isCurrentBlockDragging },
+            { "z-[100] bg-card shadow-card-hover": isCurrentBlockDragging },
             stale && [stale.className, "focus-within:opacity-100 hover:opacity-100"]
           )}
           title={stale?.title}

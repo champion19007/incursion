@@ -111,7 +111,10 @@ export const TopNavCreateButton = observer(function TopNavCreateButton({ compact
     <div data-tour="create" className="flex shrink-0 items-center">
       <Button
         size="lg"
-        className={cn("hidden max-w-48 md:inline-flex", { "rounded-r-none": items.length > 0 })}
+        className={cn(
+          "hidden max-w-48 border-ember bg-ember text-white hover:border-ember-hover hover:bg-ember-hover active:bg-ember-hover md:inline-flex",
+          { "rounded-r-none": items.length > 0 }
+        )}
         onClick={() => create(primary.kind)}
         disabled={primary.disabled}
       >
@@ -125,7 +128,10 @@ export const TopNavCreateButton = observer(function TopNavCreateButton({ compact
               <ChevronDown className="hidden size-3.5 md:block" />
             </>
           }
-          customButtonClassName={cn(getButtonStyling("primary", "lg"), "w-8 px-0 md:ml-px md:w-6 md:rounded-l-none")}
+          customButtonClassName={cn(
+            getButtonStyling("primary", "lg"),
+            "w-8 border-ember bg-ember px-0 text-white hover:border-ember-hover hover:bg-ember-hover active:bg-ember-hover md:ml-px md:w-6 md:rounded-l-none"
+          )}
           ariaLabel="More things to create"
           placement="bottom-start"
           closeOnSelect

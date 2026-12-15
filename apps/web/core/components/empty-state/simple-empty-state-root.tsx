@@ -29,9 +29,9 @@ const sizeConfig = {
 } as const;
 
 const getTitleClassName = (hasDescription: boolean) =>
-  cn("font-medium whitespace-pre-line", {
-    "text-13 text-tertiary": !hasDescription,
-    "text-16 text-secondary": hasDescription,
+  cn("font-heading font-semibold whitespace-pre-line", {
+    "text-14 text-secondary": !hasDescription,
+    "text-18 text-primary": hasDescription,
   });
 
 export const SimpleEmptyState = observer(function SimpleEmptyState(props: Props) {
@@ -47,7 +47,9 @@ export const SimpleEmptyState = observer(function SimpleEmptyState(props: Props)
 
       <h3 className={getTitleClassName(!!description)}>{title}</h3>
 
-      {description && <p className="text-14 font-medium whitespace-pre-line text-tertiary">{description}</p>}
+      {description && (
+        <p className="max-w-sm text-14 leading-relaxed whitespace-pre-line text-secondary">{description}</p>
+      )}
     </div>
   );
 });

@@ -10,19 +10,19 @@ import type { TIdentifierTextProps, TIdentifierTextVariant, TIssueIdentifierSize
 import { cn } from "@plane/utils";
 
 const SIZE_MAP: Record<TIssueIdentifierSize, string> = {
-  xs: "text-caption-sm-regular",
-  sm: "text-caption-sm-medium",
-  md: "text-caption-md-medium",
-  lg: "text-caption-lg-medium",
+  xs: "px-1.5 py-0.5 text-[11px] leading-4",
+  sm: "px-2 py-0.5 text-[11px] leading-4",
+  md: "px-2 py-0.5 text-12 leading-4",
+  lg: "px-2.5 py-0.5 text-12 leading-4",
 };
 
 const VARIANT_MAP: Record<TIdentifierTextVariant, string> = {
-  default: "text-tertiary",
-  secondary: "text-secondary",
-  tertiary: "text-tertiary",
-  primary: "text-primary",
-  "primary-subtle": "text-primary/80",
-  success: "text-success-primary",
+  default: "bg-layer-1 text-secondary",
+  secondary: "bg-layer-1 text-secondary",
+  tertiary: "bg-layer-1 text-secondary",
+  primary: "bg-layer-2 text-primary",
+  "primary-subtle": "bg-layer-1 text-primary/80",
+  success: "bg-success-subtle text-success-primary",
 };
 
 export function IdentifierText(props: TIdentifierTextProps) {
@@ -52,9 +52,14 @@ export function IdentifierText(props: TIdentifierTextProps) {
     <Tooltip tooltipContent="Click to copy" disabled={!enableClickToCopyIdentifier} position="top">
       <button
         type="button"
-        className={cn("text-12 font-medium whitespace-nowrap text-tertiary", textSizeClassName, variantClassName, {
-          "cursor-pointer": enableClickToCopyIdentifier,
-        })}
+        className={cn(
+          "inline-flex items-center rounded-full font-code font-medium whitespace-nowrap",
+          textSizeClassName,
+          variantClassName,
+          {
+            "cursor-pointer hover:bg-layer-1-hover": enableClickToCopyIdentifier,
+          }
+        )}
         onClick={handleCopyIssueIdentifier}
         disabled={!enableClickToCopyIdentifier}
       >

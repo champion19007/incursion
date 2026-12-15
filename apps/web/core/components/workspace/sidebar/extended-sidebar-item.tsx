@@ -192,7 +192,7 @@ export const ExtendedSidebarItem = observer(function ExtendedSidebarItem(props: 
             </button>
           </Tooltip>
         )}
-        <SidebarNavItem isActive={isActive}>
+        <SidebarNavItem isActive={isActive} surface="surface">
           <Link href={itemHref} onClick={() => handleLinkClick()} className="group flex-grow">
             <div className="flex items-center gap-1.5 py-[1px]">
               {icon}

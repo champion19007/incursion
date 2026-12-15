@@ -121,11 +121,17 @@ export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHea
           className="relative flex w-full cursor-pointer flex-row items-center gap-1 overflow-hidden"
           onClick={() => handleCollapsedGroups(groupID)}
         >
-          {renderTitle(<div className="line-clamp-1 inline-block truncate font-medium text-primary">{title}</div>)}
+          {renderTitle(
+            <div className="line-clamp-1 inline-block truncate font-heading text-14 font-semibold text-primary">
+              {title}
+            </div>
+          )}
           {totals ? (
             <div className="pl-2">{totals}</div>
           ) : (
-            <div className="pl-2 text-13 font-medium text-tertiary">{count || 0}</div>
+            <div className="ml-2 rounded-full border border-subtle bg-surface-1 px-2 py-0.5 text-11 font-semibold text-secondary">
+              {count || 0}
+            </div>
           )}
           <div className="px-2.5"></div>
         </div>

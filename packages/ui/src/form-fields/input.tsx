@@ -35,9 +35,9 @@ const Input = React.forwardRef(function Input(props: InputProps, ref: React.Forw
       type={type}
       name={name}
       className={cn(
-        "placeholder-tertiary block rounded-md border-subtle-1 bg-layer-2 text-13 focus:outline-none",
+        "block rounded-lg border-subtle bg-surface-1 text-13 text-primary placeholder:text-placeholder focus:outline-none",
         {
-          "rounded-md border-[0.5px]": mode === "primary",
+          "rounded-lg border focus:border-accent-strong": mode === "primary",
           "rounded-sm border-none bg-transparent ring-0 transition-all focus:ring-1 focus:ring-accent-strong":
             mode === "transparent",
           "rounded-sm border-none bg-transparent ring-0": mode === "true-transparent",

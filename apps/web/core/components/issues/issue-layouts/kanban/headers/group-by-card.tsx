@@ -124,31 +124,31 @@ export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHea
 
         <div
           className={`relative flex gap-1 ${
-            verticalAlignPosition
-              ? `flex-col items-center`
-              : totals
-                ? `w-full flex-col overflow-hidden` // like Shortcut: the name, then its counts below
-                : `w-full flex-row items-baseline overflow-hidden`
+            verticalAlignPosition ? `flex-col items-center` : `w-full flex-col overflow-hidden`
           }`}
         >
-          {renderTitle(
-            <div
-              className={`line-clamp-1 inline-block cursor-default truncate overflow-hidden text-[13px] font-bold text-primary ${
-                verticalAlignPosition ? `max-h-[400px] vertical-lr` : ``
-              }`}
-            >
-              {title}
-            </div>
-          )}
-          {totals && !verticalAlignPosition ? (
-            <div className="flex-shrink-0">{totals}</div>
-          ) : (
-            <div
-              className={`flex-shrink-0 text-13 font-medium text-tertiary ${verticalAlignPosition ? `pr-0.5` : `pl-2`}`}
-            >
-              {count || 0}
-            </div>
-          )}
+          <div className={`flex items-center gap-1.5 ${verticalAlignPosition ? `flex-col` : `w-full`}`}>
+            {renderTitle(
+              <div
+                className={`line-clamp-1 inline-block cursor-default truncate overflow-hidden font-heading text-14 font-semibold text-primary ${
+                  verticalAlignPosition ? `max-h-[400px] vertical-lr` : ``
+                }`}
+              >
+                {title}
+              </div>
+            )}
+            {/* With totals the counts sit under the name (like Shortcut), so no separate count pill. */}
+            {(!totals || verticalAlignPosition) && (
+              <span
+                className={`inline-flex flex-shrink-0 items-center justify-center rounded-full border border-subtle bg-surface-1 px-2 py-0.5 text-11 leading-none font-semibold text-secondary ${
+                  verticalAlignPosition ? `mt-0.5` : ``
+                }`}
+              >
+                {count || 0}
+              </span>
+            )}
+          </div>
+          {totals && !verticalAlignPosition && <div className="flex-shrink-0">{totals}</div>}
         </div>
 
         {sub_group_by === null && (

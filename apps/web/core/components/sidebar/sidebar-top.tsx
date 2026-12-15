@@ -42,7 +42,7 @@ export const SidebarTop = observer(function SidebarTop({ onCustomize }: { onCust
     <div className="flex flex-col gap-2 px-3 pt-2">
       <div className="flex items-center gap-1">
         <div className="min-w-0 flex-1">
-          <WorkspaceMenuRoot variant="top-navigation" />
+          <WorkspaceMenuRoot variant="top-navigation" tone="ink" />
         </div>
         <IconButton
           size="base"
@@ -50,19 +50,20 @@ export const SidebarTop = observer(function SidebarTop({ onCustomize }: { onCust
           icon={PreferencesIcon}
           onClick={onCustomize}
           aria-label="Sidebar preferences"
+          className="text-ink-text-muted hover:bg-ink-hover hover:text-ink-text focus:bg-ink-active active:bg-ink-active"
         />
-        <AppSidebarToggleButton />
+        <AppSidebarToggleButton className="text-ink-text-muted hover:bg-ink-hover hover:text-ink-text focus:bg-ink-active active:bg-ink-active" />
       </div>
       <div className="flex items-center gap-1.5">
         <button
           type="button"
           data-tour="search"
           onClick={() => togglePowerKModal(true)}
-          className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-lg border border-subtle bg-layer-1 px-2 text-12 text-tertiary hover:text-secondary"
+          className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-lg border border-ink-border bg-ink-surface px-2 text-12 text-ink-text-muted hover:bg-ink-hover hover:text-ink-text"
         >
           <Search className="size-3.5 shrink-0" />
           <span className="truncate">Search</span>
-          <kbd className="font-sans ml-auto text-11">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+          <kbd className="font-sans ml-auto text-11 text-ink-text-muted">{isMac ? "⌘K" : "Ctrl K"}</kbd>
         </button>
         <TopNavCreateButton compact />
       </div>

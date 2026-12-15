@@ -42,7 +42,8 @@ export interface DialogTitleProps extends React.ComponentProps<typeof BaseDialog
 
 // Constants
 const OVERLAY_CLASSNAME = cn("fixed inset-0 z-90 bg-backdrop backdrop-blur-[2px]");
-const BASE_CLASSNAME = "relative text-left bg-surface-1 rounded-xl shadow-md w-full z-100 border border-subtle";
+const BASE_CLASSNAME =
+  "relative text-left bg-surface-1 rounded-[16px] shadow-overlay-200 w-full z-100 border border-subtle";
 
 // Utility functions
 const getPositionClassNames = (position: DialogPosition) =>
@@ -119,7 +120,7 @@ const DialogTitle = memo(function DialogTitle({ className, children, ...props }:
   return (
     <BaseDialog.Title
       data-slot="dialog-title"
-      className={cn("text-16 leading-none font-semibold", className)}
+      className={cn("font-heading text-18 leading-snug font-semibold text-primary", className)}
       {...props}
     >
       {children}

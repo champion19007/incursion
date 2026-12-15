@@ -222,7 +222,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
             </SidebarNavItem>
           </button>
           {expanded && (
-            <nav aria-label={t("agile.workbench.agile_view")} className="ml-3 border-l border-subtle pl-2">
+            <nav aria-label={t("agile.workbench.agile_view")} className="ml-3 border-l border-ink-border pl-2">
               {agileViews
                 // The sidebar lists the views of its own; the page's tabs reach the rest.
                 .filter((view) => SIDEBAR_AGILE_VIEWS.has(view.id) || (agileActive && currentAgileView === view.id))
@@ -252,7 +252,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
               <item.icon className={`size-4 flex-shrink-0 ${item.name === "Intake" ? "stroke-1" : "stroke-[1.5]"}`} />
               <span className="text-11 font-medium">{t(item.i18n_key)}</span>
             </div>
-            {shouldShowCount && <span className="text-11 font-medium text-tertiary">{project.intake_count}</span>}
+            {shouldShowCount && <span className="text-11 font-medium text-ink-text-muted">{project.intake_count}</span>}
           </div>
         </SidebarNavItem>
       </Link>

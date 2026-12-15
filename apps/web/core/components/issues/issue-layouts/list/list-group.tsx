@@ -260,15 +260,19 @@ export const ListGroup = observer(function ListGroup(props: Props) {
   return validateEmptyIssueGroups(groupIssueCount) ? (
     <div
       ref={groupRef}
-      className={cn(`relative flex flex-shrink-0 flex-col`, {
+      className={cn(`relative flex flex-shrink-0 flex-col rounded-[12px] border border-subtle bg-card shadow-card`, {
         "border-accent-strong": isDraggingOverColumn,
         "border-danger-subtle": isDraggingOverColumn && isDropDisabled,
       })}
     >
       <Row
-        className={cn("w-full flex-shrink-0 border-b border-subtle bg-layer-1 py-1 pr-3 hover:bg-layer-1-hover", {
-          "sticky top-0 z-[2]": isExpanded && groupIssueCount > 0,
-        })}
+        className={cn(
+          "w-full flex-shrink-0 rounded-t-[11px] border-b border-subtle bg-lane py-1 pr-3 hover:bg-layer-1-hover",
+          {
+            "sticky top-0 z-[2]": isExpanded && groupIssueCount > 0,
+            "rounded-b-[11px] border-b-0": !shouldExpand,
+          }
+        )}
       >
         <HeaderGroupByCard
           groupID={group.id}
@@ -358,7 +362,7 @@ export const ListGroup = observer(function ListGroup(props: Props) {
                   layout={EIssueLayoutTypes.LIST}
                   QuickAddButton={ListQuickAddIssueButton}
                   prePopulatedData={prePopulateQuickAddData(group_by, group.id)}
-                  containerClassName="border-b border-t border-subtle bg-surface-1 "
+                  containerClassName="rounded-b-[11px] border-t border-subtle bg-card"
                   quickAddCallback={quickAddCallback}
                   isEpic={isEpic}
                 />

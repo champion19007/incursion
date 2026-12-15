@@ -13,7 +13,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "border border-accent-strong bg-accent-primary text-on-color hover:bg-accent-primary-hover active:bg-accent-primary-active disabled:border-subtle disabled:bg-layer-disabled disabled:text-on-color-disabled",
+          "hover:border-button-primary-hover border border-button-primary bg-button-primary text-button-primary hover:bg-button-primary-hover active:bg-button-primary-active disabled:border-subtle disabled:bg-layer-disabled disabled:text-on-color-disabled",
         "error-fill":
           "bg-danger-primary text-on-color hover:bg-danger-primary-hover active:bg-danger-primary-active disabled:bg-layer-disabled disabled:text-disabled",
         "error-outline":
@@ -27,10 +27,10 @@ export const buttonVariants = cva(
         link: "px-0 text-link-primary underline hover:text-link-primary-hover focus:text-link-primary-hover active:text-link-primary-hover disabled:text-disabled",
       },
       size: {
-        sm: "h-5 rounded-sm px-1.5 text-caption-md-medium",
-        base: "h-6 rounded-md px-2 text-body-xs-medium",
-        lg: "h-[30px] rounded-md px-3 text-[13px] leading-5",
-        xl: "h-8 rounded-md px-3 text-[13px] leading-5",
+        sm: "h-5 rounded-md px-1.5 text-12 font-semibold",
+        base: "h-6 rounded-[10px] px-2.5 text-12 font-semibold",
+        lg: "h-[30px] rounded-[10px] px-3.5 text-[13px] leading-5 font-semibold",
+        xl: "h-8 rounded-[10px] px-3.5 text-[13px] leading-5 font-semibold",
       },
     },
     defaultVariants: {

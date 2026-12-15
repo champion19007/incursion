@@ -50,7 +50,7 @@ const ACTIVITY_CLASS: Record<number, { wrapper: string; panel: string }> = {
 
 /** The older widgets keep their own headers, so they only need the card around them. */
 function WidgetCard({ children }: { children: React.ReactNode }) {
-  return <div className="min-w-0 rounded-lg border border-subtle bg-surface-1 p-4">{children}</div>;
+  return <div className="min-w-0 rounded-[12px] border border-subtle bg-card p-4 shadow-card">{children}</div>;
 }
 
 /** Instance admins only (the endpoint answers 403 to everyone else): invitations, emailed sign-in
@@ -78,9 +78,9 @@ function EmailSetupBanner() {
 function FirstProject() {
   const { toggleCreateProjectModal } = useCommandPalette();
   return (
-    <section className="flex flex-1 flex-col items-center justify-center gap-4 rounded-lg border border-subtle bg-surface-1 px-6 py-16 text-center">
-      <h2 className="text-20 font-semibold text-primary">Create your first project</h2>
-      <p className="max-w-md text-14 text-secondary">
+    <section className="flex flex-1 flex-col items-center justify-center gap-4 rounded-[16px] border border-subtle bg-surface-1 px-6 py-16 text-center shadow-card">
+      <h2 className="font-heading text-24 font-bold text-primary">Create your first project</h2>
+      <p className="max-w-md text-14 leading-relaxed text-secondary">
         A project holds your work items, cycles and pages. Start one, or look around a practice project filled with
         sample work first.
       </p>
@@ -186,7 +186,7 @@ export const WorkspaceHomeView = observer(function WorkspaceHomeView() {
   return (
     <>
       <HomePeekOverviewsRoot />
-      <ContentWrapper className="mx-auto scrollbar-hide bg-surface-1 px-page-x">
+      <ContentWrapper className="mx-auto scrollbar-hide bg-canvas px-page-x">
         {workspaceSlug && currentUser && (
           <HomePanels key={workspaceSlug.toString()} workspaceSlug={workspaceSlug.toString()} user={currentUser} />
         )}

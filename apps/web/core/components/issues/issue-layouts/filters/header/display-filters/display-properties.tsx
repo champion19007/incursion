@@ -50,6 +50,7 @@ export const FilterDisplayProperties = observer(function FilterDisplayProperties
       default:
         return true;
     }
+    // oxlint-disable-next-line oxc/no-map-spread
   }).map((property) => {
     if (isEpic && property.key === "sub_issue_count") {
       return { ...property, titleTranslationKey: "issue.display.properties.work_item_count" };
@@ -71,10 +72,10 @@ export const FilterDisplayProperties = observer(function FilterDisplayProperties
               <button
                 key={displayProperty.key}
                 type="button"
-                className={`rounded-sm border px-2 py-0.5 text-11 transition-all ${
+                className={`rounded-md border px-2 py-0.5 text-11 transition-colors ${
                   displayProperties?.[displayProperty.key]
-                    ? "border-accent-strong bg-accent-primary text-on-color"
-                    : "border-subtle hover:bg-layer-1"
+                    ? "border-transparent bg-layer-3 text-primary"
+                    : "border-dashed border-subtle text-tertiary hover:text-secondary"
                 }`}
                 onClick={() =>
                   handleUpdate({

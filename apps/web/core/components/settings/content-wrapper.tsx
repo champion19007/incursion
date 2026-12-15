@@ -17,12 +17,12 @@ export const SettingsTitle = observer(function SettingsTitle() {
   const label = getSettingsNavLabel(pathname, workspaceSlug.toString(), projectId?.toString());
 
   return (
-    <div className="shrink-0 border-b border-subtle px-page-x py-5 lg:px-8">
-      <h1 className="flex items-center gap-1.5 text-18 font-medium">
+    <div className="flex h-11 shrink-0 items-center border-b border-subtle px-page-x lg:px-8">
+      <h1 className="flex items-center gap-1.5 text-14 font-semibold">
         <span className="text-tertiary">Settings</span>
         {label && (
           <>
-            <ChevronRight className="size-4 text-placeholder" aria-hidden />
+            <ChevronRight className="size-3.5 text-placeholder" aria-hidden />
             <span className="text-primary">{label}</span>
           </>
         )}

@@ -349,8 +349,8 @@ body {
 
 /* Settings forms: bold field labels, 36px inputs with 8px corners on a card fill. */
 .qq-settings h4 {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--txt-primary);
 }
 .qq-settings

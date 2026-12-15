@@ -23,11 +23,16 @@ export function UserGreetingsView(props: IUserGreetingsView) {
   const { greeting } = getLocalClockParts(currentTime);
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-      <Avatar src={getFileURL(user.avatar_url)} name={user.display_name} size="base" />
-      <h1 className="text-18 font-bold text-primary">
-        <span className="capitalize">{t(greeting)}</span>, {user.first_name || user.display_name}
-      </h1>
+    <div className="flex min-w-0 items-center gap-3">
+      <Avatar src={getFileURL(user.avatar_url)} name={user.display_name} size="lg" />
+      <div className="min-w-0">
+        <h1 className="text-18 font-semibold text-primary">
+          <span className="capitalize">{t(greeting)}</span>, {user.first_name || user.display_name}
+        </h1>
+        <p className="text-12 text-tertiary">
+          {currentTime.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
+        </p>
+      </div>
     </div>
   );
 }

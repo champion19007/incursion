@@ -63,12 +63,12 @@ export function Panel({ title, count, action, tabs, className, children }: TPane
     <section
       aria-label={title}
       className={cn(
-        "flex max-h-[560px] min-h-0 min-w-0 flex-col rounded-lg border border-subtle bg-surface-1",
+        "flex max-h-[560px] min-h-0 min-w-0 flex-col rounded-xl border border-subtle bg-surface-2",
         className
       )}
     >
-      <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-2 border-b border-subtle px-4 py-2">
-        <h3 className="flex min-w-0 items-center gap-2 text-14 font-bold whitespace-nowrap text-primary">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 pt-2">
+        <h3 className="flex min-w-0 items-center gap-2 text-13 font-semibold whitespace-nowrap text-primary">
           <span className="truncate">{title}</span>
           {count !== undefined && (
             <span className="rounded-full bg-layer-3 px-1.5 text-11 font-medium text-secondary">{count}</span>

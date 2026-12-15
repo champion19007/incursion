@@ -62,7 +62,7 @@ const WorkItemRow = observer(function WorkItemRow({
         projectId={item.project_id}
         issueId={item.id}
         sequenceId={item.sequence_id}
-        className="block rounded-md border border-subtle px-3 py-2 hover:bg-layer-transparent-hover"
+        className="block rounded-lg border border-subtle bg-surface-1 px-3 py-2 hover:border-strong"
       >
         <span className="block truncate text-11 text-tertiary">{getProjectById(item.project_id)?.name}</span>
         <span className="flex items-center gap-1.5">
@@ -100,7 +100,7 @@ export const MyOpenWorkPanel = observer(function MyOpenWorkPanel({ workspaceSlug
       {data && groups.length === 0 && <PanelEmpty>Nothing here. Work items assigned to you show up here.</PanelEmpty>}
       {groups.map((group) => (
         <div key={group.group} className="mb-3 last:mb-0">
-          <h4 className="mb-2 flex items-center justify-between rounded bg-layer-1 px-3 py-1.5 text-12 font-medium text-secondary">
+          <h4 className="mb-1.5 flex items-center justify-between px-1 text-12 font-medium text-secondary">
             {group.label}
             <span className="text-tertiary">{group.items.length}</span>
           </h4>

@@ -6,8 +6,8 @@ packages:
 
 catalog:
   "@atlaskit/pragmatic-drag-and-drop": "4.0.0"
-  "@atlaskit/pragmatic-drag-and-drop-auto-scroll": "1.4.0"
-  "@atlaskit/pragmatic-drag-and-drop-hitbox": "1.1.0"
+  "@atlaskit/pragmatic-drag-and-drop-auto-scroll": "3.2.1"
+  "@atlaskit/pragmatic-drag-and-drop-hitbox": "3.0.0"
   "@base-ui-components/react": "1.0.0-beta.3"
   "@blueprintjs/core": "^4.16.3"
   "@blueprintjs/popover2": "^1.13.3"

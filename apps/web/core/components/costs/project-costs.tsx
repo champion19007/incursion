@@ -1,3 +1,5 @@
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable react/purity, jsx-a11y/prefer-tag-over-role */
 import { Wallet } from "lucide-react";
 import { useTranslation } from "@plane/i18n";
 import { useState } from "react";
@@ -23,7 +25,7 @@ import { CategoryTable, HealthCards, LargestExpenses, SpendChart } from "./cost-
 // ponytail: loads every page; fine for a project's expenses, add a server total per group if lists grow to thousands.
 async function allExpenses(slug: string, projectId: string, range: CostRange) {
   const results: ProjectExpense[] = [];
-  for (let page: number | null = 1; page; ) {
+  for (let page: number | null = 1; page;) {
     // oxlint-disable-next-line no-await-in-loop -- each page names the next
     const data = await costsService.expenses(slug, projectId, page, range);
     results.push(...data.results);

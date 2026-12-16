@@ -508,8 +508,8 @@ describe("schema versions and migrations", () => {
     const { itemId } = await p.createItem(p.member);
     const pageId = uuid();
     expectCommitted(await p.run(p.member, op("page", "create", pageId, { project_id: p.projectId, name: "Doc" })));
-    const [pageVersions, descriptionHistory, survives] = [26, 34, 35].map(
-      (version) => WORKSPACE_MIGRATIONS.find((m) => m.version === version)!
+    const [pageVersions, descriptionHistory, survives] = [26, 34, 35].map((version) =>
+      WORKSPACE_MIGRATIONS.find((m) => m.version === version)!
     );
     await runInDurableObject(p.stub, (_instance, state) => {
       const sql = state.storage.sql;

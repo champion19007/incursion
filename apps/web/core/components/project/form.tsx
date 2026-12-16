@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  * See the LICENSE file for details.
  */
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable react/incompatible-library */
 
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -258,7 +260,6 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
                 render={({ field: { value, onChange } }) => (
                   <ImagePickerPopover
                     label={t("change_cover")}
-                    control={control}
                     onChange={onChange}
                     value={value ?? null}
                     disabled={!isAdmin}

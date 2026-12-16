@@ -44,7 +44,7 @@
     "axios": "catalog:",
     "cmdk": "catalog:",
     "date-fns": "catalog:",
-    "driver.js": "1.3.6",
+    "driver.js": "1.14.0",
     "export-to-csv": "catalog:",
     "isbot": "catalog:",
     "lodash-es": "catalog:",

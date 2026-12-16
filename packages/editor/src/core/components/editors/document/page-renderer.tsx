@@ -29,6 +29,7 @@ type Props = {
   documentLoaderClassName?: string;
   editor: Editor;
   titleEditor?: Editor;
+  afterTitleSlot?: React.ReactNode;
   editorContainerClassName: string;
   extendedDocumentEditorProps?: ICollaborativeDocumentEditorPropsExtended;
   extendedEditorProps: IEditorPropsExtended;
@@ -56,6 +57,7 @@ export function PageRenderer(props: Props) {
     isTouchDevice,
     tabIndex,
     titleEditor,
+    afterTitleSlot,
     provider,
     state,
   } = props;
@@ -85,6 +87,11 @@ export function PageRenderer(props: Props) {
                   className="no-scrollbar placeholder-placeholder w-full resize-none rounded-none border-none bg-transparent p-0 text-[2rem] leading-[2.375rem] font-bold tracking-[-2%] outline-none"
                 />
               </EditorContainer>
+            </div>
+          )}
+          {afterTitleSlot && (
+            <div className="page-after-title-slot w-full">
+              <div className="page-after-title-inner">{afterTitleSlot}</div>
             </div>
           )}
           <EditorContainer

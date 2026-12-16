@@ -48,6 +48,8 @@ describe("initiatives", () => {
         module_ids: [p.moduleId],
         done: 1,
         total: 2,
+        created_at: expect.any(Number),
+        updated_at: expect.any(Number),
       }),
     ]);
     expect(listed.modules.map((m) => m.name)).toEqual(["Payments"]);
@@ -114,5 +116,26 @@ describe("initiatives", () => {
     expect(listed.latest_update).toMatchObject({ health: "at_risk", body: "Vendor late" });
     expect(listed.milestones).toEqual([expect.objectContaining({ name: "Beta", done: 1 })]);
     expect((await call(`${base}/updates`, { token: p.guest.token })).status).toBe(403);
+  });
+
+  it("links epics (agile items of kind epic) and refuses anything else", async () => {
+    const p = await setup();
+    const { itemId: epicId } = await p.createItem(p.member, { name: "Checkout" });
+    const { itemId: storyId } = await p.createItem(p.member, { name: "Card form" });
+    expectCommitted(await p.run(p.member, op("agile_item", "create", epicId, { version: 0, kind: "epic" })));
+    const created = await callJson<{ id: string }>(p.path, {
+      token: p.member.token,
+      body: { name: "Faster checkout", epic_ids: [epicId] },
+    });
+    expect(created.status).toBe(201);
+    expect((await p.list(p.member.token)).initiatives).toEqual([expect.objectContaining({ epic_ids: [epicId] })]);
+    const refused = await callJson(`${p.path}/${created.body.id}`, {
+      method: "PATCH",
+      token: p.member.token,
+      body: { epic_ids: [storyId] },
+    });
+    expect(refused.body).toMatchObject({ error: "epic_not_found" });
+    await callJson(`${p.path}/${created.body.id}`, { method: "PATCH", token: p.member.token, body: { epic_ids: [] } });
+    expect((await p.list(p.member.token)).initiatives[0]).toMatchObject({ epic_ids: [] });
   });
 });

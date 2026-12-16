@@ -6,4 +6,3 @@
 
 export * from "./links";
 export * from "./recents";
-export * from "./stickies";

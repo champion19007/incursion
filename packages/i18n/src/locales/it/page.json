@@ -42,36 +42,6 @@
         }
       }
     },
-    "toasts": {
-      "errors": {
-        "wrong_name": "Il nome dello sticky non può superare i 100 caratteri.",
-        "already_exists": "Esiste già uno sticky senza descrizione"
-      },
-      "created": {
-        "title": "Sticky creato",
-        "message": "Lo sticky è stato creato con successo"
-      },
-      "not_created": {
-        "title": "Sticky non creato",
-        "message": "Lo sticky non può essere creato"
-      },
-      "updated": {
-        "title": "Sticky aggiornato",
-        "message": "Lo sticky è stato aggiornato con successo"
-      },
-      "not_updated": {
-        "title": "Sticky non aggiornato",
-        "message": "Lo sticky non può essere aggiornato"
-      },
-      "removed": {
-        "title": "Sticky rimosso",
-        "message": "Lo sticky è stato rimosso con successo"
-      },
-      "not_removed": {
-        "title": "Sticky non rimosso",
-        "message": "Lo sticky non può essere rimosso"
-      }
-    },
     "open_button": "Apri pannello di navigazione",
     "close_button": "Chiudi pannello di navigazione",
     "outline_floating_button": "Apri schema"

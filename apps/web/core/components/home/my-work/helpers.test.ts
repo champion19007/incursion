@@ -103,17 +103,21 @@ describe("activity", () => {
     expect(filterActivity(all, "all")).toHaveLength(3);
   });
 
-  it("groups by Today, Yesterday and then the date", () => {
+  it("groups by day under Shortcut's headings, today first", () => {
     const groups = groupByDay(
       [entry("a", at(28, 11)), entry("b", at(28, 1)), entry("c", at(27)), entry("d", at(3))],
       NOW
     );
     expect(groups.map((g) => [g.label, g.entries.length])).toEqual([
-      ["Today", 2],
-      ["Yesterday", 1],
-      ["Tue, Nov 3", 1],
+      ["Saturday, Nov 28 — Today", 2],
+      ["Friday, Nov 27", 1],
+      ["Tuesday, Nov 3", 1],
     ]);
-    expect(dayLabel(new Date(2025, 11, 31), NOW)).toBe("Wed, Dec 31, 2025");
+    expect(groupByDay([entry("c", at(27))], NOW).map((g) => [g.label, g.entries.length])).toEqual([
+      ["Saturday, Nov 28 — Today", 0],
+      ["Friday, Nov 27", 1],
+    ]);
+    expect(dayLabel(new Date(2025, 11, 31), NOW)).toBe("Wednesday, Dec 31, 2025");
   });
 });
 

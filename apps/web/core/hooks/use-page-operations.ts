@@ -5,6 +5,8 @@
  */
 
 import { useMemo } from "react";
+import { useParams } from "next/navigation";
+import { mutate } from "swr";
 // plane imports
 import { IS_FAVORITE_MENU_OPEN } from "@plane/constants";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
@@ -37,6 +39,8 @@ export const usePageOperations = (
   pageOperations: TPageOperations;
 } => {
   const { page } = props;
+  const { workspaceSlug } = useParams();
+  const slug = workspaceSlug?.toString() ?? "";
   // derived values
   const {
     access,
@@ -58,6 +62,9 @@ export const usePageOperations = (
   // page operations
   const pageOperations: TPageOperations = useMemo(() => {
     const pageLink = getRedirectionLink();
+    const refreshDocs = () => {
+      if (slug) void mutate(["workspace-docs", slug]);
+    };
 
     return {
       copyLink: async () => {
@@ -71,6 +78,7 @@ export const usePageOperations = (
       duplicate: async () => {
         try {
           await duplicate();
+          refreshDocs();
           setToast({
             type: TOAST_TYPE.SUCCESS,
             title: "Success!",
@@ -92,6 +100,7 @@ export const usePageOperations = (
           if (access === EPageAccess.PUBLIC)
             await executeCollaborativeAction({ type: "sendMessageToServer", message: "make-private" });
           else await executeCollaborativeAction({ type: "sendMessageToServer", message: "make-public" });
+          refreshDocs();
           setToast({
             type: TOAST_TYPE.SUCCESS,
             title: "Success!",
@@ -109,6 +118,7 @@ export const usePageOperations = (
         if (archived_at) {
           try {
             await executeCollaborativeAction({ type: "sendMessageToServer", message: "unarchive" });
+            refreshDocs();
             setToast({
               type: TOAST_TYPE.SUCCESS,
               title: "Success!",
@@ -124,6 +134,7 @@ export const usePageOperations = (
         } else {
           try {
             await executeCollaborativeAction({ type: "sendMessageToServer", message: "archive" });
+            refreshDocs();
             setToast({
               type: TOAST_TYPE.SUCCESS,
               title: "Success!",
@@ -217,6 +228,7 @@ export const usePageOperations = (
     is_locked,
     isFavoriteMenuOpen,
     removePageFromFavorites,
+    slug,
     toggleFavoriteMenu,
   ]);
   return {

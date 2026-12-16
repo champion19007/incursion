@@ -32,13 +32,13 @@ export function LayoutSelection(props: Props) {
   };
 
   return (
-    <div data-tour="layouts" className="flex items-center gap-1 rounded-md bg-layer-3 p-1">
+    <div data-tour="layouts" className="flex items-center gap-0.5 rounded-lg border border-subtle p-0.5">
       {ISSUE_LAYOUTS.filter((l) => layouts.includes(l.key)).map((layout) => (
         <Tooltip key={layout.key} tooltipContent={t(layout.i18n_title)} isMobile={isMobile}>
           <button
             type="button"
             className={cn(
-              "group grid h-5.5 w-7 place-items-center overflow-hidden rounded-sm transition-all hover:bg-layer-transparent-hover",
+              "group grid h-6 w-7 place-items-center overflow-hidden rounded-md transition-colors hover:bg-layer-transparent-hover",
               {
                 "bg-layer-transparent-active hover:bg-layer-transparent-active": selectedLayout === layout.key,
               }

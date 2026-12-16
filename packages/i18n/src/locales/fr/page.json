@@ -42,36 +42,6 @@
         }
       }
     },
-    "toasts": {
-      "errors": {
-        "wrong_name": "Le nom du sticky ne peut pas dépasser 100 caractères.",
-        "already_exists": "Il existe déjà un sticky sans description"
-      },
-      "created": {
-        "title": "Sticky créé",
-        "message": "Le sticky a été créé avec succès"
-      },
-      "not_created": {
-        "title": "Sticky non créé",
-        "message": "Le sticky n’a pas pu être créé"
-      },
-      "updated": {
-        "title": "Sticky mis à jour",
-        "message": "Le sticky a été mis à jour avec succès"
-      },
-      "not_updated": {
-        "title": "Sticky non mis à jour",
-        "message": "Le sticky n’a pas pu être mis à jour"
-      },
-      "removed": {
-        "title": "Sticky supprimé",
-        "message": "Le sticky a été supprimé avec succès"
-      },
-      "not_removed": {
-        "title": "Sticky non supprimé",
-        "message": "Le sticky n’a pas pu être supprimé"
-      }
-    },
     "open_button": "Ouvrir le panneau de navigation",
     "close_button": "Fermer le panneau de navigation",
     "outline_floating_button": "Ouvrir le plan"

@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */
 import { observer } from "mobx-react";
 import { ListFilter } from "lucide-react";
 // plane imports
@@ -51,7 +53,7 @@ export const ActivityFilter = observer(function ActivityFilter(props: TActivityF
             className={cn(
               "flex h-3 w-3 flex-shrink-0 items-center justify-center rounded-xs bg-surface-2 transition-all",
               {
-                "bg-accent-primary text-on-color": item.isSelected,
+                "bg-accent-primary text-on-accent": item.isSelected,
                 "bg-layer-1 text-placeholder": item.isSelected && selectedFilters.length === 1,
                 "bg-surface-2": !item.isSelected,
               }

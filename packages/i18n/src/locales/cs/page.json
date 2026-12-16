@@ -42,36 +42,6 @@
         }
       }
     },
-    "toasts": {
-      "errors": {
-        "wrong_name": "Název poznámky nesmí být delší než 100 znaků.",
-        "already_exists": "Již existuje poznámka bez popisu"
-      },
-      "created": {
-        "title": "Poznámka vytvořena",
-        "message": "Poznámka byla úspěšně vytvořena"
-      },
-      "not_created": {
-        "title": "Poznámka nebyla vytvořena",
-        "message": "Poznámku se nepodařilo vytvořit"
-      },
-      "updated": {
-        "title": "Poznámka aktualizována",
-        "message": "Poznámka byla úspěšně aktualizována"
-      },
-      "not_updated": {
-        "title": "Poznámka nebyla aktualizována",
-        "message": "Poznámku se nepodařilo aktualizovat"
-      },
-      "removed": {
-        "title": "Poznámka odstraněna",
-        "message": "Poznámka byla úspěšně odstraněna"
-      },
-      "not_removed": {
-        "title": "Poznámka nebyla odstraněna",
-        "message": "Poznámku se nepodařilo odstranit"
-      }
-    },
     "open_button": "Otevřít navigační panel",
     "close_button": "Zavřít navigační panel",
     "outline_floating_button": "Otevřít osnovu"

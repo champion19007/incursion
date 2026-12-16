@@ -14,8 +14,7 @@ export type THomePanel =
   | "activity"
   | "getting_started"
   | "quick_links"
-  | "recents"
-  | "stickies";
+  | "recents";
 
 /** Every panel, in the order the Customize list and the columns use. */
 export const HOME_PANELS: { key: THomePanel; label: string }[] = [
@@ -26,7 +25,6 @@ export const HOME_PANELS: { key: THomePanel; label: string }[] = [
   { key: "getting_started", label: "Getting started" },
   { key: "quick_links", label: "Quick links" },
   { key: "recents", label: "Recents" },
-  { key: "stickies", label: "Stickies" },
 ];
 
 // Getting started is opt-in (Customize); the default is the four My work panels.
@@ -72,7 +70,6 @@ export const togglePanel = (panels: THomePanel[], key: THomePanel) =>
 const COLUMN_OF: Partial<Record<THomePanel, 0 | 1>> = {
   open_work: 0,
   quick_links: 0,
-  stickies: 0,
   checklist: 1,
   upcoming_due: 1,
   recents: 1,

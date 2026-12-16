@@ -168,15 +168,6 @@
     "analytics_no_intake": {
       "title": "Siapkan masukan untuk mengelola permintaan masuk dan melacak bagaimana mereka diterima dan ditolak"
     },
-    "home_widget_stickies": {
-      "title": "Catat ide, tangkap inspirasi, atau rekam pemikiran. Tambahkan catatan untuk memulai."
-    },
-    "stickies": {
-      "title": "Tangkap ide secara instan",
-      "description": "Buat catatan untuk catatan cepat dan daftar tugas, dan bawa bersama Anda ke mana pun Anda pergi.",
-      "cta_primary": "Buat catatan pertama",
-      "cta_secondary": "Dokumentasi"
-    },
     "active_cycles": {
       "title": "Tidak ada siklus aktif",
       "description": "Anda tidak memiliki siklus yang sedang berjalan saat ini. Siklus aktif muncul di sini ketika mereka mencakup tanggal hari ini."

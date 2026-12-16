@@ -18,6 +18,22 @@ const call = async (context: TEdgeContext, method: string, url: string, body?: u
 };
 
 describe("docs on edge", () => {
+  it("lists every project's docs for the workspace Docs pages", async () => {
+    const { context } = await createTestEdge();
+    const docIn = async (name: string, identifier: string) => {
+      const project = await call(context, "POST", "/api/workspaces/acme/projects/", { name, identifier });
+      await call(context, "POST", `/api/workspaces/acme/projects/${String(project.data.id)}/pages/`, {
+        name: `${name} spec`,
+      });
+    };
+    await Promise.all([docIn("Launch", "LCH"), docIn("Ops", "OPS")]);
+    const all = await call(context, "GET", "/api/workspaces/acme/pages/");
+    expect(all.status).toBe(200);
+    const names = all.data.map((page) => (page as { name: string }).name);
+    expect(names).toHaveLength(2);
+    expect(names).toEqual(expect.arrayContaining(["Launch spec", "Ops spec"]));
+  });
+
   it("creates, favourites, locks, archives and deletes a doc", async () => {
     const { context } = await createTestEdge();
     const project = await call(context, "POST", "/api/workspaces/acme/projects/", {
@@ -152,5 +168,42 @@ describe("docs on edge", () => {
       ],
     });
     expect((await call(context, "GET", shares)).data).toEqual([{ user_id: "user-bob", access: "edit" }]);
+  });
+
+  it("creates, edits, versions, favorites and moves a standalone doc to/from a collection", async () => {
+    const { context } = await createTestEdge();
+    const project = await call(context, "POST", "/api/workspaces/acme/projects/", {
+      name: "Launch",
+      identifier: "LCH",
+    });
+    const projectId = String(project.data.id);
+
+    const created = await call(context, "POST", "/api/workspaces/acme/pages/", {
+      name: "Stand alone",
+      description_binary: btoa("\x01\x02"),
+      description_html: "<p>solo</p>",
+    });
+    expect(created.status).toBe(201);
+    expect(created.data).toMatchObject({ name: "Stand alone", project_ids: [] });
+    const pageId = String(created.data.id);
+
+    const list = await call(context, "GET", "/api/workspaces/acme/pages/");
+    expect(list.data).toEqual([expect.objectContaining({ id: pageId, project_ids: [] })]);
+
+    await call(context, "POST", `/api/workspaces/acme/favorite-pages/${pageId}/`);
+    expect((await call(context, "GET", `/api/workspaces/acme/pages/${pageId}/`)).data.is_favorite).toBe(true);
+
+    const versions = (await call(context, "GET", `/api/workspaces/acme/pages/${pageId}/versions/`)).data as unknown[];
+    expect(versions).toHaveLength(1);
+
+    await call(context, "POST", `/api/workspaces/acme/pages/${pageId}/move/`, { new_project_id: projectId });
+    expect((await call(context, "GET", `/api/workspaces/acme/projects/${projectId}/pages/`)).data).toEqual([
+      expect.objectContaining({ id: pageId, name: "Stand alone", project_ids: [projectId] }),
+    ]);
+
+    await call(context, "POST", `/api/workspaces/acme/projects/${projectId}/pages/${pageId}/move/`, {
+      new_project_id: null,
+    });
+    expect((await call(context, "GET", `/api/workspaces/acme/projects/${projectId}/pages/`)).data).toEqual([]);
   });
 });

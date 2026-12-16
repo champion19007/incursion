@@ -42,36 +42,6 @@
         }
       }
     },
-    "toasts": {
-      "errors": {
-        "wrong_name": "The sticky name cannot be longer than 100 characters.",
-        "already_exists": "There already exists a sticky with no description"
-      },
-      "created": {
-        "title": "Sticky created",
-        "message": "The sticky has been successfully created"
-      },
-      "not_created": {
-        "title": "Sticky not created",
-        "message": "The sticky could not be created"
-      },
-      "updated": {
-        "title": "Sticky updated",
-        "message": "The sticky has been successfully updated"
-      },
-      "not_updated": {
-        "title": "Sticky not updated",
-        "message": "The sticky could not be updated"
-      },
-      "removed": {
-        "title": "Sticky removed",
-        "message": "The sticky has been successfully removed"
-      },
-      "not_removed": {
-        "title": "Sticky not removed",
-        "message": "The sticky could not be removed"
-      }
-    },
     "open_button": "Open navigation pane",
     "close_button": "Close navigation pane",
     "outline_floating_button": "Open outline"

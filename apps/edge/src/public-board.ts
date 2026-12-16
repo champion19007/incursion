@@ -6,7 +6,8 @@
 // - a published project (/spaces/issues/<anchor>): work items grouped by state, as a board or a
 //   list, with a like button, Taiga's "looking for people" note and an optional contact form;
 // - one of its work items (/spaces/issues/<anchor>/<KEY-12>);
-// - Discover (/spaces/discover): the published projects their admins chose to list.
+// - Discover (/spaces/discover): the published projects their admins chose to list;
+// - a published doc (/spaces/pages/<workspace>/<anchor>).
 
 type TBoard = {
   anchor: string;
@@ -82,6 +83,10 @@ form.contact{display:grid;gap:8px;max-width:520px}form.contact input,form.contac
 section.page{max-width:900px}article.item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
 .search{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.search input{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg)}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 24px}
+article.doc h1{font-size:24px;margin:20px 0 8px}article.doc h2{font-size:19px;margin:20px 0 6px;display:block}article.doc h3{font-size:16px;margin:16px 0 4px}
+article.doc{max-width:760px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:24px 28px;line-height:1.6}
+article.doc ul,article.doc ol{display:block;list-style:revert;padding-left:22px}article.doc pre{overflow:auto;background:var(--bg);padding:10px;border-radius:6px}
+article.doc blockquote{margin:0;padding-left:12px;border-left:3px solid var(--line);color:var(--muted)}article.doc table{border-collapse:collapse}article.doc td,article.doc th{border:1px solid var(--line);padding:4px 8px}
 `;
 
 const page = (title: string, header: string, main: string, mainClass = "") => `<!doctype html>
@@ -180,6 +185,14 @@ const SORTS: [string, string][] = [
   ["active", "Most active"],
   ["new", "Newest"],
 ];
+
+/** A published doc. `html` is publicPageHtml output: built tag by tag, every text already escaped. */
+export const renderDoc = (name: string, html: string) =>
+  page(
+    name,
+    `<h1>${escapeHtml(name)}</h1>`,
+    `<article class="doc">${html || '<p class="empty">This doc is empty.</p>'}</article>`
+  );
 
 /** Discover: the published projects listed by their admins, searched and sorted. */
 export const renderDiscover = (entries: TDirectoryEntry[], search: string, sort: string) => {

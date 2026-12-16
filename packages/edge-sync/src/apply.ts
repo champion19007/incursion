@@ -151,7 +151,7 @@ export const applyCommitted = (
   }
 };
 
-const FAVOURABLE = new Set<TEntity>(["project", "cycle", "module", "view", "page"]);
+const FAVOURABLE = new Set<TEntity>(["project", "cycle", "module", "view", "page", "work_item"]);
 
 const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string, t: (name: string) => string) => {
   switch (entity) {

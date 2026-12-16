@@ -43,6 +43,7 @@ enum badgeSizeStyling {
 enum badgeIconStyling {
   sm = "h-3 w-3 flex justify-center items-center overflow-hidden flex-shrink-0",
   md = "h-3.5 w-3.5 flex justify-center items-center overflow-hidden flex-shrink-0",
+  // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
   lg = "h-4 w-4 flex justify-center items-center overflow-hidden flex-shrink-0",
   // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
   xl = "h-4 w-4 flex justify-center items-center overflow-hidden flex-shrink-0",
@@ -50,7 +51,7 @@ enum badgeIconStyling {
 
 export const badgeStyling: IBadgeStyling = {
   primary: {
-    default: `text-on-color bg-accent-primary`,
+    default: `text-on-accent bg-accent-primary`,
     hover: `hover:bg-accent-primary/80`,
     disabled: `cursor-not-allowed !bg-custom-primary-60 hover:bg-custom-primary-60`,
   },

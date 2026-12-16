@@ -15,7 +15,6 @@ import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view
 import { WorkspacePageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
-import { WorkspaceSettingsTabHeader } from "@/components/settings/workspace/tab-header";
 import { useUserPermissions } from "@/hooks/store/user";
 
 type TLabels = { labels: { name: string; color: string; projects: number }[]; projects: number };
@@ -59,7 +58,7 @@ function WorkspaceLabelsPage() {
   const total = data.data?.projects ?? 0;
 
   return (
-    <SettingsContentWrapper header={<WorkspaceSettingsTabHeader tab="labels" />} hugging>
+    <SettingsContentWrapper hugging>
       <WorkspacePageHead title="Labels" />
       <div className="flex w-full flex-col gap-y-4">
         <SettingsHeading

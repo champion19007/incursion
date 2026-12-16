@@ -26,54 +26,28 @@ export const workspaceModeOf = (value: unknown): TWorkspaceMode =>
 
 export const modeKind = (value: unknown): TModeKind => (workspaceModeOf(value) === "startup" ? "simple" : "agile");
 
-/** Where a project's navigation item goes: the sidebar, or nowhere. */
-export type TNavPlacement = "main" | "hidden";
+/**
+ * A project's own Features switches decide what its sidebar shows, in either layout. The Simple
+ * layout only starts a new project with less turned on: work items, pages and intake.
+ */
+const OFF_IN_NEW_SIMPLE_PROJECTS = {
+  cycle_view: false,
+  module_view: false,
+  issue_views_view: false,
+  agile_view: false,
+  planning_view: false,
+  boards_view: false,
+  costs_view: false,
+} as const;
 
-const MAIN: Record<TModeKind, ReadonlySet<string>> = {
-  simple: new Set(["work_items", "pages", "intake"]),
-  agile: new Set([
-    "work_items",
-    "cycles",
-    "modules",
-    "views",
-    "pages",
-    "intake",
-    "agile",
-    "planning",
-    "costs",
-    "status",
-  ]),
-};
-
-export const projectNavPlacement = (mode: unknown, key: string): TNavPlacement => {
-  const kind = modeKind(mode);
-  if (MAIN[kind].has(key)) return "main";
-  // A known item this mode does not list (Cycles in Simple mode) is hidden; items added later, or
-  // by a plugin, show until a mode says otherwise.
-  return MAIN.agile.has(key) ? "hidden" : "main";
-};
-
-/** Hidden entirely in this mode. */
-export const isHiddenInMode = (mode: unknown, key: string) => projectNavPlacement(mode, key) === "hidden";
+export const newProjectFeatures = (mode: unknown) => (modeKind(mode) === "simple" ? OFF_IN_NEW_SIMPLE_PROJECTS : {});
 
 /**
  * The Agile planning views listed under it in the sidebar. The rest (Kanban, Sprints, Timeline,
  * Team, Wiki, Archive, Settings) stay as tabs on the page: they repeat Work items, Cycles, Pages and
  * Archives, so listing them again only made the sidebar long.
  */
-export const SIDEBAR_AGILE_VIEWS: ReadonlySet<string> = new Set(["backlog", "reports"]);
-
-/** Workspace sidebar items in the Project manager layout only. */
-const AGILE_ONLY_WORKSPACE_ITEMS: ReadonlySet<string> = new Set([
-  "initiatives",
-  "epics",
-  "status",
-  "views",
-  "insights",
-  "automations",
-]);
-export const isWorkspaceItemShown = (mode: unknown, key: string) =>
-  modeKind(mode) === "agile" || !AGILE_ONLY_WORKSPACE_ITEMS.has(key);
+export const SIDEBAR_AGILE_VIEWS: ReadonlySet<string> = new Set(["backlog", "epics", "status", "reports"]);
 
 export const WORKSPACE_MODE_OPTIONS: { value: TWorkspaceMode; kind: TModeKind; title: string; description: string }[] =
   [
@@ -81,14 +55,12 @@ export const WORKSPACE_MODE_OPTIONS: { value: TWorkspaceMode; kind: TModeKind; t
       value: SIMPLE_MODE,
       kind: "simple",
       title: "Simple",
-      description:
-        "New to tools like this, or just want to get things done: work items, docs and intake. Nothing to learn first.",
+      description: "New projects start with just work items, pages and intake. Turn on more in a project's Features.",
     },
     {
       value: AGILE_MODE,
       kind: "agile",
       title: "Project manager",
-      description:
-        "Everything a PM uses: sprints, epics, backlog, views, goals, budget, status, reports, Gantt, automations and initiatives.",
+      description: "New projects start with cycles, views, agile planning, goals and budget turned on.",
     },
   ];

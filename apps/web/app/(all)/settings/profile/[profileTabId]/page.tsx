@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { useEffect } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import { PROFILE_SETTINGS, PROFILE_SETTINGS_TABS } from "@plane/constants";
@@ -16,6 +17,7 @@ import { ProfileSettingsContent } from "@/components/settings/profile/content";
 import { ProfileSettingsSidebarRoot } from "@/components/settings/profile/sidebar";
 // hooks
 import { useUser } from "@/hooks/store/user";
+import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useAppRouter } from "@/hooks/use-app-router";
 // local imports
 import type { Route } from "../+types/layout";
@@ -30,8 +32,15 @@ function ProfileSettingsPage(props: Route.ComponentProps) {
   const { t } = useTranslation();
   // derived values
   const isAValidTab = PROFILE_SETTINGS_TABS.includes(profileTabId as TProfileSettingsTabs);
+  // Account settings live in the workspace settings menu now; this page is for people with no workspace yet.
+  const { getWorkspaceRedirectionUrl } = useWorkspace();
+  const workspaceUrl = getWorkspaceRedirectionUrl();
+  const hasWorkspace = workspaceUrl !== "/create-workspace";
+  useEffect(() => {
+    if (hasWorkspace && isAValidTab) router.replace(`${workspaceUrl}/settings/account/${profileTabId}/`);
+  }, [hasWorkspace, isAValidTab, profileTabId, router, workspaceUrl]);
 
-  if (!currentUser || !isAValidTab)
+  if (!currentUser || !isAValidTab || hasWorkspace)
     return (
       <div className="grid size-full place-items-center px-4">
         <LogoSpinner />

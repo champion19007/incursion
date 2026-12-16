@@ -97,12 +97,16 @@ type BreadcrumbItemProps = {
   component?: React.ReactNode;
   showSeparator?: boolean;
   isLast?: boolean;
+  className?: string;
 };
 
 function BreadcrumbItem(props: BreadcrumbItemProps) {
-  const { component, showSeparator = true, isLast = false } = props;
+  const { component, showSeparator = true, isLast = false, className } = props;
   return (
-    <div className="flex h-6 max-w-full min-w-0 items-center gap-0.5" data-breadcrumb-last={isLast || undefined}>
+    <div
+      className={cn("flex h-6 max-w-full min-w-0 items-center gap-0.5 overflow-hidden", className)}
+      data-breadcrumb-last={isLast || undefined}
+    >
       {component}
       {showSeparator && !isLast && <BreadcrumbSeparator />}
     </div>
@@ -148,7 +152,7 @@ type BreadcrumbSeparatorProps = {
 function BreadcrumbSeparator(props: BreadcrumbSeparatorProps) {
   const { className, containerClassName, iconClassName, showDivider = false } = props;
   return (
-    <div className={cn("relative flex h-full items-center justify-center px-1.5 py-1", className)}>
+    <div className={cn("relative flex h-full shrink-0 items-center justify-center px-1.5 py-1", className)}>
       {showDivider && <span className="absolute top-0 -left-0.5 h-full w-[1.8px] bg-surface-1" />}
       <div
         className={cn(

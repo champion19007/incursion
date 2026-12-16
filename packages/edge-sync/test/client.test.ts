@@ -127,6 +127,19 @@ describe("sync client", () => {
     expect(t.client.lastSeq).toBe(serverVersion.seq);
   });
 
+  it("shows a new favourite at once, as its maker's", async () => {
+    const t = await setup();
+    await goLive(t);
+    t.client.mutate("favorite", "create", "fav-0000000-0001", {
+      entity_type: "issue",
+      entity_identifier: "item-000000-0001",
+      project_id: PROJECT,
+    });
+    expect(t.client.query("SELECT user_id, entity_type FROM favorites")).toEqual([
+      { user_id: USER, entity_type: "issue" },
+    ]);
+  });
+
   it("keeps edits made offline, across a restart, and sends them in order on reconnect", async () => {
     const t = await setup();
     const socket = await goLive(t);

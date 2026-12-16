@@ -8,6 +8,7 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 // ui
 import { useParams } from "next/navigation";
+import { mutate } from "swr";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { AlertModalCore } from "@plane/ui";
 import { getPageName } from "@plane/utils";
@@ -42,33 +43,34 @@ export const DeletePageModal = observer(function DeletePageModal(props: TConfirm
   };
 
   const router = useAppRouter();
-  const { pageId: routePageId } = useParams();
+  const { workspaceSlug, projectId, pageId: routePageId } = useParams();
+  const slug = workspaceSlug?.toString() ?? "";
+  const currentProjectId = projectId?.toString() ?? page.project_ids?.[0] ?? "";
 
   const handleDelete = async () => {
     if (!pageId) return;
     setIsDeleting(true);
-    await removePage({ pageId })
-      .then(() => {
-        handleClose();
-        setToast({
-          type: TOAST_TYPE.SUCCESS,
-          title: "Success!",
-          message: "Page deleted successfully.",
-        });
-
-        if (routePageId) {
-          router.back();
-        }
-      })
-      .catch(() => {
-        setToast({
-          type: TOAST_TYPE.ERROR,
-          title: "Error!",
-          message: "Page could not be deleted. Please try again.",
-        });
+    try {
+      await removePage({ pageId });
+      if (slug) void mutate(["workspace-docs", slug]);
+      handleClose();
+      setToast({
+        type: TOAST_TYPE.SUCCESS,
+        title: "Success!",
+        message: "Page deleted successfully.",
       });
-
-    setIsDeleting(false);
+      if (routePageId) {
+        router.push(currentProjectId ? `/${slug}/docs/collections/${currentProjectId}` : `/${slug}/docs`);
+      }
+    } catch {
+      setToast({
+        type: TOAST_TYPE.ERROR,
+        title: "Error!",
+        message: "Page could not be deleted. Please try again.",
+      });
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   if (!page || !page.id) return null;

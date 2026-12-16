@@ -66,6 +66,18 @@ export const coreRoutes: RouteConfigEntry[] = [
         route(":workspaceSlug/insights", "./(all)/[workspaceSlug]/(projects)/insights/page.tsx"),
         route(":workspaceSlug/epics", "./(all)/[workspaceSlug]/(projects)/epics/page.tsx"),
         route(":workspaceSlug/status", "./(all)/[workspaceSlug]/(projects)/status/page.tsx"),
+        route(":workspaceSlug/docs", "./(all)/[workspaceSlug]/(projects)/docs/page.tsx"),
+        route(":workspaceSlug/docs/library", "./(all)/[workspaceSlug]/(projects)/docs/library/page.tsx"),
+        route(":workspaceSlug/docs/templates", "./(all)/[workspaceSlug]/(projects)/docs/templates/page.tsx"),
+        route(":workspaceSlug/docs/following", "./(all)/[workspaceSlug]/(projects)/docs/following/page.tsx"),
+        route(
+          ":workspaceSlug/docs/collections/:collectionId",
+          "./(all)/[workspaceSlug]/(projects)/docs/collections/[collectionId]/page.tsx"
+        ),
+        layout("./(all)/[workspaceSlug]/(projects)/docs/pages/layout.tsx", [
+          route(":workspaceSlug/docs/pages/:pageId", "./(all)/[workspaceSlug]/(projects)/docs/pages/[pageId]/page.tsx"),
+        ]),
+        route(":workspaceSlug/agent", "./(all)/[workspaceSlug]/(projects)/agent/page.tsx"),
 
         // Active Cycles
         layout("./(all)/[workspaceSlug]/(projects)/active-cycles/layout.tsx", [
@@ -108,11 +120,6 @@ export const coreRoutes: RouteConfigEntry[] = [
         // Automations: scheduled and event rules for every project
         layout("./(all)/[workspaceSlug]/(projects)/automations/layout.tsx", [
           route(":workspaceSlug/automations", "./(all)/[workspaceSlug]/(projects)/automations/page.tsx"),
-        ]),
-
-        // Stickies
-        layout("./(all)/[workspaceSlug]/(projects)/stickies/layout.tsx", [
-          route(":workspaceSlug/stickies", "./(all)/[workspaceSlug]/(projects)/stickies/page.tsx"),
         ]),
 
         // Workspace Views
@@ -278,6 +285,12 @@ export const coreRoutes: RouteConfigEntry[] = [
       // SETTINGS SECTION
       // ====================================================================
       layout("./(all)/[workspaceSlug]/(settings)/layout.tsx", [
+        // Your account, inside the same settings menu as the workspace and project pages
+        route(
+          ":workspaceSlug/settings/account/:profileTabId",
+          "./(all)/[workspaceSlug]/(settings)/settings/account/[profileTabId]/page.tsx"
+        ),
+
         // --------------------------------------------------------------------
         // WORKSPACE SETTINGS
         // --------------------------------------------------------------------
@@ -299,6 +312,10 @@ export const coreRoutes: RouteConfigEntry[] = [
           route(
             ":workspaceSlug/settings/labels",
             "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/labels/page.tsx"
+          ),
+          route(
+            ":workspaceSlug/settings/workflows",
+            "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/workflows/page.tsx"
           ),
           route(
             ":workspaceSlug/settings/integrations",
@@ -338,28 +355,8 @@ export const coreRoutes: RouteConfigEntry[] = [
             ),
             // Project Features
             route(
-              ":workspaceSlug/settings/projects/:projectId/features/cycles",
-              "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/features/cycles/page.tsx"
-            ),
-            route(
-              ":workspaceSlug/settings/projects/:projectId/features/modules",
-              "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/features/modules/page.tsx"
-            ),
-            route(
-              ":workspaceSlug/settings/projects/:projectId/features/views",
-              "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/features/views/page.tsx"
-            ),
-            route(
-              ":workspaceSlug/settings/projects/:projectId/features/pages",
-              "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/features/pages/page.tsx"
-            ),
-            route(
-              ":workspaceSlug/settings/projects/:projectId/features/intake",
-              "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/features/intake/page.tsx"
-            ),
-            route(
-              ":workspaceSlug/settings/projects/:projectId/features/more",
-              "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/features/more/page.tsx"
+              ":workspaceSlug/settings/projects/:projectId/features",
+              "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/features/page.tsx"
             ),
             // Project States
             route(
@@ -380,6 +377,10 @@ export const coreRoutes: RouteConfigEntry[] = [
             route(
               ":workspaceSlug/settings/projects/:projectId/estimates",
               "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/estimates/page.tsx"
+            ),
+            route(
+              ":workspaceSlug/settings/projects/:projectId/slas",
+              "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/slas/page.tsx"
             ),
             // Project Automations
             layout("./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/automations/layout.tsx", [
@@ -421,6 +422,9 @@ export const coreRoutes: RouteConfigEntry[] = [
   // Project settings redirect: /:workspaceSlug/projects/:projectId/settings/:path*
   // → /:workspaceSlug/settings/projects/:projectId/:path*
   route(":workspaceSlug/projects/:projectId/settings/*", "routes/redirects/core/project-settings.tsx"),
+
+  // The six one-switch feature pages are now one: /features/cycles etc. → /features
+  route(":workspaceSlug/settings/projects/:projectId/features/*", "routes/redirects/core/project-features.tsx"),
 
   // Analytics redirect: /:workspaceSlug/analytics → /:workspaceSlug/analytics/overview
   route(":workspaceSlug/analytics", "routes/redirects/core/analytics.tsx"),

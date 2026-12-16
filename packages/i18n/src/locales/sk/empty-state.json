@@ -168,15 +168,6 @@
     "analytics_no_intake": {
       "title": "Nastavte príjem na správu prichádzajúcich požiadaviek a sledovanie, ako sú prijímané a odmietané"
     },
-    "home_widget_stickies": {
-      "title": "Poznamenajte si nápad, zachyťte aha moment alebo zaznamenajte náhly nápad. Pridajte poznámku a začnite."
-    },
-    "stickies": {
-      "title": "Zachyťte nápady okamžite",
-      "description": "Vytvárajte poznámky pre rýchle poznámky a úlohy a majte ich pri sebe, kamkoľvek idete.",
-      "cta_primary": "Vytvoriť prvú poznámku",
-      "cta_secondary": "Dokumentácia"
-    },
     "active_cycles": {
       "title": "Žiadne aktívne cykly",
       "description": "Momentálne nemáte žiadne prebiehajúce cykly. Aktívne cykly sa tu zobrazia, keď budú zahŕňať dnešný dátum."

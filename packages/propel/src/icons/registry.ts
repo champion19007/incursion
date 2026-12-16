@@ -4,6 +4,40 @@
  * See the LICENSE file for details.
  */
 
+import {
+  SearchIcon,
+  BoardLayoutIcon,
+  CalendarLayoutIcon,
+  CardLayoutIcon,
+  GridLayoutIcon,
+  ListLayoutIcon,
+  SheetLayoutIcon,
+  TimelineLayoutIcon,
+  CycleIcon,
+  EpicIcon,
+  IntakeIcon,
+  ModuleIcon,
+  PageIcon,
+  ViewsIcon,
+  WorkItemsIcon,
+  DueDatePropertyIcon,
+  EstimatePropertyIcon,
+  LabelPropertyIcon,
+  MembersPropertyIcon,
+  ParentPropertyIcon,
+  PriorityPropertyIcon,
+  StartDatePropertyIcon,
+  StatePropertyIcon,
+  UserPropertyIcon,
+  AnalyticsIcon,
+  ArchiveIcon,
+  DashboardIcon,
+  DraftIcon,
+  HomeIcon,
+  InboxIcon,
+  ProjectIcon,
+  YourWorkIcon,
+} from "./incursion-set";
 // Action icons
 import {
   AddIcon,
@@ -21,7 +55,6 @@ import {
   NewTabIcon,
   PlusIcon,
   PreferencesIcon,
-  SearchIcon,
   TrashIcon,
   UpgradeIcon,
 } from "./actions";
@@ -30,39 +63,22 @@ import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, Repl
 // Default icon
 import { DefaultIcon } from "./default-icon";
 // Layout icons
-import {
-  BoardLayoutIcon,
-  CalendarLayoutIcon,
-  CardLayoutIcon,
-  GridLayoutIcon,
-  ListLayoutIcon,
-  SheetLayoutIcon,
-  TimelineLayoutIcon,
-} from "./layouts";
+
 // Misc icons
 import { InfoIcon } from "./misc";
 // Project icons
-import { CycleIcon, EpicIcon, IntakeIcon, ModuleIcon, PageIcon, ViewsIcon, WorkItemsIcon } from "./project";
+
 // Property icons
 import {
   BooleanPropertyIcon,
   DropdownPropertyIcon,
-  DueDatePropertyIcon,
   DuplicatePropertyIcon,
-  EstimatePropertyIcon,
   HashPropertyIcon,
-  LabelPropertyIcon,
-  MembersPropertyIcon,
   OverdueDatePropertyIcon,
-  ParentPropertyIcon,
-  PriorityPropertyIcon,
   RelatesToPropertyIcon,
   RelationPropertyIcon,
   ScopePropertyIcon,
-  StartDatePropertyIcon,
-  StatePropertyIcon,
   UserCirclePropertyIcon,
-  UserPropertyIcon,
   UserSquarePropertyIcon,
   WorkflowsPropertyIcon,
 } from "./properties";
@@ -71,17 +87,7 @@ import { CopyLinkIcon } from "./actions/copy-link";
 import { LabelFilledIcon } from "./properties/label-filled-icon";
 import { PiChatLogo, PlaneNewIcon, WikiIcon } from "./sub-brand";
 // Workspace icons
-import {
-  AnalyticsIcon,
-  ArchiveIcon,
-  DashboardIcon,
-  DraftIcon,
-  HomeIcon,
-  InboxIcon,
-  MultipleStickyIcon,
-  ProjectIcon,
-  YourWorkIcon,
-} from "./workspace";
+import { MultipleStickyIcon } from "./workspace";
 
 export const ICON_REGISTRY = {
   // Sub-brand icons

@@ -45,7 +45,7 @@ export const MyChecklistPanel = observer(function MyChecklistPanel({ workspaceSl
         {data?.map((item) => (
           <li
             key={item.id}
-            className="flex items-start gap-2.5 rounded-md px-2 py-1.5 hover:bg-layer-transparent-hover"
+            className="-mx-2 flex items-start gap-2.5 rounded-md px-2 py-1.5 hover:bg-layer-transparent-hover"
           >
             <Checkbox
               checked={false}

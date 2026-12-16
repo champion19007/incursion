@@ -6,25 +6,22 @@
 
 import { useParams, usePathname } from "next/navigation";
 
-/**
- * Custom hook to detect different workspace paths
- * @returns Object containing boolean flags for different workspace paths
- */
+/** Docs owns the workspace Docs pages and every project's pages and Goals & ideas. */
+export const isDocsPathname = (pathname: string, workspaceSlug: string) =>
+  pathname.startsWith(`/${workspaceSlug}/docs`) || /\/projects\/[^/]+\/(pages|planning)(\/|$)/.test(pathname);
+
+/** Which part of the app rail a workspace path belongs to. */
 export const useWorkspacePaths = () => {
   const { workspaceSlug } = useParams();
   const pathname = usePathname();
+  const slug = workspaceSlug?.toString() ?? "";
 
-  const isSettingsPath = pathname.includes(`/${workspaceSlug}/settings`);
-  const isWikiPath = pathname.includes(`/${workspaceSlug}/wiki`);
-  const isAiPath = pathname.includes(`/${workspaceSlug}/pi-chat`);
-  const isProjectsPath = pathname.includes(`/${workspaceSlug}/`) && !isWikiPath && !isAiPath && !isSettingsPath;
-  const isNotificationsPath = pathname.includes(`/${workspaceSlug}/notifications`);
+  const isSettingsPath = pathname.includes(`/${slug}/settings`);
+  const isDocsPath = isDocsPathname(pathname, slug);
+  const isAgentPath = pathname.startsWith(`/${slug}/agent`);
+  const isNotificationsPath = pathname.includes(`/${slug}/notifications`);
+  const isProjectsPath =
+    pathname.includes(`/${slug}/`) && !isDocsPath && !isAgentPath && !isSettingsPath && !isNotificationsPath;
 
-  return {
-    isSettingsPath,
-    isWikiPath,
-    isAiPath,
-    isProjectsPath,
-    isNotificationsPath,
-  };
+  return { isSettingsPath, isDocsPath, isAgentPath, isProjectsPath, isNotificationsPath };
 };

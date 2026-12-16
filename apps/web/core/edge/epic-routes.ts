@@ -35,7 +35,7 @@ route("GET", "/api/workspaces/:slug/epics", async (_request, context, { slug }) 
   const epics = (
     await rows(
       s.copy,
-      `SELECT w.id, w.name, w.project_id, w.sequence_id, w.assignee_ids, w.label_ids, w.target_date, w.updated_at,
+      `SELECT w.id, w.name, w.project_id, w.sequence_id, w.assignee_ids, w.label_ids, w.start_date, w.target_date, w.updated_at,
          p.identifier, st.name AS state_name, st.state_group
        FROM agile_items a JOIN work_items w ON w.id = a.id JOIN projects p ON p.id = w.project_id
        LEFT JOIN states st ON st.id = w.state_id
@@ -83,12 +83,15 @@ route("GET", "/api/workspaces/:slug/epics", async (_request, context, { slug }) 
         state_group: String(epic.state_group ?? "backlog"),
         owner_ids: ids(epic.assignee_ids),
         label_ids: ids(epic.label_ids),
+        start_date: (epic.start_date as string | null) ?? null,
         target_date: (epic.target_date as string | null) ?? null,
         updated_at: iso(epic.updated_at),
         stories: totals.total,
         completed_stories: totals.completed,
         points: Number(totals.points),
         completed_points: Number(totals.completed_points),
+        // Which work items are its stories, so a board card can name its epic.
+        story_ids: (storiesOf.get(String(epic.id)) ?? []).map((story) => String(story.id)),
       };
     }),
   };

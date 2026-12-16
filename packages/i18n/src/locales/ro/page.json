@@ -42,36 +42,6 @@
         }
       }
     },
-    "toasts": {
-      "errors": {
-        "wrong_name": "Numele notiței nu poate avea mai mult de 100 de caractere.",
-        "already_exists": "Există deja o notiță fără descriere"
-      },
-      "created": {
-        "title": "Notiță creată",
-        "message": "Notița a fost creată cu succes"
-      },
-      "not_created": {
-        "title": "Notița nu a fost creată",
-        "message": "Notița nu a putut fi creată"
-      },
-      "updated": {
-        "title": "Notiță actualizată",
-        "message": "Notița a fost actualizată cu succes"
-      },
-      "not_updated": {
-        "title": "Notița nu a fost actualizată",
-        "message": "Notița nu a putut fi actualizată"
-      },
-      "removed": {
-        "title": "Notiță eliminată",
-        "message": "Notița a fost eliminată cu succes"
-      },
-      "not_removed": {
-        "title": "Notița nu a fost eliminată",
-        "message": "Notița nu a putut fi eliminată"
-      }
-    },
     "open_button": "Deschide panoul de navigare",
     "close_button": "Închide panoul de navigare",
     "outline_floating_button": "Deschide conturul"

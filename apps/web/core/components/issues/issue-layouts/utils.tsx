@@ -52,6 +52,7 @@ import { renderFormattedDate, getFileURL } from "@plane/utils";
 // store
 import { store } from "@/lib/store-context";
 import { ISSUE_FILTER_DEFAULT_DATA } from "@/store/issue/helpers/base-issues.store";
+import { boardStates } from "@/lib/workflow-templates";
 import { DEFAULT_DISPLAY_PROPERTIES } from "@/store/issue/issue-details/sub_issues_filter.store";
 // constants
 import { ISSUE_GROUP_BY_OPTIONS } from "@plane/constants";
@@ -239,9 +240,12 @@ const getModuleColumns = (): IGroupByColumn[] | undefined => {
 };
 
 const getStateColumns = ({ projectId }: TGetColumns): IGroupByColumn[] | undefined => {
-  const { getProjectStates, projectStates } = store.state;
-  const _states = projectId ? getProjectStates(projectId) : projectStates;
-  if (!_states) return;
+  const { getProjectStates, projectStates, boardWorkflow } = store.state;
+  const all = projectId ? getProjectStates(projectId) : projectStates;
+  if (!all) return;
+  // A project's board shows one workflow at a time; the workspace views (no project) show every state.
+  const boardProjectId = projectId ?? store.router.projectId;
+  const _states = boardProjectId ? boardStates(all, boardWorkflow[boardProjectId]) : all;
   // map project states to group by columns
   return _states.map((state) => ({
     id: state.id,

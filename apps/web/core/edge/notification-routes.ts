@@ -67,11 +67,12 @@ const toNotification = (row: TRow, s: TScope, names: Map<string, string>) => {
     triggered_by: actor,
     triggered_by_details: {
       id: actor,
-      display_name: names.get(actor) ?? "",
-      first_name: names.get(actor) ?? "",
+      // SLA alerts come from the server itself ("system"), shown as the SLA.
+      display_name: actor === "system" ? "SLA" : (names.get(actor) ?? ""),
+      first_name: actor === "system" ? "SLA" : (names.get(actor) ?? ""),
       last_name: "",
       avatar_url: "",
-      is_bot: false,
+      is_bot: actor === "system",
     },
     read_at: row.read_at === null ? undefined : iso(row.read_at),
     archived_at: row.archived_at === null ? undefined : iso(row.archived_at),

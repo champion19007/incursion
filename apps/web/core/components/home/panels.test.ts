@@ -15,7 +15,7 @@ describe("parsePanels", () => {
   });
 
   it("keeps known panels in panel order and drops unknown ones", () => {
-    expect(parsePanels('["stickies","gone","open_work"]')).toEqual(["open_work", "stickies"]);
+    expect(parsePanels('["recents","gone","open_work"]')).toEqual(["open_work", "recents"]);
     expect(parsePanels("[]")).toEqual([]);
   });
 });
@@ -38,9 +38,9 @@ describe("homeLayout", () => {
   });
 
   it("puts the optional panels under the My work panels", () => {
-    const layout = homeLayout(["open_work", "checklist", "quick_links", "recents", "stickies"]);
+    const layout = homeLayout(["open_work", "checklist", "quick_links", "recents"]);
     expect(layout.columns).toEqual([
-      ["open_work", "quick_links", "stickies"],
+      ["open_work", "quick_links"],
       ["checklist", "recents"],
     ]);
     expect(layout.columnCount).toBe(2);

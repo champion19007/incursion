@@ -18,7 +18,6 @@ import { SettingsHeading } from "@/components/settings/heading";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUserPermissions } from "@/hooks/store/user";
 // local imports
-import { ExportsWorkspaceSettingsHeader } from "./header";
 
 function ExportsPage() {
   // store hooks
@@ -41,7 +40,7 @@ function ExportsPage() {
   }
 
   return (
-    <SettingsContentWrapper header={<ExportsWorkspaceSettingsHeader />} hugging>
+    <SettingsContentWrapper hugging>
       <PageHead title={pageTitle} />
       <div
         className={cn("flex w-full flex-col gap-y-6", {

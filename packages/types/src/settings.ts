@@ -18,6 +18,7 @@ export type TWorkspaceSettingsTabs =
   | "security"
   | "imports"
   | "labels"
+  | "workflows"
   | "integrations";
 export type TWorkspaceSettingsItem = {
   key: TWorkspaceSettingsTabs;
@@ -30,17 +31,13 @@ export type TWorkspaceSettingsItem = {
 export type TProjectSettingsTabs =
   | "general"
   | "members"
-  | "features_cycles"
-  | "features_modules"
-  | "features_views"
-  | "features_pages"
-  | "features_intake"
-  | "features_more"
+  | "features"
   | "states"
   | "labels"
   | "sections"
   | "estimates"
   | "templates"
+  | "slas"
   | "automations";
 export type TProjectSettingsItem = {
   key: TProjectSettingsTabs;

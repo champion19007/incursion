@@ -28,7 +28,7 @@ const pickVariant = (): TVariant => {
 
 /**
  * A logo reveal over the app while it loads: about 4 s the first time, under 1 s after that. The
- * Incursion name breaks up and its blue dot and orange o fall into the mark. The app keeps loading
+ * Incursion name breaks up and its dot and o fall into the mark. The app keeps loading
  * underneath. Any click or key skips it.
  */
 export function StartupIntro() {
@@ -73,7 +73,7 @@ export function StartupIntro() {
           <g className="qq-intro__glide">
             <g className="qq-intro__o-fall">
               <g className="qq-intro__o-merge">
-                <circle cx="1936" cy="841" r="340" fill="#f97316" />
+                <circle cx="1936" cy="841" r="340" fill="currentColor" fillOpacity="0.45" />
                 {/* The hole of the o, in the background colour; it shrinks so the o fills from its edge. */}
                 <circle className="qq-intro__o-hole" cx="1936" cy="841" r="230" fill="#050505" />
               </g>
@@ -82,7 +82,7 @@ export function StartupIntro() {
               <g className="qq-intro__dot-merge">
                 {/* The gap between the two worlds, in the background colour. */}
                 <circle cx="1776" cy="681" r="305" fill="none" stroke="#050505" strokeWidth="50" />
-                <circle cx="1776" cy="681" r="280" fill="#2563eb" />
+                <circle cx="1776" cy="681" r="280" fill="currentColor" />
               </g>
             </g>
           </g>

@@ -168,15 +168,6 @@
     "analytics_no_intake": {
       "title": "접수를 설정하여 들어오는 요청을 관리하고 승인 및 거부 방법을 추적하세요"
     },
-    "home_widget_stickies": {
-      "title": "아이디어를 적고, 영감을 포착하거나, 번뜩이는 생각을 기록하세요. 스티커를 추가하여 시작하세요."
-    },
-    "stickies": {
-      "title": "아이디어를 즉시 캡처",
-      "description": "빠른 메모와 할 일을 위한 스티커를 만들고 어디를 가든 함께 가지고 다니세요.",
-      "cta_primary": "첫 번째 스티커 만들기",
-      "cta_secondary": "문서"
-    },
     "active_cycles": {
       "title": "활성 사이클 없음",
       "description": "현재 진행 중인 사이클이 없습니다. 오늘 날짜가 포함된 경우 활성 사이클이 여기에 표시됩니다."

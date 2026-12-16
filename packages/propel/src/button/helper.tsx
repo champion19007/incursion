@@ -13,7 +13,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "border border-accent-strong bg-accent-primary text-on-color hover:bg-accent-primary-hover active:bg-accent-primary-active disabled:border-subtle disabled:bg-layer-disabled disabled:text-on-color-disabled",
+          "border border-accent-strong bg-accent-primary text-on-accent hover:bg-accent-primary-hover active:bg-accent-primary-active disabled:border-subtle disabled:bg-layer-disabled disabled:text-on-color-disabled",
         "error-fill":
           "bg-danger-primary text-on-color hover:bg-danger-primary-hover active:bg-danger-primary-active disabled:bg-layer-disabled disabled:text-disabled",
         "error-outline":

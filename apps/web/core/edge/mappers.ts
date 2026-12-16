@@ -7,7 +7,7 @@
 // Rows of the synced copy (snake_case, 0/1 flags, JSON id lists, seconds) to the shapes the
 // existing UI expects, and the UI's request bodies back to sync operation fields.
 
-import type { TRow } from "@plane/edge-sync";
+import { parseSlaHours, type TRow } from "@plane/edge-sync";
 
 /** Seconds since the epoch to an ISO string. */
 export const iso = (seconds: unknown): string => new Date(Number(seconds) * 1000).toISOString();
@@ -57,7 +57,8 @@ export const toProject = (
   members: context.memberIds,
   // Features not on edge yet are switched off, which hides them in the project's navigation.
   cycle_view: row.cycle_view === undefined ? true : Boolean(row.cycle_view),
-  module_view: row.module_view === undefined ? true : Boolean(row.module_view),
+  // Modules are retired: off everywhere, whatever the project saved. Objectives link epics instead.
+  module_view: false,
   issue_views_view: row.issue_views_view === undefined ? true : Boolean(row.issue_views_view),
   // Optional modules, off unless the project switched them on.
   agile_view: Boolean(row.agile_view),
@@ -74,6 +75,7 @@ export const toProject = (
   default_state: context.defaultStateId,
   estimate: row.estimate ? String(row.estimate) : null,
   due_soon_days: Number(row.due_soon_days ?? 0),
+  sla_hours: parseSlaHours(row.sla_hours),
   intake_count: context.intakeCount ?? 0,
   archive_in: 0,
   close_in: 0,
@@ -94,6 +96,7 @@ export const toState = (row: TRow, context: TMapContext) => ({
   workspace_id: context.workspaceId,
   sequence: Number(row.sort_order),
   order: Number(row.sort_order),
+  workflow: String(row.workflow ?? "Default"),
 });
 
 export const toLabel = (row: TRow, context: TMapContext) => ({
@@ -116,7 +119,13 @@ export const toSection = (row: TRow, context: TMapContext) => ({
 
 export const toWorkItem = (
   row: TRow,
-  extra: { subIssuesCount?: number; stateGroup?: string | null; linkCount?: number; attachmentCount?: number } = {}
+  extra: {
+    subIssuesCount?: number;
+    subIssuesDoneCount?: number;
+    stateGroup?: string | null;
+    linkCount?: number;
+    attachmentCount?: number;
+  } = {}
 ) => ({
   id: String(row.id),
   sequence_id: Number(row.sequence_id),
@@ -129,7 +138,9 @@ export const toWorkItem = (
   label_ids: ids(row.label_ids),
   assignee_ids: ids(row.assignee_ids),
   estimate_point: row.estimate_point ? String(row.estimate_point) : null,
+  sla_started_at: row.sla_started_at === null || row.sla_started_at === undefined ? null : Number(row.sla_started_at),
   sub_issues_count: extra.subIssuesCount ?? 0,
+  sub_issues_done_count: extra.subIssuesDoneCount ?? 0,
   // The work item page shows its Links and Attachments sections only when these are above 0.
   attachment_count: extra.attachmentCount ?? 0,
   link_count: extra.linkCount ?? 0,
@@ -389,6 +400,7 @@ export const PROJECT_FIELDS = {
   inbox_view: "inbox_view",
   page_view: "page_view",
   due_soon_days: "due_soon_days",
+  sla_hours: "sla_hours",
 };
 export const STATE_FIELDS = {
   name: "name",
@@ -396,6 +408,7 @@ export const STATE_FIELDS = {
   group: "state_group",
   sequence: "sort_order",
   default: "is_default",
+  workflow: "workflow",
 };
 export const LABEL_FIELDS = { name: "name", color: "color", sort_order: "sort_order" };
 export const SECTION_FIELDS = { name: "name", sort_order: "sort_order" };

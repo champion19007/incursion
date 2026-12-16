@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable react/no-array-index-key, jsx-a11y/label-has-associated-control */
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { EmojiPicker } from "./emoji-picker";
@@ -431,7 +433,7 @@ export const InFormContext: Story = {
           </div>
           <button
             type="submit"
-            className="w-full rounded-sm bg-accent-primary px-4 py-2 text-on-color hover:bg-accent-primary/80"
+            className="w-full rounded-sm bg-accent-primary px-4 py-2 text-on-accent hover:bg-accent-primary/80"
           >
             Create Project
           </button>

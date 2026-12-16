@@ -21,6 +21,8 @@ const SOURCE: Record<string, string> = {
   module: "modules",
   view: "views",
   page: "pages",
+  // A pinned work item (Shortcut's "Pin Story").
+  issue: "work_items",
 };
 
 const parseJson = (value: unknown) => {

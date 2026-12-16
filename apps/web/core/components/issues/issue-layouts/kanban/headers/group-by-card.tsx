@@ -36,6 +36,8 @@ interface IHeaderGroupByCard {
   isEpic?: boolean;
   /** Shown in place of the plain count while the column is open. */
   totals?: React.ReactNode;
+  /** Wraps the column name, e.g. in its hover card. */
+  renderTitle?: (title: React.ReactElement) => React.ReactNode;
 }
 
 export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHeaderGroupByCard) {
@@ -51,6 +53,7 @@ export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHea
     disableIssueCreation,
     addIssuesToView,
     totals,
+    renderTitle = (node) => node,
     isEpic = false,
   } = props;
   const verticalAlignPosition = sub_group_by ? false : collapsedGroups?.group_by.includes(column_id);
@@ -111,7 +114,7 @@ export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHea
         />
       )}
       <div
-        className={`relative flex flex-shrink-0 gap-1 py-1.5 ${
+        className={`relative flex flex-shrink-0 cursor-default gap-1 py-1.5 ${
           verticalAlignPosition ? `w-[44px] flex-col items-center` : `w-full flex-row items-center`
         }`}
       >
@@ -121,18 +124,24 @@ export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHea
 
         <div
           className={`relative flex gap-1 ${
-            verticalAlignPosition ? `flex-col items-center` : `w-full flex-row items-baseline overflow-hidden`
+            verticalAlignPosition
+              ? `flex-col items-center`
+              : totals
+                ? `w-full flex-col overflow-hidden` // like Shortcut: the name, then its counts below
+                : `w-full flex-row items-baseline overflow-hidden`
           }`}
         >
-          <div
-            className={`line-clamp-1 inline-block truncate overflow-hidden text-[13px] font-bold text-primary ${
-              verticalAlignPosition ? `max-h-[400px] vertical-lr` : ``
-            }`}
-          >
-            {title}
-          </div>
+          {renderTitle(
+            <div
+              className={`line-clamp-1 inline-block cursor-default truncate overflow-hidden text-13 font-semibold text-primary ${
+                verticalAlignPosition ? `max-h-[400px] vertical-lr` : ``
+              }`}
+            >
+              {title}
+            </div>
+          )}
           {totals && !verticalAlignPosition ? (
-            <div className="flex-shrink-0 pl-2">{totals}</div>
+            <div className="flex-shrink-0">{totals}</div>
           ) : (
             <div
               className={`flex-shrink-0 text-13 font-medium text-tertiary ${verticalAlignPosition ? `pr-0.5` : `pl-2`}`}

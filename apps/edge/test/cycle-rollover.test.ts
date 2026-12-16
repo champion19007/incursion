@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { workspaceStub } from "../src/auth/stub";
 import { expectCommitted, op, setupProject, uuid } from "./sync-helpers";
 
+// Dates are far ahead: an ended cycle takes no new work items, so past dates would make the setup fail.
 describe("cycle rollover", () => {
   it("moves an ended cycle's unfinished work to the next cycle, once", async () => {
     const p = await setupProject();
@@ -19,8 +20,8 @@ describe("cycle rollover", () => {
         op("cycle", "create", sprint1, {
           project_id: p.projectId,
           name: "Sprint 1",
-          start_date: "2026-12-01",
-          end_date: "2026-12-14",
+          start_date: "2099-12-01",
+          end_date: "2099-12-14",
         })
       )
     );
@@ -30,8 +31,8 @@ describe("cycle rollover", () => {
         op("cycle", "create", sprint2, {
           project_id: p.projectId,
           name: "Sprint 2",
-          start_date: "2026-12-15",
-          end_date: "2026-12-28",
+          start_date: "2099-12-15",
+          end_date: "2099-12-28",
         })
       )
     );
@@ -55,12 +56,12 @@ describe("cycle rollover", () => {
     const rollOver = (today: string) => runInDurableObject(stub, (instance) => instance.rollOverCycles(today));
 
     // Sprint 1 has not ended yet.
-    expect(await rollOver("2026-12-14")).toBe(0);
-    expect(await rollOver("2026-12-15")).toBe(1);
+    expect(await rollOver("2099-12-14")).toBe(0);
+    expect(await rollOver("2099-12-15")).toBe(1);
     expect(await cycleOf(unfinished)).toBe(sprint2);
     expect(await cycleOf(finished)).toBe(sprint1);
     // Each cycle rolls over once, even if work is put back into it later.
-    expect(await rollOver("2026-12-16")).toBe(0);
+    expect(await rollOver("2099-12-16")).toBe(0);
   });
 
   it("waits for a next cycle before moving anything", async () => {
@@ -72,26 +73,26 @@ describe("cycle rollover", () => {
         op("cycle", "create", sprint, {
           project_id: p.projectId,
           name: "Only",
-          start_date: "2026-12-01",
-          end_date: "2026-12-14",
+          start_date: "2099-12-01",
+          end_date: "2099-12-14",
         })
       )
     );
     const { itemId } = await p.createItem(p.member, { name: "Waiting", cycle_id: sprint });
     const stub = workspaceStub(env, p.workspace.id);
-    expect(await runInDurableObject(stub, (instance) => instance.rollOverCycles("2026-12-20"))).toBe(0);
+    expect(await runInDurableObject(stub, (instance) => instance.rollOverCycles("2099-12-20"))).toBe(0);
     expectCommitted(
       await p.run(
         p.member,
         op("cycle", "create", uuid(), {
           project_id: p.projectId,
           name: "Next",
-          start_date: "2026-12-21",
-          end_date: "2027-01-03",
+          start_date: "2099-12-21",
+          end_date: "2100-01-03",
         })
       )
     );
-    expect(await runInDurableObject(stub, (instance) => instance.rollOverCycles("2026-12-22"))).toBe(1);
+    expect(await runInDurableObject(stub, (instance) => instance.rollOverCycles("2099-12-22"))).toBe(1);
     expect(
       await runInDurableObject(
         stub,

@@ -33,6 +33,7 @@ import { useAppRouter } from "@/hooks/use-app-router";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // plane web imports
 import { CommonProjectBreadcrumbs } from "@/components/breadcrumbs/common";
+import { SpacesPicker, WorkflowPicker } from "./header-pickers";
 
 export const IssuesHeader = observer(function IssuesHeader() {
   const router = useAppRouter();
@@ -87,6 +88,14 @@ export const IssuesHeader = observer(function IssuesHeader() {
               <CountChip count={issuesCount} />
             </Tooltip>
           ) : null}
+          {workspaceSlug && projectId && (
+            <div className="hidden items-center gap-2 md:flex">
+              {currentProjectDetails?.issue_views_view && (
+                <SpacesPicker slug={workspaceSlug.toString()} projectId={projectId.toString()} />
+              )}
+              <WorkflowPicker slug={workspaceSlug.toString()} projectId={projectId.toString()} />
+            </div>
+          )}
         </div>
         {currentProjectDetails?.anchor ? (
           <a

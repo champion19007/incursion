@@ -13,12 +13,14 @@ const epic = (fields: Partial<TEpic>): TEpic => ({
   state_group: "backlog",
   owner_ids: [],
   label_ids: [],
+  start_date: null,
   target_date: null,
   updated_at: "2026-12-01T00:00:00.000Z",
   stories: 0,
   completed_stories: 0,
   points: 0,
   completed_points: 0,
+  story_ids: [],
   ...fields,
 });
 

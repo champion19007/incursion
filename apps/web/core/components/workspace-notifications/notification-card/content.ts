@@ -8,7 +8,14 @@ import { replaceUnderscoreIfSnakeCase } from "@plane/utils";
 import type { TNotificationContentMap } from "@/components/workspace-notifications/sidebar/notification-card/content";
 
 // Additional notification content map for CE (empty - EE extends this)
-export const ADDITIONAL_NOTIFICATION_CONTENT_MAP: TNotificationContentMap = {};
+export const ADDITIONAL_NOTIFICATION_CONTENT_MAP: TNotificationContentMap = {
+  // "SLA missed: Urgent: within 4 hours" (server alerts, Project settings > SLAs).
+  sla: ({ verb, newValue }) => ({
+    action: verb === "breached" ? "missed:" : "at risk:",
+    value: newValue,
+    showConnector: false,
+  }),
+};
 
 // Fallback action renderer for fields not in the map
 export const renderAdditionalAction = (notificationField: string, verb: string | undefined) => {

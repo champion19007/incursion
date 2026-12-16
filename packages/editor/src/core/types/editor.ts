@@ -207,6 +207,7 @@ export type ICollaborativeDocumentEditorProps = Omit<IEditorProps, "initialValue
   ) => void;
   pageRestorationInProgress?: boolean;
   titleRef?: React.MutableRefObject<EditorTitleRefApi | null>;
+  afterTitleSlot?: React.ReactNode;
   isFetchingFallbackBinary?: boolean;
 };
 

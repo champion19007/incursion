@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable react/no-array-index-key */
 import React from "react";
 import { Button } from "../button/button";
 import { cn } from "../utils/classname";

@@ -13,6 +13,7 @@ export const DIGEST_DELAY_MS = 10 * 60 * 1000;
 type TNote = {
   receiver_id: string;
   field: string;
+  verb: string | null;
   is_mention: number;
   new_value: string | null;
   project_id: string;

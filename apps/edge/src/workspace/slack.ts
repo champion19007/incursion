@@ -45,7 +45,8 @@ export const openSlackUrl = (env: TKeyEnv, integrationId: string, sealed: string
 // Messages
 
 /** Slack's mrkdwn needs only these three escaped. */
-const escape = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+export const slackEscape = (value: string) =>
+  value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 const plainText = (html: string) =>
   html
@@ -84,17 +85,17 @@ export const slackLines = (sql: TSqlLike, ops: TCommittedOp[], appOrigin: string
     );
     const reference = `${String(item.identifier)}-${String(item.sequence_id)}`;
     const url = `${appOrigin}/${workspaceSlug}/browse/${reference}`;
-    const link = `<${url}|${escape(`${reference} ${String(item.name)}`)}>`;
-    const who = `*${escape(actor)}*`;
+    const link = `<${url}|${slackEscape(`${reference} ${String(item.name)}`)}>`;
+    const who = `*${slackEscape(actor)}*`;
     let line: string;
     if (op.entity === "comment") {
       const body = plainText(String(op.fields.body_html ?? ""));
       const excerpt = body.length > MAX_EXCERPT ? `${body.slice(0, MAX_EXCERPT)}…` : body;
-      line = `${who} commented on ${link}: ${escape(excerpt)}`;
+      line = `${who} commented on ${link}: ${slackEscape(excerpt)}`;
     } else if (op.type === "create") {
       line = `${who} created ${link}`;
     } else {
-      line = `${who} moved ${link} to *${escape(String(item.state ?? "no state"))}*`;
+      line = `${who} moved ${link} to *${slackEscape(String(item.state ?? "no state"))}*`;
     }
     lines.set(op.projectId, [...(lines.get(op.projectId) ?? []), line]);
   }

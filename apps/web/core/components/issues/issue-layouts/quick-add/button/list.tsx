@@ -16,11 +16,11 @@ export const ListQuickAddIssueButton = observer(function ListQuickAddIssueButton
   const { t } = useTranslation();
   return (
     <Row
-      className="flex w-full cursor-pointer items-center gap-2 bg-layer-transparent py-3 hover:bg-layer-transparent-hover"
+      className="flex h-9 w-full cursor-pointer items-center gap-2 bg-layer-transparent text-tertiary transition-colors hover:bg-layer-transparent-hover hover:text-secondary"
       onClick={onClick}
     >
       <PlusIcon className="h-3.5 w-3.5 stroke-2" />
-      <span className="text-13 font-medium">{isEpic ? t("epic.new") : t("issue.new")}</span>
+      <span className="text-13">{isEpic ? t("epic.new") : t("issue.new")}</span>
     </Row>
   );
 });

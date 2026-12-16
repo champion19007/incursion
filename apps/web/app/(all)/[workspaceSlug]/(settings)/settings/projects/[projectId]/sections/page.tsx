@@ -18,7 +18,6 @@ import { useProject } from "@/hooks/store/use-project";
 import { useSection } from "@/hooks/store/use-section";
 import { useUserPermissions } from "@/hooks/store/user";
 // local imports
-import { SectionsProjectSettingsHeader } from "./header";
 
 function SectionsSettingsPage() {
   // router
@@ -46,7 +45,7 @@ function SectionsSettingsPage() {
   }
 
   return (
-    <SettingsContentWrapper header={<SectionsProjectSettingsHeader />}>
+    <SettingsContentWrapper>
       <PageHead title={pageTitle} />
       <div className="size-full">
         <ProjectSettingsSectionList />

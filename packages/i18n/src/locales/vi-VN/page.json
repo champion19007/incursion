@@ -42,36 +42,6 @@
         }
       }
     },
-    "toasts": {
-      "errors": {
-        "wrong_name": "Tên ghi chú không được dài hơn 100 ký tự.",
-        "already_exists": "Đã tồn tại một ghi chú không có mô tả"
-      },
-      "created": {
-        "title": "Đã tạo ghi chú",
-        "message": "Ghi chú đã được tạo thành công"
-      },
-      "not_created": {
-        "title": "Không tạo được ghi chú",
-        "message": "Không thể tạo ghi chú"
-      },
-      "updated": {
-        "title": "Đã cập nhật ghi chú",
-        "message": "Ghi chú đã được cập nhật thành công"
-      },
-      "not_updated": {
-        "title": "Không cập nhật được ghi chú",
-        "message": "Không thể cập nhật ghi chú"
-      },
-      "removed": {
-        "title": "Đã xóa ghi chú",
-        "message": "Ghi chú đã được xóa thành công"
-      },
-      "not_removed": {
-        "title": "Không xóa được ghi chú",
-        "message": "Không thể xóa ghi chú"
-      }
-    },
     "open_button": "Mở bảng điều hướng",
     "close_button": "Đóng bảng điều hướng",
     "outline_floating_button": "Mở phác thảo"

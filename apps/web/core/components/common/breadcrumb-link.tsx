@@ -76,7 +76,7 @@ export const BreadcrumbLink = observer(function BreadcrumbLink(props: Props) {
 
   if (href) {
     return (
-      <Link href={href}>
+      <Link href={href} className="max-w-full min-w-0 overflow-hidden">
         <ItemWrapper {...itemWrapperProps}>{content}</ItemWrapper>
       </Link>
     );

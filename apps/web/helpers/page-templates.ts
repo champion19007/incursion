@@ -116,6 +116,114 @@ export const pageTemplates: PageTemplate[] = [
       },
     ],
   },
+  {
+    id: "prd",
+    name: "Product requirements",
+    purpose: "Define a product's purpose, users, features and how success is measured.",
+    sections: [
+      { heading: "Problem", prompt: "Who has this problem, how often, and what it costs them today." },
+      {
+        heading: "Goals and non-goals",
+        prompt: "What this release must achieve, and what it deliberately leaves out.",
+      },
+      { heading: "Users and scenarios", prompt: "Describe the main users and the situations they use this in." },
+      { heading: "Requirements", prompt: "List each requirement with its priority (must, should, could)." },
+      { heading: "Success metrics", prompt: "Name each metric, its baseline, its target and when it is measured." },
+      { heading: "Open questions", prompt: "Record what is still undecided and who will decide it." },
+    ],
+  },
+  {
+    id: "tech-design",
+    name: "Technical design",
+    purpose: "Agree on how a change will be built before the work starts.",
+    sections: [
+      { heading: "Summary", prompt: "Describe the change in two or three sentences." },
+      { heading: "Current state", prompt: "How the system works today, and what limits it." },
+      { heading: "Proposed design", prompt: "Components, data, interfaces and the flow between them." },
+      { heading: "Alternatives", prompt: "Other approaches considered and why they were not chosen." },
+      { heading: "Risks and rollout", prompt: "Migration, testing, monitoring and how to roll back." },
+    ],
+  },
+  {
+    id: "one-on-one",
+    name: "1:1 meeting",
+    purpose: "Keep a running agenda and notes for one-to-one meetings.",
+    sections: [
+      { heading: "Their topics", prompt: "What they want to talk about first." },
+      { heading: "My topics", prompt: "Feedback, updates or questions to raise." },
+      { heading: "Growth", prompt: "Progress on goals, skills or projects they want to grow in." },
+      { heading: "Action items", prompt: "Who does what before the next meeting." },
+    ],
+  },
+  {
+    id: "sprint-planning",
+    name: "Sprint planning",
+    purpose: "Choose the sprint goal, check capacity and agree on the work.",
+    sections: [
+      { heading: "Sprint goal", prompt: "One sentence on what this sprint should achieve." },
+      { heading: "Capacity", prompt: "Who is available, for how many days, and planned time off." },
+      { heading: "Committed work", prompt: "Link the work items the team commits to, highest priority first." },
+      { heading: "Risks and dependencies", prompt: "What could block the goal, and who is following it up." },
+    ],
+  },
+  {
+    id: "project-kickoff",
+    name: "Project kickoff",
+    purpose: "Align the team on a project's vision, scope, roles and milestones.",
+    sections: [
+      { heading: "Why this project", prompt: "The problem, the opportunity and why now." },
+      { heading: "Scope", prompt: "What is in, what is out, and how changes to scope are decided." },
+      { heading: "Team and roles", prompt: "Who owns, decides, builds and reviews." },
+      { heading: "Milestones", prompt: "Key dates and what is delivered at each." },
+      { heading: "Ways of working", prompt: "Meetings, channels and how progress is reported." },
+    ],
+  },
+  {
+    id: "standup",
+    name: "Daily standup",
+    purpose: "Share progress, plans and blockers in a few minutes a day.",
+    sections: [
+      { heading: "Yesterday", prompt: "What each person finished." },
+      { heading: "Today", prompt: "What each person plans to work on." },
+      { heading: "Blockers", prompt: "What is stuck, and who can help unblock it." },
+    ],
+  },
+  {
+    id: "mvp",
+    name: "MVP ideation",
+    purpose: "Shape the smallest release that tests an idea with real users.",
+    sections: [
+      { heading: "Idea", prompt: "The product idea and the user it is for." },
+      { heading: "Riskiest assumption", prompt: "What must be true for the idea to work." },
+      { heading: "Smallest test", prompt: "The least you can build or show to test that assumption." },
+      { heading: "Success signal", prompt: "What result would make you continue, change course or stop." },
+      { heading: "Release plan", prompt: "Who sees it first, when, and how you will collect feedback." },
+    ],
+  },
+  {
+    id: "okrs",
+    name: "Objectives and key results",
+    purpose: "Set measurable goals for the team and track them through the period.",
+    sections: [
+      { heading: "Period", prompt: "The quarter or period these goals cover." },
+      { heading: "Objective", prompt: "A short, inspiring statement of what you want to achieve." },
+      { heading: "Key results", prompt: "Three to five measurable results, each with a start value and a target." },
+      { heading: "Initiatives", prompt: "The projects and epics expected to move each key result." },
+      { heading: "Check-ins", prompt: "Record progress and confidence at each review." },
+    ],
+  },
+  {
+    id: "postmortem",
+    name: "Incident postmortem",
+    purpose: "Learn from an incident and agree on how to prevent it.",
+    sections: [
+      { heading: "Summary", prompt: "What happened, who was affected and for how long." },
+      { heading: "Timeline", prompt: "Detection, response and resolution, with times." },
+      { heading: "Root cause", prompt: "Why it happened, beyond the first trigger. Focus on systems, not people." },
+      { heading: "What went well", prompt: "What helped detect or fix it quickly." },
+      { heading: "Action items", prompt: "Each fix, its owner and due date, linked to a work item." },
+    ],
+  },
 ];
 
 function escapeHtml(value: string): string {

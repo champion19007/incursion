@@ -39,6 +39,8 @@ interface IHeaderGroupByCard {
   isEpic?: boolean;
   /** Shown in place of the plain count, e.g. items, points and done. */
   totals?: React.ReactNode;
+  /** Wraps the column name, e.g. in its hover card. */
+  renderTitle?: (title: React.ReactElement) => React.ReactNode;
 }
 
 export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHeaderGroupByCard) {
@@ -55,6 +57,7 @@ export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHea
     handleCollapsedGroups,
     isEpic = false,
     totals,
+    renderTitle = (node) => node,
   } = props;
   // states
   const [isOpen, setIsOpen] = useState(false);
@@ -118,7 +121,7 @@ export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHea
           className="relative flex w-full cursor-pointer flex-row items-center gap-1 overflow-hidden"
           onClick={() => handleCollapsedGroups(groupID)}
         >
-          <div className="line-clamp-1 inline-block truncate font-medium text-primary">{title}</div>
+          {renderTitle(<div className="line-clamp-1 inline-block truncate font-medium text-primary">{title}</div>)}
           {totals ? (
             <div className="pl-2">{totals}</div>
           ) : (

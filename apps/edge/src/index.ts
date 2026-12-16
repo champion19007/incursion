@@ -93,7 +93,8 @@ import { isId } from "./workspace/sync/validate";
 import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/rest";
 import { handleMcpMessage, MAX_MCP_BATCH, type TMcpRequest } from "./mcp/handler";
 import { USER_HEADER } from "./workspace/workspace-do";
-import { PUBLIC_PAGE_HEADERS, renderBoard, renderDiscover, renderItem } from "./public-board";
+import { PUBLIC_PAGE_HEADERS, renderBoard, renderDiscover, renderDoc, renderItem } from "./public-board";
+import { PAGE_ANCHOR } from "./workspace/page-extras";
 
 export { AuthDO } from "./auth/auth-do";
 export { WorkspaceDO } from "./workspace/workspace-do";
@@ -1687,34 +1688,96 @@ route("GET", "/api/workspaces/:slug/projects/:projectId/automation-runs", async 
   return json(runs);
 });
 
-route("GET", "/api/workspaces/:slug/projects/:projectId/pages/:pageId/versions", async (request, env, params) => {
-  const { user } = await authenticate(request, env);
-  const { stub } = await resolveWorkspace(env, params.slug!);
-  const versions = unwrap(await stub.pageVersions(user.id, params.pageId!));
-  return json(versions);
-});
+const PAGE = "/api/workspaces/:slug/pages/:pageId";
 
-route(
-  "GET",
-  "/api/workspaces/:slug/projects/:projectId/pages/:pageId/versions/:versionId",
-  async (request, env, params) => {
+for (const prefix of ["/api/workspaces/:slug/projects/:projectId/pages/:pageId", PAGE]) {
+  route("GET", `${prefix}/versions`, async (request, env, params) => {
+    const { user } = await authenticate(request, env);
+    const { stub } = await resolveWorkspace(env, params.slug!);
+    const versions = unwrap(await stub.pageVersions(user.id, params.pageId!));
+    return json(versions);
+  });
+
+  route("GET", `${prefix}/versions/:versionId`, async (request, env, params) => {
     const { user } = await authenticate(request, env);
     const { stub } = await resolveWorkspace(env, params.slug!);
     const version = unwrap(await stub.pageVersion(user.id, params.pageId!, params.versionId!));
     return json(version);
-  }
-);
+  });
 
-route(
-  "POST",
-  "/api/workspaces/:slug/projects/:projectId/pages/:pageId/versions/:versionId/restore",
-  async (request, env, params) => {
+  route("POST", `${prefix}/versions/:versionId/restore`, async (request, env, params) => {
     const { user } = await authenticate(request, env);
     const { stub } = await resolveWorkspace(env, params.slug!);
     unwrap(await stub.restorePageVersion(user.id, params.pageId!, params.versionId!));
     return json({ ok: true });
-  }
-);
+  });
+}
+
+route("GET", `${PAGE}/extras`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.pageExtras(user.id, params.pageId!)));
+});
+
+route("POST", `${PAGE}/views`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  unwrap(await stub.recordPageView(user.id, params.pageId!));
+  return json({ ok: true });
+});
+
+route("PUT", `${PAGE}/follow`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const body = await readJson<{ following?: unknown }>(request);
+  unwrap(await stub.setPageFollow(user.id, params.pageId!, body.following === true));
+  return json({ ok: true });
+});
+
+route("GET", "/api/workspaces/:slug/followed-pages", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json({ page_ids: unwrap(await stub.followedPages(user.id)) });
+});
+
+route("GET", "/api/workspaces/:slug/viewed-pages", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json({ views: unwrap(await stub.viewedPages(user.id)) });
+});
+
+route("POST", `${PAGE}/comments`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const input = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.addPageComment(user.id, params.pageId!, input)), { status: 201 });
+});
+
+route("DELETE", `${PAGE}/comments/:commentId`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  unwrap(await stub.deletePageComment(user.id, params.pageId!, params.commentId ?? ""));
+  return new Response(null, { status: 204 });
+});
+
+route("PUT", `${PAGE}/publish`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const body = await readJson<{ published?: unknown }>(request);
+  return json(unwrap(await stub.setPagePublished(user.id, params.pageId!, body.published === true)));
+});
+
+/**
+ * A published doc, readable without signing in. Not cached: taking a doc down, or making it
+ * private, must hide it at once. ponytail: a DO call per view; cache with a purge if traffic grows.
+ */
+route("GET", "/spaces/pages/:slug/:anchor", async (_request, env, params) => {
+  if (!PAGE_ANCHOR.test(params.anchor ?? "")) return notFoundPage();
+  const workspace = await authStub(env).resolveWorkspace(normaliseSlug(params.slug ?? ""));
+  if (!workspace) return notFoundPage();
+  const doc = await workspaceStub(env, workspace.id).publishedPage(params.anchor!);
+  return doc ? new Response(renderDoc(doc.name, doc.html), { headers: PUBLIC_PAGE_HEADERS }) : notFoundPage();
+});
 
 // Full reload of everything the user may see, with the seq it reflects. Changes go through the
 // WebSocket operation stream only; this route is read-only.

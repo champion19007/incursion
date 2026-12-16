@@ -27,6 +27,9 @@ export interface IStateStore {
   workspaceStates: IState[] | undefined;
   projectStates: IState[] | undefined;
   groupedProjectStates: Record<string, IState[]> | undefined;
+  /** The workflow each project's board shows, by project id, remembered on this device. */
+  boardWorkflow: Record<string, string>;
+  setBoardWorkflow: (projectId: string, workflow: string) => void;
   // computed actions
   getStateById: (stateId: string | null | undefined) => IState | undefined;
   getIntakeStateById: (intakeStateId: string | null | undefined) => IIntakeState | undefined;
@@ -59,12 +62,22 @@ export interface IStateStore {
   getStatePercentageInGroup: (stateId: string | null | undefined) => number | undefined;
 }
 
+const BOARD_WORKFLOW_KEY = "board-workflow";
+const readBoardWorkflow = (): Record<string, string> => {
+  try {
+    return JSON.parse(localStorage.getItem(BOARD_WORKFLOW_KEY) ?? "{}") as Record<string, string>;
+  } catch {
+    return {};
+  }
+};
+
 export class StateStore implements IStateStore {
   stateMap: Record<string, IState> = {};
   intakeStateMap: Record<string, IIntakeState> = {};
   //loaders
   fetchedMap: Record<string, boolean> = {};
   fetchedIntakeMap: Record<string, boolean> = {};
+  boardWorkflow: Record<string, string> = readBoardWorkflow();
   rootStore: RootStore;
   router;
   stateService: ProjectStateService;
@@ -76,6 +89,8 @@ export class StateStore implements IStateStore {
       intakeStateMap: observable,
       fetchedMap: observable,
       fetchedIntakeMap: observable,
+      boardWorkflow: observable,
+      setBoardWorkflow: action,
       // computed
       projectStates: computed,
       groupedProjectStates: computed,
@@ -225,6 +240,11 @@ export class StateStore implements IStateStore {
       set(this.fetchedMap, projectId, true);
     });
     return statesResponse;
+  };
+
+  setBoardWorkflow = (projectId: string, workflow: string) => {
+    this.boardWorkflow[projectId] = workflow;
+    localStorage.setItem(BOARD_WORKFLOW_KEY, JSON.stringify(this.boardWorkflow));
   };
 
   /**

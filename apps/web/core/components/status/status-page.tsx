@@ -80,8 +80,9 @@ function Person({ name }: { name: string }) {
   );
 }
 
-export function StatusPage({ workspaceSlug }: { workspaceSlug: string }) {
-  const [filter, setFilter] = useState(EMPTY_STATUS_FILTER);
+/** With projectId (a project's Agile planning), only that project's stories, in its own workflow to start. */
+export function StatusPage({ workspaceSlug, projectId }: { workspaceSlug: string; projectId?: string }) {
+  const [filter, setFilter] = useState({ ...EMPTY_STATUS_FILTER, workflow: projectId ?? "standard" });
   const [onlyWithStories, setOnlyWithStories] = useState(false);
   const [color, setColor] = useState<TCardColor>("type");
   const [view, setView] = useState<TView>("swimlanes");
@@ -102,7 +103,15 @@ export function StatusPage({ workspaceSlug }: { workspaceSlug: string }) {
   const allColumns = useMemo(() => workflowColumns(filter.workflow, data?.states ?? []), [filter.workflow, data]);
   const columns =
     filter.columns.length === 0 ? allColumns : allColumns.filter((column) => filter.columns.includes(column.key));
-  const items = useMemo(() => filterStatusItems(data?.items ?? [], filter, allColumns), [data, filter, allColumns]);
+  const items = useMemo(
+    () =>
+      filterStatusItems(
+        (data?.items ?? []).filter((item) => !projectId || item.project_id === projectId),
+        filter,
+        allColumns
+      ),
+    [data, filter, allColumns, projectId]
+  );
   const lanes = useMemo(() => statusLanes(items, data?.members ?? [], onlyWithStories), [items, data, onlyWithStories]);
 
   const exportCsv = () => {
@@ -166,7 +175,11 @@ export function StatusPage({ workspaceSlug }: { workspaceSlug: string }) {
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-surface-1 px-page-x py-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="text-13 text-secondary">Who is working on what, across every team&apos;s workflow.</p>
+        <p className="text-13 text-secondary">
+          {projectId
+            ? "Who is working on what in this project, by workflow state."
+            : "Who is working on what, across every team's workflow."}
+        </p>
         <button
           type="button"
           className={cn(planningButton, "inline-flex items-center gap-1.5")}
@@ -188,11 +201,13 @@ export function StatusPage({ workspaceSlug }: { workspaceSlug: string }) {
               onChange={(event) => setFilter({ ...filter, workflow: event.target.value, columns: [] })}
             >
               <option value="standard">Standard</option>
-              {data?.projects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.name}
-                </option>
-              ))}
+              {data?.projects
+                .filter((project) => !projectId || project.id === projectId)
+                .map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
             </select>
           </label>
           <ChecklistFilter

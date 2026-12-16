@@ -12,6 +12,8 @@ import {
   ArrowUpToLine,
   GitBranch,
   Hash,
+  Pin,
+  PinOff,
   Type,
   UserMinus2,
   UserPlus2,
@@ -42,6 +44,7 @@ import {
 // hooks
 import { branchName } from "@/components/power-k/core/branch-name";
 import { useCycle } from "@/hooks/store/use-cycle";
+import { useFavorite } from "@/hooks/store/use-favorite";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useLabel } from "@/hooks/store/use-label";
@@ -199,7 +202,9 @@ export const useMenuItemFactory = (props: MenuItemFactoryProps) => {
     handleUpdate,
     projectIdentifier,
   } = props;
+  const slug = props.workspaceSlug;
   // store hooks
+  const { entityMap, addFavorite, removeFavoriteEntity } = useFavorite();
   const { getProjectStates, getStateById } = useProjectState();
   const { data: currentUser } = useUser();
   const { issueMap } = useIssues();
@@ -454,6 +459,27 @@ export const useMenuItemFactory = (props: MenuItemFactoryProps) => {
       ),
   });
 
+  // Shortcut's "Pin Story": the work item shows under Pinned in the sidebar, for you only.
+  const isPinned = !!entityMap[issue.id];
+  const createPinMenuItem = (): TContextMenuItem => ({
+    key: "pin",
+    title: isPinned ? "Unpin" : "Pin",
+    icon: isPinned ? PinOff : Pin,
+    action: () => {
+      if (!slug) return;
+      const done = isPinned
+        ? removeFavoriteEntity(slug, issue.id)
+        : addFavorite(slug, {
+            entity_type: "issue",
+            entity_identifier: issue.id,
+            project_id: issue.project_id,
+            entity_data: { name: issue.name },
+          });
+      done.catch(() => setToast({ type: TOAST_TYPE.ERROR, title: isPinned ? "Could not unpin" : "Could not pin" }));
+    },
+    shouldRender: !!slug && !!issue.project_id && !issue.archived_at,
+  });
+
   /** The quick edits, cycle and copy groups, in menu order. */
   const createQuickActionGroups = (): TContextMenuItem[][] => [
     [createMoveToStateMenuItem(), createAssignToMeMenuItem(), createMoveToTopMenuItem(), createMoveToBottomMenuItem()],
@@ -462,6 +488,7 @@ export const useMenuItemFactory = (props: MenuItemFactoryProps) => {
       createAddToCycleMenuItem("add-to-next-cycle", "Add to next cycle", nextCycle),
     ],
     createCopyMenuItems(),
+    [createPinMenuItem()],
   ];
 
   const createCopyMenuItems = (): TContextMenuItem[] => [

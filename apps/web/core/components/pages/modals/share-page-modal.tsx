@@ -33,10 +33,12 @@ export const SharePageModal = observer(function SharePageModal(props: Props) {
   const project = projectId?.toString() ?? page.project_ids?.[0] ?? "";
   const {
     project: { getProjectMemberIds, getProjectMemberDetails },
+    workspace: { workspaceMemberIds, getWorkspaceMemberDetails },
   } = useMember();
   const [access, setAccess] = useState<Record<string, TAccess>>({});
   const [saving, setSaving] = useState(false);
-  const members = (getProjectMemberIds(project, true) ?? []).filter((userId) => userId !== page.owned_by);
+  const memberPool = project ? (getProjectMemberIds(project, true) ?? []) : (workspaceMemberIds ?? []);
+  const members = memberPool.filter((userId) => userId !== page.owned_by);
 
   useEffect(() => {
     if (!isOpen || !page.id) return;
@@ -76,14 +78,17 @@ export const SharePageModal = observer(function SharePageModal(props: Props) {
       <div className="flex flex-col gap-3 p-5">
         <h3 className="text-16 font-medium">Share “{getPageName(page.name)}”</h3>
         <p className="text-13 text-secondary">
-          This doc is private. Choose who else in the project may read or edit it.
+          This doc is private. Choose who else in the {project ? "project" : "workspace"} may read or edit it.
         </p>
         {members.length === 0 ? (
-          <p className="text-13 text-secondary">No one else is in this project yet.</p>
+          <p className="text-13 text-secondary">No one else is in this {project ? "project" : "workspace"} yet.</p>
         ) : (
           <div className="flex max-h-80 flex-col gap-1 overflow-y-auto">
             {members.map((userId) => {
-              const name = getProjectMemberDetails(userId, project)?.member.display_name ?? userId;
+              const name =
+                (project
+                  ? getProjectMemberDetails(userId, project)?.member.display_name
+                  : getWorkspaceMemberDetails(userId)?.member.display_name) ?? userId;
               return (
                 <label key={userId} className="flex items-center justify-between gap-3 rounded-sm px-2 py-1.5 text-13">
                   <span className="truncate">{name}</span>

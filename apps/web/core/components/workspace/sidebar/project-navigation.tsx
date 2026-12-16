@@ -5,14 +5,14 @@
  */
 
 import React, { useCallback, useMemo, useState } from "react";
-import { ChevronDown, ListOrdered, ReceiptText, Target } from "lucide-react";
+import { ChevronDown, ReceiptText } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { EUserPermissionsLevel, EUserPermissions } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
-import { CycleIcon, IntakeIcon, ModuleIcon, PageIcon, ViewsIcon, WorkItemsIcon } from "@plane/propel/icons";
+import { CycleIcon, IntakeIcon, ModuleIcon, TimelineLayoutIcon, ViewsIcon, WorkItemsIcon } from "@plane/propel/icons";
 import type { EUserProjectRoles } from "@plane/types";
 // plane ui
 import { SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
@@ -20,8 +20,7 @@ import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
-import { SIDEBAR_AGILE_VIEWS, isHiddenInMode, projectNavPlacement } from "@/lib/workspace-mode";
-import { useLayoutMode } from "@/lib/layout-choice";
+import { SIDEBAR_AGILE_VIEWS } from "@/lib/workspace-mode";
 import { agileViewLabel, agileViews, getAgileView } from "@/helpers/agile-navigation";
 
 export type TNavigationItem = {
@@ -116,32 +115,13 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         shouldRender: project?.issue_views_view ?? false,
         sortOrder: 4,
       },
-      {
-        i18n_key: "sidebar.pages",
-        key: "pages",
-        name: "Pages",
-        href: `/${slug}/projects/${id}/pages`,
-        icon: PageIcon,
-        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER, EUserPermissions.GUEST],
-        shouldRender: project?.page_view ?? false,
-        sortOrder: 5,
-      },
-      {
-        i18n_key: "agile.planning.heading",
-        key: "planning",
-        name: "Goals & ideas",
-        href: `/${slug}/projects/${id}/planning`,
-        icon: Target,
-        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
-        shouldRender: !!project?.planning_view,
-        sortOrder: 7,
-      },
+      // Pages and Goals & ideas live in the Docs panel (the rail's Docs).
       {
         i18n_key: "agile.workbench.agile_planning",
         key: "agile",
         name: "Agile planning",
         href: `/${slug}/projects/${id}/agile`,
-        icon: ListOrdered,
+        icon: TimelineLayoutIcon,
         access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
         shouldRender: !!project?.agile_view,
         sortOrder: 7.5,
@@ -171,12 +151,10 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
   );
 
   // memoized navigation items and adding additional navigation items
-  // Each person's own layout, else the workspace default (lib/layout-choice.ts).
-  const mode = useLayoutMode();
+  // (each project's Features switches decide what shows, in either layout)
   const navigationItemsMemo = useMemo(() => {
     const navigationItems = (slug: string, id: string): TNavigationItem[] => {
-      const all = baseNavigation(slug, id);
-      const navItems = all.filter((item) => !isHiddenInMode(mode, item.key));
+      const navItems = baseNavigation(slug, id);
 
       if (additionalNavigationItems) {
         navItems.push(...additionalNavigationItems(slug, id));
@@ -192,7 +170,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
     );
 
     return sortedNavigationItems;
-  }, [workspaceSlug, projectId, baseNavigation, additionalNavigationItems, mode]);
+  }, [workspaceSlug, projectId, baseNavigation, additionalNavigationItems]);
 
   const isActive = useCallback(
     (item: TNavigationItem) => {
@@ -217,7 +195,6 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
     (item) =>
       item.shouldRender && allowPermissions(item.access, EUserPermissionsLevel.PROJECT, workspaceSlug, project.id)
   );
-  const mainItems = visibleItems.filter((item) => projectNavPlacement(mode, item.key) === "main");
 
   const renderItem = (item: TNavigationItem) => {
     const shouldShowCount = item.key === "intake" && (project.intake_count ?? 0) > 0;
@@ -237,7 +214,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
             <SidebarNavItem isActive={agileActive && !expanded}>
               <div className="flex w-full items-center justify-between gap-1.5 py-[1px]">
                 <span className="flex items-center gap-1.5 text-11 font-medium">
-                  <ListOrdered className="size-4 stroke-[1.5]" />
+                  <TimelineLayoutIcon className="size-4" />
                   {t(item.i18n_key)}
                 </span>
                 <ChevronDown className={`size-3 transition-transform ${expanded ? "" : "-rotate-90"}`} />
@@ -282,5 +259,5 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
     );
   };
 
-  return <>{mainItems.map(renderItem)}</>;
+  return <>{visibleItems.map(renderItem)}</>;
 });

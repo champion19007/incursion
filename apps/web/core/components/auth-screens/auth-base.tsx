@@ -11,7 +11,7 @@ import { AuthFooter } from "./footer";
 import { AuthHeader } from "./header";
 
 const GLOW =
-  "radial-gradient(38rem 26rem at 32% 38%, rgb(37 99 235 / 0.16), transparent 70%), radial-gradient(34rem 24rem at 70% 68%, rgb(249 115 22 / 0.10), transparent 70%)";
+  "radial-gradient(38rem 26rem at 32% 38%, rgb(128 128 128 / 0.14), transparent 70%), radial-gradient(34rem 24rem at 70% 68%, rgb(128 128 128 / 0.08), transparent 70%)";
 
 /** Two faint glows behind the card, in the blue and orange of the mark. Put it first inside a
  * `relative z-10` page wrapper. */

@@ -7,6 +7,48 @@
 export type { ISvgIcons } from "./type";
 export type { IconName } from "./registry";
 export { ICON_REGISTRY } from "./registry";
+// Incursion's own set; these names shadow the older files' exports below.
+export {
+  HomeIcon,
+  InboxIcon,
+  DocsIcon,
+  AgentIcon,
+  SearchIcon,
+  YourWorkIcon,
+  ObjectivesIcon,
+  ReportsIcon,
+  AnalyticsIcon,
+  AutomationsIcon,
+  ArchiveIcon,
+  ProjectIcon,
+  DraftIcon,
+  DashboardIcon,
+  SettingsGlyphIcon,
+  ComposeIcon,
+  WorkItemsIcon,
+  CycleIcon,
+  ModuleIcon,
+  IntakeIcon,
+  ViewsIcon,
+  PageIcon,
+  EpicIcon,
+  ListLayoutIcon,
+  BoardLayoutIcon,
+  CalendarLayoutIcon,
+  SheetLayoutIcon,
+  TimelineLayoutIcon,
+  CardLayoutIcon,
+  GridLayoutIcon,
+  StatePropertyIcon,
+  PriorityPropertyIcon,
+  LabelPropertyIcon,
+  MembersPropertyIcon,
+  UserPropertyIcon,
+  StartDatePropertyIcon,
+  DueDatePropertyIcon,
+  EstimatePropertyIcon,
+  ParentPropertyIcon,
+} from "./incursion-set";
 export * from "./actions";
 export * from "./activity-icon";
 export * from "./ai-icon";

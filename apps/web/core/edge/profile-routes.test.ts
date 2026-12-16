@@ -80,7 +80,6 @@ describe("Your work on edge", () => {
     expect(widgets.data).toEqual([
       { key: "quick_links", name: "Quick links", is_enabled: true, sort_order: 2000 },
       { key: "recents", name: "Recents", is_enabled: true, sort_order: 1000 },
-      { key: "my_stickies", name: "Your stickies", is_enabled: true, sort_order: 500 },
     ]);
     const toggled = await call(context, "PATCH", "/api/workspaces/acme/home-preferences/recents/", {
       is_enabled: false,
@@ -90,7 +89,7 @@ describe("Your work on edge", () => {
 });
 
 describe("screens found stuck in user testing", () => {
-  it("answers project counts, old-style item links, drafts and stickies", async () => {
+  it("answers project counts, old-style item links and drafts", async () => {
     const { context } = await createTestEdge();
     const project = await call(context, "POST", "/api/workspaces/acme/projects/", {
       name: "Launch",
@@ -112,6 +111,5 @@ describe("screens found stuck in user testing", () => {
     expect(meta.data).toEqual({ project_identifier: "LCH", sequence_id: "1" });
 
     expect((await call(context, "GET", "/api/workspaces/acme/draft-issues/")).data).toMatchObject({ results: [] });
-    expect((await call(context, "GET", "/api/workspaces/acme/stickies/")).data).toMatchObject({ results: [] });
   });
 });

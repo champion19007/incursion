@@ -12,12 +12,14 @@ export type TEpic = {
   state_group: string;
   owner_ids: string[];
   label_ids: string[];
+  start_date: string | null;
   target_date: string | null;
   updated_at: string;
   stories: number;
   completed_stories: number;
   points: number;
   completed_points: number;
+  story_ids: string[];
 };
 
 export type TNamed = { id: string; name: string };

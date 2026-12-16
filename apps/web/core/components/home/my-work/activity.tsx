@@ -8,19 +8,24 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
 import type { TNotification } from "@plane/types";
-import { calculateTimeAgo, cn } from "@plane/utils";
+import { Avatar } from "@plane/ui";
+import { cn, getFileURL } from "@plane/utils";
 import { NotificationContent } from "@/components/workspace-notifications/sidebar/notification-card/content";
 import { WorkspaceNotificationService } from "@/services/workspace-notification.service";
 import { ACTIVITY_TABS, filterActivity, groupByDay, mergeActivity, type TActivityTab } from "./helpers";
-import { Panel, PanelEmpty, PanelLoader, useRefreshOnEdgeChange, WorkItemLink } from "./shared";
+import { Panel, PanelLoader, useRefreshOnEdgeChange, WorkItemLink } from "./shared";
 
 const notificationService = new WorkspaceNotificationService();
 const PAGE = 30;
 
-type TProps = { workspaceSlug: string; userId: string; className?: string };
+/** "10:33 am", as Shortcut's feed shows the time of day. */
+const clockTime = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase();
 
-/** What happened on the person's work items (their inbox notifications), newest first, by day. */
-export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug, className }: TProps) {
+type TProps = { workspaceSlug: string; userId: string; className?: string; action?: React.ReactNode };
+
+/** Shortcut's My Activity Feed: what happened on the person's work items (their inbox notifications), by day. */
+export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug, className, action }: TProps) {
   const [tab, setTab] = useState<TActivityTab>("all");
   const [shown, setShown] = useState(PAGE);
   // The inbox lists mentions apart from everything else, so read both and merge them.
@@ -41,8 +46,9 @@ export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug
     <Panel
       title="Activity"
       className={className}
+      action={action}
       tabs={
-        <div role="tablist" aria-label="Activity" className="flex border-b border-subtle px-2">
+        <div role="tablist" aria-label="Activity" className="flex gap-4 border-b border-subtle">
           {ACTIVITY_TABS.map((option) => (
             <button
               key={option.key}
@@ -54,7 +60,7 @@ export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug
                 setShown(PAGE);
               }}
               className={cn(
-                "-mb-px flex-1 border-b-2 px-2 py-2.5 text-12 font-semibold transition-colors",
+                "-mb-px border-b px-0.5 py-2 text-13 transition-colors",
                 tab === option.key
                   ? "border-accent-primary text-primary"
                   : "border-transparent text-tertiary hover:text-secondary"
@@ -67,54 +73,65 @@ export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug
       }
     >
       {isLoading && <PanelLoader />}
-      {data && entries.length === 0 && (
-        <PanelEmpty>
-          {tab === "mentions"
-            ? "No mentions yet."
-            : tab === "comments"
-              ? "No comments on your work items yet."
-              : "No activity on your work items yet."}
-        </PanelEmpty>
-      )}
-      {days.map((day) => (
-        <div key={day.label} className="mb-3 last:mb-0">
-          <h4 className="sticky top-0 bg-surface-1 px-2 py-1 text-12 font-medium text-tertiary">{day.label}</h4>
-          <ul className="flex flex-col gap-1">
-            {day.entries.map((entry) => {
-              const issue = entry.data?.issue;
-              return (
-                <li key={entry.id} className="rounded-md px-2 py-1.5 text-13 hover:bg-layer-transparent-hover">
-                  <p className="line-clamp-2 break-words">
-                    <NotificationContent notification={entry} />
-                  </p>
-                  <div className="mt-0.5 flex items-center gap-2 text-12 text-tertiary">
-                    {issue?.id && (
-                      <WorkItemLink
-                        workspaceSlug={workspaceSlug}
-                        projectId={entry.project ?? null}
-                        issueId={issue.id}
-                        sequenceId={issue.sequence_id ?? 0}
-                        className="flex min-w-0 gap-1 hover:text-secondary"
+      {data &&
+        days.map((day) => (
+          <div key={day.label} className="mb-4 last:mb-0">
+            <h3 className="sticky top-0 z-[1] bg-surface-1 py-2 text-12 font-medium text-secondary">{day.label}</h3>
+            {day.entries.length === 0 && <p className="py-1 text-13 text-tertiary">No activity.</p>}
+            <ul className="flex flex-col">
+              {day.entries.map((entry) => {
+                const issue = entry.data?.issue;
+                const actor = entry.triggered_by_details;
+                return (
+                  <li key={entry.id} className="-mx-2 flex gap-3 rounded-md px-2 py-2 hover:bg-layer-transparent-hover">
+                    <Avatar
+                      name={actor?.display_name || actor?.first_name}
+                      src={getFileURL(actor?.avatar_url ?? "")}
+                      size={24}
+                      shape="circle"
+                      className="flex-shrink-0"
+                    />
+                    <p className="min-w-0 flex-1 text-13 leading-relaxed break-words text-tertiary">
+                      <NotificationContent
+                        notification={entry}
+                        suffix={
+                          issue?.id && (
+                            <>
+                              {" on "}
+                              <WorkItemLink
+                                workspaceSlug={workspaceSlug}
+                                projectId={entry.project ?? null}
+                                issueId={issue.id}
+                                sequenceId={issue.sequence_id ?? 0}
+                                className="inline font-medium text-primary hover:underline"
+                              >
+                                {issue.name}
+                              </WorkItemLink>
+                            </>
+                          )
+                        }
+                      />
+                    </p>
+                    {entry.created_at && (
+                      <time
+                        dateTime={entry.created_at}
+                        title={new Date(entry.created_at).toLocaleString()}
+                        className="flex-shrink-0 pt-0.5 text-12 text-tertiary"
                       >
-                        <span className="flex-shrink-0 font-medium">
-                          {issue.identifier}-{issue.sequence_id}
-                        </span>
-                        <span className="truncate">{issue.name}</span>
-                      </WorkItemLink>
+                        {clockTime(entry.created_at)}
+                      </time>
                     )}
-                    <span className="ml-auto flex-shrink-0">{calculateTimeAgo(entry.created_at ?? null)}</span>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       {entries.length > shown && (
         <button
           type="button"
           onClick={() => setShown(shown + PAGE)}
-          className="mt-2 w-full rounded-md py-1.5 text-12 font-medium text-accent-primary hover:bg-layer-transparent-hover"
+          className="mt-2 w-full rounded-md py-1.5 text-12 font-medium text-secondary hover:bg-layer-transparent-hover hover:text-primary"
         >
           Show more
         </button>

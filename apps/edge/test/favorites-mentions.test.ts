@@ -3,7 +3,9 @@
 
 // Favourites (a person's own shortcuts and folders) and @mention notifications.
 
+import { runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { WORKSPACE_MIGRATIONS } from "../src/workspace/schema";
 import type { TTestUser } from "./helpers";
 import { expectCommitted, expectRejected, op, setupProject, uuid } from "./sync-helpers";
 
@@ -78,6 +80,32 @@ describe("favorites", () => {
       { entity_type: "project" },
     ]);
     expectCommitted(await p.run(p.member, op("favorite", "delete", folderId, {})));
+    expect(await p.sql("SELECT id FROM favorites")).toEqual([]);
+  });
+
+  it("pins a work item, and drops the pin when the work item is deleted", async () => {
+    const p = await setupProject();
+    const item = await p.createItem(p.member);
+    expectCommitted(
+      await p.run(
+        p.member,
+        op("favorite", "create", uuid(), {
+          entity_type: "issue",
+          entity_identifier: item.itemId,
+          project_id: p.projectId,
+        })
+      )
+    );
+    expect(await p.sql("SELECT entity_type, project_id FROM favorites")).toEqual([
+      { entity_type: "issue", project_id: p.projectId },
+    ]);
+    // The rebuilt table (workspace v55) keeps existing favourites.
+    const pinned = WORKSPACE_MIGRATIONS.find((m) => m.version === 55)!;
+    await runInDurableObject(p.stub, (_instance, state) => {
+      state.storage.transactionSync(() => pinned.up(state.storage.sql));
+    });
+    expect(await p.sql("SELECT entity_type FROM favorites")).toEqual([{ entity_type: "issue" }]);
+    expectCommitted(await p.run(p.member, op("work_item", "delete", item.itemId, {})));
     expect(await p.sql("SELECT id FROM favorites")).toEqual([]);
   });
 });

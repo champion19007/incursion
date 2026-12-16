@@ -6,7 +6,7 @@
 
 import { useMemo, useState } from "react";
 import { observer } from "mobx-react";
-import { ArrowUpToLine, Clipboard, History } from "lucide-react";
+import { ArrowUpToLine, ChartNoAxesColumn, Clipboard, History } from "lucide-react";
 // plane imports
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { ToggleSwitch } from "@plane/ui";
@@ -103,6 +103,18 @@ export const PageOptionsDropdown = observer(function PageOptionsDropdown(props: 
           shouldRender: true,
         },
         {
+          key: "analytics",
+          action: () =>
+            router.push(
+              updateQueryParams({
+                paramsToAdd: { [PAGE_NAVIGATION_PANE_TABS_QUERY_PARAM]: "analytics" satisfies TPageNavigationPaneTab },
+              })
+            ),
+          title: "Analytics",
+          icon: ChartNoAxesColumn,
+          shouldRender: true,
+        },
+        {
           key: "export",
           action: () => setIsExportModalOpen(true),
           title: "Export",
@@ -135,17 +147,19 @@ export const PageOptionsDropdown = observer(function PageOptionsDropdown(props: 
       <PageActions
         extraOptions={EXTRA_MENU_OPTIONS}
         optionsOrder={[
-          "full-screen",
-          "sticky-toolbar",
-          "copy-markdown",
-          "version-history",
+          "favorite",
+          "follow",
           "make-a-copy",
-          "move",
           "archive-restore",
           "delete",
-          "toggle-access",
-          "share",
+          "move",
+          "toggle-lock",
+          "copy-markdown",
+          "version-history",
+          "analytics",
           "export",
+          "full-screen",
+          "sticky-toolbar",
         ]}
         page={page}
         storeType={storeType}

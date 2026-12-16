@@ -16,8 +16,6 @@ import { SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
 import { useWorkspaceNavigationPreferences } from "@/hooks/use-navigation-preferences";
-import { isWorkspaceItemShown } from "@/lib/workspace-mode";
-import { useLayoutMode } from "@/lib/layout-choice";
 // plane web imports
 import { getSidebarNavigationItemIcon } from "@/components/workspace/sidebar/helper";
 
@@ -37,8 +35,6 @@ export const SidebarItemBase = observer(function SidebarItemBase({
   const { workspaceSlug } = useParams();
   const { allowPermissions } = useUserPermissions();
   const { isWorkspaceItemPinned } = useWorkspaceNavigationPreferences();
-  // Each person's own layout, else the workspace default (lib/layout-choice.ts).
-  const mode = useLayoutMode();
   const { data } = useUser();
 
   const { toggleSidebar, isExtendedSidebarOpened, toggleExtendedSidebar } = useAppTheme();
@@ -58,7 +54,6 @@ export const SidebarItemBase = observer(function SidebarItemBase({
     "pi_chat",
     "projects",
     "your_work",
-    "stickies",
     "drafts",
     "automations",
     ...(additionalStaticItems || []),
@@ -66,8 +61,6 @@ export const SidebarItemBase = observer(function SidebarItemBase({
   const slug = workspaceSlug?.toString() || "";
 
   if (!allowPermissions(item.access, EUserPermissionsLevel.WORKSPACE, slug)) return null;
-  // Simple mode keeps the workspace sidebar short (lib/workspace-mode.ts).
-  if (!isWorkspaceItemShown(mode, item.key)) return null;
 
   const isPinned = isWorkspaceItemPinned(item.key);
   if (!isPinned && !staticItems.includes(item.key)) return null;

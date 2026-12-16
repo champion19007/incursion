@@ -19,7 +19,7 @@ select optgroup {
   color: var(--txt-primary);
 }
 
-/* stickies and editor colors */
+/* editor colors */
 :root {
   /* text colors */
   --editor-colors-gray-text: #5c5e63;
@@ -250,42 +250,6 @@ html[data-reduce-motion="true"] *::after {
 /* List rows are inline links around a block row, so the row inside gets the outline; cards are blocks. */
 /* Phones and tablets: property chips tall enough to tap, and form fields at 16px so iOS Safari
    does not zoom the page when one is focused. */
-/* Sticky notes look like paper: bright in both themes with dark ink, a soft sheen and shadow, and a
-   small lift on hover (core/components/stickies/sticky/root.tsx). */
-.qq-sticky {
-  border-radius: 10px;
-  color: #1f2328;
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.45), rgb(255 255 255 / 0) 40%);
-  box-shadow:
-    0 1px 1px rgb(0 0 0 / 0.06),
-    0 10px 24px -12px rgb(0 0 0 / 0.45);
-  transition:
-    translate 180ms ease-out,
-    box-shadow 180ms ease-out;
-}
-.qq-sticky:hover {
-  translate: 0 -2px;
-  box-shadow:
-    0 2px 4px rgb(0 0 0 / 0.08),
-    0 18px 32px -14px rgb(0 0 0 / 0.5);
-}
-.qq-sticky .ProseMirror,
-.qq-sticky .ProseMirror * {
-  color: #1f2328;
-}
-.qq-sticky .ProseMirror .is-empty::before,
-.qq-sticky .ProseMirror .is-editor-empty::before {
-  color: rgb(31 35 40 / 0.45);
-}
-.qq-sticky > button,
-.qq-sticky .border-subtle button,
-.qq-sticky .border-subtle svg {
-  color: rgb(31 35 40 / 0.7);
-}
-.qq-sticky .border-subtle {
-  border-color: transparent;
-}
-
 /* Feel: colours ease on hover, and buttons give a little when pressed. Element selectors, so any
    transition a component sets with a class still wins. Menus and dialogs grow out of the click
    point (core/lib/open-motion.ts). */
@@ -360,13 +324,13 @@ html[data-theme*="dark"] :is([data-popper-placement], [role="menu"][class*="roun
   }
 }
 
-/* Page title row (core/components/core/app-header.tsx): the current page is the title, 18px bold,
-   earlier breadcrumbs stay small. */
+/* Page title row (core/components/core/app-header.tsx): the current page is the title, 14px
+   semibold, earlier breadcrumbs stay small and grey. */
 .qq-page-header [data-breadcrumb-last] {
   height: auto;
-  font-size: 18px;
-  line-height: 27px;
-  font-weight: 700;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
 }
 .qq-page-header [data-breadcrumb-last] .max-w-\[150px\] {
   max-width: min(420px, 100%);
@@ -385,8 +349,8 @@ body {
 
 /* Settings forms: bold field labels, 36px inputs with 8px corners on a card fill. */
 .qq-settings h4 {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--txt-primary);
 }
 .qq-settings

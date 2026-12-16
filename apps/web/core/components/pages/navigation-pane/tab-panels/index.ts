@@ -4,15 +4,16 @@
  * See the LICENSE file for details.
  */
 
-export type TPageNavigationPaneTab = "outline" | "info" | "assets";
+export type TPageNavigationPaneTab = "outline" | "info" | "assets" | "comments" | "analytics";
 
-export const PAGE_NAVIGATION_PANE_TABS_LIST: Record<
-  TPageNavigationPaneTab,
-  {
-    key: TPageNavigationPaneTab;
-    i18n_label: string;
-  }
-> = {
+type TTab = {
+  key: TPageNavigationPaneTab;
+  i18n_label: string;
+  /** Shown as is, for tabs without a translation yet. */
+  label?: string;
+};
+
+export const PAGE_NAVIGATION_PANE_TABS_LIST: Record<TPageNavigationPaneTab, TTab> = {
   outline: {
     key: "outline",
     i18n_label: "page_navigation_pane.tabs.outline.label",
@@ -25,13 +26,21 @@ export const PAGE_NAVIGATION_PANE_TABS_LIST: Record<
     key: "assets",
     i18n_label: "page_navigation_pane.tabs.assets.label",
   },
+  comments: {
+    key: "comments",
+    i18n_label: "page_navigation_pane.tabs.comments.label",
+  },
+  analytics: {
+    key: "analytics",
+    i18n_label: "",
+    label: "Analytics",
+  },
 };
 
-export const ORDERED_PAGE_NAVIGATION_TABS_LIST: {
-  key: TPageNavigationPaneTab;
-  i18n_label: string;
-}[] = [
+export const ORDERED_PAGE_NAVIGATION_TABS_LIST: TTab[] = [
   PAGE_NAVIGATION_PANE_TABS_LIST.outline,
   PAGE_NAVIGATION_PANE_TABS_LIST.info,
   PAGE_NAVIGATION_PANE_TABS_LIST.assets,
+  PAGE_NAVIGATION_PANE_TABS_LIST.comments,
+  PAGE_NAVIGATION_PANE_TABS_LIST.analytics,
 ];

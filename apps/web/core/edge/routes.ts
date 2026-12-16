@@ -394,6 +394,8 @@ route("DELETE", "/api/workspaces/:slug/projects/:projectId/sections/:sectionId",
 export const WORK_ITEM_SELECT = `
   SELECT w.*, s.state_group AS state_group,
     (SELECT count(*) FROM work_items c WHERE c.parent_id = w.id) AS sub_count,
+    (SELECT count(*) FROM work_items c JOIN states cs ON cs.id = c.state_id
+      WHERE c.parent_id = w.id AND cs.state_group = 'completed') AS sub_done_count,
     (SELECT count(*) FROM work_item_links l WHERE l.work_item_id = w.id) AS link_count,
     (SELECT count(*) FROM work_item_attachments a WHERE a.work_item_id = w.id) AS attachment_count
   FROM work_items w LEFT JOIN states s ON s.id = w.state_id`;
@@ -404,6 +406,7 @@ export const OUT_OF_INTAKE = "w.id NOT IN (SELECT work_item_id FROM intake_items
 export const toItem = (row: TRow) =>
   toWorkItem(row, {
     subIssuesCount: Number(row.sub_count ?? 0),
+    subIssuesDoneCount: Number(row.sub_done_count ?? 0),
     stateGroup: (row.state_group as string) ?? null,
     linkCount: Number(row.link_count ?? 0),
     attachmentCount: Number(row.attachment_count ?? 0),

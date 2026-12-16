@@ -12,7 +12,7 @@ export default function WorkspaceInitiativesPage() {
   const { workspaceSlug } = useParams();
   return (
     <>
-      <WorkspacePageHead title="Initiatives" />
+      <WorkspacePageHead title="Objectives" />
       <InitiativesPage workspaceSlug={workspaceSlug?.toString() ?? ""} />
     </>
   );

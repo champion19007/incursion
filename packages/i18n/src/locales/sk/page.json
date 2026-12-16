@@ -42,36 +42,6 @@
         }
       }
     },
-    "toasts": {
-      "errors": {
-        "wrong_name": "Názov poznámky nemôže mať viac ako 100 znakov.",
-        "already_exists": "Už existuje poznámka bez popisu"
-      },
-      "created": {
-        "title": "Poznámka bola vytvorená",
-        "message": "Poznámka bola úspešne vytvorená"
-      },
-      "not_created": {
-        "title": "Poznámka nebola vytvorená",
-        "message": "Poznámku sa nepodarilo vytvoriť"
-      },
-      "updated": {
-        "title": "Poznámka bola aktualizovaná",
-        "message": "Poznámka bola úspešne aktualizovaná"
-      },
-      "not_updated": {
-        "title": "Poznámka nebola aktualizovaná",
-        "message": "Poznámku sa nepodarilo aktualizovať"
-      },
-      "removed": {
-        "title": "Poznámka bola odstránená",
-        "message": "Poznámka bola úspešne odstránená"
-      },
-      "not_removed": {
-        "title": "Poznámka nebola odstránená",
-        "message": "Poznámku sa nepodarilo odstrániť"
-      }
-    },
     "open_button": "Otvoriť navigačný panel",
     "close_button": "Zavrieť navigačný panel",
     "outline_floating_button": "Otvoriť osnovu"

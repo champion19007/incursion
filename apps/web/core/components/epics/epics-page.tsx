@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { calculateTimeAgo, cn, renderFormattedDate } from "@plane/utils";
 import { ChecklistFilter } from "@/components/common/checklist-filter";
+import { DisplayColumnsMenu, useDisplayColumns, type TDisplayColumn } from "@/components/common/display-columns";
 import { planningError, planningInput } from "@/components/planning/styles";
 import { agileService } from "@/services/agile.service";
 import {
@@ -48,6 +49,35 @@ const VIEWS: { key: TView; label: string; icon: typeof Rows3 }[] = [
   { key: "kanban", label: "Kanban view", icon: LayoutGrid },
 ];
 const COLUMN_PAGE = 10;
+
+type TEpicColumnKey =
+  | "id"
+  | "name"
+  | "stories"
+  | "points"
+  | "teams"
+  | "owners"
+  | "state"
+  | "progress"
+  | "start"
+  | "target"
+  | "updated";
+/** The table's columns, in order; Start, Target and Last Updated are off until someone turns them on. */
+const TABLE_COLUMNS: TDisplayColumn<TEpicColumnKey>[] = [
+  { key: "id", label: "ID", shown: true },
+  { key: "name", label: "Name", locked: true },
+  { key: "stories", label: "Stories", shown: true },
+  { key: "points", label: "Points", shown: true },
+  { key: "teams", label: "Teams", shown: true },
+  { key: "owners", label: "Owners", shown: true },
+  { key: "state", label: "State", shown: true },
+  { key: "progress", label: "Progress", shown: true },
+  { key: "start", label: "Start" },
+  { key: "target", label: "Target" },
+  { key: "updated", label: "Last Updated" },
+];
+const RIGHT_ALIGNED = new Set<TEpicColumnKey>(["stories", "points"]);
+const date = (value: string | null) => (value ? renderFormattedDate(value) : "-");
 
 const initials = (name: string) =>
   name
@@ -148,6 +178,48 @@ function EpicCard({
   );
 }
 
+function epicCell(
+  key: TEpicColumnKey,
+  epic: TEpic,
+  slug: string,
+  names: Map<string, string>,
+  teams: Map<string, string>
+) {
+  switch (key) {
+    case "id":
+      return <span className="text-secondary">{epic.key}</span>;
+    case "name":
+      return (
+        <Link to={`/${slug}/browse/${epic.key}/`} className="text-primary hover:underline">
+          {epic.name}
+        </Link>
+      );
+    case "stories":
+      return epic.stories;
+    case "points":
+      return epic.points || "-";
+    case "teams":
+      return <span className="text-secondary">{teams.get(epic.project_id)}</span>;
+    case "owners":
+      return <Owners ids={epic.owner_ids} names={names} />;
+    case "state":
+      return epic.state_name;
+    case "progress":
+      return (
+        <span className="flex items-center gap-2">
+          <ProgressBar percent={epicProgress(epic)} />
+          <span className="w-10 text-right text-secondary">{epicProgress(epic)}%</span>
+        </span>
+      );
+    case "start":
+      return date(epic.start_date);
+    case "target":
+      return date(epic.target_date);
+    case "updated":
+      return calculateTimeAgo(epic.updated_at);
+  }
+}
+
 /** "Add Epic +": a name and the project (team) it belongs to. */
 function AddEpic({
   slug,
@@ -222,7 +294,7 @@ function AddEpic({
       <div className="flex gap-2">
         <button
           type="submit"
-          className="rounded-md bg-accent-primary px-3 py-1 text-13 font-semibold text-on-color disabled:opacity-50"
+          className="rounded-md bg-accent-primary px-3 py-1 text-13 font-semibold text-on-accent disabled:opacity-50"
           disabled={!name.trim()}
         >
           Add epic
@@ -235,34 +307,43 @@ function AddEpic({
   );
 }
 
-export function EpicsPage({ workspaceSlug }: { workspaceSlug: string }) {
+/** With projectId (a project's Agile planning), only that project's epics; the layout sits in ?layout=, since ?view= picks the Agile view. */
+export function EpicsPage({ workspaceSlug, projectId }: { workspaceSlug: string; projectId?: string }) {
   const [params, setParams] = useSearchParams();
-  const view: TView =
-    params.get("view") === "kanban" || params.get("view") === "column" ? (params.get("view") as TView) : "table";
+  const layout = params.get("layout");
+  const view: TView = layout === "kanban" || layout === "column" ? layout : "table";
   const [filter, setFilter] = useState(EMPTY_EPIC_FILTER);
   const [groupBy, setGroupBy] = useState<TEpicGroupBy>("none");
   const [expanded, setExpanded] = useState<TEpicColumn | null>(null);
   const [pages, setPages] = useState<Record<string, number>>({});
+  const display = useDisplayColumns("epics", TABLE_COLUMNS);
 
   const { data, error, mutate } = useSWR(["workspace-epics", workspaceSlug], () =>
     agileService.workspaceEpics(workspaceSlug)
   );
   const names = useMemo(() => new Map(data?.members.map((m) => [m.id, m.name])), [data]);
   const teams = useMemo(() => new Map(data?.projects.map((p) => [p.id, p.name])), [data]);
-  const epics = useMemo(() => filterEpics(data?.epics ?? [], filter), [data, filter]);
+  const epics = useMemo(
+    () =>
+      filterEpics(
+        (data?.epics ?? []).filter((epic) => !projectId || epic.project_id === projectId),
+        filter
+      ),
+    [data, filter, projectId]
+  );
   const byColumn = (key: TEpicColumn) => epics.filter((epic) => epicColumn(epic.state_group) === key);
 
   const setView = (next: TView) => {
     const copy = new URLSearchParams(params);
-    if (next === "table") copy.delete("view");
-    else copy.set("view", next);
+    if (next === "table") copy.delete("layout");
+    else copy.set("layout", next);
     setParams(copy, { replace: true });
   };
   const add = (
     <AddEpic
       slug={workspaceSlug}
       projects={data?.projects ?? []}
-      defaultProject={filter.projects.length === 1 ? filter.projects[0] : undefined}
+      defaultProject={projectId ?? (filter.projects.length === 1 ? filter.projects[0] : undefined)}
       onAdded={() => void mutate()}
     />
   );
@@ -280,7 +361,9 @@ export function EpicsPage({ workspaceSlug }: { workspaceSlug: string }) {
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-surface-1 px-page-x py-4">
       <p className="text-13 text-secondary">
-        Large pieces of work across your projects, with how many of their stories are done.
+        {projectId
+          ? "Large pieces of work in this project, with how many of their stories are done."
+          : "Large pieces of work across your projects, with how many of their stories are done."}
       </p>
 
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
@@ -305,13 +388,15 @@ export function EpicsPage({ workspaceSlug }: { workspaceSlug: string }) {
             selected={filter.owners}
             onChange={(owners) => setFilter({ ...filter, owners })}
           />
-          <ChecklistFilter
-            label="Teams"
-            icon={<Users className="size-3.5" />}
-            options={data?.projects ?? []}
-            selected={filter.projects}
-            onChange={(projects) => setFilter({ ...filter, projects })}
-          />
+          {!projectId && (
+            <ChecklistFilter
+              label="Teams"
+              icon={<Users className="size-3.5" />}
+              options={data?.projects ?? []}
+              selected={filter.projects}
+              onChange={(projects) => setFilter({ ...filter, projects })}
+            />
+          )}
           <ChecklistFilter
             label="States"
             icon={<Flag className="size-3.5" />}
@@ -328,6 +413,9 @@ export function EpicsPage({ workspaceSlug }: { workspaceSlug: string }) {
           />
         </div>
         <div className="flex items-end gap-2">
+          {view === "table" && (
+            <DisplayColumnsMenu columns={TABLE_COLUMNS} isShown={display.isShown} toggle={display.toggle} />
+          )}
           {view === "table" && (
             <label className="flex flex-col gap-1">
               <span className="text-12 text-secondary">Group By</span>
@@ -460,46 +548,35 @@ export function EpicsPage({ workspaceSlug }: { workspaceSlug: string }) {
           <table className="w-full min-w-[880px] border-collapse text-13">
             <thead>
               <tr className="border-b border-subtle text-left text-secondary">
-                <th className="py-2 pr-3 font-medium">ID</th>
-                <th className="py-2 pr-3 font-medium">Name</th>
-                <th className="py-2 pr-3 text-right font-medium">Stories</th>
-                <th className="py-2 pr-3 text-right font-medium">Points</th>
-                <th className="py-2 pr-3 font-medium">Teams</th>
-                <th className="py-2 pr-3 font-medium">Owners</th>
-                <th className="py-2 pr-3 font-medium">State</th>
-                <th className="py-2 font-medium">Progress</th>
+                {display.shown.map((column) => (
+                  <th
+                    key={column.key}
+                    className={cn("py-2 pr-3 font-medium", RIGHT_ALIGNED.has(column.key) && "text-right")}
+                  >
+                    {column.label}
+                  </th>
+                ))}
               </tr>
             </thead>
             {groupEpics(epics, groupBy, data).map((group) => (
               <tbody key={group.key}>
                 {groupBy !== "none" && (
                   <tr>
-                    <th colSpan={8} className="bg-layer-1 py-1.5 pl-2 text-left text-12 font-semibold text-secondary">
+                    <th
+                      colSpan={display.shown.length}
+                      className="bg-layer-1 py-1.5 pl-2 text-left text-12 font-semibold text-secondary"
+                    >
                       {group.label} <span className="font-normal text-tertiary">{group.epics.length}</span>
                     </th>
                   </tr>
                 )}
                 {group.epics.map((epic) => (
                   <tr key={`${group.key}-${epic.id}`} className="border-b border-subtle hover:bg-layer-1-hover">
-                    <td className="py-2.5 pr-3 text-secondary">{epic.key}</td>
-                    <td className="py-2.5 pr-3">
-                      <Link to={`/${workspaceSlug}/browse/${epic.key}/`} className="text-primary hover:underline">
-                        {epic.name}
-                      </Link>
-                    </td>
-                    <td className="py-2.5 pr-3 text-right">{epic.stories}</td>
-                    <td className="py-2.5 pr-3 text-right">{epic.points || "-"}</td>
-                    <td className="py-2.5 pr-3 text-secondary">{teams.get(epic.project_id)}</td>
-                    <td className="py-2.5 pr-3">
-                      <Owners ids={epic.owner_ids} names={names} />
-                    </td>
-                    <td className="py-2.5 pr-3">{epic.state_name}</td>
-                    <td className="py-2.5">
-                      <span className="flex items-center gap-2">
-                        <ProgressBar percent={epicProgress(epic)} />
-                        <span className="w-10 text-right text-secondary">{epicProgress(epic)}%</span>
-                      </span>
-                    </td>
+                    {display.shown.map((column) => (
+                      <td key={column.key} className={cn("py-2.5 pr-3", RIGHT_ALIGNED.has(column.key) && "text-right")}>
+                        {epicCell(column.key, epic, workspaceSlug, names, teams)}
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </tbody>

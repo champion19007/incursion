@@ -63,7 +63,7 @@ export interface IProjectPageStore {
   ) => Promise<TPage | undefined>;
   createPage: (pageData: Partial<TPage>) => Promise<TPage | undefined>;
   removePage: (params: { pageId: string; shouldSync?: boolean }) => Promise<void>;
-  movePage: (workspaceSlug: string, projectId: string, pageId: string, newProjectId: string) => Promise<void>;
+  movePage: (workspaceSlug: string, projectId: string, pageId: string, newProjectId: string | null) => Promise<void>;
 }
 
 export class ProjectPageStore implements IProjectPageStore {
@@ -255,7 +255,7 @@ export class ProjectPageStore implements IProjectPageStore {
     const [workspaceSlug, projectId, pageId, options] = args;
     const { trackVisit } = options || {};
     try {
-      if (!workspaceSlug || !projectId || !pageId) return undefined;
+      if (!workspaceSlug || !pageId) return undefined;
 
       const currentPageId = this.getPageById(pageId);
       runInAction(() => {
@@ -329,8 +329,9 @@ export class ProjectPageStore implements IProjectPageStore {
    */
   removePage = async ({ pageId, shouldSync: _shouldSync = true }: { pageId: string; shouldSync?: boolean }) => {
     try {
-      const { workspaceSlug, projectId } = this.store.router;
-      if (!workspaceSlug || !projectId || !pageId) return undefined;
+      const { workspaceSlug, projectId: routeProjectId } = this.store.router;
+      const projectId = this.getPageById(pageId)?.project_ids?.[0] ?? routeProjectId ?? "";
+      if (!workspaceSlug || !pageId) return undefined;
 
       await this.service.remove(workspaceSlug, projectId, pageId);
       runInAction(() => {
@@ -356,11 +357,12 @@ export class ProjectPageStore implements IProjectPageStore {
    * @param {string} pageId
    * @param {string} newProjectId
    */
-  movePage = async (workspaceSlug: string, projectId: string, pageId: string, newProjectId: string) => {
+  movePage = async (workspaceSlug: string, projectId: string, pageId: string, newProjectId: string | null) => {
     try {
       await this.service.move(workspaceSlug, projectId, pageId, newProjectId);
       runInAction(() => {
-        unset(this.data, [pageId]);
+        const page = this.getPageById(pageId);
+        if (page) page.mutateProperties({ project_ids: newProjectId ? [newProjectId] : [] }, false);
       });
     } catch (error) {
       console.error("Unable to move page", error);

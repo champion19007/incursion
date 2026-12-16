@@ -17,9 +17,10 @@ type Props = {
 export function IssueDetailWidgetButton(props: Props) {
   const { icon, title, disabled = false } = props;
   return (
-    <Button variant={"secondary"} disabled={disabled} size="lg">
-      {icon && icon}
-      <span className="text-body-xs-medium">{title}</span>
+    // Quiet, as in Linear: no outline until hovered, so the row reads as tools, not content.
+    <Button variant="ghost" disabled={disabled} size="base" className="text-secondary hover:text-primary">
+      {icon}
+      <span className="text-13">{title}</span>
     </Button>
   );
 }

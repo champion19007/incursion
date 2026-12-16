@@ -58,7 +58,7 @@ export function FiltersDropdown(props: Props) {
                 <div className="hidden @4xl:flex">
                   <Button
                     disabled={disabled}
-                    variant="secondary"
+                    variant="ghost"
                     prependIcon={icon}
                     tabIndex={tabIndex}
                     className="relative"
@@ -75,13 +75,7 @@ export function FiltersDropdown(props: Props) {
                   </Button>
                 </div>
                 <div className="flex @4xl:hidden">
-                  <Button
-                    disabled={disabled}
-                    ref={setReferenceElement}
-                    variant="secondary"
-                    tabIndex={tabIndex}
-                    size="lg"
-                  >
+                  <Button disabled={disabled} ref={setReferenceElement} variant="ghost" tabIndex={tabIndex} size="lg">
                     {miniIcon || title}
                   </Button>
                 </div>

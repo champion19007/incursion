@@ -19,6 +19,7 @@ import { useMember } from "@/hooks/store/use-member";
 import { usePowerK } from "@/hooks/store/use-power-k";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
+import { startPractice } from "../tutorials/tutorial-host";
 
 type TStep = { key: string; title: string; done: boolean; href?: string; onClick?: () => void; adminOnly?: boolean };
 
@@ -89,6 +90,12 @@ export const GettingStarted = observer(function GettingStarted({ workspaceSlug }
       adminOnly: true,
     },
     {
+      key: "practice",
+      title: "Learn by doing in a practice project",
+      done: seen.includes("practice"),
+      onClick: startPractice,
+    },
+    {
       key: "search",
       title: "Find anything with Ctrl K",
       done: seen.includes("search"),
@@ -128,7 +135,7 @@ export const GettingStarted = observer(function GettingStarted({ workspaceSlug }
               <span
                 className={cn(
                   "grid size-4 flex-shrink-0 place-items-center rounded-full border transition-colors",
-                  step.done ? "border-transparent bg-accent-primary text-on-color" : "border-strong"
+                  step.done ? "border-transparent bg-accent-primary text-on-accent" : "border-strong"
                 )}
               >
                 {step.done && <Check className="size-2.5" strokeWidth={3} />}

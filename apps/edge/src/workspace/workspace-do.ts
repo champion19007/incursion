@@ -49,12 +49,23 @@ import {
   yDocToPreviewHtml,
 } from "./pages";
 import { WORKSPACE_MIGRATIONS } from "./schema";
+import {
+  addPageComment,
+  deletePageComment,
+  followedPages,
+  pageExtras,
+  publishedPage,
+  recordPageView,
+  setPageFollow,
+  setPagePublished,
+  viewedPages,
+} from "./page-extras";
 import { cumulativeFlow, timeInState, type TStateChange } from "./insights-flow";
 import { SyncEngine, type TCommitted } from "./sync/engine";
 import { nextSortOrder, projectRole, snapshotFor, type TRow } from "./sync/model";
 import { snapshotWrites } from "./sync/snapshots";
 import { digestsFor, DIGEST_DELAY_MS } from "./email-digest";
-import { chatRequest, isChatUrl, isSlackWorthy, openSlackUrl, sealSlackUrl, slackLines } from "./slack";
+import { chatRequest, isChatUrl, isSlackWorthy, openSlackUrl, sealSlackUrl, slackEscape, slackLines } from "./slack";
 import {
   checkWebhookUrl,
   eventsOf,
@@ -71,6 +82,8 @@ import { applyDelivery, hookAnswer, hookRowId, normalize, sha256Hex, type THookR
 import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
 import { nextLoopDueMs } from "./sync/automation";
 import { computeNextRunAt, dueRecurringRules, nextRecurringDueMs, resolveRecurringStateId } from "./sync/recurrence";
+import { followers } from "./sync/notifications";
+import { dueSlaAlerts, nextSlaAlertMs } from "./sync/sla-alerts";
 import { CLIENT_SCHEMA_VERSION, TABLE, type TOpType } from "@plane/edge-sync";
 import {
   formatRestRow,
@@ -163,7 +176,10 @@ export type TInitiativeView = {
   status: string;
   target_date: string | null;
   created_by: string;
+  created_at: number;
+  updated_at: number;
   module_ids: string[];
+  epic_ids: string[];
   done: number;
   total: number;
   latest_update?: { health: string; body: string; created_at: number; author: string | null } | null;
@@ -533,6 +549,47 @@ export class WorkspaceDO extends DurableObject<Env> {
     return workspace ? ok(workspace) : fail(404, "workspace_not_found");
   }
 
+  // Doc comments, views, follows and publishing (page-extras.ts)
+
+  pageExtras(actorId: string, pageId: string) {
+    return pageExtras(this.sql, actorId, pageId);
+  }
+
+  recordPageView(actorId: string, pageId: string) {
+    return recordPageView(this.sql, actorId, pageId, now());
+  }
+
+  setPageFollow(actorId: string, pageId: string, follow: boolean) {
+    return setPageFollow(this.sql, actorId, pageId, follow, now());
+  }
+
+  followedPages(actorId: string) {
+    return ok(followedPages(this.sql, actorId));
+  }
+
+  viewedPages(actorId: string) {
+    return ok(viewedPages(this.sql, actorId));
+  }
+
+  addPageComment(actorId: string, pageId: string, input: Record<string, unknown>) {
+    return addPageComment(this.sql, actorId, pageId, input, crypto.randomUUID(), now());
+  }
+
+  deletePageComment(actorId: string, pageId: string, commentId: string) {
+    return deletePageComment(this.sql, actorId, pageId, commentId);
+  }
+
+  setPagePublished(actorId: string, pageId: string, publish: boolean) {
+    const anchor = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join(
+      ""
+    );
+    return setPagePublished(this.sql, actorId, pageId, publish, anchor, now());
+  }
+
+  publishedPage(anchor: string) {
+    return publishedPage(this.sql, anchor);
+  }
+
   // Doc content
 
   /** A page's document (one Yjs update, or null when never saved) and whether the caller may edit it. */
@@ -559,8 +616,9 @@ export class WorkspaceDO extends DurableObject<Env> {
         : fail(400, "invalid_document");
     }
     const state = readPageState(this.sql, pageId);
+    const pageProjectId = access.page.project_id ? String(access.page.project_id) : null;
     if (state) {
-      maybeRecordPageVersion(this.sql, pageId, String(access.page.project_id), actorId, state, html, now());
+      maybeRecordPageVersion(this.sql, pageId, pageProjectId, actorId, state, html, now());
     }
     if (html !== access.page.description_html) {
       const page = access.page;
@@ -571,7 +629,7 @@ export class WorkspaceDO extends DurableObject<Env> {
           "update",
           pageId,
           { description_html: html },
-          String(page.project_id),
+          pageProjectId,
           String(page.owned_by)
         ),
       ]);
@@ -606,7 +664,7 @@ export class WorkspaceDO extends DurableObject<Env> {
         "update",
         pageId,
         { description_html: restored.description_html },
-        String(access.page.project_id),
+        access.page.project_id ? String(access.page.project_id) : null,
         String(access.page.owned_by)
       ),
     ]);
@@ -782,6 +840,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     this.wakeupSnoozedIntake();
     this.runLoops(nowMs);
     this.runRecurring(nowMs);
+    this.runSla(nowMs);
     if (dailyDue) {
       this.sync.compact();
       dropOrphanContents(this.sql);
@@ -814,7 +873,79 @@ export class WorkspaceDO extends DurableObject<Env> {
     const snoozeDue = earliestSnooze > 0 ? earliestSnooze * 1000 : Number.POSITIVE_INFINITY;
     const loopDue = nextLoopDueMs(this.sql) ?? Number.POSITIVE_INFINITY;
     const recurringDue = nextRecurringDueMs(this.sql) ?? Number.POSITIVE_INFINITY;
-    await this.ctx.storage.setAlarm(Math.min(daily, digest, snoozeDue, loopDue, recurringDue));
+    const slaDue = nextSlaAlertMs(this.sql, now()) ?? Number.POSITIVE_INFINITY;
+    await this.ctx.storage.setAlarm(Math.min(daily, digest, snoozeDue, loopDue, recurringDue, slaDue));
+  }
+
+  /**
+   * SLA lines crossed since the last alert: each follower of the item (creator, assignees,
+   * commenters, watchers) still in the project gets a notification, which also reaches the email
+   * digest, and the project's Slack channels get a line. Each alert goes out once per clock.
+   */
+  runSla(nowMs = Date.now()) {
+    const nowSeconds = Math.floor(nowMs / 1000);
+    for (const alert of dueSlaAlerts(this.sql, nowSeconds)) {
+      const item = this.sql.exec("SELECT * FROM work_items WHERE id = ?", alert.itemId).toArray()[0];
+      if (!item) continue;
+      const members = new Set(
+        this.sql
+          .exec<{ user_id: string }>("SELECT user_id FROM project_members WHERE project_id = ?", alert.projectId)
+          .toArray()
+          .map((row) => row.user_id)
+      );
+      const verb = alert.level === 2 ? "breached" : "at_risk";
+      this.deliver(
+        [...followers(this.sql, item)]
+          .filter((userId) => members.has(userId))
+          .map((receiverId) =>
+            this.sync.commitSystem(
+              "system",
+              "notification",
+              "create",
+              crypto.randomUUID(),
+              {
+                project_id: alert.projectId,
+                receiver_id: receiverId,
+                work_item_id: alert.itemId,
+                actor_id: "system",
+                new_value: alert.summary,
+                old_value: null,
+                comment_id: null,
+                read_at: null,
+                archived_at: null,
+                field: "sla",
+                verb,
+                is_mention: 0,
+                created_by: "system",
+                created_at: nowSeconds,
+                updated_at: nowSeconds,
+              },
+              alert.projectId,
+              receiverId
+            )
+          )
+      );
+      this.sql.exec(
+        "INSERT INTO sla_alerts (work_item_id, started_at, level) VALUES (?, ?, ?) ON CONFLICT(work_item_id) DO UPDATE SET started_at = excluded.started_at, level = excluded.level",
+        alert.itemId,
+        alert.startedAt,
+        alert.level
+      );
+      this.postSlaToSlack(
+        alert.projectId,
+        alert.itemId,
+        alert.level === 2 ? "missed its SLA" : "is at risk of missing its SLA",
+        alert.summary
+      );
+    }
+  }
+
+  /** A work item whose SLA clock (re)started may cross a line before the alarm: wake for it. */
+  private async wakeForSla() {
+    const due = nextSlaAlertMs(this.sql, now());
+    if (due === null) return;
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || current > due) await this.ctx.storage.setAlarm(due);
   }
 
   /** Runs the scheduled automation rules (loops) that are due. */
@@ -1060,6 +1191,30 @@ export class WorkspaceDO extends DurableObject<Env> {
       // ponytail: one post per change batch; Slack allows about one a second per webhook, so a
       // burst of separate changes may be throttled. Queue and merge if that shows up.
       if (text) this.ctx.waitUntil(this.postToSlack(hook.id, hook.project_id, hook.value, text));
+    }
+  }
+
+  /** One SLA line to the Slack connections of the item's project. */
+  private postSlaToSlack(projectId: string, itemId: string, what: string, summary: string) {
+    const workspace = this.workspace();
+    const item = this.sql
+      .exec<{ name: string; sequence_id: number; identifier: string }>(
+        "SELECT w.name, w.sequence_id, p.identifier FROM work_items w JOIN projects p ON p.id = w.project_id WHERE w.id = ?",
+        itemId
+      )
+      .toArray()[0];
+    if (!workspace || !item) return;
+    const reference = `${item.identifier}-${item.sequence_id}`;
+    const url = `${new URL(this.env.APP_ORIGIN).origin}/${workspace.slug}/browse/${reference}`;
+    const text = `:rotating_light: <${url}|${slackEscape(`${reference} ${item.name}`)}> ${what} (${slackEscape(summary)})`;
+    for (const hook of this.sql
+      .exec<{ id: string; value: string }>(
+        `SELECT i.id, s.value FROM agile_integrations i JOIN integration_secrets s ON s.integration_id = i.id
+         WHERE i.provider = 'slack' AND i.is_active = 1 AND i.project_id = ?`,
+        projectId
+      )
+      .toArray()) {
+      this.ctx.waitUntil(this.postToSlack(hook.id, projectId, hook.value, text));
     }
   }
 
@@ -1501,6 +1656,18 @@ export class WorkspaceDO extends DurableObject<Env> {
       .filter((module) => projects.has(module.project_id));
   }
 
+  /** Epics this person can see (agile items of kind epic in their projects). */
+  private visibleEpicIds(actorId: string) {
+    const projects = this.contentProjects(actorId);
+    return new Set(
+      this.sql
+        .exec<{ id: string; project_id: string }>("SELECT id, project_id FROM agile_items WHERE kind = 'epic'")
+        .toArray()
+        .filter((epic) => projects.has(epic.project_id))
+        .map((epic) => epic.id)
+    );
+  }
+
   /** Initiatives with the modules this person can see in each, and their combined progress. */
   listInitiatives(actorId: string): TResult<{ initiatives: TInitiativeView[]; modules: TRoadmapModule[] }> {
     const role = this.roleOf(actorId);
@@ -1510,6 +1677,11 @@ export class WorkspaceDO extends DurableObject<Env> {
     const links = this.sql
       .exec<{ initiative_id: string; module_id: string }>("SELECT initiative_id, module_id FROM initiative_modules")
       .toArray();
+    const epics = this.visibleEpicIds(actorId);
+    const epicLinks = this.sql
+      .exec<{ initiative_id: string; epic_id: string }>("SELECT initiative_id, epic_id FROM initiative_epics")
+      .toArray()
+      .filter((link) => epics.has(link.epic_id));
     const initiatives = this.sql
       .exec<{
         id: string;
@@ -1519,7 +1691,11 @@ export class WorkspaceDO extends DurableObject<Env> {
         status: string;
         target_date: string | null;
         created_by: string;
-      }>("SELECT id, name, description, owner_id, status, target_date, created_by FROM initiatives ORDER BY created_at")
+        created_at: number;
+        updated_at: number;
+      }>(
+        "SELECT id, name, description, owner_id, status, target_date, created_by, created_at, updated_at FROM initiatives ORDER BY created_at"
+      )
       .toArray()
       .map((initiative) => {
         const mine = links
@@ -1544,6 +1720,7 @@ export class WorkspaceDO extends DurableObject<Env> {
         // The row is this query's own object, so the totals go straight onto it.
         return Object.assign(initiative, {
           module_ids: mine.map((module) => module.id),
+          epic_ids: epicLinks.filter((link) => link.initiative_id === initiative.id).map((link) => link.epic_id),
           done: mine.reduce((sum, module) => sum + module.done, 0),
           total: mine.reduce((sum, module) => sum + module.total, 0),
           latest_update: latest ?? null,
@@ -1573,6 +1750,10 @@ export class WorkspaceDO extends DurableObject<Env> {
     const visible = new Set(this.visibleModules(actorId).map((module) => module.id));
     const moduleIds = Array.isArray(input.module_ids) ? [...new Set(input.module_ids.map(String))] : undefined;
     if (moduleIds?.some((moduleId) => !visible.has(moduleId))) return fail(400, "module_not_found");
+    // Epics work the same way: only visible ones can be linked, and hidden links are left alone.
+    const visibleEpics = this.visibleEpicIds(actorId);
+    const epicIds = Array.isArray(input.epic_ids) ? [...new Set(input.epic_ids.map(String))] : undefined;
+    if (epicIds?.some((epicId) => !visibleEpics.has(epicId))) return fail(400, "epic_not_found");
 
     const initiativeId = id ?? crypto.randomUUID();
     const t = now();
@@ -1608,6 +1789,14 @@ export class WorkspaceDO extends DurableObject<Env> {
             initiativeId,
             moduleId
           );
+        }
+      }
+      if (epicIds) {
+        for (const epicId of visibleEpics) {
+          this.sql.exec("DELETE FROM initiative_epics WHERE initiative_id = ? AND epic_id = ?", initiativeId, epicId);
+        }
+        for (const epicId of epicIds) {
+          this.sql.exec("INSERT INTO initiative_epics (initiative_id, epic_id) VALUES (?, ?)", initiativeId, epicId);
         }
       }
     });
@@ -2732,7 +2921,8 @@ export class WorkspaceDO extends DurableObject<Env> {
     Y.applyUpdate(doc, state);
     const html = yDocToPreviewHtml(doc);
     if (html) {
-      maybeRecordPageVersion(this.sql, pageId, String(access.page.project_id), actorId, state, html, now());
+      const pageProjectId = access.page.project_id ? String(access.page.project_id) : null;
+      maybeRecordPageVersion(this.sql, pageId, pageProjectId, actorId, state, html, now());
       if (html !== access.page.description_html) {
         const page = access.page;
         this.deliver([
@@ -2742,7 +2932,7 @@ export class WorkspaceDO extends DurableObject<Env> {
             "update",
             pageId,
             { description_html: html },
-            String(page.project_id),
+            pageProjectId,
             String(page.owned_by)
           ),
         ]);
@@ -2873,6 +3063,8 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (committed.length === 0) return;
     if (committed.some((c) => c.op.entity === "notification")) void this.scheduleDigest();
     if (committed.some((c) => c.op.entity === "automation_rule")) void this.wakeForLoops();
+    if (committed.some((c) => c.op.entity === "work_item" && typeof c.op.fields.sla_started_at === "number"))
+      void this.wakeForSla();
     if (committed.some((c) => isSlackWorthy(c.op))) this.notifySlack(committed.map((c) => c.op));
     this.notifyWebhooks(committed.map((c) => c.op));
     this.recordDescriptionVersions(committed.map((c) => c.op));

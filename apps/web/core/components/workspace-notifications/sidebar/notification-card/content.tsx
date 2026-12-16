@@ -135,7 +135,8 @@ const getNotificationContentDetails = (fieldData: TNotificationFieldData): TNoti
   return null;
 };
 
-export function NotificationContent({ notification }: { notification: TNotification }) {
+/** `suffix` goes at the end of the sentence, before its full stop ("on Backend changes"). */
+export function NotificationContent({ notification, suffix }: { notification: TNotification; suffix?: ReactNode }) {
   const { data, triggered_by_details: triggeredBy } = notification;
   const notificationField = data?.issue_activity.field;
   const newValue = data?.issue_activity.new_value;
@@ -188,9 +189,10 @@ export function NotificationContent({ notification }: { notification: TNotificat
         <>
           {showConnector && <span className="text-tertiary">to </span>}
           <span className="font-medium text-primary">{renderValue()}</span>
-          {"."}
         </>
       )}
+      {suffix}
+      {verb !== "deleted" && "."}
     </>
   );
 }

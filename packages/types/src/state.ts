@@ -17,6 +17,8 @@ export interface IState {
   sequence: number;
   workspace_id: string;
   order: number;
+  /** The workflow the state belongs to; each project has at least "Default". */
+  workflow?: string;
 }
 
 export interface IStateLite {

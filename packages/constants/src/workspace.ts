@@ -237,7 +237,7 @@ export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS: Record<string, IWorkspa
   },
   initiatives: {
     key: "initiatives",
-    labelTranslationKey: "Initiatives",
+    labelTranslationKey: "Objectives",
     href: `/initiatives/`,
     access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER],
     highlight: (pathname: string, url: string) => pathname.includes(url),
@@ -259,11 +259,10 @@ export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS: Record<string, IWorkspa
 };
 
 // Analytics is hidden from the sidebar (docs: lean plan, phase 1); its page still opens by address.
+// Epics and Status live under each project's Agile planning; their workspace pages still open by address.
 export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS: IWorkspaceSidebarNavigationItem[] = [
   WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["views"],
   WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["initiatives"],
-  WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["epics"],
-  WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["status"],
   WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["insights"],
   WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["automations"],
   WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["archives"],
@@ -289,13 +288,6 @@ export const WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS: Record<string, IWorkspac
     labelTranslationKey: "your_work",
     href: `/profile/`,
     access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER],
-    highlight: (pathname: string, url: string) => pathname.includes(url),
-  },
-  stickies: {
-    key: "stickies",
-    labelTranslationKey: "sidebar.stickies",
-    href: `/stickies/`,
-    access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER, EUserWorkspaceRoles.GUEST],
     highlight: (pathname: string, url: string) => pathname.includes(url),
   },
   drafts: {

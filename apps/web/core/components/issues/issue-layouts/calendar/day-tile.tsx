@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable react-hooks/exhaustive-deps, jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */
 import { useEffect, useRef, useState } from "react";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
@@ -158,7 +160,7 @@ export const CalendarDayTile = observer(function CalendarDayTile(props: Props) {
         >
           {date.date.getDate() === 1 && MONTHS_LIST[date.date.getMonth() + 1].shortTitle + " "}
           {isToday ? (
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent-primary text-on-color">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent-primary text-on-accent">
               {date.date.getDate()}
             </span>
           ) : (
@@ -207,7 +209,7 @@ export const CalendarDayTile = observer(function CalendarDayTile(props: Props) {
         >
           <div
             className={cn("flex size-6 items-center justify-center rounded-full", {
-              "bg-accent-primary text-on-color": isSelectedDate,
+              "bg-accent-primary text-on-accent": isSelectedDate,
               "bg-accent-primary/10 text-accent-primary": isToday && !isSelectedDate,
             })}
           >

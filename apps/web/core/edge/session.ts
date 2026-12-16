@@ -414,19 +414,24 @@ export const createEdgeApi = (): IEdgeApi => {
       request<Record<string, unknown>[]>(
         `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/automation-runs`
       ),
-    pageVersions: (slug, projectId, pageId) =>
-      request<Record<string, unknown>[]>(
-        `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/pages/${encodeURIComponent(pageId)}/versions`
-      ),
-    pageVersion: (slug, projectId, pageId, versionId) =>
-      request<Record<string, unknown>>(
-        `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/pages/${encodeURIComponent(pageId)}/versions/${encodeURIComponent(versionId)}`
-      ),
-    restorePageVersion: (slug, projectId, pageId, versionId) =>
-      request<void>(
-        `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/pages/${encodeURIComponent(pageId)}/versions/${encodeURIComponent(versionId)}/restore`,
-        { method: "POST" }
-      ),
+    pageVersions: (slug, projectId, pageId) => {
+      const base = projectId
+        ? `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/pages/${encodeURIComponent(pageId)}`
+        : `/api/workspaces/${encodeURIComponent(slug)}/pages/${encodeURIComponent(pageId)}`;
+      return request<Record<string, unknown>[]>(`${base}/versions`);
+    },
+    pageVersion: (slug, projectId, pageId, versionId) => {
+      const base = projectId
+        ? `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/pages/${encodeURIComponent(pageId)}`
+        : `/api/workspaces/${encodeURIComponent(slug)}/pages/${encodeURIComponent(pageId)}`;
+      return request<Record<string, unknown>>(`${base}/versions/${encodeURIComponent(versionId)}`);
+    },
+    restorePageVersion: (slug, projectId, pageId, versionId) => {
+      const base = projectId
+        ? `/api/workspaces/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/pages/${encodeURIComponent(pageId)}`
+        : `/api/workspaces/${encodeURIComponent(slug)}/pages/${encodeURIComponent(pageId)}`;
+      return request<void>(`${base}/versions/${encodeURIComponent(versionId)}/restore`, { method: "POST" });
+    },
     invalidate: () => {
       forgetOfflineReplies();
       me = undefined;

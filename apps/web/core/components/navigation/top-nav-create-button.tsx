@@ -8,6 +8,7 @@ import { ChevronDown, Plus } from "lucide-react";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { Button, getButtonStyling } from "@plane/propel/button";
+import { ComposeIcon } from "@plane/propel/icons";
 import { EUserProjectRoles } from "@plane/types";
 import { CustomMenu } from "@plane/ui";
 import { cn } from "@plane/utils";
@@ -22,7 +23,8 @@ import { topNavCreateMenu } from "./top-nav-create";
 import type { TTopNavCreateKind } from "./top-nav-create";
 
 /** Create split button: the main part follows the page, the arrow (a "+" on phones) lists the rest. */
-export const TopNavCreateButton = observer(function TopNavCreateButton() {
+/** compact: the sidebar version, a quiet full-width "New work item" row beside the menu arrow, top left as in Shortcut. */
+export const TopNavCreateButton = observer(function TopNavCreateButton({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const router = useAppRouter();
   const params = useParams();
@@ -71,6 +73,44 @@ export const TopNavCreateButton = observer(function TopNavCreateButton() {
     return toggleCreateIssueModal(true);
   };
   const primaryLabel = primary.label === "New work item" ? t("sidebar.new_work_item") : primary.label;
+
+  if (compact)
+    return (
+      <div
+        data-tour="create"
+        className="flex h-7 w-full shrink-0 items-center overflow-hidden rounded-lg border border-subtle text-secondary"
+      >
+        <button
+          type="button"
+          title={primaryLabel}
+          aria-label={primaryLabel}
+          onClick={() => create(primary.kind)}
+          disabled={primary.disabled}
+          className="flex h-full flex-1 items-center gap-2 px-2 text-13 font-medium hover:bg-layer-transparent-hover hover:text-primary disabled:opacity-60"
+        >
+          <ComposeIcon className="size-4 shrink-0" />
+          <span className="truncate">{primaryLabel}</span>
+        </button>
+        {items.length > 0 && (
+          <CustomMenu
+            customButton={<ChevronDown className="size-3" />}
+            customButtonClassName="flex h-7 w-7 items-center justify-center border-l border-subtle hover:bg-layer-transparent-hover"
+            ariaLabel="More things to create"
+            placement="bottom-start"
+            closeOnSelect
+          >
+            {items.map((item) => (
+              <CustomMenu.MenuItem key={item.kind} onClick={() => create(item.kind)}>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-13">{item.kind === "work_item" ? t("sidebar.new_work_item") : item.label}</span>
+                  {item.keys && <KeySequenceBadge sequence={item.keys} />}
+                </div>
+              </CustomMenu.MenuItem>
+            ))}
+          </CustomMenu>
+        )}
+      </div>
+    );
 
   return (
     <div data-tour="create" className="flex shrink-0 items-center">

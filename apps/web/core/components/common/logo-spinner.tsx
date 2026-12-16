@@ -12,8 +12,8 @@ export function LogoSpinner({ size = 48 }: { size?: number }) {
   return (
     <div className="flex items-center justify-center" role="status">
       <svg className="qq-loader" width={size} height={size} viewBox="8 8 86 86" aria-hidden="true">
-        <path className="qq-loader__o" fill="#f97316" d={INCURSION_CRESCENT} />
-        <circle className="qq-loader__dot" cx="40" cy="40" r="28" fill="#2563eb" />
+        <path className="qq-loader__o" fill="currentColor" fillOpacity="0.45" d={INCURSION_CRESCENT} />
+        <circle className="qq-loader__dot" cx="40" cy="40" r="28" fill="currentColor" />
       </svg>
       <span className="sr-only">Loading</span>
     </div>

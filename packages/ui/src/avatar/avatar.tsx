@@ -5,6 +5,7 @@
  */
 
 // ui
+import type { ReactNode } from "react";
 import { Tooltip } from "@plane/propel/tooltip";
 // helpers
 import { cn } from "../utils";
@@ -33,6 +34,8 @@ type Props = {
    * @default true
    */
   showTooltip?: boolean;
+  /** A hover card in place of the plain name, drawn as Shortcut's dark card. */
+  tooltipContent?: ReactNode;
   /**
    * The size of the avatars
    * Possible values: "sm", "md", "base", "lg"
@@ -62,6 +65,7 @@ export function Avatar(props: Props) {
     fallbackText,
     fallbackTextColor,
     showTooltip = true,
+    tooltipContent,
     size = "md",
     shape = "circle",
     src,
@@ -72,7 +76,11 @@ export function Avatar(props: Props) {
   const sizeInfo = getSizeInfo(size);
 
   return (
-    <Tooltip tooltipContent={fallbackText ?? name ?? "?"} disabled={!showTooltip}>
+    <Tooltip
+      variant={tooltipContent ? "card" : "default"}
+      tooltipContent={tooltipContent ?? fallbackText ?? name ?? "?"}
+      disabled={!showTooltip}
+    >
       <div
         className={cn("grid place-items-center overflow-hidden", getBorderRadius(shape), {
           [sizeInfo.avatarSize]: !isAValidNumber(size),

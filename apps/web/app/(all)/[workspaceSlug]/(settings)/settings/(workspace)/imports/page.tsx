@@ -12,7 +12,6 @@ import { AgilePortability } from "@/components/agile/admin-tools";
 import { PageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
-import { WorkspaceSettingsTabHeader } from "@/components/settings/workspace/tab-header";
 import { useProject } from "@/hooks/store/use-project";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 
@@ -25,7 +24,7 @@ function ImportsPage() {
   const project = projectId ? getProjectById(projectId) : undefined;
 
   return (
-    <SettingsContentWrapper header={<WorkspaceSettingsTabHeader tab="imports" />} hugging>
+    <SettingsContentWrapper hugging>
       <PageHead title={currentWorkspace?.name ? `${currentWorkspace.name} - Import` : undefined} />
       <div className="flex w-full flex-col gap-y-6">
         <SettingsHeading

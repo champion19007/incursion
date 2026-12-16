@@ -168,15 +168,6 @@
     "analytics_no_intake": {
       "title": "Set up intake to manage incoming requests and track how they're accepted and rejected"
     },
-    "home_widget_stickies": {
-      "title": "Jot down an idea, capture an aha, or record a brainwave. Add a sticky to get started."
-    },
-    "stickies": {
-      "title": "Capture ideas instantly",
-      "description": "Create stickies for quick notes and to-dos, and keep them with you wherever you go.",
-      "cta_primary": "Create first sticky",
-      "cta_secondary": "Documentation"
-    },
     "active_cycles": {
       "title": "No active cycles",
       "description": "You don't have any ongoing cycles right now. Active cycles appear here when they include today's date."

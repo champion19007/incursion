@@ -42,36 +42,6 @@
         }
       }
     },
-    "toasts": {
-      "errors": {
-        "wrong_name": "Nama sticky tidak boleh lebih dari 100 karakter.",
-        "already_exists": "Sudah ada sticky tanpa deskripsi"
-      },
-      "created": {
-        "title": "Sticky dibuat",
-        "message": "Sticky berhasil dibuat"
-      },
-      "not_created": {
-        "title": "Sticky tidak dibuat",
-        "message": "Sticky tidak dapat dibuat"
-      },
-      "updated": {
-        "title": "Sticky diperbarui",
-        "message": "Sticky berhasil diperbarui"
-      },
-      "not_updated": {
-        "title": "Sticky tidak diperbarui",
-        "message": "Sticky tidak dapat diperbarui"
-      },
-      "removed": {
-        "title": "Sticky dihapus",
-        "message": "Sticky berhasil dihapus"
-      },
-      "not_removed": {
-        "title": "Sticky tidak dihapus",
-        "message": "Sticky tidak dapat dihapus"
-      }
-    },
     "open_button": "Buka panel navigasi",
     "close_button": "Tutup panel navigasi",
     "outline_floating_button": "Buka garis besar"

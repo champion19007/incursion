@@ -42,36 +42,6 @@
         }
       }
     },
-    "toasts": {
-      "errors": {
-        "wrong_name": "스티키 이름은 100자를 초과할 수 없습니다.",
-        "already_exists": "설명이 없는 스티키가 이미 존재합니다"
-      },
-      "created": {
-        "title": "스티키 생성됨",
-        "message": "스티키가 성공적으로 생성되었습니다"
-      },
-      "not_created": {
-        "title": "스티키가 생성되지 않음",
-        "message": "스티키를 생성할 수 없습니다"
-      },
-      "updated": {
-        "title": "스티키 업데이트됨",
-        "message": "스티키가 성공적으로 업데이트되었습니다"
-      },
-      "not_updated": {
-        "title": "스티키가 업데이트되지 않음",
-        "message": "스티키를 업데이트할 수 없습니다"
-      },
-      "removed": {
-        "title": "스티키 제거됨",
-        "message": "스티키가 성공적으로 제거되었습니다"
-      },
-      "not_removed": {
-        "title": "스티키가 제거되지 않음",
-        "message": "스티키를 제거할 수 없습니다"
-      }
-    },
     "open_button": "네비게이션 패널 열기",
     "close_button": "네비게이션 패널 닫기",
     "outline_floating_button": "개요 열기"

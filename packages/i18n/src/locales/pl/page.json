@@ -42,36 +42,6 @@
         }
       }
     },
-    "toasts": {
-      "errors": {
-        "wrong_name": "Nazwa karteczki nie może być dłuższa niż 100 znaków.",
-        "already_exists": "Istnieje już karteczka bez opisu"
-      },
-      "created": {
-        "title": "Karteczka utworzona",
-        "message": "Karteczka została pomyślnie utworzona"
-      },
-      "not_created": {
-        "title": "Karteczka nie utworzona",
-        "message": "Nie udało się utworzyć karteczki"
-      },
-      "updated": {
-        "title": "Karteczka zaktualizowana",
-        "message": "Karteczka została pomyślnie zaktualizowana"
-      },
-      "not_updated": {
-        "title": "Karteczka nie zaktualizowana",
-        "message": "Nie udało się zaktualizować karteczki"
-      },
-      "removed": {
-        "title": "Karteczka usunięta",
-        "message": "Karteczka została pomyślnie usunięta"
-      },
-      "not_removed": {
-        "title": "Karteczka nie usunięta",
-        "message": "Nie udało się usunąć karteczki"
-      }
-    },
     "open_button": "Otwórz panel nawigacji",
     "close_button": "Zamknij panel nawigacji",
     "outline_floating_button": "Otwórz konspekt"

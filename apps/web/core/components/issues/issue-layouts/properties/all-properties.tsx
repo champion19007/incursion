@@ -40,6 +40,7 @@ import { usePlatformOS } from "@/hooks/use-platform-os";
 // local components
 import { WorkItemBlockerBadges } from "./blocker-badge";
 import { IssuePropertyLabels } from "./labels";
+import { SlaBadge } from "../../sla-badge";
 import { WithDisplayPropertiesHOC } from "./with-display-properties-HOC";
 import { shownProperties } from "./shown-properties";
 
@@ -89,6 +90,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
   const stateDetails = getStateById(issue.state_id);
   const dueDateClass = useDueDateClass(issue.project_id, issue.target_date, stateDetails?.group);
   const subIssueCount = issue?.sub_issues_count ?? 0;
+  const subIssueDoneCount = issue?.sub_issues_done_count ?? 0;
 
   const issueOperations = useMemo(
     () => ({
@@ -208,14 +210,15 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
       {/* state */}
       <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="state">
         {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-        <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
           <StateDropdown
             buttonContainerClassName="truncate max-w-40"
             value={issue.state_id}
             onChange={handleState}
             projectId={issue.project_id}
             disabled={isReadOnly}
-            buttonVariant="border-with-text"
+            // Linear-style: rows and cards show the coloured state icon; the name is in the tooltip.
+            buttonVariant="transparent-without-text"
             renderByDefault={isMobile}
             showTooltip
           />
@@ -225,16 +228,27 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
       {/* priority */}
       <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="priority">
         {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-        <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
           <PriorityDropdown
             value={issue?.priority}
             onChange={handlePriority}
             disabled={isReadOnly}
-            buttonVariant="border-without-text"
+            buttonVariant="transparent-without-text"
             renderByDefault={isMobile}
             showTooltip
           />
         </div>
+      </WithDisplayPropertiesHOC>
+
+      {/* SLA, only where the project has one for this priority */}
+      <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="priority">
+        <SlaBadge
+          projectId={issue.project_id}
+          priority={issue.priority}
+          slaStartedAt={issue.sla_started_at}
+          stateGroup={stateDetails?.group}
+          isMobile={isMobile}
+        />
       </WithDisplayPropertiesHOC>
 
       {/* merged dates */}
@@ -244,7 +258,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         shouldRenderProperty={() => isDateRangeEnabled}
       >
         {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-        <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
           <DateRangeDropdown
             value={{
               from: getDate(issue.start_date) || undefined,
@@ -259,7 +273,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             }}
             isClearable
             mergeDates
-            buttonVariant={issue.start_date || issue.target_date ? "border-with-text" : "border-without-text"}
+            buttonVariant={issue.start_date || issue.target_date ? "transparent-with-text" : "transparent-without-text"}
             buttonClassName={dueDateClass}
             clearIconClassName="text-primary!"
             disabled={isReadOnly}
@@ -278,14 +292,14 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         shouldRenderProperty={() => !isDateRangeEnabled}
       >
         {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-        <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
           <DateDropdown
             value={issue.start_date ?? null}
             onChange={handleStartDate}
             maxDate={maxDate}
             placeholder={t("common.order_by.start_date")}
             icon={<StartDatePropertyIcon className="h-3 w-3 flex-shrink-0" />}
-            buttonVariant={issue.start_date ? "border-with-text" : "border-without-text"}
+            buttonVariant={issue.start_date ? "transparent-with-text" : "transparent-without-text"}
             optionsClassName="z-10"
             disabled={isReadOnly}
             renderByDefault={isMobile}
@@ -302,14 +316,14 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         shouldRenderProperty={() => !isDateRangeEnabled}
       >
         {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-        <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
           <DateDropdown
             value={issue?.target_date ?? null}
             onChange={handleTargetDate}
             minDate={minDate}
             placeholder={t("common.order_by.due_date")}
             icon={<DueDatePropertyIcon className="h-3 w-3 shrink-0" />}
-            buttonVariant={issue.target_date ? "border-with-text" : "border-without-text"}
+            buttonVariant={issue.target_date ? "transparent-with-text" : "transparent-without-text"}
             buttonClassName={dueDateClass}
             clearIconClassName="text-primary!"
             optionsClassName="z-10"
@@ -324,14 +338,14 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
       {/* assignee */}
       <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="assignee">
         {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-        <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
           <MemberDropdown
             projectId={issue?.project_id}
             value={issue?.assignee_ids}
             onChange={handleAssignee}
             disabled={isReadOnly}
             multiple
-            buttonVariant={issue.assignee_ids?.length > 0 ? "transparent-without-text" : "border-without-text"}
+            buttonVariant={issue.assignee_ids?.length > 0 ? "transparent-without-text" : "transparent-without-text"}
             buttonClassName={issue.assignee_ids?.length > 0 ? "hover:bg-transparent px-0" : ""}
             showTooltip={issue?.assignee_ids?.length === 0}
             placeholder={t("common.assignees")}
@@ -349,7 +363,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             {projectDetails?.module_view && (
               <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="modules">
                 {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-                <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+                <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
                   <ModuleDropdown
                     buttonContainerClassName="truncate max-w-40"
                     projectId={issue?.project_id}
@@ -358,7 +372,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
                     disabled={isReadOnly}
                     renderByDefault={isMobile}
                     multiple
-                    buttonVariant="border-with-text"
+                    buttonVariant="transparent-with-text"
                     showCount
                     showTooltip
                   />
@@ -370,14 +384,14 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             {projectDetails?.cycle_view && (
               <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="cycle">
                 {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-                <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+                <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
                   <CycleDropdown
                     buttonContainerClassName="truncate max-w-40"
                     projectId={issue?.project_id}
                     value={issue?.cycle_id}
                     onChange={handleCycle}
                     disabled={isReadOnly}
-                    buttonVariant="border-with-text"
+                    buttonVariant="transparent-with-text"
                     renderByDefault={isMobile}
                     showTooltip
                   />
@@ -392,13 +406,13 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
       {projectId && areEstimateEnabledByProjectId(projectId?.toString()) && (
         <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="estimate">
           {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-          <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+          <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
             <EstimateDropdown
               value={issue.estimate_point ?? undefined}
               onChange={handleEstimate}
               projectId={issue.project_id}
               disabled={isReadOnly}
-              buttonVariant="border-with-text"
+              buttonVariant="transparent-with-text"
               renderByDefault={isMobile}
               showTooltip
             />
@@ -415,8 +429,12 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
           shouldRenderProperty={(properties) => !!properties.sub_issue_count && !!subIssueCount}
         >
           <Tooltip
-            tooltipHeading={t("common.sub_work_items")}
-            tooltipContent={`${subIssueCount}`}
+            variant="card"
+            tooltipContent={
+              <span className="text-14 font-medium text-white">
+                {subIssueDoneCount} of {subIssueCount} sub-work items completed
+              </span>
+            }
             isMobile={isMobile}
             renderByDefault={false}
           >
@@ -436,7 +454,9 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
               )}
             >
               <ViewsIcon className="h-3 w-3 flex-shrink-0" strokeWidth={2} />
-              <div className="text-caption-sm-regular">{subIssueCount}</div>
+              <div className="text-caption-sm-regular">
+                {subIssueDoneCount}/{subIssueCount}
+              </div>
             </div>
           </Tooltip>
         </WithDisplayPropertiesHOC>
@@ -501,6 +521,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
           renderByDefault={isMobile}
           hideDropdownArrow
           maxRender={3}
+          noLabelBorder
         />
       </WithDisplayPropertiesHOC>
     </div>

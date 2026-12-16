@@ -127,7 +127,7 @@ export class SyncEngine {
               followUp.entity,
               followUp.entityId,
               followUp.fields,
-              followUp.projectId ?? prepared.projectId,
+              "projectId" in followUp ? (followUp.projectId ?? null) : prepared.projectId,
               followUp.ownerId ?? null,
               op.ts,
               nowMs

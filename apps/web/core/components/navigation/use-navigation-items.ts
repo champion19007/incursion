@@ -10,8 +10,6 @@ import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { CycleIcon, IntakeIcon, ModuleIcon, PageIcon, ViewsIcon, WorkItemsIcon } from "@plane/propel/icons";
 import type { EUserProjectRoles, IPartialProject } from "@plane/types";
 import type { TNavigationItem } from "@/components/navigation/tab-navigation-root";
-import { isHiddenInMode } from "@/lib/workspace-mode";
-import { useLayoutMode } from "@/lib/layout-choice";
 
 type UseNavigationItemsProps = {
   workspaceSlug: string;
@@ -31,8 +29,6 @@ export const useNavigationItems = ({
   project,
   allowPermissions,
 }: UseNavigationItemsProps): TNavigationItem[] => {
-  // Each person's own layout, else the workspace default (lib/layout-choice.ts).
-  const mode = useLayoutMode();
   // Base navigation items
   const baseNavigation = useCallback(
     // oxlint-disable-next-line no-shadow
@@ -137,7 +133,7 @@ export const useNavigationItems = ({
 
     // Filter by permissions and shouldRender
     const filteredItems = navItems.filter((item) => {
-      if (!item.shouldRender || isHiddenInMode(mode, item.key)) return false;
+      if (!item.shouldRender) return false;
       const hasAccess = allowPermissions(item.access, EUserPermissionsLevel.PROJECT, workspaceSlug, project?.id ?? "");
       return hasAccess;
     });
@@ -145,7 +141,7 @@ export const useNavigationItems = ({
     // Sort by sortOrder
     // oxlint-disable-next-line unicorn/no-array-sort
     return filteredItems.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
-  }, [workspaceSlug, projectId, baseNavigation, allowPermissions, project?.id, mode]);
+  }, [workspaceSlug, projectId, baseNavigation, allowPermissions, project?.id]);
 
   return navigationItems;
 };

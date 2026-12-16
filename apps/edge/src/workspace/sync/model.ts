@@ -34,10 +34,11 @@ import {
   ROLE,
   type TRole,
 } from "../permissions";
-import { applyCommitted, ENTITIES, TABLE, type TSqlLike } from "@plane/edge-sync";
+import { applyCommitted, ENTITIES, parseSlaHours, slaHoursFor, TABLE, type TSqlLike } from "@plane/edge-sync";
 import { checkProjectRole } from "./agile";
 import { canSeeFeature, FEATURE_FIELDS, featureSnapshot, isFeature, prepareFeature } from "./features";
 import {
+  canSeePage,
   one,
   projectRole,
   reject,
@@ -75,6 +76,7 @@ import {
   nonNegative,
   shareMap,
   slug,
+  type TParser,
 } from "./validate";
 import { isImageFile, MAX_UPLOAD_BYTES, workspacePrefix } from "../../r2";
 import { preparePageMove, prepareTransfer } from "./transfer";
@@ -96,6 +98,18 @@ const HANGS_OFF_WORK_ITEM = new Set<TEntity>([
 const ESTIMATE_TYPES = ["points", "categories", "time"] as const;
 /** Stored relation types; "blocking" is blocked_by read from the other side. */
 const RELATION_TYPES = ["blocked_by", "duplicate", "relates_to"] as const;
+/** projects.sla_hours: only known priorities with 1 to 8760 hours, stored as JSON text. */
+const slaHours: TParser = (value, field) => {
+  const json = String(jsonObject(500)(value, field));
+  const rules = parseSlaHours(json);
+  if (Object.keys(rules).length !== Object.keys(JSON.parse(json) as object).length) {
+    throw new InvalidField(field, "give urgent, high, medium or low 1 to 8760 hours");
+  }
+  return JSON.stringify(rules);
+};
+/** Whether a work item with this priority gets an SLA clock in this project. */
+const startsSla = (project: TRow, priority: unknown) =>
+  slaHoursFor(parseSlaHours(project.sla_hours), priority) !== null;
 /** Client-writable fields per entity. `createOnly` fields cannot change afterwards. */
 const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
   project: {
@@ -117,6 +131,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     archived_at: { parse: nullable(finite) },
     wiki_links: { parse: linkList },
     due_soon_days: { parse: integer(0, 365) },
+    sla_hours: { parse: slaHours },
   },
   project_member: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -131,6 +146,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     state_group: { parse: oneOf(...STATE_GROUPS), required: true },
     sort_order: { parse: finite },
     is_default: { parse: flag },
+    workflow: { parse: text(1, 60) },
   },
   label: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -245,7 +261,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
   },
   // description_html is written by the server when the document is saved, not by clients.
   page: {
-    project_id: { parse: id, required: true, createOnly: true },
+    project_id: { parse: nullable(id), createOnly: true },
     name: { parse: text(0, 255) },
     access: { parse: oneOf(0, 1) },
     color: { parse: text(0, 32) },
@@ -267,7 +283,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
   // user_id is set by the server: a favourite always belongs to whoever made it.
   favorite: {
     entity_type: {
-      parse: oneOf("project", "cycle", "module", "view", "page", "folder"),
+      parse: oneOf("project", "cycle", "module", "view", "page", "issue", "folder"),
       required: true,
       createOnly: true,
     },
@@ -611,6 +627,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         }
         if (fields.state_id === undefined) throw new Rejection(400, "project_has_no_default_state");
         fields.priority ??= "none";
+        fields.sla_started_at = startsSla(project, fields.priority) ? nowSeconds : null;
         fields.sort_order ??= nextSortOrder(sql, "work_items", projectId);
         fields.sequence_id =
           Number(
@@ -653,6 +670,10 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
             },
           });
         }
+      }
+      // A new priority restarts the SLA clock, or stops it when that priority has no hours.
+      if (op.type === "update" && "priority" in fields && fields.priority !== existing?.priority) {
+        fields.sla_started_at = startsSla(project, fields.priority) ? nowSeconds : null;
       }
       if (op.type !== "delete") {
         checkWorkItemRefs(sql, projectId, op.entityId, fields, utcDate(nowSeconds), existing);
@@ -843,22 +864,34 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
       // page.py: admins and members write docs; a private doc is its owner's and the people they
       // share it with (to view or to edit); a locked doc changes only to be unlocked; the owner
       // sets access and sharing; the owner or an admin locks, archives and deletes, and only an
-      // archived doc is deleted.
-      const projectId = String(existing?.project_id ?? fields.project_id);
-      const project = rowOf(sql, "project", projectId);
-      if (!project) throw new Rejection(404, "project_not_found");
-      const pr = projectRole(sql, actorId, projectId);
+      // archived doc is deleted. Standalone docs have project_id = null and follow workspace role.
+      const rawProject = existing ? existing.project_id : fields.project_id;
+      const projectId = rawProject ? String(rawProject) : null;
+      if (op.type === "create" && fields.project_id === undefined) fields.project_id = null;
+      const project = projectId ? rowOf(sql, "project", projectId) : undefined;
+      if (projectId && !project) throw new Rejection(404, "project_not_found");
+      const pr = projectId ? projectRole(sql, actorId, projectId) : workspaceRole(sql, actorId);
+      const guestViewAll = project ? project.guest_view_all_features === 1 : false;
       const ownerId = String(existing?.owned_by ?? actorId);
       const isOwner = ownerId === actorId;
       if (op.type === "create") {
-        reject(canCreateWorkItem(pr));
+        if (projectId === null) {
+          if (pr === null) throw new Rejection(403, "workspace_member_required");
+          if (pr < ROLE.MEMBER) throw new Rejection(403, "member_required");
+        } else {
+          reject(canCreateWorkItem(pr));
+        }
         fields.owned_by = actorId;
       } else {
         const share = pageShare(existing, actorId);
-        if (!canSeeView(pr, project.guest_view_all_features === 1, existing?.access === 0, isOwner || !!share)) {
+        if (!canSeeView(pr, guestViewAll, existing?.access === 0, isOwner || !!share)) {
           throw new Rejection(404, "page_not_found");
         }
-        reject(canCreateWorkItem(pr));
+        if (projectId === null) {
+          if (pr === null || pr < ROLE.MEMBER) throw new Rejection(403, "member_required");
+        } else {
+          reject(canCreateWorkItem(pr));
+        }
         // Someone a private doc was shared with to view reads it only.
         if (existing?.access !== 0 && !isOwner && share !== "edit") throw new Rejection(403, "page_read_only");
         const ownerOrAdmin = isOwner || pr === ROLE.ADMIN;
@@ -876,9 +909,10 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
             if (!isOwner) throw new Rejection(403, "owner_required");
             // Public to private or back, or shared with someone else: the doc appears or
             // disappears for others.
-            for (const row of sql
-              .exec("SELECT user_id FROM project_members WHERE project_id = ?", projectId)
-              .toArray()) {
+            const rowsToNotify = projectId
+              ? sql.exec("SELECT user_id FROM project_members WHERE project_id = ?", projectId).toArray()
+              : sql.exec("SELECT user_id FROM members").toArray();
+            for (const row of rowsToNotify) {
               if (row.user_id !== actorId) resync.push(String(row.user_id));
             }
           }
@@ -888,26 +922,40 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         typeof fields.slug === "string" &&
         one(
           sql,
-          "SELECT 1 FROM pages WHERE project_id = ? AND slug = ? AND id <> ?",
-          projectId,
-          fields.slug,
-          op.entityId
+          projectId
+            ? "SELECT 1 FROM pages WHERE project_id = ? AND slug = ? AND id <> ?"
+            : "SELECT 1 FROM pages WHERE project_id IS NULL AND slug = ? AND id <> ?",
+          ...(projectId ? [projectId, fields.slug, op.entityId] : [fields.slug, op.entityId])
         )
       ) {
         throw new Rejection(409, "slug_taken");
       }
-      // Only members of the doc's project, other than its owner, are shared with.
+      // Only members of the doc's project (or workspace for standalone), other than its owner, are shared with.
       if (typeof fields.shared_with === "string") {
         for (const userId of Object.keys(JSON.parse(fields.shared_with) as object)) {
-          if (userId === ownerId || projectRole(sql, userId, projectId) === null) {
-            throw new InvalidField("shared_with", "must name other members of this project");
+          const role = projectId ? projectRole(sql, userId, projectId) : workspaceRole(sql, userId);
+          if (userId === ownerId || role === null) {
+            throw new InvalidField(
+              "shared_with",
+              projectId ? "must name other members of this project" : "must name other workspace members"
+            );
           }
         }
       }
       if (typeof fields.parent_id === "string") {
         if (fields.parent_id === op.entityId) throw new InvalidField("parent_id", "cannot be the page itself");
-        if (!one(sql, "SELECT 1 FROM pages WHERE id = ? AND project_id = ?", fields.parent_id, projectId)) {
-          throw new InvalidField("parent_id", "must be a page of this project");
+        const foundParent = one(
+          sql,
+          projectId
+            ? "SELECT 1 FROM pages WHERE id = ? AND project_id = ?"
+            : "SELECT 1 FROM pages WHERE id = ? AND project_id IS NULL",
+          ...(projectId ? [fields.parent_id, projectId] : [fields.parent_id])
+        );
+        if (!foundParent) {
+          throw new InvalidField(
+            "parent_id",
+            projectId ? "must be a page of this project" : "must be a standalone page"
+          );
         }
       }
       return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId, resync };
@@ -981,7 +1029,15 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
           if (typeof fields.entity_identifier !== "string") throw new InvalidField("entity_identifier", "required");
           // A project favourite names the project itself.
           if (fields.entity_type === "project") fields.project_id = fields.entity_identifier;
-          if (typeof fields.project_id !== "string" || projectRole(sql, actorId, fields.project_id) === null) {
+          const isStandalonePage =
+            fields.entity_type === "page" && (fields.project_id === null || fields.project_id === undefined);
+          if (isStandalonePage) {
+            const target = rowOf(sql, "page", fields.entity_identifier);
+            if (!target || target.project_id !== null || !canSeePage(sql, actorId, target)) {
+              throw new InvalidField("project_id", "must be a project you belong to");
+            }
+            fields.project_id = null;
+          } else if (typeof fields.project_id !== "string" || projectRole(sql, actorId, fields.project_id) === null) {
             throw new InvalidField("project_id", "must be a project you belong to");
           }
           const taken = one(
@@ -1276,6 +1332,15 @@ export const audienceOf = (
   // A deleted view's row is gone: the "before" audience (taken while it existed) covers it.
   const view = entity === "view" && entityId ? rowOf(sql, "view", entityId) : undefined;
   const page = entity === "page" && entityId ? rowOf(sql, "page", entityId) : undefined;
+  if (entity === "page" && !projectId) {
+    for (const row of sql.exec("SELECT user_id, role FROM members").toArray()) {
+      const userId = String(row.user_id);
+      if (canSeeView(row.role as TRole, false, page?.access === 0, ownerId === userId || !!pageShare(page, userId))) {
+        users.add(userId);
+      }
+    }
+    return users;
+  }
   for (const [userId, pr] of projectMembers(sql, projectId)) {
     const visible =
       entity === "work_item" || HANGS_OFF_WORK_ITEM.has(entity)
@@ -1390,6 +1455,12 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
         .filter((activity) => visibleItems.has(activity.work_item_id))
     );
   }
+  out.page.push(
+    ...sql
+      .exec("SELECT * FROM pages WHERE project_id IS NULL")
+      .toArray()
+      .filter((page) => canSeeView(ws, false, page.access === 0, page.owned_by === userId || !!pageShare(page, userId)))
+  );
   return out;
 };
 
@@ -1403,6 +1474,13 @@ export const mayReplay = (
   entityId?: string
 ) => {
   if (entity === "favorite") return ownerId === userId;
+  if (entity === "page" && !projectId) {
+    const ws = workspaceRole(sql, userId);
+    if (ws === null) return false;
+    const page = entityId ? rowOf(sql, "page", entityId) : undefined;
+    if (!page) return true;
+    return canSeeView(ws, false, page.access === 0, ownerId === userId || !!pageShare(page, userId));
+  }
   if (!projectId || entity === "time_entry") return false;
   if (entity === "notification" || entity === "work_item_subscription") return ownerId === userId;
   const pr = projectRole(sql, userId, projectId);

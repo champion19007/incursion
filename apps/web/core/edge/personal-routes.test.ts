@@ -36,16 +36,6 @@ describe("a person's own things on edge", () => {
     expect((await call(context, "GET", `${W}/quick-links/`)).data).toEqual([]);
   });
 
-  it("keeps stickies, newest first, and finds them by text", async () => {
-    const { context } = await createTestEdge();
-    await call(context, "POST", `${W}/stickies/`, { name: "Groceries", description_html: "<p>milk</p>" });
-    await call(context, "POST", `${W}/stickies/`, { name: "Ideas", description_html: "<p>dark mode</p>" });
-    const all = (await call(context, "GET", `${W}/stickies/?per_page=20`)).data.results as { name: string }[];
-    expect(all.map((s) => s.name)).toEqual(["Ideas", "Groceries"]);
-    const found = (await call(context, "GET", `${W}/stickies/?query=milk`)).data.results as { name: string }[];
-    expect(found.map((s) => s.name)).toEqual(["Groceries"]);
-  });
-
   it("saves a draft and turns it into a real work item", async () => {
     const { context } = await createTestEdge();
     const project = await call(context, "POST", `${W}/projects/`, { name: "Launch", identifier: "LCH" });

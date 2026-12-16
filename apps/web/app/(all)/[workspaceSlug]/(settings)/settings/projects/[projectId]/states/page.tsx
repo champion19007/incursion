@@ -18,7 +18,6 @@ import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
 // local imports
 import type { Route } from "./+types/page";
-import { StatesProjectSettingsHeader } from "./header";
 
 function StatesSettingsPage({ params }: Route.ComponentProps) {
   const { workspaceSlug, projectId } = params;
@@ -41,7 +40,7 @@ function StatesSettingsPage({ params }: Route.ComponentProps) {
   }
 
   return (
-    <SettingsContentWrapper header={<StatesProjectSettingsHeader />}>
+    <SettingsContentWrapper>
       <PageHead title={pageTitle} />
       <div className="w-full">
         <SettingsHeading

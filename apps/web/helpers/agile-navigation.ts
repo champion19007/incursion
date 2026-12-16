@@ -2,6 +2,8 @@ export const agileViews = [
   { id: "backlog", name: "Backlog", i18nKey: "agile.workbench.view_backlog" },
   { id: "board", name: "Kanban", i18nKey: "agile.workbench.view_kanban" },
   { id: "sprints", name: "Sprints", i18nKey: "agile.workbench.sprints" },
+  { id: "epics", name: "Epics", i18nKey: "agile.workbench.view_epics" },
+  { id: "status", name: "Status", i18nKey: "agile.workbench.view_status" },
   { id: "reports", name: "Reports", i18nKey: "agile.workbench.view_reports" },
   { id: "activity", name: "Timeline", i18nKey: "agile.workbench.view_timeline" },
   { id: "team", name: "Team", i18nKey: "agile.workbench.view_team" },

@@ -13,7 +13,7 @@
 
 import type { TSqlLike } from "@plane/edge-sync";
 import { canSeeView, ROLE } from "../permissions";
-import { one, projectRole, Rejection, rowOf, type TPrepared } from "./rows";
+import { one, pageActorAccess, pageShare, projectRole, Rejection, rowOf, workspaceRole, type TPrepared } from "./rows";
 import type { TOperation, TRow } from "./types";
 import { InvalidField } from "./validate";
 
@@ -309,23 +309,36 @@ export const preparePageMove = (
   nowSeconds: number
 ): TPrepared => {
   if (Object.keys(op.fields).length !== 1) throw new InvalidField("project_id", "a move changes nothing else");
-  const sourceId = String(root.project_id);
-  const targetId = String(op.fields.project_id);
+  const sourceId = root.project_id ? String(root.project_id) : null;
+  const rawTarget = op.fields.project_id;
+  const targetId = rawTarget === null || rawTarget === undefined || rawTarget === "" ? null : String(rawTarget);
   if (targetId === sourceId) throw new Rejection(400, "move_same_project");
-  const source = rowOf(sql, "project", sourceId);
-  const sourceRole = projectRole(sql, actorId, sourceId);
-  if (!canSeeView(sourceRole, source?.guest_view_all_features === 1, root.access === 0, root.owned_by === actorId)) {
+  const actor = pageActorAccess(sql, actorId, root);
+  if (
+    !actor ||
+    !canSeeView(
+      actor.role,
+      actor.guestViewAll,
+      root.access === 0,
+      root.owned_by === actorId || !!pageShare(root, actorId)
+    )
+  ) {
     throw new Rejection(404, "page_not_found");
   }
-  // The doc's owner or a project admin moves it, into a project where they may write docs.
-  const writes = sourceRole !== null && sourceRole >= ROLE.MEMBER;
-  if (!writes || (root.owned_by !== actorId && sourceRole !== ROLE.ADMIN)) {
+  // The doc's owner or a project/workspace admin moves it, into a place where they may write docs.
+  const writes = actor.role >= ROLE.MEMBER;
+  if (!writes || (root.owned_by !== actorId && actor.role !== ROLE.ADMIN)) {
     throw new Rejection(403, "owner_or_admin_required");
   }
-  const target = rowOf(sql, "project", targetId);
-  if (!target || target.archived_at !== null) throw new Rejection(404, "project_not_found");
-  const targetRole = projectRole(sql, actorId, targetId);
-  if (targetRole === null || targetRole < ROLE.MEMBER) throw new Rejection(403, "member_required");
+  if (targetId !== null) {
+    const target = rowOf(sql, "project", targetId);
+    if (!target || target.archived_at !== null) throw new Rejection(404, "project_not_found");
+    const targetRole = projectRole(sql, actorId, targetId);
+    if (targetRole === null || targetRole < ROLE.MEMBER) throw new Rejection(403, "member_required");
+  } else {
+    const ws = workspaceRole(sql, actorId);
+    if (ws === null || ws < ROLE.MEMBER) throw new Rejection(403, "member_required");
+  }
   if (root.is_locked === 1) throw new Rejection(400, "page_locked");
   if (root.archived_at !== null) throw new Rejection(400, "page_archived");
 
@@ -334,13 +347,18 @@ export const preparePageMove = (
   for (const page of pages) {
     pages.push(
       ...sql
-        .exec("SELECT * FROM pages WHERE project_id = ? AND parent_id = ? ORDER BY created_at, id", sourceId, page.id)
+        .exec(
+          sourceId
+            ? "SELECT * FROM pages WHERE project_id = ? AND parent_id = ? ORDER BY created_at, id"
+            : "SELECT * FROM pages WHERE project_id IS NULL AND parent_id = ? ORDER BY created_at, id",
+          ...(sourceId ? [sourceId, page.id] : [page.id])
+        )
         .toArray()
     );
     if (pages.length > MAX_PAGES) throw new Rejection(400, "move_too_many");
   }
-  // A doc whose owner is not in the target would be lost to them.
-  if (pages.some((page) => projectRole(sql, String(page.owned_by), targetId) === null)) {
+  // A doc whose owner is not in the target project would be lost to them.
+  if (targetId !== null && pages.some((page) => projectRole(sql, String(page.owned_by), targetId) === null)) {
     throw new Rejection(400, "owner_not_in_target");
   }
   const ids = pages.map((page) => String(page.id));
@@ -351,12 +369,28 @@ export const preparePageMove = (
     )
     .toArray();
 
+  const filterShares = (raw: unknown) => {
+    try {
+      const parsed = JSON.parse(String(raw ?? "{}")) as Record<string, unknown>;
+      return JSON.stringify(
+        Object.fromEntries(
+          Object.entries(parsed).filter(([uid]) =>
+            targetId !== null ? projectRole(sql, uid, targetId) !== null : workspaceRole(sql, uid) !== null
+          )
+        )
+      );
+    } catch {
+      return "{}";
+    }
+  };
+
   // Children first, so no parent is cleared on a row that is about to go anyway.
   const deletes: TFollowUp[] = pages.toReversed().map((page) => ({
     type: "delete",
     entity: "page",
     entityId: String(page.id),
     fields: {},
+    projectId: sourceId,
     ownerId: String(page.owned_by),
   }));
   const creates: TFollowUp[] = pages.map((page) => ({
@@ -367,9 +401,17 @@ export const preparePageMove = (
       ...without(page, "id"),
       project_id: targetId,
       parent_id: page === root ? null : page.parent_id,
+      shared_with: filterShares(page.shared_with),
       // A wiki address already used in the target is dropped rather than duplicated.
       slug:
-        page.slug !== null && one(sql, "SELECT 1 FROM pages WHERE project_id = ? AND slug = ?", targetId, page.slug)
+        page.slug !== null &&
+        one(
+          sql,
+          targetId
+            ? "SELECT 1 FROM pages WHERE project_id = ? AND slug = ?"
+            : "SELECT 1 FROM pages WHERE project_id IS NULL AND slug = ?",
+          ...(targetId ? [targetId, page.slug] : [page.slug])
+        )
           ? null
           : page.slug,
       updated_at: nowSeconds,

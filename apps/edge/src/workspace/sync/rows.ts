@@ -5,7 +5,7 @@
 // rows and roles, refusing an operation, and the shape prepare() returns.
 
 import { TABLE, type TSqlLike } from "@plane/edge-sync";
-import { isRole, type TDenied, type TRole } from "../permissions";
+import { canSeeView, isRole, type TDenied, type TRole } from "../permissions";
 import type { TEntity, TRow } from "./types";
 import type { TParser } from "./validate";
 
@@ -45,7 +45,7 @@ export type TPrepared = {
     fields: TRow;
     ownerId?: string;
     /** The project it is logged under, when not the operation's own (a transfer writes in two). */
-    projectId?: string;
+    projectId?: string | null;
   }[];
 };
 
@@ -81,4 +81,31 @@ export const pageShare = (page: TRow | undefined, userId: string): "view" | "edi
   } catch {
     return null;
   }
+};
+
+/** Role and visibility context for a doc: project role when inside a project, workspace role when standalone. */
+export const pageActorAccess = (
+  sql: TSqlLike,
+  userId: string,
+  page: TRow
+): { projectId: string | null; role: TRole; guestViewAll: boolean } | null => {
+  const projectId = page.project_id ? String(page.project_id) : null;
+  if (projectId === null) {
+    const ws = workspaceRole(sql, userId);
+    return ws === null ? null : { projectId: null, role: ws, guestViewAll: false };
+  }
+  const project = rowOf(sql, "project", projectId);
+  const pr = projectRole(sql, userId, projectId);
+  return project && pr !== null ? { projectId, role: pr, guestViewAll: project.guest_view_all_features === 1 } : null;
+};
+
+export const canSeePage = (sql: TSqlLike, userId: string, page: TRow): boolean => {
+  const access = pageActorAccess(sql, userId, page);
+  if (!access) return false;
+  return canSeeView(
+    access.role,
+    access.guestViewAll,
+    page.access === 0,
+    page.owned_by === userId || !!pageShare(page, userId)
+  );
 };

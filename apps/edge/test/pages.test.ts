@@ -357,3 +357,67 @@ describe("wiki addresses and links", () => {
     });
   });
 });
+
+describe("standalone docs", () => {
+  it("supports creating, editing, saving, favoriting and moving standalone docs to/from collections", async () => {
+    const p = await setupProject();
+    const standaloneId = uuid();
+    expectCommitted(
+      await p.run(p.member, op("page", "create", standaloneId, { project_id: null, name: "Scratchpad" }))
+    );
+    expectRejected(
+      await p.run(p.guest, op("page", "create", uuid(), { project_id: null, name: "Guest doc" })),
+      403,
+      "member_required"
+    );
+
+    const doc = new Y.Doc();
+    doc.getText("t").insert(0, "standalone body");
+    expect((await save(p, p.member, standaloneId, Y.encodeStateAsUpdate(doc), "<p>standalone body</p>")).status).toBe(
+      200
+    );
+    expect((await load(p, p.member2, standaloneId)).canEdit).toBe("1");
+    expect((await load(p, p.guest, standaloneId)).status).toBe(404);
+
+    // Standalone favorite (project_id = null).
+    const favId = uuid();
+    expectCommitted(
+      await p.run(p.member, op("favorite", "create", favId, { entity_type: "page", entity_identifier: standaloneId }))
+    );
+
+    // Move standalone -> project, then project -> standalone.
+    expectCommitted(await p.run(p.member, op("page", "update", standaloneId, { project_id: p.projectId })));
+    expect(await p.sql("SELECT project_id FROM pages WHERE id = ?", standaloneId)).toEqual([
+      { project_id: p.projectId },
+    ]);
+    expect(await p.sql("SELECT project_id FROM favorites WHERE id = ?", favId)).toEqual([{ project_id: p.projectId }]);
+
+    expectCommitted(await p.run(p.member, op("page", "update", standaloneId, { project_id: null })));
+    expect(await p.sql("SELECT project_id FROM pages WHERE id = ?", standaloneId)).toEqual([{ project_id: null }]);
+    expect(await p.sql("SELECT project_id FROM favorites WHERE id = ?", favId)).toEqual([{ project_id: null }]);
+
+    const after = new Y.Doc();
+    Y.applyUpdate(after, (await load(p, p.member, standaloneId)).bytes);
+    expect(after.getText("t").toString()).toBe("standalone body");
+  });
+
+  it("migrates pages and page_versions to nullable project_id (workspace v59)", async () => {
+    const p = await setupProject();
+    const pageId = await makePage(p, p.member);
+    const v59 = WORKSPACE_MIGRATIONS.find((m) => m.version === 59)!;
+    await runInDurableObject(p.stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      state.storage.transactionSync(() => v59.up(sql));
+      expect(sql.exec("SELECT project_id FROM pages WHERE id = ?", pageId).toArray()).toEqual([
+        { project_id: p.projectId },
+      ]);
+      sql.exec(
+        `INSERT INTO pages (id, project_id, name, access, owned_by, created_by, created_at, updated_at)
+         VALUES ('solo-1', NULL, 'Solo', 0, ?, ?, 1, 1)`,
+        p.member.id,
+        p.member.id
+      );
+      expect(sql.exec("SELECT project_id FROM pages WHERE id = 'solo-1'").toArray()).toEqual([{ project_id: null }]);
+    });
+  });
+});

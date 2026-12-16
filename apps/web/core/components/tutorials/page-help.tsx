@@ -59,7 +59,7 @@ export function PageHelp() {
                 setOpen(false);
                 startTour(tour.id);
               }}
-              className="h-[30px] rounded-md border border-accent-strong bg-accent-primary px-3 text-13 font-semibold text-on-color hover:bg-accent-primary-hover"
+              className="h-[30px] rounded-md border border-accent-strong bg-accent-primary px-3 text-13 font-semibold text-on-accent hover:bg-accent-primary-hover"
             >
               Take the tour
             </button>

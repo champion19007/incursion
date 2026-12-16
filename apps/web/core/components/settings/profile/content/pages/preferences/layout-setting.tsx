@@ -25,7 +25,7 @@ const LAYOUTS: { kind: TModeKind; title: string; body: string; tools: string[] }
       "Goals & ideas, Budget & costs",
       "Views, Status and Epics pages",
       "Reports with burndown, velocity and Gantt",
-      "Automations and Initiatives",
+      "Automations and Objectives",
     ],
   },
 ];

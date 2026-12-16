@@ -168,15 +168,6 @@
     "analytics_no_intake": {
       "title": "設定接收以管理傳入請求並追蹤它們的接受和拒絕情況"
     },
-    "home_widget_stickies": {
-      "title": "記下想法、捕捉靈光一現或記錄思維火花。新增便籤開始。"
-    },
-    "stickies": {
-      "title": "即時捕捉想法",
-      "description": "建立便籤記錄快速筆記和待辦事項,並隨身攜帶它們無論您走到哪裡。",
-      "cta_primary": "建立第一個便籤",
-      "cta_secondary": "文件"
-    },
     "active_cycles": {
       "title": "無活躍週期",
       "description": "您目前沒有任何正在進行的週期。包含今天日期的活躍週期將顯示在此處。"

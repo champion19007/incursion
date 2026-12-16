@@ -1392,6 +1392,195 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 54,
+    name: "service level agreements",
+    up: (sql) => {
+      sql.exec(`
+        -- Hours per priority ({"urgent": 4, ...}); a priority left out has no SLA (@plane/edge-sync sla.ts).
+        ALTER TABLE projects ADD COLUMN sla_hours TEXT NOT NULL DEFAULT '{}';
+        -- When the item's SLA clock started: set by the server when it is created with, or moved to,
+        -- a priority that has hours; null when it has no SLA.
+        ALTER TABLE work_items ADD COLUMN sla_started_at INTEGER;
+        -- Server-only: the last alert sent for an item (1 at risk, 2 breached) for the clock that
+        -- started at started_at, so each alert goes out once and a restarted clock alerts again.
+        CREATE TABLE sla_alerts (
+          work_item_id TEXT PRIMARY KEY REFERENCES work_items(id) ON DELETE CASCADE,
+          started_at INTEGER NOT NULL,
+          level INTEGER NOT NULL CHECK (level IN (1, 2))
+        ) STRICT;
+      `);
+    },
+  },
+  {
+    version: 55,
+    name: "pinned work items",
+    up: (sql) => {
+      // Work items can be pinned too (Shortcut's "Pin Story"): the type check gains 'issue', which
+      // SQLite can only change by building the table again.
+      sql.exec(`
+        CREATE TABLE favorites_new (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          entity_type TEXT NOT NULL CHECK (entity_type IN ('project', 'cycle', 'module', 'view', 'page', 'issue', 'folder')),
+          entity_identifier TEXT,
+          project_id TEXT,
+          name TEXT NOT NULL DEFAULT '',
+          parent_id TEXT,
+          sequence REAL NOT NULL DEFAULT 65535,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+        INSERT INTO favorites_new SELECT id, user_id, entity_type, entity_identifier, project_id, name, parent_id,
+          sequence, created_by, created_at, updated_at FROM favorites;
+        DROP TABLE favorites;
+        ALTER TABLE favorites_new RENAME TO favorites;
+        CREATE INDEX favorites_user ON favorites(user_id);
+      `);
+    },
+  },
+  {
+    version: 56,
+    name: "workflows",
+    up: (sql) => {
+      // A project can split its states into workflows (Shortcut's Engineering, Feature Requests,
+      // Marketing): each state belongs to one, and a name need only be unique within its workflow,
+      // so every workflow can have its own "Backlog". Existing states go into "Default".
+      // Changing the UNIQUE rule means building the table again. work_items points at "states", and a
+      // rename would repoint it, so the rows are copied aside, the table is dropped and made again under
+      // the same name. The foreign key check waits for the commit, and putting each state back clears
+      // the work items that point at it.
+      sql.exec(`
+        PRAGMA defer_foreign_keys = ON;
+        CREATE TABLE states_old AS SELECT * FROM states;
+        DROP TABLE states;
+        CREATE TABLE states (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          color TEXT NOT NULL,
+          state_group TEXT NOT NULL CHECK (state_group IN ('backlog', 'unstarted', 'started', 'completed', 'cancelled')),
+          sort_order REAL NOT NULL,
+          is_default INTEGER NOT NULL DEFAULT 0,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          is_triage INTEGER NOT NULL DEFAULT 0,
+          workflow TEXT NOT NULL DEFAULT 'Default',
+          UNIQUE (project_id, workflow, name)
+        ) STRICT;
+        INSERT INTO states SELECT id, project_id, name, color, state_group, sort_order, is_default, created_by,
+          created_at, updated_at, is_triage, 'Default' FROM states_old;
+        DROP TABLE states_old;
+      `);
+    },
+  },
+  {
+    version: 57,
+    name: "objectives link epics",
+    up: (sql) => {
+      // Modules are retired in the app; an objective (initiative) groups epics from any project, as
+      // in Shortcut. Old module links stay in initiative_modules, unused.
+      sql.exec(`
+        CREATE TABLE initiative_epics (
+          initiative_id TEXT NOT NULL REFERENCES initiatives(id) ON DELETE CASCADE,
+          epic_id TEXT NOT NULL REFERENCES agile_items(id) ON DELETE CASCADE,
+          PRIMARY KEY (initiative_id, epic_id)
+        ) STRICT;
+      `);
+    },
+  },
+  {
+    version: 58,
+    name: "doc comments, views, follows and publishing",
+    up: (sql) => {
+      // Server only, like initiatives: read and written through REST, not the synced copy. No
+      // foreign keys: moving a doc deletes and re-creates it with the same id (migration 35), and
+      // pages.ts dropOrphanContents clears rows whose doc is gone. page_views keeps one row per
+      // reader: how often they opened the doc and when last.
+      sql.exec(`
+        CREATE TABLE page_comments (
+          id TEXT PRIMARY KEY,
+          page_id TEXT NOT NULL,
+          body TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX page_comments_page ON page_comments(page_id, created_at);
+        CREATE TABLE page_views (
+          page_id TEXT NOT NULL,
+          user_id TEXT NOT NULL,
+          views INTEGER NOT NULL,
+          last_viewed_at INTEGER NOT NULL,
+          PRIMARY KEY (page_id, user_id)
+        ) STRICT;
+        CREATE TABLE published_pages (
+          page_id TEXT PRIMARY KEY,
+          anchor TEXT NOT NULL UNIQUE,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE TABLE page_follows (
+          page_id TEXT NOT NULL,
+          user_id TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          PRIMARY KEY (page_id, user_id)
+        ) STRICT;
+      `);
+    },
+  },
+  {
+    version: 59,
+    name: "standalone docs",
+    up: (sql) => {
+      // A doc can live on its own without belonging to a project (project_id = NULL).
+      sql.exec(`
+        PRAGMA defer_foreign_keys = ON;
+        CREATE TABLE pages_old AS SELECT * FROM pages;
+        DROP TABLE pages;
+        CREATE TABLE pages (
+          id TEXT PRIMARY KEY,
+          project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL DEFAULT '',
+          access INTEGER NOT NULL DEFAULT 0 CHECK (access IN (0, 1)),
+          color TEXT NOT NULL DEFAULT '',
+          logo_props TEXT NOT NULL DEFAULT '{}',
+          is_locked INTEGER NOT NULL DEFAULT 0,
+          archived_at INTEGER,
+          owned_by TEXT NOT NULL,
+          parent_id TEXT,
+          sort_order REAL NOT NULL DEFAULT 65535,
+          description_html TEXT NOT NULL DEFAULT '<p></p>',
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          shared_with TEXT NOT NULL DEFAULT '{}',
+          slug TEXT
+        ) STRICT;
+        INSERT INTO pages SELECT id, project_id, name, access, color, logo_props, is_locked, archived_at,
+          owned_by, parent_id, sort_order, description_html, created_by, created_at, updated_at,
+          shared_with, slug FROM pages_old;
+        DROP TABLE pages_old;
+        CREATE INDEX pages_project ON pages(project_id);
+
+        CREATE TABLE page_versions_new (
+          id TEXT PRIMARY KEY,
+          page_id TEXT NOT NULL,
+          project_id TEXT,
+          state BLOB NOT NULL,
+          description_html TEXT NOT NULL DEFAULT '<p></p>',
+          owned_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        ) STRICT;
+        INSERT INTO page_versions_new SELECT id, page_id, project_id, state, description_html, owned_by, created_at
+          FROM page_versions;
+        DROP TABLE page_versions;
+        ALTER TABLE page_versions_new RENAME TO page_versions;
+        CREATE INDEX page_versions_page ON page_versions(page_id, created_at DESC);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

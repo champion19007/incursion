@@ -33,7 +33,7 @@ import type { TRenderQuickActions } from "../list/list-view-types";
 import type { GroupDropLocation } from "../utils";
 import { getGroupByColumns, isWorkspaceLevel, getApproximateCardHeight } from "../utils";
 // components
-import { GroupTotalsRow } from "../group-totals-row";
+import { GroupSummaryCard, GroupTotalsRow } from "../group-totals-row";
 import { HeaderGroupByCard } from "./headers/group-by-card";
 import { KanbanGroup } from "./kanban-group";
 
@@ -163,11 +163,11 @@ export const KanBan = observer(function KanBan(props: IKanBan) {
             <div
               key={subList.id}
               className={`group relative flex flex-shrink-0 flex-col ${
-                groupByVisibilityToggle.showIssues ? `w-[264px]` : ``
-              } `}
+                groupByVisibilityToggle.showIssues ? `w-[272px]` : ``
+              } ${sub_group_by === null ? `rounded-xl bg-layer-1 px-1.5` : ``}`}
             >
               {sub_group_by === null && (
-                <div className="sticky top-0 z-[2] w-full flex-shrink-0 bg-surface-1 py-1">
+                <div className="sticky top-0 z-[2] w-full flex-shrink-0 rounded-t-xl bg-layer-1 px-1 py-1">
                   <HeaderGroupByCard
                     sub_group_by={sub_group_by}
                     group_by={group_by}
@@ -182,6 +182,18 @@ export const KanBan = observer(function KanBan(props: IKanBan) {
                         issuesMap={issuesMap}
                       />
                     }
+                    renderTitle={(node) => (
+                      <GroupSummaryCard
+                        title={subList.name}
+                        icon={subList.icon}
+                        orderBy={orderBy}
+                        count={getGroupIssueCount(subList.id, undefined, false) ?? 0}
+                        issueIds={issueIds}
+                        issuesMap={issuesMap}
+                      >
+                        {node}
+                      </GroupSummaryCard>
+                    )}
                     issuePayload={subList.payload}
                     disableIssueCreation={
                       disableIssueCreation ||

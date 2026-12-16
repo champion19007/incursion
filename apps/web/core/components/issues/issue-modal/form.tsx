@@ -415,7 +415,7 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
           >
             {/* header */}
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-subtle px-4 py-3 sm:px-5">
-              <h3 className="truncate text-[20px] leading-7 font-bold text-primary">{title}</h3>
+              <h3 className="truncate text-14 font-semibold text-primary">{title}</h3>
               <div className="flex shrink-0 items-center gap-1">
                 {workItemLink && (
                   <button
@@ -444,7 +444,7 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
             <div className="vertical-scrollbar flex scrollbar-sm min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:gap-5 sm:p-5 md:flex-row">
               <div className="flex min-w-0 flex-1 flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="name" className="text-13 font-medium text-secondary">
+                  <label htmlFor="name" className="sr-only">
                     Title
                   </label>
                   <IssueTitleInput

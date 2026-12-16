@@ -293,7 +293,7 @@ export class FakeServer {
     }
     if (op.type === "create" && op.entity === "page") {
       const full = { description_html: "<p></p>", ...fields, owned_by: this.actorId };
-      return [this.committed({ ...op, fields: full }, String(fields.project_id))];
+      return [this.committed({ ...op, fields: full }, fields.project_id ? String(fields.project_id) : null)];
     }
     if (op.type === "create" && op.entity === "work_item_subscription") {
       const projectId = this.workItemProject.get(String(fields.work_item_id)) ?? null;

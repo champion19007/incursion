@@ -170,7 +170,7 @@ const workItemsChart = (d: TData, range: TRange) => {
   }
   const data = [];
   const last = month(Date.now() / 1000);
-  for (let key = month(first); key <= last; ) {
+  for (let key = month(first); key <= last;) {
     data.push({
       key,
       name: key,

@@ -4,8 +4,18 @@
  * See the LICENSE file for details.
  */
 
-import sanitizeHtml from "sanitize-html";
 import type { Content, JSONContent } from "@plane/types";
+
+/**
+ * Parses HTML with the browser's own parser. DOMParser documents are inert: scripts never run and
+ * images never load. Elements whose content is not readable text are dropped, as sanitize-html did.
+ * Browser-only: every caller runs in the web app.
+ */
+const parseHTMLBody = (htmlString: string): HTMLElement => {
+  const { body } = new DOMParser().parseFromString(htmlString, "text/html");
+  body.querySelectorAll("script, style, textarea, option, noscript").forEach((element) => element.remove());
+  return body;
+};
 
 /**
  * @description Adds space between camelCase words
@@ -56,7 +66,7 @@ export const truncateText = (str: string, length: number) => {
 export const createSimilarString = (str: string) => {
   const shuffled = str
     .split("")
-    .sort(() => Math.random() - 0.5)
+    .toSorted(() => Math.random() - 0.5)
     .join("");
 
   return shuffled;
@@ -125,10 +135,8 @@ export const capitalizeFirstLetter = (str: string) => str.charAt(0).toUpperCase(
 const text = stripHTML(html);
 console.log(text); // Some text
  */
-export const sanitizeHTML = (htmlString: string) => {
-  const sanitizedText = sanitizeHtml(htmlString, { allowedTags: [] }); // sanitize the string to remove all HTML tags
-  return sanitizedText.trim(); // trim the string to remove leading and trailing whitespaces
-};
+// Returns plain text (entities decoded, e.g. "A &amp; B" -> "A & B"): render it as text, never as HTML.
+export const sanitizeHTML = (htmlString: string) => (parseHTMLBody(htmlString).textContent ?? "").trim();
 
 /**
  * @description: This function will remove all the HTML tags from the string and truncate the string to the specified length
@@ -153,18 +161,18 @@ export const checkEmailValidity = (email: string): boolean => {
   if (!email) return false;
 
   const isEmailValid =
-    /^(([^<>()[\]\\.,;:\s@\"]+(\.[^<>()[\]\\.,;:\s@\"]+)*)|(\".+\"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/.test(
+    /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/.test(
       email
     );
 
   return isEmailValid;
 };
 
+// Empty when there is no visible text and none of the allowed tags (e.g. ["img"]) is present.
 export const isEmptyHtmlString = (htmlString: string, allowedHTMLTags: string[] = []) => {
-  // Remove HTML tags using sanitize-html
-  const cleanText = sanitizeHtml(htmlString, { allowedTags: allowedHTMLTags });
-  // Trim the string and check if it's empty
-  return cleanText.trim() === "";
+  const body = parseHTMLBody(htmlString);
+  if ((body.textContent ?? "").trim() !== "") return false;
+  return allowedHTMLTags.length === 0 || body.querySelector(allowedHTMLTags.join(",")) === null;
 };
 
 /**
@@ -236,7 +244,7 @@ export const isCommentEmpty = (comment: Content | undefined): boolean => {
 
   // Handle JSONContent[] (array)
   if (Array.isArray(comment)) {
-    return comment.length === 0 || comment.every(isJSONContentEmpty);
+    return comment.every(isJSONContentEmpty);
   }
 
   // Handle JSONContent (object)

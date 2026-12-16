@@ -190,7 +190,10 @@ export class BaseWorkspaceRootStore implements IWorkspaceRootStore {
         });
       });
       // Drop cached work items of workspaces the user no longer belongs to.
-      void purgeIssueCacheWorkspaces(this.user.data?.id, workspaceResponse.map((workspace) => workspace.slug));
+      void purgeIssueCacheWorkspaces(
+        this.user.data?.id,
+        workspaceResponse.map((workspace) => workspace.slug)
+      );
       return workspaceResponse;
     } finally {
       this.loader = false;

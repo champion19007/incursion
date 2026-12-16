@@ -283,7 +283,10 @@ export const getOrderedWorkItems = (workItems: TIssue[], orderByKey: TIssueOrder
       return getIssueIds(orderBy(workItems, (item) => convertToISODateString(item["updated_at"]), ["desc"]));
 
     case "-created_at":
-      return getIssueIds(orderBy(workItems, (item) => convertToISODateString(item["created_at"]), ["desc"]));
+      // Times are to the second: work made in the same second falls back to the newest number first.
+      return getIssueIds(
+        orderBy(workItems, [(item) => convertToISODateString(item["created_at"]), "sequence_id"], ["desc", "desc"])
+      );
 
     case "-start_date":
       return getIssueIds(
@@ -318,14 +321,14 @@ export const getGroupedWorkItemIds = (
   }
 
   // Get the default key for the group by key
-  const getDefaultGroupKey = (groupByKey: TIssueGroupByOptions) => {
-    switch (groupByKey) {
+  const getDefaultGroupKey = (key: TIssueGroupByOptions) => {
+    switch (key) {
       case "state_detail.group":
         return "state__group";
       case null:
         return null;
       default:
-        return ISSUE_GROUP_BY_KEY[groupByKey];
+        return ISSUE_GROUP_BY_KEY[key];
     }
   };
 
@@ -336,6 +339,7 @@ export const getGroupedWorkItemIds = (
     if (Array.isArray(value)) {
       if (value.length === 0) return "None";
       // Sort & join to build deterministic set-like key
+      // oxlint-disable-next-line unicorn/no-array-sort -- the web build targets ES2022, before toSorted
       return value.slice().sort().join(",");
     }
     return value ?? "None";

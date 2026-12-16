@@ -8,7 +8,7 @@ export const planningButton =
   "min-h-[30px] rounded-md border border-subtle bg-surface-1 px-3 py-1 text-13 font-semibold text-primary hover:bg-layer-1-hover aria-pressed:border-accent-strong aria-pressed:bg-layer-2 aria-pressed:font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong disabled:cursor-not-allowed disabled:opacity-50";
 
 export const planningPrimaryButton =
-  "min-h-[30px] rounded-md border border-accent-strong bg-accent-primary px-3 py-1 text-13 font-semibold text-on-color hover:bg-accent-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong disabled:cursor-not-allowed disabled:opacity-50";
+  "min-h-[30px] rounded-md border border-accent-strong bg-accent-primary px-3 py-1 text-13 font-semibold text-on-accent hover:bg-accent-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong disabled:cursor-not-allowed disabled:opacity-50";
 
 export const planningTab =
   "min-h-8 border-b-2 border-transparent px-1 py-2 text-13 font-semibold text-secondary hover:text-primary aria-pressed:border-accent-strong aria-pressed:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong disabled:opacity-50";

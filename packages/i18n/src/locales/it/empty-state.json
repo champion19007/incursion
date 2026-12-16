@@ -168,15 +168,6 @@
     "analytics_no_intake": {
       "title": "Imposta intake per gestire le richieste in arrivo e tracciare come vengono accettate e rifiutate"
     },
-    "home_widget_stickies": {
-      "title": "Annota un'idea, cattura un'illuminazione o registra un'intuizione. Aggiungi un adesivo per iniziare."
-    },
-    "stickies": {
-      "title": "Cattura idee istantaneamente",
-      "description": "Crea adesivi per note rapide e promemoria, e portali con te ovunque tu vada.",
-      "cta_primary": "Crea primo adesivo",
-      "cta_secondary": "Documentazione"
-    },
     "active_cycles": {
       "title": "Nessun ciclo attivo",
       "description": "Al momento non hai cicli in corso. I cicli attivi appaiono qui quando includono la data odierna."

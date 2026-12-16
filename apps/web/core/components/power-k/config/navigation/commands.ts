@@ -139,7 +139,7 @@ export const usePowerKNavigationCommandsRecord = (): Record<TPowerKNavigationCom
     ),
     nav_workspace_initiatives: goTo(
       "nav_workspace_initiatives",
-      "Go to Initiatives",
+      "Go to Objectives",
       Target,
       ["initiatives"],
       ["roadmap", "goals", "okr", "milestones"],

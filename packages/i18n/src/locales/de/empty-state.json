@@ -168,15 +168,6 @@
     "analytics_no_intake": {
       "title": "Richten Sie Intake ein, um eingehende Anfragen zu verwalten und zu verfolgen, wie sie akzeptiert und abgelehnt werden"
     },
-    "home_widget_stickies": {
-      "title": "Notieren Sie eine Idee, erfassen Sie einen Aha-Moment oder halten Sie einen Geistesblitz fest. Fügen Sie eine Haftnotiz hinzu, um zu beginnen."
-    },
-    "stickies": {
-      "title": "Ideen sofort festhalten",
-      "description": "Erstellen Sie Haftnotizen für schnelle Notizen und Aufgaben und behalten Sie sie überall bei sich.",
-      "cta_primary": "Erste Haftnotiz erstellen",
-      "cta_secondary": "Dokumentation"
-    },
     "active_cycles": {
       "title": "Keine aktiven Zyklen",
       "description": "Sie haben derzeit keine laufenden Zyklen. Aktive Zyklen erscheinen hier, wenn sie das heutige Datum enthalten."

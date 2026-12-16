@@ -124,7 +124,7 @@ export const HeaderFilters = observer(function HeaderFilters(props: Props) {
         <Button
           className="hidden px-2 md:block"
           onClick={() => setAnalyticsModal(true)}
-          variant="secondary"
+          variant="ghost"
           size="lg"
           aria-label={t("common.analytics")}
           title={t("common.analytics")}

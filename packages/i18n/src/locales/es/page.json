@@ -42,36 +42,6 @@
         }
       }
     },
-    "toasts": {
-      "errors": {
-        "wrong_name": "El nombre de la nota adhesiva no puede tener más de 100 caracteres.",
-        "already_exists": "Ya existe una nota adhesiva sin descripción"
-      },
-      "created": {
-        "title": "Nota adhesiva creada",
-        "message": "La nota adhesiva se ha creado correctamente"
-      },
-      "not_created": {
-        "title": "Nota adhesiva no creada",
-        "message": "No se pudo crear la nota adhesiva"
-      },
-      "updated": {
-        "title": "Nota adhesiva actualizada",
-        "message": "La nota adhesiva se ha actualizado correctamente"
-      },
-      "not_updated": {
-        "title": "Nota adhesiva no actualizada",
-        "message": "No se pudo actualizar la nota adhesiva"
-      },
-      "removed": {
-        "title": "Nota adhesiva eliminada",
-        "message": "La nota adhesiva se ha eliminado correctamente"
-      },
-      "not_removed": {
-        "title": "Nota adhesiva no eliminada",
-        "message": "No se pudo eliminar la nota adhesiva"
-      }
-    },
     "open_button": "Abrir panel de navegación",
     "close_button": "Cerrar panel de navegación",
     "outline_floating_button": "Abrir esquema"

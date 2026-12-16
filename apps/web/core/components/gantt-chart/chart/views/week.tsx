@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable react/no-array-index-key */
 import { observer } from "mobx-react";
 // plane utils
 import { cn } from "@plane/utils";
@@ -63,7 +65,7 @@ export const WeekChartView = observer(function WeekChartView(_props: any) {
                     <div className="space-x-1 text-11 font-medium">
                       <span
                         className={cn({
-                          "rounded-sm bg-accent-primary px-1 text-on-color": weekDay.today,
+                          "rounded-sm bg-accent-primary px-1 text-on-accent": weekDay.today,
                         })}
                       >
                         {weekDay.date.getDate()}

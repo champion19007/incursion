@@ -188,7 +188,7 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
         ref={issueRef}
         onMouseEnter={() => pointAtWorkItem(issue.id)}
         className={cn(
-          "group/list-block relative flex min-h-11 flex-col gap-3 bg-layer-transparent py-3 text-13 transition-colors hover:bg-layer-transparent-hover",
+          "group/list-block relative flex min-h-9 flex-col gap-3 bg-layer-transparent py-1.5 text-13 transition-colors hover:bg-layer-transparent-hover",
           {
             "border-accent-strong": getIsIssuePeeked(issue.id) && peekIssue?.nestingLevel === nestingLevel,
             "border-strong-1": isIssueActive,

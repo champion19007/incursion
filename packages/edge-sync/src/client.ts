@@ -537,6 +537,9 @@ export class SyncClient {
           .toArray()[0]?.project_id;
         return { project_id: projectId ?? "", unit: "", start_value: "0.0000", current_value: "0.0000", ...stamp };
       }
+      // A favourite is always its maker's (the server sets user_id the same way).
+      case "favorite":
+        return { user_id: this.options.userId, ...stamp };
       default:
         return stamp;
     }

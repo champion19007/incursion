@@ -42,36 +42,6 @@
         }
       }
     },
-    "toasts": {
-      "errors": {
-        "wrong_name": "便签名称不能超过 100 个字符。",
-        "already_exists": "已存在一个没有描述的便签"
-      },
-      "created": {
-        "title": "便签已创建",
-        "message": "便签已成功创建"
-      },
-      "not_created": {
-        "title": "便签未创建",
-        "message": "无法创建便签"
-      },
-      "updated": {
-        "title": "便签已更新",
-        "message": "便签已成功更新"
-      },
-      "not_updated": {
-        "title": "便签未更新",
-        "message": "无法更新便签"
-      },
-      "removed": {
-        "title": "便签已移除",
-        "message": "便签已成功移除"
-      },
-      "not_removed": {
-        "title": "便签未移除",
-        "message": "无法移除便签"
-      }
-    },
     "open_button": "打开导航面板",
     "close_button": "关闭导航面板",
     "outline_floating_button": "打开大纲"

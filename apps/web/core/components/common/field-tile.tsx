@@ -20,7 +20,7 @@ export function FieldTile({ label, icon, children, className }: TFieldTileProps)
   return (
     <div
       className={cn(
-        "flex min-h-10 items-center gap-2 px-3 transition-colors focus-within:bg-layer-1-hover hover:bg-layer-1-hover",
+        "flex min-h-9 items-center gap-2 rounded-md px-2.5 transition-colors focus-within:bg-layer-1-hover hover:bg-layer-1-hover",
         className
       )}
     >
@@ -33,21 +33,16 @@ export function FieldTile({ label, icon, children, className }: TFieldTileProps)
   );
 }
 
-/** A group of fields in one rounded card, divided by thin lines. */
+/** A group of related fields; groups are told apart by a gap, not boxes. */
 export function FieldTileGroup({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn("flex flex-col", className)}>{children}</div>;
+}
+
+/** The whole right-hand column: one tinted panel, groups stacked with a gap. */
+export function FieldColumn({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div
-      className={cn(
-        "flex flex-col divide-y divide-subtle overflow-hidden rounded-lg border border-subtle bg-surface-1",
-        className
-      )}
-    >
+    <div className={cn("flex w-full flex-col gap-2 rounded-xl bg-surface-2 p-1.5 md:w-64 md:shrink-0", className)}>
       {children}
     </div>
   );
-}
-
-/** The whole right-hand column: groups stacked with a gap. */
-export function FieldColumn({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("flex w-full flex-col gap-3 md:w-64 md:shrink-0", className)}>{children}</div>;
 }

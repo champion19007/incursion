@@ -168,15 +168,6 @@
     "analytics_no_intake": {
       "title": "Gelen istekleri yönetmek ve bunların nasıl kabul edildiğini ve reddedildiğini izlemek için giriş ayarlayın"
     },
-    "home_widget_stickies": {
-      "title": "Bir fikir yazın, bir aha anını yakalayın veya bir beyin dalgasını kaydedin. Başlamak için yapışkan not ekleyin."
-    },
-    "stickies": {
-      "title": "Fikirleri anında yakalayın",
-      "description": "Hızlı notlar ve yapılacaklar için yapışkan notlar oluşturun ve onları nereye giderseniz gidin yanınızda taşıyın.",
-      "cta_primary": "İlk yapışkan notu oluştur",
-      "cta_secondary": "Belgeler"
-    },
     "active_cycles": {
       "title": "Aktif döngü yok",
       "description": "Şu anda devam eden döngünüz yok. Aktif döngüler bugünün tarihini içerdiğinde burada görünür."

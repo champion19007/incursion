@@ -42,36 +42,6 @@
         }
       }
     },
-    "toasts": {
-      "errors": {
-        "wrong_name": "便利貼名稱不能超過 100 個字元。",
-        "already_exists": "已存在沒有描述的便利貼"
-      },
-      "created": {
-        "title": "便利貼已建立",
-        "message": "便利貼已成功建立"
-      },
-      "not_created": {
-        "title": "便利貼未建立",
-        "message": "無法建立便利貼"
-      },
-      "updated": {
-        "title": "便利貼已更新",
-        "message": "便利貼已成功更新"
-      },
-      "not_updated": {
-        "title": "便利貼未更新",
-        "message": "無法更新便利貼"
-      },
-      "removed": {
-        "title": "便利貼已移除",
-        "message": "便利貼已成功移除"
-      },
-      "not_removed": {
-        "title": "便利貼未移除",
-        "message": "無法移除便利貼"
-      }
-    },
     "open_button": "打開導航面板",
     "close_button": "關閉導航面板",
     "outline_floating_button": "打開大綱"

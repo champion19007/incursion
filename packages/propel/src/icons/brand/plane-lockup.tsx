@@ -31,8 +31,16 @@ export function PlaneLockup({ width = "244", height = "52", className, color = "
       {...props}
     >
       <path fill={color} d={INCURSION_LETTERS.join("")} />
-      <circle cx="2624.3" cy="-639.5" r="96.9" fill="#2563eb" />
-      <circle cx="2977.5" cy="-262.5" r="224.1" fill="none" stroke="#f97316" strokeWidth="86.4" />
+      <circle cx="2624.3" cy="-639.5" r="96.9" fill="currentColor" />
+      <circle
+        cx="2977.5"
+        cy="-262.5"
+        r="224.1"
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.45"
+        strokeWidth="86.4"
+      />
     </svg>
   );
 }

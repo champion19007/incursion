@@ -104,7 +104,7 @@ export const isOverdue = (targetDate: string | null | undefined, now: Date) =>
 export type TActivityTab = "all" | "comments" | "mentions";
 
 export const ACTIVITY_TABS: { key: TActivityTab; label: string }[] = [
-  { key: "all", label: "All" },
+  { key: "all", label: "All Activity" },
   { key: "comments", label: "Comments" },
   { key: "mentions", label: "Mentions" },
 ];
@@ -133,22 +133,20 @@ export const filterActivity = <T extends TActivityEntry>(entries: T[], tab: TAct
         : true
   );
 
-/** "Today", "Yesterday" or a short date, for the day `date` falls on in the browser's time zone. */
+/** Shortcut's day heading: "Tuesday, Dec 8 — Today", "Monday, Dec 7", with the year once it differs. */
 export const dayLabel = (date: Date, now: Date) => {
-  const day = localDay(date);
-  if (day === localDay(now)) return "Today";
-  if (day === localDay(addDays(now, -1))) return "Yesterday";
-  return date.toLocaleDateString("en-US", {
-    weekday: "short",
+  const label = date.toLocaleDateString("en-US", {
+    weekday: "long",
     month: "short",
     day: "numeric",
     ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
   });
+  return localDay(date) === localDay(now) ? `${label} — Today` : label;
 };
 
-/** Entries (already in order) under one heading per day. */
+/** Entries (already in order) under one heading per day; today always comes first, even when empty. */
 export const groupByDay = <T extends TActivityEntry>(entries: T[], now: Date) => {
-  const groups: { label: string; entries: T[] }[] = [];
+  const groups: { label: string; entries: T[] }[] = [{ label: dayLabel(now, now), entries: [] }];
   for (const entry of entries) {
     const label = entry.created_at ? dayLabel(new Date(entry.created_at), now) : "Earlier";
     const last = groups[groups.length - 1];

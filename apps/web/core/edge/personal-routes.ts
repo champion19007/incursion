@@ -4,10 +4,10 @@
  * See the LICENSE file for details.
  */
 
-// A person's own things on the edge backend: home-screen quick links, stickies and work item
+// A person's own things on the edge backend: home-screen quick links and work item
 // drafts, kept on the server per person (IEdgeApi.userData) so they follow them across devices;
 // and Recents, worked out from the synced copy. Shapes follow Plane's server
-// (apps/api/plane/app/views/workspace/{quick_link,sticky,draft,recent_visit}.py).
+// (apps/api/plane/app/views/workspace/{quick_link,draft,recent_visit}.py).
 
 import type { TRow } from "@plane/edge-sync";
 import { iso } from "./planning-tools";
@@ -17,7 +17,7 @@ import { scope, workItemsOf, type TScope } from "./routes";
 import { EdgeHttpError } from "./session";
 import { xlsxWorkbook } from "./xlsx";
 
-const LIMIT = { "quick-links": 50, stickies: 200, drafts: 200, views: 100, exports: 20 } as const;
+const LIMIT = { "quick-links": 50, drafts: 200, views: 100, exports: 20 } as const;
 type TKind = keyof typeof LIMIT;
 type TItem = Record<string, unknown> & { id: string };
 
@@ -110,49 +110,6 @@ crud("quick-links", QUICK_LINKS, (input, s) => {
     metadata: {},
     created_by_id: s.me.id,
     workspace_slug: s.workspace.slug,
-    created_at: now,
-    updated_at: now,
-  };
-});
-
-// Stickies
-
-const STICKIES = "/api/workspaces/:slug/stickies";
-
-route("GET", STICKIES, async (request, context, { slug }) => {
-  const s = await scope(context, slug!);
-  const query = (request.params.query ?? "").toLowerCase();
-  const all = (await load(context, "stickies", s))
-    .filter(
-      (sticky) =>
-        !query || `${String(sticky.name ?? "")} ${String(sticky.description_html ?? "")}`.toLowerCase().includes(query)
-    )
-    // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted needs ES2023
-    .sort((a, b) => Number(b.sort_order ?? 0) - Number(a.sort_order ?? 0));
-  return {
-    results: all,
-    total_pages: 1,
-    total_count: all.length,
-    total_results: all.length,
-    count: all.length,
-    next_cursor: undefined,
-    prev_cursor: undefined,
-    next_page_results: false,
-    prev_page_results: false,
-  };
-});
-
-crud("stickies", STICKIES, (input, s, items) => {
-  const now = new Date().toISOString();
-  return {
-    id: crypto.randomUUID(),
-    name: text(input.name, 255),
-    description_html: text(input.description_html, 20_000) || "<p></p>",
-    background_color: typeof input.background_color === "string" ? input.background_color.slice(0, 40) : null,
-    logo_props: input.logo_props && typeof input.logo_props === "object" ? input.logo_props : {},
-    sort_order: items.reduce((max, i) => Math.max(max, Number(i.sort_order ?? 0)), 0) + 10_000,
-    workspace: s.workspace.id,
-    created_by: s.me.id,
     created_at: now,
     updated_at: now,
   };
@@ -495,7 +452,7 @@ route("GET", "/api/workspaces/:slug/recent-visits", async (request, context, { s
     const pages = await rows(
       s.copy,
       `SELECT pg.id, pg.name, pg.logo_props, pg.project_id, pg.owned_by, pg.updated_at, p.identifier FROM pages pg
-       JOIN projects p ON p.id = pg.project_id
+       LEFT JOIN projects p ON p.id = pg.project_id
        WHERE pg.owned_by = ? AND pg.archived_at IS NULL ORDER BY pg.updated_at DESC LIMIT 10`,
       s.me.id
     );
@@ -536,9 +493,9 @@ const pageEntry = (row: TRow) => {
       id: String(row.id),
       name: String(row.name),
       logo_props: logo,
-      project_id: String(row.project_id),
+      project_id: row.project_id ? String(row.project_id) : null,
       owned_by: String(row.owned_by),
-      project_identifier: String(row.identifier),
+      project_identifier: row.identifier ? String(row.identifier) : null,
     },
   };
 };

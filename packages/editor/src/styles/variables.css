@@ -221,7 +221,8 @@
     }
 
     .editor-container.page-title-editor .ProseMirror,
-    .document-editor-loader {
+    .document-editor-loader,
+    .page-after-title-inner {
       max-width: var(--editor-content-width);
       margin: 0 auto;
       transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -271,6 +272,7 @@
 @container page-content-container (min-width: 912px) and (max-width: 1344px) {
   #page-content-container .frame-renderer.wide-layout .editor-container,
   #page-content-container .frame-renderer.wide-layout .document-editor-loader,
+  #page-content-container .frame-renderer.wide-layout .page-after-title-slot,
   .page-header-container {
     padding-left: var(--wide-content-margin);
     padding-right: var(--wide-content-margin);
@@ -281,6 +283,7 @@
 @container page-content-container (max-width: 912px) {
   #page-content-container .frame-renderer.wide-layout .editor-container,
   #page-content-container .frame-renderer.wide-layout .document-editor-loader,
+  #page-content-container .frame-renderer.wide-layout .page-after-title-slot,
   .page-header-container {
     padding-left: var(--normal-content-margin);
     padding-right: var(--normal-content-margin);
@@ -291,6 +294,7 @@
 @container page-content-container (max-width: 760px) {
   #page-content-container .frame-renderer:not(.wide-layout) .editor-container,
   #page-content-container .frame-renderer:not(.wide-layout) .document-editor-loader,
+  #page-content-container .frame-renderer:not(.wide-layout) .page-after-title-slot,
   .page-header-container {
     padding-left: var(--normal-content-margin);
     padding-right: var(--normal-content-margin);

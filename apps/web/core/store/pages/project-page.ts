@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { computed, makeObservable } from "mobx";
+import { computed, makeObservable, reaction } from "mobx";
 import { computedFn } from "mobx-utils";
 // constants
 import { EPageAccess, EUserPermissions } from "@plane/constants";
@@ -24,42 +24,50 @@ export class ProjectPage extends BasePage implements TProjectPage {
   constructor(store: RootStore, page: TPage) {
     // required fields for API calls
     const { workspaceSlug } = store.router;
-    const projectId = page.project_ids?.[0];
+    const projectRef = { id: page.project_ids?.[0] ?? "" };
     // initialize base instance
     super(store, page, {
       update: async (payload) => {
-        if (!workspaceSlug || !projectId || !page.id) throw new Error("Missing required fields.");
-        return await projectPageService.update(workspaceSlug, projectId, page.id, payload);
+        if (!workspaceSlug || !page.id) throw new Error("Missing required fields.");
+        return await projectPageService.update(workspaceSlug, projectRef.id, page.id, payload);
       },
       updateDescription: async (document) => {
-        if (!workspaceSlug || !projectId || !page.id) throw new Error("Missing required fields.");
-        await projectPageService.updateDescription(workspaceSlug, projectId, page.id, document);
+        if (!workspaceSlug || !page.id) throw new Error("Missing required fields.");
+        await projectPageService.updateDescription(workspaceSlug, projectRef.id, page.id, document);
       },
       updateAccess: async (payload) => {
-        if (!workspaceSlug || !projectId || !page.id) throw new Error("Missing required fields.");
-        await projectPageService.updateAccess(workspaceSlug, projectId, page.id, payload);
+        if (!workspaceSlug || !page.id) throw new Error("Missing required fields.");
+        await projectPageService.updateAccess(workspaceSlug, projectRef.id, page.id, payload);
       },
       lock: async () => {
-        if (!workspaceSlug || !projectId || !page.id) throw new Error("Missing required fields.");
-        await projectPageService.lock(workspaceSlug, projectId, page.id);
+        if (!workspaceSlug || !page.id) throw new Error("Missing required fields.");
+        await projectPageService.lock(workspaceSlug, projectRef.id, page.id);
       },
       unlock: async () => {
-        if (!workspaceSlug || !projectId || !page.id) throw new Error("Missing required fields.");
-        await projectPageService.unlock(workspaceSlug, projectId, page.id);
+        if (!workspaceSlug || !page.id) throw new Error("Missing required fields.");
+        await projectPageService.unlock(workspaceSlug, projectRef.id, page.id);
       },
       archive: async () => {
-        if (!workspaceSlug || !projectId || !page.id) throw new Error("Missing required fields.");
-        return await projectPageService.archive(workspaceSlug, projectId, page.id);
+        if (!workspaceSlug || !page.id) throw new Error("Missing required fields.");
+        return await projectPageService.archive(workspaceSlug, projectRef.id, page.id);
       },
       restore: async () => {
-        if (!workspaceSlug || !projectId || !page.id) throw new Error("Missing required fields.");
-        await projectPageService.restore(workspaceSlug, projectId, page.id);
+        if (!workspaceSlug || !page.id) throw new Error("Missing required fields.");
+        await projectPageService.restore(workspaceSlug, projectRef.id, page.id);
       },
       duplicate: async () => {
-        if (!workspaceSlug || !projectId || !page.id) throw new Error("Missing required fields.");
-        return await projectPageService.duplicate(workspaceSlug, projectId, page.id);
+        if (!workspaceSlug || !page.id) throw new Error("Missing required fields.");
+        return await projectPageService.duplicate(workspaceSlug, projectRef.id, page.id);
       },
     });
+    this.disposers.push(
+      reaction(
+        () => this.project_ids?.[0] ?? "",
+        (id) => {
+          projectRef.id = id;
+        }
+      )
+    );
     makeObservable(this, {
       // computed
       canCurrentUserAccessPage: computed,
@@ -77,7 +85,12 @@ export class ProjectPage extends BasePage implements TProjectPage {
 
   private getHighestRoleAcrossProjects = computedFn((): EUserPermissions | undefined => {
     const { workspaceSlug } = this.rootStore.router;
-    if (!workspaceSlug || !this.project_ids?.length) return;
+    if (!workspaceSlug) return;
+    if (!this.project_ids?.length) {
+      return this.rootStore.user.permission.getWorkspaceRoleByWorkspaceSlug(workspaceSlug.toString()) as
+        | EUserPermissions
+        | undefined;
+    }
     let highestRole: EUserPermissions | undefined = undefined;
     this.project_ids.map((projectId) => {
       const currentUserProjectRole = this.rootStore.user.permission.getProjectRoleByWorkspaceSlugAndProjectId(
@@ -189,6 +202,9 @@ export class ProjectPage extends BasePage implements TProjectPage {
 
   getRedirectionLink = computedFn(() => {
     const { workspaceSlug } = this.rootStore.router;
-    return `/${workspaceSlug}/projects/${this.project_ids?.[0]}/pages/${this.id}`;
+    const projectId = this.project_ids?.[0];
+    return projectId
+      ? `/${workspaceSlug}/projects/${projectId}/pages/${this.id}`
+      : `/${workspaceSlug}/docs/pages/${this.id}`;
   });
 }

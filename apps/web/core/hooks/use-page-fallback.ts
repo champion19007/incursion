@@ -33,7 +33,7 @@ export const usePageFallback = (args: TArgs) => {
 
   const handleUpdateDescription = useCallback(async () => {
     const editor = editorRef.current;
-    if (!editor) return;
+    if (!editor || !page.isContentEditable) return;
 
     if (!hasConnectionFailed) {
       try {
@@ -88,7 +88,15 @@ export const usePageFallback = (args: TArgs) => {
     } finally {
       setIsFetchingFallbackBinary(false);
     }
-  }, [editorRef, fetchPageDescription, hasConnectionFailed, updatePageDescription, page.description_html, page.name]);
+  }, [
+    editorRef,
+    fetchPageDescription,
+    hasConnectionFailed,
+    updatePageDescription,
+    page.description_html,
+    page.isContentEditable,
+    page.name,
+  ]);
 
   useEffect(() => {
     if (hasConnectionFailed) {

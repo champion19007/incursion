@@ -10,7 +10,6 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import { StateGroupIcon } from "@plane/propel/icons";
 import type { TStateGroups } from "@plane/types";
-import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import {
@@ -24,7 +23,6 @@ import {
   type TOpenWorkFilter,
 } from "./helpers";
 import {
-  Chip,
   DueDateChip,
   Panel,
   PanelEmpty,
@@ -43,12 +41,13 @@ const useGroupOf = () => {
   return (item: TMyWorkItem) => getStateById(item.state_id)?.group ?? item.state__group;
 };
 
-/** A small card: the project above the title, then the due date, identifier and assignees. */
+/** One line, as in Linear's lists: state, identifier, title, then the project and due date. Every row
+ * is the person's own work, so it shows no assignees. */
 const WorkItemRow = observer(function WorkItemRow({
   item,
   workspaceSlug,
 }: {
-  item: TMyWorkItem & { assignee_ids?: string[] };
+  item: TMyWorkItem;
   workspaceSlug: string;
 }) {
   const { getStateById } = useProjectState();
@@ -62,24 +61,19 @@ const WorkItemRow = observer(function WorkItemRow({
         projectId={item.project_id}
         issueId={item.id}
         sequenceId={item.sequence_id}
-        className="block rounded-lg border border-subtle bg-surface-1 px-3 py-2 hover:border-strong"
+        className="-mx-2 flex h-9 items-center gap-2.5 rounded-md px-2 hover:bg-layer-transparent-hover"
       >
-        <span className="block truncate text-11 text-tertiary">{getProjectById(item.project_id)?.name}</span>
-        <span className="flex items-center gap-1.5">
-          <StateGroupIcon
-            stateGroup={(state?.group ?? item.state__group ?? "backlog") as TStateGroups}
-            color={state?.color}
-            className="size-3.5 flex-shrink-0"
-          />
-          <span className="min-w-0 flex-1 truncate text-13 text-primary">{item.name}</span>
+        <StateGroupIcon
+          stateGroup={(state?.group ?? item.state__group ?? "backlog") as TStateGroups}
+          color={state?.color}
+          className="size-3.5 flex-shrink-0"
+        />
+        <span className="w-16 flex-shrink-0 truncate text-12 text-tertiary tabular-nums">{identifier(item)}</span>
+        <span className="min-w-0 flex-1 truncate text-13 text-primary">{item.name}</span>
+        <span className="hidden max-w-[35%] flex-shrink truncate text-12 text-tertiary sm:block">
+          {getProjectById(item.project_id)?.name}
         </span>
-        <span className="mt-1.5 flex items-center gap-1.5">
-          <DueDateChip date={item.target_date} />
-          <Chip>{identifier(item)}</Chip>
-          <span className="ml-auto flex-shrink-0">
-            <ButtonAvatars showTooltip={false} userIds={item.assignee_ids ?? null} size="sm" />
-          </span>
-        </span>
+        <DueDateChip date={item.target_date} />
       </WorkItemLink>
     </li>
   );
@@ -99,12 +93,12 @@ export const MyOpenWorkPanel = observer(function MyOpenWorkPanel({ workspaceSlug
       {isLoading && <PanelLoader />}
       {data && groups.length === 0 && <PanelEmpty>Nothing here. Work items assigned to you show up here.</PanelEmpty>}
       {groups.map((group) => (
-        <div key={group.group} className="mb-3 last:mb-0">
-          <h4 className="mb-1.5 flex items-center justify-between px-1 text-12 font-medium text-secondary">
+        <div key={group.group} className="mb-2 last:mb-0">
+          <h3 className="flex h-8 items-center gap-2 text-12 font-medium text-secondary">
             {group.label}
-            <span className="text-tertiary">{group.items.length}</span>
-          </h4>
-          <ul className="flex flex-col gap-2">
+            <span className="text-tertiary tabular-nums">{group.items.length}</span>
+          </h3>
+          <ul className="flex flex-col">
             {group.items.map((item) => (
               <WorkItemRow key={item.id} item={item} workspaceSlug={workspaceSlug} />
             ))}
@@ -130,8 +124,8 @@ export const UpcomingDuePanel = observer(function UpcomingDuePanel({ workspaceSl
     >
       {isLoading && <PanelLoader />}
       {data && items.length === 0 && <PanelEmpty>No due dates coming up for your open work.</PanelEmpty>}
-      {overdue > 0 && <p className="px-1 pb-2 text-12 font-medium text-danger-primary">{overdue} overdue</p>}
-      <ul className="flex flex-col gap-2">
+      {overdue > 0 && <p className="pt-2 pb-1 text-12 font-medium text-danger-primary">{overdue} overdue</p>}
+      <ul className="flex flex-col">
         {items.map((item) => (
           <WorkItemRow key={item.id} item={item} workspaceSlug={workspaceSlug} />
         ))}

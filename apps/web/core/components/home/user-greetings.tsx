@@ -6,8 +6,6 @@
 
 import { useTranslation } from "@plane/i18n";
 import type { IUser } from "@plane/types";
-import { Avatar } from "@plane/ui";
-import { getFileURL } from "@plane/utils";
 import { useCurrentTime } from "@/hooks/use-current-time";
 import { getLocalClockParts } from "@/helpers/local-clock";
 
@@ -15,7 +13,7 @@ export interface IUserGreetingsView {
   user: IUser;
 }
 
-/** A compact time-of-day greeting with the user's avatar. */
+/** A time-of-day greeting over the date: type alone, so the page's first colour is the person's work. */
 export function UserGreetingsView(props: IUserGreetingsView) {
   const { user } = props;
   const { currentTime } = useCurrentTime();
@@ -24,12 +22,11 @@ export function UserGreetingsView(props: IUserGreetingsView) {
 
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Avatar src={getFileURL(user.avatar_url)} name={user.display_name} size="lg" />
       <div className="min-w-0">
-        <h1 className="text-18 font-semibold text-primary">
+        <h1 className="text-20 font-semibold tracking-[-0.01em] text-primary">
           <span className="capitalize">{t(greeting)}</span>, {user.first_name || user.display_name}
         </h1>
-        <p className="text-12 text-tertiary">
+        <p className="mt-0.5 text-13 text-tertiary">
           {currentTime.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
         </p>
       </div>

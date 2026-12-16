@@ -37,6 +37,8 @@ import { HomePeekOverviewsRoot } from "../issues/peek-overview/peek-overviews";
 // Grid columns by how many columns the shown panels need on the widest screens: three at 1280px and
 // up, two from 768px (Activity drops below, full width), one on phones.
 const GRID_CLASS: Record<number, string> = { 2: "md:grid-cols-2", 3: "md:grid-cols-2 xl:grid-cols-3" };
+// Sections sit on the page without cards, so the space between them does the separating.
+const GAP = "gap-x-10 gap-y-8";
 // Activity fills the height of the columns beside it and scrolls inside itself; alone or below the
 // other panels it gets a fixed height.
 const ACTIVITY_CLASS: Record<number, { wrapper: string; panel: string }> = {
@@ -48,9 +50,9 @@ const ACTIVITY_CLASS: Record<number, { wrapper: string; panel: string }> = {
   },
 };
 
-/** The older widgets keep their own headers, so they only need the card around them. */
+/** The older widgets keep their own headers; they sit on the page like the other sections. */
 function WidgetCard({ children }: { children: React.ReactNode }) {
-  return <div className="min-w-0 rounded-lg border border-subtle bg-surface-1 p-4">{children}</div>;
+  return <div className="min-w-0">{children}</div>;
 }
 
 /** Instance admins only (the endpoint answers 403 to everyone else): invitations, emailed sign-in
@@ -64,10 +66,10 @@ function EmailSetupBanner() {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-warning-subtle bg-warning-subtle px-4 py-2.5 text-13 text-primary"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-subtle px-3 py-2 text-13 text-secondary"
     >
       <span>Email isn't set up: invitations and password resets can't be sent.</span>
-      <a href="/api/auth/google/start?purpose=gmail" className="font-semibold text-accent-primary hover:underline">
+      <a href="/api/auth/google/start?purpose=gmail" className="font-medium text-primary underline underline-offset-4">
         Connect Gmail
       </a>
     </div>
@@ -130,7 +132,7 @@ const HomePanels = observer(function HomePanels({ workspaceSlug, user }: { works
   const activity = ACTIVITY_CLASS[layout.columnCount];
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-[1600px] min-w-0 flex-col gap-4 py-4">
+    <div className="mx-auto flex min-h-full w-full max-w-[1280px] min-w-0 flex-col gap-6 pt-8 pb-10">
       <ManageWidgetsModal
         isModalOpen={showWidgetSettings}
         handleOnClose={() => toggleWidgetSettings(false)}
@@ -158,9 +160,9 @@ const HomePanels = observer(function HomePanels({ workspaceSlug, user }: { works
       {noProjects ? null : layout.columnCount === 0 ? (
         <p className="py-16 text-center text-13 text-tertiary">No panels shown. Use Customize to choose some.</p>
       ) : (
-        <div className={cn("grid flex-1 grid-cols-1 gap-4", GRID_CLASS[layout.columnCount])}>
+        <div className={cn("grid flex-1 grid-cols-1", GAP, GRID_CLASS[layout.columnCount])}>
           {layout.columns.map((column) => (
-            <div key={column.join()} className="flex min-w-0 flex-col gap-4">
+            <div key={column.join()} className="flex min-w-0 flex-col gap-8">
               {column.map((panel) => (
                 <Fragment key={panel}>{panels[panel]}</Fragment>
               ))}

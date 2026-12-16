@@ -57,33 +57,28 @@ type TPanelProps = {
   children: React.ReactNode;
 };
 
-/** A rounded dashboard card: a header row over a body that scrolls once it reaches its height. */
+/** A section of Home: a title on a hairline over a list that scrolls once it reaches its height. No
+ * card around it: the sections sit on the page, as Linear's lists do. */
 export function Panel({ title, count, action, tabs, className, children }: TPanelProps) {
   return (
-    <section
-      aria-label={title}
-      className={cn(
-        "flex max-h-[560px] min-h-0 min-w-0 flex-col rounded-xl border border-subtle bg-surface-2",
-        className
-      )}
-    >
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 pt-2">
-        <h3 className="flex min-w-0 items-center gap-2 text-13 font-semibold whitespace-nowrap text-primary">
+    <section aria-label={title} className={cn("flex max-h-[560px] min-h-0 min-w-0 flex-col", className)}>
+      <div
+        className={cn("flex h-9 flex-shrink-0 items-center justify-between gap-2", !tabs && "border-b border-subtle")}
+      >
+        <h2 className="flex min-w-0 items-center gap-2 text-13 font-medium whitespace-nowrap text-primary">
           <span className="truncate">{title}</span>
-          {count !== undefined && (
-            <span className="rounded-full bg-layer-3 px-1.5 text-11 font-medium text-secondary">{count}</span>
-          )}
-        </h3>
+          {count !== undefined && <span className="text-12 text-tertiary tabular-nums">{count}</span>}
+        </h2>
         <div className="flex-shrink-0 whitespace-nowrap">{action}</div>
       </div>
       {tabs}
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto py-1">{children}</div>
     </section>
   );
 }
 
 export function PanelEmpty({ children }: { children: React.ReactNode }) {
-  return <p className="grid h-full min-h-24 place-items-center px-4 text-center text-13 text-tertiary">{children}</p>;
+  return <p className="py-4 text-13 text-tertiary">{children}</p>;
 }
 
 export function PanelLoader() {
@@ -112,7 +107,7 @@ export function PanelSelect<T extends string>({ label, value, options, onChange 
       customButton={
         <span
           aria-label={label}
-          className="flex items-center gap-1 rounded-md border border-subtle px-2 py-1 text-12 font-medium whitespace-nowrap text-secondary hover:bg-layer-transparent-hover"
+          className="flex items-center gap-1 rounded-md px-1.5 py-1 text-12 whitespace-nowrap text-tertiary hover:bg-layer-transparent-hover hover:text-primary"
         >
           {options.find((option) => option.key === value)?.label}
           <ChevronDownIcon className="size-3 text-tertiary" />
@@ -164,15 +159,6 @@ export const WorkItemLink = observer(function WorkItemLink(props: TWorkItemLinkP
   );
 });
 
-/** A chip like the due date's, for short text such as an identifier. */
-export function Chip({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="flex-shrink-0 rounded-sm border-[0.5px] border-subtle px-1.5 py-0.5 text-11 font-medium text-secondary">
-      {children}
-    </span>
-  );
-}
-
 /** A work item's "PROJ-12". */
 export const useIdentifier = () => {
   const { getProjectIdentifierById } = useProject();
@@ -187,8 +173,8 @@ export function DueDateChip({ date }: { date: string | null }) {
     <span
       title={overdue ? "Overdue" : "Due date"}
       className={cn(
-        "flex flex-shrink-0 items-center gap-1 rounded-sm border-[0.5px] px-1.5 py-0.5 text-11 font-medium",
-        overdue ? "border-danger-subtle text-danger-primary" : "border-subtle text-secondary"
+        "flex flex-shrink-0 items-center gap-1 text-12 tabular-nums",
+        overdue ? "text-danger-primary" : "text-tertiary"
       )}
     >
       <CalendarDays className="size-3" />

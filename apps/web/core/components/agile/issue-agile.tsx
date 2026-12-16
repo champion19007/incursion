@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import useSWR from "swr";
 import { useTranslation } from "@plane/i18n";
+import { ChevronRightIcon } from "@plane/propel/icons";
 import { planningButton } from "@/components/planning/styles";
 import { agileService } from "@/services/agile.service";
 import { AgileItemEditor } from "./item-editor";
@@ -25,9 +26,12 @@ export function IssueAgile({ workspaceSlug, projectId, issueId, disabled }: Prop
   return (
     <details
       onToggle={(event) => setExpanded(event.currentTarget.open)}
-      className="space-y-3 border-t border-subtle py-4"
+      className="group space-y-3 border-t border-subtle py-4"
     >
-      <summary className="min-h-8 cursor-pointer text-13 font-medium text-primary">{t("agile.issue.title")}</summary>
+      <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1.5 text-13 font-medium text-primary [&::-webkit-details-marker]:hidden">
+        <ChevronRightIcon className="size-3.5 text-tertiary transition-transform duration-150 group-open:rotate-90" />
+        {t("agile.issue.title")}
+      </summary>
       {expanded && (
         <div className="space-y-3 pt-3">
           {(item.isLoading || config.isLoading) && (

@@ -44,11 +44,11 @@ export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug
 
   return (
     <Panel
-      title="My Activity Feed"
+      title="Activity"
       className={className}
       action={action}
       tabs={
-        <div role="tablist" aria-label="Activity" className="flex gap-1 border-b border-subtle px-3">
+        <div role="tablist" aria-label="Activity" className="flex gap-4 border-b border-subtle">
           {ACTIVITY_TABS.map((option) => (
             <button
               key={option.key}
@@ -60,7 +60,7 @@ export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug
                 setShown(PAGE);
               }}
               className={cn(
-                "-mb-px border-b-2 px-3 py-2.5 text-13 font-medium transition-colors",
+                "-mb-px border-b px-0.5 py-2 text-13 transition-colors",
                 tab === option.key
                   ? "border-accent-primary text-primary"
                   : "border-transparent text-tertiary hover:text-secondary"
@@ -76,20 +76,18 @@ export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug
       {data &&
         days.map((day) => (
           <div key={day.label} className="mb-4 last:mb-0">
-            <h4 className="sticky top-0 z-[1] bg-surface-1 px-2 py-1.5 text-14 font-medium text-primary">
-              {day.label}
-            </h4>
-            {day.entries.length === 0 && <p className="px-2 py-1 text-13 text-tertiary">No activity.</p>}
+            <h3 className="sticky top-0 z-[1] bg-surface-1 py-2 text-12 font-medium text-secondary">{day.label}</h3>
+            {day.entries.length === 0 && <p className="py-1 text-13 text-tertiary">No activity.</p>}
             <ul className="flex flex-col">
               {day.entries.map((entry) => {
                 const issue = entry.data?.issue;
                 const actor = entry.triggered_by_details;
                 return (
-                  <li key={entry.id} className="flex gap-3 rounded-md px-2 py-2.5 hover:bg-layer-transparent-hover">
+                  <li key={entry.id} className="-mx-2 flex gap-3 rounded-md px-2 py-2 hover:bg-layer-transparent-hover">
                     <Avatar
                       name={actor?.display_name || actor?.first_name}
                       src={getFileURL(actor?.avatar_url ?? "")}
-                      size={28}
+                      size={24}
                       shape="circle"
                       className="flex-shrink-0"
                     />
@@ -133,7 +131,7 @@ export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug
         <button
           type="button"
           onClick={() => setShown(shown + PAGE)}
-          className="mt-2 w-full rounded-md py-1.5 text-12 font-medium text-accent-primary hover:bg-layer-transparent-hover"
+          className="mt-2 w-full rounded-md py-1.5 text-12 font-medium text-secondary hover:bg-layer-transparent-hover hover:text-primary"
         >
           Show more
         </button>

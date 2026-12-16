@@ -94,7 +94,7 @@ export const IssueDetailsSidebar = observer(function IssueDetailsSidebar(props: 
                 buttonVariant="transparent-with-text"
                 className="group w-full grow"
                 buttonContainerClassName="w-full text-left h-6"
-                buttonClassName="text-13 font-bold"
+                buttonClassName="text-13 font-medium"
                 dropdownArrow
                 dropdownArrowClassName="h-3.5 w-3.5 hidden group-hover:inline"
               />
@@ -111,7 +111,7 @@ export const IssueDetailsSidebar = observer(function IssueDetailsSidebar(props: 
                 buttonVariant={issue?.assignee_ids?.length > 1 ? "transparent-without-text" : "transparent-with-text"}
                 className="group w-full grow"
                 buttonContainerClassName="w-full text-left h-6"
-                buttonClassName={`text-13 font-bold justify-between ${issue?.assignee_ids?.length > 0 ? "" : "text-placeholder"}`}
+                buttonClassName={`text-13 font-medium justify-between ${issue?.assignee_ids?.length > 0 ? "" : "text-placeholder"}`}
                 hideIcon={issue.assignee_ids?.length === 0}
                 dropdownArrow
                 dropdownArrowClassName="h-3.5 w-3.5 hidden group-hover:inline"
@@ -134,7 +134,7 @@ export const IssueDetailsSidebar = observer(function IssueDetailsSidebar(props: 
               <SidebarPropertyListItem icon={UserCirclePropertyIcon} label={t("common.created_by")}>
                 <div className="flex gap-2 px-2">
                   <ButtonAvatars showTooltip userIds={createdByDetails.id} />
-                  <span className="grow truncate text-13 leading-5 font-bold">{createdByDetails?.display_name}</span>
+                  <span className="grow truncate text-13 leading-5 font-medium">{createdByDetails?.display_name}</span>
                 </div>
               </SidebarPropertyListItem>
             )}
@@ -153,7 +153,7 @@ export const IssueDetailsSidebar = observer(function IssueDetailsSidebar(props: 
                 buttonVariant="transparent-with-text"
                 className="group w-full grow"
                 buttonContainerClassName="w-full text-left h-6"
-                buttonClassName={`text-13 font-bold ${issue?.start_date ? "" : "text-placeholder"}`}
+                buttonClassName={`text-13 font-medium ${issue?.start_date ? "" : "text-placeholder"}`}
                 hideIcon
                 clearIconClassName="h-3 w-3 hidden group-hover:inline"
               />
@@ -174,7 +174,7 @@ export const IssueDetailsSidebar = observer(function IssueDetailsSidebar(props: 
                   buttonVariant="transparent-with-text"
                   className="group w-full grow"
                   buttonContainerClassName="w-full text-left h-6"
-                  buttonClassName={cn("text-13 font-bold", {
+                  buttonClassName={cn("text-13 font-medium", {
                     "text-placeholder": !issue.target_date,
                     [dueDateClass]: Boolean(dueDateClass),
                   })}
@@ -196,7 +196,7 @@ export const IssueDetailsSidebar = observer(function IssueDetailsSidebar(props: 
                   buttonVariant="transparent-with-text"
                   className="group w-full grow"
                   buttonContainerClassName="w-full text-left h-6"
-                  buttonClassName={`text-13 font-bold ${issue?.estimate_point !== null ? "" : "text-placeholder"}`}
+                  buttonClassName={`text-13 font-medium ${issue?.estimate_point !== null ? "" : "text-placeholder"}`}
                   placeholder={t("common.none")}
                   hideIcon
                   dropdownArrow

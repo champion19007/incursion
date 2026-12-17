@@ -83,13 +83,6 @@ export const PROJECT_SETTINGS: Record<TProjectSettingsTabs, TProjectSettingsItem
     access: [EUserProjectRoles.ADMIN, EUserProjectRoles.MEMBER],
     highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/templates/`,
   },
-  slas: {
-    key: "slas",
-    i18n_label: "SLAs",
-    href: `/slas`,
-    access: [EUserProjectRoles.ADMIN],
-    highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/slas/`,
-  },
   automations: {
     key: "automations",
     i18n_label: "project_settings.automations.label",
@@ -114,6 +107,5 @@ export const GROUPED_PROJECT_SETTINGS: Record<PROJECT_SETTINGS_CATEGORY, TProjec
     PROJECT_SETTINGS["sections"],
     PROJECT_SETTINGS["estimates"],
     PROJECT_SETTINGS["templates"],
-    PROJECT_SETTINGS["slas"],
   ],
 };

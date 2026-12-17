@@ -12,7 +12,6 @@ import { PageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
 import { ApprovedDomains } from "@/components/workspace/settings/approved-domains";
-import { ScimProvisioning } from "@/components/workspace/settings/scim-provisioning";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUserPermissions } from "@/hooks/store/user";
 
@@ -28,12 +27,8 @@ function SecurityPage() {
     <SettingsContentWrapper hugging>
       <PageHead title={currentWorkspace?.name ? `${currentWorkspace.name} - Security` : undefined} />
       <div className="flex w-full flex-col gap-y-6">
-        <SettingsHeading
-          title="Security"
-          description="Who can join this workspace, and how your directory manages them."
-        />
+        <SettingsHeading title="Security" description="Who can join this workspace." />
         <ApprovedDomains workspaceSlug={workspaceSlug?.toString() ?? ""} />
-        <ScimProvisioning workspaceSlug={workspaceSlug?.toString() ?? ""} />
       </div>
     </SettingsContentWrapper>
   );

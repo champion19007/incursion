@@ -346,12 +346,14 @@ once every required check passes.
    lost, so do this only after it has been online.
 5. Turn logging off with `localStorage.removeItem("qwertyqas:edge-debug")`.
 
-## AI, single sign-on and audit log (Incursion Pro)
+## AI, single sign-on, SCIM, SLAs and audit log (Incursion Pro)
 
 These live outside this repository, in the private incursion-agent service, which works through
 the MCP API (`POST /api/v1/mcp`). The open server still keeps the data they read: the sync log,
-`security_events` (changes to approved domains and SCIM, kept a year) and the `sso_connections`
-table, so turning them back on needs no migration.
+`security_events` (changes to approved domains, kept a year), the `sso_connections` and
+`scim_tokens` tables, and the SLA columns and table (`projects.sla_hours`,
+`work_items.sla_started_at`, `sla_alerts`), so turning them back on needs no migration. SLA
+notifications already sent still show in the inbox and the email digest.
 
 ## Published projects (public pages)
 
@@ -421,13 +423,6 @@ old owner stays an admin.
 - **Profile > Security > Active sessions**: each person sees where they are signed in (browser and
   method) and can sign out one session or all others. Servers cache sessions for up to 30 seconds,
   so a signed-out device can keep working that long.
-
-## SCIM
-
-- **SCIM 2.0** (Security > User provisioning): makes a bearer token (shown once, only its hash kept)
-  and the base URL `/api/scim/v2/<workspace id>`. The directory can create, list, filter
-  (`userName eq`), read, activate and deactivate users. Deactivating removes the person from the
-  workspace and ends all of their sessions; the last admin cannot be removed. Groups are not supported.
 
 ## Emailed project exports
 

@@ -27,7 +27,7 @@ Roles: guest 5, member 15, admin 20; instance admin is `users.is_instance_admin`
 
 ## Gaps found and fixed in this change
 
-Each has a failing-first test in `apps/edge/test/tenant-boundaries.test.ts`.
+Each has a failing-first test in `apps/edge/test/tenant-boundaries.test.ts`. SCIM (gap 4) has since moved to Incursion Pro, with its routes and test.
 
 | #   | Route                                                               | Gap                                                                                                                                                                                                                                                 | Fix                                                                                                                                                                                                                                                                                                                               |
 | --- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -100,7 +100,6 @@ Each has a failing-first test in `apps/edge/test/tenant-boundaries.test.ts`.
 | `…/agile-hooks/:id/slack-url`                                     | session                                    | DO `setSlackWebhook`                                                                | creator, still project admin                                                       | —                                                                        | 🔧 2    |
 | `POST /api/agile-hooks/:workspaceId/:integrationId`               | HMAC with a secret derived from both ids   | from the address                                                                    | changes applied as the creator, only while still a project admin (`hooks.ts`)      | —                                                                        | ✅      |
 | `/api/workspaces/:slug/webhooks…`                                 | any                                        | `requireWorkspaceAdmin` (the DO methods take no actor; the route is the only guard) | admin                                                                              | rows are in this workspace's DB                                          | ✅      |
-| `/api/workspaces/:slug/scim` GET/POST/DELETE                      | any                                        | `requireWorkspaceAdmin`                                                             | admin                                                                              | —                                                                        | ✅      |
 
 ### Files
 
@@ -119,13 +118,6 @@ Each has a failing-first test in `apps/edge/test/tenant-boundaries.test.ts`.
 | `POST/PATCH/DELETE` on the same                                                                                                | any                  | `restSubmitOp` → sync engine                                                | per entity (`model.ts`)                                                    | `resolveProjectId` / `resolveWorkItemId` run first                          | ⚠️ C                 |
 | `PATCH/DELETE …/comments/:id`, `…/labels/:id`, `…/cycles/:id`, `…/modules/:id`                                                 | any                  | sync engine                                                                 | per entity, against the row's own project                                  | the `:projectId` / `:workItemId` in the path is not compared with the row's | ⚠️ D                 |
 | `POST /api/v1/mcp`                                                                                                             | any (API tokens too) | `mcp/handler.ts` uses the same DO methods as REST v1, from `workspace_slug` | as REST v1                                                                 | as REST v1                                                                  | ✅ (same notes C, D) |
-
-### SCIM
-
-| Route                                                            | Auth                                         | Workspace        | Role | IDs / keys                                             | Verdict |
-| ---------------------------------------------------------------- | -------------------------------------------- | ---------------- | ---- | ------------------------------------------------------ | ------- |
-| `GET /api/scim/v2/:id/ServiceProviderConfig`, `GET/POST …/Users` | the workspace's SCIM token (SHA-256 compare) | from the address | —    | list and filter cover current members only             | ✅      |
-| `GET/PATCH/PUT/DELETE …/Users/:userId`                           | as above                                     | as above         | —    | user must be a member or provisioned by this directory | 🔧 4    |
 
 ### Public pages
 
@@ -149,7 +141,7 @@ Each has a failing-first test in `apps/edge/test/tenant-boundaries.test.ts`.
   if it is attached to a project they cannot see. Keys contain a random UUID and only reach the
   people who can see the record, so this is within a workspace, not across workspaces.
 - **C. Existence before membership in REST v1 writes.** `PATCH/DELETE /api/v1/workspaces/:slug/
-projects/:projectId[/work-items/:id]` and the `POST`s under a project look the project and item
+  projects/:projectId[/work-items/:id]` and the `POST`s under a project look the project and item
   up before checking membership. Someone outside the workspace learns whether an identifier (for
   example `SEC`) or an item number exists (404 vs 403), but nothing else. A workspace slug's
   existence is visible on every route (404 `workspace_not_found`), which is accepted.

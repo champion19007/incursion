@@ -4,7 +4,6 @@
 // Tenant-boundary regressions found by the route audit (docs/tenant-boundaries.md): each test is
 // one gap where a person or token reached past the workspace it belongs to.
 
-import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { authStub } from "../src/auth/stub";
@@ -59,46 +58,5 @@ describe("tenant boundaries", () => {
     await call(`/api/workspaces/${workspace.slug}/members/${admin.id}`, { method: "DELETE", token: owner.token });
     expect((await call("/api/ownership/accept", { token: admin.token, body: { token } })).status).toBe(403);
     expect((await callJson<{ ownerId: string }>(path, { token: owner.token })).body.ownerId).toBe(owner.id);
-  });
-
-  it("a workspace's SCIM token cannot read or sign out accounts outside the workspace", async () => {
-    const owner = await signup("scim-owner");
-    const workspace = await createWorkspace(owner, "scimbound");
-    const made = await callJson<{ url: string; token: string }>(`/api/workspaces/${workspace.slug}/scim`, {
-      method: "POST",
-      token: owner.token,
-    });
-    const scim = (path: string, method = "GET", body?: unknown) =>
-      callJson<Record<string, unknown>>(`${new URL(made.body.url).pathname}${path}`, {
-        origin: null,
-        method,
-        ...(body ? { body } : {}),
-        headers: { authorization: `Bearer ${made.body.token}` },
-      });
-    // Someone in another workspace, whose id a person in both could have seen.
-    const stranger = await signup("scim-stranger");
-    await createWorkspace(stranger, "elsewhere");
-
-    const read = await scim(`/Users/${stranger.id}`);
-    expect(read.status).toBe(404);
-    expect(JSON.stringify(read.body)).not.toContain(stranger.email);
-    expect((await scim(`/Users/${stranger.id}`, "PATCH", { Operations: [{ op: "replace" }] })).status).toBe(404);
-    expect((await scim(`/Users/${stranger.id}`, "DELETE")).status).toBe(404);
-    expect((await scim(`/Users/${stranger.id}`, "PUT", { active: true })).status).toBe(404);
-    const revoked = await runInDurableObject(authStub(env), (_instance, state) =>
-      state.storage.sql
-        .exec("SELECT count(*) AS n FROM sessions WHERE user_id = ? AND revoked_at IS NOT NULL", stranger.id)
-        .one()
-    );
-    expect(revoked.n).toBe(0);
-
-    // People the directory provisioned stay visible to it, joined or not.
-    const inactive = await scim("/Users", "POST", {
-      userName: `later-${uuid().slice(0, 8)}@example.com`,
-      active: false,
-    });
-    expect(inactive.status).toBe(201);
-    const activated = await scim(`/Users/${String(inactive.body.id)}`, "PUT", { active: true });
-    expect(activated.body).toMatchObject({ active: true });
   });
 });

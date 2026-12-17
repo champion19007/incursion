@@ -87,7 +87,6 @@ export const SETTINGS_NAV_GROUPS: TSettingsNavGroup[] = [
       project("sections", "Sections"),
       project("estimates", "Estimates"),
       project("templates", "Templates"),
-      project("slas", "SLAs"),
     ],
   },
   {

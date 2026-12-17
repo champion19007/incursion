@@ -8,5 +8,4 @@ export * from "./boards";
 export * from "./client-schema";
 export * from "./client";
 export * from "./recurrence";
-export * from "./sla";
 export * from "./sqlite-wasm";

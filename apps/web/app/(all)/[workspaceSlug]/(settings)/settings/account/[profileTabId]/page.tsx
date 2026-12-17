@@ -33,7 +33,7 @@ function AccountSettingsPage({ params }: Route.ComponentProps) {
 
   return (
     <>
-      <PageHead title={`${label} - Settings`} />
+      <PageHead title={`My account - ${label}`} />
       <SettingsMobileNav hamburgerContent={WorkspaceSettingsSidebarRoot} activePath={label} />
       <div className="relative flex size-full">
         <div className="hidden h-full shrink-0 md:block">

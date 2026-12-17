@@ -18,10 +18,9 @@ type PageHeadTitleProps = {
 export function PageHead(props: PageHeadTitleProps) {
   const { title } = props;
 
+  // Always set it: a page still loading (no title yet) must not keep the previous page's title.
   useEffect(() => {
-    if (title) {
-      document.title = title ?? "Incursion | Simple, extensible, open-source project management tool.";
-    }
+    document.title = title || "Incursion";
   }, [title]);
 
   return null;

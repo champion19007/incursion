@@ -21,7 +21,7 @@ export function MarketingConsent({ isChecked, handleChange }: Props) {
           isChecked ? "border-accent-strong bg-accent-primary" : "border-strong"
         }`}
       >
-        {isChecked && <CheckIcon className="h-3 w-3 text-on-color" />}
+        {isChecked && <CheckIcon className="h-3 w-3 text-on-accent" />}
       </button>
       <span className="text-13 text-tertiary">I agree to Incursion marketing communications</span>
     </div>

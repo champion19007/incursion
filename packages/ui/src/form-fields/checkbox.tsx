@@ -52,11 +52,10 @@ const Checkbox = React.forwardRef(function Checkbox(props: CheckboxProps, ref: R
       />
       <svg
         className={cn(
-          "pointer-events-none absolute top-1/2 left-1/2 hidden size-4 -translate-x-1/2 -translate-y-1/2 p-0.5 text-on-color outline-none",
-          {
-            block: checked,
-            "text-placeholder opacity-40": disabled,
-          },
+          "pointer-events-none absolute top-1/2 left-1/2 hidden size-4 -translate-x-1/2 -translate-y-1/2 p-0.5 outline-none",
+          // colour: one per state, so a disabled tick never stacks two text colours
+          disabled ? "text-placeholder opacity-40" : "text-on-accent",
+          { block: checked },
           iconClassName
         )}
         xmlns="http://www.w3.org/2000/svg"
@@ -71,7 +70,7 @@ const Checkbox = React.forwardRef(function Checkbox(props: CheckboxProps, ref: R
       </svg>
       <svg
         className={cn(
-          "pointer-events-none absolute top-1/2 left-1/2 hidden size-4 -translate-x-1/2 -translate-y-1/2 stroke-white p-0.5 outline-none",
+          "pointer-events-none absolute top-1/2 left-1/2 hidden size-4 -translate-x-1/2 -translate-y-1/2 p-0.5 text-on-accent outline-none",
           {
             "stroke-placeholder opacity-40": disabled,
             block: indeterminate && !checked,

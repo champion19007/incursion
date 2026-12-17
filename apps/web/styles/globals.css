@@ -421,7 +421,7 @@ body {
 .driver-popover.qq-tour .driver-popover-footer .driver-popover-next-btn {
   border-color: var(--border-accent-strong);
   background: var(--bg-accent-primary);
-  color: var(--txt-on-color);
+  color: var(--txt-on-accent);
 }
 .driver-popover.qq-tour button.qq-tour-practice {
   width: 100%;
@@ -430,7 +430,7 @@ body {
   border: 1px solid var(--border-accent-strong);
   border-radius: 6px;
   background: var(--bg-accent-primary);
-  color: var(--txt-on-color);
+  color: var(--txt-on-accent);
   font-size: 13px;
   font-weight: 600;
 }

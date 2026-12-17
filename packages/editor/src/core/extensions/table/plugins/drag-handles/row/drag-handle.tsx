@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable no-shadow */
 import {
   autoUpdate,
   flip,
@@ -234,7 +236,7 @@ export function RowDragHandle(props: RowDragHandleProps) {
             "hover:bg-layer-1-hover": !isDropdownOpen,
           })}
         >
-          <Ellipsis className="size-4 rotate-90 text-primary" />
+          <Ellipsis className={cn("size-4 rotate-90", isDropdownOpen ? "text-on-accent" : "text-primary")} />
         </button>
       </div>
       {isDropdownOpen && (

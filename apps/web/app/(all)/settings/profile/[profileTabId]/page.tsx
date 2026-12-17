@@ -49,7 +49,7 @@ function ProfileSettingsPage(props: Route.ComponentProps) {
 
   return (
     <>
-      <PageHead title={`${t(PROFILE_SETTINGS[profileTabId as TProfileSettingsTabs].i18n_label)} - Settings`} />
+      <PageHead title={`My account - ${t(PROFILE_SETTINGS[profileTabId as TProfileSettingsTabs].i18n_label)}`} />
       <div className="relative size-full">
         <div className="flex size-full">
           <ProfileSettingsSidebarRoot

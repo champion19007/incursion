@@ -11,7 +11,7 @@ import { useTranslation } from "@plane/i18n";
 import type { IUserStateDistribution, TStateGroups } from "@plane/types";
 import { ContentWrapper } from "@plane/ui";
 // components
-import { PageHead } from "@/components/core/page-title";
+import { WorkspacePageHead } from "@/components/core/page-title";
 import { ProfileActivity } from "@/components/profile/overview/activity";
 import { ProfilePriorityDistribution } from "@/components/profile/overview/priority-distribution";
 import { ProfileStateDistribution } from "@/components/profile/overview/state-distribution";
@@ -41,7 +41,7 @@ export default function ProfileOverviewPage({ params }: Route.ComponentProps) {
 
   return (
     <>
-      <PageHead title={t("profile.page_label")} />
+      <WorkspacePageHead title={t("profile.page_label")} />
       <ContentWrapper className="space-y-7">
         <ProfileStats userProfile={userProfile} />
         <ProfileWorkload stateDistribution={stateDistribution} />

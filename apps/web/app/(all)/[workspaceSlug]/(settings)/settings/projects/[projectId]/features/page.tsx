@@ -96,7 +96,7 @@ function FeaturesSettingsPage({ params }: Route.ComponentProps) {
 
   return (
     <SettingsContentWrapper>
-      <PageHead title={currentProjectDetails?.name ? `${currentProjectDetails.name} settings - Features` : undefined} />
+      <PageHead title={currentProjectDetails?.name ? `${currentProjectDetails.name} - Features` : undefined} />
       <SettingsHeading
         title="Features"
         description="Turn on only what this project needs. Turning a feature off hides it again without deleting anything."

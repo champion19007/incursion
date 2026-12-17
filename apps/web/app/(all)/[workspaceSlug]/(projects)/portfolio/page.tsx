@@ -1,6 +1,6 @@
 import { useParams } from "react-router";
 import { useTranslation } from "@plane/i18n";
-import { PageHead } from "@/components/core/page-title";
+import { WorkspacePageHead } from "@/components/core/page-title";
 import { WorkspacePortfolio } from "@/components/portfolio/workspace-portfolio";
 
 export default function PortfolioPage() {
@@ -9,7 +9,7 @@ export default function PortfolioPage() {
   if (!workspaceSlug) return null;
   return (
     <>
-      <PageHead title={t("agile.portfolio.title")} />
+      <WorkspacePageHead title={t("agile.portfolio.title")} />
       <WorkspacePortfolio key={workspaceSlug} workspaceSlug={workspaceSlug} />
     </>
   );

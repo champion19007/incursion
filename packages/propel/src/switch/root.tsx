@@ -44,16 +44,16 @@ function Switch({ value, onChange, label, size = "sm", disabled, className }: IT
           "shadow inline-block self-center rounded-full ring-0 transition-transform duration-200 ease-in-out",
           // size
           size === "sm" ? "h-3 w-3" : size === "md" ? "h-4 w-4" : "h-5 w-5",
-          // position + color by state
+          // position
           value
             ? size === "sm"
-              ? "translate-x-3 bg-(--txt-on-accent)"
+              ? "translate-x-3"
               : size === "md"
-                ? "translate-x-4 bg-(--txt-on-accent)"
-                : "translate-x-5 bg-(--txt-on-accent)"
-            : "translate-x-0.5 bg-(--txt-icon-on-color)",
-          // disabled
-          disabled && "cursor-not-allowed bg-surface-2"
+                ? "translate-x-4"
+                : "translate-x-5"
+            : "translate-x-0.5",
+          // colour: one per state, so a disabled switch never stacks two backgrounds
+          disabled ? "cursor-not-allowed bg-surface-2" : value ? "bg-(--txt-on-accent)" : "bg-(--txt-icon-on-color)"
         )}
       />
     </BaseSwitch.Root>

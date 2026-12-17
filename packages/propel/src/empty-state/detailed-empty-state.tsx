@@ -21,12 +21,11 @@ export function EmptyStateDetailed({
   actions,
   className,
   rootClassName,
-  assetClassName,
   customButton,
   align = "start",
 }: BaseEmptyStateCommonProps) {
   // Determine which asset to use: assetKey takes precedence, fallback to custom asset
-  const resolvedAsset = assetKey ? getDetailedAsset(assetKey as DetailedAssetType, assetClassName) : asset;
+  const resolvedAsset = assetKey ? getDetailedAsset(assetKey as DetailedAssetType) : asset;
 
   return (
     <div className={cn("flex size-full items-center justify-center", rootClassName)}>

@@ -7,14 +7,11 @@
 import { Fragment } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
-import { useTheme } from "next-themes";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import type { ICycle, TCycleEstimateType } from "@plane/types";
 import { Loader } from "@plane/ui";
 // assets
-import darkChartAsset from "@/app/assets/empty-state/active-cycle/chart-dark.webp?url";
-import lightChartAsset from "@/app/assets/empty-state/active-cycle/chart-light.webp?url";
 // components
 import ProgressChart from "@/components/core/sidebar/progress-chart";
 import { SimpleEmptyState } from "@/components/empty-state/simple-empty-state-root";
@@ -31,14 +28,12 @@ export type ActiveCycleProductivityProps = {
 export const ActiveCycleProductivity = observer(function ActiveCycleProductivity(props: ActiveCycleProductivityProps) {
   const { workspaceSlug, projectId, cycle } = props;
   // theme hook
-  const { resolvedTheme } = useTheme();
   // plane hooks
   const { t } = useTranslation();
   // hooks
   const { getEstimateTypeByCycleId, setEstimateType } = useCycle();
   // derived values
   const estimateType: TCycleEstimateType = (cycle && getEstimateTypeByCycleId(cycle.id)) || "issues";
-  const resolvedPath = resolvedTheme === "light" ? lightChartAsset : darkChartAsset;
 
   const onChange = async (value: TCycleEstimateType) => {
     if (!workspaceSlug || !projectId || !cycle || !cycle.id) return;
@@ -94,7 +89,7 @@ export const ActiveCycleProductivity = observer(function ActiveCycleProductivity
         ) : (
           <>
             <div className="flex h-full w-full items-center justify-center">
-              <SimpleEmptyState title={t("active_cycle.empty_state.chart.title")} assetPath={resolvedPath} />
+              <SimpleEmptyState title={t("active_cycle.empty_state.chart.title")} assetKey="chart" />
             </div>
           </>
         )}

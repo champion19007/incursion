@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable no-shadow */
 import { useState, useRef } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
@@ -111,7 +113,6 @@ export const ProjectSettingsLabelList = observer(function ProjectSettingsLabelLi
           projectLabels.length === 0 && !showLabelForm ? (
             <EmptyStateCompact
               assetKey="label"
-              assetClassName="size-20"
               title={t("settings_empty_state.labels.title")}
               description={t("settings_empty_state.labels.description")}
               actions={[

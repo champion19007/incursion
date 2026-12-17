@@ -6,4 +6,3 @@
 
 export * from "./asset-registry";
 export * from "./asset-types";
-export * from "./helper";

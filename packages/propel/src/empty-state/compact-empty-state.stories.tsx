@@ -60,10 +60,6 @@ const meta: Meta<BaseEmptyStateCommonProps> = {
       control: "text",
       description: "Additional CSS classes to apply to the root container",
     },
-    assetClassName: {
-      control: "text",
-      description: "Additional CSS classes to apply to the asset",
-    },
     asset: {
       control: false,
       description: "Custom React node to display as the visual asset (use this for full control instead of assetKey)",
@@ -82,7 +78,6 @@ type Story = StoryObj<BaseEmptyStateCommonProps>;
 export const WithAssetKey: Story = {
   args: {
     assetKey: "work-item",
-    assetClassName: "size-20",
     title: "There're no progress metrics to show yet.",
   },
 };
@@ -90,7 +85,6 @@ export const WithAssetKey: Story = {
 export const WithAssetKeyAndAction: Story = {
   args: {
     assetKey: "project",
-    assetClassName: "size-20",
     title: "No projects found",
     actions: [
       {
@@ -105,7 +99,6 @@ export const WithAssetKeyAndAction: Story = {
 export const WithAssetKeyAndMultipleActions: Story = {
   args: {
     assetKey: "members",
-    assetClassName: "size-20",
     title: "Get started with your workspace",
     actions: [
       {

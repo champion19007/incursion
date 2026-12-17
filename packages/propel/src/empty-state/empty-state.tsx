@@ -29,7 +29,6 @@ export interface EmptyStateProps {
   actions?: BaseEmptyStateCommonProps["actions"];
   className?: string;
   rootClassName?: string;
-  assetClassName?: string;
   type?: EmptyStateType;
   /** Type-safe asset key (use instead of asset) */
   assetKey?: CompactAssetType | DetailedAssetType;
@@ -44,7 +43,6 @@ export function EmptyState({
   actions,
   className,
   rootClassName,
-  assetClassName,
 }: EmptyStateProps) {
   if (type === "simple") {
     return (
@@ -55,7 +53,6 @@ export function EmptyState({
         actions={actions}
         className={className}
         rootClassName={rootClassName}
-        assetClassName={assetClassName}
       />
     );
   }
@@ -69,7 +66,6 @@ export function EmptyState({
       actions={actions}
       className={className}
       rootClassName={rootClassName}
-      assetClassName={assetClassName}
     />
   );
 }

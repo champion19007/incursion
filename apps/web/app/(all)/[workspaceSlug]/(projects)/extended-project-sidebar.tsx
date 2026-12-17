@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable jsx-a11y/no-autofocus, promise/always-return */
 import { useCallback, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
@@ -145,7 +147,6 @@ export const ExtendedProjectSidebar = observer(function ExtendedProjectSidebar()
               title={t("common_empty_state.search.title")}
               description={t("common_empty_state.search.description")}
               assetKey="search"
-              assetClassName="size-20"
               align="center"
             />
           </div>

@@ -6,6 +6,7 @@
 
 // Horizontal Stack Asset Types
 export type HorizontalStackAssetType =
+  | "chart"
   | "customer"
   | "epic"
   | "estimate"
@@ -40,7 +41,9 @@ export type VerticalStackAssetType =
   | "epic"
   | "error-404"
   | "initiative"
+  | "intake"
   | "invalid-link"
+  | "invitation"
   | "module"
   | "no-access"
   | "page"

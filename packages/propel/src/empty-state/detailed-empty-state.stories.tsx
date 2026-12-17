@@ -62,10 +62,6 @@ const meta: Meta<BaseEmptyStateCommonProps> = {
       control: "text",
       description: "Additional CSS classes to apply to the root container",
     },
-    assetClassName: {
-      control: "text",
-      description: "Additional CSS classes to apply to the asset",
-    },
     asset: {
       control: false,
       description: "Custom React node to display as the visual asset (use this for full control instead of assetKey)",
@@ -84,7 +80,6 @@ type Story = StoryObj<BaseEmptyStateCommonProps>;
 export const Default: Story = {
   args: {
     assetKey: "epic",
-    assetClassName: "w-40 h-45",
     title: "Create an epic and split work into smaller goals",
     description: "For larger bodies of work that span several cycles and can live across modules, create an epic.",
     actions: [
@@ -100,7 +95,6 @@ export const Default: Story = {
 export const WithSingleAction: Story = {
   args: {
     assetKey: "project",
-    assetClassName: "w-40 h-45",
     title: "No projects found",
     description: "Get started by creating your first project to organize your work.",
     actions: [
@@ -116,7 +110,6 @@ export const WithSingleAction: Story = {
 export const WithMultipleActions: Story = {
   args: {
     assetKey: "module",
-    assetClassName: "w-40 h-45",
     title: "No modules found",
     description: "Get started by creating your first module or import existing ones.",
     actions: [
@@ -137,7 +130,6 @@ export const WithMultipleActions: Story = {
 export const WithoutActions: Story = {
   args: {
     assetKey: "dashboard",
-    assetClassName: "w-40 h-45",
     title: "No activity yet",
     description: "Your activity feed will show up here once you start using the platform.",
   },
@@ -146,7 +138,6 @@ export const WithoutActions: Story = {
 export const ErrorState: Story = {
   args: {
     assetKey: "error-404",
-    assetClassName: "w-40 h-45",
     title: "Page not found",
     description: "The page you're looking for doesn't exist or has been moved.",
     actions: [
@@ -163,7 +154,6 @@ export const ServerErrorState: Story = {
   name: "Error - Server",
   args: {
     assetKey: "server-error",
-    assetClassName: "w-40 h-45",
     title: "Something went wrong",
     description: "We're experiencing technical difficulties. Please try again later.",
     actions: [
@@ -185,7 +175,6 @@ export const NoAccessState: Story = {
   name: "Access Denied",
   args: {
     assetKey: "no-access",
-    assetClassName: "w-40 h-45",
     title: "You don't have access",
     description: "Contact your workspace admin to request access to this resource.",
   },
@@ -195,7 +184,6 @@ export const ArchivedState: Story = {
   name: "Archived Content",
   args: {
     assetKey: "archived-work-item",
-    assetClassName: "w-40 h-45",
     title: "No archived items",
     description: "Archived items will appear here when you archive them.",
   },
@@ -205,7 +193,6 @@ export const CycleState: Story = {
   name: "Cycles",
   args: {
     assetKey: "cycle",
-    assetClassName: "w-40 h-45",
     title: "No cycles found",
     description: "Create cycles to organize your work into time-boxed iterations.",
     actions: [
@@ -222,7 +209,6 @@ export const ModuleState: Story = {
   name: "Modules",
   args: {
     assetKey: "module",
-    assetClassName: "w-40 h-45",
     title: "No modules found",
     description: "Modules help you organize related work items into logical groups.",
     actions: [
@@ -239,7 +225,6 @@ export const ViewState: Story = {
   name: "Views",
   args: {
     assetKey: "view",
-    assetClassName: "w-40 h-45",
     title: "No saved views",
     description: "Create custom views to filter and organize your work items.",
     actions: [
@@ -256,7 +241,6 @@ export const PageState: Story = {
   name: "Pages",
   args: {
     assetKey: "page",
-    assetClassName: "w-40 h-45",
     title: "No pages found",
     description: "Create pages to document your project, share knowledge, and collaborate.",
     actions: [

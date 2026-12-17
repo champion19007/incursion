@@ -9,7 +9,6 @@ import useSWR from "swr";
 // plane imports
 import { cn } from "@plane/utils";
 // assets
-import emptyModule from "@/app/assets/empty-state/module.svg?url";
 // components
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHead } from "@/components/core/page-title";
@@ -32,7 +31,7 @@ function ModuleIssuesPage({ params }: Route.ComponentProps) {
   // const { issuesFilter } = useIssues(EIssuesStoreType.MODULE);
   // local storage
   const { setValue, storedValue } = useLocalStorage("module_sidebar_collapsed", "false");
-  const isSidebarCollapsed = storedValue ? (storedValue === "true" ? true : false) : false;
+  const isSidebarCollapsed = storedValue === "true";
   // fetching module details
   const { error } = useSWR(`CURRENT_MODULE_DETAILS_${moduleId}`, () =>
     fetchModuleDetails(workspaceSlug, projectId, moduleId)
@@ -52,7 +51,7 @@ function ModuleIssuesPage({ params }: Route.ComponentProps) {
       <PageHead title={pageTitle} />
       {error ? (
         <EmptyState
-          image={emptyModule}
+          assetKey="module"
           title="Module does not exist"
           description="The module you are looking for does not exist or has been deleted."
           primaryButton={{

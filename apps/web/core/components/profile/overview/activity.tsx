@@ -82,7 +82,7 @@ export const ProfileActivity = observer(function ProfileActivity() {
             ))}
           </div>
         ) : (
-          <EmptyStateCompact title={t("no_data_yet")} assetKey="unknown" assetClassName="size-20" />
+          <EmptyStateCompact title={t("no_data_yet")} assetKey="unknown" />
         )}
       </Card>
     </div>

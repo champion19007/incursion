@@ -143,7 +143,6 @@ export const InboxSidebar = observer(function InboxSidebar(props: IInboxSidebarP
                     assetKey="search"
                     title={t("common_empty_state.search.title")}
                     description={t("common_empty_state.search.description")}
-                    assetClassName="size-20"
                     rootClassName="px-page-x"
                   />
                 ) : currentTab === EInboxIssueCurrentTab.OPEN ? (
@@ -152,7 +151,6 @@ export const InboxSidebar = observer(function InboxSidebar(props: IInboxSidebarP
                     assetKey="inbox"
                     title="Nothing to review"
                     description="New requests show up here for you to accept, decline or snooze."
-                    assetClassName="size-20"
                     rootClassName="px-page-x"
                   />
                 ) : (
@@ -161,7 +159,6 @@ export const InboxSidebar = observer(function InboxSidebar(props: IInboxSidebarP
                     assetKey="inbox"
                     title="No request closed yet"
                     description="All the work items whether accepted or declined can be found here."
-                    assetClassName="size-20"
                     className="px-10"
                   />
                 )}

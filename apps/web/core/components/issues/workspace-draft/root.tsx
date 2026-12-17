@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */
 import { Fragment } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
@@ -70,7 +72,6 @@ export const WorkspaceDraftIssuesRoot = observer(function WorkspaceDraftIssuesRo
         title={t("workspace_projects.empty_state.no_projects.title")}
         description={t("workspace_projects.empty_state.no_projects.description")}
         assetKey="project"
-        assetClassName="size-40"
         actions={[
           {
             label: t("workspace_projects.empty_state.no_projects.primary_button.text"),

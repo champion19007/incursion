@@ -7,7 +7,6 @@
 import { Fragment, useCallback, useRef, useState } from "react";
 import { isEmpty } from "lodash-es";
 import { observer } from "mobx-react";
-import { useTheme } from "next-themes";
 import { CalendarCheck } from "lucide-react";
 // headless ui
 import { Tab } from "@headlessui/react";
@@ -21,12 +20,6 @@ import { EIssuesStoreType } from "@plane/types";
 import { Loader, Avatar } from "@plane/ui";
 import { cn, renderFormattedDate, renderFormattedDateWithoutYear, getFileURL } from "@plane/utils";
 // assets
-import darkAssigneeAsset from "@/app/assets/empty-state/active-cycle/assignee-dark.webp?url";
-import lightAssigneeAsset from "@/app/assets/empty-state/active-cycle/assignee-light.webp?url";
-import darkLabelAsset from "@/app/assets/empty-state/active-cycle/label-dark.webp?url";
-import lightLabelAsset from "@/app/assets/empty-state/active-cycle/label-light.webp?url";
-import darkPriorityAsset from "@/app/assets/empty-state/active-cycle/priority-dark.webp?url";
-import lightPriorityAsset from "@/app/assets/empty-state/active-cycle/priority-light.webp?url";
 import userImage from "@/app/assets/user.png?url";
 import { SingleProgressStats } from "@/components/core/sidebar/single-progress-stats";
 import { StateDropdown } from "@/components/dropdowns/state/dropdown";
@@ -74,12 +67,8 @@ export const ActiveCycleStats = observer(function ActiveCycleStats(props: Active
   const issuesContainerRef = useRef<HTMLDivElement | null>(null);
   const [issuesLoaderElement, setIssueLoaderElement] = useState<HTMLDivElement | null>(null);
   // theme hook
-  const { resolvedTheme } = useTheme();
   // plane hooks
   const { t } = useTranslation();
-  const priorityResolvedPath = resolvedTheme === "light" ? lightPriorityAsset : darkPriorityAsset;
-  const assigneesResolvedPath = resolvedTheme === "light" ? lightAssigneeAsset : darkAssigneeAsset;
-  const labelsResolvedPath = resolvedTheme === "light" ? lightLabelAsset : darkLabelAsset;
 
   const {
     issues: { fetchNextActiveCycleIssues },
@@ -216,10 +205,7 @@ export const ActiveCycleStats = observer(function ActiveCycleStats(props: Active
                   </>
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
-                    <SimpleEmptyState
-                      title={t("active_cycle.empty_state.priority_issue.title")}
-                      assetPath={priorityResolvedPath}
-                    />
+                    <SimpleEmptyState title={t("active_cycle.empty_state.priority_issue.title")} assetKey="priority" />
                   </div>
                 )
               ) : (
@@ -280,10 +266,7 @@ export const ActiveCycleStats = observer(function ActiveCycleStats(props: Active
                 })
               ) : (
                 <div className="flex h-full w-full items-center justify-center">
-                  <SimpleEmptyState
-                    title={t("active_cycle.empty_state.assignee.title")}
-                    assetPath={assigneesResolvedPath}
-                  />
+                  <SimpleEmptyState title={t("active_cycle.empty_state.assignee.title")} assetKey="members" />
                 </div>
               )
             ) : (
@@ -327,7 +310,7 @@ export const ActiveCycleStats = observer(function ActiveCycleStats(props: Active
                 ))
               ) : (
                 <div className="flex h-full w-full items-center justify-center">
-                  <SimpleEmptyState title={t("active_cycle.empty_state.label.title")} assetPath={labelsResolvedPath} />
+                  <SimpleEmptyState title={t("active_cycle.empty_state.label.title")} assetKey="label" />
                 </div>
               )
             ) : (

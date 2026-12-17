@@ -21,12 +21,11 @@ export function EmptyStateCompact({
   actions,
   className,
   rootClassName,
-  assetClassName,
   align = "center",
   customButton,
 }: BaseEmptyStateCommonProps) {
   // Determine which asset to use: assetKey takes precedence, fallback to custom asset
-  const resolvedAsset = assetKey ? getCompactAsset(assetKey as CompactAssetType, assetClassName) : asset;
+  const resolvedAsset = assetKey ? getCompactAsset(assetKey as CompactAssetType) : asset;
 
   const rootAlignClasses = align === "center" ? "items-center" : "items-start";
   const containerAlignClasses = align === "center" ? "items-center text-center" : "items-start text-left";

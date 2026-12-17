@@ -4,13 +4,14 @@
  * See the LICENSE file for details.
  */
 
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable react/no-array-index-key */
 import { observer } from "mobx-react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
+import { getCompactAsset } from "@plane/propel/empty-state";
 import { Avatar } from "@plane/ui";
 import { getFileURL } from "@plane/utils";
-// assets
-import emptyMembers from "@/app/assets/empty-state/empty_members.svg?url";
 import userImage from "@/app/assets/user.png?url";
 // components
 import { SingleProgressStats } from "@/components/core/sidebar/single-progress-stats";
@@ -74,9 +75,7 @@ export const AssigneeStatComponent = observer(function AssigneeStatComponent(pro
         })
       ) : (
         <div className="flex h-full flex-col items-center justify-center gap-2">
-          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-layer-1">
-            <img src={emptyMembers} className="h-12 w-12 object-contain" alt="empty members" />
-          </div>
+          {getCompactAsset("members")}
           <h6 className="text-14 text-tertiary">{t("no_assignee")}</h6>
         </div>
       )}

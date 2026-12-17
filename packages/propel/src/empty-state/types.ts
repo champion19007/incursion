@@ -22,7 +22,6 @@ export interface BaseEmptyStateCommonProps {
   /** CSS classes for the root container */
   rootClassName?: string;
   /** CSS classes for the asset wrapper */
-  assetClassName?: string;
   description?: string;
   assetKey?: CompactAssetType | DetailedAssetType;
   asset?: React.ReactNode;

@@ -7,7 +7,6 @@
 import { MoveRight } from "lucide-react";
 import { Tooltip } from "@plane/propel/tooltip";
 // assets
-import emptyIssue from "@/app/assets/empty-state/issue.svg?url";
 // components
 import { EmptyState } from "@/components/common/empty-state";
 // hooks
@@ -34,7 +33,7 @@ export function IssuePeekOverviewError(props: TIssuePeekOverviewError) {
 
       <div className="h-full w-full">
         <EmptyState
-          image={emptyIssue ?? undefined}
+          assetKey="work-item"
           title="Work item does not exist"
           description="The work item you are looking for does not exist, has been archived, or has been deleted."
         />

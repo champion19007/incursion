@@ -8,6 +8,8 @@ import React from "react";
 import { observer } from "mobx-react";
 // ui
 import { Button } from "@plane/propel/button";
+import { getDetailedAsset } from "@plane/propel/empty-state";
+import type { DetailedAssetType } from "@plane/propel/empty-state";
 // utils
 import { cn } from "@plane/utils";
 
@@ -24,7 +26,7 @@ type ButtonConfig = {
 type Props = {
   title: string;
   description?: string;
-  assetPath?: string;
+  assetKey?: DetailedAssetType;
   size?: EmptyStateSize;
   primaryButton?: ButtonConfig;
   secondaryButton?: ButtonConfig;
@@ -32,12 +34,6 @@ type Props = {
   customSecondaryButton?: React.ReactNode;
   className?: string;
 };
-
-const sizeClasses = {
-  sm: "md:min-w-[24rem] max-w-[45rem]",
-  base: "md:min-w-[28rem] max-w-[50rem]",
-  lg: "md:min-w-[30rem] max-w-[60rem]",
-} as const;
 
 function CustomButton({
   config,
@@ -71,7 +67,7 @@ export const DetailedEmptyState = observer(function DetailedEmptyState(props: Pr
     secondaryButton,
     customPrimaryButton,
     customSecondaryButton,
-    assetPath,
+    assetKey,
     className,
   } = props;
 
@@ -84,16 +80,15 @@ export const DetailedEmptyState = observer(function DetailedEmptyState(props: Pr
         className
       )}
     >
-      <div className={cn("flex flex-col gap-5", sizeClasses[size])}>
+      <div className="flex w-full max-w-md flex-col gap-5">
+        {assetKey && getDetailedAsset(assetKey)}
         <div className="flex shrink-0 flex-col gap-1.5">
           <h3 className={cn("text-18 font-semibold", { "font-medium": !description })}>{title}</h3>
-          {description && <p className="text-13">{description}</p>}
+          {description && <p className="text-13 text-tertiary">{description}</p>}
         </div>
 
-        {assetPath && <img src={assetPath} alt={title} className="h-auto w-full" loading="lazy" />}
-
         {hasButtons && (
-          <div className="relative flex w-full flex-shrink-0 items-center justify-center gap-2">
+          <div className="relative flex w-full flex-shrink-0 items-center gap-2">
             {/* primary button */}
             {customPrimaryButton ??
               (primaryButton?.text && <CustomButton config={primaryButton} variant="primary" size={size} />)}

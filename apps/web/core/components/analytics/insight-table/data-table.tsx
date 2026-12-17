@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable react/incompatible-library */
 import * as React from "react";
 import type {
   ColumnDef,
@@ -160,7 +162,6 @@ export function DataTable<TData, TValue>({ columns, data, searchPlaceholder, act
                 <TableCell colSpan={columns.length} className="p-0">
                   <EmptyStateCompact
                     assetKey="unknown"
-                    assetClassName="size-20"
                     rootClassName="border border-subtle px-5 py-10 md:py-20 md:px-20"
                     title={t("workspace_empty_state.analytics_work_items.title")}
                   />

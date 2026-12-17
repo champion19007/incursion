@@ -8,11 +8,13 @@ import React from "react";
 
 // ui
 import { Button } from "@plane/propel/button";
+import { getDetailedAsset } from "@plane/propel/empty-state";
+import type { DetailedAssetType } from "@plane/propel/empty-state";
 
 type Props = {
   title: string;
   description?: React.ReactNode;
-  image: any;
+  assetKey: DetailedAssetType;
   primaryButton?: {
     icon?: any;
     text: string;
@@ -22,13 +24,13 @@ type Props = {
   disabled?: boolean;
 };
 
-export function EmptyState({ title, description, image, primaryButton, secondaryButton, disabled = false }: Props) {
+export function EmptyState({ title, description, assetKey, primaryButton, secondaryButton, disabled = false }: Props) {
   return (
     <div className={`flex h-full w-full items-center justify-center`}>
       <div className="flex w-full flex-col items-center text-center">
-        <img src={image} className="w-52 object-contain sm:w-60" alt={primaryButton?.text || "button image"} />
-        <h6 className="mt-6 mb-3 text-18 font-semibold sm:mt-8">{title}</h6>
-        {description && <p className="mb-7 px-5 text-tertiary sm:mb-8">{description}</p>}
+        {getDetailedAsset(assetKey)}
+        <h6 className="mt-4 mb-2 text-16 font-semibold">{title}</h6>
+        {description && <p className="mb-6 max-w-sm px-5 text-13 text-tertiary">{description}</p>}
         <div className="flex items-center gap-4">
           {primaryButton && (
             <Button

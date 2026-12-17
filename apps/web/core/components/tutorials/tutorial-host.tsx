@@ -68,6 +68,7 @@ export const TutorialHost = observer(function TutorialHost() {
   const { createCycle } = useCycle();
   const { createModule } = useModule();
   const running = useRef(false);
+  const activeTour = useRef<ReturnType<typeof driver> | null>(null);
   // The answer to "Have you used a tool like this before?", read once the person is known.
   const [experience, setExperience] = useState<TExperience | null | undefined>(undefined);
   useEffect(() => {
@@ -149,8 +150,10 @@ export const TutorialHost = observer(function TutorialHost() {
         onDestroyed: () => {
           markTourDone(userId, tour.id);
           running.current = false;
+          activeTour.current = null;
         },
       });
+      activeTour.current = tourDriver;
       tourDriver.drive();
     },
     [userId, practice]
@@ -167,6 +170,10 @@ export const TutorialHost = observer(function TutorialHost() {
     const timer = window.setTimeout(() => run(tour), 1200);
     return () => window.clearTimeout(timer);
   }, [pathname, slug, userId, hasProject, experience, run]);
+
+  // A tour belongs to its page: leaving the page ends it (and counts as seen), so its popup does not
+  // float over the next one.
+  useEffect(() => () => activeTour.current?.destroy(), [pathname]);
 
   // Replays from the ? buttons, and the practice project from the Help menu.
   useEffect(() => {

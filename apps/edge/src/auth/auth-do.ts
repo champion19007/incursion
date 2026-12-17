@@ -1311,53 +1311,6 @@ export class AuthDO extends DurableObject<Env> {
     );
   }
 
-  // SCIM
-
-  /** Makes (or replaces) a workspace's SCIM token and returns it once. */
-  async createScimToken(workspaceId: string): Promise<string> {
-    const token = randomToken(32);
-    this.sql.exec(
-      `INSERT INTO scim_tokens (workspace_id, token_hash, created_at) VALUES (?, ?, ?)
-       ON CONFLICT(workspace_id) DO UPDATE SET token_hash = excluded.token_hash, created_at = excluded.created_at`,
-      workspaceId,
-      await sha256Hex(token),
-      now()
-    );
-    return token;
-  }
-
-  async deleteScimToken(workspaceId: string): Promise<void> {
-    this.sql.exec("DELETE FROM scim_tokens WHERE workspace_id = ?", workspaceId);
-  }
-
-  async hasScimToken(workspaceId: string): Promise<boolean> {
-    return this.sql.exec("SELECT 1 FROM scim_tokens WHERE workspace_id = ?", workspaceId).toArray().length > 0;
-  }
-
-  async checkScimToken(workspaceId: string, token: string): Promise<boolean> {
-    const row = this.sql
-      .exec<{ token_hash: string }>("SELECT token_hash FROM scim_tokens WHERE workspace_id = ?", workspaceId)
-      .toArray()[0];
-    return !!row && row.token_hash === (await sha256Hex(token));
-  }
-
-  /** A directory provisions someone: their account (no password; they sign in through SSO or an email link). */
-  async scimUser(email: string, name: string): Promise<TUser> {
-    const row =
-      this.userByEmail(email) ?? this.insertUser(email, name.trim().slice(0, 80) || displayNameFromEmail(email), null);
-    return toUser(row);
-  }
-
-  async userForScim(userId: string): Promise<TUser | null> {
-    const row = this.userById(userId);
-    return row ? toUser(row) : null;
-  }
-
-  /** A directory deactivated someone: every session of theirs ends. */
-  async revokeAllSessions(userId: string): Promise<void> {
-    this.sql.exec("UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL", now(), userId);
-  }
-
   // Approved domains
 
   async workspaceDomains(workspaceId: string): Promise<string[]> {

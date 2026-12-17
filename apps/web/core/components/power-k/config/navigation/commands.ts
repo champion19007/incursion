@@ -166,7 +166,7 @@ export const usePowerKNavigationCommandsRecord = (): Record<TPowerKNavigationCom
       "Go to security",
       Shield,
       ["settings", "security"],
-      ["scim", "domains"],
+      ["domains"],
       isWorkspaceAdmin
     ),
     nav_workspace_integrations: goTo(

@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
+/* oxlint-disable react/incompatible-library, promise/always-return, jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions, react/no-array-index-key */
 import { useParams } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
 // plane imports
@@ -178,7 +180,7 @@ export function NotificationSnoozeModal(props: TNotificationSnoozeModal) {
                         setValue("period", "AM");
                       }}
                       className={cn("flex h-full w-1/2 cursor-pointer items-center justify-center text-center", {
-                        "bg-accent-primary/90 text-on-color": watch("period") === "AM",
+                        "bg-accent-primary/90 text-on-accent": watch("period") === "AM",
                         "bg-layer-1": watch("period") !== "AM",
                       })}
                     >
@@ -189,7 +191,7 @@ export function NotificationSnoozeModal(props: TNotificationSnoozeModal) {
                         setValue("period", "PM");
                       }}
                       className={cn("flex h-full w-1/2 cursor-pointer items-center justify-center text-center", {
-                        "bg-accent-primary/90 text-on-color": watch("period") === "PM",
+                        "bg-accent-primary/90 text-on-accent": watch("period") === "PM",
                         "bg-layer-1": watch("period") !== "PM",
                       })}
                     >

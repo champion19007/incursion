@@ -63,7 +63,7 @@
 .qa-button-primary {
   background: var(--bg-accent-primary);
   border-color: var(--border-accent-strong);
-  color: var(--txt-on-color);
+  color: var(--txt-on-accent);
 }
 .qa-button-primary:hover {
   background: var(--bg-accent-primary-hover);

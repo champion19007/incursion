@@ -4,15 +4,20 @@
  * See the LICENSE file for details.
  */
 
-import React, { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { observer } from "mobx-react";
 // plane package imports
 import { ModalPortal, EPortalWidth, EPortalPosition } from "@plane/propel/portal";
 import type { ICycle, IModule, IProject } from "@plane/types";
+import { Spinner } from "@plane/ui";
 import { useAnalytics } from "@/hooks/store/use-analytics";
 // plane web components
-import { WorkItemsModalMainContent } from "./content";
 import { WorkItemsModalHeader } from "./header";
+
+// The charts load when the panel first opens, not with every work item list.
+const WorkItemsModalMainContent = lazy(() =>
+  import("./content").then((m) => ({ default: m.WorkItemsModalMainContent }))
+);
 
 type Props = {
   isOpen: boolean;
@@ -58,13 +63,21 @@ export const WorkItemsModal = observer(function WorkItemsModal(props: Props) {
           cycle={cycleDetails}
           module={moduleDetails}
         />
-        <WorkItemsModalMainContent
-          fullScreen={fullScreen}
-          projectDetails={projectDetails}
-          cycleDetails={cycleDetails}
-          moduleDetails={moduleDetails}
-          isEpic={isEpic}
-        />
+        <Suspense
+          fallback={
+            <div className="flex h-full items-center justify-center">
+              <Spinner />
+            </div>
+          }
+        >
+          <WorkItemsModalMainContent
+            fullScreen={fullScreen}
+            projectDetails={projectDetails}
+            cycleDetails={cycleDetails}
+            moduleDetails={moduleDetails}
+            isEpic={isEpic}
+          />
+        </Suspense>
       </div>
     </ModalPortal>
   );

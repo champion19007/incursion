@@ -14,7 +14,7 @@ import { EIssuesStoreType } from "@plane/types";
 // components
 import { ProfileIssuesKanBanLayout } from "@/components/issues/issue-layouts/kanban/roots/profile-issues-root";
 import { ProfileIssuesListLayout } from "@/components/issues/issue-layouts/list/roots/profile-issues-root";
-import { IssuePeekOverview } from "@/components/issues/peek-overview";
+import { ListPeekOverviewsRoot } from "@/components/issues/peek-overview/peek-overviews";
 import { WorkspaceLevelWorkItemFiltersHOC } from "@/components/work-item-filters/filters-hoc/workspace-level";
 import { WorkItemFiltersRow } from "@/components/work-item-filters/filters-row";
 // hooks
@@ -73,7 +73,7 @@ export const ProfileIssuesPage = observer(function ProfileIssuesPage(props: Prop
               </div>
             </div>
             {/* peek overview */}
-            <IssuePeekOverview />
+            <ListPeekOverviewsRoot />
           </>
         )}
       </WorkspaceLevelWorkItemFiltersHOC>

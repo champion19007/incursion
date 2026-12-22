@@ -36,7 +36,7 @@ import {
 } from "../permissions";
 import { applyCommitted, ENTITIES, TABLE, type TSqlLike } from "@plane/edge-sync";
 import { checkProjectRole } from "./agile";
-import { canSeeFeature, FEATURE_FIELDS, featureSnapshot, isFeature, prepareFeature } from "./features";
+import { canSeeFeature, FEATURE_FIELDS, FEATURES, isFeature, prepareFeature } from "./features";
 import {
   canSeePage,
   one,
@@ -1340,107 +1340,127 @@ export const audienceOf = (
   return users;
 };
 
+/**
+ * Snapshot tables with no index on project_id. Asking for each project's rows in turn would scan the
+ * whole table once per project, so they are read in one pass for all projects.
+ */
+const UNINDEXED_BY_PROJECT = new Set<TEntity>([
+  "comment",
+  "work_item_relation",
+  "work_item_link",
+  "work_item_attachment",
+  "intake_item",
+  "checklist_item",
+  "work_item_activity",
+  "work_item_subscription",
+  "estimate",
+  "estimate_point",
+  "goal_metric",
+  "board_card",
+  "agile_change",
+  "vote",
+  "agile_delivery",
+]);
+
+const groupByProject = (rows: TRow[]) => {
+  const byProject = new Map<unknown, TRow[]>();
+  for (const row of rows) {
+    const group = byProject.get(row.project_id);
+    if (group) group.push(row);
+    else byProject.set(row.project_id, [row]);
+  }
+  return byProject;
+};
+
+/** Reads an entity's rows one project at a time, for a snapshot of these projects. */
+const projectRowReader = (sql: TSqlLike, projectIds: string[]) => {
+  const wanted = JSON.stringify(projectIds);
+  const passes = new Map<TEntity, Map<unknown, TRow[]>>();
+  return (entity: TEntity, projectId: string): TRow[] => {
+    if (!UNINDEXED_BY_PROJECT.has(entity)) {
+      return sql.exec(`SELECT * FROM ${TABLE[entity]} WHERE project_id = ?`, projectId).toArray();
+    }
+    let rows = passes.get(entity);
+    if (!rows) {
+      const order = entity === "work_item_activity" ? " ORDER BY created_at, id" : "";
+      rows = groupByProject(
+        sql
+          .exec(`SELECT * FROM ${TABLE[entity]} WHERE project_id IN (SELECT value FROM json_each(?))${order}`, wanted)
+          .toArray()
+      );
+      passes.set(entity, rows);
+    }
+    return rows.get(projectId) ?? [];
+  };
+};
+
 /** Every row the user may see, for a full snapshot. */
 export const snapshotFor = (sql: TSqlLike, userId: string) => {
   const ws = workspaceRole(sql, userId);
   const out = Object.fromEntries(ENTITIES.map((entity) => [entity, [] as TRow[]])) as Record<TEntity, TRow[]>;
   if (ws === null) return out;
-  out.favorite.push(...sql.exec("SELECT * FROM favorites WHERE user_id = ?", userId).toArray());
+  // Row by row: spreading a large table into push() would overflow the stack.
+  const add = (entity: TEntity, rows: TRow[], visible: (row: TRow) => boolean = () => true) => {
+    for (const row of rows) if (visible(row)) out[entity].push(row);
+  };
+  add("favorite", sql.exec("SELECT * FROM favorites WHERE user_id = ?", userId).toArray());
+  const open: { project: TRow; projectId: string; pr: TRole | null }[] = [];
   for (const project of sql.exec("SELECT * FROM projects ORDER BY created_at").toArray()) {
     const projectId = String(project.id);
     const pr = projectRole(sql, userId, projectId);
     if (!canSeeProject(ws, pr, Number(project.network))) continue;
     out.project.push(project);
-    if (!canSeeProjectContent(pr)) continue;
-    out.project_member.push(...sql.exec("SELECT * FROM project_members WHERE project_id = ?", projectId).toArray());
-    out.state.push(...sql.exec("SELECT * FROM states WHERE project_id = ?", projectId).toArray());
-    out.label.push(...sql.exec("SELECT * FROM labels WHERE project_id = ?", projectId).toArray());
-    out.cycle.push(...sql.exec("SELECT * FROM cycles WHERE project_id = ?", projectId).toArray());
-    out.module.push(...sql.exec("SELECT * FROM modules WHERE project_id = ?", projectId).toArray());
-    out.notification.push(
-      ...sql.exec("SELECT * FROM notifications WHERE project_id = ? AND receiver_id = ?", projectId, userId).toArray()
-    );
-    out.view.push(
-      ...sql
-        .exec("SELECT * FROM views WHERE project_id = ?", projectId)
-        .toArray()
-        .filter((view) =>
-          canSeeView(pr, project.guest_view_all_features === 1, view.access === 1, view.created_by === userId)
-        )
-    );
+    if (canSeeProjectContent(pr)) open.push({ project, projectId, pr });
+  }
+  const rowsOf = projectRowReader(
+    sql,
+    open.map(({ projectId }) => projectId)
+  );
+  const notifications = groupByProject(sql.exec("SELECT * FROM notifications WHERE receiver_id = ?", userId).toArray());
+  for (const { project, projectId, pr } of open) {
     const guestViewAll = project.guest_view_all_features === 1;
-    out.page.push(
-      ...sql
-        .exec("SELECT * FROM pages WHERE project_id = ?", projectId)
-        .toArray()
-        .filter((page) =>
-          canSeeView(pr, guestViewAll, page.access === 0, page.owned_by === userId || !!pageShare(page, userId))
-        )
+    for (const entity of ["project_member", "state", "label", "cycle", "module"] as const) {
+      add(entity, rowsOf(entity, projectId));
+    }
+    add("notification", notifications.get(projectId) ?? []);
+    add("view", rowsOf("view", projectId), (view) =>
+      canSeeView(pr, guestViewAll, view.access === 1, view.created_by === userId)
     );
-    const items = sql
-      .exec("SELECT * FROM work_items WHERE project_id = ?", projectId)
-      .toArray()
-      .filter((item) => canSeeWorkItem(pr, guestViewAll, item.created_by === userId));
-    out.work_item.push(...items);
-    for (const [entity, found] of featureSnapshot(sql, projectId, pr)) out[entity].push(...found);
-    const visibleItems = new Set(items.map((item) => item.id));
+    add("page", rowsOf("page", projectId), (page) =>
+      canSeeView(pr, guestViewAll, page.access === 0, page.owned_by === userId || !!pageShare(page, userId))
+    );
+    const items = rowsOf("work_item", projectId).filter((item) =>
+      canSeeWorkItem(pr, guestViewAll, item.created_by === userId)
+    );
+    add("work_item", items);
+    for (const entity of FEATURES) if (canSeeFeature(entity, pr)) add(entity, rowsOf(entity, projectId));
     if (pr !== null && pr >= ROLE.MEMBER) {
-      out.automation_rule.push(...sql.exec("SELECT * FROM automation_rules WHERE project_id = ?", projectId).toArray());
-      out.recurring_work_item.push(
-        ...sql.exec("SELECT * FROM recurring_work_items WHERE project_id = ?", projectId).toArray()
-      );
+      add("automation_rule", rowsOf("automation_rule", projectId));
+      add("recurring_work_item", rowsOf("recurring_work_item", projectId));
     }
-    out.comment.push(
-      ...sql
-        .exec("SELECT * FROM comments WHERE project_id = ?", projectId)
-        .toArray()
-        .filter((comment) => visibleItems.has(comment.work_item_id))
-    );
-    out.reaction.push(
-      ...sql
-        .exec("SELECT * FROM reactions WHERE project_id = ?", projectId)
-        .toArray()
-        .filter((reaction) => visibleItems.has(reaction.work_item_id))
-    );
-    out.work_item_relation.push(
-      ...sql
-        .exec("SELECT * FROM work_item_relations WHERE project_id = ?", projectId)
-        .toArray()
-        .filter((relation) => visibleItems.has(relation.work_item_id))
-    );
-    for (const [entity, table] of [
-      ["work_item_link", "work_item_links"],
-      ["work_item_attachment", "work_item_attachments"],
-      ["intake_item", "intake_items"],
-      ["checklist_item", "checklist_items"],
+    add("estimate", rowsOf("estimate", projectId));
+    add("estimate_point", rowsOf("estimate_point", projectId));
+    const visibleItems = new Set(items.map((item) => item.id));
+    for (const entity of [
+      "comment",
+      "reaction",
+      "work_item_relation",
+      "work_item_link",
+      "work_item_attachment",
+      "intake_item",
+      "checklist_item",
+      "work_item_activity",
     ] as const) {
-      out[entity].push(
-        ...sql
-          .exec(`SELECT * FROM ${table} WHERE project_id = ?`, projectId)
-          .toArray()
-          .filter((row) => visibleItems.has(row.work_item_id))
-      );
+      add(entity, rowsOf(entity, projectId), (row) => visibleItems.has(row.work_item_id));
     }
-    out.estimate.push(...sql.exec("SELECT * FROM estimates WHERE project_id = ?", projectId).toArray());
-    out.estimate_point.push(...sql.exec("SELECT * FROM estimate_points WHERE project_id = ?", projectId).toArray());
-    out.work_item_subscription.push(
-      ...sql
-        .exec("SELECT * FROM work_item_subscriptions WHERE project_id = ? AND user_id = ?", projectId, userId)
-        .toArray()
-        .filter((row) => visibleItems.has(row.work_item_id))
-    );
-    out.work_item_activity.push(
-      ...sql
-        .exec("SELECT * FROM work_item_activities WHERE project_id = ? ORDER BY created_at, id", projectId)
-        .toArray()
-        .filter((activity) => visibleItems.has(activity.work_item_id))
+    add(
+      "work_item_subscription",
+      rowsOf("work_item_subscription", projectId),
+      (row) => row.user_id === userId && visibleItems.has(row.work_item_id)
     );
   }
-  out.page.push(
-    ...sql
-      .exec("SELECT * FROM pages WHERE project_id IS NULL")
-      .toArray()
-      .filter((page) => canSeeView(ws, false, page.access === 0, page.owned_by === userId || !!pageShare(page, userId)))
+  add("page", sql.exec("SELECT * FROM pages WHERE project_id IS NULL").toArray(), (page) =>
+    canSeeView(ws, false, page.access === 0, page.owned_by === userId || !!pageShare(page, userId))
   );
   return out;
 };

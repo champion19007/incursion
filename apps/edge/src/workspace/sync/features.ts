@@ -8,7 +8,7 @@
 // - the agile configuration (agile.py; its project roles are checked in agile.ts).
 // prepare() in model.ts hands these entities to prepareFeature(); visibility is canSeeFeature().
 
-import { BOARD_TEMPLATES, TABLE, type TBoardField, type TSqlLike } from "@plane/edge-sync";
+import { BOARD_TEMPLATES, type TBoardField, type TSqlLike } from "@plane/edge-sync";
 import {
   canConfigureAgile,
   canAddPlanningItem,
@@ -423,15 +423,3 @@ export const canSeeFeature = (entity: TFeatureEntity, pr: TRole | null) => {
   if (PLANNING_TOOLS.has(entity)) return canSeePlanningTools(pr);
   return canSeeCosts(pr); // budget, cost_rate, expense, and provider connections: project admins only
 };
-
-/** The feature rows someone sees in one project, for a snapshot. */
-export const featureSnapshot = (sql: TSqlLike, projectId: string, pr: TRole | null) =>
-  FEATURES.map(
-    (entity) =>
-      [
-        entity,
-        canSeeFeature(entity, pr)
-          ? sql.exec(`SELECT * FROM ${TABLE[entity]} WHERE project_id = ?`, projectId).toArray()
-          : [],
-      ] as const
-  );

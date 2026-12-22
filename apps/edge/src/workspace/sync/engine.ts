@@ -353,8 +353,20 @@ export class SyncEngine {
     const rows = this.sql
       .exec("SELECT * FROM oplog WHERE seq > ? ORDER BY seq LIMIT ?", afterSeq, limit)
       .toArray() as unknown as TLogRow[];
+    // Nothing changes while a page is read, so rows alike in every input get one answer. Only docs
+    // and views are judged by their own row; everything else by project and owner.
+    const answers = new Map<string, boolean>();
     return rows
-      .filter((row) => mayReplay(this.sql, userId, row.entity, row.project_id, row.owner_id, row.entity_id))
+      .filter((row) => {
+        const own = row.entity === "page" || row.entity === "view" ? row.entity_id : "";
+        const key = JSON.stringify([row.entity, row.project_id, row.owner_id, own]);
+        let visible = answers.get(key);
+        if (visible === undefined) {
+          visible = mayReplay(this.sql, userId, row.entity, row.project_id, row.owner_id, row.entity_id);
+          answers.set(key, visible);
+        }
+        return visible;
+      })
       .map(toCommitted);
   }
 

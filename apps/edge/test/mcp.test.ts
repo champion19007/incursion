@@ -31,6 +31,8 @@ type TToolCallResult = {
   isError: boolean;
 };
 
+type TList<T = unknown> = { items: T[]; next_cursor?: string };
+
 const parseToolContent = <T>(res: TMcpRpcResponse<TToolCallResult>): T => {
   expect(res.result?.isError, JSON.stringify(res)).toBe(false);
   const text = res.result?.content?.[0]?.text;
@@ -66,7 +68,7 @@ describe("Model Context Protocol (MCP) server", () => {
     expect((await init("2025-06-18")).body.result?.protocolVersion).toBe("2025-06-18");
     // An unknown version gets the newest one we speak.
     const unknown = await init("1999-01-01");
-    expect(unknown.body.result?.protocolVersion).toBe("2025-06-18");
+    expect(unknown.body.result?.protocolVersion).toBe("2025-11-25");
     expect(unknown.body.result?.instructions).toContain("list_workspaces");
 
     // Clients use these hints to ask before destructive calls.
@@ -111,8 +113,8 @@ describe("Model Context Protocol (MCP) server", () => {
     expect(
       parseToolContent<{ name: string }>(await tool(4, "create_module", { ...project, name: "Auth" }))
     ).toMatchObject({ name: "Auth" });
-    expect(parseToolContent<unknown[]>(await tool(5, "list_project_members", project))).toHaveLength(1);
-    expect(parseToolContent<unknown[]>(await tool(6, "list_workspace_members", ws))).toHaveLength(1);
+    expect(parseToolContent<TList>(await tool(5, "list_project_members", project)).items).toHaveLength(1);
+    expect(parseToolContent<TList>(await tool(6, "list_workspace_members", ws)).items).toHaveLength(1);
   });
 
   it("handles standard MCP lifecycle: initialize, ping, tools/list, and batch requests", async () => {
@@ -245,7 +247,7 @@ describe("Model Context Protocol (MCP) server", () => {
         },
       },
     });
-    const statesData = parseToolContent<Array<{ id: string; name: string }>>(statesCall.body);
+    const statesData = parseToolContent<TList<{ id: string; name: string }>>(statesCall.body).items;
     expect(statesData.length).toBeGreaterThan(0);
 
     // 5. create_work_item
@@ -352,7 +354,7 @@ describe("Model Context Protocol (MCP) server", () => {
         },
       },
     });
-    const commentsList = parseToolContent<Array<{ id: string }>>(listCommentsCall.body);
+    const commentsList = parseToolContent<TList<{ id: string }>>(listCommentsCall.body).items;
     expect(commentsList.some((c) => c.id === commentData.id)).toBe(true);
 
     // 10. delete_work_item
@@ -398,7 +400,7 @@ describe("Model Context Protocol (MCP) server", () => {
     expect(guestCall.body.result?.isError).toBe(true);
     expect(guestCall.body.result?.content[0]?.text).toContain("member_required");
 
-    // Call unknown tool -> returns isError: true
+    // Call unknown tool -> a protocol error, as the specification asks
     const unknownToolCall = await callJson<TMcpRpcResponse<TToolCallResult>>("/api/v1/mcp", {
       token: guestToken,
       origin: null,
@@ -410,8 +412,7 @@ describe("Model Context Protocol (MCP) server", () => {
       },
     });
     expect(unknownToolCall.status).toBe(200);
-    expect(unknownToolCall.body.result?.isError).toBe(true);
-    expect(unknownToolCall.body.result?.content[0]?.text).toContain("unknown_tool");
+    expect(unknownToolCall.body.error).toMatchObject({ code: -32602, message: "Unknown tool: non_existent_tool" });
 
     // Call unknown method -> JSON-RPC error -32601
     const unknownMethodCall = await callJson<TMcpRpcResponse>("/api/v1/mcp", {

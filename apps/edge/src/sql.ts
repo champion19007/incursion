@@ -43,7 +43,7 @@ export const migrate = (storage: DurableObjectStorage, migrations: readonly TMig
 };
 
 /** Result type for Durable Object RPC methods (class identity of thrown errors does not cross RPC). */
-export type TResult<T> = { ok: true; value: T } | { ok: false; status: number; code: string };
+export type TResult<T> = { ok: true; value: T } | { ok: false; status: number; code: string; field?: string };
 
 export const ok = <T>(value: T): TResult<T> => ({ ok: true, value });
 export const fail = (status: number, code: string): { ok: false; status: number; code: string } => ({

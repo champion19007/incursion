@@ -50,6 +50,8 @@ open-source bridge that needs Node.js:
 }
 ```
 
+If that server uses plain `http` on a private network, also add `"--allow-http"` to `args`.
+
 ### Cursor
 
 `~/.cursor/mcp.json`, or `.cursor/mcp.json` in one project:

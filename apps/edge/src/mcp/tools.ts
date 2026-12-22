@@ -223,7 +223,8 @@ const writePage = async (
   const current =
     change.content === undefined || change.append ? String((await read(context, "page", { id })).content_html) : "";
   const html = change.content === undefined ? current : current + markdownToHtml(change.content);
-  unwrap(await stub.savePageContent(user.id, id, pageUpdate(state, change), html || "<p></p>"));
+  const replaces = change.content !== undefined && !change.append;
+  unwrap(await stub.savePageContent(user.id, id, pageUpdate(state, change), html || "<p></p>", replaces));
 };
 
 const tool = (

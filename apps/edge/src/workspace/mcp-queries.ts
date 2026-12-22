@@ -36,11 +36,16 @@ export const pick = (row: TRow, fields: readonly string[]): TRow => {
  * the pages; use a keyset cursor if that matters.
  */
 export const paged = <T>(items: T[], args: TArgs): { items: T[]; next_cursor?: string } => {
-  const limit = Math.min(Math.max(Number(args.limit ?? PAGE_SIZE), 1), MAX_PAGE_SIZE);
-  const start = Number(args.cursor ?? 0);
-  if (!Number.isInteger(start) || start < 0) throw new Rejection(400, "invalid_cursor");
+  const { start, limit } = pageWindow(args);
   const end = start + limit;
   return { items: items.slice(start, end), ...(items.length > end ? { next_cursor: String(end) } : {}) };
+};
+
+const pageWindow = (args: TArgs) => {
+  const limit = Math.min(Math.max(Number(args.limit ?? PAGE_SIZE), 1), MAX_PAGE_SIZE);
+  const start = Number(args.cursor ?? 0);
+  if (!Number.isSafeInteger(start) || start < 0) throw new Rejection(400, "invalid_cursor");
+  return { start, limit };
 };
 
 const iso = (seconds: unknown) => (typeof seconds === "number" ? new Date(seconds * 1000).toISOString() : undefined);
@@ -171,12 +176,26 @@ const workItems = (actor: TMcpActor, args: TArgs) => {
       search
     );
   }
+  // canSeeWorkItem as SQL, so that only one page of rows, with their descriptions, is read into memory.
+  const full = [...roles].filter(([, pr]) => canSeeWorkItem(pr, false, false)).map(([id]) => id);
+  add(
+    "(w.project_id IN (SELECT value FROM json_each(?)) OR p.guest_view_all_features = 1 OR w.created_by = ?)",
+    JSON.stringify(full),
+    actorId
+  );
+  const { start, limit } = pageWindow(args);
   const rows = sql
-    .exec(`${ITEM_SELECT} WHERE ${where.join(" AND ")} ORDER BY w.updated_at DESC, w.id`, ...bindings)
-    .toArray()
-    .filter((row) => seesItem(actor, row, roles.get(String(row.project_id))));
-  const page = paged(rows, args);
-  return { ...page, items: page.items.map((row) => itemView(actor, row, roles.get(String(row.project_id))!)) };
+    .exec(
+      `${ITEM_SELECT} WHERE ${where.join(" AND ")} ORDER BY w.updated_at DESC, w.id LIMIT ? OFFSET ?`,
+      ...bindings,
+      limit + 1,
+      start
+    )
+    .toArray();
+  return {
+    items: rows.slice(0, limit).map((row) => itemView(actor, row, roles.get(String(row.project_id))!)),
+    ...(rows.length > limit ? { next_cursor: String(start + limit) } : {}),
+  };
 };
 
 /** A work item by id, by key ("WEB-42"), or by number within `projectRef`; only if the person can see it. */
@@ -302,7 +321,8 @@ const pages = (actor: TMcpActor, args: TArgs) => {
   const search = args.search === undefined ? "" : String(args.search).trim().toLowerCase();
   const rows = sql
     .exec(
-      `SELECT * FROM pages WHERE archived_at IS NULL AND (? IS NULL OR project_id = ?)
+      `SELECT id, name, project_id, parent_id, access, shared_with, is_locked, archived_at, owned_by, updated_at
+       FROM pages WHERE archived_at IS NULL AND (? IS NULL OR project_id = ?)
        AND (? = '' OR instr(lower(name), ?) > 0 OR instr(lower(description_html), ?) > 0) ORDER BY updated_at DESC, id`,
       project?.id ?? null,
       project?.id ?? null,

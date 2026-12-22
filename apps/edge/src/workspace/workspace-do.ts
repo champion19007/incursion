@@ -564,12 +564,25 @@ export class WorkspaceDO extends DurableObject<Env> {
   /**
    * Merges a Yjs update into a page's document and keeps the synced preview (description_html)
    * current. The html comes from the editor; it is a preview only, the document is the truth.
+   * `replaces` first keeps a version of what is there, however recent the last one is.
    */
-  async savePageContent(actorId: string, pageId: string, update: Uint8Array, html: string): Promise<TResult<null>> {
+  async savePageContent(
+    actorId: string,
+    pageId: string,
+    update: Uint8Array,
+    html: string,
+    replaces = false
+  ): Promise<TResult<null>> {
     const access = pageAccess(this.sql, actorId, pageId);
     if (!access) return fail(404, "page_not_found");
     if (!access.canEdit) return fail(403, "page_read_only");
     if (html.length > MAX_PAGE_HTML_CHARS) return fail(413, "page_too_large");
+    const before = replaces ? readPageState(this.sql, pageId) : null;
+    if (before) {
+      const { project_id, description_html } = access.page;
+      const projectId = project_id ? String(project_id) : null;
+      maybeRecordPageVersion(this.sql, pageId, projectId, actorId, before, String(description_html ?? ""), now(), 0);
+    }
     try {
       mergePageState(this.sql, pageId, update, now());
     } catch (error) {

@@ -86,6 +86,9 @@ describe("MCP tools", () => {
     const next = await run<TList>(owner, "list_work_items", { ...ws, limit: 1, cursor: page.next_cursor });
     expect(next.items[0]!.key).not.toBe(page.items[0]!.key);
 
+    // A guest finds only what they filed, and the pages count only that.
+    expect(await run<TList>(f.guest, "list_work_items", { ...ws, limit: 1 })).toEqual({ items: [] });
+
     const detail = await run(owner, "get_work_item", { ...ws, work_item_id: "WEB-1" });
     expect(detail.description_html).toContain("<strong>page</strong>");
     expect(detail.description_html).toContain("&lt;script&gt;");
@@ -182,6 +185,12 @@ describe("MCP tools", () => {
 
     const replaced = await run(owner, "update_page", { ...ws, page_id: page.id, content: "New", mode: "replace" });
     expect(replaced.content_html).toBe("<p>New</p>");
+    // What was replaced can be brought back, although the last automatic version is seconds old.
+    const { body: versions } = await callJson<TRow[]>(
+      `/api/workspaces/${ws.workspace_slug}/pages/${String(page.id)}/versions`,
+      { token: owner.token }
+    );
+    expect(versions.some((version) => /Ship it[\s\S]*<li>one<\/li>/.test(String(version.description_html)))).toBe(true);
     expect((await run<TList>(owner, "list_pages", { ...ws, search: "plan b" })).items).toHaveLength(1);
   });
 

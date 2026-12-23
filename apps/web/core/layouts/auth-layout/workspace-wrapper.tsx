@@ -20,6 +20,7 @@ import { cn } from "@plane/utils";
 // assets
 import WorkSpaceNotAvailable from "@/app/assets/workspace/workspace-not-available.png?url";
 // components
+import { LoadFailed } from "@/components/common/load-failed";
 import { LogoSpinner } from "@/components/common/logo-spinner";
 // constants
 import {
@@ -60,8 +61,14 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
   } = useMember();
   const { workspaces, fetchSidebarNavigationPreferences, fetchProjectNavigationPreferences } = useWorkspace();
   const { isMobile } = usePlatformOS();
-  const { loader, workspaceInfoBySlug, fetchUserWorkspaceInfo, fetchUserProjectPermissions, allowPermissions } =
-    useUserPermissions();
+  const {
+    loader,
+    workspaceInfoBySlug,
+    workspaceProjectsPermissions,
+    fetchUserWorkspaceInfo,
+    fetchUserProjectPermissions,
+    allowPermissions,
+  } = useUserPermissions();
   const { fetchWorkspaceStates } = useProjectState();
   // derived values
   const canPerformWorkspaceMemberActions = allowPermissions(
@@ -74,12 +81,12 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
   const currentWorkspaceInfo = workspaceSlug && workspaceInfoBySlug(workspaceSlug.toString());
 
   // fetching user workspace information
-  useSWR(
+  const { error: workspaceInfoError } = useSWR(
     workspaceSlug && currentWorkspace ? WORKSPACE_MEMBER_ME_INFORMATION(workspaceSlug.toString()) : null,
     workspaceSlug && currentWorkspace ? () => fetchUserWorkspaceInfo(workspaceSlug.toString()) : null,
     { revalidateIfStale: false, revalidateOnFocus: false }
   );
-  useSWR(
+  const { error: projectRolesError } = useSWR(
     workspaceSlug && currentWorkspace ? WORKSPACE_PROJECTS_ROLES_INFORMATION(workspaceSlug.toString()) : null,
     workspaceSlug && currentWorkspace ? () => fetchUserProjectPermissions(workspaceSlug.toString()) : null,
     { revalidateIfStale: false, revalidateOnFocus: false }
@@ -211,6 +218,14 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
       </div>
     );
   }
+
+  // The workspace did not load: say so here, before the screens below take its data for missing.
+  const hasProjectRoles = workspaceProjectsPermissions[currentWorkspace?.slug ?? ""] !== undefined;
+  if (
+    (!currentWorkspaceInfo && workspaceInfoError && workspaceInfoError.status !== 403) ||
+    (!hasProjectRoles && projectRolesError)
+  )
+    return <LoadFailed />;
 
   // while user does not have access to view that workspace
   if (currentWorkspaceInfo === undefined) {

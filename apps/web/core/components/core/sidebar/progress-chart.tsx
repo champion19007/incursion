@@ -7,8 +7,9 @@
 import React from "react";
 // plane imports
 import { AreaChart } from "@plane/propel/charts/area-chart";
-import type { TChartData, TModuleCompletionChartDistribution } from "@plane/types";
-import { renderFormattedDateWithoutYear } from "@plane/utils";
+import type { TModuleCompletionChartDistribution } from "@plane/types";
+// local imports
+import { burndownPoints } from "./burndown-points";
 
 type Props = {
   distribution: TModuleCompletionChartDistribution;
@@ -18,16 +19,10 @@ type Props = {
 };
 
 function ProgressChart({ distribution, totalIssues, className = "", plotTitle = "work items" }: Props) {
-  const chartData: TChartData<string, string>[] = Object.keys(distribution ?? []).map((key, index) => ({
-    name: renderFormattedDateWithoutYear(key),
-    current: distribution[key] ?? 0,
-    ideal: totalIssues * (1 - index / (Object.keys(distribution ?? []).length - 1)),
-  }));
-
   return (
     <div className={`flex w-full items-center justify-center ${className}`}>
       <AreaChart
-        data={chartData}
+        data={burndownPoints(distribution, totalIssues)}
         areas={[
           {
             key: "current",
@@ -58,7 +53,7 @@ function ProgressChart({ distribution, totalIssues, className = "", plotTitle = 
         ]}
         xAxis={{ key: "name", label: "Date" }}
         yAxis={{ key: "current", label: "Completion" }}
-        margin={{ bottom: 30 }}
+        margin={{ top: 15, bottom: 30 }}
         className="h-[370px] w-full"
         legend={{
           align: "center",

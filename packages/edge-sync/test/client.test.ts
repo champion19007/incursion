@@ -475,6 +475,34 @@ describe("sync client", () => {
     t.client.stop();
   });
 
+  it("asks again, waiting longer each time, when the snapshot cannot be loaded", async () => {
+    vi.useFakeTimers();
+    const fetchSnapshot = vi.fn<() => Promise<TSnapshot>>().mockRejectedValue(new Error("snapshot: 500"));
+    const t = await setup(undefined, { fetchSnapshot });
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const connect = async () => {
+      const socket = t.sockets.at(-1)!;
+      socket.open();
+      socket.receive({ type: "welcome", seq: 40, catchUp: "snapshot" });
+      await t.client.whenIdle();
+    };
+    t.client.start();
+    await connect();
+    expect(t.client.connectionStatus).toBe("offline");
+    vi.advanceTimersByTime(1000);
+    expect(t.sockets).toHaveLength(2);
+    await connect();
+    vi.advanceTimersByTime(1999);
+    expect(t.sockets).toHaveLength(2);
+    vi.advanceTimersByTime(1);
+    expect(t.sockets).toHaveLength(3);
+    fetchSnapshot.mockResolvedValue(t.snapshot.value);
+    await connect();
+    expect(t.client.connectionStatus).toBe("live");
+    t.client.stop();
+    quiet.mockRestore();
+  });
+
   it("stops cleanly and does not reconnect", async () => {
     vi.useFakeTimers();
     const t = await setup();

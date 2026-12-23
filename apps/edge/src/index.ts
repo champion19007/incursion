@@ -91,7 +91,7 @@ import type { TResult } from "./sql";
 import { MAX_HOOK_BYTES, sha256Hex, verifiedProviders, webhookSecret } from "./workspace/hooks";
 import { isId } from "./workspace/sync/validate";
 import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/rest";
-import { handleMcpMessage, MAX_MCP_BATCH, type TMcpRequest } from "./mcp/handler";
+import { handleMcp } from "./mcp/handler";
 import { USER_HEADER } from "./workspace/workspace-do";
 import { PUBLIC_PAGE_HEADERS, renderBoard, renderDiscover, renderDoc, renderItem } from "./public-board";
 import { PAGE_ANCHOR } from "./workspace/page-extras";
@@ -1913,22 +1913,20 @@ route("DELETE", "/api/v1/workspaces/:slug/projects/:projectId/modules/:moduleId{
 
 // MCP (Model Context Protocol)
 
-// Streamable HTTP transport: everything goes over POST. We send no server-initiated messages, so
-// the optional GET event stream is refused as the specification asks.
-route("GET", "/api/v1/mcp{/}?", () => new Response(null, { status: 405, headers: { allow: "POST" } }));
-
-route("POST", "/api/v1/mcp{/}?", async (request, env) => {
-  const { user } = await authenticate(request, env);
-  const body = await readJson<TMcpRequest | TMcpRequest[]>(request);
-  if (Array.isArray(body)) {
-    if (body.length > MAX_MCP_BATCH) throw new HttpError(400, "batch_too_large");
-    const results = (await Promise.all(body.map((req) => handleMcpMessage(env, user, req)))).filter(Boolean);
-    return results.length ? json(results) : new Response(null, { status: 202 });
-  }
-  const result = await handleMcpMessage(env, user, body);
-  // Notifications get 202 Accepted with no body.
-  return result ? json(result) : new Response(null, { status: 202 });
-});
+// Streamable HTTP transport: everything goes over POST. We send no server-initiated messages and
+// keep no sessions, so GET and DELETE are refused as the specification asks.
+// /readonly offers only the tools that change nothing.
+for (const [path, readOnly] of [
+  ["/api/v1/mcp{/}?", false],
+  ["/api/v1/mcp/readonly{/}?", true],
+] as const) {
+  for (const method of ["GET", "DELETE"])
+    route(method, path, () => new Response(null, { status: 405, headers: { allow: "POST" } }));
+  route("POST", path, async (request, env) => {
+    const { user } = await authenticate(request, env);
+    return handleMcp(request, env, user, readOnly);
+  });
+}
 
 // Live doc editing. Plane's editor opens <origin>/collaboration?workspaceSlug=... and names the doc
 // inside each message; the workspace object checks access per doc (see workspace/collab.ts).

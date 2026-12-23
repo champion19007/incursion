@@ -239,8 +239,7 @@ export class SyncClient {
   private async handle(message: TServerMessage) {
     switch (message.type) {
       case "welcome": {
-        this.attempt = 0;
-        if (message.catchUp === "snapshot") await this.loadSnapshot();
+        if (message.catchUp === "snapshot") await this.loadSnapshotOrReconnect();
         else if (message.catchUp === "ops") {
           this.setStatus("catching_up");
           return;
@@ -285,7 +284,7 @@ export class SyncClient {
         return;
       }
       case "resync":
-        await this.loadSnapshot();
+        await this.loadSnapshotOrReconnect();
         this.goLive();
         return;
       default:
@@ -294,6 +293,7 @@ export class SyncClient {
   }
 
   private goLive() {
+    this.attempt = 0;
     this.setStatus("live");
     // Everything not yet confirmed is (re)sent. The server ignores operations it already applied.
     const pending = this.pending;
@@ -302,6 +302,17 @@ export class SyncClient {
 
   private sendOps(ops: TOperation[]) {
     if (ops.length > 0) this.socket?.send(JSON.stringify({ type: "ops", ops }));
+  }
+
+  /** The server offers a snapshot once per connection, so after a failure only a new one gets it. */
+  private async loadSnapshotOrReconnect() {
+    const socket = this.socket;
+    try {
+      await this.loadSnapshot();
+    } catch (error) {
+      socket?.close();
+      throw error;
+    }
   }
 
   private async loadSnapshot() {

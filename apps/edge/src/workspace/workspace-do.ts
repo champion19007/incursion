@@ -48,6 +48,7 @@ import {
   restorePageVersion,
   yDocToPreviewHtml,
 } from "./pages";
+import { mcpRead, type TMcpQuery } from "./mcp-queries";
 import { WORKSPACE_MIGRATIONS } from "./schema";
 import {
   addPageComment,
@@ -563,12 +564,25 @@ export class WorkspaceDO extends DurableObject<Env> {
   /**
    * Merges a Yjs update into a page's document and keeps the synced preview (description_html)
    * current. The html comes from the editor; it is a preview only, the document is the truth.
+   * `replaces` first keeps a version of what is there, however recent the last one is.
    */
-  async savePageContent(actorId: string, pageId: string, update: Uint8Array, html: string): Promise<TResult<null>> {
+  async savePageContent(
+    actorId: string,
+    pageId: string,
+    update: Uint8Array,
+    html: string,
+    replaces = false
+  ): Promise<TResult<null>> {
     const access = pageAccess(this.sql, actorId, pageId);
     if (!access) return fail(404, "page_not_found");
     if (!access.canEdit) return fail(403, "page_read_only");
     if (html.length > MAX_PAGE_HTML_CHARS) return fail(413, "page_too_large");
+    const before = replaces ? readPageState(this.sql, pageId) : null;
+    if (before) {
+      const { project_id, description_html } = access.page;
+      const projectId = project_id ? String(project_id) : null;
+      maybeRecordPageVersion(this.sql, pageId, projectId, actorId, before, String(description_html ?? ""), now(), 0);
+    }
     try {
       mergePageState(this.sql, pageId, update, now());
     } catch (error) {
@@ -576,6 +590,8 @@ export class WorkspaceDO extends DurableObject<Env> {
         ? fail(413, "page_too_large")
         : fail(400, "invalid_document");
     }
+    // Anyone with the doc open sees the change too.
+    this.toDocPeers(null, pageId, encode(pageId, MSG.SYNC, SYNC.UPDATE, update));
     const state = readPageState(this.sql, pageId);
     const pageProjectId = access.page.project_id ? String(access.page.project_id) : null;
     if (state) {
@@ -734,6 +750,12 @@ export class WorkspaceDO extends DurableObject<Env> {
     return restListProjectMembers(this.sql, actorId, this.roleOf(actorId), projectId);
   }
 
+  /** The MCP tools' reads (mcp-queries.ts). */
+  async mcpRead(actorId: string, query: TMcpQuery, args: Record<string, unknown>): Promise<TResult<TRow>> {
+    const base = `${new URL(this.env.APP_ORIGIN).origin}/${this.workspace()?.slug ?? ""}`;
+    return mcpRead({ sql: this.sql, actorId, wsRole: this.roleOf(actorId), base }, query, args);
+  }
+
   async restSubmitOp(
     actorId: string,
     entity: TEntity,
@@ -762,7 +784,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (result.kind === "duplicate") {
       return ok({ id: entityId });
     }
-    return fail(result.status, result.code);
+    return { ...fail(result.status, result.code), ...(result.field ? { field: result.field } : {}) };
   }
 
   /** Pushes the full member list to the AuthDO index; retried by alarm on failure. */

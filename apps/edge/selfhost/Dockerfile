@@ -9,8 +9,9 @@ FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS build
 WORKDIR /src
 RUN corepack enable
 COPY . .
-# Both CPUs, so the workerd binary for the target platform is there to copy below.
-RUN pnpm install --frozen-lockfile --cpu=x64,arm64
+# Both CPUs, so the workerd binary for the target platform is there to copy below. The flag is
+# repeated because pnpm 11.10 takes "x64,arm64" as one unknown CPU and installs neither.
+RUN pnpm install --frozen-lockfile --cpu=x64 --cpu=arm64
 # The web app, talking to this same server (no separate API host).
 RUN VITE_BACKEND=edge VITE_API_BASE_URL= pnpm turbo run build --filter=web
 # The Worker bundle, from selfhost/entry.ts.

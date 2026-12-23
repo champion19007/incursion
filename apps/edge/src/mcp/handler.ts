@@ -1,275 +1,250 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// Model Context Protocol (MCP) JSON-RPC 2.0 handler.
+// Model Context Protocol (MCP) over Streamable HTTP. Two eras of clients are answered on one
+// address, as the specification describes for a "dual-era" server:
+// - 2026-07-28: every request names its version in `_meta`, there is no handshake;
+// - earlier versions: `initialize` first, then plain requests.
+// No session is kept for either: each request is authenticated and answered by itself.
 
 import type { TUser } from "../auth/auth-do";
 import { authStub, workspaceStub } from "../auth/stub";
 import type { Env } from "../env";
-import { normaliseSlug } from "../http";
-import type { TResult } from "../sql";
-import { normalizeCommentFields, normalizeWorkItemFields } from "../workspace/rest";
-import { MCP_TOOLS } from "./tools";
+import { HttpError, json, normaliseSlug, readJson } from "../http";
+import { Rejection } from "../workspace/sync/rows";
+import { MCP_TOOLS, ToolError, type TMcpTool } from "./tools";
 
-export type TMcpRequest = {
-  jsonrpc: "2.0";
-  id?: string | number | null;
-  method: string;
-  params?: Record<string, unknown>;
-};
+type TRequest = { jsonrpc?: unknown; id?: string | number | null; method?: unknown; params?: Record<string, unknown> };
+type TContext = { env: Env; user: TUser; readOnly: boolean; headers: Headers };
 
 /** Calls in one batch request: each wakes Durable Objects, which the free plan counts per day. */
 export const MAX_MCP_BATCH = 20;
 
-export type TMcpResponse = {
-  jsonrpc: "2.0";
-  id: string | number | null;
-  result?: unknown;
-  error?: { code: number; message: string; data?: unknown };
+const MODERN = "2026-07-28";
+/** Newest first; `initialize` with one of these gets it back, anything else gets the newest. */
+const LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+const VERSIONS = [MODERN, ...LEGACY];
+
+const SERVER_INFO = { name: "qwertyqas-mcp", title: "Incursion", version: "2.0.0" };
+const META = "io.modelcontextprotocol";
+const INSTRUCTIONS =
+  "Incursion project management. Start with list_workspaces, then list_projects. Projects are named by id or identifier ('WEB') and work items by id or key ('WEB-42'). Use list_work_items to search or filter, with assignee_id 'me' for the person's own work. Look up state, label, cycle, module and user ids with the list tools before setting them. Lists return next_cursor when there is more. Every call runs with the person's own permissions.";
+/** Tools change only with a release, and are the same for everyone. */
+const CACHE = { ttlMs: 3_600_000, cacheScope: "public" };
+
+const isRead = (tool: TMcpTool) => /^(list|get)_/.test(tool.name);
+
+const listed = (tool: TMcpTool) => {
+  const title = tool.name.replaceAll("_", " ");
+  return {
+    name: tool.name,
+    title: title[0]!.toUpperCase() + title.slice(1),
+    description: tool.description,
+    inputSchema: {
+      type: "object",
+      properties: tool.properties,
+      ...(tool.required.length > 0 ? { required: tool.required } : {}),
+      additionalProperties: false,
+    },
+    // Clients use these to decide when to ask first. Updates count as destructive in the
+    // specification's sense: they replace what was there.
+    annotations: {
+      readOnlyHint: isRead(tool),
+      destructiveHint: /^(update|delete)_/.test(tool.name),
+      openWorldHint: false,
+    },
+  };
 };
 
-const unwrap = <T>(result: TResult<T>): T => {
-  if (!result.ok) throw new Error(result.code);
-  return result.value;
+/** What to do about the refusals a model can put right itself. */
+const HINTS: Record<string, string> = {
+  workspace_not_found: "Use a slug from list_workspaces.",
+  invalid_slug: "Use a slug from list_workspaces.",
+  not_a_member: "This person is not in that workspace; use one from list_workspaces.",
+  project_not_found: "Use an id or identifier from list_projects.",
+  project_access_denied: "This person is not a member of that project.",
+  work_item_not_found: "Use a key such as 'WEB-42' or an id from list_work_items.",
+  project_id_required_with_number: "Give project_id too, or use the full key such as 'WEB-42'.",
+  page_not_found: "Use an id from list_pages.",
+  page_read_only: "This person may read this doc but not change it, or it is locked or archived.",
+  intake_disabled: "Intake is turned off in this project; use create_work_item.",
+  intake_item_not_found: "This work item was not filed through intake; use update_work_item.",
+  agile_item_changed: "Someone changed it at the same moment; try again.",
+  member_required: "Guests cannot do this.",
+  project_admin_required: "Only a project admin can do this.",
 };
 
-const workspaceFor = async (env: Env, args: Record<string, unknown>) => {
-  const workspace = await authStub(env).resolveWorkspace(normaliseSlug(args.workspace_slug));
-  if (!workspace) throw new Error("workspace_not_found");
-  return workspaceStub(env, workspace.id);
+const TYPES: Record<string, (value: unknown) => boolean> = {
+  string: (value) => typeof value === "string",
+  integer: (value) => Number.isInteger(value),
+  boolean: (value) => typeof value === "boolean",
+  array: (value) => Array.isArray(value) && value.every((one) => typeof one === "string"),
+  null: (value) => value === null,
 };
 
-/** Creates a row in a project through the same checks as the app, e.g. labels, cycles, modules. */
-const createInProject = async (
-  env: Env,
-  user: TUser,
-  args: Record<string, unknown>,
-  entity: "label" | "cycle" | "module",
-  fields: Record<string, unknown>
-) => {
-  const stub = await workspaceFor(env, args);
-  const pid = await stub.resolveProjectId(String(args.project_id));
-  if (!pid) throw new Error("project_not_found");
-  const defined = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
-  return unwrap(
-    await stub.restSubmitOp(user.id, entity, "create", crypto.randomUUID(), { project_id: pid, ...defined })
-  );
+/** Checks arguments against the tool's own schema and puts the person's id where they wrote "me". */
+const checkedArgs = (tool: TMcpTool, input: unknown, user: TUser) => {
+  if (input !== undefined && (typeof input !== "object" || input === null || Array.isArray(input)))
+    throw new ToolError("arguments must be an object");
+  const args: Record<string, unknown> = {};
+  for (const [name, given] of Object.entries(input ?? {})) {
+    if (given === undefined) continue;
+    if (!Object.hasOwn(tool.properties, name))
+      throw new ToolError(
+        `unknown argument '${name}'. This tool takes: ${Object.keys(tool.properties).join(", ") || "nothing"}`
+      );
+    const property = tool.properties[name]!;
+    const types = [property.type].flat();
+    // Work item numbers often arrive as numbers.
+    const value = typeof given === "number" && types.includes("string") ? String(given) : given;
+    if (!types.some((type) => TYPES[type]!(value)))
+      throw new ToolError(
+        `'${name}' must be ${types.map((type) => (type === "array" ? "a list of strings" : type)).join(" or ")}`
+      );
+    if (property.enum && !property.enum.includes(String(value)))
+      throw new ToolError(`'${name}' must be one of: ${property.enum.join(", ")}`);
+    const person = /(^created_by|_ids?)$/.test(name);
+    args[name] = !person
+      ? value
+      : Array.isArray(value)
+        ? value.map((one) => (one === "me" ? user.id : one))
+        : value === "me"
+          ? user.id
+          : value;
+  }
+  const missing = tool.required.filter((name) => args[name] === undefined || args[name] === "");
+  if (missing.length > 0) throw new ToolError(`missing required: ${missing.join(", ")}`);
+  return args;
 };
 
-const executeTool = async (env: Env, user: TUser, name: string, args: Record<string, unknown>): Promise<unknown> => {
-  switch (name) {
-    case "list_workspaces": {
-      const workspaces = await authStub(env).listWorkspaces(user.id);
-      return { workspaces };
+/** Runs a tool. Whatever the model can put right comes back as a tool error it can read. */
+const callTool = async ({ env, user }: TContext, tool: TMcpTool, input: unknown) => {
+  try {
+    const args = checkedArgs(tool, input, user);
+    // Tools without a workspace never call the stub, so no object is woken for them.
+    let workspaceId = "";
+    if ("workspace_slug" in tool.properties) {
+      const workspace = await authStub(env).resolveWorkspace(normaliseSlug(args.workspace_slug));
+      if (!workspace) throw new ToolError("workspace_not_found");
+      workspaceId = workspace.id;
     }
-
-    case "get_workspace": {
-      const stub = await workspaceFor(env, args);
-      return unwrap(await stub.info(user.id));
-    }
-
-    case "list_projects": {
-      const stub = await workspaceFor(env, args);
-      return unwrap(await stub.restListProjects(user.id));
-    }
-
-    case "get_project": {
-      const stub = await workspaceFor(env, args);
-      return unwrap(await stub.restGetProject(user.id, String(args.project_id)));
-    }
-
-    case "create_project": {
-      const stub = await workspaceFor(env, args);
-      const id = crypto.randomUUID();
-      const fields = {
-        name: String(args.name),
-        identifier: String(args.identifier).toUpperCase(),
-        description: args.description ? String(args.description) : "",
-        network: 2,
-      };
-      return unwrap(await stub.restSubmitOp(user.id, "project", "create", id, fields));
-    }
-
-    case "list_work_items": {
-      const stub = await workspaceFor(env, args);
-      const filters: Record<string, string> = {};
-      if (args.state_id) filters.state_id = String(args.state_id);
-      if (args.priority) filters.priority = String(args.priority);
-      if (args.cycle_id) filters.cycle_id = String(args.cycle_id);
-      if (args.assignee_id) filters.assignee_id = String(args.assignee_id);
-      if (args.search) filters.search = String(args.search);
-      return unwrap(await stub.restListWorkItems(user.id, String(args.project_id), filters));
-    }
-
-    case "get_work_item": {
-      const stub = await workspaceFor(env, args);
-      return unwrap(await stub.restGetWorkItem(user.id, String(args.project_id), String(args.work_item_id)));
-    }
-
-    case "create_work_item": {
-      const stub = await workspaceFor(env, args);
-      const pid = await stub.resolveProjectId(String(args.project_id));
-      if (!pid) throw new Error("project_not_found");
-      const fields = normalizeWorkItemFields(args, pid);
-      const id = crypto.randomUUID();
-      return unwrap(await stub.restSubmitOp(user.id, "work_item", "create", id, fields));
-    }
-
-    case "update_work_item": {
-      const stub = await workspaceFor(env, args);
-      const pid = await stub.resolveProjectId(String(args.project_id));
-      if (!pid) throw new Error("project_not_found");
-      const itemId = await stub.resolveWorkItemId(pid, String(args.work_item_id));
-      if (!itemId) throw new Error("work_item_not_found");
-      const fields = normalizeWorkItemFields(args, pid);
-      delete fields.project_id;
-      return unwrap(await stub.restSubmitOp(user.id, "work_item", "update", itemId, fields));
-    }
-
-    case "delete_work_item": {
-      const stub = await workspaceFor(env, args);
-      const pid = await stub.resolveProjectId(String(args.project_id));
-      if (!pid) throw new Error("project_not_found");
-      const itemId = await stub.resolveWorkItemId(pid, String(args.work_item_id));
-      if (!itemId) throw new Error("work_item_not_found");
-      return unwrap(await stub.restSubmitOp(user.id, "work_item", "delete", itemId, {}));
-    }
-
-    case "list_comments": {
-      const stub = await workspaceFor(env, args);
-      return unwrap(await stub.restListComments(user.id, String(args.project_id), String(args.work_item_id)));
-    }
-
-    case "create_comment": {
-      const stub = await workspaceFor(env, args);
-      const pid = await stub.resolveProjectId(String(args.project_id));
-      if (!pid) throw new Error("project_not_found");
-      const itemId = await stub.resolveWorkItemId(pid, String(args.work_item_id));
-      if (!itemId) throw new Error("work_item_not_found");
-      const fields = normalizeCommentFields(args, itemId);
-      const id = crypto.randomUUID();
-      return unwrap(await stub.restSubmitOp(user.id, "comment", "create", id, fields));
-    }
-
-    case "list_states": {
-      const stub = await workspaceFor(env, args);
-      return unwrap(await stub.restListStates(user.id, String(args.project_id)));
-    }
-
-    case "list_labels": {
-      const stub = await workspaceFor(env, args);
-      return unwrap(await stub.restListLabels(user.id, String(args.project_id)));
-    }
-
-    case "list_cycles": {
-      const stub = await workspaceFor(env, args);
-      return unwrap(await stub.restListCycles(user.id, String(args.project_id)));
-    }
-
-    case "list_modules": {
-      const stub = await workspaceFor(env, args);
-      return unwrap(await stub.restListModules(user.id, String(args.project_id)));
-    }
-
-    case "list_workspace_members": {
-      const stub = await workspaceFor(env, args);
-      return unwrap(await stub.listMembers(user.id));
-    }
-
-    case "list_project_members": {
-      const stub = await workspaceFor(env, args);
-      return unwrap(await stub.restListProjectMembers(user.id, String(args.project_id)));
-    }
-
-    case "create_label":
-      return createInProject(env, user, args, "label", { name: args.name, color: args.color ?? "#6b7280" });
-
-    case "create_cycle":
-      return createInProject(env, user, args, "cycle", {
-        name: args.name,
-        start_date: args.start_date,
-        end_date: args.end_date,
-      });
-
-    case "create_module":
-      return createInProject(env, user, args, "module", { name: args.name, description: args.description });
-
-    default:
-      throw new Error(`unknown_tool: ${name}`);
+    const output = await tool.run({ env, user, args, stub: workspaceStub(env, workspaceId) });
+    return { content: [{ type: "text", text: JSON.stringify(output) }], structuredContent: output, isError: false };
+  } catch (error) {
+    const expected = error instanceof ToolError || error instanceof HttpError || error instanceof Rejection;
+    if (!expected) console.error(error);
+    const code = expected ? error.message : "internal_error";
+    const hint = HINTS[code];
+    return { content: [{ type: "text", text: `Error: ${code}${hint ? `. ${hint}` : ""}` }], isError: true };
   }
 };
 
-/** Newest first; a client asking for one of these gets it back, anything else gets the newest. */
-export const MCP_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+type TAnswer = { status: number; body: unknown };
 
-export const handleMcpMessage = async (env: Env, user: TUser, request: TMcpRequest): Promise<TMcpResponse | null> => {
-  if (typeof request !== "object" || request === null) {
-    return { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request" } };
+/** Decodes a header value sent as `=?base64?...?=`, which clients use for names outside plain ASCII. */
+const headerValue = (value: string | null) => {
+  const encoded = value === null ? null : /^=\?base64\?(.*)\?=$/.exec(value)?.[1];
+  if (!encoded) return value;
+  try {
+    return new TextDecoder().decode(Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)));
+  } catch {
+    return null;
   }
+};
+
+/** Answers one JSON-RPC message, or null when it needs no answer. */
+const answer = async (context: TContext, message: TRequest): Promise<TAnswer | null> => {
+  const error = (status: number, code: number, text: string, data?: unknown): TAnswer => ({
+    status,
+    body: {
+      jsonrpc: "2.0",
+      id: message?.id ?? null,
+      error: { code, message: text, ...(data === undefined ? {} : { data }) },
+    },
+  });
+  if (typeof message !== "object" || message === null) return error(200, -32600, "Invalid Request");
   // A notification (no id) or a client's response to us: nothing to answer.
-  if (request.id === undefined || typeof request.method !== "string") return null;
-  const id = request.id;
+  if (message.id === undefined || typeof message.method !== "string") return null;
+  if (message.jsonrpc !== "2.0") return error(200, -32600, "Invalid Request: expected jsonrpc 2.0");
 
-  if (request.jsonrpc !== "2.0") {
-    return { jsonrpc: "2.0", id, error: { code: -32600, message: "Invalid Request: expected jsonrpc 2.0" } };
+  const { method, params = {} } = message;
+  const { headers } = context;
+  const meta = (params._meta ?? {}) as Record<string, unknown>;
+  const header = headers.get("mcp-protocol-version");
+  const requested = meta[`${META}/protocolVersion`] ?? (method === "initialize" ? null : header);
+  if (requested !== null && !VERSIONS.includes(String(requested)))
+    return error(400, -32022, "Unsupported protocol version", { supported: VERSIONS, requested });
+  const modern = requested === MODERN;
+  if (modern) {
+    if (meta[`${META}/protocolVersion`] === undefined || typeof meta[`${META}/clientCapabilities`] !== "object")
+      return error(400, -32602, `Invalid params: _meta needs ${META}/protocolVersion and ${META}/clientCapabilities`);
+    const mismatch =
+      header !== requested
+        ? "MCP-Protocol-Version"
+        : headers.get("mcp-method") !== method
+          ? "Mcp-Method"
+          : method === "tools/call" && headerValue(headers.get("mcp-name")) !== params.name
+            ? "Mcp-Name"
+            : null;
+    if (mismatch) return error(400, -32020, `The ${mismatch} header is missing or does not match the request`);
   }
+  const result = (value: object): TAnswer => ({
+    status: 200,
+    body: {
+      jsonrpc: "2.0",
+      id: message.id,
+      result: modern ? { resultType: "complete", ...value, _meta: { [`${META}/serverInfo`]: SERVER_INFO } } : value,
+    },
+  });
+  const tools = context.readOnly ? MCP_TOOLS.filter(isRead) : MCP_TOOLS;
 
-  switch (request.method) {
-    case "initialize": {
-      const requested = String(request.params?.protocolVersion ?? "");
-      return {
-        jsonrpc: "2.0",
-        id,
-        result: {
-          protocolVersion: MCP_PROTOCOL_VERSIONS.includes(requested) ? requested : MCP_PROTOCOL_VERSIONS[0],
-          capabilities: { tools: {} },
-          serverInfo: { name: "qwertyqas-mcp", version: "1.1.0" },
-          instructions:
-            "Incursion project management. Start with list_workspaces, then list_projects. Projects and work items accept a UUID or a short form (project identifier such as 'WEB', work item number such as '42'). Every change runs with your own permissions.",
-        },
-      };
-    }
-
-    case "notifications/initialized":
-      return null;
-
-    case "ping":
-      return { jsonrpc: "2.0", id, result: {} };
-
+  switch (method) {
     case "tools/list":
-      return {
-        jsonrpc: "2.0",
-        id,
-        result: { tools: MCP_TOOLS },
-      };
-
+      return result({ tools: tools.map(listed), ...(modern ? CACHE : {}) });
     case "tools/call": {
-      const toolName = String(request.params?.name ?? "");
-      const toolArgs = (request.params?.arguments as Record<string, unknown>) ?? {};
-      try {
-        const output = await executeTool(env, user, toolName, toolArgs);
-        return {
-          jsonrpc: "2.0",
-          id,
-          result: {
-            content: [{ type: "text", text: JSON.stringify(output, null, 2) }],
-            isError: false,
-          },
-        };
-      } catch (error: unknown) {
-        const msg = error instanceof Error ? error.message : String(error);
-        return {
-          jsonrpc: "2.0",
-          id,
-          result: {
-            content: [{ type: "text", text: `Error: ${msg}` }],
-            isError: true,
-          },
-        };
-      }
+      const tool = tools.find((one) => one.name === params.name);
+      if (!tool) return error(200, -32602, `Unknown tool: ${String(params.name)}`);
+      return result(await callTool(context, tool, params.arguments));
     }
-
-    default:
-      return { jsonrpc: "2.0", id, error: { code: -32601, message: `Method not found: ${request.method}` } };
+    case "server/discover":
+      if (modern)
+        return result({
+          supportedVersions: VERSIONS,
+          capabilities: { tools: {} },
+          instructions: INSTRUCTIONS,
+          ...CACHE,
+        });
+      break;
+    // The handshake and ping exist only in the earlier versions.
+    case "initialize":
+      if (!modern) {
+        const wanted = String(params.protocolVersion ?? "");
+        return result({
+          protocolVersion: LEGACY.includes(wanted) ? wanted : LEGACY[0],
+          capabilities: { tools: {} },
+          serverInfo: SERVER_INFO,
+          instructions: INSTRUCTIONS,
+        });
+      }
+      break;
+    case "ping":
+      if (!modern) return result({});
   }
+  return error(modern ? 404 : 200, -32601, `Method not found: ${method}`);
+};
+
+/** POST /api/v1/mcp, and /api/v1/mcp/readonly which offers only the tools that change nothing. */
+export const handleMcp = async (request: Request, env: Env, user: TUser, readOnly: boolean): Promise<Response> => {
+  const body = await readJson<TRequest | TRequest[]>(request);
+  const context = { env, user, readOnly, headers: request.headers };
+  // Notifications get 202 Accepted with no body.
+  const accepted = () => new Response(null, { status: 202 });
+  if (Array.isArray(body)) {
+    // Batches come only from clients of the 2025-03-26 version.
+    if (body.length > MAX_MCP_BATCH) throw new HttpError(400, "batch_too_large");
+    const answers = (await Promise.all(body.map((message) => answer(context, message)))).filter((one) => one !== null);
+    return answers.length > 0 ? json(answers.map((one) => one.body)) : accepted();
+  }
+  const reply = await answer(context, body);
+  return reply ? json(reply.body, { status: reply.status }) : accepted();
 };

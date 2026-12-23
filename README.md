@@ -110,7 +110,7 @@ save filters to share with your team.
 
 - **Docs:** pages your team edits together live, with templates.
 - **Automation:** rules that run when work changes.
-- **Integrations:** a REST API, an MCP server so other tools can work with your projects, GitHub,
+- **Integrations:** a REST API, an [MCP server](docs/mcp.md) so AI tools can work with your projects, GitHub,
   GitLab, Bitbucket and Gogs webhooks that create and update work items, and sign-in with Google or
   GitHub.
 

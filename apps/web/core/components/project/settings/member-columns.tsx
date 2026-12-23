@@ -48,7 +48,7 @@ export function NameColumn(props: NameProps) {
       {() => (
         <div className="group relative">
           <div className="flex w-72 items-center gap-2 max-md:w-44">
-            <div className="flex flex-1 items-center gap-x-2 gap-y-2">
+            <div className="flex min-w-0 flex-1 items-center gap-x-2 gap-y-2">
               {avatar_url && avatar_url.trim() !== "" ? (
                 <Link href={`/${workspaceSlug}/profile/${id}`}>
                   <span className="relative flex size-6 items-center justify-center rounded-full text-on-color capitalize">
@@ -66,7 +66,9 @@ export function NameColumn(props: NameProps) {
                   </span>
                 </Link>
               )}
-              {first_name} {last_name}
+              <span className="min-w-0 break-words whitespace-normal">
+                {first_name} {last_name}
+              </span>
             </div>
             {(isAdmin || id === currentUser?.id) && (
               <CustomMenu

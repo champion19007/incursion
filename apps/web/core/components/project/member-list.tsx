@@ -89,6 +89,7 @@ export const ProjectMemberList = observer(function ProjectMemberList(props: TPro
           <div className="flex items-center justify-start gap-1.5 rounded-md border border-subtle bg-surface-1 px-2 py-1 max-md:w-full max-md:py-2">
             <SearchIcon className="h-3.5 w-3.5" />
             <input
+              data-inline-input
               className="w-full max-w-[234px] border-none bg-transparent text-13 placeholder:text-placeholder focus:outline-none"
               placeholder="Search"
               value={searchQuery}

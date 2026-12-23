@@ -18,7 +18,7 @@ import type { IUser, IWorkspaceMember } from "@plane/types";
 // plane ui
 import { CustomSelect, PopoverMenu } from "@plane/ui";
 // helpers
-import { getFileURL } from "@plane/utils";
+import { cn, getFileURL } from "@plane/utils";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
@@ -53,7 +53,7 @@ export function NameColumn(props: NameProps) {
       {() => (
         <div className="group relative">
           <div className="flex w-72 items-center justify-between gap-x-4 gap-y-2 max-md:w-44">
-            <div className="flex flex-1 items-center gap-x-2 gap-y-2">
+            <div className="flex min-w-0 flex-1 items-center gap-x-2 gap-y-2">
               {isSuspended ? (
                 <div className="rounded-full bg-layer-1">
                   <SuspendedUserIcon className="size-6 text-placeholder" />
@@ -75,7 +75,7 @@ export function NameColumn(props: NameProps) {
                   </span>
                 </Link>
               )}
-              <span className={isSuspended ? "text-placeholder" : ""}>
+              <span className={cn("min-w-0 break-words whitespace-normal", { "text-placeholder": isSuspended })}>
                 {first_name} {last_name}
               </span>
             </div>
@@ -84,7 +84,7 @@ export function NameColumn(props: NameProps) {
               <PopoverMenu
                 data={[""]}
                 keyExtractor={(item) => item}
-                popoverClassName="justify-end"
+                popoverClassName="w-auto shrink-0 justify-end"
                 buttonClassName="outline-none	origin-center rotate-90 size-8 aspect-square flex-shrink-0 grid place-items-center opacity-0 group-hover:opacity-100 max-md:opacity-100 transition-opacity"
                 render={() => (
                   <button

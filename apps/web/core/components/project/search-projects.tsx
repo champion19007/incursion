@@ -14,7 +14,7 @@ export const ProjectSearch = observer(function ProjectSearch() {
   const { t } = useTranslation();
   const { searchQuery, updateSearchQuery } = useProjectFilter();
   return (
-    <LabelledControl label="Filter">
+    <LabelledControl label="Filter" className="shrink-0">
       <ToolbarSearch value={searchQuery} onChange={updateSearchQuery} placeholder={`${t("common.search.label")}...`} />
     </LabelledControl>
   );

@@ -4,14 +4,19 @@
  * See the LICENSE file for details.
  */
 
-import React from "react";
+import { lazy, Suspense } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // plane imports
 import type { EIssuesStoreType, TIssue } from "@plane/types";
 // local imports
-import { CreateUpdateIssueModalBase } from "./base";
 import { IssueModalProvider } from "./provider";
+
+// The form carries the editor; every work item's menu has this modal, so it loads when first opened.
+export const loadIssueModalForm = () => import("./base");
+const CreateUpdateIssueModalBase = lazy(() =>
+  loadIssueModalForm().then((m) => ({ default: m.CreateUpdateIssueModalBase }))
+);
 
 export interface IssuesModalProps {
   data?: Partial<TIssue>;
@@ -52,7 +57,9 @@ export const CreateUpdateIssueModal = observer(function CreateUpdateIssueModal(p
       dataForPreload={dataForPreload}
       allowedProjectIds={props.allowedProjectIds}
     >
-      <CreateUpdateIssueModalBase {...props} />
+      <Suspense fallback={null}>
+        <CreateUpdateIssueModalBase {...props} />
+      </Suspense>
     </IssueModalProvider>
   );
 });

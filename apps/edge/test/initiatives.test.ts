@@ -63,6 +63,29 @@ describe("initiatives", () => {
     expect((await patch({ status: "completed" })).status).toBe(200);
   });
 
+  it("counts a module's items without cancelled or archived ones, and an empty module as 0 of 0", async () => {
+    const p = await setup();
+    const emptyId = uuid();
+    expectCommitted(await p.run(p.member, op("module", "create", emptyId, { project_id: p.projectId, name: "Later" })));
+    const inGroup = async (group: string) =>
+      String(
+        (await p.sql("SELECT id FROM states WHERE project_id = ? AND state_group = ?", p.projectId, group))[0]!.id
+      );
+    const add = async (fields: Record<string, unknown> = {}) =>
+      (await p.createItem(p.member, { name: "Item", module_ids: [p.moduleId], ...fields })).itemId;
+    await add();
+    await add({ state_id: await inGroup("completed") });
+    await add({ state_id: await inGroup("cancelled") });
+    await p.sql("UPDATE work_items SET archived_at = 1 WHERE id = ?", await add());
+    await add({ module_ids: [] });
+
+    const { modules } = await p.list(p.member.token);
+    expect(Object.fromEntries(modules.map((m) => [m.name, [m.done, m.total]]))).toEqual({
+      Payments: [1, 2],
+      Later: [0, 0],
+    });
+  });
+
   it("shows modules only to people in their project, and keeps guests out", async () => {
     const p = await setup();
     await callJson(p.path, { token: p.member.token, body: { name: "Goal", module_ids: [p.moduleId] } });

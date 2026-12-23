@@ -18,7 +18,7 @@ import { WorkItemFiltersRow } from "@/components/work-item-filters/filters-row";
 import { useIssues } from "@/hooks/store/use-issues";
 import { IssuesStoreContext } from "@/hooks/use-issue-layout-store";
 // local imports
-import { IssuePeekOverview } from "../../peek-overview";
+import { ListPeekOverviewsRoot } from "../../peek-overview/peek-overviews";
 import { ModuleCalendarLayout } from "../calendar/roots/module-root";
 import { BaseGanttRoot } from "../gantt";
 import { ModuleKanBanLayout } from "../kanban/roots/module-root";
@@ -93,7 +93,7 @@ export const ModuleLayoutRoot = observer(function ModuleLayoutRoot() {
               <ModuleIssueLayout activeLayout={activeLayout} moduleId={moduleId} />
             </Row>
             {/* peek overview */}
-            <IssuePeekOverview />
+            <ListPeekOverviewsRoot />
           </div>
         )}
       </ProjectLevelWorkItemFiltersHOC>

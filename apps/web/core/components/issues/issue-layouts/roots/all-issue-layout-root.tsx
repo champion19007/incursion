@@ -15,7 +15,7 @@ import type { EIssueLayoutTypes } from "@plane/types";
 import { EIssuesStoreType, STATIC_VIEW_TYPES } from "@plane/types";
 // assets
 // components
-import { IssuePeekOverview } from "@/components/issues/peek-overview";
+import { ListPeekOverviewsRoot } from "@/components/issues/peek-overview/peek-overviews";
 import { WorkspaceActiveLayout } from "@/components/views/helper";
 import { WorkspaceLevelWorkItemFiltersHOC } from "@/components/work-item-filters/filters-hoc/workspace-level";
 import { WorkItemFiltersRow } from "@/components/work-item-filters/filters-row";
@@ -170,7 +170,7 @@ export const AllIssueLayoutRoot = observer(function AllIssueLayoutRoot(props: Pr
               />
             </div>
             {/* peek overview */}
-            <IssuePeekOverview />
+            <ListPeekOverviewsRoot />
           </div>
         )}
       </WorkspaceLevelWorkItemFiltersHOC>

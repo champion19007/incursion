@@ -1581,6 +1581,15 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 60,
+    name: "index for sub-items",
+    up: (sql) => {
+      // Deleting a work item detaches its sub-items, and automations look up siblings: both read the
+      // whole table without this. Partial, so only sub-items cost an extra write.
+      sql.exec("CREATE INDEX work_items_parent ON work_items(parent_id) WHERE parent_id IS NOT NULL");
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

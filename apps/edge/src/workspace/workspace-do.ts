@@ -1527,14 +1527,18 @@ export class WorkspaceDO extends DurableObject<Env> {
         done: number;
         total: number;
       }>(
-        `SELECT m.id, m.name, m.project_id, p.identifier, m.status, m.start_date, m.target_date,
-           (SELECT count(*) FROM work_items w JOIN states s ON s.id = w.state_id
-              WHERE w.archived_at IS NULL AND s.state_group = 'completed'
-                AND EXISTS (SELECT 1 FROM json_each(w.module_ids) WHERE value = m.id)) AS done,
-           (SELECT count(*) FROM work_items w JOIN states s ON s.id = w.state_id
-              WHERE w.archived_at IS NULL AND s.state_group != 'cancelled'
-                AND EXISTS (SELECT 1 FROM json_each(w.module_ids) WHERE value = m.id)) AS total
-         FROM modules m JOIN projects p ON p.id = m.project_id
+        // One pass over the work items for every module's counts, not two passes per module.
+        `WITH progress AS MATERIALIZED (
+           SELECT j.value AS module_id,
+             count(DISTINCT CASE WHEN s.state_group = 'completed' THEN w.id END) AS done,
+             count(DISTINCT CASE WHEN s.state_group != 'cancelled' THEN w.id END) AS total
+           FROM work_items w JOIN states s ON s.id = w.state_id JOIN json_each(w.module_ids) j
+           WHERE w.archived_at IS NULL AND w.module_ids != '[]'
+           GROUP BY j.value
+         )
+         SELECT m.id, m.name, m.project_id, p.identifier, m.status, m.start_date, m.target_date,
+           coalesce(c.done, 0) AS done, coalesce(c.total, 0) AS total
+         FROM modules m JOIN projects p ON p.id = m.project_id LEFT JOIN progress c ON c.module_id = m.id
          WHERE m.archived_at IS NULL AND p.archived_at IS NULL
          ORDER BY coalesce(m.start_date, m.target_date, '9999'), m.name`
       )

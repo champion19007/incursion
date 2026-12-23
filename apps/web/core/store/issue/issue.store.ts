@@ -5,7 +5,7 @@
  */
 
 import { set, update } from "lodash-es";
-import { action, makeObservable, observable, runInAction } from "mobx";
+import { action, comparer, makeObservable, observable, runInAction } from "mobx";
 import { computedFn } from "mobx-utils";
 // types
 import type { TIssue } from "@plane/types";
@@ -68,8 +68,11 @@ export class IssueStore implements IIssueStore {
         const issueIdentifier = `${projectIdentifier}-${workItemSequenceId}`;
         set(this.issuesIdentifierMap, issueIdentifier, issue.id);
 
-        if (!this.issuesMap[issue.id]) set(this.issuesMap, issue.id, issue);
-        else update(this.issuesMap, issue.id, (prevIssue) => ({ ...prevIssue, ...issue }));
+        const known = this.issuesMap[issue.id];
+        if (!known) set(this.issuesMap, issue.id, issue);
+        // Lists are loaded again after every change; a new object for an unchanged item would redraw its row.
+        else if (Object.entries(issue).some(([key, value]) => !comparer.structural(known[key as keyof TIssue], value)))
+          update(this.issuesMap, issue.id, (prevIssue) => ({ ...prevIssue, ...issue }));
       });
     });
   };

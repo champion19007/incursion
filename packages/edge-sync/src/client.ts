@@ -73,6 +73,10 @@ const toStorage = (fields: Record<string, unknown>): TRow => {
   return out;
 };
 
+/** Deletes cascade, and a new default state clears the old one; any other edit writes only its own row. */
+const changesOneRow = (op: Pick<TOperation, "type" | "entity" | "fields">) =>
+  op.type !== "delete" && !(op.entity === "state" && op.fields.is_default);
+
 export class SyncClient {
   private readonly sql: TSqlLike;
   private readonly options: TSyncClientOptions;
@@ -255,8 +259,8 @@ export class SyncClient {
         this.applyServerOps(message.ops as TCommittedOp[]);
         return;
       case "ack": {
-        this.removePending(String(message.opId));
-        this.applyServerOps(message.ops as TCommittedOp[], true);
+        const confirmed = this.removePending(String(message.opId));
+        this.applyServerOps(message.ops as TCommittedOp[], confirmed);
         return;
       }
       case "reject": {
@@ -340,6 +344,11 @@ export class SyncClient {
    * updates, because its schema version changes).
    */
   private knownFields(entity: TEntity, fields: TRow): TRow {
+    const columns = this.columnsOf(entity);
+    return Object.fromEntries(Object.entries(fields).filter(([key]) => columns.has(key)));
+  }
+
+  private columnsOf(entity: TEntity): Set<string> {
     const table = TABLE[entity];
     let columns = this.columns.get(table);
     if (!columns) {
@@ -351,36 +360,63 @@ export class SyncClient {
       );
       this.columns.set(table, columns);
     }
-    return Object.fromEntries(Object.entries(fields).filter(([key]) => columns.has(key)));
+    return columns;
   }
 
-  private applyServerOps(ops: TCommittedOp[], forceRebuild = false) {
+  /** `confirmed` is given for an ack: the edit it confirms, or null if that was no longer pending. */
+  private applyServerOps(ops: TCommittedOp[], confirmed?: TOperation | null) {
+    const isAck = confirmed !== undefined;
     const known = new Set<string>(ENTITIES);
     const fresh = ops.filter((op) => op.seq > this.lastSeq);
     // The ops were parsed from this message; trimming their fields in place is safe.
     for (const op of fresh) if (known.has(op.entity)) op.fields = this.knownFields(op.entity, op.fields);
-    if (fresh.length === 0 && !forceRebuild) return;
-    const changed = new Set<TEntity>();
+    if (fresh.length === 0 && !isAck) return;
+    const stored = fresh.filter((op) => known.has(op.entity));
     this.transaction(() => {
-      const hasPending = this.pending.length > 0;
-      let rebuild = forceRebuild || hasPending;
-      for (const op of fresh) {
-        if (!known.has(op.entity)) continue;
-        applyCommitted(this.sql, op, "s_");
-        changed.add(op.entity);
-        if (!rebuild) {
-          try {
-            applyCommitted(this.sql, op, "");
-          } catch {
-            rebuild = true;
-          }
-        }
-      }
+      // Edits the view shows that the confirmed copy did not have when they were made.
+      const shown = confirmed ? [confirmed, ...this.pending] : this.pending;
+      const oneRowEach = [...stored, ...shown].every(changesOneRow);
+      if (oneRowEach) for (const op of shown) this.dropUnconfirmedRow(op);
+      for (const op of stored) applyCommitted(this.sql, op, "s_");
       if (fresh.length > 0) this.setLastSeq(Math.max(...fresh.map((op) => op.seq)));
-      if (rebuild) this.rebuildView();
+      try {
+        if (oneRowEach) this.refreshRows([...stored, ...shown]);
+        else if (isAck || shown.length > 0) this.rebuildView();
+        else for (const op of stored) applyCommitted(this.sql, op, "");
+      } catch {
+        this.rebuildView();
+      }
     });
-    if (forceRebuild && changed.size === 0) for (const entity of ENTITIES) changed.add(entity);
+    const changed = new Set<TEntity>(stored.map((op) => op.entity));
+    if (isAck && changed.size === 0) for (const entity of ENTITIES) changed.add(entity);
     if (changed.size > 0) this.changed(changed);
+  }
+
+  /** Takes a row only a pending edit made out of the view, so the server's rows keep their order. */
+  private dropUnconfirmedRow({ entity, entityId }: TOperation) {
+    const table = TABLE[entity];
+    this.sql.exec(
+      `DELETE FROM ${table} WHERE id = ? AND NOT EXISTS (SELECT 1 FROM s_${table} WHERE id = ?)`,
+      entityId,
+      entityId
+    );
+  }
+
+  /**
+   * rebuildView() for edits that change one row each: only those rows can differ from the confirmed
+   * copy, so only they are copied again. A rebuild rewrites every row the workspace has.
+   */
+  private refreshRows(ops: Pick<TOperation, "entity" | "entityId">[]) {
+    for (const { entity, entityId } of ops) {
+      const table = TABLE[entity];
+      const values = [...this.columnsOf(entity)].filter((column) => column !== "id");
+      this.sql.exec(
+        `INSERT INTO ${table} SELECT * FROM s_${table} WHERE id = ?
+         ON CONFLICT(id) DO UPDATE SET ${values.map((column) => `${column} = excluded.${column}`).join(", ")}`,
+        entityId
+      );
+    }
+    for (const op of this.pending) this.applyLocal(op);
   }
 
   /** The view = confirmed rows, then every pending edit in order. */

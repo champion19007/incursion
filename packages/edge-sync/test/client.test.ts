@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SyncClient, type TRejection, type TSyncClientOptions, type TSyncStatus } from "../src/client";
 import { CLIENT_SCHEMA_VERSION } from "../src/client-schema";
-import type { TSqlLike } from "../src/apply";
+import { TABLES_CHILDREN_FIRST, type TSqlLike } from "../src/apply";
 import type { TCommittedOp, TSnapshot } from "../src/types";
 import { committed, FakeSocket, memoryDb, projectFixture, workItemFields } from "./fakes";
 
@@ -290,6 +290,78 @@ describe("sync client", () => {
     socket.receive({ type: "ack", opId: op.id, ops: [], duplicateOfSeq: 5 });
     await t.client.whenIdle();
     expect(t.client.pending).toEqual([]);
+  });
+
+  it("refreshes only the rows an edit touched, ending with what a full rebuild gives", async () => {
+    // A waiting create takes its dates from the clock each time it is applied, so the clock stands still here.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const t = await setup();
+    const socket = await goLive(t);
+    await seed(t, socket);
+    const itemId = (n: number) => `item-other-${String(n).padStart(5, "0")}`;
+    socket.receive({
+      type: "ops",
+      ops: Array.from({ length: 300 }, (_, n) =>
+        committed("work_item", "create", itemId(n), workItemFields(PROJECT, STATE, { sequence_id: n + 1 }))
+      ),
+    });
+    await t.client.whenIdle();
+    const written = () => Number(t.client.query("SELECT total_changes() AS n")[0]!.n);
+    const view = () => TABLES_CHILDREN_FIRST.map((table) => t.client.query(`SELECT * FROM ${table}`));
+    const expectSameAsRebuild = () => {
+      const refreshed = view();
+      (t.client as unknown as { rebuildView(): void }).rebuildView();
+      expect(refreshed).toEqual(view());
+    };
+    const ack = async (opId: string, ops: TCommittedOp[]) => {
+      const before = written();
+      socket.receive({ type: "ack", opId, ops });
+      await t.client.whenIdle();
+      const rows = written() - before;
+      expectSameAsRebuild();
+      return rows;
+    };
+
+    // Three edits wait together; someone else's edits arrive under them.
+    const rename = t.client.mutate("work_item", "update", itemId(5), { name: "Mine" });
+    const create = t.client.mutate("work_item", "create", "item-mine-00001", { project_id: PROJECT, name: "New" });
+    const later = t.client.mutate("work_item", "update", "item-mine-00001", { priority: "high" });
+    socket.receive({
+      type: "ops",
+      ops: [
+        committed("work_item", "update", itemId(5), { name: "Theirs", priority: "low" }),
+        committed("work_item", "create", itemId(300), workItemFields(PROJECT, STATE, { sequence_id: 301 })),
+      ],
+    });
+    await t.client.whenIdle();
+    expect(t.client.query("SELECT name, priority FROM work_items WHERE id = ?", itemId(5))).toEqual([
+      { name: "Mine", priority: "low" },
+    ]);
+    expectSameAsRebuild();
+
+    expect(await ack(rename.id, [committed("work_item", "update", itemId(5), { name: "Mine" })])).toBeLessThan(20);
+    const fields = workItemFields(PROJECT, STATE, { sequence_id: 302, name: "New" });
+    expect(await ack(create.id, [committed("work_item", "create", "item-mine-00001", fields)])).toBeLessThan(20);
+    expect(
+      await ack(later.id, [committed("work_item", "update", "item-mine-00001", { priority: "high" })])
+    ).toBeLessThan(20);
+
+    // These change other rows too, so they take the full rebuild.
+    const remove = t.client.mutate("work_item", "delete", itemId(7));
+    await ack(remove.id, [committed("work_item", "delete", itemId(7), {})]);
+    expect(t.client.query("SELECT id FROM work_items WHERE id = ?", itemId(7))).toEqual([]);
+    const state = { project_id: PROJECT, name: "Todo", color: "#fff", state_group: "unstarted", sort_order: 1 };
+    const makeDefault = t.client.mutate("state", "create", "state-00000-0002", { ...state, is_default: true });
+    await ack(makeDefault.id, [
+      committed("state", "create", "state-00000-0002", {
+        ...state,
+        is_default: 1,
+        created_by: USER,
+        created_at: 1,
+        updated_at: 1,
+      }),
+    ]);
+    expect(t.client.query("SELECT id FROM states WHERE is_default = 1")).toEqual([{ id: "state-00000-0002" }]);
   });
 
   it("loads a snapshot when told to, keeping pending edits on top", async () => {

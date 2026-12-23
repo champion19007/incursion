@@ -53,7 +53,7 @@ function Tile({ title, value, note }: { title: string; value: string; note: stri
   return (
     <div className="flex flex-col gap-1 rounded-lg border border-subtle bg-surface-1 p-5">
       <div className="flex items-baseline gap-1.5">
-        <span className="text-20 font-bold text-primary">{value}</span>
+        <span className="shrink-0 text-20 font-bold whitespace-nowrap text-primary">{value}</span>
         <span className="text-13 font-bold text-secondary">{title}</span>
       </div>
       <span className="text-12 text-tertiary">{note}</span>

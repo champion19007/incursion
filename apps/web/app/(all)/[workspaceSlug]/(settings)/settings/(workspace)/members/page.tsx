@@ -145,7 +145,7 @@ const WorkspaceMembersSettingsPage = observer(function WorkspaceMembersSettingsP
         })}
       >
         <div className="flex items-center justify-between gap-4 pb-3.5 max-md:flex-col max-md:items-stretch max-md:gap-3">
-          <h4 className="flex items-center gap-2.5 text-h3-medium">
+          <h4 className="flex items-center gap-2.5 text-h3-medium max-md:self-start">
             {t("workspace_settings.settings.members.title")}
             {workspaceMemberIds && workspaceMemberIds.length > 0 && (
               <CountChip count={workspaceMemberIds.length} className="m-auto h-5" />

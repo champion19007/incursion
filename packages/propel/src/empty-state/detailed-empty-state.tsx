@@ -28,7 +28,7 @@ export function EmptyStateDetailed({
   const resolvedAsset = assetKey ? getDetailedAsset(assetKey as DetailedAssetType) : asset;
 
   return (
-    <div className={cn("flex size-full items-center justify-center", rootClassName)}>
+    <div className={cn("flex size-full items-center justify-center max-md:px-4", rootClassName)}>
       <div
         className={cn(
           "flex size-full max-w-[25rem] flex-col justify-center gap-6 text-left",
@@ -56,7 +56,7 @@ export function EmptyStateDetailed({
             ? customButton
             : actions &&
               actions.length > 0 && (
-                <div className="flex flex-col gap-4 sm:flex-row">
+                <div className="flex flex-col gap-4 max-sm:items-start sm:flex-row">
                   {actions.map((action, index) => {
                     const { label, variant, ...rest } = action;
                     return (

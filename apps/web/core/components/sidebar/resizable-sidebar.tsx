@@ -4,6 +4,9 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/interactive-supports-focus, jsx-a11y/no-noninteractive-element-interactions --
+   the wrappers are labelled landmarks, and the resize handles are for the mouse only */
+
 import type { Dispatch, ReactElement, SetStateAction } from "react";
 import React, { useCallback, useEffect, useState, useRef } from "react";
 // helpers
@@ -148,20 +151,21 @@ export function ResizableSidebar({
     if (!isAnySidebarDropdownOpen && isCollapsed && isHoveringTrigger) {
       handlePeekLeave();
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- see the comment above
+    // oxlint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies -- see the comment above
   }, [isAnySidebarDropdownOpen]);
 
   useEffect(() => {
     if (!isAnyExtendedSidebarExpanded && isCollapsed && isHoveringTrigger) {
       handlePeekLeave();
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- see the comment above
+    // oxlint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies -- see the comment above
   }, [isAnyExtendedSidebarExpanded]);
 
   // Reset peek when sidebar is expanded
   useEffect(() => {
     if (!isCollapsed) {
       setShowPeek(false);
+      // oxlint-disable-next-line react/set-state-in-effect
       setIsHoveringTrigger(false);
       if (peekTimeoutRef.current) {
         clearTimeout(peekTimeoutRef.current);
@@ -180,6 +184,8 @@ export function ResizableSidebar({
 
   return (
     <>
+      {/* On phones the sidebar slides over the whole page; a tap beside it closes it (SidebarWrapper). */}
+      {!isCollapsed && <div className="fixed inset-0 z-40 bg-backdrop md:hidden" />}
       {/* Main Sidebar */}
       <div
         id="main-sidebar"
@@ -188,7 +194,8 @@ export function ResizableSidebar({
           !isResizing && "transition-all duration-150 ease-in-out",
           isCollapsed ? "w-0 translate-x-[-100%] opacity-0" : "translate-x-0 opacity-100",
           // Overlay the page on any narrow window, not only on touch devices.
-          "max-md:absolute",
+          !isCollapsed && "max-md:!w-[300px] max-md:!max-w-[85vw]",
+          "max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)]",
           className
         )}
         style={{

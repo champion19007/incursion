@@ -137,7 +137,7 @@ export const CycleIssuesHeader = observer(function CycleIssuesHeader() {
       <Header>
         <Header.LeftItem>
           <div className="flex items-center gap-2">
-            <Breadcrumbs onBack={router.back} isLoading={loader === "init-loader"}>
+            <Breadcrumbs isLoading={loader === "init-loader"}>
               <CommonProjectBreadcrumbs workspaceSlug={workspaceSlug?.toString()} projectId={projectId?.toString()} />
               <Breadcrumbs.Item
                 component={
@@ -233,7 +233,7 @@ export const CycleIssuesHeader = observer(function CycleIssuesHeader() {
 
             {canUserCreateIssue && (
               <>
-                <Button onClick={() => setAnalyticsModal(true)} variant="secondary" size="lg">
+                <Button className="max-md:hidden" onClick={() => setAnalyticsModal(true)} variant="secondary" size="lg">
                   <span className="hidden @4xl:flex">Analytics</span>
                   <span className="@4xl:hidden">
                     <ChartNoAxesColumn className="size-3.5" />
@@ -241,6 +241,7 @@ export const CycleIssuesHeader = observer(function CycleIssuesHeader() {
                 </Button>
                 {!isCompletedCycle && (
                   <Button
+                    className="max-md:hidden"
                     variant="primary"
                     size="lg"
                     onClick={() => {

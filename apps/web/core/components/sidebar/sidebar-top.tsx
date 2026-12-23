@@ -56,17 +56,17 @@ export const SidebarTop = observer(function SidebarTop({ onCustomize }: { onCust
           <AppSidebarToggleButton />
         </span>
       </div>
-      <TopNavCreateButton compact />
+      <TopNavCreateButton variant="compact" />
       <div className="flex items-center gap-1.5 md:hidden">
         <button
           type="button"
           data-tour="search"
           onClick={() => togglePowerKModal(true)}
-          className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-lg border border-subtle bg-layer-1 px-2 text-12 text-tertiary hover:text-secondary"
+          className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-lg border border-subtle bg-layer-1 px-2 text-12 text-tertiary hover:text-secondary max-md:h-10"
         >
           <SearchIcon className="size-3.5 shrink-0" />
           <span className="truncate">Search</span>
-          <kbd className="font-sans ml-auto text-11">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+          <kbd className="font-sans ml-auto text-11 max-md:hidden">{isMac ? "⌘K" : "Ctrl K"}</kbd>
         </button>
       </div>
       <nav aria-label="Workspace" className="flex flex-col gap-0.5">

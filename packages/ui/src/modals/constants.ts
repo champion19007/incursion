@@ -5,8 +5,9 @@
  */
 
 export enum EModalPosition {
-  TOP = "flex items-center justify-center text-center mx-4 my-10 md:my-20",
-  CENTER = "flex items-center justify-center p-3 sm:p-4 min-h-full",
+  // On phones every dialog is a sheet that rises from the bottom edge.
+  TOP = "flex items-end justify-center text-center min-h-full pt-10 md:min-h-0 md:items-center md:pt-0 md:mx-4 md:my-20",
+  CENTER = "flex items-end justify-center pt-10 min-h-full md:items-center md:p-4",
 }
 
 export enum EModalWidth {

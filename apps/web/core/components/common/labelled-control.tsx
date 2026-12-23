@@ -19,6 +19,7 @@ export function LabelledControl({
   children: ReactNode;
 }) {
   return (
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset brings its own border and sizing
     <div className={cn("flex min-w-0 items-center", className)} role="group" aria-label={label}>
       {children}
     </div>
@@ -36,7 +37,7 @@ export function ToolbarSearch({
   placeholder: string;
 }) {
   return (
-    <div className="flex h-8 w-28 min-w-0 items-center gap-1.5 rounded-md border border-subtle bg-surface-1 px-2.5 text-tertiary transition-colors focus-within:border-accent-strong focus-within:ring-2 focus-within:ring-accent-strong/20 sm:w-44 md:w-56">
+    <div className="flex h-8 w-28 min-w-0 items-center gap-1.5 rounded-md border border-subtle bg-surface-1 px-2.5 text-tertiary transition-colors focus-within:border-accent-strong focus-within:ring-2 focus-within:ring-accent-strong/20 max-md:h-9 max-md:w-32 max-md:shrink-0 max-md:rounded-full sm:w-44 md:w-56">
       <SearchIcon className="size-3.5 shrink-0" />
       <input
         aria-label={placeholder}

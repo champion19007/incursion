@@ -20,6 +20,7 @@ import { useMember } from "@/hooks/store/use-member";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUser, useUserPermissions, useUserSettings } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
+import { useIsPhone } from "@/hooks/use-is-phone";
 // plane web imports
 import { useMemberColumns } from "@/components/workspace/settings/useMemberColumns";
 
@@ -30,6 +31,7 @@ type Props = {
 export const WorkspaceMembersListItem = observer(function WorkspaceMembersListItem(props: Props) {
   const { memberDetails } = props;
   const { columns, workspaceSlug, removeMemberModal, setRemoveMemberModal } = useMemberColumns();
+  const isPhone = useIsPhone();
   // router
   const router = useAppRouter();
   // store hooks
@@ -104,7 +106,8 @@ export const WorkspaceMembersListItem = observer(function WorkspaceMembersListIt
         />
       )}
       <Table<RowData>
-        columns={columns ?? []}
+        // Phones have room for the name and the role; the rest is on wider screens.
+        columns={isPhone ? columns.filter(({ key }) => ["Full name", "Account type"].includes(key)) : columns}
         data={
           (memberDetails?.filter((member): member is IWorkspaceMember => member !== null) ?? []) as unknown as RowData[]
         }

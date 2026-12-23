@@ -81,6 +81,7 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
       success: {
         title: "Success!",
         message: () => "Project added to favorites.",
+        // oxlint-disable-next-line react/no-unstable-nested-components -- a toast callback, not a component
         actionItems: () => {
           if (!isFavoriteMenuOpen) toggleFavoriteMenu(true);
           return <></>;
@@ -210,8 +211,8 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
       >
         <ContextMenu parentRef={projectCardRef} items={MENU_ITEMS} />
         {/* Compact, text-first header (no cover image banner). */}
-        <div className="w-full border-b border-subtle">
-          <div className="flex h-14 w-full items-center justify-between gap-3 px-4">
+        <div className="w-full border-subtle md:border-b">
+          <div className="flex h-14 w-full items-center justify-between gap-3 px-4 max-md:h-17">
             <div className="flex flex-grow items-center gap-2.5 truncate">
               <div className="grid size-8 flex-shrink-0 place-items-center rounded-md bg-layer-2">
                 <Logo logo={project.logo_props} size={18} />
@@ -222,6 +223,10 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
                 <span className="flex items-center gap-1.5">
                   <p className="text-11 font-medium text-tertiary">{project.identifier} </p>
                   {project.network === 0 && <LockIcon className="h-2.5 w-2.5 text-tertiary" />}
+                  <span className="text-11 text-tertiary md:hidden">
+                    · {projectMembersIds?.length ?? 0} {projectMembersIds?.length === 1 ? "member" : "members"}
+                    {!isMemberOfProject && !isArchived && " · Tap to join"}
+                  </span>
                 </span>
               </div>
             </div>
@@ -229,7 +234,7 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
             {!isArchived && (
               <div data-prevent-progress className="flex h-full flex-shrink-0 items-center gap-2">
                 <button
-                  className="flex h-6 w-6 items-center justify-center rounded-md text-tertiary hover:bg-layer-2"
+                  className="flex h-6 w-6 items-center justify-center rounded-md text-tertiary hover:bg-layer-2 max-md:hidden"
                   onClick={(e) => {
                     e.stopPropagation();
                     e.preventDefault();
@@ -240,8 +245,8 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
                 </button>
                 {shouldRenderFavorite && (
                   <FavoriteStar
-                    buttonClassName="h-6 w-6 rounded-md hover:bg-layer-2"
-                    iconClassName={cn("h-3 w-3", { "text-tertiary": !project.is_favorite })}
+                    buttonClassName="h-6 w-6 rounded-md hover:bg-layer-2 max-md:size-11"
+                    iconClassName={cn("h-3 w-3 max-md:size-5", { "text-tertiary": !project.is_favorite })}
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -259,6 +264,8 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
         <div
           className={cn("flex min-h-24 w-full flex-col justify-between gap-3 p-4", {
             "opacity-90": isArchived,
+            // On a phone the card is one row; archived ones keep this part for Restore and Delete.
+            "max-md:hidden": !isArchived,
           })}
         >
           {project.description?.trim() ? (

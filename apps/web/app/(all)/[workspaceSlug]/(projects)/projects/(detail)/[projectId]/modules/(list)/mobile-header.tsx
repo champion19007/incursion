@@ -8,7 +8,9 @@ import { observer } from "mobx-react";
 import { MODULE_VIEW_LAYOUTS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { ChevronDownIcon } from "@plane/propel/icons";
-import { CustomMenu, Row } from "@plane/ui";
+import { CustomMenu } from "@plane/ui";
+import { PHONE_CHIP, PhoneToolbar } from "@/components/common/phone-toolbar";
+import { ModuleViewHeader } from "@/components/modules";
 import { ModuleLayoutIcon } from "@/components/modules";
 import { useModuleFilter } from "@/hooks/store/use-module-filter";
 import { useProject } from "@/hooks/store/use-project";
@@ -19,17 +21,15 @@ export const ModulesListMobileHeader = observer(function ModulesListMobileHeader
   const { t } = useTranslation();
 
   return (
-    <div className="flex justify-start md:hidden">
+    <PhoneToolbar>
       <CustomMenu
         maxHeight={"md"}
-        className="flex flex-grow justify-start border-b border-subtle bg-surface-1 py-2 text-13 text-secondary"
-        // placement="bottom-start"
+        className="shrink-0"
         customButton={
-          <Row className="flex flex-grow justify-center gap-2 text-13 text-secondary">
-            <span>Layout</span> <ChevronDownIcon className="my-auto h-4 w-4 text-secondary" strokeWidth={1} />
-          </Row>
+          <span className={PHONE_CHIP}>
+            Layout <ChevronDownIcon className="size-3.5" />
+          </span>
         }
-        customButtonClassName="flex flex-grow justify-center items-center text-secondary text-13"
         closeOnSelect
       >
         {MODULE_VIEW_LAYOUTS.map((layout) => {
@@ -48,6 +48,7 @@ export const ModulesListMobileHeader = observer(function ModulesListMobileHeader
           );
         })}
       </CustomMenu>
-    </div>
+      <ModuleViewHeader />
+    </PhoneToolbar>
   );
 });

@@ -12,7 +12,6 @@ import { cn } from "../utils";
 type BreadcrumbsProps = {
   className?: string;
   children: React.ReactNode;
-  onBack?: () => void;
   isLoading?: boolean;
 };
 
@@ -27,67 +26,28 @@ export function BreadcrumbItemLoader() {
   );
 }
 
-function Breadcrumbs({ className, children, onBack, isLoading = false }: BreadcrumbsProps) {
-  const [isSmallScreen, setIsSmallScreen] = React.useState(false);
-
-  React.useEffect(() => {
-    const handleResize = () => {
-      setIsSmallScreen(window.innerWidth <= 640); // Adjust this value as per your requirement
-    };
-
-    window.addEventListener("resize", handleResize);
-    handleResize(); // Call it initially to set the correct state
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
+/** Phones show the last crumb alone, as the page's title: their title bar has its own back button. */
+function Breadcrumbs({ className, children, isLoading = false }: BreadcrumbsProps) {
   const childrenArray = React.Children.toArray(children);
 
   return (
-    <div className={cn("flex flex-grow items-center gap-0.5 overflow-hidden", className)}>
-      {!isSmallScreen && (
-        <>
-          {childrenArray.map((child, index) => {
-            if (isLoading) {
-              return (
-                <>
-                  <BreadcrumbItemLoader />
-                </>
-              );
-            }
-            if (React.isValidElement<BreadcrumbItemProps>(child)) {
-              return React.cloneElement(child, {
-                isLast: index === childrenArray.length - 1,
-              });
-            }
-            return child;
-          })}
-        </>
+    <div
+      data-breadcrumbs
+      className={cn(
+        "flex flex-grow items-center gap-0.5 overflow-hidden max-md:[&>*:not(:last-child)]:hidden",
+        className
       )}
-
-      {isSmallScreen && childrenArray.length > 1 && (
-        <>
-          <div className="flex shrink-0 items-center gap-1 py-1 sm:gap-2.5 sm:p-1">
-            {onBack && (
-              <button type="button" onClick={onBack} aria-label="Back" className="text-secondary">
-                ...
-              </button>
-            )}
-            <ChevronRightIcon className="h-3.5 w-3.5 flex-shrink-0 text-placeholder" aria-hidden="true" />
-          </div>
-          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden py-1 sm:gap-2.5 sm:p-1">
-            {isLoading ? (
-              <BreadcrumbItemLoader />
-            ) : React.isValidElement(childrenArray[childrenArray.length - 1]) ? (
-              React.cloneElement(childrenArray[childrenArray.length - 1] as React.ReactElement, {
-                isLast: true,
-              })
-            ) : (
-              childrenArray[childrenArray.length - 1]
-            )}
-          </div>
-        </>
-      )}
-      {isSmallScreen && childrenArray.length === 1 && childrenArray}
+    >
+      {childrenArray.map((child, index) => {
+        // oxlint-disable-next-line react/no-array-index-key -- placeholders, never reordered
+        if (isLoading) return <BreadcrumbItemLoader key={index} />;
+        if (React.isValidElement<BreadcrumbItemProps>(child)) {
+          return React.cloneElement(child, {
+            isLast: index === childrenArray.length - 1,
+          });
+        }
+        return child;
+      })}
     </div>
   );
 }
@@ -135,7 +95,9 @@ type BreadcrumbLabelProps = {
 function BreadcrumbLabel(props: BreadcrumbLabelProps) {
   const { children, className } = props;
   return (
-    <div className={cn("relative line-clamp-1 block max-w-[150px] truncate overflow-hidden", className)}>
+    <div
+      className={cn("relative line-clamp-1 block max-w-[150px] truncate overflow-hidden max-md:max-w-none", className)}
+    >
       {children}
     </div>
   );

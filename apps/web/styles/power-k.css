@@ -8,7 +8,7 @@
   }
 
   [cmdk-item] {
-    @apply flex cursor-pointer items-center justify-between rounded-md bg-layer-transparent p-2 text-body-xs-regular;
+    @apply flex cursor-pointer items-center justify-between rounded-md bg-layer-transparent p-2 text-body-xs-regular max-md:min-h-11;
 
     &:focus,
     &[aria-selected="true"] {

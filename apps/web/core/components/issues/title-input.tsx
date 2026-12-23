@@ -151,7 +151,7 @@ export const IssueTitleInput = observer(function IssueTitleInput(props: IssueTit
         <TextArea
           id="title-input"
           className={cn(
-            "block w-full resize-none overflow-hidden rounded-sm border-none bg-transparent px-3 py-0 text-[24px] leading-8 font-semibold tracking-[-0.01em] ring-0 outline-none",
+            "block w-full resize-none overflow-hidden rounded-sm border-none bg-transparent px-3 py-0 text-[24px] leading-8 font-semibold tracking-[-0.01em] ring-0 outline-none max-md:!text-20",
             {
               "mx-2.5 ring-1 ring-danger-strong": title?.length === 0,
             },

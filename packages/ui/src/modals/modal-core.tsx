@@ -57,7 +57,7 @@ export function ModalCore(props: Props) {
             >
               <Dialog.Panel
                 className={cn(
-                  "relative w-full transform rounded-xl border border-subtle bg-surface-1 text-left shadow-raised-200 transition-all",
+                  "relative w-full transform rounded-xl border border-subtle bg-surface-1 text-left shadow-raised-200 transition-all max-md:max-w-none max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0 max-md:pb-[env(safe-area-inset-bottom)]",
                   width,
                   className
                 )}

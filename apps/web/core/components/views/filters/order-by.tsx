@@ -12,6 +12,7 @@ import { getButtonStyling } from "@plane/propel/button";
 import { CheckIcon } from "@plane/propel/icons";
 import type { TViewFiltersSortBy, TViewFiltersSortKey } from "@plane/types";
 import { CustomMenu } from "@plane/ui";
+import { PHONE_CHIP } from "@/components/common/phone-toolbar";
 
 type Props = {
   onChange: (value: { key?: TViewFiltersSortKey; order?: TViewFiltersSortBy }) => void;
@@ -37,7 +38,7 @@ export function ViewOrderByDropdown(props: Props) {
   return (
     <CustomMenu
       customButton={
-        <span className={buttonClassName}>
+        <span className={isMobile ? PHONE_CHIP : buttonClassName}>
           {!isMobile && icon}
           <span className="shrink-0"> {orderByDetails?.i18n_label && t(orderByDetails?.i18n_label)}</span>
         </span>

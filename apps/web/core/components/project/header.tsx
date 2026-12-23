@@ -7,18 +7,13 @@
 import { observer } from "mobx-react";
 import { usePathname } from "next/navigation";
 // i18n
-import { EUserPermissions, EUserPermissionsLevel, PROJECT_TRACKER_ELEMENTS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 // ui
-import { Button } from "@plane/propel/button";
 import { ProjectIcon } from "@plane/propel/icons";
 import { Breadcrumbs, Header } from "@plane/ui";
 // components
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
 import { LabelledControl } from "@/components/common/labelled-control";
-// hooks
-import { useCommandPalette } from "@/hooks/store/use-command-palette";
-import { useUserPermissions } from "@/hooks/store/user";
 // plane web constants
 // components
 import HeaderFilters from "./filters";
@@ -27,16 +22,7 @@ import { ProjectSearch } from "./search-projects";
 export const ProjectsBaseHeader = observer(function ProjectsBaseHeader() {
   // i18n
   const { t } = useTranslation();
-  // store hooks
-  const { toggleCreateProjectModal } = useCommandPalette();
-  const { allowPermissions } = useUserPermissions();
-
   const pathname = usePathname();
-  // auth
-  const isAuthorizedUser = allowPermissions(
-    [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
-    EUserPermissionsLevel.WORKSPACE
-  );
   const isArchived = pathname.includes("/archives");
 
   return (
@@ -55,28 +41,15 @@ export const ProjectsBaseHeader = observer(function ProjectsBaseHeader() {
         </Breadcrumbs>
       </Header.LeftItem>
       <Header.RightItem>
-        <ProjectSearch />
+        {/* Phones have it in the toolbar below (components/projects/mobile-header.tsx). */}
+        <div className="hidden md:block">
+          <ProjectSearch />
+        </div>
         <LabelledControl label="Sort and narrow by" className="hidden md:flex">
           <div className="flex items-center gap-2">
             <HeaderFilters />
           </div>
         </LabelledControl>
-        {isAuthorizedUser && !isArchived ? (
-          <Button
-            variant="primary"
-            size="lg"
-            onClick={() => {
-              toggleCreateProjectModal(true);
-            }}
-            data-ph-element={PROJECT_TRACKER_ELEMENTS.CREATE_HEADER_BUTTON}
-            className="items-center gap-1 md:hidden"
-          >
-            <span className="hidden sm:inline-block">{t("workspace_projects.create.label")}</span>
-            <span className="inline-block sm:hidden">{t("workspace_projects.label", { count: 1 })}</span>
-          </Button>
-        ) : (
-          <></>
-        )}
       </Header.RightItem>
     </Header>
   );

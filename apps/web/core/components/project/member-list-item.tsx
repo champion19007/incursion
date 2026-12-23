@@ -12,6 +12,7 @@ import { Table } from "@plane/ui";
 import { useMember } from "@/hooks/store/use-member";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
+import { useIsPhone } from "@/hooks/use-is-phone";
 // plane web imports
 import { useProjectColumns } from "@/components/projects/settings/useProjectColumns";
 // store
@@ -36,6 +37,7 @@ export const ProjectMemberListItem = observer(function ProjectMemberListItem(pro
     project: { removeMemberFromProject },
   } = useMember();
   // helper hooks
+  const isPhone = useIsPhone();
   const { columns, removeMemberModal, setRemoveMemberModal } = useProjectColumns({
     projectId,
     workspaceSlug,
@@ -79,7 +81,8 @@ export const ProjectMemberListItem = observer(function ProjectMemberListItem(pro
         />
       )}
       <Table
-        columns={columns}
+        // Phones have room for the name and the role; the rest is on wider screens.
+        columns={isPhone ? columns.filter(({ key }) => ["Full Name", "Account Type"].includes(key)) : columns}
         data={(memberDetails?.filter((member): member is IProjectMemberDetails => member !== null) ?? []) as any}
         keyExtractor={(rowData) => rowData?.member.id ?? ""}
         tHeadClassName="border-b border-subtle"

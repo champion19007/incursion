@@ -12,6 +12,8 @@ import { TimelineLayoutIcon, GridLayoutIcon, ListLayoutIcon } from "@plane/prope
 // plane package imports
 import type { TCycleLayoutOptions } from "@plane/types";
 import { CustomMenu } from "@plane/ui";
+import { PHONE_CHIP, PhoneToolbar } from "@/components/common/phone-toolbar";
+import { CyclesViewHeader } from "@/components/cycles/cycles-view-header";
 // hooks
 import { useCycleFilter } from "@/hooks/store/use-cycle-filter";
 import { useProject } from "@/hooks/store/use-project";
@@ -43,18 +45,16 @@ export const CyclesListMobileHeader = observer(function CyclesListMobileHeader()
   // hooks
   const { updateDisplayFilters } = useCycleFilter();
   return (
-    <div className="flex justify-center sm:hidden">
+    <PhoneToolbar>
       <CustomMenu
         maxHeight={"md"}
-        className="flex flex-grow justify-center border-b border-subtle bg-surface-1 py-2 text-13 text-secondary"
-        // placement="bottom-start"
+        className="shrink-0"
         customButton={
-          <span className="flex items-center gap-2">
-            <ListLayoutIcon className="h-4 w-4" />
-            <span className="flex flex-grow justify-center text-13 text-secondary">Layout</span>
+          <span className={PHONE_CHIP}>
+            <ListLayoutIcon className="size-4" />
+            Layout
           </span>
         }
-        customButtonClassName="flex flex-grow justify-center items-center text-secondary text-13"
         closeOnSelect
       >
         {CYCLE_VIEW_LAYOUTS.map((layout) => {
@@ -75,6 +75,7 @@ export const CyclesListMobileHeader = observer(function CyclesListMobileHeader()
           );
         })}
       </CustomMenu>
-    </div>
+      {currentProjectDetails && <CyclesViewHeader projectId={currentProjectDetails.id} />}
+    </PhoneToolbar>
   );
 });

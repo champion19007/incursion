@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
+import { usePathname } from "next/navigation";
 // plane helpers
 import { useOutsideClickDetector } from "@plane/hooks";
 import { ScrollArea } from "@plane/propel/scrollarea";
@@ -28,6 +29,7 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
   const [isCustomizeNavDialogOpen, setIsCustomizeNavDialogOpen] = useState(false);
   const { toggleSidebar, sidebarCollapsed } = useAppTheme();
   const windowSize = useSize();
+  const pathname = usePathname();
   const ref = useRef<HTMLDivElement>(null);
 
   useOutsideClickDetector(ref, () => {
@@ -42,6 +44,11 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
     if (windowSize[0] < 768 && !sidebarCollapsed) toggleSidebar(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [windowSize]);
+
+  // On phones it covers the page, so following a link in it closes it.
+  useEffect(() => {
+    if (window.innerWidth < 768) toggleSidebar(true);
+  }, [pathname, toggleSidebar]);
 
   // Wider screens always show the sidebar, as in Linear: only phones can close it.
   useEffect(() => {

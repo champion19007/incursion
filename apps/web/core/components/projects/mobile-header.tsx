@@ -10,13 +10,14 @@ import { useParams } from "next/navigation";
 import { ListFilter } from "lucide-react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
-import { ChevronDownIcon } from "@plane/propel/icons";
 import type { TProjectFilters } from "@plane/types";
 import { calculateTotalFilters } from "@plane/utils";
 // components
+import { PHONE_CHIP, PhoneToolbar } from "@/components/common/phone-toolbar";
 import { FiltersDropdown } from "@/components/issues/issue-layouts/filters";
 import { ProjectFiltersSelection } from "@/components/project/dropdowns/filters";
 import { ProjectOrderByDropdown } from "@/components/project/dropdowns/order-by";
+import { ProjectSearch } from "@/components/project/search-projects";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 import { useProjectFilter } from "@/hooks/store/use-project-filter";
@@ -58,7 +59,8 @@ export const ProjectsListMobileHeader = observer(function ProjectsListMobileHead
   const isFiltersApplied = calculateTotalFilters(filters ?? {}) !== 0;
 
   return (
-    <div className="flex w-full border-b border-subtle bg-surface-1 py-2 md:hidden">
+    <PhoneToolbar>
+      <ProjectSearch />
       <ProjectOrderByDropdown
         value={displayFilters?.order_by}
         onChange={(val) => {
@@ -69,32 +71,29 @@ export const ProjectsListMobileHeader = observer(function ProjectsListMobileHead
         }}
         isMobile
       />
-      <div className="flex w-full justify-around border-l border-subtle">
-        <FiltersDropdown
-          icon={<ListFilter className="h-3 w-3" />}
-          title={t("common.filters")}
-          placement="bottom-end"
-          menuButton={
-            <div className="flex items-center gap-2 text-13 text-secondary">
-              <ListFilter className="h-3 w-3" />
-              {t("common.filters")}
-              <ChevronDownIcon className="h-3 w-3" strokeWidth={2} />
-            </div>
-          }
-          isFiltersApplied={isFiltersApplied}
-        >
-          <ProjectFiltersSelection
-            displayFilters={displayFilters ?? {}}
-            filters={filters ?? {}}
-            handleFiltersUpdate={handleFilters}
-            handleDisplayFiltersUpdate={(val) => {
-              if (!workspaceSlug) return;
-              updateDisplayFilters(workspaceSlug.toString(), val);
-            }}
-            memberIds={workspaceMemberIds ?? undefined}
-          />
-        </FiltersDropdown>
-      </div>
-    </div>
+      <FiltersDropdown
+        icon={<ListFilter className="h-3 w-3" />}
+        title={t("common.filters")}
+        placement="bottom-end"
+        menuButton={
+          <span className={PHONE_CHIP}>
+            <ListFilter className="size-3.5" />
+            {t("common.filters")}
+          </span>
+        }
+        isFiltersApplied={isFiltersApplied}
+      >
+        <ProjectFiltersSelection
+          displayFilters={displayFilters ?? {}}
+          filters={filters ?? {}}
+          handleFiltersUpdate={handleFilters}
+          handleDisplayFiltersUpdate={(val) => {
+            if (!workspaceSlug) return;
+            updateDisplayFilters(workspaceSlug.toString(), val);
+          }}
+          memberIds={workspaceMemberIds ?? undefined}
+        />
+      </FiltersDropdown>
+    </PhoneToolbar>
   );
 });

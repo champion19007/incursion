@@ -21,7 +21,7 @@ function WorkspaceLayout() {
           <ProjectAppSidebar />
           <ExtendedProjectSidebar />
           {/* Content sits in an inset panel on the canvas; the sidebar is flush on the canvas beside it. */}
-          <main className="relative flex h-full w-full flex-col overflow-hidden rounded-xl bg-surface-1 md:ml-1">
+          <main className="relative flex h-full w-full flex-col overflow-hidden bg-surface-1 md:ml-1 md:rounded-xl">
             <Outlet />
           </main>
         </div>

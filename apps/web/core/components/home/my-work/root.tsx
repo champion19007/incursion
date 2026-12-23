@@ -61,7 +61,7 @@ const WorkItemRow = observer(function WorkItemRow({
         projectId={item.project_id}
         issueId={item.id}
         sequenceId={item.sequence_id}
-        className="-mx-2 flex h-9 items-center gap-2.5 rounded-md px-2 hover:bg-layer-transparent-hover"
+        className="-mx-2 flex h-9 items-center gap-2.5 rounded-md px-2 hover:bg-layer-transparent-hover max-md:h-11"
       >
         <StateGroupIcon
           stateGroup={(state?.group ?? item.state__group ?? "backlog") as TStateGroups}

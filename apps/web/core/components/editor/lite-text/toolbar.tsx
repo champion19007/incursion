@@ -95,6 +95,7 @@ export function IssueCommentToolbar(props: Props) {
   useEffect(() => {
     if (!editorRef) return;
     const unsubscribe = editorRef.onStateChange(updateActiveStates);
+    // oxlint-disable-next-line react/set-state-in-effect -- reads the editor's current marks once it is ready
     updateActiveStates();
     return () => unsubscribe();
   }, [editorRef, updateActiveStates]);
@@ -103,7 +104,7 @@ export function IssueCommentToolbar(props: Props) {
   const isSubmitButtonDisabled = isCommentEmpty || !isEditorReadyToDiscard;
 
   return (
-    <div className="flex h-9 w-full items-stretch gap-1.5 overflow-x-scroll bg-surface-2">
+    <div className="flex h-9 w-full items-stretch gap-1.5 overflow-x-scroll bg-surface-2 max-md:h-11">
       {showAccessSpecifier && (
         <div className="flex flex-shrink-0 items-stretch gap-0.5 rounded-sm border-[0.5px] border-subtle p-1">
           {COMMENT_ACCESS_SPECIFIERS.map((access) => {
@@ -113,6 +114,7 @@ export function IssueCommentToolbar(props: Props) {
               <Tooltip key={access.key} tooltipContent={access.label}>
                 <button
                   type="button"
+                  aria-label={access.label}
                   onClick={() => handleAccessChange?.(access.key)}
                   className={cn("grid aspect-square place-items-center rounded-xs p-1 hover:bg-layer-1", {
                     "bg-layer-1": isAccessActive,
@@ -154,6 +156,7 @@ export function IssueCommentToolbar(props: Props) {
                   >
                     <button
                       type="button"
+                      aria-label={item.name}
                       onClick={() => executeCommand(item)}
                       className={cn(
                         "grid aspect-square place-items-center rounded-xs p-0.5 text-placeholder hover:bg-layer-1",
@@ -176,7 +179,7 @@ export function IssueCommentToolbar(props: Props) {
           ))}
         </div>
         {showSubmitButton && (
-          <div className="sticky right-1">
+          <div className="sticky right-1 shrink-0">
             <Button
               type="submit"
               variant="primary"

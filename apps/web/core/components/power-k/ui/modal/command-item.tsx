@@ -54,14 +54,17 @@ export function PowerKModalCommandItem(props: Props) {
           "opacity-70": isDisabled,
         })}
       >
-        {Icon && <Icon className="size-3.5 shrink-0" />}
+        {Icon && <Icon className="size-3.5 shrink-0 max-md:size-5" />}
         {iconNode}
         {label}
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {isSelected && <CheckIcon className="size-3 shrink-0 text-secondary" />}
-        {keySequence && <KeySequenceBadge sequence={keySequence} />}
-        {shortcut && <ShortcutBadge shortcut={shortcut} />}
+        {/* No keyboard on a phone. */}
+        <span className="flex max-md:hidden">
+          {keySequence && <KeySequenceBadge sequence={keySequence} />}
+          {shortcut && <ShortcutBadge shortcut={shortcut} />}
+        </span>
       </div>
     </Command.Item>
   );

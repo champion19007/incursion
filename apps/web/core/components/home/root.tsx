@@ -65,6 +65,7 @@ function EmailSetupBanner() {
   if (!data || data.configured.email) return null;
   return (
     <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a notice, not a form's output
       role="status"
       className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-subtle px-3 py-2 text-13 text-secondary"
     >
@@ -132,7 +133,7 @@ const HomePanels = observer(function HomePanels({ workspaceSlug, user }: { works
   const activity = ACTIVITY_CLASS[layout.columnCount];
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-[1280px] min-w-0 flex-col gap-6 pt-8 pb-10">
+    <div className="mx-auto flex min-h-full w-full max-w-[1280px] min-w-0 flex-col gap-6 pt-8 pb-10 max-md:pt-1 max-md:pb-20">
       <ManageWidgetsModal
         isModalOpen={showWidgetSettings}
         handleOnClose={() => toggleWidgetSettings(false)}
@@ -141,8 +142,8 @@ const HomePanels = observer(function HomePanels({ workspaceSlug, user }: { works
       />
       <div className="flex items-center justify-between gap-3">
         <UserGreetingsView user={user} />
-        {/* Home's ? sits by the greeting: on desktop it has no page header row. */}
-        <div className="ml-auto hidden md:block">
+        {/* Home's ? sits by the greeting: it has no page header row. */}
+        <div className="ml-auto">
           <PageHelp />
         </div>
         <Button
@@ -152,7 +153,7 @@ const HomePanels = observer(function HomePanels({ workspaceSlug, user }: { works
           prependIcon={<SlidersHorizontal />}
           onClick={() => toggleWidgetSettings(true)}
         >
-          Customize
+          <span className="max-md:sr-only">Customize</span>
         </Button>
       </div>
       <EmailSetupBanner />

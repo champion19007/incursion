@@ -18,12 +18,13 @@ import { PowerKModalContextIndicator } from "./context-indicator";
 type Props = {
   activePage: TPowerKPageType | null;
   context: TPowerKContext;
+  onClose: () => void;
   onSearchChange: (value: string) => void;
   searchTerm: string;
 };
 
 export function PowerKModalHeader(props: Props) {
-  const { context, searchTerm, onSearchChange, activePage } = props;
+  const { context, onClose, searchTerm, onSearchChange, activePage } = props;
   // translation
   const { t } = useTranslation();
   // derived values
@@ -48,7 +49,8 @@ export function PowerKModalHeader(props: Props) {
           value={searchTerm}
           onValueChange={onSearchChange}
           placeholder={placeholder}
-          className="flex-1 bg-transparent text-13 text-primary placeholder-(--text-color-placeholder) outline-none"
+          className="min-w-0 flex-1 bg-transparent text-13 text-primary placeholder-(--text-color-placeholder) outline-none"
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- opening search is asking to type
           autoFocus
         />
         {searchTerm && (
@@ -59,6 +61,14 @@ export function PowerKModalHeader(props: Props) {
             <X className="h-3 w-3" />
           </button>
         )}
+        {/* Phones have no Escape key and nothing beside the panel to tap. */}
+        <button
+          type="button"
+          onClick={onClose}
+          className="-my-3 h-11 shrink-0 pl-2 text-13 text-accent-primary md:hidden"
+        >
+          {t("cancel")}
+        </button>
       </div>
     </div>
   );

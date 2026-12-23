@@ -10,9 +10,11 @@ import { ListFilter } from "lucide-react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import type { TCycleFilters } from "@plane/types";
-import { calculateTotalFilters } from "@plane/utils";
+import { cn, calculateTotalFilters } from "@plane/utils";
 // components
 import { LabelledControl, ToolbarSearch } from "@/components/common/labelled-control";
+import { PHONE_CHIP } from "@/components/common/phone-toolbar";
+import { useIsPhone } from "@/hooks/use-is-phone";
 import { FiltersDropdown } from "@/components/issues/issue-layouts/filters";
 // hooks
 import { useCycleFilter } from "@/hooks/store/use-cycle-filter";
@@ -28,6 +30,7 @@ export const CyclesViewHeader = observer(function CyclesViewHeader(props: Props)
   // hooks
   const { currentProjectFilters, searchQuery, updateFilters, updateSearchQuery } = useCycleFilter();
   const { t } = useTranslation();
+  const isPhone = useIsPhone();
   const handleFilters = useCallback(
     (key: keyof TCycleFilters, value: string | string[]) => {
       if (!projectId) return;
@@ -52,7 +55,7 @@ export const CyclesViewHeader = observer(function CyclesViewHeader(props: Props)
 
   // Same labelled toolbar as the modules page: search is always open.
   return (
-    <div className="flex items-end gap-3">
+    <div className="flex items-end gap-3 max-md:shrink-0 max-md:gap-2">
       <LabelledControl label="Filter">
         <ToolbarSearch value={searchQuery} onChange={updateSearchQuery} placeholder="Search cycles..." />
       </LabelledControl>
@@ -62,6 +65,14 @@ export const CyclesViewHeader = observer(function CyclesViewHeader(props: Props)
           title={t("common.filters")}
           placement="bottom-end"
           isFiltersApplied={isFiltersApplied}
+          menuButton={
+            isPhone && (
+              <span className={cn(PHONE_CHIP, { "border-accent-strong text-primary": isFiltersApplied })}>
+                <ListFilter className="size-3.5" />
+                {t("common.filters")}
+              </span>
+            )
+          }
         >
           <CycleFiltersSelection filters={currentProjectFilters ?? {}} handleFiltersUpdate={handleFilters} />
         </FiltersDropdown>

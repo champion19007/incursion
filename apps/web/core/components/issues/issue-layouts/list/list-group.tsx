@@ -239,8 +239,9 @@ export const ListGroup = observer(function ListGroup(props: Props) {
         },
       })
     );
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the drop target is set up once per group
   }, [
-    // oxlint-disable-next-line eslint-plugin-react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     groupRef?.current,
     group,
     orderBy,
@@ -354,7 +355,8 @@ export const ListGroup = observer(function ListGroup(props: Props) {
             !isGroupByCreatedBy &&
             !isCompletedCycle &&
             !isWorkflowIssueCreationDisabled && (
-              <div className="sticky bottom-0 z-[1] w-full flex-shrink-0">
+              // Phones create with the round button, which starts in the same list.
+              <div className="sticky bottom-0 z-[1] w-full flex-shrink-0 max-md:hidden">
                 <QuickAddIssueRoot
                   layout={EIssueLayoutTypes.LIST}
                   QuickAddButton={ListQuickAddIssueButton}

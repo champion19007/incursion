@@ -161,7 +161,7 @@ export const ProjectsAppPowerKModalWrapper = observer(function ProjectsAppPowerK
         </Transition.Child>
         {/* Modal Container */}
         <div className="fixed inset-0 z-30 overflow-y-auto">
-          <div className="flex items-center justify-center p-4 sm:p-6 md:p-20">
+          <div className="flex items-center justify-center md:p-20">
             <Transition.Child
               as={React.Fragment}
               enter="ease-out duration-150"
@@ -173,7 +173,7 @@ export const ProjectsAppPowerKModalWrapper = observer(function ProjectsAppPowerK
             >
               <Dialog.Panel
                 ref={panelRef}
-                className="divide-opacity-10 relative flex w-full max-w-2xl transform flex-col items-center justify-center divide-y divide-subtle-1 rounded-lg bg-surface-1 shadow-raised-200 transition-all"
+                className="divide-opacity-10 relative flex w-full max-w-2xl transform flex-col items-center justify-center divide-y divide-subtle-1 rounded-lg bg-surface-1 shadow-raised-200 transition-all max-md:h-dvh max-md:justify-start max-md:rounded-none max-md:pt-[env(safe-area-inset-top)]"
               >
                 <Command
                   filter={(i18nValue: string, search: string, keywords?: string[]) => {
@@ -184,15 +184,16 @@ export const ProjectsAppPowerKModalWrapper = observer(function ProjectsAppPowerK
                   }}
                   shouldFilter={searchTerm.length > 0}
                   onKeyDown={handleKeyDown}
-                  className="w-full"
+                  className="w-full max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col"
                 >
                   <PowerKModalHeader
                     activePage={activePage}
                     context={context}
+                    onClose={onClose}
                     onSearchChange={setSearchTerm}
                     searchTerm={searchTerm}
                   />
-                  <Command.List className="vertical-scrollbar scrollbar-sm max-h-96 overflow-scroll outline-none">
+                  <Command.List className="vertical-scrollbar scrollbar-sm max-h-96 overflow-scroll outline-none max-md:max-h-none max-md:flex-1">
                     <CommandsListComponent
                       activePage={activePage}
                       context={context}

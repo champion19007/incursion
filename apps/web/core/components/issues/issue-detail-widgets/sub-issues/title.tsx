@@ -63,12 +63,13 @@ export const SubIssuesCollapsibleTitle = observer(function SubIssuesCollapsibleT
   return (
     <CollapsibleButton
       isOpen={isOpen}
+      titleClassName="whitespace-nowrap"
       title={`${issueServiceType === EIssueServiceType.EPICS ? t("issue.label", { count: 1 }) : t("common.sub_work_items")}`}
       indicatorElement={
         <div className="flex items-center gap-1.5 text-13 text-tertiary">
           <CircularProgressIndicator size={18} percentage={percentage} strokeWidth={3} />
           <span>
-            {completedCount}/{totalCount} {t("common.done")}
+            {completedCount}/{totalCount} <span className="max-md:hidden">{t("common.done")}</span>
           </span>
           {points !== undefined && (
             <span className="border-l border-subtle pl-1.5">

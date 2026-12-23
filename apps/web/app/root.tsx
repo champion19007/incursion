@@ -81,7 +81,10 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         {/* viewport-fit=cover lets the phone tab bar pad itself for the home indicator (safe-area insets). */}
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+        />
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090b" />
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
         {/* Meta info for PWA */}

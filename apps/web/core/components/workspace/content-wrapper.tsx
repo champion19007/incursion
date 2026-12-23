@@ -6,26 +6,35 @@
 
 import React from "react";
 import { observer } from "mobx-react";
+import { usePathname } from "next/navigation";
 import { PhoneTabBar } from "@/components/navigation/phone-tab-bar";
+import { showsPhoneCreate, showsWorkspaceBar } from "@/components/navigation/phone-tabs";
+import { TopNavCreateButton } from "@/components/navigation/top-nav-create-button";
 import { TopNavigationRoot } from "@/components/navigation/top-navigation-root";
 import { AppRail } from "@/components/sidebar/app-rail";
 import { TutorialHost } from "@/components/tutorials/tutorial-host";
 
 // The frame, as in Linear: on wider screens a slim icon rail (app-rail.tsx), the sidebar panel beside it
-// and the content in an inset card. Phones keep the slim top bar and the bottom tab bar.
+// and the content in an inset card. Phones get the content edge to edge over a bottom tab bar, a round
+// create button above it, and the workspace bar on Home and the few pages that have no title bar of their own.
 export const WorkspaceContentWrapper = observer(function WorkspaceContentWrapper({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname() ?? "";
+
   return (
     <div className="relative flex size-full flex-col overflow-hidden bg-canvas">
-      <div className="md:hidden">
-        <TopNavigationRoot />
-      </div>
+      {showsWorkspaceBar(pathname) && (
+        <div className="md:hidden">
+          <TopNavigationRoot />
+        </div>
+      )}
       <div className="relative flex min-h-0 w-full flex-1 overflow-hidden">
         <AppRail />
-        <div className="relative size-full flex-grow overflow-hidden pr-2 pb-2 md:pt-2 md:pr-2">{children}</div>
+        <div className="relative size-full flex-grow overflow-hidden md:pt-2 md:pr-2 md:pb-2">{children}</div>
+        {showsPhoneCreate(pathname) && <TopNavCreateButton variant="round" />}
       </div>
       {/* Edge to edge under everything, on phones only. */}
       <PhoneTabBar />

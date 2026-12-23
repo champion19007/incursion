@@ -27,6 +27,8 @@ import { useMember } from "@/hooks/store/use-member";
 import { useModuleFilter } from "@/hooks/store/use-module-filter";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 import { LabelledControl, ToolbarSearch } from "@/components/common/labelled-control";
+import { PHONE_CHIP } from "@/components/common/phone-toolbar";
+import { useIsPhone } from "@/hooks/use-is-phone";
 import { ModuleLayoutIcon } from "./module-layout-icon";
 // i18n
 
@@ -48,6 +50,7 @@ export const ModuleViewHeader = observer(function ModuleViewHeader() {
     updateSearchQuery,
   } = useModuleFilter();
   const { t } = useTranslation();
+  const isPhone = useIsPhone();
 
   // states
   const handleFilters = useCallback(
@@ -74,7 +77,7 @@ export const ModuleViewHeader = observer(function ModuleViewHeader() {
 
   // Toolbar: search is always open; each control is a labelled group for screen readers.
   return (
-    <div className="hidden items-end gap-3 sm:flex">
+    <div className="flex items-end gap-3 max-md:shrink-0 max-md:gap-2">
       <LabelledControl label="Filter">
         <ToolbarSearch value={searchQuery} onChange={updateSearchQuery} placeholder="Search modules..." />
       </LabelledControl>
@@ -95,6 +98,14 @@ export const ModuleViewHeader = observer(function ModuleViewHeader() {
           title="Filters"
           placement="bottom-end"
           isFiltersApplied={isFiltersApplied}
+          menuButton={
+            isPhone && (
+              <span className={cn(PHONE_CHIP, { "border-accent-strong text-primary": isFiltersApplied })}>
+                <ListFilter className="size-3.5" />
+                {t("common.filters")}
+              </span>
+            )
+          }
         >
           <ModuleFiltersSelection
             displayFilters={displayFilters ?? {}}

@@ -30,11 +30,13 @@ import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { preferences } from "@/edge/preferences";
+import { useIsPhone } from "@/hooks/use-is-phone";
 import type { TSelectionHelper } from "@/hooks/use-multiple-select";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 import { staleness } from "../properties/card-signals";
 import { calculateIdentifierWidth } from "../utils";
 import type { TRenderQuickActions } from "./list-view-types";
+import { PhoneIssueRow } from "./phone-row";
 
 interface IssueBlockProps {
   issueId: string;
@@ -112,6 +114,7 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
   const isDraggingAllowed = canDrag && canEditIssueProperties;
 
   const { isMobile } = usePlatformOS();
+  const isPhone = useIsPhone();
 
   useEffect(() => {
     const element = issueRef.current;
@@ -213,133 +216,148 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
           }
         }}
       >
-        <div className="flex w-full gap-2 truncate">
-          <div className="flex flex-grow items-center gap-0.5 truncate">
-            <div className="flex items-center gap-1" style={isSubIssue ? { marginLeft } : {}}>
-              {/* select checkbox */}
-              {projectId && canSelectIssues && !isEpic && (
-                <Tooltip
-                  tooltipContent={
-                    <>
-                      Only work items within the current
-                      <br />
-                      project can be selected.
-                    </>
-                  }
-                  disabled={issue.project_id === projectId}
-                >
-                  <div className="absolute left-1 grid w-3.5 flex-shrink-0 place-items-center">
-                    <MultipleSelectEntityAction
-                      className={cn(
-                        "pointer-events-none opacity-0 transition-opacity group-hover/list-block:pointer-events-auto group-hover/list-block:opacity-100",
-                        {
-                          "pointer-events-auto opacity-100": isIssueSelected,
-                        }
+        {isPhone ? (
+          <PhoneIssueRow
+            issue={issue}
+            displayProperties={displayProperties}
+            updateIssue={updateIssue}
+            canEdit={canEditIssueProperties}
+            isEpic={isEpic}
+            isExpanded={isExpanded}
+            onToggleExpand={subIssuesCount > 0 && !isEpic ? handleToggleExpand : undefined}
+            indent={isSubIssue ? spacingLeft : 0}
+          />
+        ) : (
+          <>
+            <div className="flex w-full gap-2 truncate">
+              <div className="flex flex-grow items-center gap-0.5 truncate">
+                <div className="flex items-center gap-1" style={isSubIssue ? { marginLeft } : {}}>
+                  {/* select checkbox */}
+                  {projectId && canSelectIssues && !isEpic && (
+                    <Tooltip
+                      tooltipContent={
+                        <>
+                          Only work items within the current
+                          <br />
+                          project can be selected.
+                        </>
+                      }
+                      disabled={issue.project_id === projectId}
+                    >
+                      <div className="absolute left-1 grid w-3.5 flex-shrink-0 place-items-center">
+                        <MultipleSelectEntityAction
+                          className={cn(
+                            "pointer-events-none opacity-0 transition-opacity group-hover/list-block:pointer-events-auto group-hover/list-block:opacity-100",
+                            {
+                              "pointer-events-auto opacity-100": isIssueSelected,
+                            }
+                          )}
+                          groupId={groupId}
+                          id={issue.id}
+                          selectionHelpers={selectionHelpers}
+                          disabled={issue.project_id !== projectId}
+                        />
+                      </div>
+                    </Tooltip>
+                  )}
+                  {displayProperties && (displayProperties.key || displayProperties.issue_type) && (
+                    <div className="flex-shrink-0" style={{ minWidth: `${keyMinWidth}px` }}>
+                      {issue.project_id && (
+                        <IssueIdentifier
+                          issueId={issueId}
+                          projectId={issue.project_id}
+                          size="xs"
+                          variant="tertiary"
+                          displayProperties={displayProperties}
+                        />
                       )}
-                      groupId={groupId}
-                      id={issue.id}
-                      selectionHelpers={selectionHelpers}
-                      disabled={issue.project_id !== projectId}
-                    />
+                    </div>
+                  )}
+
+                  {/* sub-issues chevron */}
+                  <div className="grid size-4 flex-shrink-0 place-items-center">
+                    {subIssuesCount > 0 && !isEpic && (
+                      <button
+                        type="button"
+                        className="grid size-4 place-items-center rounded-xs text-placeholder hover:text-tertiary"
+                        onClick={handleToggleExpand}
+                      >
+                        <ChevronRightIcon
+                          className={cn("size-4", {
+                            "rotate-90": isExpanded,
+                          })}
+                          strokeWidth={2.5}
+                        />
+                      </button>
+                    )}
                   </div>
-                </Tooltip>
-              )}
-              {displayProperties && (displayProperties.key || displayProperties.issue_type) && (
-                <div className="flex-shrink-0" style={{ minWidth: `${keyMinWidth}px` }}>
-                  {issue.project_id && (
-                    <IssueIdentifier
-                      issueId={issueId}
-                      projectId={issue.project_id}
-                      size="xs"
-                      variant="tertiary"
-                      displayProperties={displayProperties}
-                    />
+
+                  {issue?.tempId !== undefined && (
+                    <div className="absolute top-0 left-0 z-[99999] h-full w-full animate-pulse bg-surface-1/20" />
                   )}
                 </div>
-              )}
 
-              {/* sub-issues chevron */}
-              <div className="grid size-4 flex-shrink-0 place-items-center">
-                {subIssuesCount > 0 && !isEpic && (
-                  <button
-                    type="button"
-                    className="grid size-4 place-items-center rounded-xs text-placeholder hover:text-tertiary"
-                    onClick={handleToggleExpand}
+                <Tooltip
+                  tooltipContent={issue.name}
+                  isMobile={isMobile}
+                  position="top-start"
+                  disabled={isCurrentBlockDragging}
+                  renderByDefault={false}
+                >
+                  <p className="cursor-pointer truncate text-body-xs-medium text-primary">{issue.name}</p>
+                </Tooltip>
+              </div>
+              {!issue?.tempId && (
+                <div
+                  className={cn("block rounded-sm border border-strong", {
+                    "md:hidden": isSidebarCollapsed,
+                    "lg:hidden": !isSidebarCollapsed,
+                  })}
+                >
+                  {quickActions({
+                    issue,
+                    parentRef: issueRef,
+                  })}
+                </div>
+              )}
+            </div>
+            <div className="flex flex-shrink-0 items-center gap-2">
+              {!issue?.tempId ? (
+                <>
+                  <IssueProperties
+                    className={`relative flex flex-wrap ${isSidebarCollapsed ? "md:flex-shrink-0 md:flex-grow" : "lg:flex-shrink-0 lg:flex-grow"} items-center gap-2 whitespace-nowrap`}
+                    issue={issue}
+                    isReadOnly={!canEditIssueProperties}
+                    updateIssue={updateIssue}
+                    displayProperties={displayProperties}
+                    activeLayout="List"
+                    isEpic={isEpic}
+                  />
+                  {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
+                  <div
+                    className={cn("hidden", {
+                      "md:flex": isSidebarCollapsed,
+                      "lg:flex": !isSidebarCollapsed,
+                    })}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }}
                   >
-                    <ChevronRightIcon
-                      className={cn("size-4", {
-                        "rotate-90": isExpanded,
-                      })}
-                      strokeWidth={2.5}
-                    />
-                  </button>
-                )}
-              </div>
-
-              {issue?.tempId !== undefined && (
-                <div className="absolute top-0 left-0 z-[99999] h-full w-full animate-pulse bg-surface-1/20" />
+                    {quickActions({
+                      issue,
+                      parentRef: issueRef,
+                    })}
+                  </div>
+                </>
+              ) : (
+                <div className="h-4 w-4">
+                  <Spinner className="h-4 w-4" />
+                </div>
               )}
             </div>
-
-            <Tooltip
-              tooltipContent={issue.name}
-              isMobile={isMobile}
-              position="top-start"
-              disabled={isCurrentBlockDragging}
-              renderByDefault={false}
-            >
-              <p className="cursor-pointer truncate text-body-xs-medium text-primary">{issue.name}</p>
-            </Tooltip>
-          </div>
-          {!issue?.tempId && (
-            <div
-              className={cn("block rounded-sm border border-strong", {
-                "md:hidden": isSidebarCollapsed,
-                "lg:hidden": !isSidebarCollapsed,
-              })}
-            >
-              {quickActions({
-                issue,
-                parentRef: issueRef,
-              })}
-            </div>
-          )}
-        </div>
-        <div className="flex flex-shrink-0 items-center gap-2">
-          {!issue?.tempId ? (
-            <>
-              <IssueProperties
-                className={`relative flex flex-wrap ${isSidebarCollapsed ? "md:flex-shrink-0 md:flex-grow" : "lg:flex-shrink-0 lg:flex-grow"} items-center gap-2 whitespace-nowrap`}
-                issue={issue}
-                isReadOnly={!canEditIssueProperties}
-                updateIssue={updateIssue}
-                displayProperties={displayProperties}
-                activeLayout="List"
-                isEpic={isEpic}
-              />
-              {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-              <div
-                className={cn("hidden", {
-                  "md:flex": isSidebarCollapsed,
-                  "lg:flex": !isSidebarCollapsed,
-                })}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                }}
-              >
-                {quickActions({
-                  issue,
-                  parentRef: issueRef,
-                })}
-              </div>
-            </>
-          ) : (
-            <div className="h-4 w-4">
-              <Spinner className="h-4 w-4" />
-            </div>
-          )}
-        </div>
+          </>
+        )}
       </Row>
     </ControlLink>
   );

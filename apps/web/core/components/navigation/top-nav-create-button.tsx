@@ -23,8 +23,11 @@ import { topNavCreateMenu } from "./top-nav-create";
 import type { TTopNavCreateKind } from "./top-nav-create";
 
 /** Create split button: the main part follows the page, the arrow (a "+" on phones) lists the rest. */
-/** compact: the sidebar version, a quiet full-width "New work item" row beside the menu arrow, top left as in Shortcut. */
-export const TopNavCreateButton = observer(function TopNavCreateButton({ compact = false }: { compact?: boolean }) {
+/**
+ * compact: the sidebar version, a quiet full-width "New work item" row beside the menu arrow, top left as in Shortcut.
+ * round: phones, a button over the page within reach of the thumb; the menu of other things stays in the sidebar.
+ */
+export const TopNavCreateButton = observer(function TopNavCreateButton({ variant }: { variant?: "compact" | "round" }) {
   const { t } = useTranslation();
   const router = useAppRouter();
   const params = useParams();
@@ -74,7 +77,20 @@ export const TopNavCreateButton = observer(function TopNavCreateButton({ compact
   };
   const primaryLabel = primary.label === "New work item" ? t("sidebar.new_work_item") : primary.label;
 
-  if (compact)
+  if (variant === "round")
+    return primary.disabled ? null : (
+      <button
+        type="button"
+        data-tour="create"
+        aria-label={primaryLabel}
+        onClick={() => create(primary.kind)}
+        className="absolute right-4 bottom-4 z-[19] grid size-14 place-items-center rounded-full bg-accent-primary text-on-accent shadow-raised-200 active:bg-accent-primary-active md:hidden"
+      >
+        <Plus className="size-6" />
+      </button>
+    );
+
+  if (variant === "compact")
     return (
       <div
         data-tour="create"

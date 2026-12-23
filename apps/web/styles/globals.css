@@ -347,6 +347,43 @@ body {
   line-height: 1.2;
 }
 
+/* Phones: every text size one step up, so the whole app reads at phone sizes (15px body) and not as
+   the desktop page made small. The utilities and text styles all read these variables. */
+@media (max-width: 767px) {
+  :root {
+    --text-9: 0.6875rem;
+    --text-10: 0.6875rem;
+    --text-11: 0.75rem;
+    --text-12: 0.8125rem;
+    --text-13: 0.9375rem;
+    --text-14: 1rem;
+    --text-16: 1.0625rem;
+    --text-20: 1.375rem;
+  }
+  body {
+    font-size: 14px;
+  }
+  [data-popper-placement],
+  [role="menu"][class*="rounded"],
+  [role="listbox"][class*="rounded"]:not([cmdk-list]) {
+    font-size: 15px;
+  }
+  [data-popper-placement] :is([role="option"], [role="menuitem"]) {
+    min-height: 40px;
+  }
+  .qq-page-header [data-breadcrumb-last] {
+    font-size: 17px;
+    line-height: 24px;
+  }
+  /* A touch screen scrolls without bars; the desktop ones took width and looked out of place. */
+  * {
+    scrollbar-width: none !important;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Settings forms: bold field labels, 36px inputs with 8px corners on a card fill. */
 .qq-settings h4 {
   font-size: 13px;

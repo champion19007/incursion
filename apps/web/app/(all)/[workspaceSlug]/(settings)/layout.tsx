@@ -15,7 +15,7 @@ export default function SettingsLayout() {
       <ProjectsAppPowerKProvider />
       <div className="relative flex size-full overflow-hidden">
         <ProjectAppSidebar />
-        <main className="relative flex h-full w-full flex-col overflow-hidden rounded-xl bg-surface-1 md:ml-1">
+        <main className="relative flex h-full w-full flex-col overflow-hidden bg-surface-1 md:ml-1 md:rounded-xl">
           <Outlet />
         </main>
       </div>

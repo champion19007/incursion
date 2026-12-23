@@ -157,7 +157,7 @@ export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHea
           ) : (
             // oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions
             <div
-              className="flex h-5 w-5 flex-shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xs transition-all hover:bg-layer-1"
+              className="flex h-5 w-5 flex-shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xs transition-all hover:bg-layer-1 max-md:size-9"
               onClick={() => {
                 setIsOpen(true);
               }}

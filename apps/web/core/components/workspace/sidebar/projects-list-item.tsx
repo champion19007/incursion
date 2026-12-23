@@ -284,7 +284,7 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
           <DropIndicator classNames="absolute top-0" isVisible={instruction === "DRAG_OVER"} />
           <div
             className={cn(
-              "group/project-item relative flex h-7 w-full items-center rounded-md px-2 text-primary hover:bg-layer-transparent-hover",
+              "group/project-item relative flex h-7 w-full items-center rounded-md px-2 text-primary hover:bg-layer-transparent-hover max-md:h-10",
               {
                 "bg-surface-2": isMenuActive,
                 "bg-layer-1": shouldHighlightProject,

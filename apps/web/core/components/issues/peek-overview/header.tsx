@@ -7,7 +7,7 @@
 import { useRef } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
-import { MoveDiagonal, MoveRight } from "lucide-react";
+import { ChevronLeft, MoveDiagonal, MoveRight } from "lucide-react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import { CenterPanelIcon, CopyLinkIcon, FullScreenPanelIcon, SidePanelIcon } from "@plane/propel/icons";
@@ -119,6 +119,7 @@ export const IssuePeekOverviewHeader = observer(function IssuePeekOverviewHeader
   const handleCopyText = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     e.preventDefault();
+    // oxlint-disable-next-line promise/always-return
     copyUrlToClipboard(workItemLink).then(() => {
       setToast({
         type: TOAST_TYPE.SUCCESS,
@@ -132,6 +133,7 @@ export const IssuePeekOverviewHeader = observer(function IssuePeekOverviewHeader
     try {
       const deleteIssue = issueDetails?.archived_at ? removeArchivedIssue : removeIssue;
 
+      // oxlint-disable-next-line promise/always-return
       return deleteIssue(workspaceSlug, projectId, issueId).then(() => {
         setPeekIssue(undefined);
       });
@@ -154,11 +156,25 @@ export const IssuePeekOverviewHeader = observer(function IssuePeekOverviewHeader
 
   return (
     <div
-      className={`relative flex items-center justify-between p-4 ${
+      className={`relative flex items-center justify-between p-4 max-md:h-13 max-md:shrink-0 max-md:border-b max-md:border-subtle max-md:py-0 ${
         currentMode?.key === "full-screen" ? "border-b border-subtle" : ""
       }`}
     >
-      <div className="flex items-center gap-4">
+      {/* On phones this is a page of its own: a back arrow and which item it is. */}
+      <div className="flex min-w-0 items-center gap-1 md:hidden">
+        <button
+          type="button"
+          aria-label="Back"
+          onClick={removeRoutePeekId}
+          className="-ml-3 grid size-11 shrink-0 place-items-center text-secondary"
+        >
+          <ChevronLeft className="size-6" />
+        </button>
+        <span className="truncate text-16 font-semibold text-primary">
+          {projectIdentifier}-{issueDetails?.sequence_id}
+        </span>
+      </div>
+      <div className="hidden items-center gap-4 md:flex">
         <Tooltip tooltipContent={t("common.close_peek_view")} isMobile={isMobile}>
           <button onClick={removeRoutePeekId}>
             <MoveRight className="h-4 w-4 text-tertiary hover:text-secondary" />
@@ -177,7 +193,7 @@ export const IssuePeekOverviewHeader = observer(function IssuePeekOverviewHeader
               onChange={(val: any) => setPeekMode(val)}
               customButton={
                 <Tooltip tooltipContent={t("common.toggle_peek_view_layout")} isMobile={isMobile}>
-                  <button type="button" className="">
+                  <button type="button" aria-label={t("common.toggle_peek_view_layout")}>
                     <currentMode.icon className="h-4 w-4 text-tertiary hover:text-secondary" />
                   </button>
                 </Tooltip>

@@ -11,6 +11,7 @@ import { InboxIcon } from "@plane/propel/icons";
 import { Breadcrumbs, Header } from "@plane/ui";
 // components
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
+import { PhoneBarButton } from "@/components/navigation/phone-bar";
 // local imports
 import { NotificationSidebarHeaderOptions } from "./options";
 
@@ -26,8 +27,9 @@ export const NotificationSidebarHeader = observer(function NotificationSidebarHe
 
   if (!workspaceSlug) return <></>;
   return (
-    <Header className="my-auto bg-surface-1">
-      <Header.LeftItem>
+    <Header className="qq-page-header my-auto bg-surface-1">
+      <Header.LeftItem className="flex-nowrap max-md:gap-1">
+        <PhoneBarButton />
         <Breadcrumbs>
           <Breadcrumbs.Item
             component={

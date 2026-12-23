@@ -41,7 +41,8 @@ function ProjectLayout({ params }: Route.ComponentProps) {
   return (
     <>
       {projectPreferences.navigationMode === "TABBED" && (
-        <div className="z-20">
+        // Phones have their own tabs, under the title (components/core/app-header.tsx).
+        <div className="z-20 hidden md:block">
           <Row className="flex h-header w-full items-center gap-2 border-b border-subtle bg-surface-1">
             <div className="flex h-full w-full items-center gap-2 divide-x divide-subtle">
               <div className="flex size-full flex-1 items-center gap-2">
@@ -59,7 +60,8 @@ function ProjectLayout({ params }: Route.ComponentProps) {
         {featureTitle ? (
           <div className="flex size-full min-h-0 min-w-0 flex-col">
             {projectPreferences.navigationMode !== "TABBED" && (
-              <header className="flex h-header shrink-0 items-center gap-3 border-b border-subtle bg-surface-1 px-4">
+              // Phones get the page's own title bar.
+              <header className="hidden h-header shrink-0 items-center gap-3 border-b border-subtle bg-surface-1 px-4 md:flex">
                 <nav aria-label="Project breadcrumb" className="flex min-w-0 items-center gap-2 text-13">
                   <Link
                     to={`/${workspaceSlug}/projects/${projectId}/issues/`}

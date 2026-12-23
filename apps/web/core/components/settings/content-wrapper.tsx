@@ -17,7 +17,8 @@ export const SettingsTitle = observer(function SettingsTitle() {
   const label = getSettingsNavLabel(pathname, workspaceSlug.toString(), projectId?.toString());
 
   return (
-    <div className="flex h-11 shrink-0 items-center border-b border-subtle px-page-x lg:px-8">
+    // Phones name the page in SettingsMobileNav.
+    <div className="hidden h-11 shrink-0 items-center border-b border-subtle px-page-x md:flex lg:px-8">
       <h1 className="flex items-center gap-1.5 text-14 font-semibold">
         <span className="text-tertiary">Settings</span>
         {label && (

@@ -17,7 +17,7 @@ import { closeWorkerCopy, wipeWorkerCopies, workerCopy } from "./worker-copy";
 export { isEdgeBackend } from "./config";
 export { edgePasswordAuth } from "./auth";
 
-const READY_TIMEOUT_MS = 20_000;
+const READY_CHECK_MS = 20_000;
 
 type TListener = (slug: string, event: TLocalEvent) => void;
 const listeners = new Set<TListener>();
@@ -34,16 +34,20 @@ export const onEdgeEvent = (listener: TListener) => {
 const api = createEdgeApi();
 let userId: string | undefined;
 
-const withTimeout = <T>(promise: Promise<T>, ms: number) =>
-  Promise.race([
-    promise,
-    new Promise<never>((_resolve, reject) =>
-      setTimeout(
-        () => reject(new EdgeHttpError(503, { error: "sync_unavailable", detail: "Could not load this workspace." })),
-        ms
-      )
-    ),
-  ]);
+/**
+ * Waits for the copy to hold data, however long a first load takes (a big workspace, a busy
+ * computer). It fails only when a check finds the copy cut off from the server.
+ */
+const waitUntilReady = async (copy: ILocalCopy) => {
+  const ready = copy.ready().then(() => true);
+  const nextCheck = () => new Promise<boolean>((resolve) => setTimeout(() => resolve(false), READY_CHECK_MS));
+  // oxlint-disable-next-line no-await-in-loop -- each check follows a wait
+  while (!(await Promise.race([ready, nextCheck()]))) {
+    // oxlint-disable-next-line no-await-in-loop -- as above
+    if ((await copy.status()) === "offline")
+      throw new EdgeHttpError(503, { error: "sync_unavailable", detail: "Could not load this workspace." });
+  }
+};
 
 export const edgeContext: TEdgeContext = {
   api: {
@@ -65,7 +69,7 @@ export const edgeContext: TEdgeContext = {
       subscribed.add(copy);
       copy.subscribe((event) => listeners.forEach((listener) => listener(slug, event)));
     }
-    await withTimeout(copy.ready(), READY_TIMEOUT_MS);
+    await waitUntilReady(copy);
     return copy;
   },
 };

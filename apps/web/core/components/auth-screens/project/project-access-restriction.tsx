@@ -8,6 +8,8 @@ import { observer } from "mobx-react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import { EmptyStateDetailed } from "@plane/propel/empty-state";
+// components
+import { LoadFailed } from "@/components/common/load-failed";
 
 type TProps = {
   isWorkspaceAdmin: boolean;
@@ -58,9 +60,10 @@ export const ProjectAccessRestriction = observer(function ProjectAccessRestricti
     );
   }
 
-  // Show empty state screen if:
-  // - Project not found (404 Not Found)
-  // - Any other error status code
+  // Any other error says nothing about the project itself.
+  if (errorStatusCode !== undefined && errorStatusCode !== 404) return <LoadFailed />;
+
+  // Project not found (404 Not Found)
   return (
     <div className="grid h-full w-full place-items-center bg-surface-1">
       <EmptyStateDetailed

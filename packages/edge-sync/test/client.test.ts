@@ -293,6 +293,8 @@ describe("sync client", () => {
   });
 
   it("refreshes only the rows an edit touched, ending with what a full rebuild gives", async () => {
+    // A waiting create takes its dates from the clock each time it is applied, so the clock stands still here.
+    vi.useFakeTimers({ toFake: ["Date"] });
     const t = await setup();
     const socket = await goLive(t);
     await seed(t, socket);

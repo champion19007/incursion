@@ -1,8 +1,8 @@
 name: Self-host image
 
 # Builds the self-hosted image (apps/edge/selfhost/Dockerfile) and runs deploy/docker/smoke.sh
-# against it. On main and on version tags it then publishes ghcr.io/<owner>/incursion for
-# linux/amd64 and linux/arm64: `latest` from main, `X.Y.Z` from tag vX.Y.Z.
+# against it, then builds it for linux/amd64 and linux/arm64. On main and on version tags it also
+# publishes that as ghcr.io/<owner>/incursion: `latest` from main, `X.Y.Z` from tag vX.Y.Z.
 
 on:
   workflow_dispatch:
@@ -71,10 +71,9 @@ jobs:
           deploy/docker/upgrade-test.sh incursion:previous incursion:ci
 
   publish:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     needs: smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
@@ -100,7 +99,7 @@ jobs:
           context: .
           file: apps/edge/selfhost/Dockerfile
           platforms: linux/amd64,linux/arm64
-          push: true
+          push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.tags.outputs.tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

@@ -215,7 +215,7 @@ function Snippet({ hint, label, text }: { hint: string; label: string; text: str
     <div>
       <p className="mb-2 text-body-sm-regular text-secondary">{hint}</p>
       <div className="overflow-hidden rounded-md border border-subtle bg-layer-1">
-        <div className="flex items-center justify-between border-b border-subtle px-3 py-1.5">
+        <div className="flex items-center justify-between gap-3 border-b border-subtle px-3 py-1.5">
           <span className="text-caption-md-medium text-tertiary">{label}</span>
           <button
             type="button"

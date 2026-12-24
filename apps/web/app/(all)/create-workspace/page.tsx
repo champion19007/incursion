@@ -14,8 +14,8 @@ import { PlaneLogo } from "@plane/propel/icons";
 import { ORGANIZATION_SIZE } from "@plane/constants";
 import type { IWorkspace } from "@plane/types";
 // assets
-import WorkspaceCreationDisabled from "@/app/assets/workspace/workspace-creation-disabled.png?url";
 // components
+import { StatusPage } from "@/components/common/status-page";
 import { CreateWorkspaceForm } from "@/components/workspace/create-workspace-form";
 // hooks
 import { useUser, useUserProfile } from "@/hooks/store/user";
@@ -57,6 +57,24 @@ const CreateWorkspacePage = observer(function CreateWorkspacePage() {
     await updateUserProfile({ last_workspace_id: workspace.id }).then(() => router.push(`/${workspace.slug}`));
   };
 
+  if (isWorkspaceCreationDisabled)
+    return (
+      <AuthenticationWrapper>
+        <StatusPage
+          scene="locked"
+          title={t("workspace_creation.errors.creation_disabled.title")}
+          description={t("workspace_creation.errors.creation_disabled.description")}
+        >
+          <Button variant="primary" size="lg" onClick={() => router.back()}>
+            {t("common.go_back")}
+          </Button>
+          <a href={getMailtoHref()} className={getButtonStyling("secondary", "lg")}>
+            {t("workspace_creation.errors.creation_disabled.request_button")}
+          </a>
+        </StatusPage>
+      </AuthenticationWrapper>
+    );
+
   return (
     <AuthenticationWrapper>
       <div className="flex h-full flex-col gap-y-2 overflow-hidden bg-surface-1 sm:flex-row sm:gap-y-0">
@@ -73,40 +91,16 @@ const CreateWorkspacePage = observer(function CreateWorkspacePage() {
           </div>
         </div>
         <div className="relative flex h-full justify-center px-8 pb-8 sm:w-10/12 sm:items-center sm:justify-start sm:p-0 sm:pr-[8.33%] md:w-9/12 lg:w-4/5">
-          {isWorkspaceCreationDisabled ? (
-            <div className="flex h-full w-4/5 flex-col items-center justify-center gap-1 text-16 font-medium">
-              <img
-                src={WorkspaceCreationDisabled}
-                className="mb-4 h-full w-full object-contain"
-                alt="Workspace creation disabled"
+          <div className="w-full space-y-7 sm:space-y-10">
+            <h4 className="text-20 font-semibold">{t("workspace_creation.heading")}</h4>
+            <div className="sm:w-3/4 md:w-2/5">
+              <CreateWorkspaceForm
+                onSubmit={onSubmit}
+                defaultValues={defaultValues}
+                setDefaultValues={setDefaultValues}
               />
-              <div className="text-center text-16 font-medium">
-                {t("workspace_creation.errors.creation_disabled.title")}
-              </div>
-              <p className="text-center text-13 break-words text-tertiary">
-                {t("workspace_creation.errors.creation_disabled.description")}
-              </p>
-              <div className="mt-6 flex gap-4">
-                <Button variant="primary" onClick={() => router.back()}>
-                  {t("common.go_back")}
-                </Button>
-                <a href={getMailtoHref()} className={getButtonStyling("secondary", "base")}>
-                  {t("workspace_creation.errors.creation_disabled.request_button")}
-                </a>
-              </div>
             </div>
-          ) : (
-            <div className="w-full space-y-7 sm:space-y-10">
-              <h4 className="text-20 font-semibold">{t("workspace_creation.heading")}</h4>
-              <div className="sm:w-3/4 md:w-2/5">
-                <CreateWorkspaceForm
-                  onSubmit={onSubmit}
-                  defaultValues={defaultValues}
-                  setDefaultValues={setDefaultValues}
-                />
-              </div>
-            </div>
-          )}
+          </div>
         </div>
       </div>
     </AuthenticationWrapper>

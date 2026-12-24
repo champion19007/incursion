@@ -10,18 +10,13 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import useSWR from "swr";
 // ui
-import { LogOut } from "lucide-react";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { Button, getButtonStyling } from "@plane/propel/button";
-import { PlaneLogo } from "@plane/propel/icons";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { Tooltip } from "@plane/propel/tooltip";
-import { cn } from "@plane/utils";
-// assets
-import WorkSpaceNotAvailable from "@/app/assets/workspace/workspace-not-available.png?url";
 // components
 import { LoadFailed } from "@/components/common/load-failed";
 import { LogoSpinner } from "@/components/common/logo-spinner";
+import { StatusPage } from "@/components/common/status-page";
 // constants
 import {
   WORKSPACE_MEMBERS,
@@ -41,7 +36,6 @@ import { useProjectState } from "@/hooks/store/use-project-state";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
 import { useBackgroundPrefetch } from "@/hooks/use-background-prefetch";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 interface IWorkspaceAuthWrapper {
   children: ReactNode;
@@ -53,14 +47,13 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
   // router params
   const { workspaceSlug } = useParams();
   // store hooks
-  const { signOut, data: currentUser } = useUser();
+  const { signOut } = useUser();
   const { fetchPartialProjects } = useProject();
   const { fetchFavorite } = useFavorite();
   const {
     workspace: { fetchWorkspaceMembers },
   } = useMember();
   const { workspaces, fetchSidebarNavigationPreferences, fetchProjectNavigationPreferences } = useWorkspace();
-  const { isMobile } = usePlatformOS();
   const {
     loader,
     workspaceInfoBySlug,
@@ -162,60 +155,32 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
   // if workspaces are there and we are trying to access the workspace that we are not part of then show the existing workspaces
   if (currentWorkspace === undefined && !currentWorkspaceInfo) {
     return (
-      <div className="relative flex h-full w-full flex-col items-center justify-center bg-surface-2">
-        <div className="relative container mx-auto flex h-full w-full flex-col overflow-hidden overflow-y-auto px-5 py-14 md:px-0">
-          <div className="relative flex flex-shrink-0 items-center justify-between gap-4">
-            <div className="z-10 flex-shrink-0 bg-surface-2 py-4">
-              <PlaneLogo className="h-9 w-auto text-primary" />
-            </div>
-            <div className="relative flex items-center gap-2">
-              <div className="text-13 font-medium">{currentUser?.email}</div>
-              <button
-                type="button"
-                aria-label="Sign out"
-                className="relative flex h-6 w-6 flex-shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-sm hover:bg-layer-1"
-                onClick={handleSignOut}
-              >
-                <Tooltip tooltipContent={"Sign out"} position="top" className="ml-2" isMobile={isMobile}>
-                  <LogOut size={14} />
-                </Tooltip>
-              </button>
-            </div>
-          </div>
-          <div className="relative flex h-full w-full flex-grow flex-col items-center justify-center space-y-3">
-            <div className="relative flex-shrink-0">
-              <img
-                src={WorkSpaceNotAvailable}
-                className="h-[220px] object-contain object-center"
-                alt="Incursion logo"
-              />
-            </div>
-            <h3 className="text-center text-16 font-semibold">Workspace not found</h3>
-            <p className="text-center text-13 text-secondary">
-              No workspace found with the URL. It may not exist or you lack authorization to view it.
-            </p>
-            <div className="flex items-center justify-center gap-2 pt-4">
-              {allWorkspaces && allWorkspaces.length > 0 && (
-                <Link href="/" className={cn(getButtonStyling("primary", "base"))}>
-                  Go Home
-                </Link>
-              )}
-              {allWorkspaces?.length > 0 && (
-                <Link href="/settings/profile/general/" className={cn(getButtonStyling("secondary", "base"))}>
-                  Visit Profile
-                </Link>
-              )}
-              {allWorkspaces && allWorkspaces.length === 0 && (
-                <Link href="/create-workspace/" className={cn(getButtonStyling("secondary", "base"))}>
-                  Create new workspace
-                </Link>
-              )}
-            </div>
-          </div>
-
-          <div className="absolute top-0 bottom-0 left-4 w-0 bg-layer-1 md:w-0.5" />
-        </div>
-      </div>
+      <StatusPage
+        scene="missing"
+        title="Workspace not found"
+        description="There is no workspace at this address, or you don’t have access to it."
+      >
+        {allWorkspaces && allWorkspaces.length > 0 && (
+          <Link href="/" className={getButtonStyling("primary", "lg")}>
+            Go to home
+          </Link>
+        )}
+        {allWorkspaces?.length > 0 && (
+          <Link href="/settings/profile/general/" className={getButtonStyling("secondary", "lg")}>
+            Your profile
+          </Link>
+        )}
+        {allWorkspaces?.length === 0 && (
+          <>
+            <Link href="/create-workspace/" className={getButtonStyling("primary", "lg")}>
+              Create new workspace
+            </Link>
+            <Button variant="secondary" size="lg" onClick={handleSignOut}>
+              Sign out
+            </Button>
+          </>
+        )}
+      </StatusPage>
     );
   }
 
@@ -230,30 +195,19 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
   // while user does not have access to view that workspace
   if (currentWorkspaceInfo === undefined) {
     return (
-      <div className={`h-screen w-full overflow-hidden bg-surface-1`}>
-        <div className="grid h-full place-items-center p-4">
-          <div className="space-y-8 text-center">
-            <div className="space-y-2">
-              <h3 className="text-16 font-semibold">Not Authorized!</h3>
-              <p className="mx-auto w-1/2 text-13 text-secondary">
-                You{"'"}re not a member of this workspace. Please contact the workspace admin to get an invitation or
-                check your pending invitations.
-              </p>
-            </div>
-            <div className="flex items-center justify-center gap-2">
-              <Link href="/invitations">
-                <span>
-                  <Button variant="secondary">Check pending invites</Button>
-                </span>
-              </Link>
-              <Link href="/create-workspace">
-                <span>
-                  <Button variant="primary">Create new workspace</Button>
-                </span>
-              </Link>
-            </div>
-          </div>
-        </div>
+      <div className="h-screen w-full">
+        <StatusPage
+          scene="locked"
+          title="You’re not a member of this workspace"
+          description="Ask its admin for an invitation, or look through the ones you have."
+        >
+          <Link href="/invitations" className={getButtonStyling("secondary", "lg")}>
+            See your invitations
+          </Link>
+          <Link href="/create-workspace" className={getButtonStyling("primary", "lg")}>
+            Create new workspace
+          </Link>
+        </StatusPage>
       </div>
     );
   }

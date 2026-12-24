@@ -34,7 +34,7 @@ const WorkspaceSettingLayout = observer(function WorkspaceSettingLayout({ params
     isAuthorized = WORKSPACE_SETTINGS_ACCESS[accessKey]?.includes(userWorkspaceRole as EUserWorkspaceRoles);
   }
 
-  if (workspaceUserInfo && !isAuthorized) return <NotAuthorizedView section="settings" className="h-auto" />;
+  if (workspaceUserInfo && !isAuthorized) return <NotAuthorizedView />;
   return <Outlet />;
 });
 

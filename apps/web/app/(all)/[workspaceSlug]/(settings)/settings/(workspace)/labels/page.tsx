@@ -54,7 +54,7 @@ function WorkspaceLabelsPage() {
     await data.mutate();
   };
 
-  if (workspaceUserInfo && !isAdmin) return <NotAuthorizedView section="settings" className="h-auto" />;
+  if (workspaceUserInfo && !isAdmin) return <NotAuthorizedView />;
   const total = data.data?.projects ?? 0;
 
   return (

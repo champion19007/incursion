@@ -50,6 +50,9 @@ const getWorker = () => {
   return worker;
 };
 
+/** Starts the worker, which loads its database engine, ahead of the first call. */
+export const startWorker = () => void getWorker();
+
 const call = <T>(slug: string, method: string, args: unknown[] = []) =>
   new Promise<T>((resolve, reject) => {
     const id = ++nextId;

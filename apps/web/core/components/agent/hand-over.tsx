@@ -88,7 +88,7 @@ export const HandOver = observer(function HandOver({
   workspaceSlug: string;
 }) {
   const [isChoosing, setIsChoosing] = useState(false);
-  const { joinedProjectIds, getProjectById } = useProject();
+  const { joinedProjectIds, getProjectById, fetchStatus } = useProject();
   const projects = joinedProjectIds.flatMap((id) => getProjectById(id) ?? []);
   const withIntake = projects.filter((project) => project.inbox_view);
   const link = (to: string, label: string) => (
@@ -124,6 +124,7 @@ export const HandOver = observer(function HandOver({
       title: "Signals",
       about: "Finds what people keep asking for in the requests that reach a project's intake.",
       icon: Radar,
+      // Nothing until the projects are here: before that, none of them seems to have intake.
       action:
         withIntake.length > 0 ? (
           <CustomMenu
@@ -142,7 +143,7 @@ export const HandOver = observer(function HandOver({
             ))}
           </CustomMenu>
         ) : (
-          link("projects/", "Turn on intake in a project")
+          fetchStatus && link("projects/", "Turn on intake in a project")
         ),
     },
     {

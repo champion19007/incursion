@@ -123,7 +123,7 @@ catalog:
   "helmet": "^7.1.0"
   "highlight.js": "^11.12.0"
   "husky": "9.1.7"
-  "i18next": "25.10.9"
+  "i18next": "26.7.2"
   "i18next-icu": "2.7.1"
   "i18next-resources-to-backend": "1.3.0"
   "ioredis": "5.7.0"
@@ -260,6 +260,9 @@ overrides:
   proxy-addr: 2.0.8
   compression: "catalog:"
   source-map-js: 1.2.2
+  # react-pdf-html asks for node-html-parser 6, whose css-select, css-what and domutils have known flaws.
+  node-html-parser: 9.0.23
+  "css-what@6": 8.1.0
   # Prototype pollution and unbounded query-cache growth, both reachable as DoS
   # (CVE-2026-73088 / CVE-2026-73089). browserslist is build tooling only
   # (babel/postcss/vite), but the runtime images copy node_modules wholesale, so

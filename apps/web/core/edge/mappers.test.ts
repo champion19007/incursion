@@ -99,6 +99,7 @@ describe("live refresh", () => {
       modules: false,
       views: false,
       notifications: false,
+      docs: false,
       goals: false,
       costs: false,
       portfolio: false,
@@ -107,6 +108,7 @@ describe("live refresh", () => {
     expect(refreshPlan(["agile_config"])).toMatchObject({ agile: true, goals: false });
     expect(refreshPlan(["goal"])).toMatchObject({ portfolio: true, goals: true });
     expect(refreshPlan(["checklist_item"])).toMatchObject({ checklist: true, workItems: false });
+    expect(refreshPlan(["page"])).toMatchObject({ docs: true, workItems: false });
     expect(refreshPlan(["goal_metric"])).toMatchObject({ goals: true, costs: false });
     expect(refreshPlan(["expense"])).toMatchObject({ costs: true, workItems: false });
     expect(refreshPlan(["project_member"])).toMatchObject({ projects: true, members: true, workItems: false });

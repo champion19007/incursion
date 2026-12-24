@@ -23,7 +23,7 @@ const prefetchedProjects = new Set<string>();
 const quietly = (promise: Promise<unknown> | undefined) => void promise?.catch(() => undefined);
 
 export const useBackgroundPrefetch = (workspaceSlug: string | undefined) => {
-  const { workspaceProjectIds, getPartialProjectById } = useProject();
+  const { workspaceProjectIds, getPartialProjectById, fetchStatus } = useProject();
   const { fetchAllCycles } = useCycle();
   const { fetchModules } = useModule();
   const { fetchViews } = useProjectView();
@@ -31,11 +31,14 @@ export const useBackgroundPrefetch = (workspaceSlug: string | undefined) => {
   const { fetchProjectLabels } = useLabel();
   const projectPageStore = usePageStore(EPageStoreType.PROJECT);
 
-  // Its own step: it must not wait for, or be cancelled by, changes to the project list.
+  // Once the workspace's data is here, so hundreds of page files never hold the first screen back.
+  // Its own step: later changes to the project list must not cancel or repeat it.
+  const isLoaded = !!fetchStatus;
   useEffect(() => {
+    if (!isLoaded) return;
     const id = requestIdle(preloadPages, { timeout: 2000 });
     return () => cancelIdle(id);
-  }, []);
+  }, [isLoaded]);
 
   useEffect(() => {
     if (!workspaceSlug || !workspaceProjectIds || workspaceProjectIds.length === 0) return;

@@ -78,20 +78,12 @@ export const PageRoot = observer(function PageRoot(props: TPageRootProps) {
     updatePageDescription: handlers.updateDescription,
   });
 
-  const handleEditorReady = useCallback(
-    (status: boolean) => {
-      setEditorReady(status);
-      if (editorRef.current && !page.editor.editorRef) {
-        setEditorRef(editorRef.current);
-      }
-    },
-    [page.editor.editorRef, setEditorRef]
-  );
-
+  // The ref is a new object for each editor, and the one from before the editor is ready does nothing.
+  // So the toolbar, the outline and Export get it again each time an editor becomes ready.
   useEffect(() => {
     const timer = setTimeout(() => setEditorRef(editorRef.current), 0);
     return () => clearTimeout(timer);
-  }, [isContentEditable, setEditorRef]);
+  }, [editorReady, isContentEditable, setEditorRef]);
 
   // Get extensions and navigation logic from hook
   const {
@@ -172,7 +164,7 @@ export const PageRoot = observer(function PageRoot(props: TPageRootProps) {
           customRealtimeEventHandlers={mergedCustomEventHandlers}
           editorReady={editorReady}
           editorForwardRef={editorRef}
-          handleEditorReady={handleEditorReady}
+          handleEditorReady={setEditorReady}
           handleOpenNavigationPane={handleOpenNavigationPane}
           handlers={handlers}
           isNavigationPaneOpen={isNavigationPaneOpen}

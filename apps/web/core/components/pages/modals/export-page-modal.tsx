@@ -7,7 +7,7 @@
 import { useState } from "react";
 import type { PageProps } from "@react-pdf/renderer";
 import { pdf } from "@react-pdf/renderer";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { useParams } from "react-router";
 // plane editor
 import type { EditorRefApi } from "@plane/editor";
@@ -108,7 +108,7 @@ export function ExportPageModal(props: Props) {
   // params
   const { workspaceSlug, projectId } = useParams();
   // form info
-  const { control, reset, watch } = useForm<TFormValues>({
+  const { control, reset } = useForm<TFormValues>({
     defaultValues,
   });
   // parse editor content
@@ -117,14 +117,17 @@ export function ExportPageModal(props: Props) {
     workspaceSlug: workspaceSlug ?? "",
   });
   // derived values
-  const selectedExportFormat = watch("export_format");
-  const selectedPageFormat = watch("page_format");
-  const selectedContentVariety = watch("content_variety");
+  const [selectedExportFormat, selectedPageFormat, selectedContentVariety] = useWatch({
+    control,
+    name: ["export_format", "page_format", "content_variety"],
+  });
   const isPDFSelected = selectedExportFormat === "pdf";
-  const fileName = pageTitle
-    ?.toLowerCase()
-    ?.replace(/[^a-z0-9-_]/g, "-")
-    .replace(/-+/g, "-");
+  // A title with no Latin letters or digits (or no title) leaves only dashes.
+  const fileName =
+    pageTitle
+      ?.toLowerCase()
+      .replace(/[^a-z0-9_]+/g, "-")
+      .replace(/^-|-$/g, "") || "untitled";
   // handle modal close
   const handleClose = () => {
     onClose();
@@ -156,7 +159,7 @@ export function ExportPageModal(props: Props) {
       const blob = await pdf(<PDFDocument content={parsedPageContent} pageFormat={selectedPageFormat} />).toBlob();
       initiateDownload(blob, `${fileName}-${selectedPageFormat.toString().toLowerCase()}.pdf`);
     } catch (error) {
-      throw new Error(`Error in exporting as a PDF: ${error}`);
+      throw new Error(`Error in exporting as a PDF: ${error}`, { cause: error });
     }
   };
   // handle export as markdown
@@ -171,7 +174,7 @@ export function ExportPageModal(props: Props) {
       const blob = new Blob([parsedMarkdownContent], { type: "text/markdown" });
       initiateDownload(blob, `${fileName}.md`);
     } catch (error) {
-      throw new Error(`Error in exporting as markdown: ${error}`);
+      throw new Error(`Error in exporting as markdown: ${error}`, { cause: error });
     }
   };
   // handle export

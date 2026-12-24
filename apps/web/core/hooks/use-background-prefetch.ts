@@ -8,9 +8,7 @@
 // pre-warms the stores of the first projects during idle time, so screens open without waiting.
 
 import { useEffect } from "react";
-import { EIssuesStoreType } from "@plane/types";
 import { useCycle } from "@/hooks/store/use-cycle";
-import { useIssues } from "@/hooks/store/use-issues";
 import { useLabel } from "@/hooks/store/use-label";
 import { useModule } from "@/hooks/store/use-module";
 import { EPageStoreType, usePageStore } from "@/hooks/store/use-page-store";
@@ -32,7 +30,6 @@ export const useBackgroundPrefetch = (workspaceSlug: string | undefined) => {
   const { fetchProjectStates } = useProjectState();
   const { fetchProjectLabels } = useLabel();
   const projectPageStore = usePageStore(EPageStoreType.PROJECT);
-  const { issues: projectIssueStore } = useIssues(EIssuesStoreType.PROJECT);
 
   // Its own step: it must not wait for, or be cancelled by, changes to the project list.
   useEffect(() => {
@@ -84,8 +81,8 @@ export const useBackgroundPrefetch = (workspaceSlug: string | undefined) => {
           quietly(projectPageStore.fetchPagesList(workspaceSlug, projectId));
         }
 
-        // Prefetch the first page of work items
-        quietly(projectIssueStore.fetchIssuesWithExistingPagination(workspaceSlug, projectId, "mutation"));
+        // Not the work items: their store holds one project's list, the one on screen, and would
+        // show another project's in its place.
       }
     });
 
@@ -113,6 +110,5 @@ export const useBackgroundPrefetch = (workspaceSlug: string | undefined) => {
     fetchProjectStates,
     fetchProjectLabels,
     projectPageStore,
-    projectIssueStore,
   ]);
 };

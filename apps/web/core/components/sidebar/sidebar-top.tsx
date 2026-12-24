@@ -44,7 +44,7 @@ export const SidebarTop = observer(function SidebarTop({ onCustomize }: { onCust
     { label: "Inbox", href: `/${slug}/notifications/`, icon: InboxIcon, isActive: isNotificationsPath, count: unread },
     { label: "Reviews", href: `/${slug}/reviews/`, icon: ReviewsIcon, isActive: isReviewsPath },
     { label: "Docs", href: `/${slug}/docs/`, icon: DocsIcon, isActive: isDocsPath },
-    { label: "AI agent", href: `/${slug}/agent/`, icon: AgentIcon, isActive: isAgentPath },
+    { label: "Workbench", href: `/${slug}/agent/`, icon: AgentIcon, isActive: isAgentPath },
   ];
 
   return (

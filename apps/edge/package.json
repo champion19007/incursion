@@ -20,9 +20,11 @@
     "smoke": "node smoke/two-clients.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "catalog:",
     "@plane/edge-sync": "workspace:*",
     "aws4fetch": "catalog:",
     "markdown-it": "catalog:",
+    "openai": "catalog:",
     "yjs": "catalog:"
   },
   "devDependencies": {

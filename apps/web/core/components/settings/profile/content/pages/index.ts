@@ -6,6 +6,7 @@
 
 // plane imports
 import type { TProfileSettingsTabs } from "@plane/types";
+import { AiProfileSettings } from "./ai";
 import { APITokensProfileSettings } from "./api-tokens";
 import { GeneralProfileSettings } from "./general";
 import { NotificationsProfileSettings } from "./notifications";
@@ -17,5 +18,6 @@ export const PROFILE_SETTINGS_PAGES_MAP: Record<TProfileSettingsTabs, React.FC> 
   preferences: PreferencesProfileSettings,
   notifications: NotificationsProfileSettings,
   security: SecurityProfileSettings,
+  ai: AiProfileSettings,
   "api-tokens": APITokensProfileSettings,
 };

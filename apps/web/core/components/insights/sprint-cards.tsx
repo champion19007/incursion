@@ -253,7 +253,7 @@ export function GanttCard({ cycles }: { cycles: TInsights["cycles"] }) {
       legend={[
         { label: "Sprint dates", color: "var(--bg-layer-3-active)" },
         { label: "Work done", color: CHART.done },
-        { label: "Today", color: "var(--bg-danger-primary)" },
+        { label: "Today", color: "var(--txt-danger-secondary)" },
       ]}
       table={{
         head: ["Sprint", "Starts", "Ends", "Done"],
@@ -279,7 +279,7 @@ export function GanttCard({ cycles }: { cycles: TInsights["cycles"] }) {
               </span>
               {gantt.today !== null && (
                 <span
-                  className="absolute -inset-y-1 w-0.5 bg-danger-primary"
+                  className="absolute -inset-y-1 w-0.5 bg-[var(--txt-danger-secondary)]"
                   style={{ left: `${gantt.today}%` }}
                   title={`Today, ${today()}`}
                 />

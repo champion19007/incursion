@@ -36,7 +36,7 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
 
   // Filter static navigation items based on personal preferences
   const filteredStaticNavigationItems = useMemo(() => {
-    // Home sits with Inbox, Docs and AI agent at the top of the sidebar (sidebar-top.tsx).
+    // Home sits with Inbox, Docs and Workbench at the top of the sidebar (sidebar-top.tsx).
     const items = WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS_LINKS.filter((item) => item.key !== "home");
     const personalItems: Array<(typeof items)[0] & { sort_order: number }> = [];
 
@@ -67,7 +67,7 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
           highlight: item.key === "views" ? isViewsActive : item.highlight,
           sort_order: preference ? preference.sort_order : 0,
         };
-      }).sort((a, b) => a.sort_order - b.sort_order),
+      }).toSorted((a, b) => a.sort_order - b.sort_order),
     [workspacePreferences]
   );
 

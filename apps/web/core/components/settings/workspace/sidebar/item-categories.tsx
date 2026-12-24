@@ -8,7 +8,7 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import { usePathname } from "next/navigation";
 import { useNavigate, useParams } from "react-router";
-import { Bell, KeyRound, ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
+import { Bell, KeyRound, ShieldCheck, SlidersHorizontal, Sparkles, UserRound } from "lucide-react";
 // plane imports
 import { EUserPermissionsLevel } from "@plane/constants";
 import { SearchIcon } from "@plane/propel/icons";
@@ -32,6 +32,7 @@ const ACCOUNT_SETTINGS_ICONS: Record<TProfileSettingsTabs, typeof Bell> = {
   preferences: SlidersHorizontal,
   notifications: Bell,
   security: ShieldCheck,
+  ai: Sparkles,
   "api-tokens": KeyRound,
 };
 

@@ -69,6 +69,7 @@ export const SETTINGS_NAV_GROUPS: TSettingsNavGroup[] = [
       ),
       account("notifications", "Notifications", "email desktop mentions comments"),
       account("security", "Security and sessions", "password sign out devices"),
+      account("ai", "AI agent", "key model claude anthropic openai gpt google gemini assistant"),
       account("api-tokens", "API tokens", "key mcp developer"),
     ],
   },

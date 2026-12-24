@@ -61,7 +61,7 @@ export function HealthCards({ budget, health }: { budget: ProjectBudget; health:
     <section aria-label="Budget health" className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map(([label, value, note]) => (
-          <div key={label} className="min-w-0 rounded-lg border border-subtle bg-surface-1 p-4">
+          <div key={label} className="min-w-0 rounded-lg border border-subtle bg-surface-1 p-4 dark:bg-layer-2">
             <h2 className="text-12 text-secondary">{label}</h2>
             <p className="mt-1 text-20 font-semibold break-words text-primary tabular-nums">{value}</p>
             {note && <p className="mt-1 text-12 text-tertiary">{note}</p>}

@@ -17,6 +17,7 @@ import { BrandLogo } from "@/components/common/brand-logo";
 import { ExistingIssuesListModal } from "@/components/core/modals/existing-issues-list-modal";
 import { planningButton, planningPrimaryButton } from "@/components/planning/styles";
 import { IssueService } from "@/services/issue";
+import { ReviewAgent } from "./review-agent";
 import { CHECKS, DiffSize, getJson, StageIcon, VERDICTS } from "./review-marks";
 import { checksOf, HOSTS, hostName, reference, STAGES, stageOf, type TReview, type TReviewDetail } from "./reviews";
 
@@ -379,6 +380,8 @@ export function ReviewDetail({
                   </a>
                 </Card>
               </div>
+
+              {review.provider === "github" && <ReviewAgent workspaceSlug={workspaceSlug} review={review} />}
 
               <section className="mt-10" aria-label="Description">
                 <h2 className="border-b border-subtle pb-2.5 text-13 font-semibold text-primary">Description</h2>

@@ -553,7 +553,14 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
       </header>
 
       <div className="flex-1 overflow-auto px-5 pb-5">
-        {data.error && <p className="text-13 text-danger-primary">Could not load objectives. Check your connection.</p>}
+        {data.error && (
+          <p role="alert" className="text-13 text-secondary">
+            Could not load objectives. Check your connection.{" "}
+            <button type="button" className="font-medium text-primary underline" onClick={() => void data.mutate()}>
+              Try again
+            </button>
+          </p>
+        )}
         {!data.data && !data.error && <p className="text-13 text-secondary">Loading objectives…</p>}
         {view === "roadmap" ? (
           <Roadmap epics={epics} initiatives={shownObjectives} />
@@ -617,7 +624,7 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
               return (
                 <li
                   key={initiative.id}
-                  className="shadow-sm flex flex-col gap-3 rounded-lg border border-subtle bg-surface-1 p-4"
+                  className="shadow-sm flex flex-col gap-3 rounded-lg border border-subtle bg-surface-1 p-4 dark:bg-layer-2"
                 >
                   <div className="flex items-center gap-2">
                     <HealthBadge health={healthOf(initiative)} />
@@ -662,7 +669,7 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
                     )}
                   </div>
                   <div className="flex items-center gap-2">
-                    <Person name={nameOf(initiative.owner_id)} src={owner?.avatar_url} />
+                    {owner && <Person name={nameOf(initiative.owner_id)} src={owner.avatar_url} />}
                     <Teams ids={teamsOf(initiative, epicById)} nameOf={(id) => getProjectById(id)?.name ?? id} />
                   </div>
                   {initiative.description && <p className="text-13 text-secondary">{initiative.description}</p>}

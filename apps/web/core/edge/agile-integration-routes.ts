@@ -26,7 +26,7 @@ const PROVIDERS = new Set(["github", "gitlab", "bitbucket", "gogs", "slack"]);
 const CHAT_URLS = [
   /^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9_/-]{10,200}$/,
   /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d{5,30}\/[A-Za-z0-9_-]{20,100}$/,
-  /^https:\/\/[a-z0-9-]+\.webhook\.office\.com\/webhookb2\/[A-Za-z0-9@/_-]{20,500}$/,
+  /^https:\/\/[a-z0-9.-]+\.environment\.api\.powerplatform\.com(:443)?\/powerautomate\/[\w/-]{10,300}\/triggers\/manual\/paths\/invoke\?[\w=&%./~-]{10,500}$/,
 ];
 const REPOSITORY_HINT = "Enter the exact provider repository path, such as owner/repository.";
 

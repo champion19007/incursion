@@ -8,21 +8,28 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { Link } from "react-router";
-import { ClipboardList, FileSpreadsheet, KeyRound, Search, Webhook, type LucideIcon } from "lucide-react";
+import { ArrowRight, ClipboardList, FileSpreadsheet, KeyRound, Search, Webhook, type LucideIcon } from "lucide-react";
 import { BrandLogo, LOGO_TILE, type TBrand } from "@/components/common/brand-logo";
+import { ConnectDialog, type TSetup } from "@/components/integrations/connect-dialog";
 import { WorkspacePageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
 
 /** `logos` are brands; an icon stands for what has none (a file format, our own API). */
-type TIntegration = { logos: (TBrand | LucideIcon)[]; name: string; what: string; where: string; href?: string };
+type TIntegration = { logos: (TBrand | LucideIcon)[]; name: string; what: string } & (
+  | { href: string }
+  | { setup: TSetup }
+);
+
+const CARD =
+  "group flex h-full w-full flex-col rounded-xl border border-subtle bg-layer-2 p-4 text-left outline-none transition-colors hover:border-strong hover:bg-layer-2-hover focus-visible:border-strong focus-visible:bg-layer-2-hover";
 
 /** Workspace features > Integrations: a searchable catalog, grouped like Shortcut's, of what really connects today. */
 function IntegrationsPage() {
   const { workspaceSlug } = useParams();
   const slug = workspaceSlug?.toString() ?? "";
   const [query, setQuery] = useState("");
-  const inProject = "Each project: Agile planning > Connections";
+  const [open, setOpen] = useState<{ name: string; setup: TSetup } | null>(null);
   const groups: { title: string; items: TIntegration[] }[] = [
     {
       title: "Code",
@@ -31,38 +38,38 @@ function IntegrationsPage() {
           logos: ["github"],
           name: "GitHub",
           what: "Pull requests show in Reviews, link to the work items they mention and move them along.",
-          where: inProject,
+          setup: "github",
         },
         {
           logos: ["gitlab"],
           name: "GitLab",
           what: "Merge requests show in Reviews, link to work items and close them when merged.",
-          where: inProject,
+          setup: "gitlab",
         },
         {
           logos: ["bitbucket"],
           name: "Bitbucket",
           what: "Pull requests show in Reviews, link to work items and close them when merged.",
-          where: inProject,
+          setup: "bitbucket",
         },
         {
           logos: ["gitea", "gogs"],
           name: "Gitea and Gogs",
           what: "Self-hosted Git: the same Reviews and linking as GitHub.",
-          where: inProject,
+          setup: "gogs",
         },
       ],
     },
     {
       title: "Communication",
       items: [
-        { logos: ["slack"], name: "Slack", what: "Posts a project's changes to a channel.", where: inProject },
-        { logos: ["discord"], name: "Discord", what: "Posts a project's changes to a channel.", where: inProject },
+        { logos: ["slack"], name: "Slack", what: "Posts a project's changes to a channel.", setup: "slack" },
+        { logos: ["discord"], name: "Discord", what: "Posts a project's changes to a channel.", setup: "slack" },
         {
           logos: ["teams"],
           name: "Microsoft Teams",
           what: "Posts a project's changes to a channel.",
-          where: inProject,
+          setup: "slack",
         },
       ],
     },
@@ -73,13 +80,13 @@ function IntegrationsPage() {
           logos: ["zapier", "make", "n8n"],
           name: "Zapier, Make and n8n",
           what: "A secret address per project creates work items from any automation tool.",
-          where: "Each project: General > Create work items from other tools",
+          setup: "inbound",
         },
         {
           logos: ["sentry", ClipboardList],
           name: "Sentry and forms",
           what: "Errors and form answers become work items through the same address.",
-          where: "Each project: General > Create work items from other tools",
+          setup: "inbound",
         },
       ],
     },
@@ -90,7 +97,6 @@ function IntegrationsPage() {
           logos: ["trello", "jira", "asana", "pivotal", FileSpreadsheet, "github"],
           name: "Trello, Jira, Asana, Pivotal, CSV and GitHub",
           what: "Brings existing work into a project.",
-          where: "Workspace > Imports",
           href: `/${slug}/settings/imports`,
         },
       ],
@@ -102,14 +108,12 @@ function IntegrationsPage() {
           logos: [Webhook],
           name: "Webhooks",
           what: "Sends workspace events to any address you choose.",
-          where: "Workspace > Webhooks and API",
           href: `/${slug}/settings/webhooks`,
         },
         {
           logos: [KeyRound, "mcp"],
           name: "API and MCP",
           what: "Scripts and AI assistants work with your data using a personal token.",
-          where: "Account > API tokens",
           href: `/${slug}/settings/account/api-tokens`,
         },
       ],
@@ -144,35 +148,50 @@ function IntegrationsPage() {
         <section key={group.title} className="mt-8">
           <h2 className="mb-3 text-14 font-semibold">{group.title}</h2>
           <ul className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
-            {group.items.map((item) => (
-              <li key={item.name} className="flex flex-col rounded-xl border border-subtle bg-layer-2 p-4">
-                <span className="mb-3 flex flex-wrap gap-1.5">
-                  {item.logos.map((Logo) =>
-                    typeof Logo === "string" ? (
-                      <BrandLogo key={Logo} brand={Logo} />
-                    ) : (
-                      <span key={Logo.displayName} className={LOGO_TILE}>
-                        <Logo className="size-[18px]" strokeWidth={1.75} aria-hidden />
-                      </span>
-                    )
-                  )}
-                </span>
-                <span className="text-14 font-medium">{item.name}</span>
-                <span className="mt-1 grow text-13 text-secondary">{item.what}</span>
-                <div className="mt-3 border-t border-subtle pt-2.5 text-12">
-                  {item.href ? (
-                    <Link to={item.href} className="text-accent-primary hover:underline">
-                      {item.where}
-                    </Link>
+            {group.items.map((item) => {
+              const body = (
+                <>
+                  <span className="mb-3 flex flex-wrap gap-1.5">
+                    {item.logos.map((Logo) =>
+                      typeof Logo === "string" ? (
+                        <BrandLogo key={Logo} brand={Logo} />
+                      ) : (
+                        <span key={Logo.displayName} className={LOGO_TILE}>
+                          <Logo className="size-[18px]" strokeWidth={1.75} aria-hidden />
+                        </span>
+                      )
+                    )}
+                  </span>
+                  <span className="text-14 font-medium">{item.name}</span>
+                  <span className="mt-1 grow text-13 text-secondary">{item.what}</span>
+                  <span className="mt-3 flex items-center gap-1 text-13 font-medium text-tertiary group-hover:text-primary group-focus-visible:text-primary">
+                    {"setup" in item ? "Set up" : "Open"}
+                    <ArrowRight className="size-3.5" aria-hidden />
+                  </span>
+                </>
+              );
+              return (
+                <li key={item.name}>
+                  {"setup" in item ? (
+                    <button
+                      type="button"
+                      className={CARD}
+                      onClick={() => setOpen({ name: item.name, setup: item.setup })}
+                    >
+                      {body}
+                    </button>
                   ) : (
-                    <span className="text-tertiary">{item.where}</span>
+                    <Link to={item.href} className={CARD}>
+                      {body}
+                    </Link>
                   )}
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}
+      {open && <ConnectDialog workspaceSlug={slug} {...open} onClose={() => setOpen(null)} />}
     </SettingsContentWrapper>
   );
 }

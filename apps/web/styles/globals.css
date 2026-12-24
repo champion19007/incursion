@@ -13,6 +13,18 @@ html[data-theme*="dark"] {
 html[data-theme*="light"] {
   color-scheme: light;
 }
+/* A shadow alone hardly shows on a dark page, so there menus and popups are also a step lighter. */
+[data-theme*="dark"]
+  .bg-surface-1:is(
+    .shadow-raised-200,
+    .shadow-raised-300,
+    .shadow-overlay-100,
+    .shadow-overlay-200,
+    .shadow-md,
+    .shadow-lg
+  ) {
+  background-color: var(--bg-layer-1);
+}
 select option,
 select optgroup {
   background-color: var(--bg-surface-1);
@@ -485,4 +497,61 @@ body {
 }
 .driver-popover.qq-tour .qq-tour-link:hover {
   color: var(--txt-primary);
+}
+
+/* An AI agent answer: HTML the server makes from Markdown (components/agent). */
+.agent-answer {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--txt-primary);
+  overflow-wrap: anywhere;
+
+  > * + * {
+    margin-top: 0.75rem;
+  }
+  :is(h1, h2, h3, h4) {
+    font-weight: 600;
+  }
+  :is(ul, ol) {
+    padding-left: 1.25rem;
+  }
+  ul {
+    list-style: disc;
+  }
+  ol {
+    list-style: decimal;
+  }
+  li + li {
+    margin-top: 0.25rem;
+  }
+  a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  :is(code, pre) {
+    font-family: var(--font-mono, monospace);
+    font-size: 13px;
+    border-radius: 6px;
+    background: var(--bg-layer-2);
+  }
+  code {
+    padding: 1px 5px;
+  }
+  pre {
+    padding: 0.75rem;
+    overflow-x: auto;
+  }
+  pre code {
+    padding: 0;
+  }
+  table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+  }
+  :is(th, td) {
+    padding: 6px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-subtle);
+  }
 }

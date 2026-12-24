@@ -1095,6 +1095,43 @@ export class AuthDO extends DurableObject<Env> {
     return this.sql.exec("DELETE FROM api_tokens WHERE id = ? AND user_id = ?", tokenId, userId).rowsWritten > 0;
   }
 
+  // Personal AI keys
+
+  async listAiKeys(userId: string): Promise<{ provider: string; hint: string }[]> {
+    return this.sql
+      .exec<{ provider: string; hint: string }>("SELECT provider, hint FROM ai_keys WHERE user_id = ?", userId)
+      .toArray();
+  }
+
+  async setAiKey(userId: string, provider: string, key: string): Promise<void> {
+    this.sql.exec(
+      `INSERT INTO ai_keys (user_id, provider, sealed_key, hint, created_at) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(user_id, provider) DO UPDATE SET sealed_key = excluded.sealed_key, hint = excluded.hint,
+       created_at = excluded.created_at`,
+      userId,
+      provider,
+      await seal(this.env, "ai-key:v1", `${userId}:${provider}`, key),
+      key.slice(-4),
+      now()
+    );
+  }
+
+  async deleteAiKey(userId: string, provider: string): Promise<void> {
+    this.sql.exec("DELETE FROM ai_keys WHERE user_id = ? AND provider = ?", userId, provider);
+  }
+
+  /** The key itself, for a call to that company. It must never reach a browser. */
+  async aiKey(userId: string, provider: string): Promise<string | null> {
+    const row = this.sql
+      .exec<{ sealed_key: string }>(
+        "SELECT sealed_key FROM ai_keys WHERE user_id = ? AND provider = ?",
+        userId,
+        provider
+      )
+      .toArray()[0];
+    return row ? unseal(this.env, "ai-key:v1", `${userId}:${provider}`, row.sealed_key) : null;
+  }
+
   // Email notifications
 
   async emailPreferences(userId: string): Promise<TEmailPreferences> {

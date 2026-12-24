@@ -94,7 +94,7 @@
   border-color: var(--border-strong);
 }
 .qa-input::placeholder {
-  color: var(--txt-secondary);
+  color: var(--txt-placeholder);
 }
 .qa-toolbar {
   display: flex;

@@ -87,11 +87,15 @@ import {
 } from "./r2";
 /** A whole doc in base64 plus its html preview. */
 const MAX_PAGE_SAVE_BYTES = 4 * 1024 * 1024;
+/** An AI chat's whole history, which the browser sends with each message. */
+const MAX_CHAT_BYTES = 8 * 1024 * 1024;
 import type { TResult } from "./sql";
 import { MAX_HOOK_BYTES, sha256Hex, verifiedProviders, webhookSecret } from "./workspace/hooks";
 import { isId } from "./workspace/sync/validate";
 import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/rest";
 import { handleMcp } from "./mcp/handler";
+import type { TEffort } from "./agent/providers";
+import type { TAgentEvent } from "./agent/run";
 import { USER_HEADER } from "./workspace/workspace-do";
 import { PUBLIC_PAGE_HEADERS, renderBoard, renderDiscover, renderDoc, renderItem } from "./public-board";
 import { PAGE_ANCHOR } from "./workspace/page-extras";
@@ -198,13 +202,23 @@ const route = (method: string, pathname: string, handler: TRoute) =>
 
 route("GET", "/api/health", () => json({ ok: true }));
 
+// On your own computer the sign-in screen shows every choice, with or without keys, and
+// signInNotSetUp explains the ones that have none.
+const onThisComputer = (env: Env) => ["localhost", "127.0.0.1"].includes(new URL(env.APP_ORIGIN).hostname);
+const signInNotSetUp = (label: string) =>
+  messagePage(
+    `${label} sign-in needs its keys`,
+    `This copy of Incursion has no ${label} keys yet, so use your email and password. To turn it on, follow "${label} sign-in" in docs/operations.md.`,
+    404
+  );
+
 // Public: what the sign-in screen should offer.
 route("GET", "/api/auth/config", (_request, env) =>
   json({
     allowSignup: allowSignup(env),
-    googleEnabled: googleEnabled(env),
-    githubEnabled: githubEnabled(env),
-    gitlabEnabled: gitlabEnabled(env),
+    googleEnabled: googleEnabled(env) || onThisComputer(env),
+    githubEnabled: githubEnabled(env) || onThisComputer(env),
+    gitlabEnabled: gitlabEnabled(env) || onThisComputer(env),
   })
 );
 
@@ -295,6 +309,7 @@ const reuseState = (request: Request, cookieName: string, purpose: "signin" | "g
 // Starts "Continue with Google" (purpose=signin) or, for an instance admin, connecting the Gmail
 // account app email is sent from (purpose=gmail).
 route("GET", "/api/auth/google/start", async (request, env, _params, url) => {
+  if (!googleEnabled(env)) return signInNotSetUp("Google");
   const client = googleClient(env);
   const purpose = url.searchParams.get("purpose") === "gmail" ? "gmail" : "signin";
   if (purpose === "gmail") await requireInstanceAdmin(request, env);
@@ -389,7 +404,7 @@ const codeSignInRoutes = (p: TCodeSignIn) => {
   };
 
   route("GET", `/api/auth/${p.id}/start`, async (request, env, _params, url) => {
-    configured(env);
+    if (!p.enabled(env)) return signInNotSetUp(p.label);
     const state = reuseState(request, p.cookie, "signin");
     // Same cookie format as Google's, with the only purpose these providers have.
     const value = oauthCookieValue(state, "signin", safeNextPath(url.searchParams.get("next_path")));
@@ -577,6 +592,108 @@ route("DELETE", "/api/users/api-tokens/:id{/}?", async (request, env, params) =>
   const { user } = await authenticateSession(request, env);
   if (!(await authStub(env).deleteApiToken(user.id, params.id!))) throw new HttpError(404, "not_found");
   return new Response(null, { status: 204 });
+});
+
+// The AI agent, with the person's own key (agent/). For signed-in people only: an API token must not
+// spend someone's AI credit. Its code is loaded when used: the AI companies' libraries are large, and
+// every other request would wait for them when the Worker starts.
+
+route("GET", "/api/users/me/ai-keys", async (request, env) => {
+  const { user } = await authenticateSession(request, env);
+  const { KEY_HOLDERS } = await import("./agent/code");
+  const hints = new Map((await authStub(env).listAiKeys(user.id)).map(({ provider, hint }) => [provider, hint]));
+  return json(
+    Object.entries(KEY_HOLDERS).map(([id, { name, keyUrl, models }]) => ({
+      id,
+      name,
+      key_url: keyUrl,
+      models,
+      hint: hints.get(id) ?? null,
+    }))
+  );
+});
+
+route("PUT", "/api/users/me/ai-keys/:provider", async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  const [{ isKeyHolder, KEY_HOLDERS }, { providerError }] = await Promise.all([
+    import("./agent/code"),
+    import("./agent/providers"),
+  ]);
+  if (!isKeyHolder(params.provider)) throw new HttpError(404, "not_found");
+  const { key: given } = await readJson<{ key?: unknown }>(request);
+  const key = typeof given === "string" ? given.trim() : "";
+  if (!/^[\x21-\x7e]{16,500}$/.test(key))
+    throw new HttpError(400, "invalid_key", "That does not look like an API key.");
+  try {
+    await KEY_HOLDERS[params.provider].check(key);
+  } catch (error) {
+    throw providerError(error, KEY_HOLDERS[params.provider].name) ?? error;
+  }
+  await authStub(env).setAiKey(user.id, params.provider, key);
+  return new Response(null, { status: 204 });
+});
+
+route("DELETE", "/api/users/me/ai-keys/:provider", async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  await authStub(env).deleteAiKey(user.id, params.provider!);
+  return new Response(null, { status: 204 });
+});
+
+/** One turn of a chat, as server-sent events (TAgentEvent). */
+route("POST", "/api/workspaces/:slug/agent", async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  if (Number(request.headers.get("content-length")) > MAX_CHAT_BYTES)
+    throw new HttpError(413, "chat_too_long", "This chat has become too long. Start a new one.");
+  const { findModel, PROVIDERS, providerError } = await import("./agent/providers");
+  const { runAgent } = await import("./agent/run");
+  const body = await readJson<Record<string, unknown>>(request);
+  const found = findModel(body.model);
+  if (!found) throw new HttpError(400, "unknown_model", "Choose another model.");
+  if (!found.model.efforts.includes(body.effort as TEffort)) throw new HttpError(400, "invalid_effort");
+  if (!Array.isArray(body.history)) throw new HttpError(400, "history_required");
+  const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+  const message = text(body.message, 20_000);
+  if (!message && body.history.length === 0) throw new HttpError(400, "message_required");
+  const key = await authStub(env).aiKey(user.id, found.provider);
+  if (!key) throw new HttpError(409, "ai_key_missing", `Add your ${PROVIDERS[found.provider].name} key first.`);
+
+  const agentRequest = {
+    provider: found.provider,
+    key,
+    model: found.model.id,
+    effort: body.effort as TEffort,
+    slug: normaliseSlug(params.slug),
+    history: body.history,
+    message,
+    project: text(body.project, 200),
+    decisions: (body.decisions ?? {}) as Record<string, unknown>,
+  };
+  const stopped = new AbortController();
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const emit = (event: TAgentEvent) => {
+        if (!stopped.signal.aborted) controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+      };
+      try {
+        await runAgent({ env, user }, agentRequest, emit, stopped.signal);
+      } catch (error) {
+        const known = providerError(error, PROVIDERS[found.provider].name);
+        if (!known && !stopped.signal.aborted) console.error(error);
+        emit({
+          type: "error",
+          code: known?.code ?? "internal_error",
+          message: known?.message ?? "Something went wrong on our side. Try again.",
+        });
+      }
+      if (!stopped.signal.aborted) controller.close();
+    },
+    // The person pressed Stop or left the page.
+    cancel: () => stopped.abort(),
+  });
+  return new Response(stream, {
+    headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store, no-transform" },
+  });
 });
 
 // Personal data and name

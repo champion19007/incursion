@@ -2,8 +2,9 @@
 // Copyright (c) 2026-present Incursion contributors
 
 // Reviews: the pull requests of the connected repositories, as their webhooks last described them
-// (hooks.ts). Server only (migration 61), reached through REST. Incursion holds no access token for
+// (hooks.ts). Server only (migration 61), reached through REST. A workspace holds no access token for
 // any code host, so it shows what the host sent and links there for the diff, the checks and the merge.
+// Only a person's own agent chats read more, with that person's token (agent/code.ts).
 
 import MarkdownIt from "markdown-it";
 import type { TSqlLike } from "@plane/edge-sync";
@@ -367,6 +368,19 @@ export const pullRequestDetail = (sql: TSqlLike, actorId: string, pullRequestId:
       .toArray(),
   });
 };
+
+/** The GitHub repositories connected to projects this person is a member of, for the agent (agent/code.ts). */
+export const codeRepositories = (sql: TSqlLike, actorId: string) =>
+  sql
+    .exec(
+      `SELECT DISTINCT i.repository FROM agile_integrations i
+       JOIN projects p ON p.id = i.project_id AND p.archived_at IS NULL
+       JOIN project_members m ON m.project_id = i.project_id AND m.user_id = ? AND m.role >= ${ROLE.MEMBER}
+       WHERE i.provider = 'github' AND i.is_active = 1 ORDER BY i.repository`,
+      actorId
+    )
+    .toArray()
+    .map((row) => String(row.repository));
 
 /** Saves the actor's account name on a code host, which only decides what their own lists show. */
 export const setCodeUsername = (sql: TSqlLike, actorId: string, input: TJson): TResult<null> => {

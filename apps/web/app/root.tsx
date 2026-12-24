@@ -87,7 +87,7 @@ export function Layout({ children }: { children: ReactNode }) {
           name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
         />
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090b" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090a0c" />
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
         {/* Meta info for PWA */}
         <meta name="application-name" content="Incursion" />

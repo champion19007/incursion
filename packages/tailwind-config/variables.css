@@ -184,6 +184,8 @@
     --ember-hover: #2f2f2f;
     --ember-subtle: color-mix(in srgb, #171717 6%, transparent);
     --ember-text: #171717;
+    --shadow-ink: #292f3d0d;
+    --shadow-ink-strong: #292f3d1a;
     /* Green/Success colors */
     --green-100: oklch(0.9819 0.0181 155.83);
     --green-200: oklch(0.9624 0.0434 156.74);
@@ -407,23 +409,23 @@
     --bg-plans-brand-solid: var(--brand-1200);
 
     /* ---------- Dark mode color tokens ---------- */
-    /* Cool charcoal greys: the canvas (sidebar) darkest, the content panel one step up, then hover,
-       border and text steps */
+    /* Cool charcoal greys, each step far enough from the next to be seen: the canvas (sidebar)
+       darkest, then the content panel, cards, menus, borders and text. */
     @variant dark {
       /* Neutral colors */
-      --neutral-black: #0a0a0a;
-      --neutral-100: #111111;
-      --neutral-200: #171717;
-      --neutral-300: #1e1e1e;
-      --neutral-400: #262626;
-      --neutral-500: #2f2f2f;
-      --neutral-600: #3c3c3c;
-      --neutral-700: #525252;
-      --neutral-800: #6e6e6e;
-      --neutral-900: #8c8c8c;
-      --neutral-1000: #a6a6a6;
-      --neutral-1100: #d1d1d1;
-      --neutral-1200: #f5f5f5;
+      --neutral-black: #090a0c;
+      --neutral-100: #131417;
+      --neutral-200: #1a1c20;
+      --neutral-300: #22242a;
+      --neutral-400: #2b2e35;
+      --neutral-500: #363a42;
+      --neutral-600: #474b55;
+      --neutral-700: #5f6470;
+      --neutral-800: #7f8490;
+      --neutral-900: #989da8;
+      --neutral-1000: #adb1bb;
+      --neutral-1100: #d3d6dc;
+      --neutral-1200: #f3f4f6;
       --neutral-white: oklch(0.9702 0 0);
       /* Brand colors */
       --brand-100: oklch(0.2347 0 0);
@@ -437,11 +439,14 @@
       --brand-1000: oklch(0.9366 0 0);
       --brand-1100: oklch(0.9681 0 0);
       --brand-1200: oklch(0.9851 0 0);
-      --brand-default: #f5f5f5;
-      --ember: #f5f5f5;
-      --ember-hover: #d1d1d1;
+      --brand-default: var(--neutral-1200);
+      --ember: var(--neutral-1200);
+      --ember-hover: var(--neutral-1100);
       --ember-subtle: color-mix(in srgb, #ffffff 10%, transparent);
-      --ember-text: #f5f5f5;
+      --ember-text: var(--neutral-1200);
+      /* Shadows must be much deeper to show on a dark page. */
+      --shadow-ink: #00000059;
+      --shadow-ink-strong: #00000099;
       /* Green colors */
       --green-100: oklch(0.2721 0.067322 152.52);
       --green-200: oklch(0.3935 0.0957 152.28);
@@ -505,9 +510,9 @@
       --bg-layer-transparent-active: var(--alpha-white-200);
       --bg-layer-transparent-selected: var(--alpha-white-300);
       --bg-layer-disabled: var(--neutral-300);
-      --bg-accent-primary: #f5f5f5;
-      --bg-accent-primary-hover: #d1d1d1;
-      --bg-accent-primary-active: #a6a6a6;
+      --bg-accent-primary: var(--neutral-1200);
+      --bg-accent-primary-hover: var(--neutral-1100);
+      --bg-accent-primary-active: var(--neutral-1000);
       --bg-accent-subtle: var(--brand-100);
       --bg-accent-subtle-hover: var(--brand-200);
       --bg-accent-subtle-active: var(--brand-300);
@@ -528,7 +533,7 @@
       --bg-danger-transparent-hover: var(--red-100);
       --bg-danger-transparent-active: var(--red-100);
       --bg-danger-transparent-selected: var(--red-100);
-      --bg-backdrop: var(--alpha-black-1000);
+      --bg-backdrop: #000000a6;
       --bg-inverse: var(--alpha-white-1000);
       /* Border colors */
       --border-subtle: var(--neutral-400);
@@ -537,7 +542,7 @@
       --border-strong-1: var(--neutral-700);
       --border-inverse: var(--neutral-100);
       --border-disabled: var(--neutral-300);
-      --border-accent-strong: #f5f5f5;
+      --border-accent-strong: var(--neutral-1200);
       --border-accent-subtle: var(--brand-300);
       --border-success-strong: var(--green-400);
       --border-success-subtle: var(--green-200);
@@ -728,10 +733,10 @@
   /* ---------- Shadow ---------- */
   --shadow-*: initial;
   --shadow-raised-100: 0px 1px 6px -1px #292f3d08, 0px 1px 4px 0px #292f3d0a;
-  --shadow-raised-200: 0px 1px 2px -1px #292f3d0f, 0px 1px 3px 0px #292f3d0d;
-  --shadow-raised-300: 0px 2px 4px -1px #292f3d0a, 0px 4px 6px -1px #292f3d0d;
-  --shadow-overlay-100: 0px 10px 10px -5px #292f3d0a, 0px 10px 40px -5px #292f3d0a;
-  --shadow-overlay-200: 0px 10px 10px -10px #292f3d0a, 0px 30px 60px -12px #292f3d1a;
+  --shadow-raised-200: 0px 1px 2px -1px var(--shadow-ink), 0px 1px 3px 0px var(--shadow-ink);
+  --shadow-raised-300: 0px 2px 4px -1px var(--shadow-ink), 0px 4px 6px -1px var(--shadow-ink);
+  --shadow-overlay-100: 0px 10px 10px -5px var(--shadow-ink), 0px 10px 40px -5px var(--shadow-ink);
+  --shadow-overlay-200: 0px 10px 10px -10px var(--shadow-ink), 0px 30px 60px -12px var(--shadow-ink-strong);
   --shadow-direction-left: -10px 0px 30px -5px #292f3d05, -5px 0px 80px -5px #292f3d0a;
   --shadow-direction-right: 10px 0px 30px -5px #0000000a, 5px 0px 80px -5px #0000000a;
   /* --------- Height --------- */

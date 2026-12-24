@@ -112,6 +112,9 @@ Start from a template, such as meeting notes or a retrospective, and look back a
 
 ### Connect your other tools
 
+- **AI agent:** ask about your work, turn a work item into a pull request, have a pull request checked
+  against its plan, or find patterns in feedback. It changes nothing until you approve, and runs on
+  [your own key](docs/ai-agent.md) from Anthropic, OpenAI or Google.
 - **AI tools:** the built-in [MCP server](docs/mcp.md) lets Claude, Cursor, Codex and others read and
   update your work, with your permissions.
 - **Scripts:** a REST API with personal tokens, and webhooks that send changes to an address you choose.
@@ -190,6 +193,7 @@ incursion restore   # goes back to a backup you name
 - [Self-hosting](docs/self-hosting.md): settings, email, your own proxy and troubleshooting
 - [Cloudflare operations](docs/operations.md): sign-in with Google, GitHub or GitLab, alerts and rollbacks
 - [Backups and restore](docs/backups.md)
+- [AI agent](docs/ai-agent.md): using it with your own key
 - [MCP server](docs/mcp.md): connecting an AI tool
 
 ## How it's built

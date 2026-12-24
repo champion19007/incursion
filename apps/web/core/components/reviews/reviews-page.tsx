@@ -163,7 +163,7 @@ function ReviewCard({
   return (
     <Link
       href={`/${workspaceSlug}/reviews/${review.id}/`}
-      className="block rounded-xl border border-subtle bg-surface-1 p-4 shadow-raised-100 transition-colors hover:border-strong"
+      className="block rounded-xl border border-subtle bg-surface-1 p-4 shadow-raised-100 transition-colors hover:border-strong dark:bg-layer-2"
     >
       <span className="flex items-center gap-2 text-12 text-tertiary">
         <BrandLogo brand={HOSTS[review.provider].logos[0]!} className="size-5 rounded" />
@@ -400,7 +400,7 @@ export function ReviewsPage({ workspaceSlug, reviewId }: { workspaceSlug: string
                 onClick={() => setScope(key)}
                 className={cn(
                   "flex h-7 items-center gap-1.5 rounded-md px-3 text-13 font-medium text-secondary hover:text-primary",
-                  scope === key && "bg-surface-1 text-primary shadow-raised-100"
+                  scope === key && "bg-surface-1 text-primary shadow-raised-100 dark:bg-layer-3"
                 )}
               >
                 {label}

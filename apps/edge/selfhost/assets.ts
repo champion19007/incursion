@@ -4,7 +4,7 @@
 // The web app's static files for self-hosting, served from a workerd disk service. Does what the
 // Cloudflare assets binding does for this app: content types, "/privacy" -> privacy.html, the
 // single-page-app fallback to index.html, long caching for hashed files under /assets/, and the
-// headers from apps/web/public/_headers.
+// headers from its _headers file.
 
 const TYPES: Record<string, string> = {
   html: "text/html; charset=utf-8",
@@ -28,13 +28,9 @@ const TYPES: Record<string, string> = {
   wasm: "application/wasm",
 };
 
-// Same as apps/web/public/_headers; keep the two in step.
-const PAGE_HEADERS = {
-  "content-security-policy": "frame-ancestors 'none'",
-  "x-frame-options": "DENY",
-  "x-content-type-options": "nosniff",
-  "referrer-policy": "same-origin",
-};
+/** The headers in the build's _headers file, which all belong to its one "/*" rule. */
+export const pageHeaders = (file: string) =>
+  [...file.matchAll(/^ {2}([\w-]+): (.+?)\r?$/gm)].map(([, name, value]) => [name!.toLowerCase(), value!] as const);
 
 const extension = (path: string) => path.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
 
@@ -44,6 +40,17 @@ export const staticAssets = (disk: Fetcher): Fetcher => {
     const response = await disk.fetch(new Request(`http://static${path}`, { method }));
     const isFile = response.ok && response.headers.get("content-type") !== "application/json";
     return isFile ? response : null;
+  };
+
+  let headersFile: Promise<string> | undefined;
+  const pageHeadersOnce = async () => {
+    headersFile ??= disk.fetch(new Request("http://static/_headers")).then((response) => {
+      if (!response.ok) throw new Error("The web build has no _headers file.");
+      return response.text();
+    });
+    // Not kept when it fails, so that the next request tries again.
+    headersFile.catch(() => (headersFile = undefined));
+    return pageHeaders(await headersFile);
   };
 
   const fetchAsset = async (request: Request) => {
@@ -59,7 +66,7 @@ export const staticAssets = (disk: Fetcher): Fetcher => {
     if (!file) file = await read((served = "/index.html"), method);
     if (!file) return new Response("not found", { status: 404 });
 
-    const headers = new Headers(PAGE_HEADERS);
+    const headers = new Headers(await pageHeadersOnce());
     headers.set("content-type", TYPES[extension(served) ?? ""] ?? "application/octet-stream");
     const length = file.headers.get("content-length");
     if (length) headers.set("content-length", length);

@@ -57,7 +57,7 @@ describe("provider connections on edge", () => {
   it.each([
     "https://hooks.slack.com/services/T000/B000/abcdefghij",
     "https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz",
-    "https://acme.webhook.office.com/webhookb2/0a1b2c3d-4e5f@6a7b/IncomingWebhook/0123456789abcdef",
+    "https://default0a1b2c3d.83.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/0123456789abcdef/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=abc_DEF-123",
   ])("adds a chat connection, sending its webhook address to the server and never to the copy: %s", async (url) => {
     const { context, slackWebhooks } = await createTestEdge();
     const project = await call(context, "POST", "/api/workspaces/acme/projects/", {

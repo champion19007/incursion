@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { GripVertical, Plus, X, type LucideIcon } from "lucide-react";
 import { Button } from "@plane/propel/button";
 import { EModalWidth, ModalCore } from "@plane/ui";
@@ -33,7 +33,8 @@ const ARROWS: Record<string, [area: number, index: number]> = {
 
 /**
  * A small map of a page: drag its parts between the areas, take them off, or add the hidden ones
- * below. With a keyboard, the arrow keys on a part's handle move it.
+ * below. With a finger, a part is dragged by its handle, so the rest of it still scrolls the page.
+ * With a keyboard, the arrow keys on the handle move it.
  */
 export function ArrangeBox<K extends string>({ parts, areas, value, onChange }: TProps<K>) {
   const [dragged, setDragged] = useState<K | null>(null);
@@ -49,25 +50,38 @@ export function ArrangeBox<K extends string>({ parts, areas, value, onChange }: 
 
   const hidden = parts.filter((part) => !value.some((keys) => keys.includes(part.key)));
 
+  const aim = (area: number, index: number) => {
+    if (target?.area !== area || target.index !== index) setTarget({ area, index });
+  };
+  /** The place before or after a part, whichever half of it the pointer is on. */
+  const beside = (part: Element, at: { clientX: number; clientY: number }, area: number, index: number) => {
+    const box = part.getBoundingClientRect();
+    const after = areas[area]!.row ? at.clientX > box.left + box.width / 2 : at.clientY > box.top + box.height / 2;
+    return after ? index + 1 : index;
+  };
   const over = (event: DragEvent, area: number, index: number) => {
     if (!dragged) return;
     event.preventDefault();
     event.stopPropagation();
-    if (target?.area !== area || target.index !== index) setTarget({ area, index });
+    aim(area, index);
   };
-  const overPart = (event: DragEvent<HTMLElement>, area: number, index: number) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const after = areas[area]!.row
-      ? event.clientX > box.left + box.width / 2
-      : event.clientY > box.top + box.height / 2;
-    over(event, area, after ? index + 1 : index);
+  const overPart = (event: DragEvent<HTMLElement>, area: number, index: number) =>
+    over(event, area, beside(event.currentTarget, event, area, index));
+  // Phones do not reliably start a browser drag from a touch, so a finger is followed here.
+  const onFinger = (event: PointerEvent) => {
+    if (!dragged || event.pointerType === "mouse") return;
+    const under = document.elementFromPoint(event.clientX, event.clientY);
+    const section = under?.closest<HTMLElement>("[data-area]");
+    if (!section) return setTarget(null);
+    const area = Number(section.dataset.area);
+    const part = under?.closest<HTMLElement>("[data-index]");
+    aim(area, part ? beside(part, event, area, Number(part.dataset.index)) : (value[area]?.length ?? 0));
   };
   const end = () => {
     setDragged(null);
     setTarget(null);
   };
-  const drop = (event: DragEvent) => {
-    event.preventDefault();
+  const drop = () => {
     if (dragged && target) onChange(place(value, dragged, target.area, target.index));
     end();
   };
@@ -91,6 +105,7 @@ export function ArrangeBox<K extends string>({ parts, areas, value, onChange }: 
             // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a drop target; the handles have the keys
             <section
               key={area.label}
+              data-area={areaIndex}
               aria-label={area.label}
               className={cn(
                 "flex min-w-0 flex-col gap-2 rounded-lg bg-layer-1 p-3 transition-colors",
@@ -98,7 +113,10 @@ export function ArrangeBox<K extends string>({ parts, areas, value, onChange }: 
                 area.className
               )}
               onDragOver={(event) => over(event, areaIndex, keys.length)}
-              onDrop={drop}
+              onDrop={(event) => {
+                event.preventDefault();
+                drop();
+              }}
             >
               <h3 className="text-12 text-tertiary">{area.label}</h3>
               <ul className={cn("grid flex-1 content-start gap-2", area.row && "sm:grid-cols-2")}>
@@ -112,9 +130,12 @@ export function ArrangeBox<K extends string>({ parts, areas, value, onChange }: 
                     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- dragged by mouse; the handle has the keys
                     <li
                       key={key}
+                      data-index={index}
                       draggable
                       title={part.hint}
                       onDragStart={(event) => {
+                        // A finger already has it (onFinger).
+                        if (dragged) return event.preventDefault();
                         event.dataTransfer.effectAllowed = "move";
                         // Firefox only starts a drag that carries something.
                         event.dataTransfer.setData("text/plain", part.label);
@@ -144,8 +165,12 @@ export function ArrangeBox<K extends string>({ parts, areas, value, onChange }: 
                           else handles.current.delete(key);
                         }}
                         onKeyDown={(event) => onKey(event, key, areaIndex, index)}
+                        onPointerDown={(event) => event.pointerType !== "mouse" && setDragged(key)}
+                        onPointerMove={onFinger}
+                        onPointerUp={(event) => event.pointerType !== "mouse" && drop()}
+                        onPointerCancel={end}
                         aria-label={`Move ${part.label} with the arrow keys`}
-                        className="grid h-7 w-5 shrink-0 cursor-grab place-items-center rounded text-placeholder"
+                        className="grid h-7 w-5 shrink-0 cursor-grab touch-none place-items-center rounded text-placeholder max-md:h-9 max-md:w-8"
                       >
                         <GripVertical className="size-3.5" aria-hidden />
                       </button>

@@ -181,22 +181,21 @@ export const AccountMenu = observer(function AccountMenu({ variant }: { variant:
           </CustomMenu.MenuItem>
           <div className="flex items-center justify-between gap-2 px-2 py-1.5 text-13 text-secondary">
             <span>Theme</span>
-            <div role="radiogroup" aria-label="Theme" className="flex rounded-md bg-layer-1 p-0.5">
+            <fieldset aria-label="Theme" className="flex rounded-md bg-layer-1 p-0.5">
               {THEMES.map((option) => (
                 <button
                   key={option.value}
                   type="button"
-                  role="radio"
-                  aria-checked={currentTheme === option.value}
+                  aria-pressed={currentTheme === option.value}
                   onClick={() => changeTheme(option.value)}
                   className={cn("rounded px-1.5 py-0.5 text-11 font-medium text-tertiary hover:text-primary", {
-                    "bg-surface-1 text-primary shadow-raised-100": currentTheme === option.value,
+                    "bg-surface-1 text-primary shadow-raised-100 dark:bg-layer-3": currentTheme === option.value,
                   })}
                 >
                   {option.label}
                 </button>
               ))}
-            </div>
+            </fieldset>
           </div>
         </div>
         <div className="pt-1">

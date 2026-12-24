@@ -54,8 +54,14 @@ describe("inbound webhooks", () => {
     );
     const discord = "https://discord.com/api/webhooks/123456789012/abcdefghijklmnopqrstuvwxyz";
     expect(chatRequest(discord, text)?.url).toBe(`${discord}/slack`);
-    const teams = "https://acme.webhook.office.com/webhookb2/abcdefghijklmnopqrstuvwxyz0123456789";
-    expect(JSON.parse(chatRequest(teams, text)!.body)).toEqual({ text: "Done: [LCH-1](https://app.test/i/1)" });
+    const teams =
+      "https://default0a1b2c3d.83.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/0123456789abcdef/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=abc_DEF-123";
+    const card = JSON.parse(chatRequest(teams, `${text}\nNext`)!.body).attachments[0].content;
+    expect(card.body.map((block: { text: string }) => block.text)).toEqual([
+      "Done: [LCH-1](https://app.test/i/1)",
+      "Next",
+    ]);
     expect(isChatUrl("https://evil.example/webhook")).toBe(false);
+    expect(isChatUrl(teams.replace("powerplatform.com", "powerplatform.com.evil.example"))).toBe(false);
   });
 });

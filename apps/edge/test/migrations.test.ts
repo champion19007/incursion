@@ -638,4 +638,23 @@ describe("schema versions and migrations", () => {
       expect(sql.exec("SELECT done FROM checklist_items").toArray()).toEqual([{ done: 1 }]);
     });
   });
+
+  it("starts each project's numbers from its highest one (workspace v61)", async () => {
+    const p = await setupProject();
+    await p.createItem(p.member);
+    const { itemId } = await p.createItem(p.member);
+    const numbers = WORKSPACE_MIGRATIONS.find((m) => m.version === 61)!;
+    await runInDurableObject(p.stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("DROP TRIGGER work_items_number; DROP TABLE item_numbers");
+      state.storage.transactionSync(() => numbers.up(sql));
+      expect(sql.exec("SELECT * FROM item_numbers").toArray()).toEqual([{ project_id: p.projectId, last: 2 }]);
+    });
+    expectCommitted(await p.run(p.member, op("work_item", "delete", itemId)));
+    const { itemId: next } = await p.createItem(p.member);
+    expect(await p.sql("SELECT sequence_id FROM work_items WHERE id = ?", next)).toEqual([{ sequence_id: 3 }]);
+    // The project takes its row with it.
+    expectCommitted(await p.run(p.member, op("project", "delete", p.projectId)));
+    expect(await p.sql("SELECT * FROM item_numbers")).toEqual([]);
+  });
 });

@@ -1590,6 +1590,27 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       sql.exec("CREATE INDEX work_items_parent ON work_items(parent_id) WHERE parent_id IS NOT NULL");
     },
   },
+  {
+    version: 61,
+    name: "work-item numbers are never reused",
+    up: (sql) => {
+      // The highest number each project ever gave, so a deleted item's number is not given again: old
+      // links, branches and pull requests still name it. A trigger keeps it, whatever inserts the item.
+      // Dropping work_items drops the trigger: a migration that rebuilds the table must make it again.
+      // A restore fills tables in name order, so this one is filled before the trigger adds to it.
+      sql.exec(`
+        CREATE TABLE item_numbers (
+          project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+          last INTEGER NOT NULL
+        ) STRICT;
+        INSERT INTO item_numbers SELECT project_id, max(sequence_id) FROM work_items GROUP BY project_id;
+        CREATE TRIGGER work_items_number AFTER INSERT ON work_items BEGIN
+          INSERT INTO item_numbers (project_id, last) VALUES (NEW.project_id, NEW.sequence_id)
+            ON CONFLICT (project_id) DO UPDATE SET last = max(last, excluded.last);
+        END;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

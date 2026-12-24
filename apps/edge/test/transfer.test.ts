@@ -92,6 +92,25 @@ describe("moving work to another project", () => {
     expect(created.every((o) => o.op.projectId === p.targetId && o.audience.has(p.member.id))).toBe(true);
   });
 
+  it("never reuses a number, in the project it leaves or the one it joins", async () => {
+    const p = await setup();
+    const deleted = uuid();
+    expectCommitted(
+      await p.run(p.member, op("work_item", "create", deleted, { project_id: p.targetId, name: "Gone" }))
+    );
+    expectCommitted(await p.run(p.member, op("work_item", "delete", deleted)));
+    const { itemId: moved } = await p.createItem(p.member);
+    expectCommitted(await p.transfer(p.member, moved));
+    const { itemId: next } = await p.createItem(p.member);
+    // Beta's 1 was deleted and Alpha's 1 moved away.
+    expect(await p.sql("SELECT id, sequence_id FROM work_items WHERE id IN (?, ?)", moved, next)).toEqual(
+      expect.arrayContaining([
+        { id: moved, sequence_id: 2 },
+        { id: next, sequence_id: 2 },
+      ])
+    );
+  });
+
   it("keeps a work item's description history", async () => {
     const p = await setup();
     const { itemId } = await p.createItem(p.member, { description_html: "<p>one</p>" });

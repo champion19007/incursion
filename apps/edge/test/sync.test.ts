@@ -42,6 +42,18 @@ describe("sync engine: committing operations", () => {
     expect(rows[0]).toMatchObject({ id: first.itemId, state_id: defaultStateId, priority: "none" });
   });
 
+  it("never gives a deleted item's number again", async () => {
+    const { createItem, run, sql, member } = await setupProject();
+    await createItem(member);
+    const { itemId: newest } = await createItem(member);
+    expectCommitted(await run(member, op("work_item", "delete", newest)));
+    await createItem(member);
+    expect(await sql("SELECT sequence_id FROM work_items ORDER BY sequence_id")).toEqual([
+      { sequence_id: 1 },
+      { sequence_id: 3 },
+    ]);
+  });
+
   it("never applies the same operation twice", async () => {
     const { run, member, projectId, sql } = await setupProject();
     const create = op("work_item", "create", uuid(), { project_id: projectId, name: "Once" });

@@ -165,12 +165,13 @@ describe("workspace export and restore", () => {
     const backup = await runInDurableObject(p.stub, (_instance, state) =>
       exportDatabase(state.storage.sql, { kind: "workspace", id: p.workspace.id, schemaVersion: 1 })
     );
-    // Make it look older: no description_html column, no comments table.
+    // Make it look older: no description_html column, no comments or item_numbers table.
     const items = backup.tables.work_items!;
     const dropped = items.columns.indexOf("description_html");
     items.columns.splice(dropped, 1);
     for (const row of items.rows) row.splice(dropped, 1);
     delete backup.tables.comments;
+    delete backup.tables.item_numbers;
     await runInDurableObject(p.stub, (_instance, state) => {
       state.storage.sql.exec(
         "INSERT INTO comments (id, project_id, work_item_id, body_html, created_by, created_at, updated_at) SELECT ?, project_id, id, 'x', created_by, 1, 1 FROM work_items LIMIT 1",
@@ -181,6 +182,8 @@ describe("workspace export and restore", () => {
     const rows = await p.sql("SELECT name, description_html FROM work_items");
     expect(rows).toEqual([{ name: "Old item", description_html: "" }]);
     expect(await p.sql("SELECT count(*) AS n FROM comments")).toEqual([{ n: 0 }]);
+    // Putting the items back counts their numbers again.
+    expect(await p.sql("SELECT last FROM item_numbers")).toEqual([{ last: 1 }]);
   });
 });
 

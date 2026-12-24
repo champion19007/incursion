@@ -13,7 +13,17 @@
 
 import type { TSqlLike } from "@plane/edge-sync";
 import { canSeeView, ROLE } from "../permissions";
-import { one, pageActorAccess, pageShare, projectRole, Rejection, rowOf, workspaceRole, type TPrepared } from "./rows";
+import {
+  lastItemNumber,
+  one,
+  pageActorAccess,
+  pageShare,
+  projectRole,
+  Rejection,
+  rowOf,
+  workspaceRole,
+  type TPrepared,
+} from "./rows";
 import type { TOperation, TRow } from "./types";
 import { InvalidField } from "./validate";
 
@@ -169,9 +179,7 @@ export const prepareTransfer = (
       .toArray()
       .map((row) => String(row.user_id))
   );
-  let sequence = Number(
-    one(sql, "SELECT coalesce(max(sequence_id), 0) AS m FROM work_items WHERE project_id = ?", targetId)?.m
-  );
+  let sequence = lastItemNumber(sql, targetId);
   // Numbered in the order they were made, as Django does.
   const numbers = new Map<unknown, number>();
   for (const item of items.toSorted((a, b) => Number(a.sequence_id) - Number(b.sequence_id))) {

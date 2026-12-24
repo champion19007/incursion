@@ -39,6 +39,7 @@ import { checkProjectRole } from "./agile";
 import { canSeeFeature, FEATURE_FIELDS, FEATURES, isFeature, prepareFeature } from "./features";
 import {
   canSeePage,
+  lastItemNumber,
   one,
   projectRole,
   reject,
@@ -614,10 +615,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         if (fields.state_id === undefined) throw new Rejection(400, "project_has_no_default_state");
         fields.priority ??= "none";
         fields.sort_order ??= nextSortOrder(sql, "work_items", projectId);
-        fields.sequence_id =
-          Number(
-            one(sql, "SELECT coalesce(max(sequence_id), 0) AS m FROM work_items WHERE project_id = ?", projectId)?.m
-          ) + 1;
+        fields.sequence_id = lastItemNumber(sql, projectId) + 1;
       } else {
         // A guest who cannot see an item cannot touch it, whatever the role rules say.
         if (!canSeeWorkItem(pr, project.guest_view_all_features === 1, isCreator))

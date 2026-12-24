@@ -9,29 +9,31 @@ type TSprintDates = { start_date: string | null; end_date: string | null };
 
 const remainingOf = (sample: TSample) => Number(sample.totals.points) - Number(sample.totals.completed_points);
 
-export type TBurnPoint = { day: string; remaining: number; /** 0 (left) to 1 (right). */ x: number };
+export type TBurnRow = { day: string; scope?: number; completed?: number; remaining?: number; ideal?: number };
 
 /**
- * Where each daily snapshot sits on the burndown, and the ideal line. With a sprint's start and end
- * dates, snapshots sit by date and the ideal line runs from the scope on the first snapshot down to
- * zero on the last day. Without dates (the whole project) they are spaced evenly and there is no
- * ideal line.
+ * The burndown and burnup, a row per day. With a sprint's start and end dates there is a row for each
+ * of its days (a day without a snapshot has only the ideal), and the ideal runs from the scope on the
+ * first snapshot down to zero on the last day. Without dates (the whole project) there is a row per
+ * snapshot and no ideal.
  */
-export function burndown(samples: TSample[], sprint?: TSprintDates) {
-  const start = sprint?.start_date ? dayNumber(sprint.start_date) : null;
-  const end = sprint?.end_date ? dayNumber(sprint.end_date) : null;
-  const dated = start !== null && end !== null && end > start;
-  const points: TBurnPoint[] = samples.map((sample, index) => ({
+export function burnRows(samples: TSample[], sprint?: TSprintDates): TBurnRow[] {
+  const rows = samples.map((sample) => ({
     day: sample.day,
+    scope: Number(sample.totals.points),
+    completed: Number(sample.totals.completed_points),
     remaining: remainingOf(sample),
-    x: dated
-      ? Math.min(1, Math.max(0, (dayNumber(sample.day) - start) / (end - start)))
-      : samples.length > 1
-        ? index / (samples.length - 1)
-        : 0,
   }));
-  const scope = samples.length > 0 ? Number(samples[0]!.totals.points) : 0;
-  return { points, ideal: dated && scope > 0 ? { from: scope, to: 0 } : null, dated };
+  if (!sprint?.start_date || !sprint.end_date || rows.length === 0) return rows;
+  const start = dayNumber(sprint.start_date);
+  const span = dayNumber(sprint.end_date) - start;
+  if (span <= 0) return rows;
+  const byDay = new Map(rows.map((row) => [row.day, row]));
+  const scope = rows[0]!.scope;
+  return Array.from({ length: span + 1 }, (_, index) => {
+    const day = new Date((start + index) * DAY).toISOString().slice(0, 10);
+    return { ...byDay.get(day), day, ideal: Math.round(scope * (1 - index / span) * 10) / 10 };
+  });
 }
 
 /** Points left and the pace needed to finish by the sprint's last day (null once it has ended). */

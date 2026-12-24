@@ -4,29 +4,27 @@
  * See the LICENSE file for details.
  */
 
-import { Fragment, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
 import { STATE_GROUPS } from "@plane/constants";
 import { Button } from "@plane/propel/button";
+import { AreaChart } from "@plane/propel/charts/area-chart";
+import { BarChart } from "@plane/propel/charts/bar-chart";
+import { PriorityIcon, StateGroupIcon } from "@plane/propel/icons";
+import type { TIssuePriorities, TStateGroups } from "@plane/types";
+import { Loader } from "@plane/ui";
+import { cn } from "@plane/utils";
 import { StatTile } from "@/components/common/stat-tile";
 import { planningButton } from "@/components/planning/styles";
 import { useProject } from "@/hooks/store/use-project";
 import { agileService } from "@/services/agile.service";
-import { ChartsMenu } from "./chart-picker";
+import { bar, BarList, CHART, CHART_HEIGHT, CHART_MARGIN, CHART_TICKS, ChartCard, shortDay } from "./chart-kit";
+import { CustomizeCharts } from "./chart-picker";
+import { days, FLOW_GROUPS, insightsCsvRows, TOP_DOWN, type TInsights } from "./insights-charts";
 import { LeadTimeDistributionCard, LeadTimeScatterCard } from "./lead-time-cards";
 import { REPORT_CHARTS, useReportCharts, type TReportChart } from "./report-charts";
-import {
-  BurndownCard,
-  BurnupCard,
-  ChartCard,
-  ForecastCard,
-  GanttCard,
-  PointsVelocityCard,
-  SprintNotice,
-  TableToggle,
-} from "./sprint-cards";
-import { FLOW_GROUPS, insightsCsvRows, stackedAreas, TOP_DOWN, type TInsights } from "./insights-charts";
+import { BurndownCard, BurnupCard, ForecastCard, GanttCard, PointsVelocityCard } from "./sprint-cards";
 
 type TCount = { key: string; count: number };
 
@@ -43,168 +41,175 @@ const LABEL: Record<string, string> = {
   none: "No priority",
 };
 
-const days = (value: number | null) => (value === null ? "–" : `${value} d`);
-/** "2026-09-07" as "Sep 7". */
-const weekLabel = (start: string) =>
-  new Date(`${start}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const csvCell = (value: unknown) => `"${String(value).replaceAll('"', '""')}"`;
 
-/** One series as labelled horizontal bars (no legend needed: the heading names it). */
-function Breakdown({ title, rows }: { title: string; rows: TCount[] }) {
-  const max = Math.max(1, ...rows.map((row) => row.count));
+/** Open work counted one way: a named bar each, longest list first eight. */
+function Breakdown({
+  title,
+  note,
+  rows,
+  icon,
+}: {
+  title: string;
+  note: string;
+  rows: TCount[];
+  icon?: (key: string) => ReactNode;
+}) {
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-subtle bg-layer-2 p-5">
-      <h3 className="text-14 font-semibold text-primary">{title}</h3>
-      {rows.length === 0 && <p className="text-12 text-secondary">Nothing open.</p>}
-      <ul className="flex flex-col gap-1.5">
-        {rows.slice(0, 8).map((row) => (
-          <li
-            key={row.key}
-            className="flex items-center gap-2 text-12"
-            title={`${LABEL[row.key] ?? row.key}: ${row.count}`}
-          >
-            <span className="w-28 shrink-0 truncate text-secondary">{LABEL[row.key] ?? row.key}</span>
-            <span className="h-2.5 flex-1 overflow-hidden rounded-r-sm">
-              <span
-                className="block h-full rounded-r-sm bg-accent-primary"
-                style={{ width: `${(row.count / max) * 100}%` }}
-              />
-            </span>
-            <span className="w-8 text-right text-primary">{row.count}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ChartCard title={title} note={note} empty={rows.length === 0 ? "Nothing open." : undefined}>
+      <BarList
+        rows={rows.slice(0, 8).map(({ key, count }) => ({
+          key,
+          label: LABEL[key] ?? key,
+          icon: icon?.(key),
+          value: count,
+          text: String(count),
+        }))}
+      />
+    </ChartCard>
   );
 }
 
-/** Work items in each state group, day by day, as stacked areas (or a table). */
+const FLOW_AREAS = FLOW_GROUPS.map((group) => ({
+  key: group,
+  label: LABEL[group]!,
+  stackId: "flow",
+  fill: STATE_GROUPS[group].color,
+  fillOpacity: 0.85,
+  strokeColor: "var(--bg-layer-2)",
+  strokeOpacity: 1,
+  showDot: false,
+  smoothCurves: false,
+}));
+
+/** Work items in each state group, day by day, as stacked areas. */
 function CumulativeFlow({ flow }: { flow: TInsights["flow"] }) {
-  const [asTable, setAsTable] = useState(false);
-  const areas = stackedAreas(flow, 100, 100);
-  const empty = flow.every((day) => FLOW_GROUPS.every((group) => day[group] === 0));
+  const isEmpty = flow.every((day) => FLOW_GROUPS.every((group) => day[group] === 0));
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-subtle bg-layer-2 p-5">
-      <div>
-        <h3 className="text-14 font-semibold text-primary">Cumulative flow</h3>
-        <p className="text-12 text-secondary">Work items in each state group, last {flow.length} days</p>
-      </div>
-      {!asTable && empty ? (
-        <p className="py-6 text-center text-12 text-secondary">No work items in the last {flow.length} days.</p>
-      ) : asTable ? (
-        <div className="max-h-64 overflow-auto">
-          <table className="text-left text-12">
-            <thead className="text-secondary">
-              <tr>
-                <th className="font-normal py-1 pr-4">Day</th>
-                {TOP_DOWN.map((group) => (
-                  <th key={group} className="font-normal py-1 pr-4">
-                    {LABEL[group]}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {flow.map((day) => (
-                <tr key={day.date}>
-                  <td className="py-0.5 pr-4">{weekLabel(day.date)}</td>
-                  {TOP_DOWN.map((group) => (
-                    <td key={group} className="py-0.5 pr-4">
-                      {day[group]}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <>
-          <div className="relative h-56 border-b border-subtle">
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="size-full" aria-hidden="true">
-              {FLOW_GROUPS.map((group, index) => (
-                <path key={group} d={areas[index]} fill={STATE_GROUPS[group].color} />
-              ))}
-            </svg>
-            <div className="absolute inset-0 flex">
-              {flow.map((day) => (
-                <span
-                  key={day.date}
-                  className="flex-1"
-                  title={`${day.date}: ${TOP_DOWN.map((group) => `${day[group]} ${LABEL[group]!.toLowerCase()}`).join(
-                    ", "
-                  )}`}
-                />
-              ))}
-            </div>
-          </div>
-          <div className="flex justify-between text-11 text-tertiary">
-            <span>{weekLabel(flow[0]!.date)}</span>
-            <span>{weekLabel(flow.at(-1)!.date)}</span>
-          </div>
-        </>
-      )}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        {TOP_DOWN.map((group) => (
-          <span key={group} className="flex items-center gap-1.5 text-12 text-secondary">
-            <span
-              className="size-2.5 rounded-sm"
-              style={{ backgroundColor: STATE_GROUPS[group].color }}
-              aria-hidden="true"
-            />{" "}
-            {LABEL[group]}
-          </span>
-        ))}
-      </div>
-      <TableToggle asTable={asTable} onToggle={() => setAsTable(!asTable)} span={`${flow.length} days`} />
-    </section>
+    <ChartCard
+      title="Cumulative flow"
+      note={`Work items in each state, last ${flow.length} days`}
+      legend={TOP_DOWN.filter((group) => flow.some((day) => day[group] > 0)).map((group) => ({
+        label: LABEL[group]!,
+        color: STATE_GROUPS[group].color,
+      }))}
+      empty={isEmpty ? `No work items in the last ${flow.length} days.` : undefined}
+      table={{
+        head: ["Day", ...TOP_DOWN.map((group) => LABEL[group]!)],
+        rows: flow.map((day) => [shortDay(day.date), ...TOP_DOWN.map((group) => day[group])]),
+      }}
+    >
+      <AreaChart
+        className={CHART_HEIGHT}
+        margin={CHART_MARGIN}
+        tickCount={CHART_TICKS}
+        data={flow.map((day) => ({ ...day, label: shortDay(day.date) }))}
+        areas={FLOW_AREAS}
+        xAxis={{ key: "label" }}
+        yAxis={{ key: "completed" }}
+      />
+    </ChartCard>
   );
 }
 
-/** Average days in each in-progress state, as horizontal bars with the median beside them. */
+/** Average days in each in-progress state, with the median beside it. */
 function TimeInState({ rows }: { rows: TInsights["time_in_state"] }) {
-  const max = Math.max(1, ...rows.map((row) => row.average));
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-subtle bg-layer-2 p-5">
-      <h3 className="text-14 font-semibold text-primary">Time in state (in progress), last 12 weeks</h3>
-      {rows.length === 0 && <p className="text-12 text-secondary">Nothing left an in-progress state.</p>}
-      {rows.length > 0 && (
-        <p className="flex justify-end gap-2 text-12 text-tertiary" aria-hidden="true">
-          <span className="w-16 text-right">Average</span>
-          <span className="w-16 text-right">Median</span>
-        </p>
-      )}
-      <ul className="flex flex-col gap-1.5">
-        {rows.map((row) => (
-          <li
-            key={row.state}
-            className="flex items-center gap-2 text-12"
-            title={`${row.state}: average ${row.average} d, median ${row.median} d, ${row.stays} stays`}
-          >
-            <span className="w-28 shrink-0 truncate text-secondary sm:w-40">{row.state}</span>
-            <span className="h-2.5 flex-1 overflow-hidden rounded-r-sm">
-              <span
-                className="block h-full rounded-r-sm bg-accent-primary"
-                style={{ width: `${(row.average / max) * 100}%` }}
-              />
-            </span>
-            <span className="w-16 text-right text-primary tabular-nums">{days(row.average)}</span>
-            <span className="w-16 text-right text-secondary tabular-nums">{days(row.median)}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ChartCard
+      title="Time in state"
+      note="Average days in each in-progress state, last 12 weeks"
+      empty={rows.length === 0 ? "Nothing left an in-progress state." : undefined}
+      table={{
+        head: ["State", "Average", "Median", "Stays"],
+        rows: rows.map((row) => [row.state, days(row.average), days(row.median), row.stays]),
+      }}
+    >
+      <BarList
+        rows={rows.map((row) => ({
+          key: row.state,
+          label: row.state,
+          value: row.average,
+          text: days(row.average),
+          title: `${row.state}: average ${days(row.average)}, median ${days(row.median)}, ${row.stays} stays`,
+        }))}
+      />
+    </ChartCard>
+  );
+}
+
+const WEEK_BARS = [bar("created", "Created", CHART.main), bar("completed", "Completed", CHART.done)];
+
+/** Work created and completed in each week. */
+function CreatedCompleted({ weeks }: { weeks: TInsights["weeks"] }) {
+  const total = (key: "created" | "completed") => weeks.reduce((sum, week) => sum + week[key], 0);
+  return (
+    <ChartCard
+      title="Created and completed"
+      note={`Each week, last ${weeks.length} weeks`}
+      facts={[
+        ["Created", total("created"), CHART.main],
+        ["Completed", total("completed"), CHART.done],
+      ]}
+      empty={
+        total("created") + total("completed") === 0
+          ? `Nothing was created or completed in the last ${weeks.length} weeks.`
+          : undefined
+      }
+      table={{
+        head: ["Week of", "Created", "Completed"],
+        rows: weeks.map((week) => [shortDay(week.start), week.created, week.completed]),
+      }}
+    >
+      <BarChart
+        className={CHART_HEIGHT}
+        margin={CHART_MARGIN}
+        tickCount={CHART_TICKS}
+        barSize={12}
+        data={weeks.map((week) => ({ ...week, label: shortDay(week.start) }))}
+        bars={WEEK_BARS}
+        xAxis={{ key: "label" }}
+        yAxis={{ key: "created" }}
+      />
+    </ChartCard>
+  );
+}
+
+/** Work items done in each cycle, for projects without sprint points. */
+function CycleVelocity({ cycles }: { cycles: TInsights["cycles"] }) {
+  return (
+    <ChartCard
+      title="Velocity"
+      note="Work items done in each cycle"
+      empty={cycles.length === 0 ? "No cycles have started yet." : undefined}
+    >
+      <BarList
+        color={CHART.done}
+        rows={cycles.map((cycle) => ({
+          key: `${cycle.name}-${cycle.start_date}`,
+          label: cycle.name,
+          value: cycle.completed,
+          of: cycle.scope,
+          text: `${cycle.completed} of ${cycle.scope}`,
+          title: `${cycle.name}: ${cycle.completed} of ${cycle.scope} done`,
+        }))}
+      />
+    </ChartCard>
   );
 }
 
 const SPRINT_CHARTS: TReportChart[] = ["burndown", "burnup", "velocity", "forecast"];
-const BREAKDOWNS: TReportChart[] = ["open_by_state", "open_by_priority", "open_by_assignee"];
+/** These have nothing to show without one project's sprint points. */
+const NEEDS_POINTS = new Set<TReportChart>(["burndown", "burnup", "forecast"]);
+
+const stateIcon = (key: string) =>
+  key in STATE_GROUPS && <StateGroupIcon stateGroup={key as TStateGroups} className="shrink-0" />;
+const priorityIcon = (key: string) => <PriorityIcon priority={key as TIssuePriorities} className="size-3.5 shrink-0" />;
 
 /**
  * Reports: how fast work moves, what is open, and how sprints are going, as in Shortcut's Reports.
- * Which charts show is a per-browser choice (report-charts.ts). Opened from a project, the project is
- * fixed; from the workspace sidebar, it can be any one project or all of them. Burndown, points
- * velocity and forecast need one project with agile planning on.
+ * Which charts show, and in what order, is a per-browser choice (report-charts.ts). Opened from a
+ * project, the project is fixed; from the workspace sidebar, it can be any one project or all of
+ * them. Burndown, burnup, points velocity and forecast need one project with agile planning on.
  */
 export const InsightsPage = observer(function InsightsPage({
   workspaceSlug,
@@ -216,8 +221,7 @@ export const InsightsPage = observer(function InsightsPage({
   const { joinedProjectIds, getProjectById } = useProject();
   const [chosenProject, setChosenProject] = useState("");
   const [sprint, setSprint] = useState("project");
-  const [asTable, setAsTable] = useState(false);
-  const on = useReportCharts();
+  const shown = useReportCharts();
   const project = projectId ?? chosenProject;
   const url = `/api/workspaces/${encodeURIComponent(workspaceSlug)}/insights${project ? `?project=${project}` : ""}`;
   const data = useSWR(["insights", url], async () => {
@@ -226,7 +230,9 @@ export const InsightsPage = observer(function InsightsPage({
   });
   const insights = data.data;
   const agile = useSWR(
-    project && SPRINT_CHARTS.some((chart) => on.has(chart)) ? ["agile-report", workspaceSlug, project, sprint] : null,
+    project && SPRINT_CHARTS.some((chart) => shown.includes(chart))
+      ? ["agile-report", workspaceSlug, project, sprint]
+      : null,
     () => agileService.reports(workspaceSlug, project, sprint)
   );
 
@@ -241,125 +247,13 @@ export const InsightsPage = observer(function InsightsPage({
     URL.revokeObjectURL(link.href);
   };
 
-  const weekMax = Math.max(1, ...(insights?.weeks ?? []).flatMap((week) => [week.created, week.completed]));
-  const throughput = (insights?.weeks ?? []).slice(-4).reduce((sum, week) => sum + week.completed, 0);
-
-  /** What a sprint card shows when the agile report is missing. */
-  const sprintGap = (what: string) => (
-    <SprintNotice>
-      {!project
-        ? `Choose one project to see its ${what}.`
-        : agile.error
-          ? `Switch on Agile planning for this project (Project settings › Features) to see its ${what}.`
-          : "Loading…"}
-    </SprintNotice>
-  );
+  const doneIn = (weeks: TInsights["weeks"]) => weeks.reduce((sum, week) => sum + week.completed, 0);
 
   const cards: Partial<Record<TReportChart, ReactNode>> | undefined = insights && {
-    created_completed: (
-      <ChartCard
-        title="Created and completed"
-        note={`Each week, last ${insights.weeks.length} weeks`}
-        facts={[
-          ["Created", insights.weeks.reduce((sum, week) => sum + week.created, 0)],
-          ["Completed", insights.weeks.reduce((sum, week) => sum + week.completed, 0)],
-        ]}
-      >
-        {!asTable && insights.weeks.every((week) => week.created + week.completed === 0) ? (
-          <p className="py-6 text-center text-12 text-secondary">
-            Nothing was created or completed in the last {insights.weeks.length} weeks.
-          </p>
-        ) : asTable ? (
-          <table className="text-left text-12">
-            <thead className="text-secondary">
-              <tr>
-                <th className="font-normal py-1 pr-4">Week of</th>
-                <th className="font-normal py-1 pr-4">Created</th>
-                <th className="font-normal py-1">Completed</th>
-              </tr>
-            </thead>
-            <tbody>
-              {insights.weeks.map((week) => (
-                <tr key={week.start}>
-                  <td className="py-0.5 pr-4">{weekLabel(week.start)}</td>
-                  <td className="py-0.5 pr-4">{week.created}</td>
-                  <td className="py-0.5">{week.completed}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <div className="flex h-56 items-end gap-3 border-b border-subtle">
-            {insights.weeks.map((week) => (
-              <div key={week.start} className="flex h-full flex-1 flex-col justify-end">
-                <div className="flex h-full items-end justify-center gap-0.5">
-                  <span
-                    className="w-2.5 rounded-t-sm bg-accent-primary/30"
-                    style={{ height: `${(week.created / weekMax) * 100}%` }}
-                    title={`Week of ${week.start}: ${week.created} created`}
-                  />
-                  <span
-                    className="w-2.5 rounded-t-sm bg-accent-primary"
-                    style={{ height: `${(week.completed / weekMax) * 100}%` }}
-                    title={`Week of ${week.start}: ${week.completed} completed`}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        {!asTable && insights.weeks.some((week) => week.created + week.completed > 0) && (
-          <div className="flex gap-3 text-11 text-tertiary">
-            {insights.weeks.map((week, index) => (
-              <span key={week.start} className="flex-1 overflow-visible text-center whitespace-nowrap">
-                {index % 3 === 0 ? weekLabel(week.start) : ""}
-              </span>
-            ))}
-          </div>
-        )}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-12 text-secondary">
-          <span className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-sm bg-accent-primary/30" aria-hidden="true" /> Created
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-sm bg-accent-primary" aria-hidden="true" /> Completed
-          </span>
-        </div>
-        <TableToggle asTable={asTable} onToggle={() => setAsTable(!asTable)} span={`${insights.weeks.length} weeks`} />
-      </ChartCard>
-    ),
+    created_completed: <CreatedCompleted weeks={insights.weeks} />,
     // Points per sprint for one agile project; otherwise work items per cycle.
-    velocity: agile.data ? (
-      <PointsVelocityCard report={agile.data} />
-    ) : (
-      <ChartCard title="Velocity" note="Work items done in each cycle">
-        {insights.cycles.length === 0 && <SprintNotice>No cycles have started yet.</SprintNotice>}
-        <ul className="flex flex-col gap-1.5">
-          {insights.cycles.map((cycle) => (
-            <li
-              key={`${cycle.name}-${cycle.start_date}`}
-              className="flex items-center gap-2 text-12"
-              title={`${cycle.name}: ${cycle.completed} of ${cycle.scope} done`}
-            >
-              <span className="w-28 shrink-0 truncate text-secondary sm:w-40">{cycle.name}</span>
-              <span className="h-2.5 flex-1 overflow-hidden rounded-sm bg-layer-3">
-                <span
-                  className="block h-full bg-accent-primary"
-                  style={{ width: `${cycle.scope ? (cycle.completed / cycle.scope) * 100 : 0}%` }}
-                />
-              </span>
-              <span className="w-16 text-right text-secondary tabular-nums">
-                {cycle.completed} of {cycle.scope}
-              </span>
-              <span className="w-10 text-right text-primary tabular-nums">
-                {cycle.scope ? Math.round((cycle.completed / cycle.scope) * 100) : 0}%
-              </span>
-            </li>
-          ))}
-        </ul>
-      </ChartCard>
-    ),
-    burndown: agile.data ? (
+    velocity: agile.data ? <PointsVelocityCard report={agile.data} /> : <CycleVelocity cycles={insights.cycles} />,
+    burndown: agile.data && (
       <BurndownCard
         workspaceSlug={workspaceSlug}
         projectId={project}
@@ -367,29 +261,40 @@ export const InsightsPage = observer(function InsightsPage({
         sprintId={sprint}
         onRecorded={() => agile.mutate()}
       />
-    ) : (
-      <ChartCard title="Burndown">{sprintGap("burndown")}</ChartCard>
     ),
-    burnup: agile.data ? (
-      <BurnupCard report={agile.data} sprintId={sprint} />
-    ) : (
-      <ChartCard title="Burnup">{sprintGap("burnup")}</ChartCard>
-    ),
+    burnup: agile.data && <BurnupCard report={agile.data} sprintId={sprint} />,
     cumulative_flow: <CumulativeFlow flow={insights.flow} />,
     lead_time_scatter: <LeadTimeScatterCard insights={insights} />,
     lead_time_distribution: <LeadTimeDistributionCard insights={insights} />,
     gantt: <GanttCard cycles={insights.cycles} />,
-    forecast: agile.data ? (
-      <ForecastCard report={agile.data} />
-    ) : (
-      <ChartCard title="Forecast">{sprintGap("forecast")}</ChartCard>
+    forecast: agile.data && <ForecastCard report={agile.data} />,
+    open_by_state: (
+      <Breakdown
+        title="Open by state"
+        note="Work not done or cancelled"
+        rows={insights.open.by_state}
+        icon={stateIcon}
+      />
     ),
-    open_by_state: <Breakdown title="Open by state" rows={insights.open.by_state} />,
-    open_by_priority: <Breakdown title="Open by priority" rows={insights.open.by_priority} />,
-    open_by_assignee: <Breakdown title="Open by assignee" rows={insights.open.by_assignee} />,
+    open_by_priority: (
+      <Breakdown
+        title="Open by priority"
+        note="Work not done or cancelled"
+        rows={insights.open.by_priority}
+        icon={priorityIcon}
+      />
+    ),
+    open_by_assignee: (
+      <Breakdown title="Open by assignee" note="Work not done or cancelled" rows={insights.open.by_assignee} />
+    ),
     time_in_state: <TimeInState rows={insights.time_in_state} />,
   };
-  const breakdowns = BREAKDOWNS.filter((chart) => on.has(chart));
+  const ready = cards ? shown.filter((chart) => cards[chart]) : [];
+  // One line for all of them, instead of an empty card each.
+  const waiting = shown.filter((chart) => NEEDS_POINTS.has(chart) && !ready.includes(chart));
+  const waitingNames = REPORT_CHARTS.filter((chart) => waiting.includes(chart.key))
+    .map((chart) => chart.label)
+    .join(", ");
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
@@ -435,7 +340,7 @@ export const InsightsPage = observer(function InsightsPage({
             </label>
           )}
           <div className="ml-auto flex items-center gap-2 max-md:ml-0 max-md:basis-full">
-            <ChartsMenu />
+            <CustomizeCharts />
             <Button variant="secondary" size="lg" onClick={download} disabled={!insights}>
               Download CSV
             </Button>
@@ -445,11 +350,18 @@ export const InsightsPage = observer(function InsightsPage({
 
       <div className="flex-1 overflow-auto px-5 pb-5">
         {!insights || !cards ? (
-          <p className="text-13 text-secondary">Loading…</p>
+          <Loader className="grid gap-4 lg:grid-cols-2">
+            <Loader.Item height="340px" />
+            <Loader.Item height="340px" />
+          </Loader>
         ) : (
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-              <StatTile title="Completed" value={String(throughput)} note="in the last 4 weeks" />
+              <StatTile
+                title="Completed"
+                value={doneIn(insights.weeks.slice(-4))}
+                note={`last 4 weeks, after ${doneIn(insights.weeks.slice(-8, -4))} in the 4 before`}
+              />
               <StatTile
                 title="Median cycle time"
                 value={days(insights.cycle_time.median)}
@@ -471,20 +383,28 @@ export const InsightsPage = observer(function InsightsPage({
               <StatTile title="Open" value={String(insights.open.total)} note="not done or cancelled" />
               <StatTile title="Stale" value={String(insights.open.stale)} note="open, untouched for 30+ days" />
             </div>
-            {on.size === 0 && (
-              <p className="rounded-lg border border-subtle p-6 text-center text-13 text-secondary">
-                No charts are switched on. Use Charts above to choose some.
+            {shown.length === 0 && (
+              <p className="rounded-xl border border-subtle p-8 text-center text-13 text-secondary">
+                No charts here yet. Use Customize above to choose some.
               </p>
             )}
-            {REPORT_CHARTS.filter((chart) => on.has(chart.key) && !BREAKDOWNS.includes(chart.key)).map((chart) => (
-              <Fragment key={chart.key}>{cards[chart.key]}</Fragment>
-            ))}
-            {breakdowns.length > 0 && (
-              <div className={`grid grid-cols-1 gap-3 ${breakdowns.length > 1 ? "lg:grid-cols-3" : ""}`}>
-                {breakdowns.map((chart) => (
-                  <Fragment key={chart}>{cards[chart]}</Fragment>
-                ))}
-              </div>
+            <div className="grid gap-4 lg:grid-cols-2">
+              {ready.map((chart, index) => (
+                <div
+                  key={chart}
+                  // The last one of an odd number takes the whole row.
+                  className={cn("min-w-0", index === ready.length - 1 && index % 2 === 0 && "lg:col-span-2")}
+                >
+                  {cards[chart]}
+                </div>
+              ))}
+            </div>
+            {waiting.length > 0 && !agile.isLoading && (
+              <p className="px-1 text-13 text-tertiary">
+                {project
+                  ? `Switch on Agile planning for this project (Project settings › Features) to see: ${waitingNames}.`
+                  : `Choose one project above to see: ${waitingNames}.`}
+              </p>
             )}
           </div>
         )}

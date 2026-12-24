@@ -1,50 +1,40 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import { Link } from "react-router";
+import { useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import { Button } from "@plane/propel/button";
+import { ArrangeBox, ArrangeDialog, type TArea } from "@/components/common/arrange-box";
 import { SettingsSection } from "@/components/settings/section";
-import { planningButton } from "@/components/planning/styles";
-import { REPORT_CHARTS, toggleReportChart, useReportCharts } from "./report-charts";
+import { REPORT_CHARTS, saveReportCharts, useReportCharts, type TReportChart } from "./report-charts";
 
-/** A checkbox per Reports chart. */
-export function ChartChecklist() {
-  const on = useReportCharts();
-  return (
-    <ul className="flex flex-col gap-1">
-      {REPORT_CHARTS.map((chart) => (
-        <li key={chart.key}>
-          <label className="flex min-h-8 cursor-pointer items-center gap-2 rounded-sm px-2 text-13 text-primary hover:bg-layer-1-hover">
-            <input type="checkbox" checked={on.has(chart.key)} onChange={() => toggleReportChart(chart.key)} />
-            {chart.label}
-          </label>
-        </li>
-      ))}
-    </ul>
-  );
-}
+const PAGE: TArea[] = [{ label: "On the page, two to a row", className: "md:col-span-3", row: true }];
 
-/** Shortcut's "Charts 4 / 9" button on the Reports page. */
-export function ChartsMenu() {
-  const on = useReportCharts();
+/** The Reports charts as the arrange box wants them. */
+const useArrangeCharts = () => ({
+  parts: REPORT_CHARTS,
+  areas: PAGE,
+  value: [useReportCharts()],
+  onChange: (next: TReportChart[][]) => saveReportCharts(next[0]!),
+});
+
+/** Reports' Customize button. */
+export function CustomizeCharts() {
+  const [isOpen, setIsOpen] = useState(false);
+  const charts = useArrangeCharts();
   return (
-    <details className="relative">
-      <summary className={`${planningButton} font-normal cursor-pointer list-none whitespace-nowrap`}>
-        Charts{" "}
-        <span className="rounded-sm bg-layer-2 px-1.5 text-12 text-secondary">
-          {on.size} / {REPORT_CHARTS.length}
-        </span>
-      </summary>
-      <div className="absolute right-0 z-20 mt-1 w-64 rounded-lg border border-subtle bg-surface-1 p-2 shadow-raised-200 max-md:right-auto max-md:left-0">
-        <ChartChecklist />
-        <p className="mt-2 border-t border-subtle px-2 pt-2 text-11 text-tertiary">
-          Also in{" "}
-          <Link className="text-accent-primary hover:underline" to="/settings/profile/preferences">
-            Settings › Preferences
-          </Link>
-          . Saved in this browser.
-        </p>
-      </div>
-    </details>
+    <>
+      <Button variant="secondary" size="lg" prependIcon={<SlidersHorizontal />} onClick={() => setIsOpen(true)}>
+        Customize
+      </Button>
+      <ArrangeDialog
+        title="Customize Reports"
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        onReset={() => saveReportCharts(null)}
+        {...charts}
+      />
+    </>
   );
 }
 
@@ -53,10 +43,10 @@ export function ReportChartsSetting() {
   return (
     <SettingsSection
       title="Reports charts"
-      description="Which charts the Reports page shows. Five core charts are on to start. Saved in this browser."
+      description="Which charts the Reports page shows, and in what order. Saved in this browser."
     >
-      <div className="p-2">
-        <ChartChecklist />
+      <div className="p-4">
+        <ArrangeBox {...useArrangeCharts()} />
       </div>
     </SettingsSection>
   );

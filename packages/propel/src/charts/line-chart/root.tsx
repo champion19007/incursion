@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/no-unstable-nested-components -- Recharts calls these as render functions */
 import React, { useMemo, useState } from "react";
 import {
   CartesianGrid,
@@ -68,6 +69,7 @@ export const LineChart = React.memo(function LineChart<K extends string, T exten
           key={line.key}
           dataKey={line.key}
           type={line.smoothCurves ? "monotone" : "linear"}
+          connectNulls
           className="[&_path]:transition-opacity [&_path]:duration-200"
           opacity={!!activeLegend && activeLegend !== line.key ? 0.1 : 1}
           fill={line.fill}
@@ -107,9 +109,9 @@ export const LineChart = React.memo(function LineChart<K extends string, T exten
           <CartesianGrid stroke="var(--border-color-subtle)" vertical={false} />
           <XAxis
             dataKey={xAxis.key}
-            tick={(props) => {
+            tick={(tick) => {
               const TickComponent = customTicks?.x || CustomXAxisTick;
-              return <TickComponent {...props} />;
+              return <TickComponent {...tick} />;
             }}
             tickLine={false}
             axisLine={false}
@@ -121,6 +123,8 @@ export const LineChart = React.memo(function LineChart<K extends string, T exten
               }
             }
             tickCount={tickCount.x}
+            interval="equidistantPreserveStart"
+            minTickGap={20}
           />
           <YAxis
             domain={yAxis.domain}
@@ -136,9 +140,9 @@ export const LineChart = React.memo(function LineChart<K extends string, T exten
                 className: AXIS_LABEL_CLASSNAME,
               }
             }
-            tick={(props) => {
+            tick={(tick) => {
               const TickComponent = customTicks?.y || CustomYAxisTick;
-              return <TickComponent {...props} />;
+              return <TickComponent {...tick} />;
             }}
             tickCount={tickCount.y}
             allowDecimals={!!yAxis.allowDecimals}

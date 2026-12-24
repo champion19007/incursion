@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-// Insights page (insights-page.tsx): its data, the cumulative flow geometry and the CSV export.
+// Insights page (insights-page.tsx): its data, the Gantt layout, lead-time ranges and the CSV export.
 
 type TCount = { key: string; count: number };
 export type TFlowDay = {
@@ -31,28 +31,9 @@ export const FLOW_GROUPS = ["completed", "cancelled", "started", "unstarted", "b
 /** The same groups read from the top, for the legend and the table. */
 export const TOP_DOWN = ["backlog", "unstarted", "started", "cancelled", "completed"] as const;
 
-/**
- * One closed SVG path per group in FLOW_GROUPS order, stacked in a width × height box (none without
- * days). A single day spans the whole width.
- */
-export function stackedAreas(flow: TFlowDay[], width: number, height: number): string[] {
-  if (flow.length === 0) return [];
-  const max = Math.max(1, ...flow.map((day) => FLOW_GROUPS.reduce((sum, group) => sum + day[group], 0)));
-  const points = flow.length === 1 ? [flow[0]!, flow[0]!] : flow;
-  const x = (index: number) => Math.round((index / (points.length - 1)) * width * 100) / 100;
-  const y = (value: number) => Math.round((height - (value / max) * height) * 100) / 100;
-  const below = points.map(() => 0);
-  return FLOW_GROUPS.map((group) => {
-    const above = below.map((base, index) => base + points[index]![group]);
-    const top = above.map((value, index) => `${x(index)},${y(value)}`);
-    const bottom = below.map((_, index) => {
-      const back = below.length - 1 - index;
-      return `${x(back)},${y(below[back]!)}`;
-    });
-    below.splice(0, below.length, ...above);
-    return `M${top.join("L")}L${bottom.join("L")}Z`;
-  });
-}
+/** A length in days as text: "–" when unknown, and never "0 d" for work finished the same day. */
+export const days = (value: number | null | undefined) =>
+  value === null || value === undefined ? "–" : value === 0 ? "< 1 d" : `${value} d`;
 
 const date = (seconds: number) => new Date(seconds * 1000).toISOString().slice(0, 10);
 

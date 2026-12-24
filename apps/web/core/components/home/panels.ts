@@ -4,8 +4,12 @@
  * See the LICENSE file for details.
  */
 
-// Home: which panels a person shows, and how the shown ones fall into columns. Free of React so
-// it can be tested on its own.
+// Home: which panels a person shows, and in which part of the page. Free of components so it can be
+// tested on its own.
+
+import { Activity, CalendarClock, CircleDot, History, Link2, ListChecks, Rocket } from "lucide-react";
+import type { TArrangement } from "@/components/common/arrange";
+import type { TPart } from "@/components/common/arrange-box";
 
 export type THomePanel =
   | "open_work"
@@ -16,82 +20,68 @@ export type THomePanel =
   | "quick_links"
   | "recents";
 
-/** Every panel, in the order the Customize list and the columns use. */
-export const HOME_PANELS: { key: THomePanel; label: string }[] = [
-  { key: "open_work", label: "My open work" },
-  { key: "checklist", label: "My checklist items" },
-  { key: "upcoming_due", label: "Upcoming due dates" },
-  { key: "activity", label: "Activity" },
-  { key: "getting_started", label: "Getting started" },
-  { key: "quick_links", label: "Quick links" },
-  { key: "recents", label: "Recents" },
+/** Every panel; `area` is where it goes when someone adds it: 0 across the top, then the columns. */
+export const HOME_PANELS: TPart<THomePanel>[] = [
+  { key: "open_work", label: "My open work", hint: "What is assigned to you", icon: CircleDot, area: 1 },
+  { key: "checklist", label: "My checklist items", hint: "Checklist steps you own", icon: ListChecks, area: 2 },
+  { key: "upcoming_due", label: "Upcoming due dates", hint: "Your work due soon", icon: CalendarClock, area: 2 },
+  { key: "activity", label: "Activity", hint: "What changed, comments and mentions", icon: Activity, area: 3 },
+  { key: "getting_started", label: "Getting started", hint: "First steps in a new workspace", icon: Rocket, area: 0 },
+  { key: "quick_links", label: "Quick links", hint: "Web pages you open often", icon: Link2, area: 1 },
+  { key: "recents", label: "Recents", hint: "Work items, pages and projects you opened", icon: History, area: 2 },
 ];
 
-// Getting started is opt-in (Customize); the default is the four My work panels.
-export const DEFAULT_PANELS: THomePanel[] = ["open_work", "checklist", "upcoming_due", "activity"];
+/** The parts of Home: across the top, then up to three columns. */
+export const HOME_AREAS = [
+  { label: "Across the top", className: "md:col-span-3" },
+  { label: "Left" },
+  { label: "Middle" },
+  { label: "Right" },
+];
 
-const KEYS = HOME_PANELS.map((panel) => panel.key);
+type THomeArrangement = TArrangement<THomePanel>;
+
+export const DEFAULT_HOME: THomeArrangement = [[], ["open_work"], ["checklist", "upcoming_due"], ["activity"]];
 
 /** A display preference, so it is kept per browser and per workspace rather than synced. */
 export const panelsStorageKey = (slug: string) => `qwertyqas:home-panels:${slug}`;
 
-/** The saved choice, in panel order, or the default when nothing valid is saved. */
-export const parsePanels = (raw: string | null | undefined): THomePanel[] => {
+/**
+ * The saved arrangement, without unknown or repeated panels; the default when nothing valid is
+ * saved. Before panels could be moved, only a flat list of the shown ones was saved: those go to
+ * their usual places.
+ */
+export const parseHome = (raw: string | null | undefined): THomeArrangement => {
+  let saved: unknown;
   try {
-    const saved: unknown = JSON.parse(raw ?? "null");
-    if (Array.isArray(saved)) return KEYS.filter((key) => saved.includes(key));
+    saved = JSON.parse(raw ?? "null");
   } catch {
     // Not JSON: fall back to the default.
   }
-  return DEFAULT_PANELS;
+  if (!Array.isArray(saved)) return DEFAULT_HOME;
+  if (!saved.some(Array.isArray))
+    return HOME_AREAS.map((_, area) =>
+      HOME_PANELS.filter((panel) => panel.area === area && saved.includes(panel.key)).map((panel) => panel.key)
+    );
+  const left = new Set<unknown>(HOME_PANELS.map((panel) => panel.key));
+  return HOME_AREAS.map((_, area) => {
+    const keys: unknown = saved[area];
+    return Array.isArray(keys) ? keys.filter((key): key is THomePanel => left.delete(key)) : [];
+  });
 };
 
-export const readPanels = (slug: string) => {
+export const readHome = (slug: string) => {
   try {
-    return parsePanels(globalThis.localStorage?.getItem(panelsStorageKey(slug)));
+    return parseHome(globalThis.localStorage?.getItem(panelsStorageKey(slug)));
   } catch {
-    return DEFAULT_PANELS;
+    return DEFAULT_HOME;
   }
 };
 
-export const savePanels = (slug: string, panels: THomePanel[]) => {
+export const saveHome = (slug: string, home: THomeArrangement) => {
   try {
-    globalThis.localStorage?.setItem(panelsStorageKey(slug), JSON.stringify(panels));
+    globalThis.localStorage?.setItem(panelsStorageKey(slug), JSON.stringify(home));
   } catch {
     // Storage blocked: the choice holds until the page reloads.
   }
-};
-
-/** Shows `key` or hides it, keeping panel order. */
-export const togglePanel = (panels: THomePanel[], key: THomePanel) =>
-  panels.includes(key) ? panels.filter((other) => other !== key) : KEYS.filter((k) => k === key || panels.includes(k));
-
-/** The column each panel left of Activity prefers: My open work's, or the checklist's. */
-const COLUMN_OF: Partial<Record<THomePanel, 0 | 1>> = {
-  open_work: 0,
-  quick_links: 0,
-  checklist: 1,
-  upcoming_due: 1,
-  recents: 1,
-};
-
-/**
- * Getting started on top, then up to two columns of panels and Activity as the last column.
- * When one preferred column is empty, the other is split in two so the space is still used.
- */
-export const homeLayout = (shown: THomePanel[]) => {
-  const main = KEYS.filter((key) => COLUMN_OF[key] !== undefined && shown.includes(key));
-  let columns = [0, 1].map((column) => main.filter((key) => COLUMN_OF[key] === column)).filter((c) => c.length > 0);
-  if (columns.length === 1 && main.length > 1) {
-    const half = Math.ceil(main.length / 2);
-    columns = [main.slice(0, half), main.slice(half)];
-  }
-  const activity = shown.includes("activity");
-  return {
-    gettingStarted: shown.includes("getting_started"),
-    columns,
-    activity,
-    /** Columns on the widest screens, Activity included. */
-    columnCount: columns.length + (activity ? 1 : 0),
-  };
 };

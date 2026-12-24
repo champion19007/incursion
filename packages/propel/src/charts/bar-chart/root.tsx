@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/no-unstable-nested-components -- Recharts calls these as render functions */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useCallback, useMemo, useState } from "react";
 import {
@@ -21,6 +22,7 @@ import { AXIS_LABEL_CLASSNAME } from "@plane/constants";
 import type { TBarChartProps } from "@plane/types";
 // local components
 import { getLegendProps } from "../components/legend";
+import { renderReferenceLines } from "../components/reference-lines";
 import { CustomXAxisTick, CustomYAxisTick } from "../components/tick";
 import { CustomTooltip } from "../components/tooltip";
 import { barShapeVariants, DEFAULT_BAR_FILL_COLOR } from "./bar";
@@ -42,6 +44,7 @@ export const BarChart = React.memo(function BarChart<K extends string, T extends
     customTicks,
     showTooltip = true,
     customTooltipContent,
+    referenceLines,
   } = props;
   // states
   const [activeBar, setActiveBar] = useState<string | null>(null);
@@ -136,9 +139,9 @@ export const BarChart = React.memo(function BarChart<K extends string, T extends
           <CartesianGrid stroke="var(--border-color-subtle)" vertical={false} />
           <XAxis
             dataKey={xAxis.key}
-            tick={(props) => {
+            tick={(tick) => {
               const TickComponent = customTicks?.x || CustomXAxisTick;
-              return <TickComponent {...props} />;
+              return <TickComponent {...tick} />;
             }}
             tickLine={false}
             axisLine={false}
@@ -148,6 +151,8 @@ export const BarChart = React.memo(function BarChart<K extends string, T extends
               className: AXIS_LABEL_CLASSNAME,
             }}
             tickCount={tickCount.x}
+            interval="equidistantPreserveStart"
+            minTickGap={20}
           />
           <YAxis
             domain={yAxis.domain}
@@ -161,9 +166,9 @@ export const BarChart = React.memo(function BarChart<K extends string, T extends
               dx: yAxis.dx ?? -16,
               className: AXIS_LABEL_CLASSNAME,
             }}
-            tick={(props) => {
+            tick={(tick) => {
               const TickComponent = customTicks?.y || CustomYAxisTick;
-              return <TickComponent {...props} />;
+              return <TickComponent {...tick} />;
             }}
             tickCount={tickCount.y}
             allowDecimals={!!yAxis.allowDecimals}
@@ -203,6 +208,7 @@ export const BarChart = React.memo(function BarChart<K extends string, T extends
             />
           )}
           {renderBars}
+          {renderReferenceLines(referenceLines)}
         </CoreBarChart>
       </ResponsiveContainer>
     </div>

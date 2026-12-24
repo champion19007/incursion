@@ -47,13 +47,21 @@ describe("inbound webhooks", () => {
     expect((await call(path, { origin: null, body: { title: "x" } })).status).toBe(404);
   });
 
-  it("posts to Slack, Discord (its Slack-style address) and Teams (with Markdown links)", () => {
+  it("posts to Slack, Discord and Teams (with Markdown links)", () => {
     const text = "Done: <https://app.test/i/1|LCH-1>";
     expect(chatRequest("https://hooks.slack.com/services/T000/B000/XXXXXXXX", text)?.body).toBe(
       JSON.stringify({ text })
     );
     const discord = "https://discord.com/api/webhooks/123456789012/abcdefghijklmnopqrstuvwxyz";
-    expect(chatRequest(discord, text)?.url).toBe(`${discord}/slack`);
+    const typed = String.raw`@everyone <https://app.test/i/1|LCH-1 a &lt;b&gt; &amp; \[c](https://evil.example)>`;
+    expect(chatRequest(discord, typed)).toEqual({
+      url: discord,
+      body: JSON.stringify({
+        content: String.raw`@everyone [LCH-1 a <b> & \\\[c\](https://evil.example)](https://app.test/i/1)`,
+        allowed_mentions: { parse: [] },
+      }),
+    });
+    expect(JSON.parse(chatRequest(discord, "x".repeat(5000))!.body).content).toHaveLength(2000);
     const teams =
       "https://default0a1b2c3d.83.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/0123456789abcdef/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=abc_DEF-123";
     const card = JSON.parse(chatRequest(teams, `${text}\nNext`)!.body).attachments[0].content;

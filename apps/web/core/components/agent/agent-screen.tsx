@@ -329,7 +329,7 @@ export const AgentScreen = observer(function AgentScreen() {
     switch (entry.kind) {
       case "you":
         return (
-          <p className="ml-auto w-fit max-w-[85%] rounded-2xl bg-layer-2 px-4 py-2.5 text-14 leading-6 break-words whitespace-pre-wrap text-primary">
+          <p className="ml-auto w-fit max-w-[85%] rounded-2xl bg-layer-1 px-4 py-2.5 text-14 leading-6 break-words whitespace-pre-wrap text-primary">
             {entry.text}
           </p>
         );

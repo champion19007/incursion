@@ -257,11 +257,29 @@ describe("AI agent", () => {
     expect(await titles()).not.toContain("After stop");
   });
 
+  it("ends the company's work on an answer when the person stops, even before its first word", async () => {
+    let asked: AbortSignal | null | undefined;
+    vi.spyOn(globalThis, "fetch").mockImplementation((_input, init) => {
+      asked = init?.signal;
+      return new Promise(() => {});
+    });
+    const body = { model: "claude-opus-5-6", effort: "medium", history: [], message: "Hi" };
+    const reader = (await call(path, { token: p.member.token, body })).body!.getReader();
+    const next = async () => new TextDecoder().decode((await reader.read()).value);
+    expect(await next()).toContain('"history"');
+    // Something is written while the model is silent, or the server would not see that the person left.
+    expect(await next()).toContain('"ping"');
+    expect(asked!.aborted).toBe(false);
+    await reader.cancel();
+    await vi.waitFor(() => expect(asked!.aborted).toBe(true));
+  });
+
   it("says why when an answer is refused, cut off or the key fails, and keeps none of it", async () => {
     const half = { type: "tool_use", id: "call_1", name: "create_work_item", input: { name: "Half" } };
     for (const [answer, code] of [
       [() => claude([half], "refusal"), "ai_refused"],
       [() => claude([half], "max_tokens"), "ai_cut"],
+      [() => claude([], "end_turn"), "ai_empty"],
       [
         () => Response.json({ type: "error", error: { type: "authentication_error" } }, { status: 401 }),
         "ai_key_refused",

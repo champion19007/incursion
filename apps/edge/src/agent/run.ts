@@ -66,6 +66,8 @@ export type TAgentEvent =
   /** The turn waits here; the next request carries the person's decisions. */
   | { type: "approval"; calls: TCall[] }
   | { type: "error"; code: string; message: string }
+  /** Means nothing: see where it is sent. */
+  | { type: "ping" }
   | { type: "done" };
 
 export type TAgentRequest = {
@@ -157,6 +159,8 @@ export const runAgent = async (
     if (result.stop === "refused") throw new HttpError(422, "ai_refused", `${provider.name} declined to answer that.`);
     if (result.stop === "cut")
       throw new HttpError(422, "ai_cut", "The answer got too long and was cut off. Ask for less at once.");
+    if (result.stop === "end" && !result.text.trim())
+      throw new HttpError(502, "ai_empty", `${provider.name} sent an empty answer. Try again, or ask in other words.`);
     if (result.text) emit({ type: "answer", html: markdown.render(result.text) });
     add(result.messages);
     if (result.stop === "end") return emit({ type: "done" });

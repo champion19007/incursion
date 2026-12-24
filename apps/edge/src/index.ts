@@ -677,6 +677,8 @@ route("POST", "/api/workspaces/:slug/agent", async (request, env, params) => {
       const emit = (event: TAgentEvent) => {
         if (!stopped.signal.aborted) controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
       };
+      // Only a write shows that the person is gone. Without one, a stopped model thinks on, on their credit.
+      const ping = setInterval(() => emit({ type: "ping" }), 3000);
       try {
         await runAgent({ env, user }, agentRequest, emit, stopped.signal);
       } catch (error) {
@@ -687,6 +689,8 @@ route("POST", "/api/workspaces/:slug/agent", async (request, env, params) => {
           code: known?.code ?? "internal_error",
           message: known?.message ?? "Something went wrong on our side. Try again.",
         });
+      } finally {
+        clearInterval(ping);
       }
       if (!stopped.signal.aborted) controller.close();
     },

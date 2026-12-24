@@ -20,19 +20,31 @@ const DISCORD_URL = /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d{5,3
 const TEAMS_URL =
   /^https:\/\/[a-z0-9.-]+\.environment\.api\.powerplatform\.com(:443)?\/powerautomate\/[\w/-]{10,300}\/triggers\/manual\/paths\/invoke\?[\w=&%./~-]{10,500}$/;
 
+const MAX_DISCORD_CHARS = 2000;
+
 /** A chat connection's address: Slack, Discord or Microsoft Teams incoming webhooks. */
 export const isChatUrl = (url: string) => SLACK_URL.test(url) || DISCORD_URL.test(url) || TEAMS_URL.test(url);
 
+/** Slack's links as Markdown ones. Brackets people typed are escaped, so that a title cannot make a link of its own. */
+const toMarkdown = (text: string) => text.replaceAll(/[[\]\\]/g, "\\$&").replaceAll(/<([^|>]+)\|([^>]+)>/g, "[$2]($1)");
+
 /**
- * Where and what to post for one message. Discord takes Slack's format at its /slack address;
- * Teams takes an Adaptive Card, a text block a line, whose Markdown links are [text](url).
+ * Where and what to post for one message. Discord and Teams take Markdown links; Teams in an
+ * Adaptive Card, a text block a line. Discord also takes Slack's format, but would then alert
+ * everyone when a title says @everyone: only its own format can turn that off.
  */
 export const chatRequest = (url: string, text: string): { url: string; body: string } | null => {
   if (SLACK_URL.test(url)) return { url, body: JSON.stringify({ text }) };
-  if (DISCORD_URL.test(url)) return { url: `${url}/slack`, body: JSON.stringify({ text }) };
+  if (DISCORD_URL.test(url)) {
+    const content = toMarkdown(text)
+      .replaceAll("&lt;", "<")
+      .replaceAll("&gt;", ">")
+      .replaceAll("&amp;", "&")
+      .slice(0, MAX_DISCORD_CHARS);
+    return { url, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) };
+  }
   if (TEAMS_URL.test(url)) {
-    const body = text
-      .replaceAll(/<([^|>]+)\|([^>]+)>/g, "[$2]($1)")
+    const body = toMarkdown(text)
       .split("\n")
       .map((line) => ({ type: "TextBlock", text: line, wrap: true }));
     const card = {

@@ -22,7 +22,7 @@ type TProperty = {
   type: string | string[];
   description?: string;
   enum?: readonly string[];
-  items?: { type: string };
+  items?: { type: string; properties?: Record<string, TProperty>; required?: string[] };
   minimum?: number;
   maximum?: number;
 };

@@ -9,6 +9,7 @@ import useSWR from "swr";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { copyTextToClipboard } from "@plane/utils";
+import { SettingsControlItem } from "@/components/settings/control-item";
 
 type Props = { workspaceSlug: string; projectId: string };
 
@@ -41,15 +42,31 @@ export function ProjectInboundWebhook({ workspaceSlug, projectId }: Props) {
 
   if (!state.data) return null;
   return (
-    <div className="mt-8 flex flex-col gap-2 border-t border-subtle pt-6">
-      <h4 className="text-13 font-medium">Create work items from other tools</h4>
-      <p className="text-12 text-secondary">
-        A secret address that turns any POST with JSON <code>{'{ "title", "description", "priority" }'}</code> into a
-        work item, for Zapier, Make, n8n, Sentry or your own forms. Requests land in intake when it is on. Up to 60 an
-        hour.
-      </p>
+    <div>
+      <SettingsControlItem
+        title="Create work items from other tools"
+        description={
+          <>
+            A secret address that turns any POST with JSON <code>{'{ "title", "description", "priority" }'}</code> into
+            a work item, for Zapier, Make, n8n, Sentry or your own forms. Requests land in intake when it is on. Up to
+            60 an hour.
+          </>
+        }
+        control={
+          <div className="flex gap-2">
+            {state.data.enabled && (
+              <Button variant="secondary" size="lg" onClick={() => void turnOff()}>
+                Turn off
+              </Button>
+            )}
+            <Button variant="secondary" size="lg" onClick={() => void create()}>
+              {state.data.enabled ? "Replace address" : "Create address"}
+            </Button>
+          </div>
+        }
+      />
       {url && (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 px-4 pb-3.5">
           <code className="truncate rounded-sm bg-layer-1 px-2 py-1 text-12">{url}</code>
           <Button
             variant="secondary"
@@ -64,16 +81,6 @@ export function ProjectInboundWebhook({ workspaceSlug, projectId }: Props) {
           </Button>
         </div>
       )}
-      <div className="flex gap-2">
-        <Button variant="secondary" size="sm" onClick={() => void create()}>
-          {state.data.enabled ? "Replace address" : "Create address"}
-        </Button>
-        {state.data.enabled && (
-          <Button variant="secondary" size="sm" onClick={() => void turnOff()}>
-            Turn off
-          </Button>
-        )}
-      </div>
     </div>
   );
 }

@@ -55,7 +55,7 @@ export const one = (sql: TSqlLike, query: string, ...bindings: unknown[]): TRow 
 export const rowOf = (sql: TSqlLike, entity: TEntity, entityId: string) =>
   one(sql, `SELECT * FROM ${TABLE[entity]} WHERE id = ?`, entityId);
 
-/** The highest work-item number the project ever gave, deleted items included (migration 61). */
+/** The highest work-item number the project ever gave, deleted items included (migration 62). */
 export const lastItemNumber = (sql: TSqlLike, projectId: string) =>
   Number(one(sql, "SELECT last FROM item_numbers WHERE project_id = ?", projectId)?.last ?? 0);
 

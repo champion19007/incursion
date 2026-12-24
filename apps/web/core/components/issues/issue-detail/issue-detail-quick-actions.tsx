@@ -6,6 +6,7 @@
 
 import { useRef } from "react";
 import { observer } from "mobx-react";
+import { CodeXml } from "lucide-react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import { CopyLinkIcon } from "@plane/propel/icons";
@@ -14,6 +15,9 @@ import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { Tooltip } from "@plane/propel/tooltip";
 import { EIssuesStoreType } from "@plane/types";
 import { generateWorkItemLink, copyTextToClipboard } from "@plane/utils";
+import { useAiProviders } from "@/components/agent/ai-keys";
+import { codeTask } from "@/components/agent/tasks";
+import { workbenchFor } from "@/components/agent/workbench";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
@@ -44,6 +48,7 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
   // hooks
   const { data: currentUser } = useUser();
   const { isMobile } = usePlatformOS();
+  const { data: aiProviders } = useAiProviders();
   const { getProjectIdentifierById } = useProject();
   const {
     issue: { getIssueById },
@@ -147,6 +152,22 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
             <IssueSubscription workspaceSlug={workspaceSlug} projectId={projectId} issueId={issueId} />
           )}
           <div className="flex flex-wrap items-center gap-2 text-tertiary">
+            {/* For people who set the agent up for code; everyone else finds it on the Workbench. */}
+            {!issue.archived_at && aiProviders?.some(({ id, hint }) => id === "github" && hint) && (
+              <Tooltip tooltipContent="Write the code with the agent" isMobile={isMobile}>
+                <IconButton
+                  variant="secondary"
+                  size="lg"
+                  aria-label="Write the code with the agent"
+                  icon={CodeXml}
+                  onClick={() => {
+                    const task = codeTask(`${projectIdentifier}-${issue.sequence_id}`);
+                    workbenchFor(workspaceSlug, currentUser?.id ?? "").hand(task);
+                    router.push(`/${workspaceSlug}/agent/`);
+                  }}
+                />
+              </Tooltip>
+            )}
             <Tooltip tooltipContent={t("common.actions.copy_link")} isMobile={isMobile}>
               <IconButton variant="secondary" size="lg" onClick={handleCopyText} icon={CopyLinkIcon} />
             </Tooltip>

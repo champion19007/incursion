@@ -76,7 +76,7 @@ export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug
       {data &&
         days.map((day) => (
           <div key={day.label} className="mb-4 last:mb-0">
-            <h3 className="sticky top-0 z-[1] bg-surface-1 py-2 text-12 font-medium text-secondary">{day.label}</h3>
+            <h3 className="sticky top-0 z-[1] bg-layer-2 py-2 text-12 font-medium text-secondary">{day.label}</h3>
             {day.entries.length === 0 && <p className="py-1 text-13 text-tertiary">No activity.</p>}
             <ul className="flex flex-col">
               {day.entries.map((entry) => {

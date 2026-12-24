@@ -5,14 +5,13 @@
  */
 
 import { WorkspacePageHead } from "@/components/core/page-title";
-import { AgentComposer } from "@/components/agent/agent-composer";
+import { AgentScreen } from "@/components/agent/agent-screen";
 
-// The agent itself is Incursion Pro, a separate service; this page is only the screen that talks to it.
 export default function WorkspaceAgentPage() {
   return (
     <>
-      <WorkspacePageHead title="AI agent" />
-      <AgentComposer />
+      <WorkspacePageHead title="Workbench" />
+      <AgentScreen />
     </>
   );
 }

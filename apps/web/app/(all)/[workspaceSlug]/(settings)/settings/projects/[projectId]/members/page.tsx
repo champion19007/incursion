@@ -45,7 +45,10 @@ function MembersSettingsPage({ params }: Route.ComponentProps) {
   return (
     <SettingsContentWrapper hugging>
       <PageHead title={pageTitle} />
-      <SettingsHeading title={t("common.members")} />
+      <SettingsHeading
+        title={t("common.members")}
+        description="Who works in this project, who leads it, and what guests can see."
+      />
       <ProjectSettingsMemberDefaults projectId={projectId} workspaceSlug={workspaceSlug} />
       <ProjectMemberList projectId={projectId} workspaceSlug={workspaceSlug} />
     </SettingsContentWrapper>

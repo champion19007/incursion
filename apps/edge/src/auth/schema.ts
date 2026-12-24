@@ -376,4 +376,22 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 19,
+    name: "personal AI keys",
+    up: (sql) => {
+      // A person's own keys for the AI agent, one per company (agent/providers.ts). The key is sealed
+      // (seal.ts); hint is its last characters, to tell keys apart.
+      sql.exec(`
+        CREATE TABLE ai_keys (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          provider TEXT NOT NULL,
+          sealed_key TEXT NOT NULL,
+          hint TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          PRIMARY KEY (user_id, provider)
+        ) STRICT;
+      `);
+    },
+  },
 ];

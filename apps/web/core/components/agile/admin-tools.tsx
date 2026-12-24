@@ -1,8 +1,11 @@
 import { useTranslation } from "@plane/i18n";
 import { useState } from "react";
 import useSWR from "swr";
+import { ChevronDown } from "lucide-react";
 import { API_BASE_URL } from "@plane/constants";
+import { BrandLogo, type TBrand } from "@/components/common/brand-logo";
 import { planningError } from "@/components/planning/styles";
+import { HOSTS } from "@/components/reviews/reviews";
 import { agileService } from "@/services/agile.service";
 import type { AgileConfiguration, AgileImportSummary, AgileItem } from "@/services/agile.service";
 // Its buttons and fields are styled here, wherever the panel is shown (Agile page, Workspace settings > Import).
@@ -311,21 +314,50 @@ export function AgilePortability({ workspaceSlug, projectId, onChanged }: Props)
           {error}
         </p>
       )}
-      {notice && (
-        <p role="status" className="text-13">
-          {notice}
-        </p>
-      )}
+      {notice && <output className="block text-13">{notice}</output>}
     </section>
   );
 }
 
-export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onChanged">) {
+/** What each kind of connection is called; `slack` takes any of the three chat tools' addresses. */
+const CONNECTIONS: Record<string, { name: string; logos: TBrand[] }> = {
+  ...HOSTS,
+  slack: { name: "Slack, Discord or Teams", logos: ["slack", "discord", "teams"] },
+};
+
+/** Where each chat tool gives out the address its messages are posted to. */
+const CHAT_HELP: Record<string, { example: string; how: string }> = {
+  Slack: {
+    example: "https://hooks.slack.com/services/…",
+    how: "In Slack, create an app, turn on Incoming Webhooks, choose Add New Webhook to Workspace, pick the channel, then copy the address.",
+  },
+  Discord: {
+    example: "https://discord.com/api/webhooks/…",
+    how: "In Discord, open the channel's settings, then Integrations, Webhooks and New Webhook, and copy its URL.",
+  },
+  "Microsoft Teams": {
+    example: "https://….environment.api.powerplatform.com/…",
+    how: "In Teams, open the channel's menu, choose Workflows, pick Send webhook alerts to a channel, and copy the address it gives you.",
+  },
+};
+
+function ConnectionLogos({ provider }: { provider: string }) {
+  return CONNECTIONS[provider]?.logos.map((brand) => <BrandLogo key={brand} brand={brand} className="size-7" />);
+}
+
+/** `only` shows one provider's connections and form, under the `name` of its card on the Integrations page. */
+export function AgileConnections({
+  workspaceSlug,
+  projectId,
+  only,
+  name = "",
+}: Omit<Props, "onChanged"> & { only?: string; name?: string }) {
+  const chat = CHAT_HELP[name];
   const { t } = useTranslation();
   const connections = useSWR(["agile-connections", workspaceSlug, projectId], () =>
     agileService.connections(workspaceSlug, projectId)
   );
-  const [provider, setProvider] = useState("github");
+  const [provider, setProvider] = useState(only ?? "github");
   const [created, setCreated] = useState<{
     secret: string | null;
     receiver_path: string | null;
@@ -359,8 +391,12 @@ export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onCh
   }
   return (
     <section className="space-y-4" aria-label={t("agile.admin.providers_label")}>
-      <h3 className="font-medium">{t("agile.admin.providers_heading")}</h3>
-      <p className="text-12 leading-5 text-secondary">{t("agile.admin.providers_hint")}</p>
+      {!only && (
+        <>
+          <h3 className="font-medium">{t("agile.admin.providers_heading")}</h3>
+          <p className="text-12 leading-5 text-secondary">{t("agile.admin.providers_hint")}</p>
+        </>
+      )}
       {connections.error && (
         <p role="alert">
           {t("agile.admin.connections_failed")}{" "}
@@ -369,82 +405,98 @@ export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onCh
           </button>
         </p>
       )}
-      {connections.data?.map((connection) => (
-        <details key={connection.id} className="rounded border border-subtle p-3">
-          <summary className="min-h-8 cursor-pointer font-medium">
-            {connection.provider === "slack" ? "Slack" : `${connection.provider} ${connection.repository}`}
-          </summary>
-          {connection.receiver_path && (
-            <p className="py-3 text-12 break-all">
-              {t("agile.admin.receiver", { url: receiver(connection.receiver_path) })}
-            </p>
-          )}
-          <div className="space-y-2 text-12 text-secondary">
-            {connection.deliveries.length === 0 ? (
-              <p>
-                {connection.provider === "slack" ? t("agile.admin.slack_no_failures") : t("agile.admin.no_deliveries")}
+      {connections.data
+        ?.filter((connection) => !only || connection.provider === only)
+        .map((connection) => (
+          <details key={connection.id} className="rounded border border-subtle p-3">
+            <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2.5 font-medium">
+              <ConnectionLogos provider={connection.provider} />
+              <span className="min-w-0 truncate">
+                {connection.provider === "slack" ? CONNECTIONS.slack!.name : connection.repository}
+              </span>
+              <ChevronDown className="ml-auto size-4 shrink-0 text-tertiary" aria-hidden />
+            </summary>
+            {connection.receiver_path && (
+              <p className="py-3 text-12 break-all">
+                {t("agile.admin.receiver", { url: receiver(connection.receiver_path) })}
               </p>
-            ) : (
-              connection.deliveries.map((delivery) => (
-                <p key={`${delivery.created_at}:${delivery.event}`}>
-                  {new Date(delivery.created_at).toLocaleString()} · {delivery.event} ·{" "}
-                  {delivery.result.sent === false
-                    ? delivery.result.error || `HTTP ${delivery.result.status}`
-                    : delivery.result.sent
-                      ? t("agile.admin.sent")
-                      : t("agile.admin.changes", { count: delivery.result.changed ?? 0 })}
-                </p>
-              ))
             )}
-          </div>
-          <button
-            type="button"
-            className="qa-button mt-3"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              setError("");
-              try {
-                await agileService.removeConnection(workspaceSlug, projectId, connection.id);
-                await connections.mutate();
-              } catch (cause) {
-                setError(planningError(cause));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            {t("agile.admin.disconnect")}
-          </button>
-        </details>
-      ))}
+            <div className="space-y-2 text-12 text-secondary">
+              {connection.deliveries.length === 0 ? (
+                <p>
+                  {connection.provider === "slack"
+                    ? t("agile.admin.slack_no_failures")
+                    : t("agile.admin.no_deliveries")}
+                </p>
+              ) : (
+                connection.deliveries.map((delivery) => (
+                  <p key={`${delivery.created_at}:${delivery.event}`}>
+                    {new Date(delivery.created_at).toLocaleString()} · {delivery.event} ·{" "}
+                    {delivery.result.sent === false
+                      ? delivery.result.error || `HTTP ${delivery.result.status}`
+                      : delivery.result.sent
+                        ? t("agile.admin.sent")
+                        : t("agile.admin.changes", { count: delivery.result.changed ?? 0 })}
+                  </p>
+                ))
+              )}
+            </div>
+            <button
+              type="button"
+              className="qa-button mt-3"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setError("");
+                try {
+                  await agileService.removeConnection(workspaceSlug, projectId, connection.id);
+                  await connections.mutate();
+                } catch (cause) {
+                  setError(planningError(cause));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {t("agile.admin.disconnect")}
+            </button>
+          </details>
+        ))}
       <form onSubmit={connect} className="space-y-3">
-        <div className="qa-form-grid">
-          <label className="qa-field">
-            {t("agile.admin.provider")}
-            <select className="qa-input" value={provider} onChange={(event) => setProvider(event.target.value)}>
-              {["github", "gitlab", "bitbucket", "gogs", "slack"].map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className={only ? undefined : "qa-form-grid"}>
+          {!only && (
+            <label className="qa-field">
+              {t("agile.admin.provider")}
+              <select className="qa-input" value={provider} onChange={(event) => setProvider(event.target.value)}>
+                {Object.entries(CONNECTIONS).map(([value, connection]) => (
+                  <option key={value} value={value}>
+                    {connection.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {provider === "slack" ? (
             <label className="qa-field">
-              {t("agile.admin.slack_url")}
+              {chat ? `${name} webhook address` : t("agile.admin.slack_url")}
               <input
                 type="password"
                 name="webhook_url"
                 autoComplete="off"
                 required
                 className="qa-input"
-                placeholder="https://hooks.slack.com/services/… (or a Discord or Teams webhook)"
+                placeholder={chat?.example ?? "https://hooks.slack.com/services/… (or a Discord or Teams webhook)"}
               />
-              <span className="text-12 leading-5 text-secondary">{t("agile.admin.slack_url_hint")}</span>
               <span className="text-12 leading-5 text-secondary">
-                Discord channel webhooks and Microsoft Teams incoming webhooks work here too.
+                {chat
+                  ? `${chat.how} New work items, status changes and comments in this project are posted there.`
+                  : t("agile.admin.slack_url_hint")}
               </span>
+              {!chat && (
+                <span className="text-12 leading-5 text-secondary">
+                  Discord channel webhooks and Microsoft Teams Workflows webhooks work here too.
+                </span>
+              )}
             </label>
           ) : (
             <label className="qa-field">
@@ -514,11 +566,7 @@ export function AgileTransfer({
     <details className="mt-4 border-t border-subtle pt-3" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary className="min-h-8 cursor-pointer text-13">{t("agile.admin.transfer_heading")}</summary>
       <p className="text-12 leading-5 text-secondary">{t("agile.admin.transfer_hint")}</p>
-      {targets.isLoading && (
-        <p role="status" className="py-3 text-12">
-          {t("agile.admin.loading_destinations")}
-        </p>
-      )}
+      {targets.isLoading && <output className="block py-3 text-12">{t("agile.admin.loading_destinations")}</output>}
       {targets.error && (
         <p role="alert" className="py-3 text-12">
           {t("agile.admin.destinations_denied")}

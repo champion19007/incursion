@@ -57,6 +57,20 @@ describe("security review fixes", () => {
   });
 });
 
+describe("broken input", () => {
+  it("is refused, not a server error", async () => {
+    for (const raw of ["null", "1", "{"]) {
+      const res = await call("/api/auth/login", {
+        method: "POST",
+        raw,
+        headers: { "content-type": "application/json" },
+      });
+      expect(res.status).toBe(400);
+    }
+    expect((await call("/api/auth/me", { cookie: "qq_session=%" })).status).toBe(401);
+  });
+});
+
 describe("sign-up setting", () => {
   it("tells the sign-in screen whether sign-ups are open, without signing in", async () => {
     const res = await callJson<{ allowSignup: boolean }>("/api/auth/config", { origin: null });

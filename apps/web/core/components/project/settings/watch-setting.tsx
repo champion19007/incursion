@@ -6,6 +6,7 @@
 
 import useSWR from "swr";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { SettingsControlItem } from "@/components/settings/control-item";
 import { APIService } from "@/services/api.service";
 import { API_BASE_URL } from "@plane/constants";
 
@@ -52,21 +53,23 @@ export function ProjectWatchSetting({ workspaceSlug, projectId }: { workspaceSlu
 
   if (!watch.data) return null;
   return (
-    <div className="mt-8 flex flex-col gap-1 border-t border-subtle pt-6">
-      <h4 className="text-13 font-medium">My notifications for this project</h4>
-      <p className="text-12 text-secondary">Your own choice; it changes nothing for anyone else.</p>
-      <select
-        aria-label="Notifications for this project"
-        value={watch.data.watch_level}
-        onChange={(e) => void change(e.target.value as TLevel)}
-        className="mt-2 max-w-md rounded-sm border border-subtle bg-surface-1 px-2 py-1.5 text-13"
-      >
-        {LEVELS.map((level) => (
-          <option key={level.value} value={level.value}>
-            {level.label}
-          </option>
-        ))}
-      </select>
-    </div>
+    <SettingsControlItem
+      title="My notifications for this project"
+      description="Your own choice; it changes nothing for anyone else."
+      control={
+        <select
+          aria-label="Notifications for this project"
+          value={watch.data.watch_level}
+          onChange={(e) => void change(e.target.value as TLevel)}
+          className="h-9 max-w-64 rounded-lg border border-subtle bg-surface-1 px-2.5 text-13 text-primary"
+        >
+          {LEVELS.map((level) => (
+            <option key={level.value} value={level.value}>
+              {level.label}
+            </option>
+          ))}
+        </select>
+      }
+    />
   );
 }

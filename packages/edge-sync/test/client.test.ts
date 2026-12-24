@@ -127,6 +127,20 @@ describe("sync client", () => {
     expect(t.client.lastSeq).toBe(serverVersion.seq);
   });
 
+  it("shows a new link at once, in its work item's project", async () => {
+    const t = await setup();
+    const socket = await goLive(t);
+    await seed(t, socket);
+    t.client.mutate("work_item", "create", "item-000000-0001", { project_id: PROJECT, name: "Mine" });
+    t.client.mutate("work_item_link", "create", "link-000000-0001", {
+      work_item_id: "item-000000-0001",
+      url: "https://example.com/1",
+    });
+    expect(t.client.query("SELECT project_id, title FROM work_item_links")).toEqual([
+      { project_id: PROJECT, title: "" },
+    ]);
+  });
+
   it("shows a new favourite at once, as its maker's", async () => {
     const t = await setup();
     await goLive(t);

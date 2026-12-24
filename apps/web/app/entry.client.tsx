@@ -8,11 +8,15 @@ import { startTransition, StrictMode } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { HydratedRouter } from "react-router/dom";
 
+import { isEdgeBackend, openEarly } from "@/edge";
 import polyfills from "@/lib/polyfills";
 import { isStaleAssetErrorMessage, recoverFromStaleAsset } from "@/lib/stale-asset-error";
 import { startOpenMotion } from "@/lib/open-motion";
+import { hasSignedInBefore } from "@/lib/signed-in-before";
 
 void polyfills;
+
+if (isEdgeBackend && hasSignedInBefore()) void openEarly();
 
 // Menus and dialogs grow out of the place you clicked (lib/open-motion.ts).
 startOpenMotion();

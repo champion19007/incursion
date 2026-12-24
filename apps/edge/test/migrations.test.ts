@@ -639,11 +639,11 @@ describe("schema versions and migrations", () => {
     });
   });
 
-  it("starts each project's numbers from its highest one (workspace v61)", async () => {
+  it("starts each project's numbers from its highest one (workspace v62)", async () => {
     const p = await setupProject();
     await p.createItem(p.member);
     const { itemId } = await p.createItem(p.member);
-    const numbers = WORKSPACE_MIGRATIONS.find((m) => m.version === 61)!;
+    const numbers = WORKSPACE_MIGRATIONS.find((m) => m.version === 62)!;
     await runInDurableObject(p.stub, (_instance, state) => {
       const sql = state.storage.sql;
       sql.exec("DROP TRIGGER work_items_number; DROP TABLE item_numbers");

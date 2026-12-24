@@ -15,6 +15,7 @@ import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view
 import { PageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsSection } from "@/components/settings/section";
 import { ProjectSettingsFeatureControlItem } from "@/components/settings/project/content/feature-control-item";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
@@ -101,35 +102,26 @@ function FeaturesSettingsPage({ params }: Route.ComponentProps) {
         title="Features"
         description="Turn on only what this project needs. Turning a feature off hides it again without deleting anything."
       />
-      <div className="mt-7 flex flex-col gap-8">
-        {GROUPS.map((group) => (
-          <section key={group.title} aria-label={group.title} className="flex flex-col gap-3">
-            <div>
-              <h3 className="text-body-sm-medium text-primary">{group.title}</h3>
-              <p className="text-caption-md-regular text-tertiary">{group.description}</p>
-            </div>
-            <div className="overflow-hidden rounded-lg border border-subtle bg-layer-2">
-              {group.features.map(({ property, title, description, icon: Icon }) => (
-                <ProjectSettingsFeatureControlItem
-                  key={property}
-                  className="rounded-none border-x-0 border-t-0 bg-transparent py-4 last:border-b-0"
-                  title={
-                    <span className="flex items-center gap-2">
-                      <Icon className="size-4 text-tertiary" />
-                      {title}
-                    </span>
-                  }
-                  description={description}
-                  featureProperty={property}
-                  projectId={projectId}
-                  value={!!currentProjectDetails?.[property]}
-                  workspaceSlug={workspaceSlug}
-                />
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
+      {GROUPS.map((group) => (
+        <SettingsSection key={group.title} title={group.title} description={group.description}>
+          {group.features.map(({ property, title, description, icon: Icon }) => (
+            <ProjectSettingsFeatureControlItem
+              key={property}
+              title={
+                <span className="flex items-center gap-2">
+                  <Icon className="size-4 text-tertiary" />
+                  {title}
+                </span>
+              }
+              description={description}
+              featureProperty={property}
+              projectId={projectId}
+              value={!!currentProjectDetails?.[property]}
+              workspaceSlug={workspaceSlug}
+            />
+          ))}
+        </SettingsSection>
+      ))}
     </SettingsContentWrapper>
   );
 }

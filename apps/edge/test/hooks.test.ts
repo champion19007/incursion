@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { ROLE } from "../src/workspace/permissions";
-import { callJson, type TTestUser } from "./helpers";
+import { call, callJson, type TTestUser } from "./helpers";
 import { expectCommitted, expectRejected, op, setupProject, uuid } from "./sync-helpers";
 
 const encoder = new TextEncoder();
@@ -392,5 +392,199 @@ describe("provider connections", () => {
       "x-hub-signature-256": await sign(p.secret, JSON.stringify(body)),
     });
     expect([wrong.status, wrong.body.error]).toEqual([403, "invalid_webhook_signature"]);
+  });
+});
+
+describe("reviews", () => {
+  type TReview = Record<string, unknown> & { id: string; reviewers: { name: string; state: string }[] };
+  const reader = (p: Awaited<ReturnType<typeof setup>>) => {
+    const base = `/api/workspaces/${p.workspace.slug}/pull-requests`;
+    const list = async (actor: TTestUser) =>
+      (
+        await callJson<{ pull_requests: TReview[]; usernames: Record<string, string>; connected: string[] }>(base, {
+          token: actor.token,
+        })
+      ).body;
+    const detail = (actor: TTestUser, id: string) =>
+      callJson<TReview & { description_html: string; work_items: { name: string }[] }>(`${base}/${id}`, {
+        token: actor.token,
+      });
+    const states = async () =>
+      Object.fromEntries((await list(p.member)).pull_requests[0]!.reviewers.map((r) => [r.name, r.state]));
+    return { list, detail, states };
+  };
+  const full = (at: string, extra: Record<string, unknown> = {}, action = "opened") => {
+    const payload = pr(action, false);
+    return {
+      ...payload,
+      pull_request: {
+        ...payload.pull_request,
+        body: "<!-- template -->\n## Why\n\n<script>alert(1)</script> [bad](javascript:alert(1)) [docs](https://example.com)",
+        user: { login: "alice-dev", avatar_url: "https://avatars.example.com/1" },
+        base: { ref: "main" },
+        additions: 12,
+        deletions: 3,
+        changed_files: 2,
+        requested_reviewers: [{ login: "bob-dev", avatar_url: "" }],
+        requested_teams: [{ name: "Platform" }],
+        created_at: "2026-12-01T10:00:00Z",
+        updated_at: at,
+        ...extra,
+      },
+    };
+  };
+
+  it("keeps a pull request, its reviewers and its linked work, for project members only", async () => {
+    const p = await setup();
+    const { list, detail } = reader(p);
+    await p.createItem(p.member, { name: "Login" });
+    await p.deliver("pull_request", full("2026-12-01T10:00:00Z"));
+
+    const seen = await list(p.member2);
+    expect(seen.connected).toEqual(["github"]);
+    expect(seen.pull_requests).toHaveLength(1);
+    expect(seen.pull_requests[0]).toMatchObject({
+      number: "7",
+      status: "open",
+      draft: false,
+      author: "alice-dev",
+      head: "alp-2-signup",
+      base: "main",
+      additions: 12,
+      deletions: 3,
+      files: 2,
+      work_item_keys: ["ALP-1"],
+    });
+    expect((await list(p.guest)).pull_requests).toEqual([]);
+
+    const id = seen.pull_requests[0]!.id;
+    const { body } = await detail(p.member2, id);
+    expect(body.work_items.map((item) => item.name)).toEqual(["Login"]);
+    expect(body.description_html).toContain("<h2>Why</h2>");
+    expect(body.description_html).toContain('rel="noopener noreferrer nofollow"');
+    expect(body.description_html).not.toMatch(/<script|href="javascript|template/);
+    expect((await detail(p.guest, id)).status).toBe(404);
+    expect((await detail(p.outsider, id)).status).not.toBe(200);
+
+    // It goes with its connection.
+    expectCommitted(await p.run(p.member, op("agile_integration", "delete", p.integrationId)));
+    expect((await list(p.member)).pull_requests).toEqual([]);
+  });
+
+  it("follows reviews, and an older delivery arriving late changes nothing", async () => {
+    const p = await setup();
+    const { list, states } = reader(p);
+    const review = (at: string, state: string, login: string) => ({
+      ...full(at, { requested_reviewers: [], requested_teams: [{ name: "Platform" }] }, "submitted"),
+      review: { state, user: { login, avatar_url: "" } },
+    });
+    await p.deliver("pull_request", full("2026-12-01T10:00:00Z"));
+    expect(await states()).toEqual({ "bob-dev": "pending", "Platform (team)": "pending" });
+    await p.deliver("pull_request_review", review("2026-12-01T11:00:00Z", "approved", "bob-dev"));
+    // A comment after an approval leaves the approval; the author is never their own reviewer.
+    await p.deliver("pull_request_review", review("2026-12-01T12:00:00Z", "commented", "bob-dev"));
+    await p.deliver("pull_request_review", review("2026-12-01T12:01:00Z", "commented", "alice-dev"));
+    expect(await states()).toEqual({ "bob-dev": "approved", "Platform (team)": "pending" });
+    await p.deliver("pull_request", full("2026-12-01T10:30:00Z", { title: "Old title" }, "edited"));
+    expect((await list(p.member)).pull_requests[0]).toMatchObject({ title: "Fix ALP-1 and more" });
+    expect(await states()).toMatchObject({ "bob-dev": "approved" });
+  });
+
+  it("keeps the latest commit's check results, and forgets them at the next commit", async () => {
+    const p = await setup();
+    const { list } = reader(p);
+    const [first, second] = ["a".repeat(40), "b".repeat(40)];
+    const suite = (id: number, conclusion: string, head_sha = first) => ({
+      repository: { full_name: "acme/shop" },
+      check_suite: { id, head_sha, conclusion, status: "completed", app: { name: "GitHub Actions" } },
+    });
+    const states = async () => (await list(p.member)).pull_requests[0]!.checks as { name: string; state: string }[];
+    await p.deliver("pull_request", full("2026-12-01T10:00:00Z", { head: { ref: "alp-2-signup", sha: first } }));
+    await p.deliver("check_suite", suite(1, "failure"));
+    // Another workflow passing does not hide the failure; a re-run of the first replaces it.
+    await p.deliver("check_suite", suite(2, "success"));
+    expect((await states()).map((check) => check.state)).toEqual(["failed", "passed"]);
+    await p.deliver("check_suite", suite(1, "success"));
+    await p.deliver("check_suite", suite(3, "failure", second));
+    expect((await states()).map((check) => check.state)).toEqual(["passed", "passed"]);
+    await p.deliver("pull_request", full("2026-12-01T11:00:00Z", { head: { ref: "alp-2-signup", sha: second } }));
+    expect(await states()).toEqual([]);
+    await p.deliver("status", {
+      repository: { full_name: "acme/shop" },
+      sha: second,
+      context: "ci/lint",
+      state: "pending",
+    });
+    expect(await states()).toEqual([{ name: "ci/lint", state: "running" }]);
+  });
+
+  it("reads GitLab and Bitbucket reviewers", async () => {
+    const gitlab = await setup("gitlab", "acme/api");
+    await gitlab.deliver(
+      "",
+      {
+        object_kind: "merge_request",
+        user: { id: 4, username: "alice-gl", avatar_url: "" },
+        project: { path_with_namespace: "acme/api" },
+        reviewers: [
+          { username: "bob-gl", state: "approved" },
+          { username: "cara-gl", state: "unreviewed" },
+        ],
+        object_attributes: {
+          iid: 3,
+          author_id: 4,
+          action: "open",
+          title: "Faster checkout",
+          url: "https://gitlab.com/acme/api/-/merge_requests/3",
+          state: "opened",
+          source_branch: "fast",
+          target_branch: "main",
+          description: "",
+        },
+      },
+      { "x-gitlab-token": gitlab.secret }
+    );
+    expect((await reader(gitlab).list(gitlab.member)).pull_requests[0]).toMatchObject({
+      author: "alice-gl",
+      base: "main",
+      additions: null,
+    });
+    expect(await reader(gitlab).states()).toEqual({ "bob-gl": "approved", "cara-gl": "pending" });
+
+    const bitbucket = await setup("bitbucket", "acme/web");
+    const body = {
+      repository: { full_name: "acme/web" },
+      pullrequest: {
+        id: 11,
+        title: "New footer",
+        description: "",
+        state: "OPEN",
+        links: { html: { href: "https://bitbucket.org/acme/web/pull-requests/11" } },
+        source: { branch: { name: "footer" } },
+        destination: { branch: { name: "main" } },
+        author: { nickname: "alice-bb" },
+        participants: [
+          { role: "REVIEWER", state: "changes_requested", user: { nickname: "bob-bb" } },
+          { role: "PARTICIPANT", state: null, user: { nickname: "passer-by" } },
+        ],
+      },
+    };
+    await bitbucket.deliver("", body, {
+      "x-event-key": "pullrequest:changes_request_created",
+      "x-hub-signature": await sign(bitbucket.secret, JSON.stringify(body)),
+    });
+    expect(await reader(bitbucket).states()).toEqual({ "bob-bb": "changes" });
+  });
+
+  it("each person keeps their own account name per code host", async () => {
+    const p = await setup();
+    const save = (actor: TTestUser, body: unknown) =>
+      call(`/api/workspaces/${p.workspace.slug}/code-username`, { method: "PUT", token: actor.token, body });
+    expect((await save(p.member, { provider: "github", username: " @alice-dev " })).status).toBe(204);
+    expect((await save(p.member, { provider: "nowhere", username: "x" })).status).toBe(400);
+    expect((await reader(p).list(p.member)).usernames).toEqual({ github: "alice-dev" });
+    expect((await reader(p).list(p.member2)).usernames).toEqual({});
+    await save(p.member, { provider: "github", username: "" });
+    expect((await reader(p).list(p.member)).usernames).toEqual({});
   });
 });

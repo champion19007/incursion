@@ -65,6 +65,7 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
     modules: changed.has("module") || changed.has("work_item"),
     views: changed.has("view"),
     notifications: changed.has("notification"),
+    docs: changed.has("page"),
     // Goals list their work items and whether each is done.
     goals:
       changed.has("goal") ||
@@ -85,6 +86,7 @@ const quietly = (promise: Promise<unknown> | undefined) => void promise?.catch((
 /** Screens that load with SWR rather than a MobX store, by the first part of their SWR key. */
 const SWR_SCREENS = {
   checklist: ["work-item-checklist"],
+  docs: ["workspace-docs"],
   goals: ["project-goals", "project-ideas", "goal-metrics", "idea-goal-options", "planning-work-items"],
   costs: ["project-cost-report", "project-expenses"],
   portfolio: ["portfolio-projects", "portfolio-workload"],
@@ -118,6 +120,7 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
     store.router.projectId ?? (issueId ? store.issue.issues.getIssueById(issueId)?.project_id : undefined);
   const plan = refreshPlan(entities);
   if (plan.checklist) reloadSwr(SWR_SCREENS.checklist);
+  if (plan.docs) reloadSwr(SWR_SCREENS.docs);
   if (plan.goals) reloadSwr(SWR_SCREENS.goals);
   if (plan.costs) reloadSwr(SWR_SCREENS.costs);
   if (plan.portfolio) reloadSwr(SWR_SCREENS.portfolio);

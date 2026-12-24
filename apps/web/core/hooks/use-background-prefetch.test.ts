@@ -3,11 +3,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 const quietly = (promise: Promise<unknown> | undefined) => void promise?.catch(() => undefined);
 
 describe("use-background-prefetch logic", () => {
+  it("never loads work items: their one list would show another project's", () => {
+    const source = readFileSync(new URL("./use-background-prefetch.ts", import.meta.url), "utf8");
+    expect(source).not.toMatch(/fetchIssues|useIssues/);
+  });
+
   it("determines priority projects and deduplicates prefetch passes", () => {
     const prefetched = new Set<string>();
     const workspaceSlug = "acme";

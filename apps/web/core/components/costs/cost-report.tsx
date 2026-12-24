@@ -1,17 +1,32 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import { useState } from "react";
 import { cn } from "@plane/utils";
-import { ChartCard, Dash, TableToggle } from "@/components/insights/sprint-cards";
+import { LineChart } from "@plane/propel/charts/line-chart";
+import {
+  CHART,
+  CHART_HEIGHT,
+  CHART_MARGIN,
+  CHART_TICKS,
+  ChartCard,
+  line,
+  shortDay,
+} from "@/components/insights/chart-kit";
 import { formatProjectAmount as amount } from "@/helpers/project-money";
 import type { ProjectBudget, ProjectExpense } from "@/services/costs.service";
-import { categoryPlan, cumulativeSpend, fromCents, largestExpenses, type TBudgetHealth } from "./cost-breakdown";
+import {
+  categoryPlan,
+  cumulativeSpend,
+  fromCents,
+  largestExpenses,
+  spendRows,
+  type TBudgetHealth,
+} from "./cost-breakdown";
 
 const STATUS = {
   over: { label: "Over budget", tone: "text-danger-primary", bar: "bg-danger-primary" },
   at_risk: { label: "At risk", tone: "text-warning-primary", bar: "bg-warning-primary" },
-  on_track: { label: "On track", tone: "text-success-primary", bar: "bg-accent-primary" },
+  on_track: { label: "On track", tone: "text-success-primary", bar: "bg-success-primary" },
   no_spend: { label: "No spending yet", tone: "text-secondary", bar: "bg-accent-primary" },
 } as const;
 
@@ -46,7 +61,7 @@ export function HealthCards({ budget, health }: { budget: ProjectBudget; health:
     <section aria-label="Budget health" className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map(([label, value, note]) => (
-          <div key={label} className="min-w-0 rounded-lg border border-subtle bg-surface-1 p-4">
+          <div key={label} className="min-w-0 rounded-lg border border-subtle bg-surface-1 p-4 dark:bg-layer-2">
             <h2 className="text-12 text-secondary">{label}</h2>
             <p className="mt-1 text-20 font-semibold break-words text-primary tabular-nums">{value}</p>
             {note && <p className="mt-1 text-12 text-tertiary">{note}</p>}
@@ -59,16 +74,17 @@ export function HealthCards({ budget, health }: { budget: ProjectBudget; health:
             <span className={cn("font-semibold", status.tone)}>{status.label}</span>
             <span className="text-secondary">
               {health.usedPct}% spent
-              {health.elapsedPct !== null && ` · ${health.elapsedPct}% of the period gone`}
+              {health.elapsedPct !== null && `, with ${health.elapsedPct}% of the period gone`}
             </span>
           </div>
           <div
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- <progress> cannot hold the marker for the time gone
             role="progressbar"
             aria-valuenow={health.usedPct}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label="Budget spent"
-            className="relative h-2.5 overflow-hidden rounded-full bg-layer-2"
+            className="relative h-2 overflow-hidden rounded-full bg-layer-3-active"
           >
             <div
               className={cn("h-full rounded-full", status.bar)}
@@ -89,9 +105,6 @@ export function HealthCards({ budget, health }: { budget: ProjectBudget; health:
   );
 }
 
-const DAY_MS = 86_400_000;
-const dayNumber = (day: string) => Math.floor(Date.parse(day) / DAY_MS);
-
 /** Cumulative spend against the budget, with the planned straight line and the forecast to the end date. */
 export function SpendChart({
   budget,
@@ -104,163 +117,39 @@ export function SpendChart({
   health: TBudgetHealth;
   today: string;
 }) {
-  const [asTable, setAsTable] = useState(false);
   const points = cumulativeSpend(expenses);
-  const start = budget.start_date ?? points[0]?.day ?? today;
-  const lastDay = points.at(-1)?.day ?? today;
-  const end = budget.end_date ?? (lastDay > today ? lastDay : today);
-  const now = today > end ? end : today;
-  const span = Math.max(1, dayNumber(end) - dayNumber(start));
-  const top = Math.max(1, health.plannedCents, health.forecastCents ?? 0, health.spentCents) * 1.1;
-  const x = (day: string) => 50 + (Math.min(Math.max(dayNumber(day) - dayNumber(start), 0), span) / span) * 660;
-  const y = (cents: number) => 190 - (cents / top) * 165;
   const money = (cents: number) => amount(budget.currency, fromCents(cents));
-  // A step line: flat until each day with spending, then up.
-  const steps = points.reduce<string[]>(
-    (line, point, index) => [
-      ...line,
-      `${x(point.day)},${y(index === 0 ? 0 : points[index - 1]!.cents)}`,
-      `${x(point.day)},${y(point.cents)}`,
-    ],
-    [`${x(start)},${y(0)}`]
-  );
-  steps.push(`${x(now)},${y(health.spentCents)}`);
+  const isPlanned = Boolean(budget.start_date && budget.end_date);
+  const lines = [
+    line("spent", `Spent (${budget.currency})`, CHART.main),
+    line("budget", "Budget", "var(--bg-danger-primary)", true),
+    ...(isPlanned ? [line("planned", "Planned", CHART.quiet, true)] : []),
+    ...(health.forecastCents === null ? [] : [line("forecast", "Forecast", CHART.main, true)]),
+  ];
   return (
     <ChartCard
       title="Spend over time"
-      note={
-        <>
-          Cumulative spend <b className="text-primary">{money(health.spentCents)}</b> of{" "}
-          <b className="text-primary">{money(health.plannedCents)}</b>
-        </>
-      }
+      note={isPlanned ? undefined : "Set a budget period to see the planned line and the forecast."}
+      facts={[["Spent", money(health.spentCents), CHART.main]]}
+      legend={lines
+        .filter((item) => item.dashedLine)
+        .map((item) => ({ label: item.label, color: item.stroke, dashed: true }))}
+      empty={points.length === 0 ? "No expenses yet." : undefined}
+      table={{
+        head: ["Date", "Spent to date"],
+        rows: points.map((point) => [shortDay(point.day), money(point.cents)]),
+      }}
     >
-      {points.length === 0 ? (
-        <p className="py-6 text-center text-12 text-secondary">No expenses yet.</p>
-      ) : asTable ? (
-        <table className="text-left text-12">
-          <thead className="text-secondary">
-            <tr>
-              <th className="font-normal py-1 pr-4">Date</th>
-              <th className="font-normal py-1">Spent to date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {points.map((point) => (
-              <tr key={point.day}>
-                <td className="py-0.5 pr-4">{point.day}</td>
-                <td className="py-0.5 tabular-nums">{money(point.cents)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <svg
-          className="h-auto w-full text-secondary"
-          viewBox="0 0 750 240"
-          role="img"
-          aria-label={`Cumulative spend over ${points.length} days with expenses`}
-        >
-          {[0, 0.5, 1].map((fraction) => (
-            <g key={fraction}>
-              <line
-                x1="50"
-                x2="710"
-                y1={190 - fraction * 165}
-                y2={190 - fraction * 165}
-                stroke="currentColor"
-                opacity=".15"
-              />
-              <text x="44" y={194 - fraction * 165} textAnchor="end" fill="currentColor" fontSize="11">
-                {Math.round((top * fraction) / 100).toLocaleString()}
-              </text>
-            </g>
-          ))}
-          {health.plannedCents > 0 && (
-            <g>
-              <line
-                x1="50"
-                x2="710"
-                y1={y(health.plannedCents)}
-                y2={y(health.plannedCents)}
-                className="text-danger-primary"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                opacity=".7"
-              />
-              <text x="710" y={y(health.plannedCents) - 6} textAnchor="end" fill="currentColor" fontSize="11">
-                Budget {money(health.plannedCents)}
-              </text>
-            </g>
-          )}
-          {budget.start_date && budget.end_date && (
-            <line
-              x1={x(budget.start_date)}
-              y1={y(0)}
-              x2={x(budget.end_date)}
-              y2={y(health.plannedCents)}
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeDasharray="6 5"
-              opacity=".6"
-            />
-          )}
-          {health.forecastCents !== null && now < end && (
-            <line
-              x1={x(now)}
-              y1={y(health.spentCents)}
-              x2={x(end)}
-              y2={y(health.forecastCents)}
-              stroke="var(--bg-accent-primary)"
-              strokeWidth="2"
-              strokeDasharray="3 4"
-            />
-          )}
-          <polyline points={steps.join(" ")} fill="none" stroke="var(--bg-accent-primary)" strokeWidth="2.5" />
-          {points.map((point) => (
-            <circle
-              key={point.day}
-              cx={x(point.day)}
-              cy={y(point.cents)}
-              r="3.5"
-              fill="var(--bg-accent-primary)"
-              stroke="var(--bg-surface-1)"
-              strokeWidth="2"
-            >
-              <title>
-                {point.day}: {money(point.cents)} spent to date
-              </title>
-            </circle>
-          ))}
-          <text x="50" y="222" fill="currentColor" fontSize="11">
-            {start}
-          </text>
-          <text x="710" y="222" textAnchor="end" fill="currentColor" fontSize="11">
-            {end}
-          </text>
-        </svg>
-      )}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-12 text-secondary">
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-accent-primary" aria-hidden="true" /> Spent to date
-        </span>
-        {budget.start_date && budget.end_date && (
-          <span className="flex items-center gap-1.5">
-            <Dash /> Planned spend
-          </span>
-        )}
-        {health.forecastCents !== null && (
-          <span className="flex items-center gap-1.5 text-accent-primary">
-            <Dash /> <span className="text-secondary">Forecast at this pace</span>
-          </span>
-        )}
-        {!budget.end_date && (
-          <span className="text-tertiary">Set a budget period for the planned line and forecast.</span>
-        )}
-      </div>
-      {points.length > 0 && (
-        <TableToggle asTable={asTable} onToggle={() => setAsTable((value) => !value)} span={`${points.length} days`} />
-      )}
+      <LineChart
+        className={CHART_HEIGHT}
+        margin={{ ...CHART_MARGIN, left: 0 }}
+        tickCount={CHART_TICKS}
+        // oxlint-disable-next-line no-map-spread
+        data={spendRows(points, budget, health, today).map((row) => ({ ...row, label: shortDay(row.day) }))}
+        lines={lines}
+        xAxis={{ key: "label" }}
+        yAxis={{ key: "spent" }}
+      />
     </ChartCard>
   );
 }
@@ -318,7 +207,7 @@ export function CategoryTable({ budget, expenses }: { budget: ProjectBudget; exp
                   <td className="py-2">
                     {used !== null && (
                       <span className="flex items-center gap-2">
-                        <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-layer-2">
+                        <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-layer-3-active">
                           <span
                             className={cn(
                               "block h-full rounded-full",

@@ -8,7 +8,8 @@ import { assetDuplicationHandlers } from "@/plane-editor/helpers/asset-duplicati
 
 // Utility function to process HTML content with all registered handlers
 export const processAssetDuplication = (htmlContent: string): { processedHtml: string } => {
-  const tempDiv = document.createElement("div");
+  // In a document of its own, where images do not load and no code runs: this may come from any website.
+  const { body: tempDiv } = new DOMParser().parseFromString("", "text/html");
   tempDiv.innerHTML = htmlContent;
 
   let processedHtml = htmlContent;

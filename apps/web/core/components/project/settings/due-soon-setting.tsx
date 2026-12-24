@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { SettingsControlItem } from "@/components/settings/control-item";
 import { useProject } from "@/hooks/store/use-project";
 
 type Props = { workspaceSlug: string; projectId: string; disabled: boolean };
@@ -36,28 +37,28 @@ export const DueSoonSetting = observer(function DueSoonSetting(props: Props) {
   };
 
   return (
-    <div className="mt-8 flex flex-col gap-1 border-t border-subtle pt-6">
-      <h4 className="text-13 font-medium">Due date warning</h4>
-      <p className="text-12 text-secondary">
-        Overdue work shows its due date in red. Work due within this many days shows it in amber. 0 turns this off.
-      </p>
-      <label className="mt-2 flex items-center gap-2 text-13">
-        <input
-          type="number"
-          min={0}
-          max={365}
-          aria-label="Days before the due date"
-          value={draft}
-          disabled={disabled}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={() => void save()}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-          className="w-20 rounded-sm border border-subtle bg-surface-1 px-2 py-1"
-        />
-        days before the due date
-      </label>
-    </div>
+    <SettingsControlItem
+      title="Due date warning"
+      description="Overdue work shows its due date in red. Work due within this many days shows it in amber. 0 turns this off."
+      control={
+        <label className="flex items-center gap-2 text-13 text-secondary">
+          <input
+            type="number"
+            min={0}
+            max={365}
+            aria-label="Days before the due date"
+            value={draft}
+            disabled={disabled}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={() => void save()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+            }}
+            className="w-20 rounded-sm border border-subtle bg-surface-1 px-2 py-1"
+          />
+          days before
+        </label>
+      }
+    />
   );
 });

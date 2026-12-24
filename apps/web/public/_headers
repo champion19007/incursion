@@ -1,7 +1,8 @@
 # Cloudflare static-assets headers for every page of the app. Forbids framing the app on
-# another site (clickjacking); API responses set their own headers in apps/edge/src/index.ts.
+# another site (clickjacking), and the build adds which scripts may run (script-policy.mjs). API responses set their own headers in apps/edge/src/index.ts.
 /*
   Content-Security-Policy: frame-ancestors 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000

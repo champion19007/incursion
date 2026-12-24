@@ -27,11 +27,10 @@ export const readJson = async <T>(request: Request): Promise<T> => {
   if (!request.headers.get("content-type")?.includes("application/json")) {
     throw new HttpError(415, "json_required");
   }
-  try {
-    return (await request.json()) as T;
-  } catch {
-    throw new HttpError(400, "invalid_json");
-  }
+  // Every route reads fields from the body, so `null` or a bare number is as wrong as broken JSON.
+  const body: unknown = await request.json().catch(() => null);
+  if (typeof body !== "object" || body === null) throw new HttpError(400, "invalid_json");
+  return body as T;
 };
 
 export const SESSION_COOKIE = "qq_session";
@@ -40,7 +39,12 @@ export const getCookie = (request: Request, name: string): string | undefined =>
   const header = request.headers.get("cookie") ?? "";
   for (const part of header.split(";")) {
     const [key, ...rest] = part.trim().split("=");
-    if (key === name) return decodeURIComponent(rest.join("="));
+    if (key !== name) continue;
+    try {
+      return decodeURIComponent(rest.join("="));
+    } catch {
+      return undefined; // Not a cookie this app set.
+    }
   }
   return undefined;
 };

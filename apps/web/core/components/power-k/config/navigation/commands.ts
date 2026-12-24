@@ -9,6 +9,7 @@ import {
   BarChart3,
   Briefcase,
   FileText,
+  GitPullRequest,
   Home,
   Inbox,
   KeyRound,
@@ -63,6 +64,7 @@ export type TPowerKNavigationCommandKeys =
   | "nav_project_archives"
   | "open_project_setting"
   | "nav_project_settings"
+  | "nav_workspace_reviews"
   | "nav_workspace_insights"
   | "nav_workspace_initiatives"
   | "nav_workspace_members"
@@ -129,6 +131,14 @@ export const usePowerKNavigationCommandsRecord = (): Record<TPowerKNavigationCom
   });
 
   return {
+    nav_workspace_reviews: goTo(
+      "nav_workspace_reviews",
+      "Go to Reviews",
+      GitPullRequest,
+      ["reviews"],
+      ["pull requests", "merge requests", "github", "gitlab", "code review"],
+      hasWorkspaceMemberLevelPermissions
+    ),
     nav_workspace_insights: goTo(
       "nav_workspace_insights",
       "Go to Insights",

@@ -10,7 +10,7 @@ import { setPromiseToast } from "@plane/propel/toast";
 import type { IProject } from "@plane/types";
 import { ToggleSwitch } from "@plane/ui";
 // components
-import { SettingsBoxedControlItem } from "@/components/settings/boxed-control-item";
+import { SettingsControlItem } from "@/components/settings/control-item";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 
@@ -27,7 +27,6 @@ const FOR_WHOM: Partial<Record<keyof IProject, string>> = {
 };
 
 type Props = {
-  className?: string;
   description?: React.ReactNode;
   disabled?: boolean;
   projectId: string;
@@ -38,7 +37,7 @@ type Props = {
 };
 
 export const ProjectSettingsFeatureControlItem = observer(function ProjectSettingsFeatureControlItem(props: Props) {
-  const { className, description, disabled, featureProperty, projectId, title, value, workspaceSlug } = props;
+  const { description, disabled, featureProperty, projectId, title, value, workspaceSlug } = props;
   // store hooks
   const { getProjectById, updateProject } = useProject();
   // derived values
@@ -70,14 +69,13 @@ export const ProjectSettingsFeatureControlItem = observer(function ProjectSettin
   };
 
   return (
-    <SettingsBoxedControlItem
-      className={className}
+    <SettingsControlItem
       title={title}
       description={
         FOR_WHOM[featureProperty] ? (
           <>
             {description}
-            <span className="mt-1 block text-secondary">For: {FOR_WHOM[featureProperty]}</span>
+            <span className="mt-0.5 block">For: {FOR_WHOM[featureProperty]}</span>
           </>
         ) : (
           description

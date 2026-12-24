@@ -63,6 +63,18 @@ export function InboxIcon(props: ISvgIcons) {
   );
 }
 
+/** Two branches joining: a pull request. */
+export function ReviewsIcon(props: ISvgIcons) {
+  return (
+    <Glyph {...props}>
+      <circle cx="4.25" cy="3.75" r="1.6" />
+      <circle cx="4.25" cy="12.25" r="1.6" />
+      <circle cx="11.75" cy="12.25" r="1.6" />
+      <path d="M4.25 5.35v5.3M11.75 10.65V6a2 2 0 0 0-2-2H7.75M9.25 2.25 7.5 4l1.75 1.75" />
+    </Glyph>
+  );
+}
+
 export function DocsIcon(props: ISvgIcons) {
   return (
     <Glyph {...props}>

@@ -6,95 +6,119 @@
 
 // plane imports
 import { PROJECT_SETTINGS, WORKSPACE_SETTINGS } from "@plane/constants";
-import type { EUserProjectRoles, EUserWorkspaceRoles, TProfileSettingsTabs } from "@plane/types";
+import type {
+  EUserProjectRoles,
+  EUserWorkspaceRoles,
+  TProfileSettingsTabs,
+  TProjectSettingsTabs,
+  TWorkspaceSettingsTabs,
+} from "@plane/types";
 
-// One settings menu in five groups, ordered like Shortcut. Each item points at a route that already exists:
+// One settings menu in four groups, as in Linear. Each item points at a route that already exists:
 // - account: /<slug>/settings/account/<tab> (the same pages as /settings/profile/<tab>)
 // - workspace: /<slug><href>, with the workspace roles from WORKSPACE_SETTINGS
 // - project: /<slug>/settings/projects/<projectId><href>, with the project roles from PROJECT_SETTINGS
+// `keywords` are what is on the page, so searching "theme" finds Preferences.
+type TBase = { key: string; label: string; keywords: string; href: string };
 export type TSettingsNavItem =
-  | { key: string; label: string; scope: "account"; href: string }
-  | { key: string; label: string; scope: "workspace"; href: string; access: EUserWorkspaceRoles[] }
-  | { key: string; label: string; scope: "project"; href: string; access: EUserProjectRoles[] };
+  | (TBase & { scope: "account"; tab: TProfileSettingsTabs })
+  | (TBase & { scope: "workspace"; tab: TWorkspaceSettingsTabs; access: EUserWorkspaceRoles[] })
+  | (TBase & { scope: "project"; tab: TProjectSettingsTabs; access: EUserProjectRoles[] });
 
 export type TSettingsNavGroup = { key: string; label: string; items: TSettingsNavItem[] };
 
-const account = (key: TProfileSettingsTabs, label: string): TSettingsNavItem => ({
-  key: `account-${key}`,
+const account = (tab: TProfileSettingsTabs, label: string, keywords: string): TSettingsNavItem => ({
+  key: `account-${tab}`,
   label,
+  keywords,
   scope: "account",
-  href: `/settings/account/${key}`,
+  tab,
+  href: `/settings/account/${tab}`,
 });
 
-const workspace = (key: keyof typeof WORKSPACE_SETTINGS, label: string): TSettingsNavItem => ({
-  key: `workspace-${key}`,
+const workspace = (tab: TWorkspaceSettingsTabs, label: string, keywords: string): TSettingsNavItem => ({
+  key: `workspace-${tab}`,
   label,
+  keywords,
   scope: "workspace",
-  href: WORKSPACE_SETTINGS[key].href,
-  access: WORKSPACE_SETTINGS[key].access,
+  tab,
+  href: WORKSPACE_SETTINGS[tab].href,
+  access: WORKSPACE_SETTINGS[tab].access,
 });
 
-const project = (key: keyof typeof PROJECT_SETTINGS, label: string): TSettingsNavItem => ({
-  key: `project-${key}`,
+const project = (tab: TProjectSettingsTabs, label: string, keywords: string): TSettingsNavItem => ({
+  key: `project-${tab}`,
   label,
+  keywords,
   scope: "project",
-  href: PROJECT_SETTINGS[key].href,
-  access: PROJECT_SETTINGS[key].access,
+  tab,
+  href: PROJECT_SETTINGS[tab].href,
+  access: PROJECT_SETTINGS[tab].access,
 });
 
 export const SETTINGS_NAV_GROUPS: TSettingsNavGroup[] = [
   {
     key: "account",
-    label: "My account",
+    label: "Account",
     items: [
-      account("general", "Profile"),
-      account("preferences", "Preferences"),
-      account("notifications", "Notifications"),
-      account("security", "Security and sessions"),
-      account("api-tokens", "API tokens"),
+      account("general", "Profile", "name photo avatar cover email deactivate"),
+      account(
+        "preferences",
+        "Preferences",
+        "theme dark light layout size home motion shortcuts language timezone week"
+      ),
+      account("notifications", "Notifications", "email desktop mentions comments"),
+      account("security", "Security and sessions", "password sign out devices"),
+      account("ai", "AI agent", "key model claude anthropic openai gpt google gemini assistant"),
+      account("api-tokens", "API tokens", "key mcp developer"),
     ],
   },
   {
     key: "workspace",
-    label: "Workspace settings",
+    label: "Workspace",
     items: [
-      workspace("general", "General"),
-      workspace("members", "Members and invites"),
-      workspace("imports", "Imports"),
-      workspace("export", "Exports"),
-      workspace("security", "Security and domains"),
+      workspace("general", "General", "name logo url company size timezone default layout ownership transfer delete"),
+      workspace("members", "Members and invites", "people users roles admin guest"),
+      workspace("security", "Security and domains", "join email domain"),
+      workspace("webhooks", "Webhooks and API", "developer events url"),
+      workspace("imports", "Imports", "trello jira asana pivotal csv github"),
+      workspace("export", "Exports", "download data csv"),
     ],
   },
   {
     key: "features",
-    label: "Workspace features",
+    label: "Features",
     items: [
-      workspace("integrations", "Integrations"),
-      workspace("labels", "Labels for every project"),
-      workspace("workflows", "Workflows"),
+      workspace("integrations", "Integrations", "github gitlab gitea slack discord teams apps"),
+      workspace("labels", "Labels for every project", "tags shared"),
+      workspace("workflows", "Workflows", "states status"),
     ],
   },
   {
     key: "project",
-    label: "Project settings",
+    label: "Project",
     items: [
-      project("general", "General"),
-      project("members", "Members"),
-      project("features", "Features"),
-      project("automations", "Automations"),
-      project("states", "States and workflows"),
-      project("labels", "Labels"),
-      project("sections", "Sections"),
-      project("estimates", "Estimates"),
-      project("templates", "Templates"),
+      project("general", "General", "name description id cover due date export archive delete"),
+      project("members", "Members", "people roles lead assignee"),
+      project("features", "Features", "cycles pages intake views agile goals ideas budget costs"),
+      project("automations", "Automations", "rules recipes schedule archive close"),
+      project("states", "States and workflows", "status backlog"),
+      project("labels", "Labels", "tags"),
+      project("sections", "Sections", "group"),
+      project("estimates", "Estimates", "points"),
+      project("templates", "Templates", "recurring repeat"),
     ],
   },
-  {
-    key: "developer",
-    label: "Developer",
-    items: [workspace("webhooks", "Webhooks and API")],
-  },
 ];
+
+/** Whether every word typed in the settings search is in the item's group, name or keywords. */
+export const matchesSettingsSearch = (group: TSettingsNavGroup, item: TSettingsNavItem, query: string) => {
+  const text = `${group.label} ${item.label} ${item.keywords}`.toLowerCase();
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => text.includes(word));
+};
 
 /** Full path with a trailing slash; project items need a project. */
 export const getSettingsNavHref = (item: TSettingsNavItem, workspaceSlug: string, projectId?: string) => {

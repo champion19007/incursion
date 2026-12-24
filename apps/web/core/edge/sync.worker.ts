@@ -17,22 +17,31 @@ type TRequest = { id: number; slug: string; method: string; args: unknown[] };
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 const clientId = `tab-${crypto.randomUUID()}`;
-let sqlite3: Awaited<ReturnType<typeof sqlite3InitModule>> | undefined;
-let pool: { OpfsSAHPoolDb: new (file: string) => unknown; wipeFiles(): Promise<void> } | null | undefined;
+type TPool = { OpfsSAHPoolDb: new (file: string) => unknown; wipeFiles(): Promise<void> };
+type TEngine = { sqlite3: Awaited<ReturnType<typeof sqlite3InitModule>>; pool: TPool | null };
+let engine: Promise<TEngine> | undefined;
 let active: { slug: string; copy: LocalCopy } | undefined;
 
-const ensurePool = async () => {
-  sqlite3 ??= await sqlite3InitModule();
-  if (pool === undefined) {
-    try {
-      pool = await sqlite3.installOpfsSAHPoolVfs({ name: "qwertyqas-edge", preserveOnInitFailure: true });
-    } catch {
-      // Another tab holds the pool, or OPFS is unavailable (private window): memory only.
-      pool = null;
-    }
-  }
+const loadEngine = async (): Promise<TEngine> => {
+  const sqlite3 = await sqlite3InitModule();
+  // Refused when another tab holds the pool, or OPFS is unavailable (private window): memory only.
+  const pool = await sqlite3
+    .installOpfsSAHPoolVfs({ name: "qwertyqas-edge", preserveOnInitFailure: true })
+    .catch(() => null);
   return { sqlite3, pool };
 };
+
+/** One load shared by every caller; a failed one is tried again by the next. */
+const ensurePool = () => {
+  engine ??= loadEngine().catch((error: unknown) => {
+    engine = undefined;
+    throw error;
+  });
+  return engine;
+};
+
+// Start at once: the page creates this worker before it knows which workspace to open.
+ensurePool().catch(() => undefined);
 
 const openDatabase = async (file: string): Promise<TOo1Database> => {
   const { sqlite3: lib, pool: opfs } = await ensurePool();

@@ -70,7 +70,7 @@ export const PhoneIssueRow = observer(function PhoneIssueRow(props: Props) {
             isReadOnly
             updateIssue={undefined}
             displayProperties={displayProperties && { ...displayProperties, state: false, assignee: false }}
-            activeLayout="List"
+            activeLayout="Phone list"
             isEpic={isEpic}
           />
         </div>

@@ -12,7 +12,7 @@ import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import type { IWorkspace } from "@plane/types";
 // components
-import { SettingsBoxedControlItem } from "@/components/settings/boxed-control-item";
+import { SettingsControlItem } from "@/components/settings/control-item";
 // local imports
 import { DeleteWorkspaceModal } from "./delete-workspace-modal";
 
@@ -34,7 +34,7 @@ export const DeleteWorkspaceSection = observer(function DeleteWorkspaceSection(p
         isOpen={deleteWorkspaceModal}
         onClose={() => setDeleteWorkspaceModal(false)}
       />
-      <SettingsBoxedControlItem
+      <SettingsControlItem
         title={t("workspace_settings.settings.general.delete_workspace")}
         description={t("workspace_settings.settings.general.delete_workspace_description")}
         control={

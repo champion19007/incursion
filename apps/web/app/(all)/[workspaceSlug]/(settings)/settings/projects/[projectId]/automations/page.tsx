@@ -15,6 +15,7 @@ import { AutoArchiveAutomation, AutoCloseAutomation, CustomAutomationRules } fro
 import { PageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsSection } from "@/components/settings/section";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
@@ -64,16 +65,10 @@ function AutomationSettingsPage({ params }: Route.ComponentProps) {
         />
         <CustomAutomationRules
           builtIn={
-            <section aria-labelledby="built-in-title" className="rounded-lg border border-subtle px-5 pt-5 pb-3">
-              <h3 id="built-in-title" className="text-14 font-semibold text-primary">
-                Built in
-              </h3>
-              <p className="mt-1 text-13 text-tertiary">Housekeeping that every project can switch on.</p>
-              <div className="mt-2 [&>*:last-child>div]:border-b-0">
-                <AutoArchiveAutomation handleChange={handleChange} />
-                <AutoCloseAutomation handleChange={handleChange} />
-              </div>
-            </section>
+            <SettingsSection title="Built in" description="Housekeeping that every project can switch on.">
+              <AutoArchiveAutomation handleChange={handleChange} />
+              <AutoCloseAutomation handleChange={handleChange} />
+            </SettingsSection>
           }
         />
       </section>

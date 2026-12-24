@@ -497,7 +497,10 @@ export class SyncClient {
         };
       case "module":
         return { description: "", status: "backlog", member_ids: "[]", sort_order: nextSort("modules"), ...stamp };
-      case "comment": {
+      // Each is in its work item's project, as the server decides.
+      case "comment":
+      case "work_item_link":
+      case "work_item_relation": {
         const projectId = this.sql
           .exec("SELECT project_id FROM work_items WHERE id = ?", fields.work_item_id)
           .toArray()[0]?.project_id;
@@ -527,6 +530,7 @@ export class SyncClient {
           ...stamp,
         };
       }
+      case "work_item_subscription":
       case "vote": {
         const projectId = this.sql
           .exec("SELECT project_id FROM work_items WHERE id = ?", fields.work_item_id)

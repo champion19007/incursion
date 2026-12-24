@@ -69,7 +69,7 @@ export const ProfileSettingsLanguageAndTimezonePreferencesList = observer(
     };
 
     return (
-      <div className="flex flex-col gap-y-1">
+      <>
         <SettingsControlItem
           title={t("timezone")}
           description={t("timezone_setting")}
@@ -102,7 +102,7 @@ export const ProfileSettingsLanguageAndTimezonePreferencesList = observer(
             description: "This will change how all calendars in your app look.",
           }}
         />
-      </div>
+      </>
     );
   }
 );

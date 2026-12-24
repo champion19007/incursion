@@ -15,6 +15,7 @@ import type { IUser, TUserPermissions } from "@plane/types";
 import type { RootStore } from "@/store/root.store";
 import type { IUserPermissionStore } from "@/store/user/base-permissions.store";
 import { UserPermissionStore } from "@/store/user/base-permissions.store";
+import { rememberSignIn } from "@/lib/signed-in-before";
 // services
 import { AuthService } from "@/services/auth.service";
 import { UserService } from "@/services/user.service";
@@ -22,8 +23,6 @@ import { UserService } from "@/services/user.service";
 import type { IAccountStore } from "@/store/user/account.store";
 import type { IUserProfileStore } from "@/store/user/profile.store";
 import { ProfileStore } from "@/store/user/profile.store";
-/** Set once this browser has signed in; until then "/" opens on Create your account. */
-export const SIGNED_IN_KEY = "incursion:signed-in";
 // local imports
 import type { IUserSettingsStore } from "./settings.store";
 import { UserSettingsStore } from "./settings.store";
@@ -122,11 +121,7 @@ export class UserStore implements IUserStore {
       const user = await this.userService.currentUser();
       if (user && user?.id) {
         // This browser has signed in before: "/" opens on Log in from now on, not Create your account.
-        try {
-          window.localStorage.setItem(SIGNED_IN_KEY, "1");
-        } catch {
-          // Storage blocked: new visitors just see Create your account again.
-        }
+        rememberSignIn();
         await Promise.all([
           this.userProfile.fetchUserProfile(),
           this.userSettings.fetchCurrentUserSettings(),

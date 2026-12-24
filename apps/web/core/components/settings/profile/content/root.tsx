@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-import { Suspense } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import { ScrollArea } from "@plane/propel/scrollarea";
@@ -30,9 +29,7 @@ export const ProfileSettingsContent = observer(function ProfileSettingsContent(p
       orientation="vertical"
       size="sm"
     >
-      <Suspense>
-        <PageComponent />
-      </Suspense>
+      <PageComponent />
     </ScrollArea>
   );
 });

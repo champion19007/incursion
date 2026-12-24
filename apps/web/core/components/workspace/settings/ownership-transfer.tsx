@@ -10,6 +10,7 @@ import { useParams } from "next/navigation";
 import useSWR from "swr";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { SettingsSection } from "@/components/settings/section";
 import { useMember } from "@/hooks/store/use-member";
 import { useUser } from "@/hooks/store/user";
 
@@ -81,49 +82,50 @@ export const WorkspaceOwnershipTransfer = observer(function WorkspaceOwnershipTr
   };
 
   return (
-    <div className="mt-10 flex flex-col gap-2 border-t border-subtle pt-6">
-      <h4 className="text-14 font-medium">Ownership</h4>
-      {!isOwner && <p className="text-13 text-secondary">{nameOf(ownership.data.ownerId)} owns this workspace.</p>}
-      {isOwner && ownership.data.pending && (
-        <div className="flex flex-wrap items-center gap-3 text-13">
-          <span>
-            Waiting for {nameOf(ownership.data.pending.toUserId)} to accept, until{" "}
-            {new Date(ownership.data.pending.expiresAt * 1000).toLocaleDateString()}.
-          </span>
-          <Button variant="secondary" size="sm" onClick={() => void cancel()} disabled={busy}>
-            Cancel request
-          </Button>
-        </div>
-      )}
-      {isOwner && !ownership.data.pending && (
-        <>
-          <p className="text-13 text-secondary">
-            You own this workspace. Hand it to another admin: they accept from an email, and you stay an admin.
-          </p>
-          {admins.length === 0 ? (
-            <p className="text-13 text-secondary">Make someone an admin first.</p>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label="New owner"
-                value={choice}
-                onChange={(e) => setChoice(e.target.value)}
-                className="rounded-sm border border-subtle bg-surface-1 px-2 py-1.5 text-13"
-              >
-                <option value="">Choose an admin…</option>
-                {admins.map((userId) => (
-                  <option key={userId} value={userId}>
-                    {nameOf(userId)}
-                  </option>
-                ))}
-              </select>
-              <Button variant="primary" size="sm" disabled={!choice || busy} onClick={() => void send()}>
-                Send transfer request
-              </Button>
-            </div>
-          )}
-        </>
-      )}
-    </div>
+    <SettingsSection title="Ownership">
+      <div className="flex flex-col gap-3 p-4">
+        {!isOwner && <p className="text-13 text-secondary">{nameOf(ownership.data.ownerId)} owns this workspace.</p>}
+        {isOwner && ownership.data.pending && (
+          <div className="flex flex-wrap items-center gap-3 text-13">
+            <span>
+              Waiting for {nameOf(ownership.data.pending.toUserId)} to accept, until{" "}
+              {new Date(ownership.data.pending.expiresAt * 1000).toLocaleDateString()}.
+            </span>
+            <Button variant="secondary" size="sm" onClick={() => void cancel()} disabled={busy}>
+              Cancel request
+            </Button>
+          </div>
+        )}
+        {isOwner && !ownership.data.pending && (
+          <>
+            <p className="text-13 text-secondary">
+              You own this workspace. Hand it to another admin: they accept from an email, and you stay an admin.
+            </p>
+            {admins.length === 0 ? (
+              <p className="text-13 text-secondary">Make someone an admin first.</p>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="New owner"
+                  value={choice}
+                  onChange={(e) => setChoice(e.target.value)}
+                  className="rounded-sm border border-subtle bg-surface-1 px-2 py-1.5 text-13"
+                >
+                  <option value="">Choose an admin…</option>
+                  {admins.map((userId) => (
+                    <option key={userId} value={userId}>
+                      {nameOf(userId)}
+                    </option>
+                  ))}
+                </select>
+                <Button variant="primary" size="sm" disabled={!choice || busy} onClick={() => void send()}>
+                  Send transfer request
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </SettingsSection>
   );
 });

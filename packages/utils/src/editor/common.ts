@@ -46,9 +46,9 @@ export const getEditorAssetDownloadSrc = (args: TEditorSrcArgs): string | undefi
 export const getTextContent = (jsx: React.ReactNode | null | undefined): string => {
   if (!jsx) return "";
 
-  const div = document.createElement("div");
-  div.innerHTML = jsx.toString();
-  return div.textContent?.trim() ?? "";
+  // In a document of its own, where images do not load and no code runs: other people wrote this.
+  const { body } = new DOMParser().parseFromString(jsx.toString(), "text/html");
+  return body.textContent?.trim() ?? "";
 };
 
 export const isEditorEmpty = (description: string | undefined): boolean =>

@@ -137,7 +137,7 @@ export function StatusPage({ workspaceSlug, projectId }: { workspaceSlug: string
       <Link
         key={item.id}
         to={`/${workspaceSlug}/browse/${item.key}/`}
-        className="flex flex-col gap-2 rounded-lg border border-l-[3px] border-subtle bg-surface-1 p-3 hover:shadow-raised-100"
+        className="flex flex-col gap-2 rounded-lg border border-l-[3px] border-subtle bg-surface-1 p-3 hover:shadow-raised-100 dark:bg-layer-2"
         style={{ borderLeftColor: edge }}
       >
         {item.epic_ids.length > 0 && (

@@ -19,6 +19,8 @@ describe("html() write-boundary sanitisation", () => {
     rejects("<p>hi</p><script src=//evil>x</script>");
     rejects('<img src=x onerror="alert(document.domain)">');
     rejects("<img src=x onerror=alert(1)>");
+    rejects("<img/src=x/onerror=alert(1)>");
+    rejects('<img src="x"onerror=alert(1)>');
     rejects('<a href="javascript:alert(1)">x</a>');
     rejects("<a href='vbscript:msgbox(1)'>x</a>");
     rejects("<iframe src=//evil></iframe>");
@@ -31,6 +33,7 @@ describe("html() write-boundary sanitisation", () => {
     accepts("<p>Hello <strong>world</strong> and <em>friends</em></p>");
     accepts('<a href="https://example.com" rel="noopener">link</a>');
     accepts("<ul><li>one</li><li>two</li></ul>");
+    accepts('<a href="https://example.com/one=1/online=yes" title="on=off">link</a>');
     accepts("<p>code: <code>onLoad()</code></p>");
     accepts("");
   });

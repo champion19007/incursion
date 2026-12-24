@@ -200,9 +200,10 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <div className="relative h-44 w-full">
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-        <CoverImage src={coverImage} alt="Project cover image" className="h-44 w-full rounded-md" />
+      {/* The dark ground keeps the white name readable when the cover is pale or missing. */}
+      <div className="relative h-36 w-full overflow-hidden rounded-xl bg-black/70">
+        <CoverImage src={coverImage} alt="Project cover image" className="h-36 w-full" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
         <div className="absolute bottom-4 z-5 flex w-full items-end justify-between gap-3 px-4">
           <div className="flex flex-grow gap-3 truncate">
             <Controller
@@ -215,7 +216,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
                   isOpen={isOpen}
                   handleToggle={(val: boolean) => setIsOpen(val)}
                   className="flex items-center justify-center"
-                  buttonClassName="flex h-[52px] w-[52px] flex-shrink-0 items-center justify-center rounded-lg bg-white/10"
+                  buttonClassName="flex h-[52px] w-[52px] flex-shrink-0 items-center justify-center rounded-lg bg-white/90"
                   label={<Logo logo={value} size={28} />}
                   // TODO: fix types
                   onChange={(val: any) => {
@@ -244,7 +245,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
             <div className="flex flex-col gap-1 truncate text-on-color">
               <span className="truncate text-16 font-semibold">{watch("name")}</span>
               <span className="flex items-center gap-2 text-13">
-                <span>{watch("identifier")} .</span>
+                <span>{watch("identifier")} ·</span>
                 <span className="flex items-center gap-1.5">
                   {project.network === 0 && <LockIcon className="h-2.5 w-2.5 text-on-color" />}
                   {currentNetwork && t(currentNetwork?.i18n_label)}
@@ -271,7 +272,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
           </div>
         </div>
       </div>
-      <div className="mt-8 flex flex-col gap-8">
+      <div className="mt-5 flex flex-col gap-5">
         <div className="flex flex-col gap-1">
           <h4 className="text-13">{t("common.project_name")}</h4>
           <Controller
@@ -293,7 +294,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
                 value={value}
                 onChange={onChange}
                 hasError={Boolean(errors.name)}
-                className="rounded-md !p-3 font-medium"
+                className="rounded-md"
                 placeholder={t("common.project_name")}
                 disabled={!isAdmin}
               />
@@ -313,14 +314,14 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
                 value={value}
                 placeholder={t("project_description_placeholder")}
                 onChange={onChange}
-                className="min-h-[102px] text-13 font-medium"
+                className="min-h-[102px] text-13"
                 hasError={Boolean(errors?.description)}
                 disabled={!isAdmin}
               />
             )}
           />
         </div>
-        <div className="grid max-w-[450px] grid-cols-1 gap-6">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
             <h4 className="text-13">Project ID</h4>
             <div className="relative">
@@ -411,7 +412,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
               }}
             />
           </div>
-          <div className="col-span-1 flex flex-col gap-1 sm:col-span-2 xl:col-span-1">
+          <div className="flex flex-col gap-1">
             <h4 className="text-13">{t("common.project_timezone")}</h4>
             <Controller
               name="timezone"
@@ -439,7 +440,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
             <Button variant="primary" size="lg" type="submit" loading={isLoading} disabled={!isAdmin}>
               {isLoading ? t("updating") : t("common.update_project")}
             </Button>
-            <span className="text-13 text-placeholder italic">
+            <span className="text-12 text-tertiary">
               {t("common.created_on")} {renderFormattedDate(project?.created_at)}
             </span>
           </>

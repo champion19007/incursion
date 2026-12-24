@@ -55,7 +55,7 @@ function WorkflowsPage() {
             const states = getProjectStates(projectId) ?? [];
             const templates = templatesToAdd(states);
             return (
-              <li key={projectId} className="flex flex-col gap-2 rounded-md border border-subtle px-4 py-3">
+              <li key={projectId} className="flex flex-col gap-2 rounded-xl border border-subtle bg-layer-2 px-4 py-3">
                 <div className="flex items-center gap-3">
                   <span className="flex-1 truncate text-14 font-medium text-primary">{project?.name}</span>
                   {templates.length > 0 && (

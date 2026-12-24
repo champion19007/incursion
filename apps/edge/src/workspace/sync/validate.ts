@@ -27,10 +27,10 @@ export const text =
  * Active content the editor never emits: a dangerous element (`<script>`, `<iframe>`, …), an inline
  * event handler (`<img onerror=…>`), or a script URL in an attribute (`<a href="javascript:…">`).
  * Handler/URL patterns require a real tag start (`<` then a letter) so prose like `5 < 10 and
- * online=yes` is not matched. `[^>]*` cannot cross `>`, so the attribute must be in the same tag.
+ * online=yes` is not matched. A handler may also follow a slash or a closing quote (`<img/onerror=…>`). `[^>]*` cannot cross `>`, so the attribute must be in the same tag.
  */
 const UNSAFE_HTML =
-  /<\s*\/?\s*(?:script|style|iframe|object|embed|form|base|link|meta)\b|<[a-zA-Z][^>]*\son[a-z]+\s*=|<[a-zA-Z][^>]*=\s*["']?\s*(?:javascript|vbscript):/i;
+  /<\s*\/?\s*(?:script|style|iframe|object|embed|form|base|link|meta)\b|<[a-zA-Z][^>]*\son[a-z]+\s*=|<[a-zA-Z](?:[^>"']|"[^"]*"|'[^']*')*?(?:\/|"[^"]*"|'[^']*')on[a-z]+\s*=|<[a-zA-Z][^>]*=\s*["']?\s*(?:javascript|vbscript):/i;
 
 /**
  * Rich text from the editor. The editor schema sanitises on render, and every current render path

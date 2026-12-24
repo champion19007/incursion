@@ -28,7 +28,7 @@ export const useRefreshOnEdgeChange = (refresh: () => unknown, entities: TEntity
       onEdgeEvent((_slug, event) => {
         if (event.type === "change" && event.entities.some((entity) => entities.includes(entity))) void refresh();
       }),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the entity list is a constant per caller
+    // oxlint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies -- the entity list is a constant per caller
     [refresh]
   );
 
@@ -47,6 +47,8 @@ export const useMyWorkItems = (workspaceSlug: string, userId: string | undefined
   return result;
 };
 
+export const HOME_CARD = "rounded-xl border border-subtle bg-layer-2 px-4";
+
 type TPanelProps = {
   title: string;
   count?: number;
@@ -57,14 +59,14 @@ type TPanelProps = {
   children: React.ReactNode;
 };
 
-/** A section of Home: a title on a hairline over a list that scrolls once it reaches its height. No
- * card around it: the sections sit on the page, as Linear's lists do. */
+/** A section of Home: a card with a title over a list that scrolls once it reaches its height. */
 export function Panel({ title, count, action, tabs, className, children }: TPanelProps) {
   return (
-    <section aria-label={title} className={cn("flex max-h-[560px] min-h-0 min-w-0 flex-col", className)}>
-      <div
-        className={cn("flex h-9 flex-shrink-0 items-center justify-between gap-2", !tabs && "border-b border-subtle")}
-      >
+    <section
+      aria-label={title}
+      className={cn("@container flex max-h-[560px] min-h-0 min-w-0 flex-col", HOME_CARD, className)}
+    >
+      <div className="flex h-11 flex-shrink-0 items-center justify-between gap-2">
         <h2 className="flex min-w-0 items-center gap-2 text-13 font-medium whitespace-nowrap text-primary">
           <span className="truncate">{title}</span>
           {count !== undefined && <span className="text-12 text-tertiary tabular-nums">{count}</span>}
@@ -72,7 +74,7 @@ export function Panel({ title, count, action, tabs, className, children }: TPane
         <div className="flex-shrink-0 whitespace-nowrap">{action}</div>
       </div>
       {tabs}
-      <div className="min-h-0 flex-1 overflow-y-auto py-1">{children}</div>
+      <div className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2 pb-2">{children}</div>
     </section>
   );
 }
@@ -168,6 +170,7 @@ export const useIdentifier = () => {
 
 export function DueDateChip({ date }: { date: string | null }) {
   if (!date) return null;
+  // oxlint-disable-next-line react/purity -- today's date decides the colour
   const overdue = isOverdue(date, new Date());
   return (
     <span

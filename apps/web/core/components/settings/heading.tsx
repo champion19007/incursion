@@ -12,27 +12,21 @@ type Props = {
   control?: React.ReactNode;
   description?: React.ReactNode;
   title?: React.ReactNode;
-  variant?: "h3" | "h4" | "h6";
+  /** The page's own title, or a smaller one for a part of the page. */
+  variant?: "page" | "section";
 };
 
-export function SettingsHeading({ className, control, description, title, variant = "h3" }: Props) {
+export function SettingsHeading({ className, control, description, title, variant = "page" }: Props) {
+  const isPage = variant === "page";
   return (
-    <div className={cn("flex flex-col items-start justify-between gap-4 md:flex-row md:items-center", className)}>
-      <div className="flex flex-col items-start gap-1">
-        {title && (
-          <h3
-            className={cn("text-h3-medium text-primary", {
-              "text-h3-medium": variant === "h3",
-              "text-h4-medium": variant === "h4",
-              "text-h6-medium": variant === "h6",
-            })}
-          >
-            {title}
-          </h3>
-        )}
-        {description && <p className="text-body-xs-regular text-tertiary">{description}</p>}
+    <div className={cn("flex flex-col items-start justify-between gap-4 md:flex-row md:items-end", className)}>
+      <div className={cn("flex min-w-0 flex-col items-start", isPage ? "gap-1.5" : "gap-0.5")}>
+        {/* Phones name the page in SettingsMobileNav. */}
+        {title && isPage && <h1 className="text-24 font-semibold text-primary max-md:hidden">{title}</h1>}
+        {title && !isPage && <h2 className="text-14 font-semibold text-primary">{title}</h2>}
+        {description && <p className="text-13 text-tertiary">{description}</p>}
       </div>
-      {control}
+      {control && <div className="shrink-0">{control}</div>}
     </div>
   );
 }

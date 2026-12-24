@@ -6,16 +6,18 @@
 
 import { Outlet } from "react-router";
 import { ProjectsAppPowerKProvider } from "@/components/power-k/projects-app-provider";
-import { ProjectAppSidebar } from "../(projects)/_sidebar";
+import { SettingsMobileNav } from "@/components/settings/mobile/nav";
+import { WorkspaceSettingsSidebarRoot } from "@/components/settings/workspace/sidebar";
 
-// Settings keeps the app sidebar, like every other page; the settings menu lives inside the content card.
+// In Settings the settings menu takes the place of the icon rail and the app sidebar, as in Linear.
 export default function SettingsLayout() {
   return (
     <>
       <ProjectsAppPowerKProvider />
       <div className="relative flex size-full overflow-hidden">
-        <ProjectAppSidebar />
-        <main className="relative flex h-full w-full flex-col overflow-hidden bg-surface-1 md:ml-1 md:rounded-xl">
+        <WorkspaceSettingsSidebarRoot className="max-md:hidden" />
+        <main className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-surface-1 md:rounded-xl">
+          <SettingsMobileNav />
           <Outlet />
         </main>
       </div>

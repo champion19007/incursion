@@ -111,7 +111,7 @@ export function McpSetup() {
 
   return (
     <section className="mt-12 border-t border-subtle pt-8">
-      <h3 className="text-h5-semibold text-primary">{t("account_settings.mcp.title")}</h3>
+      <h2 className="text-16 font-semibold text-primary">{t("account_settings.mcp.title")}</h2>
       <p className="mt-1 text-body-sm-regular text-secondary">{t("account_settings.mcp.description")}</p>
       <p className="mt-1 text-body-sm-regular text-tertiary">{t("account_settings.mcp.example")}</p>
 

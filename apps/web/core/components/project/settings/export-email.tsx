@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { SettingsControlItem } from "@/components/settings/control-item";
 
 type Props = { workspaceSlug: string; projectId: string };
 
@@ -41,17 +42,14 @@ export function ProjectExportEmail({ workspaceSlug, projectId }: Props) {
   };
 
   return (
-    <div className="mt-8 flex flex-col gap-1 border-t border-subtle pt-6">
-      <h4 className="text-13 font-medium">Full export</h4>
-      <p className="text-12 text-secondary">
-        Everything in this project (work items, comments, pages, cycles and history) as one file. We email you a
-        download link that works for 7 days. Uploaded files are listed, not included.
-      </p>
-      <div className="mt-2">
-        <Button variant="secondary" size="sm" loading={busy} onClick={() => void send()}>
-          Email me a full export
+    <SettingsControlItem
+      title="Full export"
+      description="Everything in this project (work items, comments, pages, cycles and history) as one file. We email you a download link that works for 7 days. Uploaded files are listed, not included."
+      control={
+        <Button variant="secondary" size="lg" loading={busy} onClick={() => void send()}>
+          Email me an export
         </Button>
-      </div>
-    </div>
+      }
+    />
   );
 }

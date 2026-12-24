@@ -86,21 +86,6 @@ export const useMemberColumns = () => {
     },
 
     {
-      key: "Email address",
-      content: t("workspace_settings.settings.members.details.email_address"),
-      tdRender: (rowData: RowData) => (
-        <div className={`w-48 truncate ${isSuspended(rowData) ? "text-placeholder" : ""}`}>{rowData.member.email}</div>
-      ),
-      thRender: () => (
-        <MemberHeaderColumn
-          property="email"
-          displayFilters={filters}
-          handleDisplayFilterUpdate={handleDisplayFilterUpdate}
-        />
-      ),
-    },
-
-    {
       key: "Account type",
       content: t("workspace_settings.settings.members.details.account_type"),
       thRender: () => (

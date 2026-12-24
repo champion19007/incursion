@@ -12,6 +12,8 @@ import { PageHead } from "@/components/core/page-title";
 import { ProjectDetailsForm } from "@/components/project/form";
 import { ProjectDetailsFormLoader } from "@/components/project/form-loader";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
+import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsSection } from "@/components/settings/section";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
@@ -39,6 +41,7 @@ function ProjectSettingsPage({ params }: Route.ComponentProps) {
     <SettingsContentWrapper>
       <PageHead title={pageTitle} />
       <div className={`w-full ${isAdmin ? "" : "opacity-60"}`}>
+        <SettingsHeading title="General" description="This project's name, look and defaults." className="mb-6" />
         {currentProjectDetails ? (
           <ProjectDetailsForm
             project={currentProjectDetails}
@@ -49,15 +52,21 @@ function ProjectSettingsPage({ params }: Route.ComponentProps) {
         ) : (
           <ProjectDetailsFormLoader />
         )}
-        {isEdgeBackend && currentProjectDetails && (
-          <DueSoonSetting workspaceSlug={workspaceSlug} projectId={projectId} disabled={!isAdmin} />
-        )}
-        {isEdgeBackend && isAdmin && <ProjectExportEmail workspaceSlug={workspaceSlug} projectId={projectId} />}
-        {isEdgeBackend && isAdmin && <ProjectInboundWebhook workspaceSlug={workspaceSlug} projectId={projectId} />}
-        {isAdmin && <GeneralProjectSettingsControlSection projectId={projectId} />}
       </div>
-      {/* Each member's own choice, so never dimmed for non-admins. */}
-      {isEdgeBackend && <ProjectWatchSetting workspaceSlug={workspaceSlug} projectId={projectId} />}
+      {/* The first row is each member's own choice, so it is never dimmed for non-admins. */}
+      {isEdgeBackend && currentProjectDetails && (
+        <SettingsSection title="Notifications and due dates">
+          <ProjectWatchSetting workspaceSlug={workspaceSlug} projectId={projectId} />
+          <DueSoonSetting workspaceSlug={workspaceSlug} projectId={projectId} disabled={!isAdmin} />
+        </SettingsSection>
+      )}
+      {isEdgeBackend && isAdmin && (
+        <SettingsSection title="Data">
+          <ProjectInboundWebhook workspaceSlug={workspaceSlug} projectId={projectId} />
+          <ProjectExportEmail workspaceSlug={workspaceSlug} projectId={projectId} />
+        </SettingsSection>
+      )}
+      {isAdmin && <GeneralProjectSettingsControlSection projectId={projectId} />}
     </SettingsContentWrapper>
   );
 }

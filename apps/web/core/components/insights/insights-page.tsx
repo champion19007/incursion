@@ -17,6 +17,7 @@ import { Loader } from "@plane/ui";
 import { cn } from "@plane/utils";
 import { StatTile } from "@/components/common/stat-tile";
 import { planningButton } from "@/components/planning/styles";
+import { getJson } from "@/components/reviews/review-marks";
 import { useProject } from "@/hooks/store/use-project";
 import { agileService } from "@/services/agile.service";
 import { bar, BarList, CHART, CHART_HEIGHT, CHART_MARGIN, CHART_TICKS, ChartCard, shortDay } from "./chart-kit";
@@ -224,10 +225,7 @@ export const InsightsPage = observer(function InsightsPage({
   const shown = useReportCharts();
   const project = projectId ?? chosenProject;
   const url = `/api/workspaces/${encodeURIComponent(workspaceSlug)}/insights${project ? `?project=${project}` : ""}`;
-  const data = useSWR(["insights", url], async () => {
-    const response = await fetch(url, { credentials: "same-origin" });
-    return (await response.json()) as TInsights;
-  });
+  const data = useSWR(["insights", url], () => getJson<TInsights>(url));
   const insights = data.data;
   const agile = useSWR(
     project && SPRINT_CHARTS.some((chart) => shown.includes(chart))
@@ -349,7 +347,14 @@ export const InsightsPage = observer(function InsightsPage({
       </header>
 
       <div className="flex-1 overflow-auto px-5 pb-5">
-        {!insights || !cards ? (
+        {data.error && !insights ? (
+          <div className="flex h-full flex-col items-center justify-center text-center">
+            <p className="text-14 text-secondary">Reports could not be loaded. Check your connection.</p>
+            <button type="button" className={cn(planningButton, "mt-4")} onClick={() => void data.mutate()}>
+              Try again
+            </button>
+          </div>
+        ) : !insights || !cards ? (
           <Loader className="grid gap-4 lg:grid-cols-2">
             <Loader.Item height="340px" />
             <Loader.Item height="340px" />

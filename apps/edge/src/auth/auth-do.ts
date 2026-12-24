@@ -1103,6 +1103,11 @@ export class AuthDO extends DurableObject<Env> {
       .toArray();
   }
 
+  /** Trying keys is limited, so that this server cannot be used to find out which stolen keys work. */
+  allowKeyCheck(userId: string): boolean {
+    return this.allow(`key-check:${userId}`, 20, 60 * 60);
+  }
+
   async setAiKey(userId: string, provider: string, key: string): Promise<void> {
     this.sql.exec(
       `INSERT INTO ai_keys (user_id, provider, sealed_key, hint, created_at) VALUES (?, ?, ?, ?, ?)

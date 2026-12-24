@@ -25,10 +25,13 @@ type TFileChange = { path: string; content?: string; old_text?: string; new_text
 const isFileChanges = (name: string, value: unknown): value is TFileChange[] =>
   name === "changes" && Array.isArray(value) && value.every((one) => typeof one?.path === "string");
 
-/** Changes to files, as lines taken out and lines put in. */
+/**
+ * Changes to files, as lines taken out and lines put in. Reads each change exactly as the server does
+ * (applyChanges in apps/edge/src/agent/code.ts), so that what is shown is what will happen.
+ */
 function FileChanges({ changes }: { changes: TFileChange[] }) {
-  const lines = (text: string | undefined, sign: "+" | "-") =>
-    text !== undefined && (
+  const lines = (text: unknown, sign: "+" | "-") =>
+    typeof text === "string" && (
       <span
         className={cn(
           "block w-fit min-w-full px-3 py-1 whitespace-pre",
@@ -49,12 +52,12 @@ function FileChanges({ changes }: { changes: TFileChange[] }) {
         <li key={index} className="overflow-hidden rounded-lg border border-subtle">
           <p className="font-mono border-b border-subtle bg-layer-2 px-3 py-1.5 text-12 break-all text-secondary">
             {change.path}
-            {change.delete ? " (deleted)" : change.content !== undefined ? " (whole file)" : ""}
+            {change.delete === true ? " (deleted)" : typeof change.content === "string" ? " (whole file)" : ""}
           </p>
-          {!change.delete && (
+          {change.delete !== true && (
             <code className="font-mono block max-h-80 overflow-auto text-12 leading-5 text-primary">
-              {change.content === undefined && lines(change.old_text, "-")}
-              {lines(change.content ?? change.new_text, "+")}
+              {typeof change.content !== "string" && lines(change.old_text, "-")}
+              {lines(typeof change.content === "string" ? change.content : change.new_text, "+")}
             </code>
           )}
         </li>

@@ -5,6 +5,7 @@
  */
 
 import React, { useMemo } from "react";
+import { sortBy } from "lodash-es";
 import { observer } from "mobx-react";
 import { Ellipsis } from "lucide-react";
 // plane imports
@@ -58,16 +59,19 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
 
   const sortedNavigationItems = useMemo(
     () =>
-      // oxlint-disable-next-line oxc/no-map-spread
-      WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS.map((item) => {
-        const preference = workspacePreferences.items[item.key];
-        return {
-          ...item,
-          // Views shares its page with All work (Projects section), which owns its highlight.
-          highlight: item.key === "views" ? isViewsActive : item.highlight,
-          sort_order: preference ? preference.sort_order : 0,
-        };
-      }).toSorted((a, b) => a.sort_order - b.sort_order),
+      sortBy(
+        // oxlint-disable-next-line oxc/no-map-spread
+        WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS.map((item) => {
+          const preference = workspacePreferences.items[item.key];
+          return {
+            ...item,
+            // Views shares its page with All work (Projects section), which owns its highlight.
+            highlight: item.key === "views" ? isViewsActive : item.highlight,
+            sort_order: preference ? preference.sort_order : 0,
+          };
+        }),
+        "sort_order"
+      ),
     [workspacePreferences]
   );
 

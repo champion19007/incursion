@@ -10,7 +10,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { afterFallback, findModel } from "../src/agent/providers";
 import { runAgent, type TAgentEvent } from "../src/agent/run";
 import { authStub } from "../src/auth/stub";
-import { call, callJson, type TTestUser } from "./helpers";
+import { call, callJson, signup, type TTestUser } from "./helpers";
 import { setupProject } from "./sync-helpers";
 
 const KEY = "test-key-for-the-agent-9876";
@@ -154,6 +154,20 @@ describe("AI agent", () => {
     expect(await authStub(env).aiKey(p.guest.id, "openai")).toBeNull();
     expect((await call(`${mine}/nobody`, { method: "PUT", token, body: { key: KEY } })).status).toBe(404);
     expect((await call(`${mine}/openai`, { method: "PUT", token, body: { key: "short" } })).status).toBe(400);
+  });
+
+  it("stops someone from trying out many keys", async () => {
+    const refuse = () => Response.json({ error: { message: "bad key" } }, { status: 401 });
+    companies(...Array.from({ length: 20 }, () => refuse));
+    const { token } = await signup("key-tester");
+    const statuses: number[] = [];
+    for (let i = 0; i < 21; i += 1) {
+      const body = { key: `${KEY}${i}` };
+      // oxlint-disable-next-line no-await-in-loop -- in order, to reach the limit on the last one
+      const { status } = await call("/api/users/me/ai-keys/openai", { method: "PUT", token, body });
+      statuses.push(status);
+    }
+    expect(statuses).toEqual([...Array.from({ length: 20 }, () => 400), 429]);
   });
 
   it("refuses API tokens, people without a key, and models it does not know", async () => {

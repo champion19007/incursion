@@ -624,6 +624,8 @@ route("PUT", "/api/users/me/ai-keys/:provider", async (request, env, params) => 
   const key = typeof given === "string" ? given.trim() : "";
   if (!/^[\x21-\x7e]{16,500}$/.test(key))
     throw new HttpError(400, "invalid_key", "That does not look like an API key.");
+  if (!(await authStub(env).allowKeyCheck(user.id)))
+    throw new HttpError(429, "rate_limited", "Too many tries. Wait an hour, then try again.");
   try {
     await KEY_HOLDERS[params.provider].check(key);
   } catch (error) {

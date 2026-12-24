@@ -4,12 +4,10 @@
  */
 
 // Background Screen Prefetcher:
-// After sign-in and workspace authentication, pre-warms stores and router caches
-// during idle time for high-priority projects (favorites or active projects),
-// enabling sub-millisecond instant screen transitions.
+// After sign-in and workspace authentication, loads the code of every page and
+// pre-warms the stores of the first projects during idle time, so screens open without waiting.
 
-import { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { EIssuesStoreType } from "@plane/types";
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useIssues } from "@/hooks/store/use-issues";
@@ -19,13 +17,14 @@ import { EPageStoreType, usePageStore } from "@/hooks/store/use-page-store";
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { useProjectView } from "@/hooks/store/use-project-view";
+import { cancelIdle, requestIdle } from "@/lib/idle-task";
+import { preloadPages } from "@/lib/preload-pages";
 
 const prefetchedProjects = new Set<string>();
 
 const quietly = (promise: Promise<unknown> | undefined) => void promise?.catch(() => undefined);
 
 export const useBackgroundPrefetch = (workspaceSlug: string | undefined) => {
-  const router = useRouter();
   const { workspaceProjectIds, getPartialProjectById } = useProject();
   const { fetchAllCycles } = useCycle();
   const { fetchModules } = useModule();
@@ -35,18 +34,19 @@ export const useBackgroundPrefetch = (workspaceSlug: string | undefined) => {
   const projectPageStore = usePageStore(EPageStoreType.PROJECT);
   const { issues: projectIssueStore } = useIssues(EIssuesStoreType.PROJECT);
 
-  const prefetchingRef = useRef(false);
+  // Its own step: it must not wait for, or be cancelled by, changes to the project list.
+  useEffect(() => {
+    const id = requestIdle(preloadPages, { timeout: 2000 });
+    return () => cancelIdle(id);
+  }, []);
 
   useEffect(() => {
     if (!workspaceSlug || !workspaceProjectIds || workspaceProjectIds.length === 0) return;
-    if (prefetchingRef.current) return;
 
     // Pick up to 3 priority projects (first active projects in workspace)
     const priorityProjectIds = workspaceProjectIds.slice(0, 3);
     const unPrefetched = priorityProjectIds.filter((id) => !prefetchedProjects.has(`${workspaceSlug}:${id}`));
     if (unPrefetched.length === 0) return;
-
-    prefetchingRef.current = true;
 
     // Use requestIdleCallback if available, fallback to setTimeout
     const scheduleIdle =
@@ -60,16 +60,6 @@ export const useBackgroundPrefetch = (workspaceSlug: string | undefined) => {
         : (cb: () => void) => window.setTimeout(cb, 300);
 
     const cancelSchedule = scheduleIdle(() => {
-      // Warm router routes
-      try {
-        router.prefetch(`/${workspaceSlug}/projects`);
-        router.prefetch(`/${workspaceSlug}/workspace-views/all-issues`);
-        router.prefetch(`/${workspaceSlug}/workspace-views/assigned`);
-        router.prefetch(`/${workspaceSlug}/settings`);
-      } catch {
-        // Router prefetch failure is non-blocking
-      }
-
       // Warm stores for un-prefetched priority projects sequentially in background
       for (const projectId of unPrefetched) {
         prefetchedProjects.add(`${workspaceSlug}:${projectId}`);
@@ -80,49 +70,22 @@ export const useBackgroundPrefetch = (workspaceSlug: string | undefined) => {
 
         if (project?.cycle_view) {
           quietly(fetchAllCycles(workspaceSlug, projectId));
-          try {
-            router.prefetch(`/${workspaceSlug}/projects/${projectId}/cycles`);
-          } catch {
-            // Ignored
-          }
         }
 
         if (project?.module_view) {
           quietly(fetchModules(workspaceSlug, projectId));
-          try {
-            router.prefetch(`/${workspaceSlug}/projects/${projectId}/modules`);
-          } catch {
-            // Ignored
-          }
         }
 
         if (project?.issue_views_view) {
           quietly(fetchViews(workspaceSlug, projectId));
-          try {
-            router.prefetch(`/${workspaceSlug}/projects/${projectId}/views`);
-          } catch {
-            // Ignored
-          }
         }
 
         if (project?.page_view) {
           quietly(projectPageStore.fetchPagesList(workspaceSlug, projectId));
-          try {
-            router.prefetch(`/${workspaceSlug}/projects/${projectId}/pages`);
-          } catch {
-            // Ignored
-          }
         }
 
-        // Prefetch first page of work items and secondary views (intake, planning)
+        // Prefetch the first page of work items
         quietly(projectIssueStore.fetchIssuesWithExistingPagination(workspaceSlug, projectId, "mutation"));
-        try {
-          router.prefetch(`/${workspaceSlug}/projects/${projectId}/issues`);
-          if (project?.inbox_view) router.prefetch(`/${workspaceSlug}/projects/${projectId}/inbox`);
-          if (project?.planning_view) router.prefetch(`/${workspaceSlug}/projects/${projectId}/planning`);
-        } catch {
-          // Ignored
-        }
       }
     });
 
@@ -151,6 +114,5 @@ export const useBackgroundPrefetch = (workspaceSlug: string | undefined) => {
     fetchProjectLabels,
     projectPageStore,
     projectIssueStore,
-    router,
   ]);
 };

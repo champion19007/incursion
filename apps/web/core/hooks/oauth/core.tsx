@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import { useSearchParams } from "next/navigation";
 import { useTheme } from "next-themes";
 import { API_BASE_URL } from "@plane/constants";

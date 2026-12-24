@@ -191,7 +191,7 @@ await check("alice adds stories in the agile backlog; bob sees them live", async
   await bob.page.goto(agile);
   await bob.page.getByText("Book the venue").first().waitFor({ timeout: 15_000 });
   await alice.page.goto(agile);
-  // The agile workbench has its own "New work item" (the top bar has Plane's).
+  // The agile workbench has its own "New work item" (so does the top bar).
   await alice.page
     .getByRole("region", { name: "Agile planning" })
     .getByRole("button", { name: "New work item" })

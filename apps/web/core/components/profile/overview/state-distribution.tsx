@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import { STATE_GROUPS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { PieChart } from "@plane/propel/charts/pie-chart";

@@ -5,7 +5,6 @@
  */
 
 import { orderBy } from "lodash-es";
-// plane imports
 import type { IPaymentProduct, TProductSubscriptionType, TSubscriptionPrice } from "@plane/types";
 import { EProductSubscriptionEnum } from "@plane/types";
 

@@ -6,7 +6,6 @@
 
 import { Command } from "cmdk";
 import { observer } from "mobx-react";
-// plane imports
 import { Avatar } from "@plane/ui";
 import { getFileURL } from "@plane/utils";
 // hooks

@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- operations must be committed in order */
 
-// Work item activity: the server writes one row per change, in Plane's shape.
+// Work item activity: the server writes one row per change, in the shape the screens read.
 
 import { describe, expect, it } from "vitest";
 import { expectCommitted, expectRejected, op, setupProject, uuid } from "./sync-helpers";

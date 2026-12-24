@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import { isEmpty } from "lodash-es";
 import type {
   SingleOrArray,

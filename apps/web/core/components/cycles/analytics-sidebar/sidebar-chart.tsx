@@ -6,7 +6,6 @@
 
 import { Fragment } from "react";
 import { observer } from "mobx-react";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import type { TCycleEstimateType } from "@plane/types";
 import { Loader } from "@plane/ui";

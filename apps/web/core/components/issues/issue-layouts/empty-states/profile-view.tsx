@@ -19,7 +19,6 @@ const FALLBACK: Record<string, { title: string; description: string }> = {
 
 // TODO: If projectViewId changes, everything breaks. Figure out a better way to handle this.
 export const ProfileViewEmptyState = observer(function ProfileViewEmptyState() {
-  // plane hooks
   const { t } = useTranslation();
   // store hooks
   const { profileViewId } = useParams();

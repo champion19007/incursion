@@ -7,7 +7,6 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
-// plane imports
 import { cn } from "@plane/utils";
 // helpers
 import { getLastAppPath } from "@/helpers/last-app-path";

@@ -186,10 +186,6 @@
     "integrations_section": {
       "title": "增强您的工作区",
       "more_integrations": "浏览更多集成"
-    },
-    "switch_to_plane_section": {
-      "title": "了解团队为何切换到Incursion",
-      "description": "将Incursion与您今天使用的工具进行比较，看看差异。"
     }
   }
 }

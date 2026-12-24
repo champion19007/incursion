@@ -147,7 +147,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "cycles and modules; project feature switches",
     up: (sql) => {
       sql.exec(`
-        -- Feature switches per project, on by default as in Plane.
+        -- Feature switches per project, on by default.
         ALTER TABLE projects ADD COLUMN cycle_view INTEGER NOT NULL DEFAULT 1;
         ALTER TABLE projects ADD COLUMN module_view INTEGER NOT NULL DEFAULT 1;
         ALTER TABLE projects ADD COLUMN issue_views_view INTEGER NOT NULL DEFAULT 1;
@@ -224,7 +224,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     up: (sql) => {
       sql.exec(`
         -- One row per person told about a change. Created by the server only; the receiver
-        -- marks it read or archived. field/verb/new_value/old_value follow Plane's activity.
+        -- marks it read or archived. field/verb/new_value/old_value follow the activity feed.
         CREATE TABLE notifications (
           id TEXT PRIMARY KEY,
           project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -565,7 +565,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     version: 15,
     name: "optional modules per project",
     up: (sql) => {
-      // Switches for the optional modules, off by default (unlike Plane's own features, which
+      // Switches for the optional modules, off by default (unlike the basic features, which
       // start on): agile planning, goals and ideas, boards and canvases, budget and expenses.
       sql.exec(`
         ALTER TABLE projects ADD COLUMN agile_view INTEGER NOT NULL DEFAULT 0;
@@ -804,7 +804,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
         ) STRICT;
         CREATE INDEX favorites_user ON favorites(user_id);
 
-        -- A notification sent because someone was @mentioned (Plane's "mentioned" sender).
+        -- A notification sent because someone was @mentioned (the "mentioned" sender).
         ALTER TABLE notifications ADD COLUMN is_mention INTEGER NOT NULL DEFAULT 0;
       `);
     },
@@ -814,7 +814,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "triage state",
     up: (sql) => {
       sql.exec(`
-        -- Plane's Triage state: where intake requests wait. A flag rather than a new state group,
+        -- The Triage state: where intake requests wait. A flag rather than a new state group,
         -- so the states table keeps its group check without being rebuilt.
         ALTER TABLE states ADD COLUMN is_triage INTEGER NOT NULL DEFAULT 0;
       `);
@@ -970,7 +970,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       sql.exec(`
         -- Server only, never synced: Settings > Webhooks (workspace/webhooks.ts). config holds the
         -- address and signing secret, encrypted with a key derived from SESSION_SECRET; events is
-        -- JSON flags by Plane event name (project, issue, cycle, module, issue_comment).
+        -- JSON flags by event name (project, issue, cycle, module, issue_comment).
         CREATE TABLE webhooks (
           id TEXT PRIMARY KEY,
           config TEXT NOT NULL,
@@ -996,7 +996,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     version: 32,
     name: "module links",
     up: (sql) => {
-      // A module's links (Plane's module_links), as a JSON list checked by sync/validate.ts linkList.
+      // A module's links, as a JSON list checked by sync/validate.ts linkList.
       sql.exec("ALTER TABLE modules ADD COLUMN links TEXT NOT NULL DEFAULT '[]'");
     },
   },
@@ -1006,7 +1006,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     up: (sql) => {
       sql.exec(`
         -- Server only, never synced: a project published as a public read-only page (Publish).
-        -- anchor is the unguessable part of the public address; settings is Plane's publish
+        -- anchor is the unguessable part of the public address; settings is the publish
         -- options as JSON (comments, reactions, votes, layouts).
         CREATE TABLE published_projects (
           project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,

@@ -8,7 +8,6 @@ import React, { useMemo } from "react";
 import { sortBy } from "lodash-es";
 import { observer } from "mobx-react";
 import { Ellipsis } from "lucide-react";
-// plane imports
 import {
   WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS,
   WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS,

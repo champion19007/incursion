@@ -15,6 +15,7 @@ type Props = {
 
 function Loader({ children, className = "" }: Props) {
   return (
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- output is an inline tag and would change the layout
     <div className={cn("animate-pulse", className)} role="status">
       {children}
     </div>
@@ -33,6 +34,6 @@ function Item({ height = "auto", width = "auto", className = "" }: ItemProps) {
 
 Loader.Item = Item;
 
-Loader.displayName = "plane-ui-loader";
+Loader.displayName = "ui-loader";
 
 export { Loader };

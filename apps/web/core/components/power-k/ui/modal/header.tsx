@@ -8,7 +8,6 @@ import React from "react";
 import { Command } from "cmdk";
 import { X } from "lucide-react";
 import { useTranslation } from "@plane/i18n";
-// plane imports
 import { SearchIcon } from "@plane/propel/icons";
 // local imports
 import type { TPowerKContext, TPowerKPageType } from "../../core/types";

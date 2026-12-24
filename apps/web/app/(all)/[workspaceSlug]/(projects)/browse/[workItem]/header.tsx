@@ -6,7 +6,6 @@
 
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-// plane imports
 import { Header, Row } from "@plane/ui";
 import { cn } from "@plane/utils";
 // components

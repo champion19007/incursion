@@ -296,7 +296,7 @@ export const prepareTransfer = (
 const MAX_PAGES = 100;
 
 /**
- * Moving a doc, with the docs beneath it, to another project (Plane: page move). A client asks
+ * Moving a doc, with the docs beneath it, to another project. A client asks
  * for it by updating the doc's project_id and nothing else. As with work items, the docs are
  * deleted in the source project and created again, with the same ids, in the target. Their
  * documents and saved versions are kept by page id, so they come along; so do favourites.

@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import { ScrollArea } from "@plane/propel/scrollarea";
 // store
 import type { TPageInstance } from "@/store/pages/base-page";

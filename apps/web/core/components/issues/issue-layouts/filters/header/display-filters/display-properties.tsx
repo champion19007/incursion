@@ -6,9 +6,7 @@
 
 import React from "react";
 import { observer } from "mobx-react";
-// plane constants
 import { ISSUE_DISPLAY_PROPERTIES } from "@plane/constants";
-// plane i18n
 import { useTranslation } from "@plane/i18n";
 // types
 import type { IIssueDisplayProperties } from "@plane/types";

@@ -9,7 +9,6 @@ import { observer } from "mobx-react";
 import { usePathname } from "next/navigation";
 import { useNavigate, useParams } from "react-router";
 import { Bell, KeyRound, ShieldCheck, SlidersHorizontal, Sparkles, UserRound } from "lucide-react";
-// plane imports
 import { EUserPermissionsLevel } from "@plane/constants";
 import { SearchIcon } from "@plane/propel/icons";
 import { ScrollArea } from "@plane/propel/scrollarea";

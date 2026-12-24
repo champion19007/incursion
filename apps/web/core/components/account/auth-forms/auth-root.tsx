@@ -7,7 +7,6 @@
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { useSearchParams } from "next/navigation";
-// plane imports
 import { OAuthOptions } from "@plane/ui";
 import { isEdgeBackend } from "@/edge/config";
 // helpers
@@ -56,7 +55,7 @@ export const AuthRoot = observer(function AuthRoot(props: TAuthRoot) {
   const isEmailBasedAuthEnabled = config?.is_email_password_enabled || config?.is_magic_login_enabled;
   const noAuthMethodsAvailable = !isOAuthEnabled && !isEmailBasedAuthEnabled;
   // Signing in on the edge server: email and password together (EdgeSignInForm). Sign-up and
-  // emailed codes keep Plane's step-by-step form.
+  // emailed codes keep the step-by-step form.
   const useOneScreenSignIn =
     isEdgeBackend &&
     authMode === EAuthModes.SIGN_IN &&

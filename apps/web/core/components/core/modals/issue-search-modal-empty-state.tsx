@@ -5,7 +5,6 @@
  */
 
 import React from "react";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import type { ISearchIssueResponse } from "@plane/types";
 // assets
@@ -24,7 +23,6 @@ function EmptyStateContainer({ children }: { children: React.ReactNode }) {
 }
 
 export function IssueSearchModalEmptyState({ issues, searchTerm, debouncedSearchTerm, isSearching }: EmptyStateProps) {
-  // plane hooks
   const { t } = useTranslation();
 
   if (issues.length === 0 && searchTerm !== "" && debouncedSearchTerm !== "" && !isSearching) {

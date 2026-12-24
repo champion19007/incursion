@@ -6,8 +6,7 @@
 
 // Archiving work items and dragging their dates on the timeline, on the edge backend. Both are
 // ordinary work item updates; the server checks the role and records the archive in the item's
-// history (apps/edge: sync/model.ts). Shapes follow Plane's server
-// (apps/api/plane/app/views/issue/archive.py, issue/base.py IssueDateEndpoint).
+// history (apps/edge: sync/model.ts). Shapes are the ones the screens read.
 
 import { toFields, WORK_ITEM_FIELDS } from "./mappers";
 import { iso } from "./planning-tools";
@@ -18,7 +17,7 @@ import { EdgeHttpError } from "./session";
 const P = "/api/workspaces/:slug/projects/:projectId";
 const ARCHIVABLE = new Set(["completed", "cancelled"]);
 
-/** Plane archives only finished work: done or cancelled. */
+/** Only finished work is archived: done or cancelled. */
 const checkArchivable = async (s: TScope, projectId: string, itemId: string) => {
   const row = await one(
     s.copy,
@@ -148,7 +147,7 @@ route("POST", "/api/users/me/workspaces/:slug/projects/invitations", async (requ
 
 // Bulk edit
 
-/** What a list's bulk edit may change (Plane: TBulkIssueProperties). */
+/** What a list's bulk edit may change (TBulkIssueProperties). */
 const BULK_FIELDS = Object.fromEntries(
   [
     "state_id",

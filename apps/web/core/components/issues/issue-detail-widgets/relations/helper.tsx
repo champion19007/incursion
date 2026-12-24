@@ -5,7 +5,6 @@
  */
 
 import { useMemo } from "react";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { TIssue, TIssueServiceType } from "@plane/types";

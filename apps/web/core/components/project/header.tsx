@@ -14,7 +14,6 @@ import { Breadcrumbs, Header } from "@plane/ui";
 // components
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
 import { LabelledControl } from "@/components/common/labelled-control";
-// plane web constants
 // components
 import HeaderFilters from "./filters";
 import { ProjectSearch } from "./search-projects";

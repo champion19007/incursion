@@ -6,7 +6,6 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-// plane-i18n
 import { useTranslation } from "@plane/i18n";
 // types
 import type { TIssueServiceType } from "@plane/types";

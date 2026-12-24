@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane package imports
 import React from "react";
 import type { IAnalyticsResponseFields } from "@plane/types";
 import { Loader } from "@plane/ui";

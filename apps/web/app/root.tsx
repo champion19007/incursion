@@ -10,7 +10,6 @@ import Script from "next/script";
 import { Links, Meta, Outlet, Scripts, useLocation } from "react-router";
 import type { LinksFunction } from "react-router";
 import { ThemeProvider } from "next-themes";
-// plane imports
 import { SITE_DESCRIPTION, SITE_NAME } from "@plane/constants";
 import { cn } from "@plane/utils";
 // types
@@ -66,9 +65,9 @@ const STALE_SCRIPT_RECOVERY = `addEventListener("error", function (event) {
   var url = target.src || target.href;
   if (!url || url.indexOf("/assets/") === -1) return;
   try {
-    var last = Number(sessionStorage.getItem("__plane_chunk_reload"));
+    var last = Number(sessionStorage.getItem("__chunk_reload"));
     if (last && Date.now() - last < 30000) return;
-    sessionStorage.setItem("__plane_chunk_reload", String(Date.now()));
+    sessionStorage.setItem("__chunk_reload", String(Date.now()));
   } catch (error) {
     return;
   }

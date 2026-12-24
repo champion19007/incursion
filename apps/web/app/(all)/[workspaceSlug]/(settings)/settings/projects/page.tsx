@@ -5,7 +5,6 @@
  */
 
 import { observer } from "mobx-react";
-// plane imports
 import { PROJECT_TRACKER_ELEMENTS } from "@plane/constants";
 import { getDetailedAsset } from "@plane/propel/empty-state";
 import { Button } from "@plane/propel/button";

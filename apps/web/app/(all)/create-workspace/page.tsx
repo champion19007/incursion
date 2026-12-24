@@ -7,10 +7,9 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import { Button, getButtonStyling } from "@plane/propel/button";
-import { PlaneLogo } from "@plane/propel/icons";
+import { IncursionLogo } from "@plane/propel/icons";
 import { ORGANIZATION_SIZE } from "@plane/constants";
 import type { IWorkspace } from "@plane/types";
 // assets
@@ -84,7 +83,7 @@ const CreateWorkspacePage = observer(function CreateWorkspacePage() {
             className="absolute top-1/2 left-5 grid -translate-y-1/2 place-items-center bg-surface-1 px-3 sm:top-12 sm:left-1/2 sm:-translate-x-1/2 sm:translate-y-0 sm:px-2 sm:py-5 md:left-1/3"
             href="/"
           >
-            <PlaneLogo className="h-9 w-auto text-primary" />
+            <IncursionLogo className="h-9 w-auto text-primary" />
           </Link>
           <div className="absolute top-1/4 right-4 -translate-y-1/2 text-13 text-primary sm:fixed sm:top-12 sm:right-16 sm:translate-y-0 sm:py-5 sm:leading-9">
             {currentUser?.email}

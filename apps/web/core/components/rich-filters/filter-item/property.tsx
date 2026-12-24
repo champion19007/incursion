@@ -5,7 +5,6 @@
  */
 
 import { observer } from "mobx-react";
-// plane imports
 import { Tooltip } from "@plane/propel/tooltip";
 import { cn } from "@plane/propel/utils";
 import type { IFilterInstance } from "@plane/shared-state";

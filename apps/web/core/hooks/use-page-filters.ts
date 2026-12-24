@@ -5,7 +5,6 @@
  */
 
 import { useCallback, useMemo } from "react";
-// plane editor
 import type { TEditorFontSize, TEditorFontStyle } from "@plane/editor";
 // hooks
 import useLocalStorage from "@/hooks/use-local-storage";

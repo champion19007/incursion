@@ -10,7 +10,6 @@ import type { Control } from "react-hook-form";
 import { Controller } from "react-hook-form";
 import { ETabIndices } from "@plane/constants";
 import { CloseIcon } from "@plane/propel/icons";
-// plane imports
 // types
 import type { ISearchIssueResponse, TIssue } from "@plane/types";
 // helpers

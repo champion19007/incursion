@@ -5,7 +5,6 @@
  */
 
 import { Controller, useFormContext } from "react-hook-form";
-// plane imports
 import { NETWORK_CHOICES, ETabIndices } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import type { IProject } from "@plane/types";

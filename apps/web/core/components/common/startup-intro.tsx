@@ -63,12 +63,12 @@ export function StartupIntro() {
       }}
     >
       <div className="qq-intro__stage">
-        {/* Name coordinates match PlaneLockup. */}
+        {/* Name coordinates match IncursionLockup. */}
         <svg className="qq-intro__scene" viewBox="-40 -820 3852.7 3222">
           {INCURSION_LETTERS.map((d, i) => (
             <path key={d} className="qq-intro__letter" style={{ "--i": i } as CSSProperties} d={d} />
           ))}
-          {/* Drawn as the finished mark (10x PlaneLogo, centred); each group animates from where
+          {/* Drawn as the finished mark (10x IncursionLogo, centred); each group animates from where
               the piece starts. */}
           <g className="qq-intro__glide">
             <g className="qq-intro__o-fall">

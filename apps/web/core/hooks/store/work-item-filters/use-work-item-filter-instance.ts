@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import type { IWorkItemFilterInstance } from "@plane/shared-state";
 import type { EIssuesStoreType } from "@plane/types";
 // local imports

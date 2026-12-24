@@ -73,7 +73,7 @@ export interface IEdgeApi {
   /** Workspace admin: rename it or change its logo ("" removes it), or delete it with everything in it. */
   updateWorkspace(slug: string, changes: { name?: string; logoUrl?: string; mode?: string }): Promise<TEdgeWorkspace>;
   deleteWorkspace(slug: string): Promise<void>;
-  /** Publish (project or workspace admins): settings in Plane's shape, null when not published. */
+  /** Publish (project or workspace admins): settings in the shape the screens read, null when not published. */
   publishSettings(slug: string, projectId: string): Promise<Record<string, unknown> | null>;
   publishProject(slug: string, projectId: string, input: Record<string, unknown>): Promise<Record<string, unknown>>;
   updatePublish(slug: string, projectId: string, input: Record<string, unknown>): Promise<Record<string, unknown>>;
@@ -81,7 +81,7 @@ export interface IEdgeApi {
   /** A work item's earlier descriptions, newest first (without their text), and one version with it. */
   descriptionVersions(slug: string, itemId: string): Promise<Record<string, unknown>[]>;
   descriptionVersion(slug: string, itemId: string, versionId: string): Promise<Record<string, unknown>>;
-  /** Webhooks in Plane's shape (workspace admins); the secret comes back only on create and regenerate. */
+  /** Webhooks in the shape the screens read (workspace admins); the secret comes back only on create and regenerate. */
   webhooks(slug: string): Promise<TEdgeWebhook[]>;
   createWebhook(slug: string, input: Record<string, unknown>): Promise<TEdgeWebhook>;
   updateWebhook(slug: string, webhookId: string, input: Record<string, unknown>): Promise<TEdgeWebhook>;
@@ -96,7 +96,7 @@ export interface IEdgeApi {
   }>;
   /** Emails a one-time sign-in link (also the way back in after a forgotten password). */
   requestSignInLink(email: string): Promise<void>;
-  /** Which kinds of email notification this person gets (Plane's field names). */
+  /** Which kinds of email notification this person gets. */
   emailPreferences(): Promise<Record<string, boolean>>;
   setEmailPreferences(changes: Record<string, unknown>): Promise<Record<string, boolean>>;
   /** A doc's stored document: Yjs bytes, empty when it was never saved. */

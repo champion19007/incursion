@@ -6,7 +6,6 @@
 
 import { useState } from "react";
 import { XCircle } from "lucide-react";
-// plane imports
 import { PROFILE_SETTINGS_TRACKER_ELEMENTS } from "@plane/constants";
 import { Tooltip } from "@plane/propel/tooltip";
 import type { IApiToken } from "@plane/types";

@@ -7,7 +7,7 @@
 import { GOD_MODE_URL } from "@plane/constants";
 // assets
 import DefaultLayout from "@/layouts/default-layout";
-import { PlaneLockup } from "@plane/propel/icons";
+import { IncursionLockup } from "@plane/propel/icons";
 import { Button } from "@plane/propel/button";
 
 export function InstanceNotReady() {
@@ -17,11 +17,11 @@ export function InstanceNotReady() {
         {/* Main content */}
         <div className="flex h-full w-full flex-col items-center px-8 pt-6 pb-10">
           <div className="sticky top-0 flex w-full shrink-0 items-center justify-between gap-6">
-            <PlaneLockup height={20} width={95} className="text-primary" />
+            <IncursionLockup height={20} width={95} className="text-primary" />
           </div>
           <div className="flex h-full w-full flex-col items-center justify-center gap-7">
             <div className="flex flex-col items-center gap-11">
-              <PlaneLockup className="h-12 w-auto text-primary" />
+              <IncursionLockup className="h-12 w-auto text-primary" />
               <div className="flex max-w-124 flex-col items-center gap-3">
                 <h1 className="text-h2-semibold text-primary">Welcome to Incursion</h1>
                 <p className="text-center text-body-md-regular text-secondary">

@@ -9,7 +9,6 @@ import { createContext } from "react";
 import { isEdgeBackend } from "@/edge/config";
 import { startEdgeLiveRefresh } from "@/edge/live-refresh";
 import { loadPreferences } from "@/edge/preferences";
-// plane web store
 import { RootStore } from "@/store/root.store";
 
 export let rootStore = new RootStore();

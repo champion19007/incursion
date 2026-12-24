@@ -8,7 +8,7 @@
     "paths": {
       "src/*": ["./src/*"],
       "@/*": ["./src/core/*"],
-      "@/plane-editor/*": ["./src/ce/*"],
+      "@/ce/*": ["./src/ce/*"],
       "@/styles/*": ["./src/styles/*"]
     }
   },

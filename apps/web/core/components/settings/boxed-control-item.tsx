@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import { cn } from "@plane/utils";
 // local imports
 import { SettingsControlItem } from "./control-item";

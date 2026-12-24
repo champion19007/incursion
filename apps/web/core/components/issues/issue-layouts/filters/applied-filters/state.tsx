@@ -6,7 +6,6 @@
 
 import { observer } from "mobx-react";
 // icons
-// plane imports
 import { EIconSize } from "@plane/constants";
 import { CloseIcon, StateGroupIcon } from "@plane/propel/icons";
 import type { IState } from "@plane/types";

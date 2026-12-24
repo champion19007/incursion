@@ -96,7 +96,7 @@ type TUserRow = {
 
 const now = () => Math.floor(Date.now() / 1000);
 
-/** The kinds of email notification a person can turn off (Plane's names). */
+/** The kinds of email notification a person can turn off. */
 export const EMAIL_KINDS = ["property_change", "state_change", "comment", "mention", "issue_completed"] as const;
 export type TEmailKind = (typeof EMAIL_KINDS)[number];
 export type TEmailPreferences = Record<TEmailKind, boolean>;
@@ -507,7 +507,7 @@ export class AuthDO extends DurableObject<Env> {
   private insertUser(email: string, displayName: string, passwordHash: string | null): TUserRow {
     const admins = this.listedAdmins();
     // With no INSTANCE_ADMIN_EMAILS, the first account on a fresh instance administers it (as in
-    // Plane's instance setup). With a list, only listed addresses do: otherwise whoever signs up
+    // the instance setup). With a list, only listed addresses do: otherwise whoever signs up
     // first on a new public deployment would become its admin.
     const isFirstUser =
       admins.length === 0 && this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM users").one().n === 0;

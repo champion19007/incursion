@@ -7,7 +7,7 @@
 import { observer } from "mobx-react";
 import useSWR from "swr";
 import { useTranslation } from "@plane/i18n";
-import { PlaneLogo } from "@plane/propel/icons";
+import { IncursionLogo } from "@plane/propel/icons";
 import type { IWorkspaceMemberInvitation } from "@plane/types";
 import { LogoSpinner } from "@/components/common/logo-spinner";
 import { WorkspaceLogo } from "@/components/workspace/logo";
@@ -115,7 +115,7 @@ export function AuthHeaderBase(props: TAuthHeaderBase) {
   return (
     // The bare Incursion mark (no tile around it) over a short title and one line under it.
     <div className="flex flex-col items-center gap-4 text-center">
-      <PlaneLogo width="44" height="44" aria-hidden="true" />
+      <IncursionLogo width="44" height="44" aria-hidden="true" />
       <div className="flex flex-col gap-1.5">
         <h1 className="text-[24px] leading-8 font-semibold tracking-tight text-primary">{props.header}</h1>
         <p className="text-14 text-tertiary">{props.subHeader}</p>

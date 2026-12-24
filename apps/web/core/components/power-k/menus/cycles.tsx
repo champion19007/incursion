@@ -6,7 +6,6 @@
 
 import React from "react";
 import { observer } from "mobx-react";
-// plane imports
 import { ContrastIcon } from "@plane/propel/icons";
 import type { ICycle } from "@plane/types";
 // local imports

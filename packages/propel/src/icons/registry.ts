@@ -82,19 +82,12 @@ import {
   UserSquarePropertyIcon,
   WorkflowsPropertyIcon,
 } from "./properties";
-// Sub-brand icons
 import { CopyLinkIcon } from "./actions/copy-link";
 import { LabelFilledIcon } from "./properties/label-filled-icon";
-import { PiChatLogo, PlaneNewIcon, WikiIcon } from "./sub-brand";
 // Workspace icons
 import { MultipleStickyIcon } from "./workspace";
 
 export const ICON_REGISTRY = {
-  // Sub-brand icons
-  "sub-brand.plane": PlaneNewIcon,
-  "sub-brand.wiki": WikiIcon,
-  "sub-brand.pi-chat": PiChatLogo,
-
   // Workspace icons
   "workspace.analytics": AnalyticsIcon,
   "workspace.archive": ArchiveIcon,

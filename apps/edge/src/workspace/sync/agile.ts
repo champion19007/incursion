@@ -6,7 +6,7 @@
 //
 // Project roles: a project admin may put project members (not admins, not guests) into custom
 // roles, each granting a set of capabilities. A member in a role may only make the changes
-// their role grants, in every part of the project, Plane's own included. Admins, guests and
+// their role grants, in every part of the project. Admins, guests and
 // members in no role are not affected. Reading is always allowed ("view_work" is in every role).
 
 import type { TSqlLike } from "@plane/edge-sync";

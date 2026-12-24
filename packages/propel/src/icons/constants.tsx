@@ -57,12 +57,6 @@ export const ProjectIconsMap = [
   { icon: <Icon name="project.work-items" />, title: "WorkItemsIcon" },
 ];
 
-export const SubBrandIconsMap = [
-  { icon: <Icon name="sub-brand.pi-chat" />, title: "PiChatLogo" },
-  { icon: <Icon name="sub-brand.plane" />, title: "PlaneIcon" },
-  { icon: <Icon name="sub-brand.wiki" />, title: "WikiIcon" },
-];
-
 export const LayoutIconsMap = [
   { icon: <Icon name="layout.calendar" />, title: "CalendarLayoutIcon" },
   { icon: <Icon name="layout.card" />, title: "CardLayoutIcon" },

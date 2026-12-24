@@ -6,12 +6,10 @@
 
 import { lazy, Suspense, useEffect, useState } from "react";
 import { observer } from "mobx-react";
-// plane package imports
 import { ModalPortal, EPortalWidth, EPortalPosition } from "@plane/propel/portal";
 import type { ICycle, IModule, IProject } from "@plane/types";
 import { Spinner } from "@plane/ui";
 import { useAnalytics } from "@/hooks/store/use-analytics";
-// plane web components
 import { WorkItemsModalHeader } from "./header";
 
 // The charts load when the panel first opens, not with every work item list.

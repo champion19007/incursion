@@ -13,7 +13,6 @@ export const SITE_KEYWORDS =
 export const SITE_URL = process.env.VITE_WEB_BASE_URL || "/";
 export const TWITTER_USER_NAME = "Incursion | Simple, extensible, open-source project management tool.";
 
-// Plane Sites Metadata
 export const SPACE_SITE_NAME =
   "Incursion Publish | Make your Incursion boards and roadmaps pubic with just one-click. ";
 export const SPACE_SITE_TITLE = "Incursion Publish | Make your Incursion boards public with one-click";

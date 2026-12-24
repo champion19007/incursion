@@ -6,7 +6,6 @@
 
 import React from "react";
 import { Command } from "cmdk";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 // local imports
 import type { TPowerKCommandConfig, TPowerKCommandGroup, TPowerKContext } from "../../core/types";

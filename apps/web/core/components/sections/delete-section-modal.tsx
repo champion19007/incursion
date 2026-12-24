@@ -7,7 +7,6 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-// plane imports
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { ISection } from "@plane/types";
 import { AlertModalCore } from "@plane/ui";

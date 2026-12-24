@@ -474,11 +474,6 @@
           "assets": "Accesso agli asset e a tutte le entità correlate"
         }
       },
-      "plane-intelligence": {
-        "title": "Incursion AI",
-        "heading": "Incursion AI",
-        "description": "Vedi il tuo lavoro diventare più intelligente e più veloce con l'IA che è connessa in modo nativo al tuo lavoro e alla tua base di conoscenza."
-      },
       "runners": {
         "title": "Incursion Runner",
         "heading": "Script",

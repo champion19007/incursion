@@ -32,7 +32,7 @@ Light and dark themes both in daily use.
 
 ## Capabilities and Constraints
 
-- Built on a Plane fork: React Router 7 SPA, MobX, Tailwind v4 tokens in
+- React Router 7 SPA, MobX, Tailwind v4 tokens in
   `packages/tailwind-config/variables.css`, shared components in `packages/ui` and `packages/propel`.
 - Terms used in the UI: work item, project, cycle (sprint), module, epic, doc, state, label,
   priority, Home, Inbox.

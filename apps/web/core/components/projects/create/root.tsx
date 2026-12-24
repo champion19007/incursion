@@ -7,7 +7,6 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { FormProvider, useForm } from "react-hook-form";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { EFileAssetType } from "@plane/types";
@@ -22,7 +21,6 @@ import { useProject } from "@/hooks/store/use-project";
 import { useLayoutMode } from "@/lib/layout-choice";
 import { newProjectFeatures } from "@/lib/workspace-mode";
 import { usePlatformOS } from "@/hooks/use-platform-os";
-// plane web types
 import type { TProject } from "@plane/types";
 import { ProjectAttributes } from "./attributes";
 import { getProjectFormValues } from "./utils";

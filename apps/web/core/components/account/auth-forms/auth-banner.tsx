@@ -5,7 +5,6 @@
  */
 
 import { Info } from "lucide-react";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import { CloseIcon } from "@plane/propel/icons";
 // helpers

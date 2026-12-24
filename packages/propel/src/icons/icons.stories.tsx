@@ -12,7 +12,6 @@ import {
   MiscIconsMap,
   ProjectIconsMap,
   PropertyIconsMap,
-  SubBrandIconsMap,
   WorkspaceIconsMap,
 } from "./constants";
 import { Icon } from "./icon";
@@ -39,18 +38,6 @@ type Story = StoryObj;
 export const AllIcons: Story = {
   render: () => (
     <div className="space-y-12">
-      <div className="space-y-4">
-        <h3 className="text-16 font-semibold text-primary">Sub-Brand Icons</h3>
-        <div className="grid w-full grid-cols-12 gap-6">
-          {SubBrandIconsMap.map((item) => (
-            <div key={item.title} className="col-span-2 flex flex-col items-center justify-center gap-3 p-4">
-              <div className="text-secondary">{item.icon}</div>
-              <p className="text-center text-11 text-tertiary">{item.title}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
       <div className="space-y-4">
         <h3 className="text-16 font-semibold text-primary">Workspace Icons</h3>
         <div className="grid w-full grid-cols-12 gap-6">

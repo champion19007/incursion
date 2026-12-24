@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
+// Copyright (c) 2023-present Plane Software, Inc. and contributors
 
-// Workspace permission rules, ported from the Django API
-// (apps/api/plane/app/views/workspace/member.py, invite.py, app/permissions/base.py).
+// Workspace permission rules.
 // Each function returns null when allowed, otherwise an error code.
 
 export const ROLE = { ADMIN: 20, MEMBER: 15, GUEST: 5 } as const;
@@ -97,7 +97,7 @@ export const canSeeProject = (ws: TRole | null, pr: TRole | null, network: numbe
 export const canSeeProjectContent = (pr: TRole | null) => pr !== null;
 
 /**
- * Joining a public project yourself (Plane's "Join"): workspace members and admins may add
+ * Joining a public project yourself ("Join"): workspace members and admins may add
  * themselves to a project open to the workspace, as a member. Guests may not.
  */
 export const canJoinProject = (ws: TRole | null, network: number, role: unknown): TDenied | null => {

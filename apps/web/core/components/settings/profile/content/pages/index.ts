@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import type { TProfileSettingsTabs } from "@plane/types";
 import { AiProfileSettings } from "./ai";
 import { APITokensProfileSettings } from "./api-tokens";

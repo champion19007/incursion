@@ -6,7 +6,6 @@
 
 import { Command } from "cmdk";
 import { observer } from "mobx-react";
-// plane types
 import { useParams } from "next/navigation";
 import type { TIssue } from "@plane/types";
 import { Spinner } from "@plane/ui";

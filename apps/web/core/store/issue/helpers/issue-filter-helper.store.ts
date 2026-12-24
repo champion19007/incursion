@@ -5,7 +5,6 @@
  */
 
 import { isEmpty } from "lodash-es";
-// plane constants
 import type { EIssueFilterType } from "@plane/constants";
 import {
   EIssueGroupByToServerOptions,

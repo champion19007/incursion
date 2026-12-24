@@ -6,7 +6,7 @@
 
 // Intake (triage) on edge, from the synced copy. A request is a work item with an intake record:
 // pending, declined or snoozed ones stay out of the project's lists (routes.ts OUT_OF_INTAKE)
-// until someone accepts them. Plane's screens address a request by its work item's id.
+// until someone accepts them. The screens address a request by its work item's id.
 // Edge has no separate Triage state: requests use the project's default state.
 
 import type { TRow } from "@plane/edge-sync";
@@ -172,7 +172,7 @@ route("PATCH", `${P}/inbox-issues/:workItemId`, async (request, context, { slug,
   return requestFor(s, workItemId!);
 });
 
-/** Deleting a request deletes its work item, as in Plane. */
+/** Deleting a request deletes its work item. */
 route("DELETE", `${P}/inbox-issues/:workItemId`, async (_r, context, { slug, workItemId }) => {
   const s = await scope(context, slug!);
   if (!(await one(s.copy, "SELECT 1 FROM intake_items WHERE work_item_id = ?", workItemId))) {

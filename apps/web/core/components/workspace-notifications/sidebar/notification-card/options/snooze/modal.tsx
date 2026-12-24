@@ -8,7 +8,6 @@
 /* oxlint-disable react/incompatible-library, promise/always-return, jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions, react/no-array-index-key */
 import { useParams } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
-// plane imports
 import { allTimeIn30MinutesInterval12HoursFormat } from "@plane/constants";
 import { Button } from "@plane/propel/button";
 import { CloseIcon } from "@plane/propel/icons";

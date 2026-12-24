@@ -6,7 +6,6 @@
 
 import React from "react";
 import { observer } from "mobx-react";
-// plane imports
 import type { IFilterInstance } from "@plane/shared-state";
 import type {
   SingleOrArray,

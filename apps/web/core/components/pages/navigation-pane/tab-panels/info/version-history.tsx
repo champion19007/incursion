@@ -9,7 +9,6 @@ import { observer } from "mobx-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import type { TPageVersion } from "@plane/types";
 import { Avatar } from "@plane/ui";

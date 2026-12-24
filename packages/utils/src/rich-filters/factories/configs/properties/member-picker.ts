@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import type { IUserLite, TFilterProperty } from "@plane/types";
 import { EQUALITY_OPERATOR } from "@plane/types";
 // local imports

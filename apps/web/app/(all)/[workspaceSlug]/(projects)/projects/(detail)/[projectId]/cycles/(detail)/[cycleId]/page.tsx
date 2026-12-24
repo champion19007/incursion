@@ -5,7 +5,6 @@
  */
 
 import { observer } from "mobx-react";
-// plane imports
 import { cn } from "@plane/utils";
 // assets
 // components

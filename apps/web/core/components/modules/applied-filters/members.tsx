@@ -6,7 +6,6 @@
 
 import { observer } from "mobx-react";
 import { CloseIcon } from "@plane/propel/icons";
-// plane ui
 import { Avatar } from "@plane/ui";
 // helpers
 import { getFileURL } from "@plane/utils";

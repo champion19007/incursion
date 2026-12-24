@@ -6,8 +6,7 @@
 
 // A person's own things on the edge backend: home-screen quick links and work item
 // drafts, kept on the server per person (IEdgeApi.userData) so they follow them across devices;
-// and Recents, worked out from the synced copy. Shapes follow Plane's server
-// (apps/api/plane/app/views/workspace/{quick_link,draft,recent_visit}.py).
+// and Recents, worked out from the synced copy. Shapes are the ones the screens read.
 
 import type { TRow } from "@plane/edge-sync";
 import { iso } from "./planning-tools";
@@ -197,7 +196,7 @@ route("POST", "/api/workspaces/:slug/draft-to-issue/:id", async (request, contex
 // Workspace views
 
 // Saved views across every project (Views in the sidebar). Kept per person, so each view is its
-// owner's alone (Plane's "private"); the filters run on the synced copy like All work items.
+// owner's alone ("private"); the filters run on the synced copy like All work items.
 // ponytail: personal only; shared workspace views need a synced table.
 const VIEWS = "/api/workspaces/:slug/views";
 const objectOf = (value: unknown) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
@@ -376,7 +375,7 @@ route("GET", EXPORTS, async (_r, context, { slug }) => {
 
 /**
  * Recents: what this person last worked on, from the synced copy (work items they changed, the
- * projects those are in, and docs they own), newest first. Plane records page visits instead; this
+ * projects those are in, and docs they own), newest first. Page visits are not recorded; this
  * needs no extra writes.
  */
 route("GET", "/api/workspaces/:slug/recent-visits", async (request, context, { slug }) => {

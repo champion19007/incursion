@@ -249,13 +249,14 @@ describe("edge routes: work items", () => {
     const offered = async (params: string) =>
       ((await call(context, "GET", `${P}/${projectId}/search-issues/?${params}`)).data as unknown as { id: string }[])
         .map((item) => item.id)
+        // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is not available in this target
         .sort();
     expect(await offered(`issue_relation=true&issue_id=${a}`)).toEqual([c]);
     // Other searches are unchanged.
     expect(new Set(await offered(""))).toEqual(new Set([a, b, c]));
   });
 
-  it("returns the server's activity for a work item in Plane's shape", async () => {
+  it("returns the server's activity for a work item in the shape the screens read", async () => {
     const { context, server, projectId } = await withProject();
     const itemId = String((await call(context, "POST", `${P}/${projectId}/issues/`, { name: "A" })).data.id);
     server.pushServerOp(
@@ -612,7 +613,7 @@ describe("edge routes: account", () => {
     const lists = await Promise.all(
       ["webhooks", "views", "estimates"].map((path) => call(context, "GET", `/api/workspaces/acme/${path}/`))
     );
-    expect(lists).toEqual(Array(3).fill({ status: 200, data: [] }));
+    expect(lists).toEqual(Array.from({ length: 3 }, () => ({ status: 200, data: [] })));
     expect((await call(context, "GET", "/api/workspaces/acme/export-issues")).data.results).toEqual([]);
     const zones = (await call(context, "GET", "/api/timezones/")).data.timezones as unknown as unknown[];
     expect(zones.length).toBeGreaterThan(100);

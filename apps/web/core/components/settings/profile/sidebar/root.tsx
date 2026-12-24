@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import { Link } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { ScrollArea } from "@plane/propel/scrollarea";

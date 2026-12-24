@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import { Images } from "lucide-react";
 import { EmptyStateIcon } from "@plane/propel/empty-state";

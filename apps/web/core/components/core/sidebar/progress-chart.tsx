@@ -5,7 +5,6 @@
  */
 
 import React from "react";
-// plane imports
 import { AreaChart } from "@plane/propel/charts/area-chart";
 import type { TModuleCompletionChartDistribution } from "@plane/types";
 // local imports

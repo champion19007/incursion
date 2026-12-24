@@ -6,7 +6,6 @@
 
 import type { ReactNode } from "react";
 import { Network } from "lucide-react";
-// plane imports
 import { Tooltip } from "@plane/propel/tooltip";
 import { renderFormattedTime, renderFormattedDate, calculateTimeAgo } from "@plane/utils";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";

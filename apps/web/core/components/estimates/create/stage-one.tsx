@@ -5,7 +5,6 @@
  */
 
 import { Info } from "lucide-react";
-// plane imports
 import { EEstimateSystem, ESTIMATE_SYSTEMS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { Tooltip } from "@plane/propel/tooltip";

@@ -6,7 +6,6 @@
 
 import { observer } from "mobx-react";
 import { Link, Outlet, useLocation } from "react-router";
-// plane imports
 import { Header, Row } from "@plane/ui";
 import { cn } from "@plane/utils";
 // components

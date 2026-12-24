@@ -5,7 +5,6 @@
  */
 
 import { useParams } from "next/navigation";
-// plane imports
 import { getPageName } from "@plane/utils";
 // hooks
 import { EPageStoreType, usePageStore } from "@/hooks/store";

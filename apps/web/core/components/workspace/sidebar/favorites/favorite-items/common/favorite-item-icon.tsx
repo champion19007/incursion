@@ -5,7 +5,6 @@
  */
 
 import type { LucideIcon } from "lucide-react";
-// plane imports
 import type { TLogoProps } from "@plane/types";
 import {
   CycleIcon,

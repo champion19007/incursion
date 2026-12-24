@@ -5,7 +5,6 @@
  */
 
 import { useFormContext } from "react-hook-form";
-// plane imports
 import { ETabIndices } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";

@@ -5,7 +5,6 @@
  */
 
 import { Download } from "lucide-react";
-// plane imports
 import { Tooltip } from "@plane/propel/tooltip";
 
 type Props = {

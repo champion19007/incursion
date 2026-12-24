@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import type {
   TAllAvailableOperatorsForDisplay,
   TFilterExpression,

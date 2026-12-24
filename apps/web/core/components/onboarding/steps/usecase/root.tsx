@@ -6,7 +6,6 @@
 
 import { observer } from "mobx-react";
 import { Controller, useForm } from "react-hook-form";
-// plane imports
 import { USE_CASES } from "@plane/constants";
 import { Button } from "@plane/propel/button";
 import { CheckIcon } from "@plane/propel/icons";

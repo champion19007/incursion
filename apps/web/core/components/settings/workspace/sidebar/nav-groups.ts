@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import { PROJECT_SETTINGS, WORKSPACE_SETTINGS } from "@plane/constants";
 import type {
   EUserProjectRoles,

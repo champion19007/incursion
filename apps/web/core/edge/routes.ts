@@ -424,7 +424,7 @@ export const workItemsOf = async (copy: ILocalCopy, projectId: string) =>
 export const workItemView = async (s: TScope, itemId: string) => {
   const row = await one(s.copy, `${WORK_ITEM_SELECT} WHERE w.id = ?`, itemId);
   if (!row) return notFound("work_item");
-  // The work item page reads its links and attachments from here (Plane's expand).
+  // The work item page reads its links and attachments from here.
   const [links, attachments, reactions] = await Promise.all([
     rows(s.copy, "SELECT * FROM work_item_links WHERE work_item_id = ? ORDER BY created_at, id", itemId),
     rows(s.copy, "SELECT * FROM work_item_attachments WHERE work_item_id = ? ORDER BY created_at, id", itemId),
@@ -555,7 +555,7 @@ route("GET", "/api/workspaces/:slug/work-items/:key", async (_r, context, { slug
   return found ? workItemView(s, String(found.id)) : notFound("work_item");
 });
 
-/** Creates a work item from Plane's create form; used by the project list and by intake. */
+/** Creates a work item from the create form; used by the project list and by intake. */
 export const createWorkItem = async (context: TEdgeContext, s: TScope, projectId: string, body: unknown) => {
   const fields = fieldsFor(body, WORK_ITEM_FIELDS, WORK_ITEM_IGNORED);
   // The create form sends these empty when the item goes in no cycle, module or estimate.
@@ -585,7 +585,7 @@ route("DELETE", "/api/workspaces/:slug/projects/:projectId/issues/:issueId", asy
   return null;
 });
 
-/** One work-item activity row (with its item and project joined) in Plane's activity shape. */
+/** One work-item activity row (with its item and project joined) in the activity feed's shape. */
 export const toActivity = (s: TScope, row: TRow, members: TEdgeMember[]) => {
   const member = members.find((m) => m.userId === row.actor_id);
   const at = iso(row.created_at);
@@ -1029,7 +1029,7 @@ const addReaction = async (context: TEdgeContext, s: TScope, body: unknown, targ
   return row ? toReaction(row, s.workspace.id) : notFound("reaction");
 };
 
-/** Removes the signed-in person's own reaction (Plane deletes by emoji, not by id). */
+/** Removes the signed-in person's own reaction (by emoji, not by id). */
 const removeReaction = async (context: TEdgeContext, s: TScope, where: string, id: string, reaction: string) => {
   const own = await one(
     s.copy,

@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane utils
 import { cn } from "@plane/utils";
 // types
 import type { ISlashCommandItem } from "@/types";

@@ -2,12 +2,12 @@
 // Copyright (c) 2026-present Incursion contributors
 
 // In-app notifications (Phase 3). When a work item changes, the server tells the people who
-// follow it, as Plane's issue activity notifications do:
+// follow it:
 // - someone is assigned: the new assignee;
 // - the state changes: everyone who follows the item;
 // - a comment is added: everyone who follows the item.
 // - someone is @mentioned in a comment or the description: that person (a "mention", which
-//   Plane lists under its Mentions tab), told once per new mention.
+//   the inbox lists under its Mentions tab), told once per new mention.
 // Followers are the creator, the assignees and earlier commenters, adjusted by each person's own
 // subscribe or unsubscribe choice. The person making the change
 // is never notified, and nobody is told about an item they may not see.
@@ -57,7 +57,7 @@ const displayName = (sql: TSqlLike, userId: string) =>
 const stateName = (sql: TSqlLike, stateId: unknown) =>
   String(sql.exec("SELECT name FROM states WHERE id = ?", stateId).toArray()[0]?.name ?? "");
 
-/** Who an html body @mentions: Plane's <mention-component entity_name="user_mention"> tags. */
+/** Who an html body @mentions: the <mention-component entity_name="user_mention"> tags. */
 const mentionsIn = (html: unknown): Set<string> => {
   const found = new Set<string>();
   for (const [tag] of String(html ?? "").matchAll(/<mention-component\b[^>]*>/g)) {

@@ -7,7 +7,6 @@
 import { isEqual, concat, get, indexOf, isEmpty, orderBy, pull, set, uniq, update, clone } from "lodash-es";
 import { action, computed, makeObservable, observable, runInAction, toJS } from "mobx";
 import { computedFn } from "mobx-utils";
-// plane constants
 import { ALL_ISSUES, ISSUE_PRIORITIES } from "@plane/constants";
 import type {
   TIssue,
@@ -27,7 +26,6 @@ import type {
 } from "@plane/types";
 import { EIssueServiceType, EIssueLayoutTypes } from "@plane/types";
 import { convertToISODateString } from "@plane/utils";
-// plane web imports
 import { recordIssueCacheWrite } from "@/local-cache/registry";
 import { CycleService } from "@/services/cycle.service";
 import { IssueArchiveService, IssueService } from "@/services/issue";

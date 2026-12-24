@@ -5,7 +5,6 @@
  */
 
 import { observer } from "mobx-react";
-// plane imports
 import { Avatar } from "@plane/ui";
 // hooks
 import { useUser } from "@/hooks/store/user";

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// Doc content. Each page's document is a Yjs document (Plane's editor is Tiptap on Yjs). The
+// Doc content. Each page's document is a Yjs document (the editor is Tiptap on Yjs). The
 // server keeps it as one merged update in page_contents, never in the synced copy, and merges
 // every change into it: the fallback save (a whole document) and, with the collaboration
 // socket, each live edit. Merging rather than replacing means a stale save cannot erase edits.

@@ -9,7 +9,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { Combobox } from "@headlessui/react";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import { SearchIcon } from "@plane/propel/icons";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";

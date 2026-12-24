@@ -7,7 +7,6 @@
 /* oxlint-disable react/no-unstable-nested-components -- Recharts calls these as render functions */
 import React, { useMemo, useState } from "react";
 import { Area, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis, Line, ComposedChart, CartesianGrid } from "recharts";
-// plane imports
 import { AXIS_LABEL_CLASSNAME } from "@plane/constants";
 import type { TAreaChartProps } from "@plane/types";
 // local components

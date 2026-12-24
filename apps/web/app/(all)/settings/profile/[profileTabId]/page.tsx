@@ -6,7 +6,6 @@
 
 import { useEffect } from "react";
 import { observer } from "mobx-react";
-// plane imports
 import { PROFILE_SETTINGS, PROFILE_SETTINGS_TABS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import type { TProfileSettingsTabs } from "@plane/types";

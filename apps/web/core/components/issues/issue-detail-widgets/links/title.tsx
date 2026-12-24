@@ -6,7 +6,6 @@
 
 import React, { useMemo } from "react";
 import { observer } from "mobx-react";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import type { TIssueServiceType } from "@plane/types";
 import { CollapsibleButton } from "@plane/ui";

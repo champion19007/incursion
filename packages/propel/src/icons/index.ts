@@ -105,7 +105,6 @@ export * from "./set-as-default-icon";
 export * from "./side-panel-icon";
 export * from "./state";
 export * from "./sticky-note-icon";
-export * from "./sub-brand";
 export * from "./suspended-user";
 export * from "./teams";
 export * from "./transfer-icon";

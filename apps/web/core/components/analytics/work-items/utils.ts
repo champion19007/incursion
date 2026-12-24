@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane package imports
 import type { ChartYAxisMetric, IState } from "@plane/types";
 import { ChartXAxisProperty } from "@plane/types";
 

@@ -5,7 +5,6 @@
  */
 
 import { useCallback } from "react";
-// plane imports
 import type { TExtendedFileHandler } from "@plane/editor";
 
 export type TExtendedEditorFileHandlersArgs = {

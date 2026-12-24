@@ -6,7 +6,6 @@
 
 import { action, computed, makeObservable, observable } from "mobx";
 import { computedFn } from "mobx-utils";
-// plane imports
 import type { TConfigOptions } from "@plane/constants";
 import { DEFAULT_FILTER_CONFIG_OPTIONS } from "@plane/constants";
 import type { TExternalFilter, TFilterConfig, TFilterProperty } from "@plane/types";

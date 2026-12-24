@@ -4,8 +4,7 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
-import type { TExtendedFileHandler } from "@/plane-editor/types/config";
+import type { TExtendedFileHandler } from "@/ce/types/config";
 
 export type TFileHandler = {
   assetsUploadStatus: Record<string, number>; // blockId => progress percentage

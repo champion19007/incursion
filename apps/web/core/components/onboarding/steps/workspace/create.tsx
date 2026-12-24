@@ -42,7 +42,6 @@ export const WorkspaceCreateStep = observer(function WorkspaceCreateStep({
 }: Props) {
   const [slugError, setSlugError] = useState(false);
   const [invalidSlug, setInvalidSlug] = useState(false);
-  // plane hooks
   const { t } = useTranslation();
   const { config } = useInstance();
   const { updateUserProfile } = useUserProfile();

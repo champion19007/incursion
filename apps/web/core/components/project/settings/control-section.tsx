@@ -12,7 +12,8 @@ import { PROJECT_TRACKER_ELEMENTS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 // components
-import { SettingsBoxedControlItem } from "@/components/settings/boxed-control-item";
+import { SettingsControlItem } from "@/components/settings/control-item";
+import { SettingsSection } from "@/components/settings/section";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 // local imports
@@ -40,7 +41,7 @@ export const GeneralProjectSettingsControlSection = observer(function GeneralPro
   if (!currentProjectDetails) return null;
 
   return (
-    <div className="mt-10">
+    <>
       {workspaceSlug && (
         <ArchiveRestoreProjectModal
           workspaceSlug={workspaceSlug}
@@ -55,23 +56,19 @@ export const GeneralProjectSettingsControlSection = observer(function GeneralPro
         isOpen={Boolean(selectProject)}
         onClose={() => setSelectedProject(null)}
       />
-      <div className="rounded-lg border border-subtle bg-layer-2">
-        {/* Project Selector */}
-        <SettingsBoxedControlItem
-          className="rounded-b-none border-0 border-b"
+      <SettingsSection title="Danger zone">
+        <SettingsControlItem
           title={t("archive")}
-          description="Archiving a project will unlist your project from your side navigation although you will still be able to access it from your projects page. You can restore the project or delete it whenever you want."
+          description="Takes the project out of the sidebar. You can still open it from the Projects page, and restore it any time."
           control={
             <Button variant="secondary" onClick={() => setArchiveProject(true)}>
               {t("archive")}
             </Button>
           }
         />
-        {/* Format Selector */}
-        <SettingsBoxedControlItem
-          className="rounded-t-none border-0"
+        <SettingsControlItem
           title={t("delete")}
-          description="When deleting a project, all of the data and resources within that project will be permanently removed and cannot be recovered."
+          description="Removes the project and everything in it for good. This cannot be undone."
           control={
             <Button
               variant="error-outline"
@@ -82,7 +79,7 @@ export const GeneralProjectSettingsControlSection = observer(function GeneralPro
             </Button>
           }
         />
-      </div>
-    </div>
+      </SettingsSection>
+    </>
   );
 });

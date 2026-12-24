@@ -15,6 +15,8 @@ import type { IUser } from "@plane/types";
 import { ContentWrapper } from "@plane/ui";
 import { cn } from "@plane/utils";
 // hooks
+import { place } from "@/components/common/arrange";
+import { ArrangeDialog } from "@/components/common/arrange-box";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useHome } from "@/hooks/store/use-home";
 import { useProject } from "@/hooks/store/use-project";
@@ -25,34 +27,31 @@ import { GettingStarted } from "./getting-started";
 import { MyActivityPanel } from "./my-work/activity";
 import { MyChecklistPanel } from "./my-work/checklist";
 import { MyOpenWorkPanel, UpcomingDuePanel } from "./my-work/root";
-import { homeLayout, readPanels, savePanels, togglePanel, type THomePanel } from "./panels";
+import { HOME_CARD } from "./my-work/shared";
+import { DEFAULT_HOME, HOME_AREAS, HOME_PANELS, readHome, saveHome, type THomePanel } from "./panels";
 import { PageHelp } from "@/components/tutorials/page-help";
 import { startPractice } from "@/components/tutorials/tutorial-host";
 import { UserGreetingsView } from "./user-greetings";
 import { RecentActivityWidget } from "./widgets";
 import { DashboardQuickLinks } from "./widgets/links";
-import { ManageWidgetsModal } from "./widgets/manage";
 import { HomePeekOverviewsRoot } from "../issues/peek-overview/peek-overviews";
 
 // Grid columns by how many columns the shown panels need on the widest screens: three at 1280px and
 // up, two from 768px (Activity drops below, full width), one on phones.
 const GRID_CLASS: Record<number, string> = { 2: "md:grid-cols-2", 3: "md:grid-cols-2 xl:grid-cols-3" };
-// Sections sit on the page without cards, so the space between them does the separating.
-const GAP = "gap-x-10 gap-y-8";
-// Activity fills the height of the columns beside it and scrolls inside itself; alone or below the
-// other panels it gets a fixed height.
-const ACTIVITY_CLASS: Record<number, { wrapper: string; panel: string }> = {
-  1: { wrapper: "h-[560px]", panel: "" },
-  2: { wrapper: "h-[480px] md:h-auto md:min-h-[480px]", panel: "md:absolute md:inset-0" },
-  3: {
-    wrapper: "h-[480px] md:col-span-2 xl:col-span-1 xl:h-auto xl:min-h-[480px]",
-    panel: "xl:absolute xl:inset-0",
-  },
+const GAP = "gap-4";
+// Alone in its column, Activity fills the height of the columns beside it and scrolls inside itself;
+// anywhere else it has a fixed height.
+const ACTIVITY_CLASS = {
+  fixed: { wrapper: "h-[480px]", panel: "" },
+  fill: { wrapper: "h-[480px] md:h-auto md:min-h-[480px] md:flex-1", panel: "md:absolute md:inset-0" },
+  // The third column sits below the other two until 1280px.
+  fillWide: { wrapper: "h-[480px] xl:h-auto xl:min-h-[480px] xl:flex-1", panel: "xl:absolute xl:inset-0" },
 };
 
-/** The older widgets keep their own headers; they sit on the page like the other sections. */
+/** The older widgets keep their own headers inside the same card as the other sections. */
 function WidgetCard({ children }: { children: React.ReactNode }) {
-  return <div className="min-w-0">{children}</div>;
+  return <div className={cn("min-w-0 py-3", HOME_CARD)}>{children}</div>;
 }
 
 /** Instance admins only (the endpoint answers 403 to everyone else): invitations, emailed sign-in
@@ -101,20 +100,21 @@ function FirstProject() {
 
 /** Home, with the panels the person chose. */
 const HomePanels = observer(function HomePanels({ workspaceSlug, user }: { workspaceSlug: string; user: IUser }) {
-  const [shown, setShown] = useState(() => readPanels(workspaceSlug));
-  // The header's Manage widgets button opens the same Customize dialog.
+  const [shown, setShown] = useState(() => readHome(workspaceSlug));
   const { showWidgetSettings, toggleWidgetSettings } = useHome();
   const { joinedProjectIds, fetchStatus } = useProject();
   const noProjects = Boolean(fetchStatus) && joinedProjectIds.length === 0;
 
-  const toggle = (panel: THomePanel) => {
-    const next = togglePanel(shown, panel);
+  const arrange = (next: THomePanel[][]) => {
     setShown(next);
-    savePanels(workspaceSlug, next);
+    saveHome(workspaceSlug, next);
   };
 
   const props = { workspaceSlug, userId: user.id };
-  const panels: Partial<Record<THomePanel, React.ReactNode>> = {
+  const panels: Record<Exclude<THomePanel, "activity">, React.ReactNode> = {
+    getting_started: (
+      <GettingStarted workspaceSlug={workspaceSlug} onHide={() => arrange(place(shown, "getting_started", -1))} />
+    ),
     open_work: <MyOpenWorkPanel {...props} />,
     checklist: <MyChecklistPanel {...props} />,
     upcoming_due: <UpcomingDuePanel {...props} />,
@@ -129,16 +129,30 @@ const HomePanels = observer(function HomePanels({ workspaceSlug, user }: { works
       </WidgetCard>
     ),
   };
-  const layout = homeLayout(shown);
-  const activity = ACTIVITY_CLASS[layout.columnCount];
+  const [top = [], ...rest] = shown;
+  const columns = rest.filter((column) => column.length > 0);
+  const show = (panel: THomePanel, column: THomePanel[] = [], index = 0) => {
+    if (panel !== "activity") return <Fragment key={panel}>{panels[panel]}</Fragment>;
+    const isAlone = column.length === 1 && columns.length > 1;
+    const look = ACTIVITY_CLASS[!isAlone ? "fixed" : index === 2 ? "fillWide" : "fill"];
+    return (
+      <div key={panel} className={cn("relative min-w-0", look.wrapper)}>
+        <MyActivityPanel {...props} className={cn("h-full max-h-none", look.panel)} />
+      </div>
+    );
+  };
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-[1280px] min-w-0 flex-col gap-6 pt-8 pb-10 max-md:pt-1 max-md:pb-20">
-      <ManageWidgetsModal
-        isModalOpen={showWidgetSettings}
-        handleOnClose={() => toggleWidgetSettings(false)}
-        shown={shown}
-        onToggle={toggle}
+      <ArrangeDialog
+        title="Customize Home"
+        isOpen={showWidgetSettings}
+        onClose={() => toggleWidgetSettings(false)}
+        onReset={() => arrange(DEFAULT_HOME)}
+        parts={HOME_PANELS}
+        areas={HOME_AREAS}
+        value={shown}
+        onChange={arrange}
       />
       <div className="flex items-center justify-between gap-3">
         <UserGreetingsView user={user} />
@@ -157,24 +171,26 @@ const HomePanels = observer(function HomePanels({ workspaceSlug, user }: { works
         </Button>
       </div>
       <EmailSetupBanner />
-      {noProjects ? <FirstProject /> : layout.gettingStarted && <GettingStarted workspaceSlug={workspaceSlug} />}
-      {noProjects ? null : layout.columnCount === 0 ? (
+      {noProjects ? (
+        <FirstProject />
+      ) : shown.every((area) => area.length === 0) ? (
         <p className="py-16 text-center text-13 text-tertiary">No panels shown. Use Customize to choose some.</p>
       ) : (
-        <div className={cn("grid flex-1 grid-cols-1", GAP, GRID_CLASS[layout.columnCount])}>
-          {layout.columns.map((column) => (
-            <div key={column.join()} className="flex min-w-0 flex-col gap-8">
-              {column.map((panel) => (
-                <Fragment key={panel}>{panels[panel]}</Fragment>
+        <>
+          {top.map((panel) => show(panel))}
+          {columns.length > 0 && (
+            <div className={cn("grid flex-1 grid-cols-1", GAP, GRID_CLASS[columns.length])}>
+              {columns.map((column, index) => (
+                <div
+                  key={column.join()}
+                  className={cn("flex min-w-0 flex-col gap-4", index === 2 && "md:col-span-2 xl:col-span-1")}
+                >
+                  {column.map((panel) => show(panel, column, index))}
+                </div>
               ))}
             </div>
-          ))}
-          {layout.activity && activity && (
-            <div className={cn("relative min-w-0", activity.wrapper)}>
-              <MyActivityPanel {...props} className={cn("h-full max-h-none", activity.panel)} />
-            </div>
           )}
-        </div>
+        </>
       )}
     </div>
   );

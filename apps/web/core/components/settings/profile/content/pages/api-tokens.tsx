@@ -16,7 +16,7 @@ import { APITokenService } from "@plane/services";
 import { CreateApiTokenModal } from "@/components/api-token/modal/create-token-modal";
 import { McpSetup } from "@/components/api-token/mcp-setup";
 import { ApiTokenListItem } from "@/components/api-token/token-list-item";
-import { ProfileSettingsHeading } from "@/components/settings/profile/heading";
+import { SettingsHeading } from "@/components/settings/heading";
 import { APITokenSettingsLoader } from "@/components/ui/loader/settings/api-token";
 // constants
 import { API_TOKENS_LIST } from "@plane/constants";
@@ -38,7 +38,7 @@ export const APITokensProfileSettings = observer(function APITokensProfileSettin
   return (
     <div className="size-full">
       <CreateApiTokenModal isOpen={isCreateTokenModalOpen} onClose={() => setIsCreateTokenModalOpen(false)} />
-      <ProfileSettingsHeading
+      <SettingsHeading
         title={t("account_settings.api_tokens.title")}
         description={t("account_settings.api_tokens.description")}
         control={

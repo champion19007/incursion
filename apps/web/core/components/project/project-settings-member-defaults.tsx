@@ -18,6 +18,8 @@ import { Loader, ToggleSwitch } from "@plane/ui";
 // constants
 import { PROJECT_DETAILS } from "@plane/constants";
 // hooks
+import { SettingsControlItem } from "@/components/settings/control-item";
+import { SettingsSection } from "@/components/settings/section";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
 // local imports
@@ -36,13 +38,11 @@ type TDefaultSettingItemProps = {
 
 function DefaultSettingItem({ title, description, children }: TDefaultSettingItemProps) {
   return (
-    <div className="flex items-center justify-between gap-x-2">
-      <div className="flex flex-col gap-0.5">
-        <h4 className="text-13 font-medium">{title}</h4>
-        <p className="text-11 text-tertiary">{description}</p>
-      </div>
-      <div className="w-full max-w-48 sm:max-w-64">{children}</div>
-    </div>
+    <SettingsControlItem
+      title={title}
+      description={description}
+      control={<div className="w-48 sm:w-64">{children}</div>}
+    />
   );
 }
 
@@ -88,6 +88,19 @@ export const ProjectSettingsMemberDefaults = observer(function ProjectSettingsMe
     });
   }, [currentProjectDetails, reset]);
 
+  const save = async (data: Partial<IProject>) => {
+    try {
+      await updateProject(workspaceSlug, projectId, data);
+      setToast({
+        title: `${t("success")}!`,
+        type: TOAST_TYPE.SUCCESS,
+        message: t("project_settings.general.toast.success"),
+      });
+    } catch {
+      setToast({ title: "Not saved", type: TOAST_TYPE.ERROR, message: "Please try again." });
+    }
+  };
+
   const submitChanges = async (formData: Partial<IProject>) => {
     if (!workspaceSlug || !projectId) return;
 
@@ -99,47 +112,27 @@ export const ProjectSettingsMemberDefaults = observer(function ProjectSettingsMe
       ...formData,
     });
 
-    await updateProject(workspaceSlug, projectId, {
+    await save({
       default_assignee:
         formData.default_assignee === "none"
           ? null
           : (formData.default_assignee ?? currentProjectDetails?.default_assignee),
       project_lead:
         formData.project_lead === "none" ? null : (formData.project_lead ?? currentProjectDetails?.project_lead),
-    })
-      .then(() => {
-        setToast({
-          title: `${t("success")}!`,
-          type: TOAST_TYPE.SUCCESS,
-          message: t("project_settings.general.toast.success"),
-        });
-      })
-      .catch((err) => {
-        console.error(err);
-      });
+    });
   };
 
   const toggleGuestViewAllIssues = async (value: boolean) => {
     if (!workspaceSlug || !projectId) return;
 
-    updateProject(workspaceSlug, projectId, {
+    await save({
       guest_view_all_features: value,
-    })
-      .then(() => {
-        setToast({
-          title: `${t("success")}!`,
-          type: TOAST_TYPE.SUCCESS,
-          message: t("project_settings.general.toast.success"),
-        });
-      })
-      .catch((err) => {
-        console.error(err);
-      });
+    });
   };
 
   return (
-    <div className="my-6 flex flex-col gap-y-6">
-      <DefaultSettingItem title="Project Lead" description="Select the project lead for the project.">
+    <SettingsSection className="mt-6 mb-9">
+      <DefaultSettingItem title="Project lead" description="The person who answers for this project.">
         {currentProjectDetails ? (
           <Controller
             control={control}
@@ -160,7 +153,7 @@ export const ProjectSettingsMemberDefaults = observer(function ProjectSettingsMe
           </Loader>
         )}
       </DefaultSettingItem>
-      <DefaultSettingItem title="Default Assignee" description="Select the default assignee for the project.">
+      <DefaultSettingItem title="Default assignee" description="Who new work items go to when nobody is picked.">
         {currentProjectDetails ? (
           <Controller
             control={control}
@@ -182,10 +175,7 @@ export const ProjectSettingsMemberDefaults = observer(function ProjectSettingsMe
         )}
       </DefaultSettingItem>
       {currentProjectDetails && (
-        <DefaultSettingItem
-          title="Guest access"
-          description="This will allow guests to have view access to all the project work items."
-        >
+        <DefaultSettingItem title="Guest access" description="Let guests see every work item in this project.">
           <div className="flex items-center justify-end">
             <ToggleSwitch
               value={!!currentProjectDetails?.guest_view_all_features}
@@ -196,6 +186,6 @@ export const ProjectSettingsMemberDefaults = observer(function ProjectSettingsMe
           </div>
         </DefaultSettingItem>
       )}
-    </div>
+    </SettingsSection>
   );
 });

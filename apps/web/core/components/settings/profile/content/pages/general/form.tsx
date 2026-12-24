@@ -22,7 +22,8 @@ import { ImagePickerPopover } from "@/components/core/image-picker-popover";
 import { ChangeEmailModal } from "@/components/core/modals/change-email-modal";
 import { UserImageUploadModal } from "@/components/core/modals/user-image-upload-modal";
 import { CoverImage } from "@/components/common/cover-image";
-import { SettingsBoxedControlItem } from "@/components/settings/boxed-control-item";
+import { SettingsControlItem } from "@/components/settings/control-item";
+import { SettingsSection } from "@/components/settings/section";
 // helpers
 import { handleCoverImageChange } from "@/helpers/cover-image.helper";
 // hooks
@@ -262,7 +263,7 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
             </div>
           </div>
           <div className="flex flex-col gap-2">
-            <div className="grid max-w-[450px] grid-cols-1 gap-6">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div className="flex flex-col gap-1">
                 <h4 className="text-13 font-medium text-secondary">
                   {t("first_name")}&nbsp;
@@ -398,8 +399,8 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
           </div>
         </div>
       </form>
-      <div className="mt-10">
-        <SettingsBoxedControlItem
+      <SettingsSection title="Danger zone">
+        <SettingsControlItem
           title={t("deactivate_account")}
           description={t("deactivate_account_description")}
           control={
@@ -408,7 +409,7 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
             </Button>
           }
         />
-      </div>
+      </SettingsSection>
     </>
   );
 });

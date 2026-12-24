@@ -43,6 +43,8 @@ export type TAxisChartProps<K extends string, T extends string> = TBaseChartProp
     label?: string;
     strokeColor?: string;
     dy?: number;
+    /** Scatter only: places points by their number inside this range instead of side by side. */
+    domain?: [number, number];
   };
   yAxis: {
     allowDecimals?: boolean;
@@ -61,6 +63,8 @@ export type TAxisChartProps<K extends string, T extends string> = TBaseChartProp
     x?: React.ComponentType<unknown>;
     y?: React.ComponentType<unknown>;
   };
+  /** Dashed lines across the plot (an average, a limit), each named at its end. Bar and scatter. */
+  referenceLines?: { value: number; label: string }[];
 };
 
 // ============================================================

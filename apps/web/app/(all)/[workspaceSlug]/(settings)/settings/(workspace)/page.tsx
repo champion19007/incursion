@@ -11,6 +11,8 @@ import { useTranslation } from "@plane/i18n";
 // components
 import { PageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
+import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsSection } from "@/components/settings/section";
 import { DeleteWorkspaceSection } from "@/components/workspace/delete-workspace-section";
 import { WorkspaceDetails } from "@/components/workspace/settings/workspace-details";
 import { WorkspaceOwnershipTransfer } from "@/components/workspace/settings/ownership-transfer";
@@ -35,14 +37,15 @@ function GeneralWorkspaceSettingsPage() {
   return (
     <SettingsContentWrapper>
       <PageHead title={pageTitle} />
+      <SettingsHeading title="General" description="Your workspace's name, logo and defaults." className="mb-6" />
       <WorkspaceDetails />
       {isEdgeBackend && <WorkspaceModePicker />}
       {isEdgeBackend && <WorkspaceOwnershipTransfer />}
       {/* The danger zone comes last. */}
       {isAdmin && currentWorkspace && (
-        <div className="mt-10">
+        <SettingsSection title="Danger zone">
           <DeleteWorkspaceSection workspace={currentWorkspace} />
-        </div>
+        </SettingsSection>
       )}
     </SettingsContentWrapper>
   );

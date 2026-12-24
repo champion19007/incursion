@@ -5,57 +5,30 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PANELS, homeLayout, parsePanels, togglePanel } from "./panels";
+import { DEFAULT_HOME, parseHome } from "./panels";
 
-describe("parsePanels", () => {
-  it("shows the four My work panels when nothing is saved", () => {
-    expect(parsePanels(null)).toEqual(["open_work", "checklist", "upcoming_due", "activity"]);
-    expect(parsePanels("not json")).toEqual(DEFAULT_PANELS);
-    expect(parsePanels('{"a":1}')).toEqual(DEFAULT_PANELS);
+describe("parseHome", () => {
+  it("uses the default when nothing valid is saved", () => {
+    for (const raw of [null, "not json", '{"a":1}']) expect(parseHome(raw)).toEqual(DEFAULT_HOME);
   });
 
-  it("keeps known panels in panel order and drops unknown ones", () => {
-    expect(parsePanels('["recents","gone","open_work"]')).toEqual(["open_work", "recents"]);
-    expect(parsePanels("[]")).toEqual([]);
-  });
-});
-
-describe("togglePanel", () => {
-  it("hides a shown panel and shows a hidden one in its place", () => {
-    expect(togglePanel(["open_work", "activity"], "activity")).toEqual(["open_work"]);
-    expect(togglePanel(["open_work", "activity"], "checklist")).toEqual(["open_work", "checklist", "activity"]);
-  });
-});
-
-describe("homeLayout", () => {
-  it("lays the default out as open work, checklist over due dates, then Activity", () => {
-    expect(homeLayout(DEFAULT_PANELS)).toEqual({
-      gettingStarted: false,
-      columns: [["open_work"], ["checklist", "upcoming_due"]],
-      activity: true,
-      columnCount: 3,
-    });
-  });
-
-  it("puts the optional panels under the My work panels", () => {
-    const layout = homeLayout(["open_work", "checklist", "quick_links", "recents"]);
-    expect(layout.columns).toEqual([
-      ["open_work", "quick_links"],
-      ["checklist", "recents"],
-    ]);
-    expect(layout.columnCount).toBe(2);
-  });
-
-  it("uses two columns when Activity is hidden and one preferred column is empty", () => {
-    expect(homeLayout(["checklist", "upcoming_due", "recents"]).columns).toEqual([
-      ["checklist", "upcoming_due"],
+  it("keeps a saved arrangement, without unknown or repeated panels", () => {
+    expect(parseHome('[["recents"],["activity","gone"],[],["open_work","recents"]]')).toEqual([
       ["recents"],
+      ["activity"],
+      [],
+      ["open_work"],
     ]);
+    expect(parseHome('[["recents"]]')).toEqual([["recents"], [], [], []]);
   });
 
-  it("keeps a lone panel in one column, beside Activity when shown", () => {
-    expect(homeLayout(["upcoming_due", "activity"])).toMatchObject({ columns: [["upcoming_due"]], columnCount: 2 });
-    expect(homeLayout(["activity"])).toMatchObject({ columns: [], columnCount: 1 });
-    expect(homeLayout([])).toMatchObject({ gettingStarted: false, columns: [], activity: false, columnCount: 0 });
+  it("puts panels saved before they could be moved in their usual places", () => {
+    expect(parseHome('["activity","checklist","getting_started","open_work","gone"]')).toEqual([
+      ["getting_started"],
+      ["open_work"],
+      ["checklist"],
+      ["activity"],
+    ]);
+    expect(parseHome("[]")).toEqual([[], [], [], []]);
   });
 });

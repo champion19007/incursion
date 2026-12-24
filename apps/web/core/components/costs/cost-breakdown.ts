@@ -17,10 +17,12 @@ const totals = (expenses: ProjectExpense[], keyOf: (expense: ProjectExpense) => 
 
 /** Spending per category, largest first. */
 export const byCategory = (expenses: ProjectExpense[]) =>
+  // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is not available in this target
   totals(expenses, (expense) => expense.category.trim() || "Uncategorised").sort((a, b) => b.cents - a.cents);
 
 /** Spending per month ("2026-12"), oldest first. */
 export const byMonth = (expenses: ProjectExpense[]) =>
+  // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is not available in this target
   totals(expenses, (expense) => expense.spent_on.slice(0, 7)).sort((a, b) => a.label.localeCompare(b.label));
 
 const cell = (value: string) => (/[",\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value);
@@ -117,7 +119,47 @@ export function cumulativeSpend(expenses: ProjectExpense[]): { day: string; cent
 }
 
 const byDay = (expenses: ProjectExpense[]) =>
+  // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is not available in this target
   totals(expenses, (expense) => expense.spent_on).sort((a, b) => a.label.localeCompare(b.label));
+
+const units = (cents: number) => Math.round(cents) / 100;
+
+export type TSpendRow = { day: string; spent?: number; budget?: number; planned?: number; forecast?: number };
+
+/**
+ * A row per day of the budget's period (or from the first expense to the last, or today): what was
+ * spent by then, up to today; the budget; the straight planned line when both dates are set; and
+ * the forecast, from today to the end.
+ */
+export function spendRows(
+  points: { day: string; cents: number }[],
+  budget: { start_date: string | null; end_date: string | null },
+  health: { plannedCents: number; spentCents: number; forecastCents: number | null },
+  today: string
+): TSpendRow[] {
+  const lastDay = points.at(-1)?.day ?? today;
+  const start = dayNumber(budget.start_date ?? points[0]?.day ?? today);
+  const end = Math.max(start, dayNumber(budget.end_date ?? (lastDay > today ? lastDay : today)));
+  const now = Math.min(Math.max(dayNumber(today), start), end);
+  const isPlanned = budget.start_date !== null && budget.end_date !== null && end > start;
+  let next = 0;
+  let spent = 0;
+  return Array.from({ length: end - start + 1 }, (_, index) => {
+    const number = start + index;
+    const day = new Date(number * DAY_MS).toISOString().slice(0, 10);
+    while (next < points.length && points[next]!.day <= day) spent = points[next++]!.cents;
+    const row: TSpendRow = { day };
+    // Expenses dated after today count as spent now, as in the totals.
+    if (number <= now) row.spent = units(number === now ? health.spentCents : spent);
+    if (health.plannedCents > 0) row.budget = units(health.plannedCents);
+    if (isPlanned) row.planned = units((health.plannedCents * index) / (end - start));
+    if (health.forecastCents !== null && number >= now && now < end)
+      row.forecast = units(
+        health.spentCents + ((health.forecastCents - health.spentCents) * (number - now)) / (end - now)
+      );
+    return row;
+  });
+}
 
 export type TCategoryPlan = { label: string; plannedCents: number | null; spentCents: number };
 

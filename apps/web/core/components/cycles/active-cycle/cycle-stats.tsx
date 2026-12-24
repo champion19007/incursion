@@ -33,8 +33,8 @@ import type { ActiveCycleIssueDetails } from "@/store/issue/cycle";
 
 const CYCLE_STAT_TAB_CLASS = ({ selected }: { selected: boolean }) =>
   cn(
-    "relative z-[1] flex items-center justify-center rounded-[3px] px-2 py-1.5 text-center text-11 leading-tight font-semibold transition-colors",
-    selected ? "bg-surface-1 text-primary shadow-raised-100" : "text-tertiary hover:text-primary"
+    "relative z-[1] flex items-center justify-center rounded-[3px] px-2 py-1.5 text-center text-12 leading-tight font-medium whitespace-nowrap transition-colors",
+    selected ? "bg-surface-1 text-primary shadow-raised-100 dark:bg-layer-3" : "text-tertiary hover:text-primary"
   );
 
 export type ActiveCycleStatsProps = {
@@ -94,7 +94,7 @@ export const ActiveCycleStats = observer(function ActiveCycleStats(props: Active
   );
 
   return cycleId ? (
-    <div className="col-span-1 flex min-h-[17rem] flex-col gap-4 overflow-hidden rounded-lg border border-subtle bg-surface-1 p-4 lg:col-span-2 xl:col-span-1">
+    <div className="col-span-1 flex min-h-[17rem] flex-col gap-4 overflow-hidden rounded-lg border border-subtle bg-surface-1 p-4 lg:col-span-2 xl:col-span-1 dark:bg-layer-2">
       <Tab.Group
         as={Fragment}
         defaultIndex={currentValue(tab)}
@@ -116,7 +116,7 @@ export const ActiveCycleStats = observer(function ActiveCycleStats(props: Active
           as="div"
           className="relative grid rounded-sm border-[0.5px] border-subtle bg-layer-1 p-[1px]"
           style={{
-            gridTemplateColumns: `repeat(3, 1fr)`,
+            gridTemplateColumns: `auto 1fr 1fr`,
           }}
         >
           <Tab className={CYCLE_STAT_TAB_CLASS}>{t("project_cycles.active_cycle.priority_issue")}</Tab>

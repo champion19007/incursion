@@ -9,7 +9,16 @@ import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import useSWR from "swr";
-import { AgentIcon, DocsIcon, HomeIcon, InboxIcon, PlaneLogo, PreferencesIcon, SearchIcon } from "@plane/propel/icons";
+import {
+  AgentIcon,
+  DocsIcon,
+  HomeIcon,
+  InboxIcon,
+  PlaneLogo,
+  PreferencesIcon,
+  ReviewsIcon,
+  SearchIcon,
+} from "@plane/propel/icons";
 import { Tooltip } from "@plane/propel/tooltip";
 import { cn } from "@plane/utils";
 import { CustomizeNavigationDialog } from "@/components/navigation/customize-navigation-dialog";
@@ -26,7 +35,7 @@ export const AppRail = observer(function AppRail() {
   const pathname = usePathname() ?? "";
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
   const { togglePowerKModal } = usePowerK();
-  const { isDocsPath, isAgentPath, isNotificationsPath } = useWorkspacePaths();
+  const { isDocsPath, isAgentPath, isNotificationsPath, isReviewsPath } = useWorkspacePaths();
   const { unreadNotificationsCount, getUnreadNotificationsCount } = useWorkspaceNotifications();
   useSWR(slug ? "WORKSPACE_UNREAD_NOTIFICATION_COUNT" : null, () => getUnreadNotificationsCount(slug));
   const unread = unreadNotificationsCount.total_unread_notifications_count;
@@ -40,8 +49,9 @@ export const AppRail = observer(function AppRail() {
       isActive: isNotificationsPath,
       dot: unread > 0,
     },
+    { label: "Reviews", href: `/${slug}/reviews/`, icon: ReviewsIcon, isActive: isReviewsPath },
     { label: "Docs", href: `/${slug}/docs/`, icon: DocsIcon, isActive: isDocsPath },
-    { label: "AI agent", href: `/${slug}/agent/`, icon: AgentIcon, isActive: isAgentPath },
+    { label: "Workbench", href: `/${slug}/agent/`, icon: AgentIcon, isActive: isAgentPath },
   ];
 
   return (

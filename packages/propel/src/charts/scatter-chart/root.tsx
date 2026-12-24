@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/no-unstable-nested-components -- Recharts calls these as render functions */
 import React, { useMemo, useState } from "react";
 import {
   CartesianGrid,
@@ -20,8 +21,13 @@ import { AXIS_LABEL_CLASSNAME } from "@plane/constants";
 import type { TScatterChartProps } from "@plane/types";
 // local components
 import { getLegendProps } from "../components/legend";
+import { renderReferenceLines } from "../components/reference-lines";
 import { CustomXAxisTick, CustomYAxisTick } from "../components/tick";
 import { CustomTooltip } from "../components/tooltip";
+
+/** Evenly spaced numbers inside a range, clear of its ends. */
+const spread = ([from, to]: [number, number], count = 5) =>
+  Array.from({ length: count }, (_, index) => from + ((to - from) * (index + 0.5)) / count);
 
 export const ScatterChart = React.memo(function ScatterChart<K extends string, T extends string>(
   props: TScatterChartProps<K, T>
@@ -41,6 +47,7 @@ export const ScatterChart = React.memo(function ScatterChart<K extends string, T
     legend,
     showTooltip = true,
     customTooltipContent,
+    referenceLines,
   } = props;
   // states
   const [activePoint, setActivePoint] = useState<string | null>(null);
@@ -91,9 +98,13 @@ export const ScatterChart = React.memo(function ScatterChart<K extends string, T
           <CartesianGrid stroke="var(--border-color-subtle)" vertical={false} />
           <XAxis
             dataKey={xAxis.key}
-            tick={(props) => {
+            type={xAxis.domain ? "number" : "category"}
+            domain={xAxis.domain}
+            // Recharts picks round numbers, which are odd moments when the numbers are times.
+            ticks={xAxis.domain && spread(xAxis.domain, tickCount.x)}
+            tick={(tick) => {
               const TickComponent = customTicks?.x || CustomXAxisTick;
-              return <TickComponent {...props} />;
+              return <TickComponent {...tick} />;
             }}
             tickLine={false}
             axisLine={false}
@@ -105,6 +116,8 @@ export const ScatterChart = React.memo(function ScatterChart<K extends string, T
               }
             }
             tickCount={tickCount.x}
+            interval="equidistantPreserveStart"
+            minTickGap={20}
           />
           <YAxis
             domain={yAxis.domain}
@@ -120,9 +133,9 @@ export const ScatterChart = React.memo(function ScatterChart<K extends string, T
                 className: AXIS_LABEL_CLASSNAME,
               }
             }
-            tick={(props) => {
+            tick={(tick) => {
               const TickComponent = customTicks?.y || CustomYAxisTick;
-              return <TickComponent {...props} />;
+              return <TickComponent {...tick} />;
             }}
             tickCount={tickCount.y}
             allowDecimals={!!yAxis.allowDecimals}
@@ -162,6 +175,7 @@ export const ScatterChart = React.memo(function ScatterChart<K extends string, T
               }
             />
           )}
+          {renderReferenceLines(referenceLines)}
           {renderPoints}
         </CoreScatterChart>
       </ResponsiveContainer>

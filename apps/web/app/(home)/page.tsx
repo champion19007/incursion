@@ -12,17 +12,9 @@ import { AuthBase } from "@/components/auth-screens/auth-base";
 import { EAuthModes, EPageTypes } from "@/helpers/authentication.helper";
 // layouts
 import DefaultLayout from "@/layouts/default-layout";
+import { hasSignedInBefore } from "@/lib/signed-in-before";
 // wrappers
 import { AuthenticationWrapper } from "@/lib/wrappers/authentication-wrapper";
-import { SIGNED_IN_KEY } from "@/store/user";
-
-function hasSignedInBefore() {
-  try {
-    return window.localStorage.getItem(SIGNED_IN_KEY) === "1";
-  } catch {
-    return true;
-  }
-}
 
 function HomePage() {
   // A browser that has never signed in opens on Create your account. Links with a query (an

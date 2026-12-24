@@ -126,6 +126,13 @@ signs someone in only once GitLab has confirmed that address. Code: `apps/edge/s
    secret yourself: `pnpm --filter=edge exec wrangler secret put GITLAB_OAUTH_CLIENT_SECRET --env <env>`.
 3. Deploy. The GitLab button appears once both are set.
 
+## Google, GitHub and GitLab sign-in on your own computer
+
+`pnpm --filter=edge dev:local` shows all three buttons, and a button without keys opens a page that says
+so. To make one work, add its client ID and secret, under the names above, to `apps/edge/.dev.vars` (never
+committed), allow the address `http://127.0.0.1:8787/api/auth/<google|github|gitlab>/callback` at that
+provider, and start the server again. A GitHub OAuth app takes one address, so make a second app for this.
+
 ## Instance admins
 
 Set the admins before anyone signs up: with sign-up open, the first account on a fresh instance
@@ -346,9 +353,10 @@ once every required check passes.
    lost, so do this only after it has been online.
 5. Turn logging off with `localStorage.removeItem("qwertyqas:edge-debug")`.
 
-## AI, single sign-on, SCIM, SLAs and audit log (Incursion Pro)
+## AI project manager, single sign-on, SCIM, SLAs and audit log (Incursion Pro)
 
-These live outside this repository, in the private incursion-agent service, which works through
+The AI agent that runs on a person's own key is part of this repository: see
+[ai-agent.md](ai-agent.md). The features above live outside this repository, in the private incursion-agent service, which works through
 the MCP API (`POST /api/v1/mcp`). The open server still keeps the data they read: the sync log,
 `security_events` (changes to approved domains, kept a year), the `sso_connections` and
 `scim_tokens` tables, and the SLA columns and table (`projects.sla_hours`,
@@ -406,8 +414,8 @@ old owner stays an admin.
 - **Inbound webhook** (project settings, admins): a secret address that turns any JSON POST into a
   work item, in Intake when the project uses it (Zapier, Make, n8n, Sentry, forms). Up to 60 an hour
   per project. Making a new address stops the old one.
-- **Chat notifications**: the Slack webhook setting also takes Discord and Microsoft Teams
-  incoming-webhook addresses. **Pull requests**: opening one that names a work item moves it to
+- **Chat notifications**: the Slack webhook setting also takes Discord webhook addresses and
+  Microsoft Teams ones from its Workflows app. **Pull requests**: opening one that names a work item moves it to
   the project's first started state; merging moves it to done.
 - **Cycle rollover**: each day, work that is not completed or cancelled in a cycle that has ended
   moves to the project's next cycle. With no next cycle, nothing moves until one exists.

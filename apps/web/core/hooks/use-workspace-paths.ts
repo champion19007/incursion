@@ -20,8 +20,14 @@ export const useWorkspacePaths = () => {
   const isDocsPath = isDocsPathname(pathname, slug);
   const isAgentPath = pathname.startsWith(`/${slug}/agent`);
   const isNotificationsPath = pathname.includes(`/${slug}/notifications`);
+  const isReviewsPath = pathname.startsWith(`/${slug}/reviews`);
   const isProjectsPath =
-    pathname.includes(`/${slug}/`) && !isDocsPath && !isAgentPath && !isSettingsPath && !isNotificationsPath;
+    pathname.includes(`/${slug}/`) &&
+    !isDocsPath &&
+    !isAgentPath &&
+    !isSettingsPath &&
+    !isNotificationsPath &&
+    !isReviewsPath;
 
-  return { isSettingsPath, isDocsPath, isAgentPath, isProjectsPath, isNotificationsPath };
+  return { isSettingsPath, isDocsPath, isAgentPath, isProjectsPath, isNotificationsPath, isReviewsPath };
 };

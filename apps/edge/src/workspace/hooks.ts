@@ -14,6 +14,7 @@
 
 import type { TSqlLike } from "@plane/edge-sync";
 import { canConfigureAgile } from "./permissions";
+import { readCheck, readDetails, saveCheck, savePullRequest } from "./reviews";
 import { one, projectRole, reject, Rejection, rowOf, type TFieldSpec, type TPrepared } from "./sync/rows";
 import type { TOperation, TRow } from "./sync/types";
 import { id, InvalidField, oneOf, type TParser } from "./sync/validate";
@@ -124,7 +125,7 @@ export type TPullRequest = {
 };
 
 export type TDelivery = {
-  kind: "issue" | "comment" | "push" | "pull_request" | "ignored";
+  kind: "issue" | "comment" | "push" | "pull_request" | "check" | "ignored";
   repository: string;
   issue: { key: string; name: unknown; body: string; closed: boolean } | null;
   comment: { key: string; body: unknown } | null;
@@ -159,6 +160,12 @@ export const normalize = (provider: TProvider, payload: TJson, event: string): T
       issues: "issue",
       push: "push",
       pull_request: "pull_request",
+      pull_request_review: "pull_request",
+      // Gitea's names for a review.
+      pull_request_approved: "pull_request",
+      pull_request_rejected: "pull_request",
+      check_suite: "check",
+      status: "check",
     });
     const issue = payload.issue ? record(payload.issue) : null;
     const comment = payload.comment ? record(payload.comment) : null;
@@ -171,7 +178,8 @@ export const normalize = (provider: TProvider, payload: TJson, event: string): T
               pr.number,
               pr.title,
               pr.html_url,
-              pr.merged === true ? "merged" : pr.state === "closed" ? "closed" : "open",
+              // A review's payload has only the time of the merge.
+              pr.merged === true || pr.merged_at ? "merged" : pr.state === "closed" ? "closed" : "open",
               pr.title,
               pr.body,
               record(pr.head).ref ?? pr.head_branch
@@ -200,6 +208,7 @@ export const normalize = (provider: TProvider, payload: TJson, event: string): T
       issue: "issue",
       push: "push",
       merge_request: "pull_request",
+      pipeline: "check",
     });
     const attributes = record(payload.object_attributes);
     if (kind === "pull_request") {
@@ -249,6 +258,12 @@ export const normalize = (provider: TProvider, payload: TJson, event: string): T
     "pullrequest:updated": "pull_request",
     "pullrequest:fulfilled": "pull_request",
     "pullrequest:rejected": "pull_request",
+    "pullrequest:approved": "pull_request",
+    "pullrequest:unapproved": "pull_request",
+    "pullrequest:changes_request_created": "pull_request",
+    "pullrequest:changes_request_removed": "pull_request",
+    "repo:commit_status_created": "check",
+    "repo:commit_status_updated": "check",
   });
   if (kind === "pull_request") {
     const pr = record(payload.pullrequest);
@@ -400,6 +415,11 @@ export const applyDelivery = ({ sql, submit, record: store, nowSeconds }: TDeps,
   }
   const delivery = normalize(provider, record(input.payload), input.event);
   if (delivery.repository !== integration.repository) return refuse(403, "repository_mismatch");
+  // Not kept as a delivery: they are many, change no work, and repeating one changes nothing.
+  if (delivery.kind === "check") {
+    saveCheck(sql, input.integrationId, readCheck(provider, record(input.payload), input.event));
+    return { status: 200, body: { processed: true, changed: 0 } };
+  }
   const previous = one(
     sql,
     "SELECT result FROM agile_deliveries WHERE integration_id = ? AND event_key = ?",
@@ -506,6 +526,13 @@ export const applyDelivery = ({ sql, submit, record: store, nowSeconds }: TDeps,
     if (!pr.number || !pr.url.startsWith("https://") || pr.url.length > 2000)
       return refuse(400, "invalid_pull_request");
     if (pr.text.length > 100_000) return refuse(400, "description_too_long");
+    savePullRequest(
+      sql,
+      { id: input.integrationId, projectId, provider, repository: delivery.repository },
+      pr,
+      readDetails(provider, record(input.payload), input.event),
+      nowSeconds
+    );
     // The link on each named work item shows the pull request and where it stands.
     const title = `PR #${pr.number} · ${pr.status} · ${pr.title}`.slice(0, 255);
     const workflows = workflowsOf(sql, projectId);

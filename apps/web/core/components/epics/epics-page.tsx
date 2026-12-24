@@ -143,7 +143,7 @@ function EpicCard({
   return (
     <Link
       to={`/${slug}/browse/${epic.key}/`}
-      className="flex flex-col gap-3 rounded-lg border border-subtle bg-surface-1 p-4 hover:border-strong hover:shadow-raised-100"
+      className="flex flex-col gap-3 rounded-lg border border-subtle bg-surface-1 p-4 hover:border-strong hover:shadow-raised-100 dark:bg-layer-2"
     >
       <span className="text-14 font-medium text-primary">{epic.name}</span>
       <ProgressBar percent={epicProgress(epic)} />
@@ -262,7 +262,7 @@ function AddEpic({
   };
   return (
     <form
-      className="flex flex-col gap-2 rounded-lg border border-subtle bg-surface-1 p-3"
+      className="flex flex-col gap-2 rounded-lg border border-subtle bg-surface-1 p-3 dark:bg-layer-2"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();

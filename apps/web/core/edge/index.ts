@@ -12,7 +12,7 @@ import { edgeSignOut } from "./auth";
 import type { ILocalCopy, TLocalEvent } from "./local-copy";
 import type { TEdgeContext } from "./router";
 import { createEdgeApi, createLocalPrefs, EdgeHttpError } from "./session";
-import { closeWorkerCopy, wipeWorkerCopies, workerCopy } from "./worker-copy";
+import { closeWorkerCopy, startWorker, wipeWorkerCopies, workerCopy } from "./worker-copy";
 
 export { isEdgeBackend } from "./config";
 export { edgePasswordAuth } from "./auth";
@@ -75,6 +75,22 @@ export const edgeContext: TEdgeContext = {
 };
 
 export const edgeAdapter = createEdgeAdapter(edgeContext);
+
+/**
+ * Called as the app's code starts, for someone who has signed in here before: loads the account,
+ * the database engine and the workspace in the address side by side, while the first screen is
+ * still being drawn. The screens then ask for the same things and share these answers.
+ */
+export const openEarly = async () => {
+  startWorker();
+  const slug = window.location.pathname.split("/")[1];
+  try {
+    const [, workspaces] = await Promise.all([edgeContext.api.me(), edgeContext.api.workspaces()]);
+    if (workspaces.some((workspace) => workspace.slug === slug)) await edgeContext.copy(slug);
+  } catch {
+    // Signed out, or offline: the screens ask again and show it.
+  }
+};
 
 /**
  * Sign-out: delete this browser's copies (they hold the workspace's data, and any edits not

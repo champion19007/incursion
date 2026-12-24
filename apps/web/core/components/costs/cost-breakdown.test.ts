@@ -10,6 +10,7 @@ import {
   cumulativeSpend,
   expensesCsv,
   largestExpenses,
+  spendRows,
   toCents,
 } from "./cost-breakdown";
 
@@ -110,5 +111,24 @@ describe("spend line, category plan and largest expenses", () => {
 
   it("picks the biggest expenses", () => {
     expect(largestExpenses(list, 2).map((e) => e.amount)).toEqual(["50.00", "20.00"]);
+  });
+
+  it("lays spending, the plan and the forecast out day by day", () => {
+    const rows = spendRows(
+      [
+        { day: "2026-12-01", cents: 1000 },
+        { day: "2026-12-03", cents: 3000 },
+      ],
+      { start_date: "2026-12-01", end_date: "2026-12-05" },
+      { plannedCents: 10_000, spentCents: 3000, forecastCents: 5000 },
+      "2026-12-03"
+    );
+    expect(rows).toEqual([
+      { day: "2026-12-01", spent: 10, budget: 100, planned: 0 },
+      { day: "2026-12-02", spent: 10, budget: 100, planned: 25 },
+      { day: "2026-12-03", spent: 30, budget: 100, planned: 50, forecast: 30 },
+      { day: "2026-12-04", budget: 100, planned: 75, forecast: 40 },
+      { day: "2026-12-05", budget: 100, planned: 100, forecast: 50 },
+    ]);
   });
 });

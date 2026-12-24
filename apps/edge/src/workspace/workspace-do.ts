@@ -79,6 +79,7 @@ import {
   webhookEvents,
   type TWebhookEvents,
 } from "./webhooks";
+import { codeRepositories, listPullRequests, pullRequestDetail, setCodeUsername } from "./reviews";
 import { applyDelivery, hookAnswer, hookRowId, normalize, sha256Hex, type THookRequest, type TProvider } from "./hooks";
 import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
 import { nextLoopDueMs } from "./sync/automation";
@@ -112,6 +113,7 @@ const EXPORT_SKIPPED = new Set([
   "integration_secrets",
   "agile_integrations",
   "agile_deliveries",
+  "pull_requests",
 ]);
 /** The synced preview of a doc; the document itself may be larger. */
 const MAX_PAGE_HTML_CHARS = 200_000;
@@ -1067,6 +1069,28 @@ export class WorkspaceDO extends DurableObject<Env> {
         { ...rest, integrationId, payload, ids }
       )
     );
+  }
+
+  // Reviews (workspace/reviews.ts)
+
+  listPullRequests(actorId: string) {
+    if (this.roleOf(actorId) === null) return fail(403, "not_a_member");
+    return ok(listPullRequests(this.sql, actorId));
+  }
+
+  pullRequest(actorId: string, pullRequestId: string) {
+    if (this.roleOf(actorId) === null) return fail(403, "not_a_member");
+    return pullRequestDetail(this.sql, actorId, pullRequestId);
+  }
+
+  codeRepositories(actorId: string) {
+    if (this.roleOf(actorId) === null) return fail(403, "not_a_member");
+    return ok(codeRepositories(this.sql, actorId));
+  }
+
+  setCodeUsername(actorId: string, input: Record<string, unknown>) {
+    if (this.roleOf(actorId) === null) return fail(403, "not_a_member");
+    return setCodeUsername(this.sql, actorId, input);
   }
 
   // Slack connections

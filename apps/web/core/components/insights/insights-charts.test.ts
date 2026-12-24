@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  ganttRows,
-  insightsCsvRows,
-  leadTimeBuckets,
-  stackedAreas,
-  type TFlowDay,
-  type TInsights,
-} from "./insights-charts";
+import { ganttRows, insightsCsvRows, leadTimeBuckets, type TFlowDay, type TInsights } from "./insights-charts";
 
 const day = (date: string, counts: Partial<TFlowDay>): TFlowDay => ({
   date,
@@ -16,25 +9,6 @@ const day = (date: string, counts: Partial<TFlowDay>): TFlowDay => ({
   completed: 0,
   cancelled: 0,
   ...counts,
-});
-
-describe("stackedAreas", () => {
-  it("stacks each group on the ones below it, scaled to the busiest day", () => {
-    const flow = [day("2026-09-07", { backlog: 2, started: 2 }), day("2026-09-08", { backlog: 1, completed: 1 })];
-    // Order: completed, cancelled, started, unstarted, backlog. The busiest day has 4 items.
-    expect(stackedAreas(flow, 100, 40)).toEqual([
-      "M0,40L100,30L100,40L0,40Z",
-      "M0,40L100,30L100,30L0,40Z",
-      "M0,20L100,30L100,30L0,40Z",
-      "M0,20L100,30L100,30L0,20Z",
-      "M0,0L100,20L100,30L0,20Z",
-    ]);
-  });
-
-  it("spans one day across the width and draws nothing without days", () => {
-    expect(stackedAreas([day("2026-09-07", { backlog: 1 })], 10, 10).at(-1)).toBe("M0,0L10,0L10,10L0,10Z");
-    expect(stackedAreas([], 10, 10)).toEqual([]);
-  });
 });
 
 describe("insightsCsvRows", () => {

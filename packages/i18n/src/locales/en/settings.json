@@ -127,6 +127,7 @@
       "activity": "Activity",
       "preferences": "Preferences",
       "notifications": "Notifications",
+      "ai": "AI agent",
       "api-tokens": "Personal Access Tokens",
       "connections": "Connections"
     },

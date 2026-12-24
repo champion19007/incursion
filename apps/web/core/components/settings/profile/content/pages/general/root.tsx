@@ -7,6 +7,7 @@
 import { observer } from "mobx-react";
 // components
 // hooks
+import { SettingsHeading } from "@/components/settings/heading";
 import { useUser } from "@/hooks/store/user";
 // local imports
 import { GeneralProfileSettingsForm } from "./form";
@@ -19,6 +20,7 @@ export const GeneralProfileSettings = observer(function GeneralProfileSettings()
 
   return (
     <>
+      <SettingsHeading title="Profile" description="How you appear to other people in Incursion." className="mb-8" />
       <GeneralProfileSettingsForm user={currentUser} profile={userProfile.data} />
     </>
   );

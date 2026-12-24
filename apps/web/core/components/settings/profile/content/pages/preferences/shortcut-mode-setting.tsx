@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
+import { SettingsSection } from "@/components/settings/section";
 import { setShortcutMode, useShortcutMode } from "@/components/power-k/core/shortcut-mode";
 import type { TShortcutMode } from "@/components/power-k/core/shortcut-mode";
 import { cn } from "@plane/utils";
@@ -24,16 +25,20 @@ const OPTIONS: { mode: TShortcutMode; title: string; body: string; keys: [string
 export function ShortcutModeSetting() {
   const mode = useShortcutMode();
   return (
-    <fieldset className="flex flex-col gap-3">
-      <legend className="mb-1 text-h6-medium text-primary">Keyboard shortcuts</legend>
-      <p className="text-13 text-secondary">How to type two-key shortcuts on this device.</p>
-      <div className="grid max-w-[640px] grid-cols-1 gap-2 sm:grid-cols-2">
+    <SettingsSection
+      title="Keyboard shortcuts"
+      description="How to type two-key shortcuts on this device."
+      card={false}
+    >
+      <div role="radiogroup" aria-label="Keyboard shortcuts" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {OPTIONS.map((option) => (
           <label
             key={option.mode}
             className={cn(
-              "flex cursor-pointer flex-col gap-2 rounded-lg border p-3 transition-colors",
-              mode === option.mode ? "border-accent-strong bg-accent-subtle" : "border-subtle hover:bg-layer-1-hover"
+              "flex cursor-pointer flex-col gap-2 rounded-xl border p-4 transition-colors",
+              mode === option.mode
+                ? "border-accent-strong bg-accent-subtle"
+                : "border-subtle bg-layer-2 hover:bg-layer-2-hover"
             )}
           >
             <span className="flex items-center gap-2">
@@ -43,7 +48,7 @@ export function ShortcutModeSetting() {
                 checked={mode === option.mode}
                 onChange={() => setShortcutMode(option.mode)}
               />
-              <span className="text-13 font-bold text-primary">{option.title}</span>
+              <span className="text-13 font-semibold text-primary">{option.title}</span>
             </span>
             <span className="text-12 leading-5 text-secondary">{option.body}</span>
             <span className="flex items-center gap-1" aria-hidden="true">
@@ -65,6 +70,6 @@ export function ShortcutModeSetting() {
           </label>
         ))}
       </div>
-    </fieldset>
+    </SettingsSection>
   );
 }

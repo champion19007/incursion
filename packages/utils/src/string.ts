@@ -386,7 +386,8 @@ export const copyTextToClipboard = async (text: string): Promise<void> => {
     fallbackCopyTextToClipboard(text);
     return;
   }
-  await navigator.clipboard.writeText(text);
+  // Refused, for example when the page is not in focus.
+  await navigator.clipboard.writeText(text).catch(() => fallbackCopyTextToClipboard(text));
 };
 
 /**

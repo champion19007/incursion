@@ -32,9 +32,9 @@ const INSTRUCTIONS =
 /** Tools change only with a release, and are the same for everyone. */
 const CACHE = { ttlMs: 3_600_000, cacheScope: "public" };
 
-const isRead = (tool: TMcpTool) => /^(list|get)_/.test(tool.name);
+export const isRead = (tool: Pick<TMcpTool, "name">) => /^(list|get)_/.test(tool.name);
 
-const listed = (tool: TMcpTool) => {
+export const listed = (tool: TMcpTool) => {
   const title = tool.name.replaceAll("_", " ");
   return {
     name: tool.name,
@@ -78,7 +78,7 @@ const TYPES: Record<string, (value: unknown) => boolean> = {
   string: (value) => typeof value === "string",
   integer: (value) => Number.isInteger(value),
   boolean: (value) => typeof value === "boolean",
-  array: (value) => Array.isArray(value) && value.every((one) => typeof one === "string"),
+  array: Array.isArray,
   null: (value) => value === null,
 };
 
@@ -99,8 +99,11 @@ const checkedArgs = (tool: TMcpTool, input: unknown, user: TUser) => {
     const value = typeof given === "number" && types.includes("string") ? String(given) : given;
     if (!types.some((type) => TYPES[type]!(value)))
       throw new ToolError(
-        `'${name}' must be ${types.map((type) => (type === "array" ? "a list of strings" : type)).join(" or ")}`
+        `'${name}' must be ${types.map((type) => (type === "array" ? `a list of ${property.items!.type}s` : type)).join(" or ")}`
       );
+    const { items } = property;
+    if (items && Array.isArray(value) && !value.every((one) => typeof one === items.type && one !== null))
+      throw new ToolError(`'${name}' must be a list of ${items.type}s`);
     if (property.enum && !property.enum.includes(String(value)))
       throw new ToolError(`'${name}' must be one of: ${property.enum.join(", ")}`);
     const person = /(^created_by|_ids?)$/.test(name);
@@ -118,7 +121,7 @@ const checkedArgs = (tool: TMcpTool, input: unknown, user: TUser) => {
 };
 
 /** Runs a tool. Whatever the model can put right comes back as a tool error it can read. */
-const callTool = async ({ env, user }: TContext, tool: TMcpTool, input: unknown) => {
+export const callTool = async ({ env, user }: Pick<TContext, "env" | "user">, tool: TMcpTool, input: unknown) => {
   try {
     const args = checkedArgs(tool, input, user);
     // Tools without a workspace never call the stub, so no object is woken for them.

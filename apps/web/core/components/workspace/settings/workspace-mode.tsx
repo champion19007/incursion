@@ -9,6 +9,7 @@ import { observer } from "mobx-react";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { cn } from "@plane/utils";
+import { SettingsSection } from "@/components/settings/section";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUserPermissions } from "@/hooks/store/user";
 import { WORKSPACE_MODE_OPTIONS, type TWorkspaceMode, modeKind } from "@/lib/workspace-mode";
@@ -43,43 +44,40 @@ export const WorkspaceModePicker = observer(function WorkspaceModePicker() {
   };
 
   return (
-    <section className="mt-10 flex flex-col gap-3 border-t border-subtle pt-8" aria-labelledby="workspace-mode-title">
-      <div>
-        <h3 id="workspace-mode-title" className="text-16 font-medium text-primary">
-          Default layout
-        </h3>
-        <p className="text-13 text-tertiary">
-          Each person picks their own layout when they first arrive, and can switch in Settings › Preferences. This is
-          what people see until they choose. It never deletes anything.
-        </p>
-      </div>
-      <div role="radiogroup" aria-labelledby="workspace-mode-title" className="grid gap-3 sm:grid-cols-2">
+    <SettingsSection
+      title="Default layout"
+      description="What people see until they pick their own layout in Settings › Preferences. It never deletes anything."
+      card={false}
+    >
+      <div role="radiogroup" aria-label="Default layout" className="grid gap-3 sm:grid-cols-2">
         {WORKSPACE_MODE_OPTIONS.map((option) => {
           const selected = option.kind === currentKind;
           return (
-            <button
+            <label
               key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              disabled={!isAdmin}
-              onClick={() => void choose(option.value)}
               className={cn(
-                "flex flex-col gap-1 rounded-lg border p-4 text-left transition-colors",
-                selected ? "border-accent-strong bg-accent-subtle" : "border-subtle hover:bg-layer-transparent-hover",
+                "flex cursor-pointer flex-col gap-2 rounded-xl border p-4 transition-colors",
+                selected ? "border-accent-strong bg-accent-subtle" : "border-subtle bg-layer-2 hover:bg-layer-2-hover",
                 { "cursor-not-allowed opacity-70": !isAdmin && !selected }
               )}
             >
-              <span className="text-14 font-medium text-primary">
+              <span className="flex items-center gap-2 text-13 font-semibold text-primary">
+                <input
+                  type="radio"
+                  name="default-layout"
+                  checked={selected}
+                  disabled={!isAdmin}
+                  onChange={() => void choose(option.value)}
+                />
                 {option.title}
-                {saving === option.value && <span className="ml-2 text-12 text-tertiary">Saving…</span>}
+                {saving === option.value && <span className="font-normal text-12 text-tertiary">Saving…</span>}
               </span>
               <span className="text-12 text-secondary">{option.description}</span>
-            </button>
+            </label>
           );
         })}
       </div>
-      {!isAdmin && <p className="text-12 text-tertiary">Only workspace admins can change the default layout.</p>}
-    </section>
+      {!isAdmin && <p className="mt-2 text-12 text-tertiary">Only workspace admins can change the default layout.</p>}
+    </SettingsSection>
   );
 });

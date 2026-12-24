@@ -14,7 +14,7 @@ import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { IUserTheme } from "@plane/types";
 import { applyCustomTheme } from "@plane/utils";
 // components
-import { ProfileSettingsHeading } from "@/components/settings/profile/heading";
+import { SettingsHeading } from "@/components/settings/heading";
 // hooks
 import { useUserProfile } from "@/hooks/store/user";
 // local imports
@@ -103,10 +103,11 @@ export const CustomThemeSelector = observer(function CustomThemeSelector() {
       onSubmit={(e) => {
         void handleSubmit(handleUpdateTheme)(e);
       }}
-      className="rounded-lg border border-subtle bg-layer-1 px-4 py-3"
+      className="px-4 py-4"
     >
       <div className="space-y-5">
-        <ProfileSettingsHeading
+        <SettingsHeading
+          variant="section"
           title={t("customize_your_theme")}
           control={<CustomThemeImportConfigButton handleUpdateTheme={handleUpdateTheme} setValue={setValue} />}
         />

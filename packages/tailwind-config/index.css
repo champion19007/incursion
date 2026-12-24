@@ -14,9 +14,7 @@
 }
 
 body {
-  @apply font-body bg-canvas text-primary;
-  /* Inter alternates: flat-topped 1, single-storey a, rounder quotes: calm like Linear, friendly like Shortcut. */
-  font-feature-settings: "cv01", "cv11", "ss03";
+  @apply bg-canvas font-body text-primary;
 }
 
 /* emoji icon picker */
@@ -89,12 +87,12 @@ body {
   }
 
   &::-webkit-scrollbar-track {
-    @apply bg-layer-transparent rounded-full;
+    @apply rounded-full bg-layer-transparent;
   }
 
   &::-webkit-scrollbar-thumb {
     background-clip: padding-box;
-    @apply bg-scrollbar-thumb rounded-full;
+    @apply rounded-full bg-scrollbar-thumb;
 
     &:hover {
       @apply bg-scrollbar-thumb-hover;

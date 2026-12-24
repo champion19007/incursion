@@ -1,0 +1,56 @@
+/**
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+import type { TTask } from "./workbench";
+
+// What the app asks the agent for on a person's behalf. Only names and numbers go in these messages:
+// a title or description was written by someone else, and here it would read as the person's own words.
+
+type TPullRequest = { repository: string; number: number };
+const named = ({ repository, number }: TPullRequest) => `pull request ${number} of ${repository}`;
+
+export const CHORES = {
+  checks: {
+    label: "Fix failing checks",
+    ask: "Read the log of each failed check, and propose the smallest fix.",
+  },
+  comments: {
+    label: "Address review comments",
+    ask: "Go through the review comments that are still open. Propose the changes they ask for, and tell me about any you disagree with instead of changing code.",
+  },
+  update: { label: "Bring the branch up to date", ask: "Merge the base branch into it." },
+  ready: { label: "Mark ready for review", ask: "Mark it ready for review." },
+  reviewers: { label: "Ask for reviews", ask: "Ask these people for a review:" },
+  merge: { label: "Merge once everything passes", ask: "Turn on merging once everything GitHub requires has passed." },
+} as const;
+export type TChore = keyof typeof CHORES;
+
+export const choresTask = (pr: TPullRequest, chores: TChore[], reviewers: string): TTask => ({
+  title: `Autopilot: ${pr.repository} #${pr.number}`,
+  code: true,
+  message: [
+    `Look after ${named(pr)}. Do only these, in this order, and skip what is already done:`,
+    ...chores.map(
+      (chore, index) => `${index + 1}. ${CHORES[chore].ask}${chore === "reviewers" ? ` ${reviewers}` : ""}`
+    ),
+  ].join("\n"),
+});
+
+export const reviewTask = (pr: TPullRequest): TTask => ({
+  title: `Review: ${pr.repository} #${pr.number}`,
+  code: true,
+  message: `Review ${named(pr)} against the work items it is linked to. Tell me what you find first. Do not post it on GitHub unless I ask.`,
+});
+
+export const codeTask = (key: string): TTask => ({
+  title: `Write code: ${key}`,
+  code: true,
+  message: `Write the code for ${key}. Read the work item and its comments, find the right repository and files, and tell me your plan in a few lines. Then propose a pull request that names ${key} in its title.`,
+});
+
+export const signalsTask = (project: string): TTask => ({
+  title: `Patterns in feedback: ${project}`,
+  message: `Find patterns in the feedback of ${project}. Read all requests in its intake, waiting and decided. Group those about the same need, the most common first. For each group give a name, how many requests there are, their keys, one short quote, and any existing work item that covers it. Then say which one to take up first, and why. If there are too few requests to see a pattern, say so.`,
+});

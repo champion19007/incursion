@@ -12,9 +12,10 @@ const copy = vi.hoisted(() => ({
   status: vi.fn<() => Promise<TSyncStatus>>(),
   subscribe: vi.fn(),
 }));
-vi.mock("./worker-copy", () => ({ workerCopy: () => copy, wipeWorkerCopies: vi.fn(), closeWorkerCopy: vi.fn() }));
+const worker = vi.hoisted(() => ({ workerCopy: vi.fn(), startWorker: vi.fn() }));
+vi.mock("./worker-copy", () => ({ ...worker, wipeWorkerCopies: vi.fn(), closeWorkerCopy: vi.fn() }));
 
-import { edgeContext } from "./index";
+import { edgeContext, openEarly } from "./index";
 
 /** Opens the workspace and records how that ended, if it has. */
 const open = () => {
@@ -33,6 +34,7 @@ describe("the first load of a workspace", () => {
     vi.useFakeTimers();
     vi.stubGlobal("fetch", async () => Response.json({ user: { id: "user-1" } }));
     copy.ready.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+    worker.workerCopy.mockReset().mockReturnValue(copy);
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -54,5 +56,36 @@ describe("the first load of a workspace", () => {
     const result = open();
     await vi.advanceTimersByTimeAsync(20_000);
     expect(result.error).toMatchObject({ status: 503, data: { error: "sync_unavailable" } });
+  });
+});
+
+describe("opening the workspace in the address early", () => {
+  const visit = async (pathname: string, signedIn = true) => {
+    edgeContext.api.invalidate();
+    worker.workerCopy.mockReset().mockReturnValue(copy);
+    copy.ready.mockResolvedValue();
+    copy.status.mockResolvedValue("live");
+    vi.stubGlobal("window", { location: { pathname } });
+    vi.stubGlobal("fetch", async (path: string) =>
+      signedIn
+        ? Response.json(path === "/api/workspaces" ? { workspaces: [{ slug: "acme" }] } : { user: { id: "user-1" } })
+        : Response.json({ error: "unauthorized" }, { status: 401 })
+    );
+    await openEarly();
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("opens a workspace the person belongs to", async () => {
+    await visit("/acme/projects/");
+    expect(worker.workerCopy).toHaveBeenCalledWith("acme", "user-1");
+  });
+
+  it.each([
+    ["another workspace", "/other/projects/", true],
+    ["a page that is not a workspace", "/", true],
+    ["someone signed out", "/acme/", false],
+  ])("opens nothing for %s", async (_name, pathname, signedIn) => {
+    await visit(pathname, signedIn);
+    expect(worker.workerCopy).not.toHaveBeenCalled();
   });
 });

@@ -47,11 +47,11 @@ export function NameColumn(props: NameProps) {
     <Disclosure>
       {() => (
         <div className="group relative">
-          <div className="flex w-72 items-center gap-2 max-md:w-44">
-            <div className="flex min-w-0 flex-1 items-center gap-x-2 gap-y-2">
+          <div className="flex w-72 items-center gap-2 max-md:w-52">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               {avatar_url && avatar_url.trim() !== "" ? (
                 <Link href={`/${workspaceSlug}/profile/${id}`}>
-                  <span className="relative flex size-6 items-center justify-center rounded-full text-on-color capitalize">
+                  <span className="relative flex size-8 items-center justify-center rounded-full text-on-color capitalize">
                     <img
                       src={getFileURL(avatar_url)}
                       className="absolute top-0 left-0 h-full w-full rounded-full object-cover"
@@ -61,13 +61,18 @@ export function NameColumn(props: NameProps) {
                 </Link>
               ) : (
                 <Link href={`/${workspaceSlug}/profile/${id}`}>
-                  <span className="relative flex size-6 items-center justify-center rounded-full bg-layer-3 text-11 text-on-color capitalize">
+                  <span className="relative flex size-8 items-center justify-center rounded-full bg-layer-3 text-12 text-secondary capitalize">
                     {(email ?? display_name ?? "?")[0]}
                   </span>
                 </Link>
               )}
-              <span className="min-w-0 break-words whitespace-normal">
-                {first_name} {last_name}
+              <span className="min-w-0 flex-1">
+                <span className="block break-words whitespace-normal">
+                  {first_name} {last_name}
+                </span>
+                <span className="block truncate text-12 text-tertiary" title={email}>
+                  {email}
+                </span>
               </span>
             </div>
             {(isAdmin || id === currentUser?.id) && (

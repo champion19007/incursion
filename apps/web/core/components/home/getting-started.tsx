@@ -25,7 +25,7 @@ type TStep = { key: string; title: string; done: boolean; href?: string; onClick
 
 const storageKey = (slug: string) => `qwertyqas:getting-started:${slug}`;
 
-/** This browser's record for the workspace: steps used once, and whether the list was hidden. */
+/** This browser's record for the workspace: the steps used once. */
 const readSeen = (slug: string): string[] => {
   try {
     return JSON.parse(globalThis.localStorage?.getItem(storageKey(slug)) ?? "[]") as string[];
@@ -34,7 +34,13 @@ const readSeen = (slug: string): string[] => {
   }
 };
 
-export const GettingStarted = observer(function GettingStarted({ workspaceSlug }: { workspaceSlug: string }) {
+export const GettingStarted = observer(function GettingStarted({
+  workspaceSlug,
+  onHide,
+}: {
+  workspaceSlug: string;
+  onHide: () => void;
+}) {
   const [seen, setSeen] = useState(() => readSeen(workspaceSlug));
   const { joinedProjectIds, fetchProjectAnalyticsCount, getProjectAnalyticsCountById } = useProject();
   const {
@@ -104,7 +110,6 @@ export const GettingStarted = observer(function GettingStarted({ workspaceSlug }
   ].filter((step) => isAdmin || !step.adminOnly);
 
   const doneCount = steps.filter((step) => step.done).length;
-  if (seen.includes("hidden") || doneCount === steps.length) return null;
 
   return (
     <section className="rounded-lg border border-subtle bg-surface-1 px-4 py-3" aria-label="Getting started">
@@ -121,7 +126,7 @@ export const GettingStarted = observer(function GettingStarted({ workspaceSlug }
         </div>
         <button
           type="button"
-          onClick={() => remember("hidden")}
+          onClick={onHide}
           className="ml-auto grid size-6 flex-shrink-0 place-items-center rounded text-tertiary hover:bg-layer-transparent-hover"
           aria-label="Hide getting started"
         >

@@ -9,7 +9,14 @@ import { observer } from "mobx-react";
 import { Clock } from "lucide-react";
 // plane imports
 import { Avatar, Row } from "@plane/ui";
-import { cn, calculateTimeAgo, renderFormattedDate, renderFormattedTime, getFileURL } from "@plane/utils";
+import {
+  cn,
+  calculateTimeAgo,
+  calculateTimeAgoShort,
+  renderFormattedDate,
+  renderFormattedTime,
+  getFileURL,
+} from "@plane/utils";
 // hooks
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { useNotification } from "@/hooks/store/notifications/use-notification";
@@ -126,8 +133,11 @@ export const NotificationItem = observer(function NotificationItem(props: TNotif
                   </span>
                 </p>
               ) : (
-                <p className="mt-auto flex-shrink-0 text-tertiary">
-                  {notification.created_at && calculateTimeAgo(notification.created_at)}
+                <p
+                  className="mt-auto flex-shrink-0 text-tertiary"
+                  title={calculateTimeAgo(notification.created_at ?? null)}
+                >
+                  {calculateTimeAgoShort(notification.created_at ?? null)}
                 </p>
               )}
             </div>

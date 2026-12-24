@@ -10,10 +10,8 @@ import { useTranslation } from "@plane/i18n";
 import type { TProfileSettingsTabs } from "@plane/types";
 import { LogoSpinner } from "@/components/common/logo-spinner";
 import { PageHead } from "@/components/core/page-title";
-import { SettingsTitle } from "@/components/settings/content-wrapper";
-import { ProfileSettingsContent } from "@/components/settings/profile/content";
-import { SettingsMobileNav } from "@/components/settings/mobile/nav";
-import { WorkspaceSettingsSidebarRoot } from "@/components/settings/workspace/sidebar";
+import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
+import { PROFILE_SETTINGS_PAGES_MAP } from "@/components/settings/profile/content/pages";
 import { useUser } from "@/hooks/store/user";
 import type { Route } from "./+types/page";
 
@@ -29,24 +27,13 @@ function AccountSettingsPage({ params }: Route.ComponentProps) {
       </div>
     );
 
-  const label = t(PROFILE_SETTINGS[tab].i18n_label);
+  const TabPage = PROFILE_SETTINGS_PAGES_MAP[tab];
 
   return (
-    <>
-      <PageHead title={`My account - ${label}`} />
-      <SettingsMobileNav hamburgerContent={WorkspaceSettingsSidebarRoot} activePath={label} />
-      <div className="relative flex size-full">
-        <div className="hidden h-full shrink-0 md:block">
-          <WorkspaceSettingsSidebarRoot />
-        </div>
-        <div className="flex size-full min-w-0 flex-col overflow-hidden">
-          <SettingsTitle />
-          <div className="grow overflow-y-auto">
-            <ProfileSettingsContent activeTab={tab} className="w-full max-w-225 px-page-x py-6 lg:px-8" />
-          </div>
-        </div>
-      </div>
-    </>
+    <SettingsContentWrapper>
+      <PageHead title={`My account - ${t(PROFILE_SETTINGS[tab].i18n_label)}`} />
+      <TabPage />
+    </SettingsContentWrapper>
   );
 }
 

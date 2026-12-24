@@ -11,21 +11,26 @@ import {
   GROUPED_WORKSPACE_SETTINGS,
   WORKSPACE_SETTINGS,
 } from "@plane/constants";
-import { getSettingsNavHref, getSettingsNavLabel, SETTINGS_NAV_GROUPS } from "./nav-groups";
+import { getSettingsNavHref, getSettingsNavLabel, matchesSettingsSearch, SETTINGS_NAV_GROUPS } from "./nav-groups";
 
 const newHrefs = SETTINGS_NAV_GROUPS.flatMap((group) => group.items).map((item) =>
   getSettingsNavHref(item, "acme", "p1")
 );
 
 describe("SETTINGS_NAV_GROUPS", () => {
-  it("has the five groups in order", () => {
-    expect(SETTINGS_NAV_GROUPS.map((group) => group.label)).toEqual([
-      "My account",
-      "Workspace settings",
-      "Workspace features",
-      "Project settings",
-      "Developer",
-    ]);
+  it("has the four groups in order", () => {
+    expect(SETTINGS_NAV_GROUPS.map((group) => group.label)).toEqual(["Account", "Workspace", "Features", "Project"]);
+  });
+
+  it("finds pages by what is on them, and needs every typed word", () => {
+    const search = (query: string) =>
+      SETTINGS_NAV_GROUPS.flatMap((group) =>
+        group.items.filter((item) => matchesSettingsSearch(group, item, query))
+      ).map((item) => item.key);
+    expect(search("  Theme ")).toEqual(["account-preferences"]);
+    expect(search("project backlog")).toEqual(["project-states"]);
+    expect(search("theme zzz")).toEqual([]);
+    expect(search("")).toHaveLength(newHrefs.length);
   });
 
   it("lists every route of the old workspace settings menu exactly once", () => {

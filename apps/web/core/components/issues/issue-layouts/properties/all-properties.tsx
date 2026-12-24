@@ -10,10 +10,10 @@ import { xor } from "lodash-es";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // icons
-import { Paperclip } from "lucide-react";
+import { ListTree, Paperclip } from "lucide-react";
 // i18n
 import { useTranslation } from "@plane/i18n";
-import { LinkIcon, StartDatePropertyIcon, ViewsIcon, DueDatePropertyIcon } from "@plane/propel/icons";
+import { LinkIcon, StartDatePropertyIcon, DueDatePropertyIcon } from "@plane/propel/icons";
 import { Tooltip } from "@plane/propel/tooltip";
 import type { TIssue, IIssueDisplayProperties, TIssuePriorities } from "@plane/types";
 // ui
@@ -53,6 +53,9 @@ export interface IIssueProperties {
   isEpic?: boolean;
 }
 
+// The "x" that clears a date shows only on the row being pointed at.
+const CLEAR_ON_HOVER = "opacity-0 group-hover/list-block:opacity-100";
+
 export const IssueProperties = observer(function IssueProperties(props: IIssueProperties) {
   const {
     issue,
@@ -60,10 +63,14 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
     displayProperties: chosenDisplayProperties,
     isReadOnly,
     className,
+    activeLayout,
     isEpic = false,
   } = props;
   // Only properties with a value are drawn, so rows stay quiet.
   const displayProperties = chosenDisplayProperties ? shownProperties(chosenDisplayProperties, issue) : undefined;
+  // List rows line up: labels first, then chips, then the date and the assignee in columns of their own.
+  const isRow = activeLayout === "List";
+  const cell = (inRow: string) => (isRow ? `flex h-6 items-center ${inRow}` : "min-h-5");
   // i18n
   const { t } = useTranslation();
   // store hooks
@@ -209,7 +216,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
       {/* state */}
       <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="state">
         {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-        <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className={cell("order-1")} onFocus={handleEventPropagation} onClick={handleEventPropagation}>
           <StateDropdown
             buttonContainerClassName="truncate max-w-40"
             value={issue.state_id}
@@ -227,7 +234,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
       {/* priority */}
       <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="priority">
         {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-        <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className={cell("order-1")} onFocus={handleEventPropagation} onClick={handleEventPropagation}>
           <PriorityDropdown
             value={issue?.priority}
             onChange={handlePriority}
@@ -246,7 +253,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         shouldRenderProperty={() => isDateRangeEnabled}
       >
         {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-        <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className={cell("order-2 min-w-24")} onFocus={handleEventPropagation} onClick={handleEventPropagation}>
           <DateRangeDropdown
             value={{
               from: getDate(issue.start_date) || undefined,
@@ -263,7 +270,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             mergeDates
             buttonVariant={issue.start_date || issue.target_date ? "transparent-with-text" : "transparent-without-text"}
             buttonClassName={dueDateClass}
-            clearIconClassName="text-primary!"
+            clearIconClassName={cn("text-primary!", isRow && CLEAR_ON_HOVER)}
             disabled={isReadOnly}
             renderByDefault={isMobile}
             showTooltip
@@ -280,7 +287,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         shouldRenderProperty={() => !isDateRangeEnabled}
       >
         {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-        <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className={cell("order-2 min-w-20")} onFocus={handleEventPropagation} onClick={handleEventPropagation}>
           <DateDropdown
             value={issue.start_date ?? null}
             onChange={handleStartDate}
@@ -288,6 +295,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             placeholder={t("common.order_by.start_date")}
             icon={<StartDatePropertyIcon className="h-3 w-3 flex-shrink-0" />}
             buttonVariant={issue.start_date ? "transparent-with-text" : "transparent-without-text"}
+            clearIconClassName={isRow ? CLEAR_ON_HOVER : ""}
             optionsClassName="z-10"
             disabled={isReadOnly}
             renderByDefault={isMobile}
@@ -304,7 +312,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         shouldRenderProperty={() => !isDateRangeEnabled}
       >
         {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-        <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className={cell("order-2 min-w-20")} onFocus={handleEventPropagation} onClick={handleEventPropagation}>
           <DateDropdown
             value={issue?.target_date ?? null}
             onChange={handleTargetDate}
@@ -313,7 +321,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             icon={<DueDatePropertyIcon className="h-3 w-3 shrink-0" />}
             buttonVariant={issue.target_date ? "transparent-with-text" : "transparent-without-text"}
             buttonClassName={dueDateClass}
-            clearIconClassName="text-primary!"
+            clearIconClassName={cn("text-primary!", isRow && CLEAR_ON_HOVER)}
             optionsClassName="z-10"
             disabled={isReadOnly}
             renderByDefault={isMobile}
@@ -326,7 +334,11 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
       {/* assignee */}
       <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="assignee">
         {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-        <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div
+          className={cell("order-3 min-w-8 justify-center")}
+          onFocus={handleEventPropagation}
+          onClick={handleEventPropagation}
+        >
           <MemberDropdown
             projectId={issue?.project_id}
             value={issue?.assignee_ids}
@@ -351,12 +363,13 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             {projectDetails?.module_view && (
               <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="modules">
                 {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-                <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+                <div className={cell("order-1")} onFocus={handleEventPropagation} onClick={handleEventPropagation}>
                   <ModuleDropdown
                     buttonContainerClassName="truncate max-w-40"
                     projectId={issue?.project_id}
                     value={issue?.module_ids ?? []}
                     onChange={handleModule}
+                    buttonClassName="text-caption-sm-regular!"
                     disabled={isReadOnly}
                     renderByDefault={isMobile}
                     multiple
@@ -372,12 +385,13 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             {projectDetails?.cycle_view && (
               <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="cycle">
                 {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-                <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+                <div className={cell("order-1")} onFocus={handleEventPropagation} onClick={handleEventPropagation}>
                   <CycleDropdown
                     buttonContainerClassName="truncate max-w-40"
                     projectId={issue?.project_id}
                     value={issue?.cycle_id}
                     onChange={handleCycle}
+                    buttonClassName="text-caption-sm-regular!"
                     disabled={isReadOnly}
                     buttonVariant="transparent-with-text"
                     renderByDefault={isMobile}
@@ -394,10 +408,11 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
       {projectId && areEstimateEnabledByProjectId(projectId?.toString()) && (
         <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="estimate">
           {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-          <div className="min-h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+          <div className={cell("order-1")} onFocus={handleEventPropagation} onClick={handleEventPropagation}>
             <EstimateDropdown
               value={issue.estimate_point ?? undefined}
               onChange={handleEstimate}
+              buttonClassName="text-caption-sm-regular!"
               projectId={issue.project_id}
               disabled={isReadOnly}
               buttonVariant="transparent-with-text"
@@ -435,13 +450,13 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
                 if (subIssueCount) redirectToIssueDetail();
               }}
               className={cn(
-                "flex h-5 flex-shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm border-[0.5px] border-strong px-2.5 py-1",
+                "order-1 flex h-5 flex-shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm border-[0.5px] border-strong px-2.5 py-1",
                 {
                   "cursor-pointer hover:bg-layer-1": subIssueCount,
                 }
               )}
             >
-              <ViewsIcon className="h-3 w-3 flex-shrink-0" strokeWidth={2} />
+              <ListTree className="h-3 w-3 flex-shrink-0" strokeWidth={2} />
               <div className="text-caption-sm-regular">
                 {subIssueDoneCount}/{subIssueCount}
               </div>
@@ -464,7 +479,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         >
           {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
           <div
-            className="flex h-5 flex-shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm border-[0.5px] border-strong px-2.5 py-1"
+            className="order-1 flex h-5 flex-shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm border-[0.5px] border-strong px-2.5 py-1"
             onFocus={handleEventPropagation}
             onClick={handleEventPropagation}
           >
@@ -488,7 +503,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         >
           {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
           <div
-            className="flex h-5 flex-shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm border-[0.5px] border-strong px-2.5 py-1"
+            className="order-1 flex h-5 flex-shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm border-[0.5px] border-strong px-2.5 py-1"
             onFocus={handleEventPropagation}
             onClick={handleEventPropagation}
           >

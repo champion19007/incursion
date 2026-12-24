@@ -9,7 +9,8 @@ import { observer } from "mobx-react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 // components
-import { ProfileSettingsHeading } from "@/components/settings/profile/heading";
+import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsSection } from "@/components/settings/section";
 import { EmailSettingsLoader } from "@/components/ui/loader/settings/email";
 // services
 import { UserService } from "@/services/user.service";
@@ -33,17 +34,17 @@ export const NotificationsProfileSettings = observer(function NotificationsProfi
 
   return (
     <div className="size-full">
-      <ProfileSettingsHeading
+      <SettingsHeading
         title={t("account_settings.notifications.heading")}
         description={t("account_settings.notifications.description")}
       />
-      <div className="mt-7">
+      <SettingsSection title="Email" description="What Incursion emails you about.">
         <NotificationsProfileSettingsForm data={data} />
-      </div>
+      </SettingsSection>
       {isEdgeBackend && (
-        <div className="mt-4">
+        <SettingsSection title="Desktop">
           <DesktopNotificationsToggle />
-        </div>
+        </SettingsSection>
       )}
     </div>
   );

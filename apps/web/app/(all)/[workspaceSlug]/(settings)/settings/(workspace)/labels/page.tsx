@@ -90,7 +90,7 @@ function WorkspaceLabelsPage() {
             Add to all projects
           </Button>
         </form>
-        <ul className="flex flex-col divide-y divide-subtle rounded-md border border-subtle">
+        <ul className="flex flex-col divide-y divide-subtle rounded-xl border border-subtle bg-layer-2">
           {(data.data?.labels ?? []).map((label) => (
             <li key={label.name} className="flex items-center gap-3 px-4 py-2 text-13">
               <span className="size-3 rounded-full" style={{ backgroundColor: label.color }} aria-hidden="true" />

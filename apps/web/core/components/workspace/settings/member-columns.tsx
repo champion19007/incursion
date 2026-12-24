@@ -52,15 +52,15 @@ export function NameColumn(props: NameProps) {
     <Disclosure>
       {() => (
         <div className="group relative">
-          <div className="flex w-72 items-center justify-between gap-x-4 gap-y-2 max-md:w-44">
-            <div className="flex min-w-0 flex-1 items-center gap-x-2 gap-y-2">
+          <div className="flex w-72 items-center justify-between gap-x-4 gap-y-2 max-md:w-52 max-md:gap-x-2">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               {isSuspended ? (
                 <div className="rounded-full bg-layer-1">
                   <SuspendedUserIcon className="size-6 text-placeholder" />
                 </div>
               ) : avatar_url && avatar_url.trim() !== "" ? (
                 <Link href={`/${workspaceSlug}/profile/${id}`}>
-                  <span className="relative flex size-6 items-center justify-center rounded-full text-on-color capitalize">
+                  <span className="relative flex size-8 items-center justify-center rounded-full text-on-color capitalize">
                     <img
                       src={getFileURL(avatar_url)}
                       className="absolute top-0 left-0 h-full w-full rounded-full object-cover"
@@ -70,13 +70,18 @@ export function NameColumn(props: NameProps) {
                 </Link>
               ) : (
                 <Link href={`/${workspaceSlug}/profile/${id}`}>
-                  <span className="relative flex size-6 items-center justify-center rounded-full bg-layer-3 text-11 text-tertiary capitalize">
+                  <span className="relative flex size-8 items-center justify-center rounded-full bg-layer-3 text-12 text-secondary capitalize">
                     {(email ?? display_name ?? "?")[0]}
                   </span>
                 </Link>
               )}
-              <span className={cn("min-w-0 break-words whitespace-normal", { "text-placeholder": isSuspended })}>
-                {first_name} {last_name}
+              <span className={cn("min-w-0 flex-1", { "text-placeholder": isSuspended })}>
+                <span className="block break-words whitespace-normal">
+                  {first_name} {last_name}
+                </span>
+                <span className="block truncate text-12 text-tertiary" title={email}>
+                  {email}
+                </span>
               </span>
             </div>
 

@@ -14,6 +14,7 @@ const date = (seconds: number) => new Date(seconds * 1000).toISOString().slice(0
 export function LeadTimeScatterCard({ insights }: { insights: TInsights }) {
   const [asTable, setAsTable] = useState(false);
   const items = insights.completed_items;
+  // oxlint-disable-next-line react/purity -- the chart ends today
   const now = Math.max(Date.now() / 1000, ...items.map((item) => item.completed_at));
   const start = now - WINDOW;
   const { median, p85 } = insights.lead_time;
@@ -39,12 +40,12 @@ export function LeadTimeScatterCard({ insights }: { insights: TInsights }) {
   return (
     <ChartCard
       title="Lead time scatter"
-      note={
-        <>
-          Last 90 days · created → done · <b className="text-primary">{items.length}</b> items · median{" "}
-          <b className="text-primary">{median ?? "–"} d</b> · 85% within <b className="text-primary">{p85 ?? "–"} d</b>
-        </>
-      }
+      note="Days from created to done, last 90 days"
+      facts={[
+        ["Items finished", items.length],
+        ["Median", median === null || median === undefined ? "–" : `${median} d`],
+        ["85% done within", p85 === null || p85 === undefined ? "–" : `${p85} d`],
+      ]}
     >
       {items.length === 0 ? (
         <SprintNotice>Nothing was finished in the last 90 days.</SprintNotice>
@@ -130,7 +131,7 @@ export function LeadTimeDistributionCard({ insights }: { insights: TInsights }) 
   const buckets = leadTimeBuckets(insights.completed_items);
   const max = Math.max(1, ...buckets.map((bucket) => bucket.count));
   return (
-    <ChartCard title="Lead time distribution" note="Last 90 days · finished items by days from created to done">
+    <ChartCard title="Lead time distribution" note="Items finished in the last 90 days, by days from created to done">
       {insights.completed_items.length === 0 ? (
         <SprintNotice>Nothing was finished in the last 90 days.</SprintNotice>
       ) : (

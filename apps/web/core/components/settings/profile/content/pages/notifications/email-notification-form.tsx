@@ -59,7 +59,7 @@ export const NotificationsProfileSettingsForm = observer(function NotificationsP
   }, [reset, data]);
 
   return (
-    <div className="flex flex-col gap-y-1">
+    <>
       <SettingsControlItem
         title={t("property_changes")}
         description={t("property_changes_description")}
@@ -100,28 +100,27 @@ export const NotificationsProfileSettingsForm = observer(function NotificationsP
           />
         }
       />
-      <div className="border-l-3 border-subtle-1 pl-3">
-        <SettingsControlItem
-          title={t("issue_completed")}
-          description={t("issue_completed_description")}
-          control={
-            <Controller
-              control={control}
-              name="issue_completed"
-              render={({ field: { value, onChange } }) => (
-                <ToggleSwitch
-                  value={value}
-                  onChange={(newValue) => {
-                    onChange(newValue);
-                    handleSettingChange("issue_completed", newValue);
-                  }}
-                  size="sm"
-                />
-              )}
-            />
-          }
-        />
-      </div>
+      <SettingsControlItem
+        className="pl-9"
+        title={t("issue_completed")}
+        description={t("issue_completed_description")}
+        control={
+          <Controller
+            control={control}
+            name="issue_completed"
+            render={({ field: { value, onChange } }) => (
+              <ToggleSwitch
+                value={value}
+                onChange={(newValue) => {
+                  onChange(newValue);
+                  handleSettingChange("issue_completed", newValue);
+                }}
+                size="sm"
+              />
+            )}
+          />
+        }
+      />
       <SettingsControlItem
         title={t("comments")}
         description={t("comments_description")}
@@ -162,6 +161,6 @@ export const NotificationsProfileSettingsForm = observer(function NotificationsP
           />
         }
       />
-    </div>
+    </>
   );
 });

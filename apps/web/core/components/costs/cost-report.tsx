@@ -59,10 +59,11 @@ export function HealthCards({ budget, health }: { budget: ProjectBudget; health:
             <span className={cn("font-semibold", status.tone)}>{status.label}</span>
             <span className="text-secondary">
               {health.usedPct}% spent
-              {health.elapsedPct !== null && ` · ${health.elapsedPct}% of the period gone`}
+              {health.elapsedPct !== null && `, with ${health.elapsedPct}% of the period gone`}
             </span>
           </div>
           <div
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- <progress> cannot hold the marker for the time gone
             role="progressbar"
             aria-valuenow={health.usedPct}
             aria-valuemin={0}
@@ -116,24 +117,21 @@ export function SpendChart({
   const y = (cents: number) => 190 - (cents / top) * 165;
   const money = (cents: number) => amount(budget.currency, fromCents(cents));
   // A step line: flat until each day with spending, then up.
-  const steps = points.reduce<string[]>(
-    (line, point, index) => [
-      ...line,
+  const steps = [
+    `${x(start)},${y(0)}`,
+    ...points.flatMap((point, index) => [
       `${x(point.day)},${y(index === 0 ? 0 : points[index - 1]!.cents)}`,
       `${x(point.day)},${y(point.cents)}`,
-    ],
-    [`${x(start)},${y(0)}`]
-  );
+    ]),
+  ];
   steps.push(`${x(now)},${y(health.spentCents)}`);
   return (
     <ChartCard
       title="Spend over time"
-      note={
-        <>
-          Cumulative spend <b className="text-primary">{money(health.spentCents)}</b> of{" "}
-          <b className="text-primary">{money(health.plannedCents)}</b>
-        </>
-      }
+      facts={[
+        ["Spent", money(health.spentCents)],
+        ["Budget", money(health.plannedCents)],
+      ]}
     >
       {points.length === 0 ? (
         <p className="py-6 text-center text-12 text-secondary">No expenses yet.</p>

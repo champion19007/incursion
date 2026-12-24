@@ -16,7 +16,8 @@ import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { Input, PasswordStrengthIndicator } from "@plane/ui";
 import { getPasswordStrength } from "@plane/utils";
 // components
-import { ProfileSettingsHeading } from "@/components/settings/profile/heading";
+import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsSection } from "@/components/settings/section";
 import { isEdgeBackend } from "@/edge/config";
 import { ActiveSessions } from "./active-sessions";
 // helpers
@@ -134,146 +135,151 @@ export const SecurityProfileSettings = observer(function SecurityProfileSettings
 
   return (
     <div className="size-full">
-      <ProfileSettingsHeading title={t("auth.common.password.change_password.label.default")} />
-      <form onSubmit={handleSubmit(handleChangePassword)} className="mt-7 flex flex-col gap-8">
-        <div className="flex flex-col gap-y-7">
-          {oldPasswordRequired && (
-            <div className="flex flex-col gap-y-2">
-              <h4 className="text-13">{t("auth.common.password.current_password.label")}</h4>
-              <div className="relative flex items-center rounded-md">
-                <Controller
-                  control={control}
-                  name="old_password"
-                  rules={{
-                    required: t("common.errors.required"),
-                  }}
-                  render={({ field: { value, onChange } }) => (
-                    <Input
-                      id="old_password"
-                      type={showPassword?.oldPassword ? "text" : "password"}
-                      value={value}
-                      onChange={onChange}
-                      placeholder={t("old_password")}
-                      className="w-full"
-                      hasError={Boolean(errors.old_password)}
-                      autoComplete="current-password"
+      <SettingsHeading
+        title="Security and sessions"
+        description="Your password and the devices you are signed in on."
+      />
+      <SettingsSection title={t("auth.common.password.change_password.label.default")}>
+        <form onSubmit={handleSubmit(handleChangePassword)} className="p-4">
+          <div className="flex flex-col gap-y-5">
+            {oldPasswordRequired && (
+              <div className="flex flex-col gap-y-2">
+                <h4 className="text-13">{t("auth.common.password.current_password.label")}</h4>
+                <div className="relative flex items-center rounded-md">
+                  <Controller
+                    control={control}
+                    name="old_password"
+                    rules={{
+                      required: t("common.errors.required"),
+                    }}
+                    render={({ field: { value, onChange } }) => (
+                      <Input
+                        id="old_password"
+                        type={showPassword?.oldPassword ? "text" : "password"}
+                        value={value}
+                        onChange={onChange}
+                        placeholder={t("old_password")}
+                        className="w-full"
+                        hasError={Boolean(errors.old_password)}
+                        autoComplete="current-password"
+                      />
+                    )}
+                  />
+                  {showPassword?.oldPassword ? (
+                    <EyeOff
+                      className="absolute right-3 h-5 w-5 stroke-placeholder hover:cursor-pointer"
+                      onClick={() => handleShowPassword("oldPassword")}
+                    />
+                  ) : (
+                    <Eye
+                      className="absolute right-3 h-5 w-5 stroke-placeholder hover:cursor-pointer"
+                      onClick={() => handleShowPassword("oldPassword")}
                     />
                   )}
-                />
-                {showPassword?.oldPassword ? (
-                  <EyeOff
-                    className="absolute right-3 h-5 w-5 stroke-placeholder hover:cursor-pointer"
-                    onClick={() => handleShowPassword("oldPassword")}
-                  />
-                ) : (
-                  <Eye
-                    className="absolute right-3 h-5 w-5 stroke-placeholder hover:cursor-pointer"
-                    onClick={() => handleShowPassword("oldPassword")}
-                  />
+                </div>
+                {errors.old_password && (
+                  <span className="text-11 text-danger-primary">{errors.old_password.message}</span>
                 )}
               </div>
-              {errors.old_password && (
-                <span className="text-11 text-danger-primary">{errors.old_password.message}</span>
-              )}
+            )}
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div className="flex flex-col gap-y-2">
+                <h4 className="text-13">{t("auth.common.password.new_password.label")}</h4>
+                <div className="relative flex items-center rounded-md">
+                  <Controller
+                    control={control}
+                    name="new_password"
+                    rules={{
+                      required: t("common.errors.required"),
+                    }}
+                    render={({ field: { value, onChange } }) => (
+                      <Input
+                        id="new_password"
+                        type={showPassword?.password ? "text" : "password"}
+                        value={value}
+                        placeholder={t("auth.common.password.new_password.placeholder")}
+                        onChange={onChange}
+                        className="w-full"
+                        hasError={Boolean(errors.new_password)}
+                        onFocus={() => setIsPasswordInputFocused(true)}
+                        onBlur={() => setIsPasswordInputFocused(false)}
+                        autoComplete="new-password"
+                      />
+                    )}
+                  />
+                  {showPassword?.password ? (
+                    <EyeOff
+                      className="absolute right-3 h-5 w-5 stroke-placeholder hover:cursor-pointer"
+                      onClick={() => handleShowPassword("password")}
+                    />
+                  ) : (
+                    <Eye
+                      className="absolute right-3 h-5 w-5 stroke-placeholder hover:cursor-pointer"
+                      onClick={() => handleShowPassword("password")}
+                    />
+                  )}
+                </div>
+                {passwordSupport}
+                {errors.new_password && (
+                  <span className="text-11 text-danger-primary">{errors.new_password.message}</span>
+                )}
+                {isNewPasswordSameAsOldPassword && !isPasswordInputFocused && (
+                  <span className="text-11 text-danger-primary">
+                    {t("new_password_must_be_different_from_old_password")}
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-col gap-y-2">
+                <h4 className="text-13">{t("auth.common.password.confirm_password.label")}</h4>
+                <div className="relative flex items-center rounded-md">
+                  <Controller
+                    control={control}
+                    name="confirm_password"
+                    rules={{
+                      required: t("common.errors.required"),
+                    }}
+                    render={({ field: { value, onChange } }) => (
+                      <Input
+                        id="confirm_password"
+                        type={showPassword?.confirmPassword ? "text" : "password"}
+                        placeholder={t("auth.common.password.confirm_password.placeholder")}
+                        value={value}
+                        onChange={onChange}
+                        className="w-full"
+                        hasError={Boolean(errors.confirm_password)}
+                        onFocus={() => setIsRetryPasswordInputFocused(true)}
+                        onBlur={() => setIsRetryPasswordInputFocused(false)}
+                        autoComplete="new-password"
+                      />
+                    )}
+                  />
+                  {showPassword?.confirmPassword ? (
+                    <EyeOff
+                      className="absolute right-3 h-5 w-5 stroke-placeholder hover:cursor-pointer"
+                      onClick={() => handleShowPassword("confirmPassword")}
+                    />
+                  ) : (
+                    <Eye
+                      className="absolute right-3 h-5 w-5 stroke-placeholder hover:cursor-pointer"
+                      onClick={() => handleShowPassword("confirmPassword")}
+                    />
+                  )}
+                </div>
+                {!!confirmPassword && password !== confirmPassword && renderPasswordMatchError && (
+                  <span className="text-13 text-danger-primary">{t("auth.common.password.errors.match")}</span>
+                )}
+              </div>
             </div>
-          )}
-          <div className="grid max-w-[450px] grid-cols-1 gap-6">
-            <div className="flex flex-col gap-y-2">
-              <h4 className="text-13">{t("auth.common.password.new_password.label")}</h4>
-              <div className="relative flex items-center rounded-md">
-                <Controller
-                  control={control}
-                  name="new_password"
-                  rules={{
-                    required: t("common.errors.required"),
-                  }}
-                  render={({ field: { value, onChange } }) => (
-                    <Input
-                      id="new_password"
-                      type={showPassword?.password ? "text" : "password"}
-                      value={value}
-                      placeholder={t("auth.common.password.new_password.placeholder")}
-                      onChange={onChange}
-                      className="w-full"
-                      hasError={Boolean(errors.new_password)}
-                      onFocus={() => setIsPasswordInputFocused(true)}
-                      onBlur={() => setIsPasswordInputFocused(false)}
-                      autoComplete="new-password"
-                    />
-                  )}
-                />
-                {showPassword?.password ? (
-                  <EyeOff
-                    className="absolute right-3 h-5 w-5 stroke-placeholder hover:cursor-pointer"
-                    onClick={() => handleShowPassword("password")}
-                  />
-                ) : (
-                  <Eye
-                    className="absolute right-3 h-5 w-5 stroke-placeholder hover:cursor-pointer"
-                    onClick={() => handleShowPassword("password")}
-                  />
-                )}
-              </div>
-              {passwordSupport}
-              {errors.new_password && (
-                <span className="text-11 text-danger-primary">{errors.new_password.message}</span>
-              )}
-              {isNewPasswordSameAsOldPassword && !isPasswordInputFocused && (
-                <span className="text-11 text-danger-primary">
-                  {t("new_password_must_be_different_from_old_password")}
-                </span>
-              )}
-            </div>
-            <div className="flex flex-col gap-y-2">
-              <h4 className="text-13">{t("auth.common.password.confirm_password.label")}</h4>
-              <div className="relative flex items-center rounded-md">
-                <Controller
-                  control={control}
-                  name="confirm_password"
-                  rules={{
-                    required: t("common.errors.required"),
-                  }}
-                  render={({ field: { value, onChange } }) => (
-                    <Input
-                      id="confirm_password"
-                      type={showPassword?.confirmPassword ? "text" : "password"}
-                      placeholder={t("auth.common.password.confirm_password.placeholder")}
-                      value={value}
-                      onChange={onChange}
-                      className="w-full"
-                      hasError={Boolean(errors.confirm_password)}
-                      onFocus={() => setIsRetryPasswordInputFocused(true)}
-                      onBlur={() => setIsRetryPasswordInputFocused(false)}
-                      autoComplete="new-password"
-                    />
-                  )}
-                />
-                {showPassword?.confirmPassword ? (
-                  <EyeOff
-                    className="absolute right-3 h-5 w-5 stroke-placeholder hover:cursor-pointer"
-                    onClick={() => handleShowPassword("confirmPassword")}
-                  />
-                ) : (
-                  <Eye
-                    className="absolute right-3 h-5 w-5 stroke-placeholder hover:cursor-pointer"
-                    onClick={() => handleShowPassword("confirmPassword")}
-                  />
-                )}
-              </div>
-              {!!confirmPassword && password !== confirmPassword && renderPasswordMatchError && (
-                <span className="text-13 text-danger-primary">{t("auth.common.password.errors.match")}</span>
-              )}
+            <div>
+              <Button variant="primary" size="lg" type="submit" loading={isSubmitting} disabled={isButtonDisabled}>
+                {isSubmitting
+                  ? `${t("auth.common.password.change_password.label.submitting")}`
+                  : t("auth.common.password.change_password.label.default")}
+              </Button>
             </div>
           </div>
-          <div>
-            <Button variant="primary" size="xl" type="submit" loading={isSubmitting} disabled={isButtonDisabled}>
-              {isSubmitting
-                ? `${t("auth.common.password.change_password.label.submitting")}`
-                : t("auth.common.password.change_password.label.default")}
-            </Button>
-          </div>
-        </div>
-      </form>
+        </form>
+      </SettingsSection>
       {isEdgeBackend && <ActiveSessions />}
     </div>
   );

@@ -8,7 +8,8 @@ import { observer } from "mobx-react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 // components
-import { ProfileSettingsHeading } from "@/components/settings/profile/heading";
+import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsSection } from "@/components/settings/section";
 // hooks
 import { useUserProfile } from "@/hooks/store/user";
 import { ReportChartsSetting } from "@/components/insights/chart-picker";
@@ -27,28 +28,17 @@ export const PreferencesProfileSettings = observer(function PreferencesProfileSe
 
   return (
     <div className="size-full">
-      <ProfileSettingsHeading
+      <SettingsHeading
         title={t("account_settings.preferences.heading")}
         description={t("account_settings.preferences.description")}
       />
-      <div className="mt-7 flex w-full flex-col gap-6">
-        <section>
-          <LayoutSetting />
-        </section>
-        <section>
-          <ProfileSettingsDefaultPreferencesList />
-        </section>
-        <section>
-          <ShortcutModeSetting />
-        </section>
-        <section>
-          <ReportChartsSetting />
-        </section>
-        <section className="flex flex-col gap-y-3">
-          <div className="text-h6-medium text-primary">{t("language_and_time")}</div>
-          <ProfileSettingsLanguageAndTimezonePreferencesList />
-        </section>
-      </div>
+      <LayoutSetting />
+      <ProfileSettingsDefaultPreferencesList />
+      <SettingsSection title={t("language_and_time")}>
+        <ProfileSettingsLanguageAndTimezonePreferencesList />
+      </SettingsSection>
+      <ShortcutModeSetting />
+      <ReportChartsSetting />
     </div>
   );
 });

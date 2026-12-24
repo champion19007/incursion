@@ -28,7 +28,8 @@ import { useProject } from "@/hooks/store/use-project";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
 import { ProjectExportService } from "@/services/project/project-export.service";
 // local imports
-import { SettingsBoxedControlItem } from "../settings/boxed-control-item";
+import { SettingsControlItem } from "../settings/control-item";
+import { SETTINGS_CARD } from "../settings/section";
 
 type Props = {
   workspaceSlug: string;
@@ -144,10 +145,8 @@ export const ExportForm = observer(function ExportForm(props: Props) {
       }}
       className="flex flex-col gap-5"
     >
-      <div className="rounded-lg border border-subtle bg-layer-2">
-        {/* Project Selector */}
-        <SettingsBoxedControlItem
-          className="rounded-none border-0 border-b"
+      <div className={SETTINGS_CARD}>
+        <SettingsControlItem
           title={t("workspace_settings.settings.exports.exporting_projects")}
           control={
             <Controller
@@ -179,9 +178,7 @@ export const ExportForm = observer(function ExportForm(props: Props) {
             />
           }
         />
-        {/* Format Selector */}
-        <SettingsBoxedControlItem
-          className="rounded-none border-0 border-b"
+        <SettingsControlItem
           title={t("workspace_settings.settings.exports.format")}
           control={
             <Controller
@@ -207,7 +204,7 @@ export const ExportForm = observer(function ExportForm(props: Props) {
             />
           }
         />
-        <div className="px-4 py-3">
+        <div className="flex justify-end px-4 py-3">
           <Button variant="primary" size="lg" type="submit" loading={exportLoading}>
             {exportLoading ? `${t("workspace_settings.settings.exports.exporting")}...` : t("export")}
           </Button>

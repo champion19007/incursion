@@ -344,7 +344,7 @@ html[data-theme*="dark"] :is([data-popper-placement], [role="menu"][class*="roun
 /* Text with no size of its own reads at 12px, as in a dense work app; components still set theirs. */
 body {
   font-size: 12px;
-  line-height: 1.2;
+  line-height: 1.3;
 }
 
 /* Phones: every text size one step up, so the whole app reads at phone sizes (15px body) and not as

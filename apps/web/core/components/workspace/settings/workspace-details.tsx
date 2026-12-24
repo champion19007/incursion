@@ -18,6 +18,7 @@ import { CustomSelect, Input } from "@plane/ui";
 import { cn, copyUrlToClipboard, getFileURL, validateWorkspaceName } from "@plane/utils";
 // components
 import { WorkspaceImageUploadModal } from "@/components/core/modals/workspace-image-upload-modal";
+import { SETTINGS_CARD } from "@/components/settings/section";
 import { TimezoneSelect } from "@/components/global/timezone-select";
 // hooks
 import { useWorkspace } from "@/hooks/store/use-workspace";
@@ -144,8 +145,8 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
           />
         )}
       />
-      <div className={cn("flex w-full flex-col gap-y-7", { "opacity-60": !isAdmin })}>
-        <div className="flex items-center gap-5">
+      <div className={cn(SETTINGS_CARD, { "opacity-60": !isAdmin })}>
+        <div className="flex items-center gap-4 p-4">
           <div className="flex shrink-0 flex-col gap-1">
             <button type="button" onClick={() => setIsImageUploadModalOpen(true)} disabled={!isAdmin}>
               {workspaceLogo && workspaceLogo !== "" ? (
@@ -164,7 +165,7 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
             </button>
           </div>
           <div className="flex flex-col gap-1">
-            <div className="mb:-my-5 text-h5-semibold leading-6">{watch("name")}</div>
+            <div className="text-16 font-semibold">{watch("name")}</div>
             <button type="button" onClick={handleCopyUrl} className="text-left text-body-xs-regular tracking-tight">{`${
               typeof window !== "undefined" && window.location.origin.replace("http://", "").replace("https://", "")
             }/${currentWorkspace.slug}`}</button>
@@ -186,8 +187,8 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
             )}
           </div>
         </div>
-        <div className="flex flex-col gap-7">
-          <div className="grid w-full max-w-[450px] grid-cols-1 gap-6">
+        <div className="p-4">
+          <div className="grid w-full grid-cols-1 gap-5 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
               <h4 className="text-body-sm-medium text-tertiary">{t("workspace_settings.settings.general.name")}</h4>
               <Controller
@@ -281,7 +282,7 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
           </div>
         </div>
         {isAdmin && (
-          <div className="flex items-center justify-between py-2">
+          <div className="flex justify-end px-4 py-3">
             <Button
               variant="primary"
               size="lg"

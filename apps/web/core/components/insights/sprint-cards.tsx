@@ -14,33 +14,45 @@ import { ganttRows, type TInsights } from "./insights-charts";
 const chartX = (x: number) => 40 + x * 670;
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** One Reports card: a title, a one-line summary and the chart. */
+/** One Reports card: a title, a short note, its key numbers each under a label, and the chart. */
 export function ChartCard({
   title,
   note,
+  facts,
   action,
   children,
 }: {
   title: string;
   note?: ReactNode;
+  facts?: [label: string, value: string | number][];
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-subtle bg-surface-1 p-5">
+    <section className="flex flex-col gap-3 rounded-xl border border-subtle bg-layer-2 p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-14 font-bold text-primary">{title}</h3>
-          {note && <p className="text-12 text-secondary">{note}</p>}
+          <h3 className="text-14 font-semibold text-primary">{title}</h3>
+          {note && <p className="mt-0.5 text-12 text-secondary">{note}</p>}
         </div>
         {action}
       </div>
+      {facts && (
+        <dl className="flex flex-wrap gap-x-8 gap-y-2">
+          {facts.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-12 text-tertiary">{label}</dt>
+              <dd className="text-16 font-semibold text-primary tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {children}
     </section>
   );
 }
 
-/** Shortcut's "› Show table · 14 days" line under a chart. */
+/** Shortcut's "› Show table" line under a chart, with how much the table holds. */
 export function TableToggle({ asTable, onToggle, span }: { asTable: boolean; onToggle: () => void; span: string }) {
   return (
     <button
@@ -49,7 +61,7 @@ export function TableToggle({ asTable, onToggle, span }: { asTable: boolean; onT
       className="flex w-fit items-center gap-1 text-12 text-secondary hover:text-primary"
     >
       <span aria-hidden="true">{asTable ? "⌄" : "›"}</span> {asTable ? "Show chart" : "Show table"}
-      <span className="text-tertiary">· {span}</span>
+      <span className="ml-1 text-tertiary">({span})</span>
     </button>
   );
 }
@@ -106,15 +118,13 @@ export function BurndownCard({
 
   return (
     <ChartCard
-      title={sprint ? `Burndown · ${sprint.name}` : "Burndown"}
-      note={
-        <>
-          Daily · points remaining <b className="text-primary">{remainingNow}</b> of{" "}
-          <b className="text-primary">{Number(report.current.points)}</b> · blocked{" "}
-          <b className="text-primary">{report.current.blocked}</b> · unestimated{" "}
-          <b className="text-primary">{report.current.unestimated}</b>
-        </>
-      }
+      title="Burndown"
+      note={sprint?.name}
+      facts={[
+        ["Points remaining", `${remainingNow} of ${Number(report.current.points)}`],
+        ["Blocked", report.current.blocked],
+        ["Unestimated", report.current.unestimated],
+      ]}
       action={
         <button
           type="button"
@@ -219,8 +229,8 @@ export function BurndownCard({
       )}
       {pace && (
         <p className="text-13 text-primary">
-          {remainingNow} points left · {pace.daysLeft} day{pace.daysLeft === 1 ? "" : "s"} to go · about{" "}
-          {pace.perDay.toFixed(1)} points a day needed
+          {pace.daysLeft} day{pace.daysLeft === 1 ? "" : "s"} to go. Finishing on time needs about{" "}
+          {pace.perDay.toFixed(1)} points a day.
         </p>
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-12 text-secondary">
@@ -260,11 +270,8 @@ export function PointsVelocityCard({ report }: { report: AgileReport }) {
   return (
     <ChartCard
       title="Velocity"
-      note={
-        <>
-          Per sprint · points · average completed <b className="text-primary">{average.toFixed(1)}</b>
-        </>
-      }
+      note="Points planned and completed in each sprint"
+      facts={[["Average completed", average.toFixed(1)]]}
     >
       {sprints.length === 0 ? (
         <SprintNotice>No sprints yet.</SprintNotice>
@@ -388,7 +395,7 @@ export function GanttCard({ cycles }: { cycles: TInsights["cycles"] }) {
   return (
     <ChartCard
       title="Gantt chart"
-      note={gantt ? `Sprints · ${gantt.from} to ${gantt.to}` : "Sprints across their dates"}
+      note={gantt ? `Sprints from ${gantt.from} to ${gantt.to}` : "Sprints across their dates"}
     >
       {!gantt ? (
         <SprintNotice>No sprints with a start and end date yet.</SprintNotice>
@@ -464,20 +471,13 @@ export function BurnupCard({ report, sprintId }: { report: AgileReport; sprintId
   const added = Number(report.current.points) - Number(first);
   return (
     <ChartCard
-      title={sprint ? `Burnup · ${sprint.name}` : "Burnup"}
-      note={
-        <>
-          Daily · scope <b className="text-primary">{Number(report.current.points)}</b> points ·{" "}
-          {added > 0 ? (
-            <>
-              <b className="text-primary">{added}</b> added since the first snapshot
-            </>
-          ) : (
-            "no scope added"
-          )}{" "}
-          · completed <b className="text-primary">{Number(report.current.completed_points)}</b>
-        </>
-      }
+      title="Burnup"
+      note={sprint?.name}
+      facts={[
+        ["Points in scope", Number(report.current.points)],
+        ["Added since the start", Math.max(0, added)],
+        ["Completed", Number(report.current.completed_points)],
+      ]}
     >
       {samples.length === 0 ? (
         <SprintNotice>No daily snapshots yet. Record one from the Burndown chart.</SprintNotice>

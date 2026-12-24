@@ -105,7 +105,7 @@ export const ProjectTemplates = observer(function ProjectTemplates(props: {
         title="Templates"
         description="Ready-made work items, such as a bug report, that fill in the create form so everyone starts the same way."
       />
-      <ul className="flex flex-col divide-y divide-subtle rounded-md border border-subtle">
+      <ul className="flex flex-col divide-y divide-subtle rounded-xl border border-subtle bg-layer-2">
         {templates.length === 0 && <li className="p-4 text-13 text-secondary">No templates yet.</li>}
         {templates.map((template) => (
           <li key={template.id} className="flex items-center gap-3 px-4 py-3">

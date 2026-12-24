@@ -9,6 +9,7 @@ import { observer } from "mobx-react";
 import useSWR from "swr";
 import { STATE_GROUPS } from "@plane/constants";
 import { Button } from "@plane/propel/button";
+import { StatTile } from "@/components/common/stat-tile";
 import { planningButton } from "@/components/planning/styles";
 import { useProject } from "@/hooks/store/use-project";
 import { agileService } from "@/services/agile.service";
@@ -48,25 +49,12 @@ const weekLabel = (start: string) =>
   new Date(`${start}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const csvCell = (value: unknown) => `"${String(value).replaceAll('"', '""')}"`;
 
-/** One headline number. */
-function Tile({ title, value, note }: { title: string; value: string; note: string }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-lg border border-subtle bg-surface-1 p-5">
-      <div className="flex items-baseline gap-1.5">
-        <span className="shrink-0 text-20 font-bold whitespace-nowrap text-primary">{value}</span>
-        <span className="text-13 font-bold text-secondary">{title}</span>
-      </div>
-      <span className="text-12 text-tertiary">{note}</span>
-    </div>
-  );
-}
-
 /** One series as labelled horizontal bars (no legend needed: the heading names it). */
 function Breakdown({ title, rows }: { title: string; rows: TCount[] }) {
   const max = Math.max(1, ...rows.map((row) => row.count));
   return (
-    <section className="flex flex-col gap-2 rounded-lg border border-subtle bg-surface-1 p-5">
-      <h3 className="text-14 font-bold text-primary">{title}</h3>
+    <section className="flex flex-col gap-2 rounded-xl border border-subtle bg-layer-2 p-5">
+      <h3 className="text-14 font-semibold text-primary">{title}</h3>
       {rows.length === 0 && <p className="text-12 text-secondary">Nothing open.</p>}
       <ul className="flex flex-col gap-1.5">
         {rows.slice(0, 8).map((row) => (
@@ -96,10 +84,10 @@ function CumulativeFlow({ flow }: { flow: TInsights["flow"] }) {
   const areas = stackedAreas(flow, 100, 100);
   const empty = flow.every((day) => FLOW_GROUPS.every((group) => day[group] === 0));
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-subtle bg-surface-1 p-5">
+    <section className="flex flex-col gap-3 rounded-xl border border-subtle bg-layer-2 p-5">
       <div>
-        <h3 className="text-14 font-bold text-primary">Cumulative flow</h3>
-        <p className="text-12 text-secondary">Daily · last {flow.length} days · work items by state group</p>
+        <h3 className="text-14 font-semibold text-primary">Cumulative flow</h3>
+        <p className="text-12 text-secondary">Work items in each state group, last {flow.length} days</p>
       </div>
       {!asTable && empty ? (
         <p className="py-6 text-center text-12 text-secondary">No work items in the last {flow.length} days.</p>
@@ -177,9 +165,15 @@ function CumulativeFlow({ flow }: { flow: TInsights["flow"] }) {
 function TimeInState({ rows }: { rows: TInsights["time_in_state"] }) {
   const max = Math.max(1, ...rows.map((row) => row.average));
   return (
-    <section className="flex flex-col gap-2 rounded-lg border border-subtle bg-surface-1 p-5">
-      <h3 className="text-14 font-bold text-primary">Time in state (in progress), last 12 weeks</h3>
+    <section className="flex flex-col gap-2 rounded-xl border border-subtle bg-layer-2 p-5">
+      <h3 className="text-14 font-semibold text-primary">Time in state (in progress), last 12 weeks</h3>
       {rows.length === 0 && <p className="text-12 text-secondary">Nothing left an in-progress state.</p>}
+      {rows.length > 0 && (
+        <p className="flex justify-end gap-2 text-12 text-tertiary" aria-hidden="true">
+          <span className="w-16 text-right">Average</span>
+          <span className="w-16 text-right">Median</span>
+        </p>
+      )}
       <ul className="flex flex-col gap-1.5">
         {rows.map((row) => (
           <li
@@ -194,9 +188,8 @@ function TimeInState({ rows }: { rows: TInsights["time_in_state"] }) {
                 style={{ width: `${(row.average / max) * 100}%` }}
               />
             </span>
-            <span className="w-36 text-right text-primary">
-              {days(row.average)} avg · {days(row.median)} median
-            </span>
+            <span className="w-16 text-right text-primary tabular-nums">{days(row.average)}</span>
+            <span className="w-16 text-right text-secondary tabular-nums">{days(row.median)}</span>
           </li>
         ))}
       </ul>
@@ -266,13 +259,11 @@ export const InsightsPage = observer(function InsightsPage({
     created_completed: (
       <ChartCard
         title="Created and completed"
-        note={
-          <>
-            Weekly · last {insights.weeks.length} weeks · Created{" "}
-            <b className="text-primary">{insights.weeks.reduce((sum, week) => sum + week.created, 0)}</b> · Completed{" "}
-            <b className="text-primary">{insights.weeks.reduce((sum, week) => sum + week.completed, 0)}</b>
-          </>
-        }
+        note={`Each week, last ${insights.weeks.length} weeks`}
+        facts={[
+          ["Created", insights.weeks.reduce((sum, week) => sum + week.created, 0)],
+          ["Completed", insights.weeks.reduce((sum, week) => sum + week.completed, 0)],
+        ]}
       >
         {!asTable && insights.weeks.every((week) => week.created + week.completed === 0) ? (
           <p className="py-6 text-center text-12 text-secondary">
@@ -303,7 +294,7 @@ export const InsightsPage = observer(function InsightsPage({
               <div key={week.start} className="flex h-full flex-1 flex-col justify-end">
                 <div className="flex h-full items-end justify-center gap-0.5">
                   <span
-                    className="w-2.5 rounded-t-sm bg-layer-3"
+                    className="w-2.5 rounded-t-sm bg-accent-primary/30"
                     style={{ height: `${(week.created / weekMax) * 100}%` }}
                     title={`Week of ${week.start}: ${week.created} created`}
                   />
@@ -328,7 +319,7 @@ export const InsightsPage = observer(function InsightsPage({
         )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-12 text-secondary">
           <span className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-sm bg-layer-3" aria-hidden="true" /> Created
+            <span className="size-2.5 rounded-sm bg-accent-primary/30" aria-hidden="true" /> Created
           </span>
           <span className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-sm bg-accent-primary" aria-hidden="true" /> Completed
@@ -341,7 +332,7 @@ export const InsightsPage = observer(function InsightsPage({
     velocity: agile.data ? (
       <PointsVelocityCard report={agile.data} />
     ) : (
-      <ChartCard title="Velocity" note="Per cycle · work items done of scope">
+      <ChartCard title="Velocity" note="Work items done in each cycle">
         {insights.cycles.length === 0 && <SprintNotice>No cycles have started yet.</SprintNotice>}
         <ul className="flex flex-col gap-1.5">
           {insights.cycles.map((cycle) => (
@@ -357,8 +348,10 @@ export const InsightsPage = observer(function InsightsPage({
                   style={{ width: `${cycle.scope ? (cycle.completed / cycle.scope) * 100 : 0}%` }}
                 />
               </span>
-              <span className="w-28 text-right text-primary">
-                {cycle.completed} of {cycle.scope} ·{" "}
+              <span className="w-16 text-right text-secondary tabular-nums">
+                {cycle.completed} of {cycle.scope}
+              </span>
+              <span className="w-10 text-right text-primary tabular-nums">
                 {cycle.scope ? Math.round((cycle.completed / cycle.scope) * 100) : 0}%
               </span>
             </li>
@@ -400,13 +393,12 @@ export const InsightsPage = observer(function InsightsPage({
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
-      <header className="flex shrink-0 flex-col gap-2 px-5 pt-4 pb-3">
+      <header className="flex shrink-0 flex-wrap items-center gap-3 px-5 pt-4 pb-4">
         {/* Inside a project the agile screen already shows the "Reports" title. */}
-        {!projectId && <h1 className="text-18 font-bold">Reports</h1>}
-        <div className="flex flex-wrap items-end gap-3">
+        {!projectId && <h1 className="mr-2 text-20 font-semibold">Reports</h1>}
+        <div className="flex flex-1 flex-wrap items-center gap-2 max-md:contents">
           {!projectId && (
-            <label className="flex flex-col gap-1">
-              <span className="text-11 leading-4 font-semibold text-tertiary">Project</span>
+            <label>
               <select
                 value={chosenProject}
                 onChange={(event) => {
@@ -426,8 +418,7 @@ export const InsightsPage = observer(function InsightsPage({
             </label>
           )}
           {agile.data && agile.data.velocity.length > 0 && (
-            <label className="flex flex-col gap-1">
-              <span className="text-11 leading-4 font-semibold text-tertiary">Sprint</span>
+            <label>
               <select
                 value={sprint}
                 onChange={(event) => setSprint(event.target.value)}
@@ -443,7 +434,7 @@ export const InsightsPage = observer(function InsightsPage({
               </select>
             </label>
           )}
-          <div className="ml-auto flex items-end gap-2">
+          <div className="ml-auto flex items-center gap-2 max-md:ml-0 max-md:basis-full">
             <ChartsMenu />
             <Button variant="secondary" size="lg" onClick={download} disabled={!insights}>
               Download CSV
@@ -457,28 +448,28 @@ export const InsightsPage = observer(function InsightsPage({
           <p className="text-13 text-secondary">Loading…</p>
         ) : (
           <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <Tile title="Completed, last 4 weeks" value={String(throughput)} note="work items" />
-              <Tile
-                title="Cycle time (median)"
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+              <StatTile title="Completed" value={String(throughput)} note="in the last 4 weeks" />
+              <StatTile
+                title="Median cycle time"
                 value={days(insights.cycle_time.median)}
                 note={
                   insights.cycle_time.items
-                    ? `started → done · 85% within ${days(insights.cycle_time.p85)}`
+                    ? `from started to done; 85% within ${days(insights.cycle_time.p85)}`
                     : "nothing finished in 90 days"
                 }
               />
-              <Tile
-                title="Lead time (median)"
+              <StatTile
+                title="Median lead time"
                 value={days(insights.lead_time.median)}
                 note={
                   insights.lead_time.items
-                    ? `created → done · 85% within ${days(insights.lead_time.p85)}`
+                    ? `from created to done; 85% within ${days(insights.lead_time.p85)}`
                     : "nothing finished in 90 days"
                 }
               />
-              <Tile title="Open" value={String(insights.open.total)} note="not done or cancelled" />
-              <Tile title="Stale" value={String(insights.open.stale)} note="open, untouched for 30+ days" />
+              <StatTile title="Open" value={String(insights.open.total)} note="not done or cancelled" />
+              <StatTile title="Stale" value={String(insights.open.stale)} note="open, untouched for 30+ days" />
             </div>
             {on.size === 0 && (
               <p className="rounded-lg border border-subtle p-6 text-center text-13 text-secondary">

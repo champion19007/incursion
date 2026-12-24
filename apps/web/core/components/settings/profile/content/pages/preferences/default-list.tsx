@@ -11,6 +11,7 @@ import { CustomSelect, ToggleSwitch } from "@plane/ui";
 // components
 import { ThemeSwitcher } from "@/components/appearance";
 import { SettingsControlItem } from "@/components/settings/control-item";
+import { SettingsSection } from "@/components/settings/section";
 import { preferences, savePreferences, type TPreferences } from "@/edge/preferences";
 
 const CHOICES: {
@@ -37,29 +38,22 @@ const CHOICES: {
   },
 };
 
-const TOGGLES: {
-  key: "pointerCursors" | "reduceMotion" | "assignSelfOnCreate" | "fadeStaleCards";
-  title: string;
-  description: string;
-}[] = [
-  {
-    key: "pointerCursors",
+const TOGGLES = {
+  pointerCursors: {
     title: "Pointer cursors",
     description: "Show a hand cursor over buttons and other clickable things.",
   },
-  { key: "reduceMotion", title: "Reduce motion", description: "Turn off animations and transitions." },
-  {
-    key: "assignSelfOnCreate",
+  reduceMotion: { title: "Reduce motion", description: "Turn off animations and transitions." },
+  assignSelfOnCreate: {
     title: "Assign to me",
     description: "New work items you create start with you as the assignee. You can still change it before saving.",
   },
-  {
-    key: "fadeStaleCards",
+  fadeStaleCards: {
     title: "Fade stale cards",
     description:
       "Started work items with no update for a week or more fade on boards and lists, more the longer they wait.",
   },
-];
+};
 
 export const ProfileSettingsDefaultPreferencesList = observer(function ProfileSettingsDefaultPreferencesList() {
   const [value, setValue] = useState(preferences);
@@ -77,51 +71,62 @@ export const ProfileSettingsDefaultPreferencesList = observer(function ProfileSe
     }
   };
 
-  return (
-    <div className="flex flex-col gap-y-1">
-      <ThemeSwitcher
-        option={{
-          id: "theme",
-          title: "theme",
-          description: "select_or_customize_your_interface_color_scheme",
-        }}
+  const choiceRow = (key: keyof typeof CHOICES) => {
+    const choice = CHOICES[key];
+    const options = choice.options as Record<string, string>;
+    return (
+      <SettingsControlItem
+        key={key}
+        title={choice.title}
+        description={choice.description}
+        control={
+          <CustomSelect
+            value={value[key]}
+            label={options[value[key]]}
+            onChange={(selected: string) => void change({ [key]: selected } as Partial<TPreferences>)}
+            buttonClassName="border border-subtle"
+            input
+          >
+            {Object.entries(options).map(([option, label]) => (
+              <CustomSelect.Option key={option} value={option}>
+                {label}
+              </CustomSelect.Option>
+            ))}
+          </CustomSelect>
+        }
       />
-      {(Object.keys(CHOICES) as (keyof typeof CHOICES)[]).map((key) => {
-        const choice = CHOICES[key];
-        const options = choice.options as Record<string, string>;
-        return (
-          <SettingsControlItem
-            key={key}
-            title={choice.title}
-            description={choice.description}
-            control={
-              <CustomSelect
-                value={value[key]}
-                label={options[value[key]]}
-                onChange={(selected: string) => void change({ [key]: selected } as Partial<TPreferences>)}
-                buttonClassName="border border-subtle"
-                input
-              >
-                {Object.entries(options).map(([option, label]) => (
-                  <CustomSelect.Option key={option} value={option}>
-                    {label}
-                  </CustomSelect.Option>
-                ))}
-              </CustomSelect>
-            }
-          />
-        );
-      })}
-      {TOGGLES.map((toggle) => (
-        <SettingsControlItem
-          key={toggle.key}
-          title={toggle.title}
-          description={toggle.description}
-          control={
-            <ToggleSwitch value={value[toggle.key]} onChange={(on) => void change({ [toggle.key]: on })} size="sm" />
-          }
+    );
+  };
+
+  const toggleRow = (key: keyof typeof TOGGLES) => (
+    <SettingsControlItem
+      key={key}
+      title={TOGGLES[key].title}
+      description={TOGGLES[key].description}
+      control={<ToggleSwitch value={value[key]} onChange={(on) => void change({ [key]: on })} size="sm" />}
+    />
+  );
+
+  return (
+    <>
+      <SettingsSection title="Appearance">
+        <ThemeSwitcher
+          option={{
+            id: "theme",
+            title: "theme",
+            description: "select_or_customize_your_interface_color_scheme",
+          }}
         />
-      ))}
-    </div>
+        {choiceRow("fontSize")}
+        {toggleRow("pointerCursors")}
+        {toggleRow("reduceMotion")}
+      </SettingsSection>
+      <SettingsSection title="Working in Incursion">
+        {choiceRow("homeView")}
+        {choiceRow("openItemsIn")}
+        {toggleRow("assignSelfOnCreate")}
+        {toggleRow("fadeStaleCards")}
+      </SettingsSection>
+    </>
   );
 });

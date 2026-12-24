@@ -27,8 +27,8 @@ import { CustomErrorComponent } from "./error";
 import { AppProvider } from "./provider";
 // fonts
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect font/style registration
-import "@fontsource-variable/inter";
-import interVariableWoff2 from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import "@fontsource-variable/manrope";
+import manropeVariableWoff2 from "@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url";
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect font/style registration
 import "@fontsource/material-symbols-rounded";
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect font/style registration
@@ -44,7 +44,7 @@ export const links: LinksFunction = () => [
   { rel: "stylesheet", href: globalStyles },
   {
     rel: "preload",
-    href: interVariableWoff2,
+    href: manropeVariableWoff2,
     as: "font",
     type: "font/woff2",
     crossOrigin: "anonymous",
@@ -61,6 +61,8 @@ const STALE_SCRIPT_RECOVERY = `addEventListener("error", function (event) {
   var target = event.target;
   // Only the app's own scripts and stylesheets: a broken image (editor images live under /api/assets/) must not reload the page.
   if (!target || (target.tagName !== "SCRIPT" && target.tagName !== "LINK")) return;
+  // A page loaded ahead of time (lib/preload-pages.ts) that fails is loaded again when it is opened.
+  if (target.hasAttribute("data-ahead")) return;
   var url = target.src || target.href;
   if (!url || url.indexOf("/assets/") === -1) return;
   try {
@@ -151,8 +153,8 @@ const usePageFade = () => {
     if (previous.current === pathname) return;
     previous.current = pathname;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    ref.current?.animate([{ opacity: 0.55 }, { opacity: 1 }], {
-      duration: 240,
+    ref.current?.animate([{ opacity: 0.8 }, { opacity: 1 }], {
+      duration: 120,
       easing: "cubic-bezier(0.32, 0.72, 0, 1)",
     });
   }, [pathname]);

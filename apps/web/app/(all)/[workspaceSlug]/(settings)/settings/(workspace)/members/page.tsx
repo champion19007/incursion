@@ -145,12 +145,12 @@ const WorkspaceMembersSettingsPage = observer(function WorkspaceMembersSettingsP
         })}
       >
         <div className="flex items-center justify-between gap-4 pb-3.5 max-md:flex-col max-md:items-stretch max-md:gap-3">
-          <h4 className="flex items-center gap-2.5 text-h3-medium max-md:self-start">
+          <h1 className="flex items-center gap-2.5 text-24 font-semibold max-md:hidden">
             {t("workspace_settings.settings.members.title")}
             {workspaceMemberIds && workspaceMemberIds.length > 0 && (
               <CountChip count={workspaceMemberIds.length} className="m-auto h-5" />
             )}
-          </h4>
+          </h1>
           <div className="flex items-center gap-2 max-md:flex-wrap">
             <div className="flex items-center gap-1.5 rounded-md border border-subtle bg-surface-1 px-2.5 py-1.5 max-md:w-full">
               <SearchIcon className="h-3.5 w-3.5 text-placeholder" />

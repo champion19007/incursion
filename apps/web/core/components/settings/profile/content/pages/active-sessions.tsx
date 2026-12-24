@@ -7,7 +7,7 @@
 import useSWR from "swr";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { ProfileSettingsHeading } from "@/components/settings/profile/heading";
+import { SETTINGS_CARD, SettingsSection } from "@/components/settings/section";
 
 type TSession = { id: string; method: string; device: string; createdAt: number; current: boolean };
 
@@ -41,9 +41,8 @@ export function ActiveSessions() {
 
   const others = (sessions.data ?? []).filter((session) => !session.current);
   return (
-    <div className="mt-10 flex flex-col gap-3">
-      <ProfileSettingsHeading title="Active sessions" />
-      <ul className="flex flex-col divide-y divide-subtle rounded-md border border-subtle">
+    <SettingsSection title="Active sessions" description="Where you are signed in." card={false}>
+      <ul className={SETTINGS_CARD}>
         {(sessions.data ?? []).map((session) => (
           <li key={session.id} className="flex items-center justify-between gap-4 px-4 py-3">
             <div className="flex flex-col">
@@ -69,7 +68,7 @@ export function ActiveSessions() {
         ))}
       </ul>
       {others.length > 1 && (
-        <div>
+        <div className="mt-3">
           <Button
             variant="secondary"
             size="sm"
@@ -79,6 +78,6 @@ export function ActiveSessions() {
           </Button>
         </div>
       )}
-    </div>
+    </SettingsSection>
   );
 }

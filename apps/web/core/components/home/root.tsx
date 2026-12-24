@@ -25,6 +25,7 @@ import { GettingStarted } from "./getting-started";
 import { MyActivityPanel } from "./my-work/activity";
 import { MyChecklistPanel } from "./my-work/checklist";
 import { MyOpenWorkPanel, UpcomingDuePanel } from "./my-work/root";
+import { HOME_CARD } from "./my-work/shared";
 import { homeLayout, readPanels, savePanels, togglePanel, type THomePanel } from "./panels";
 import { PageHelp } from "@/components/tutorials/page-help";
 import { startPractice } from "@/components/tutorials/tutorial-host";
@@ -37,8 +38,7 @@ import { HomePeekOverviewsRoot } from "../issues/peek-overview/peek-overviews";
 // Grid columns by how many columns the shown panels need on the widest screens: three at 1280px and
 // up, two from 768px (Activity drops below, full width), one on phones.
 const GRID_CLASS: Record<number, string> = { 2: "md:grid-cols-2", 3: "md:grid-cols-2 xl:grid-cols-3" };
-// Sections sit on the page without cards, so the space between them does the separating.
-const GAP = "gap-x-10 gap-y-8";
+const GAP = "gap-4";
 // Activity fills the height of the columns beside it and scrolls inside itself; alone or below the
 // other panels it gets a fixed height.
 const ACTIVITY_CLASS: Record<number, { wrapper: string; panel: string }> = {
@@ -50,9 +50,9 @@ const ACTIVITY_CLASS: Record<number, { wrapper: string; panel: string }> = {
   },
 };
 
-/** The older widgets keep their own headers; they sit on the page like the other sections. */
+/** The older widgets keep their own headers inside the same card as the other sections. */
 function WidgetCard({ children }: { children: React.ReactNode }) {
-  return <div className="min-w-0">{children}</div>;
+  return <div className={cn("min-w-0 py-3", HOME_CARD)}>{children}</div>;
 }
 
 /** Instance admins only (the endpoint answers 403 to everyone else): invitations, emailed sign-in
@@ -163,7 +163,7 @@ const HomePanels = observer(function HomePanels({ workspaceSlug, user }: { works
       ) : (
         <div className={cn("grid flex-1 grid-cols-1", GAP, GRID_CLASS[layout.columnCount])}>
           {layout.columns.map((column) => (
-            <div key={column.join()} className="flex min-w-0 flex-col gap-8">
+            <div key={column.join()} className="flex min-w-0 flex-col gap-4">
               {column.map((panel) => (
                 <Fragment key={panel}>{panels[panel]}</Fragment>
               ))}

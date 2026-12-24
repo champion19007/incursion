@@ -41,8 +41,9 @@ const useGroupOf = () => {
   return (item: TMyWorkItem) => getStateById(item.state_id)?.group ?? item.state__group;
 };
 
-/** One line, as in Linear's lists: state, identifier, title, then the project and due date. Every row
- * is the person's own work, so it shows no assignees. */
+/** One line, as in Linear's lists: state, identifier, title, then the due date, with the project
+ * name only where the panel is wide enough to leave the title whole. Every row is the person's own work, so it
+ * shows no assignees. */
 const WorkItemRow = observer(function WorkItemRow({
   item,
   workspaceSlug,
@@ -69,8 +70,10 @@ const WorkItemRow = observer(function WorkItemRow({
           className="size-3.5 flex-shrink-0"
         />
         <span className="w-16 flex-shrink-0 truncate text-12 text-tertiary tabular-nums">{identifier(item)}</span>
-        <span className="min-w-0 flex-1 truncate text-13 text-primary">{item.name}</span>
-        <span className="hidden max-w-[35%] flex-shrink truncate text-12 text-tertiary sm:block">
+        <span className="min-w-0 flex-1 truncate text-13 text-primary" title={item.name}>
+          {item.name}
+        </span>
+        <span className="hidden max-w-[35%] flex-shrink truncate text-12 text-tertiary @lg:block">
           {getProjectById(item.project_id)?.name}
         </span>
         <DueDateChip date={item.target_date} />

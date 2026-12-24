@@ -92,6 +92,13 @@ export const WorkspaceMembersListItem = observer(function WorkspaceMembersListIt
 
   if (isEmpty(columns)) return <MembersLayoutLoader />;
 
+  const members = (memberDetails?.filter((member): member is IWorkspaceMember => member !== null) ??
+    []) as unknown as RowData[];
+  // Not every server sends these two: leave a column out when nobody has a value for it.
+  const hidden = new Set<string>();
+  if (!members.some(({ member }) => member.last_login_medium)) hidden.add("Authentication");
+  if (!members.some(({ member }) => member.joining_date)) hidden.add("Joining date");
+
   return (
     <div className="grid border-t border-subtle">
       {removeMemberModal && (
@@ -107,10 +114,12 @@ export const WorkspaceMembersListItem = observer(function WorkspaceMembersListIt
       )}
       <Table<RowData>
         // Phones have room for the name and the role; the rest is on wider screens.
-        columns={isPhone ? columns.filter(({ key }) => ["Full name", "Account type"].includes(key)) : columns}
-        data={
-          (memberDetails?.filter((member): member is IWorkspaceMember => member !== null) ?? []) as unknown as RowData[]
+        columns={
+          isPhone
+            ? columns.filter(({ key }) => ["Full name", "Account type"].includes(key))
+            : columns.filter(({ key }) => !hidden.has(key))
         }
+        data={members}
         keyExtractor={(rowData) => rowData?.member.id ?? ""}
         tHeadClassName="border-b border-subtle"
         thClassName="text-left font-medium divide-x-0 text-placeholder"

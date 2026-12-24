@@ -801,7 +801,7 @@ export const isFiltersApplied = (filters: IIssueFilterOptions): boolean =>
  */
 export const calculateIdentifierWidth = (projectIdentifierLength: number, maxSequenceId: number): number => {
   const sequenceDigits = Math.max(1, Math.floor(Math.log10(maxSequenceId)) + 1);
-  return projectIdentifierLength * 7 + 7 + sequenceDigits * 7; // project identifier chars + dash + sequence digits
+  return projectIdentifierLength * 9 + 6 + sequenceDigits * 7; // project identifier chars + dash + sequence digits
 };
 
 export type TGetScopeMemberIdsResult = {

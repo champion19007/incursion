@@ -163,6 +163,7 @@ export const ProjectRecurringItems = observer(function ProjectRecurringItems(pro
   return (
     <section className="space-y-4">
       <SettingsHeading
+        variant="section"
         title="Recurring work items"
         description='Create work items automatically on a schedule, e.g. "every Monday: standup notes" or "every month on the 1st: billing check".'
       />
@@ -216,7 +217,7 @@ export const ProjectRecurringItems = observer(function ProjectRecurringItems(pro
       ) : items.length === 0 ? (
         <p className="text-13 text-tertiary">No recurring work items configured yet.</p>
       ) : (
-        <div className="divide-y divide-subtle rounded-md border border-subtle">
+        <div className="divide-y divide-subtle rounded-xl border border-subtle bg-layer-2">
           {items.map((item) => (
             <div key={item.id} className="flex flex-col justify-between gap-3 px-4 py-3 sm:flex-row sm:items-center">
               <div className="flex min-w-0 items-center gap-2.5">

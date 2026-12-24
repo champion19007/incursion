@@ -6,29 +6,15 @@
 
 // plane imports
 import { cn } from "@plane/utils";
+// local imports
+import { SettingsControlItem } from "./control-item";
+import { SETTINGS_CARD } from "./section";
 
-type Props = {
-  className?: string;
-  control?: React.ReactNode;
-  description?: React.ReactNode;
-  title: React.ReactNode;
-};
-
-export function SettingsBoxedControlItem(props: Props) {
-  const { className, control, description, title } = props;
-
+/** A setting in a card of its own. */
+export function SettingsBoxedControlItem({ className, ...item }: React.ComponentProps<typeof SettingsControlItem>) {
   return (
-    <div
-      className={cn(
-        "flex w-full flex-col items-start gap-4 rounded-lg border border-subtle bg-layer-2 px-4 py-3 md:flex-row md:items-center md:justify-between md:gap-8",
-        className
-      )}
-    >
-      <div className="flex flex-col gap-1.5">
-        <h4 className="text-body-sm-medium text-primary">{title}</h4>
-        {description && <p className="text-caption-md-regular text-tertiary">{description}</p>}
-      </div>
-      {control && <div className="shrink-0">{control}</div>}
+    <div className={cn(SETTINGS_CARD, className)}>
+      <SettingsControlItem {...item} />
     </div>
   );
 }

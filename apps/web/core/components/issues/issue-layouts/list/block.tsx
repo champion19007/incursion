@@ -22,6 +22,8 @@ import { Spinner, ControlLink, Row } from "@plane/ui";
 import { cn, generateWorkItemLink } from "@plane/utils";
 // components
 import { MultipleSelectEntityAction } from "@/components/core/multiple-select";
+import { PriorityDropdown } from "@/components/dropdowns/priority";
+import { StateDropdown } from "@/components/dropdowns/state/dropdown";
 import { IssueProperties } from "@/components/issues/issue-layouts/properties";
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
 // hooks
@@ -56,6 +58,14 @@ interface IssueBlockProps {
   canDrag: boolean;
   isEpic?: boolean;
 }
+
+// Priority and state sit in fixed squares, so every title in the list starts at the same place.
+const ROW_ICON = "grid size-6 shrink-0 place-items-center";
+
+const keepRowClosed = (event: MouseEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
+};
 
 export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
   const {
@@ -231,7 +241,7 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
           <>
             <div className="flex w-full gap-2 truncate">
               <div className="flex flex-grow items-center gap-0.5 truncate">
-                <div className="flex items-center gap-1" style={isSubIssue ? { marginLeft } : {}}>
+                <div className="flex items-center gap-1.5 pr-1.5" style={isSubIssue ? { marginLeft } : {}}>
                   {/* select checkbox */}
                   {projectId && canSelectIssues && !isEpic && (
                     <Tooltip
@@ -260,8 +270,29 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
                       </div>
                     </Tooltip>
                   )}
+                  {displayProperties?.priority && (
+                    // oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions
+                    <div
+                      // "No priority" is on most rows, so it stays faint until pointed at.
+                      className={cn(
+                        ROW_ICON,
+                        (!issue.priority || issue.priority === "none") &&
+                          "opacity-30 focus-within:opacity-100 hover:opacity-100"
+                      )}
+                      onClick={keepRowClosed}
+                    >
+                      <PriorityDropdown
+                        value={issue.priority}
+                        onChange={(priority) => void updateIssue?.(issue.project_id, issue.id, { priority })}
+                        disabled={!canEditIssueProperties}
+                        buttonVariant="transparent-without-text"
+                        renderByDefault={isMobile}
+                        showTooltip
+                      />
+                    </div>
+                  )}
                   {displayProperties && (displayProperties.key || displayProperties.issue_type) && (
-                    <div className="flex-shrink-0" style={{ minWidth: `${keyMinWidth}px` }}>
+                    <div className="flex-shrink-0 tabular-nums" style={{ minWidth: `${keyMinWidth}px` }}>
                       {issue.project_id && (
                         <IssueIdentifier
                           issueId={issueId}
@@ -291,6 +322,21 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
                       </button>
                     )}
                   </div>
+
+                  {displayProperties?.state && (
+                    // oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions
+                    <div className={ROW_ICON} onClick={keepRowClosed}>
+                      <StateDropdown
+                        value={issue.state_id}
+                        onChange={(stateId) => void updateIssue?.(issue.project_id, issue.id, { state_id: stateId })}
+                        projectId={issue.project_id ?? undefined}
+                        disabled={!canEditIssueProperties}
+                        buttonVariant="transparent-without-text"
+                        renderByDefault={isMobile}
+                        showTooltip
+                      />
+                    </div>
+                  )}
 
                   {issue?.tempId !== undefined && (
                     <div className="absolute top-0 left-0 z-[99999] h-full w-full animate-pulse bg-surface-1/20" />
@@ -329,7 +375,7 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
                     issue={issue}
                     isReadOnly={!canEditIssueProperties}
                     updateIssue={updateIssue}
-                    displayProperties={displayProperties}
+                    displayProperties={displayProperties && { ...displayProperties, state: false, priority: false }}
                     activeLayout="List"
                     isEpic={isEpic}
                   />

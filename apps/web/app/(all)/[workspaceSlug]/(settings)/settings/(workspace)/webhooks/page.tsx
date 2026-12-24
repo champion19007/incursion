@@ -55,7 +55,7 @@ function WebhooksListPage({ params }: Route.ComponentProps) {
   }, [showCreateWebhookModal, webhookSecretKey, clearSecretKey]);
 
   if (workspaceUserInfo && !canPerformWorkspaceAdminActions) {
-    return <NotAuthorizedView section="settings" className="h-auto" />;
+    return <NotAuthorizedView />;
   }
 
   if (!webhooks) return <WebhookSettingsLoader />;

@@ -41,7 +41,7 @@ function SectionsSettingsPage() {
   );
 
   if (workspaceUserInfo && !canPerformProjectMemberActions) {
-    return <NotAuthorizedView section="settings" isProjectView className="h-auto" />;
+    return <NotAuthorizedView />;
   }
 
   return (

@@ -39,7 +39,7 @@ function MembersSettingsPage({ params }: Route.ComponentProps) {
   const canPerformProjectMemberActions = isProjectMemberOrAdmin || isWorkspaceAdmin;
 
   if (workspaceUserInfo && !canPerformProjectMemberActions) {
-    return <NotAuthorizedView section="settings" isProjectView className="h-auto" />;
+    return <NotAuthorizedView />;
   }
 
   return (

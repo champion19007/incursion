@@ -52,7 +52,7 @@ function AutomationSettingsPage({ params }: Route.ComponentProps) {
   const pageTitle = projectDetails?.name ? `${projectDetails?.name} - Automations` : undefined;
 
   if (workspaceUserInfo && !canPerformProjectAdminActions) {
-    return <NotAuthorizedView section="settings" isProjectView className="h-auto" />;
+    return <NotAuthorizedView />;
   }
 
   return (

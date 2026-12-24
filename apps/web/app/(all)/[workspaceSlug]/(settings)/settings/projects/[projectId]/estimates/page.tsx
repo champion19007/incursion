@@ -28,7 +28,7 @@ function EstimatesSettingsPage({ params }: Route.ComponentProps) {
   const canPerformProjectAdminActions = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.PROJECT);
 
   if (workspaceUserInfo && !canPerformProjectAdminActions) {
-    return <NotAuthorizedView section="settings" isProjectView className="h-auto" />;
+    return <NotAuthorizedView />;
   }
 
   return (

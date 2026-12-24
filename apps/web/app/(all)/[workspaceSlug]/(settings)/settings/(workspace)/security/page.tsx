@@ -21,7 +21,7 @@ function SecurityPage() {
   const { workspaceUserInfo, allowPermissions } = useUserPermissions();
   const isAdmin = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.WORKSPACE);
 
-  if (workspaceUserInfo && !isAdmin) return <NotAuthorizedView section="settings" className="h-auto" />;
+  if (workspaceUserInfo && !isAdmin) return <NotAuthorizedView />;
 
   return (
     <SettingsContentWrapper hugging>

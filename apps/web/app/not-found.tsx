@@ -6,7 +6,8 @@
 
 import Link from "next/link";
 // ui
-import { Button } from "@plane/propel/button";
+import { getButtonStyling } from "@plane/propel/button";
+import { StatusPage } from "@/components/common/status-page";
 // types
 import type { Route } from "./+types/not-found";
 
@@ -17,28 +18,17 @@ export const meta: Route.MetaFunction = () => [
 
 function PageNotFound() {
   return (
-    <div className={`h-screen w-full overflow-hidden bg-surface-1`}>
-      <div className="grid h-full place-items-center p-4">
-        <div className="space-y-8 text-center">
-          <p className="text-h1-semibold text-tertiary" aria-hidden="true">
-            404
-          </p>
-          <div className="space-y-2">
-            <h3 className="text-16 font-semibold">Page not found</h3>
-            <p className="text-13 text-secondary">
-              This page doesn&apos;t exist. The link may be wrong, or the page was moved or deleted.
-            </p>
-          </div>
-          <Link href="/">
-            <span className="flex justify-center">
-              <Button variant="secondary" size="lg">
-                Go to Home
-              </Button>
-            </span>
-          </Link>
-        </div>
-      </div>
-    </div>
+    <main className="h-screen w-full">
+      <StatusPage
+        scene="missing"
+        title="Page not found"
+        description="The link may be wrong, or the page was moved or deleted."
+      >
+        <Link href="/" className={getButtonStyling("primary", "lg")}>
+          Go to home
+        </Link>
+      </StatusPage>
+    </main>
   );
 }
 

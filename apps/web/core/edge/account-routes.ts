@@ -32,9 +32,11 @@ const inviteRefusal = (error: EdgeHttpError) => {
 };
 
 route("GET", "/api/instances", async (_request, context) => {
-  const auth = await context.api
-    .authConfig()
-    .catch(() => ({ allowSignup: false, googleEnabled: false, githubEnabled: false, gitlabEnabled: false }));
+  const auth = await context.api.authConfig().catch((error) => {
+    // No reply at all, and none saved from before: the app says that it can't connect.
+    if (!(error instanceof EdgeHttpError)) throw error;
+    return { allowSignup: false, googleEnabled: false, githubEnabled: false, gitlabEnabled: false };
+  });
   return {
     instance: {
       id: "edge",

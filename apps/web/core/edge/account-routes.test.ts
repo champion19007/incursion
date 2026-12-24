@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { handleEdgeRequest, toEdgeRequest } from "./adapter";
 import type { TEdgeContext } from "./router";
+import { EdgeHttpError } from "./session";
 import { createTestEdge } from "./test-utils";
 
 const call = async (context: TEdgeContext, method: string, url: string, body?: unknown) => {
@@ -24,6 +25,14 @@ describe("signing in and inviting on edge", () => {
     expect((await call(context, "POST", "/auth/forgot-password/", { email: "" })).status).toBe(400);
     expect((await call(context, "POST", "/auth/forgot-password/", { email: "bob@example.com" })).status).toBe(201);
     expect(signInLinks).toEqual(["bob@example.com"]);
+  });
+
+  it("opens the app when the server answers with an error, and says so when it does not answer", async () => {
+    const { context } = await createTestEdge();
+    context.api.authConfig = () => Promise.reject(new EdgeHttpError(500, {}));
+    expect((await call(context, "GET", "/api/instances/")).data.config).toMatchObject({ enable_signup: false });
+    context.api.authConfig = () => Promise.reject(new TypeError("Failed to fetch"));
+    expect((await call(context, "GET", "/api/instances/")).status).toBe(500);
   });
 
   it("shows the GitHub and Google buttons only when the Worker has them configured", async () => {

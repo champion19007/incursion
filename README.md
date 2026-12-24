@@ -203,32 +203,10 @@ incursion restore   # goes back to a backup you name
 - [AI agent](docs/ai-agent.md): using it with your own key
 - [MCP server](docs/mcp.md): connecting an AI tool
 
-## How it's built
+## Give it a star
 
-Incursion is a React app and one Cloudflare Worker. Self-hosted installs run the same Worker on
-[workerd](https://github.com/cloudflare/workerd), Cloudflare's open-source runtime.
-
-```mermaid
-flowchart LR
-  subgraph Browser
-    UI["React app"] <--> Copy[("Local copy<br/>SQLite")]
-  end
-  Copy <-->|"Live sync"| Worker["Cloudflare Worker"]
-  Worker <--> Workspace[("One SQLite database<br/>per workspace")]
-  Worker <--> Accounts[("Accounts and<br/>sessions")]
-  Worker <--> Files[("Files and<br/>backups")]
-```
-
-An edit is applied to the local copy first, then sent to the workspace's database, which checks permissions
-and passes it on to everyone who can see it. Edits made offline are sent when you reconnect.
-
-| Folder                                     | What's in it                                           |
-| ------------------------------------------ | ------------------------------------------------------ |
-| [`apps/web`](apps/web)                     | The app people use, written in React and TypeScript.   |
-| [`apps/edge`](apps/edge)                   | The whole backend: the Worker and its Durable Objects. |
-| [`apps/edge/selfhost`](apps/edge/selfhost) | What the backend needs to run on your own server.      |
-| [`packages/edge-sync`](packages/edge-sync) | The sync code shared by the browser and the server.    |
-| [`deploy`](deploy)                         | The Docker install and the Helm chart.                 |
+If you use Incursion or like it, please [star this repository](https://github.com/champion19007/incursion). It
+helps other teams find it.
 
 ## Contributing
 

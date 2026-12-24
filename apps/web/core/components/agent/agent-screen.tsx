@@ -350,6 +350,15 @@ export const AgentScreen = observer(function AgentScreen() {
           </p>
         );
       }
+      case "failed":
+        return (
+          <p className="flex items-start gap-2 text-13 leading-5 text-secondary">
+            <CircleAlert className="mt-[3px] size-3.5 shrink-0 text-danger-secondary" aria-hidden />
+            <span className="min-w-0 break-words">
+              {toolTitle(entry.tool)} failed: {entry.message}
+            </span>
+          </p>
+        );
       case "approval":
         return <Approval entry={entry} onDecide={(answers) => chat.decide(entry, answers, options)} />;
       case "error":

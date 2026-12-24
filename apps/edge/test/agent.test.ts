@@ -234,8 +234,9 @@ describe("AI agent", () => {
     companies(() => claude([{ type: "tool_use", id: "call_1", name: "create_work_item", input }], "tool_use"));
     const history = historyOf(await ask(p.outsider, { model: "claude-opus-5-6", message: "Add it" }));
     const sent = companies(() => claude([{ type: "text", text: "No." }], "end_turn"));
-    await ask(p.outsider, { model: "claude-opus-5-6", history, decisions: { call_1: true } });
+    const events = await ask(p.outsider, { model: "claude-opus-5-6", history, decisions: { call_1: true } });
     expect(sent[0]!.body.messages.at(-1).content[0].is_error).toBe(true);
+    expect(events).toContainEqual({ type: "failed", name: "create_work_item", message: expect.any(String) });
     expect(await titles()).not.toContain("From outside");
   });
 

@@ -65,6 +65,25 @@ describe("AgentChat", () => {
     expect(sent(1)).toMatchObject({ history: ["said", "asked"], decisions: { a: true, b: false } });
   });
 
+  it("shows a failed change as failed, not among what was done", async () => {
+    const failed = { type: "failed", name: "create_pull_request", message: "No" };
+    serve(
+      stream([
+        { type: "tool", name: "create_work_item" },
+        { type: "tool", name: "create_pull_request" },
+        failed,
+        { type: "tool", name: "create_pull_request" },
+        failed,
+        { type: "done" },
+      ])
+    );
+    const chat = new AgentChat("demo");
+    chat.send("Hi", options);
+    await settled(chat);
+    const shown = { kind: "failed", tool: "create_pull_request", message: "No" };
+    expect(chat.entries.slice(1)).toEqual([{ kind: "looked", tools: ["create_work_item"] }, shown, shown]);
+  });
+
   it("drops a half answer on an error, and tries again from the history", async () => {
     const sent = serve(
       stream([

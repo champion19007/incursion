@@ -61,6 +61,8 @@ export type TAgentEvent =
   /** The finished text of one step, as safe HTML, in place of its `text` events. */
   | { type: "answer"; html: string }
   | { type: "tool"; name: string }
+  /** The change of the last `tool` event failed. The model may still say that it worked. */
+  | { type: "failed"; name: string; message: string }
   /** To add to the history, in order. */
   | { type: "history"; messages: unknown[] }
   /** The turn waits here; the next request carries the person's decisions. */
@@ -121,6 +123,8 @@ export const runAgent = async (
         // oxlint-disable-next-line no-await-in-loop -- a later change may build on an earlier one
         const { content, isError } = await callTool(context, entry.tool, input);
         const text = content[0]!.text;
+        if (isError && needsApproval(call))
+          emit({ type: "failed", name: call.name, message: text.replace(/^Error: /, "") });
         results.push({
           id: call.id,
           text:

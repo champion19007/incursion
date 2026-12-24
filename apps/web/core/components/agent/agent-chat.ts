@@ -16,6 +16,7 @@ export type TEntry =
   /** `html` replaces `text` once the answer is finished; the server makes it, with raw HTML escaped. */
   | { kind: "agent"; text: string; html?: string }
   | { kind: "looked"; tools: string[] }
+  | { kind: "failed"; tool: string; message: string }
   | { kind: "approval"; calls: TCall[]; decisions: Record<string, boolean> }
   | { kind: "error"; code: string; message: string };
 
@@ -23,6 +24,7 @@ type TEvent =
   | { type: "text"; text: string }
   | { type: "answer"; html: string }
   | { type: "tool"; name: string }
+  | { type: "failed"; name: string; message: string }
   | { type: "history"; messages: unknown[] }
   | { type: "approval"; calls: TCall[] }
   | { type: "error"; code: string; message: string }
@@ -162,6 +164,11 @@ export class AgentChat {
       } else if (event.type === "tool") {
         if (last?.kind === "looked") last.tools.push(event.name);
         else this.entries.push({ kind: "looked", tools: [event.name] });
+      } else if (event.type === "failed") {
+        // Its "tool" event came just before, and would read as done.
+        if (last?.kind === "looked" && last.tools.length > 1) last.tools.pop();
+        else this.entries.pop();
+        this.entries.push({ kind: "failed", tool: event.name, message: event.message });
       } else if (event.type === "history") {
         this.history.push(...event.messages);
         this.unsent = {};

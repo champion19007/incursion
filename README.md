@@ -5,125 +5,132 @@
   </picture>
 </h1>
 
-<p align="center"><b>The project tracker you own.</b></p>
+<p align="center"><b>A team's tasks, code reviews, docs and goals in one place, with a running count of what's left.</b></p>
 
 <p align="center">
+  <a href="https://incursion-site.champion19007.workers.dev"><b>Website</b></a> ·
   <a href="https://incursion-edge.champion19007.workers.dev"><b>Open the app</b></a> ·
-  <a href="#what-you-can-do"><b>Features</b></a> ·
   <a href="#try-it-on-your-computer"><b>Try it</b></a> ·
   <a href="#put-it-online"><b>Host it yourself</b></a> ·
   <a href="CONTRIBUTING.md"><b>Contribute</b></a>
 </p>
 
 <p align="center">
-  <a href="LICENSE.txt"><img src="https://img.shields.io/badge/license-AGPL--3.0-111111" alt="License: AGPL-3.0"></a>
-</p>
-
-<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/board-dark.webp">
-    <img src="docs/screenshots/board-light.webp" alt="A project board in Incursion: work item cards in columns, one for each state" width="100%">
+    <img src="docs/screenshots/board.webp" alt="A sprint board in Incursion: cards in Backlog, Todo, In Progress and In Review, with dates, people and labels" width="100%">
   </picture>
 </p>
 
-Incursion is an open-source alternative to Jira and Linear, with sprints, code reviews, docs and goals
-in the same app. Use our cloud, or run it free on your own server.
+Incursion is an open-source project tracker for software teams. Use our cloud, or run it free on your own
+server.
 
-- **It opens from a local copy.** Your workspace is kept in the browser, so boards and lists don't wait
-  for the network. Changes reach your team live.
+- **Boards open straight away.** Your workspace is kept in the browser, so nothing waits for the network.
+  Changes reach your team live.
 - **There's no database server to look after.** Each workspace is its own small SQLite database.
-- **It's yours.** Incursion is free software under the AGPL. Run it with Docker, on Kubernetes or in your
-  own Cloudflare account.
+- **You can keep it.** It's free software under the AGPL. Run it with Docker, on Kubernetes or in your own
+  Cloudflare account.
 
-## What you can do
+## Follow one bug through it
 
-### Track the work
+The pictures show Harbour Ferries, a company we made up. Its booking team has a bug: two people can both
+pay for the last car space on the same boat.
 
-Write up tasks, bugs and stories with files, checklists, sub-items and comments. Mark what blocks what.
-Look at the same work as a list, board, calendar, table or timeline, then save the filter and share it.
+### The task says what's wrong
+
+Write up what happens now and what fixed looks like. Split it into sub-items, attach files, mark what
+blocks it and settle questions in the comments.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/list-dark.webp">
-  <img src="docs/screenshots/list.webp" alt="A project's work items in a list, grouped by state, with priority, assignee and labels on each row" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/task-dark.webp">
+  <img src="docs/screenshots/task.webp" alt="The task 'Hold seats for ten minutes while someone pays', with its description, sub-items and properties" width="100%">
 </picture>
 
-### See every pull request in one place
+### The pull request is linked to it
 
-Reviews is a board of the pull requests in your connected repositories, from GitHub, GitLab, Bitbucket,
-Gitea and Gogs. They move from Waiting for review to Changes requested, Approved and Done.
-
-Add your username and Incursion marks the ones where it's your turn: to review, make changes, fix the
-checks or merge. Name a work item in a pull request, such as `WEB-42`, and the two are linked. Opening the
-pull request starts the work item, and merging it finishes it.
-
-Reviews runs on webhooks, so it needs no access token for your code. You read the diff and merge on the
-code host, one click away.
+Name a task in a pull request, such as `BOOK-1`, and the two are linked. Opening the pull request starts the
+task, and merging it finishes it. **Reviews** puts every open pull request on one board and marks the ones
+waiting for you. It works with GitHub, GitLab, Bitbucket, Gitea and Gogs, and needs no access token for your code.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/reviews-dark.webp">
-  <img src="docs/screenshots/reviews.webp" alt="The Reviews board: pull requests in lanes by review stage, with their reviewers, check results and linked work items" width="100%">
+  <img src="docs/screenshots/reviews.webp" alt="The Reviews board: pull requests in lanes by review stage, with check results, reviewers and whose turn it is" width="100%">
 </picture>
 
-### Plan it, and know what it costs
+### The sprint shows what's left
+
+Progress and the burndown are counted from the work itself. When a sprint ends, unfinished work moves to the
+next one.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/sprint-dark.webp">
+  <img src="docs/screenshots/sprint.webp" alt="Sprint 14, with its progress, burndown chart and how much each person has finished" width="100%">
+</picture>
+
+### The objective shows why it matters
+
+Group epics from any project under one objective, with an owner, milestones and a health update. This bug sits
+under "Booking is quicker than phoning".
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/objectives-dark.webp">
+  <img src="docs/screenshots/objectives.webp" alt="Three objectives with their health, progress, epics and milestones" width="100%">
+</picture>
+
+## The rest of the toolbox
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h4>Sprints</h4>
-      <p>Plan in cycles, with progress and a burndown chart. Unfinished work moves to the next cycle when one ends.</p>
-      <img src="docs/screenshots/cycles.webp" alt="The cycles page, with the active sprint's progress, burndown chart and assignees">
+      <h4>Docs</h4>
+      <p>Specs, notes and decisions beside the work they describe. Write together, live, and look back at earlier versions.</p>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/doc-dark.webp">
+        <img src="docs/screenshots/doc.webp" alt="A doc called 'How seat holds work'">
+      </picture>
     </td>
     <td width="50%" valign="top">
-      <h4>Backlog and epics</h4>
-      <p>Estimate stories, put them in a sprint and see how far along each epic is. A column that takes on too much gets a warning.</p>
-      <img src="docs/screenshots/backlog.webp" alt="The product backlog, with states and points, beside a list of sprints">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h4>Goals and ideas</h4>
-      <p>Link goals and their key results to the work behind them. Collect ideas, and turn the good ones into work.</p>
-      <img src="docs/screenshots/goals.webp" alt="The goals page, showing a goal with its target date and linked work items">
-    </td>
-    <td width="50%" valign="top">
-      <h4>Budgets</h4>
-      <p>Set a budget for a project and compare it with the expenses you record.</p>
-      <img src="docs/screenshots/budget.webp" alt="A project's cost report, comparing its budget with recorded expenses">
+      <h4>Backlog</h4>
+      <p>Estimate stories, put them in a sprint and see how far along each epic is.</p>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/backlog-dark.webp">
+        <img src="docs/screenshots/backlog.webp" alt="The product backlog, with states and points, beside the sprints">
+      </picture>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <h4>Automations</h4>
-      <p>Rules that run on a schedule or when work changes. Get a reminder before a due date, or close a parent when its sub-items are done.</p>
-      <img src="docs/screenshots/automations.webp" alt="The automations page, with a project's rules written as plain sentences">
+      <p>Rules that run on a schedule or when work changes. Start from a ready-made one or write your own.</p>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/automations-dark.webp">
+        <img src="docs/screenshots/automations.webp" alt="Two automation rules written as plain sentences, above a set of ready-made ones">
+      </picture>
     </td>
     <td width="50%" valign="top">
-      <h4>Reports</h4>
-      <p>Velocity, burndown, cumulative flow and lead time, counted from the work itself. Pick the charts you want to see.</p>
-      <img src="docs/screenshots/reports.webp" alt="The reports page, with charts of sprint progress and completed work">
+      <h4>Budgets</h4>
+      <p>Set a budget for a project, record what you spend and see where it will end up.</p>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/budget-dark.webp">
+        <img src="docs/screenshots/budget.webp" alt="A project's budget, what has been spent and a forecast">
+      </picture>
     </td>
   </tr>
 </table>
 
-### Write it down
+There are also list, calendar, table and timeline layouts, saved views, reports, and a phone layout.
 
-Keep specs, notes and decisions beside the work they describe. Several people can edit a doc at once.
-Start from a template, such as meeting notes or a retrospective, and look back at earlier versions.
+### Works with what you have
 
-### Connect your other tools
-
-- **AI agent:** ask about your work, turn a work item into a pull request, have a pull request checked
-  against its plan, or find patterns in feedback. It changes nothing until you approve, and runs on
-  [your own key](docs/ai-agent.md) from Anthropic, OpenAI or Google.
-- **AI tools:** the built-in [MCP server](docs/mcp.md) lets Claude, Cursor, Codex and others read and
-  update your work, with your permissions.
+- **AI agent:** ask about your work, turn a task into a pull request, or have a pull request checked against
+  its plan. It changes nothing until you approve, and runs on [your own key](docs/ai-agent.md) from
+  Anthropic, OpenAI or Google.
+- **AI tools:** the built-in [MCP server](docs/mcp.md) lets Claude, Cursor, Codex and others read and update
+  your work, with your permissions.
 - **Scripts:** a REST API with personal tokens, and webhooks that send changes to an address you choose.
 - **Chat:** post a project's changes to Slack, Discord or Microsoft Teams.
-- **Anything that can send JSON:** each project can have a secret address that turns a request into a work
-  item. It works with Zapier, Make, n8n, Sentry and forms.
-- **Your old tracker:** import from Trello, Jira, Asana, Pivotal Tracker, a CSV file or GitHub issues.
-
-<img src="docs/screenshots/integrations.webp" alt="The integrations page, a searchable catalogue of code hosts, chat apps, automation tools and importers" width="100%">
+- **Anything that can send JSON:** each project can have a secret address that turns a request into a task.
+- **Your old tracker:** bring your work in from another tracker, a CSV file or GitHub issues.
 
 Everything above is in this repository. Paid extras, such as an AI project manager and single sign-on, come
 from a separate service called Incursion Pro.

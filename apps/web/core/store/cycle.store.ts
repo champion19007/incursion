@@ -417,7 +417,8 @@ export class CycleStore implements ICycleStore {
       await this.cycleService.getCyclesWithParams(workspaceSlug, projectId).then((response) => {
         runInAction(() => {
           response.forEach((cycle) => {
-            set(this.cycleMap, [cycle.id], cycle);
+            // Merged, so a list refresh keeps the charts' data loaded separately (fetchActiveCycleAnalytics).
+            set(this.cycleMap, [cycle.id], { ...this.cycleMap[cycle.id], ...cycle });
             if (cycle.status?.toLowerCase() === "current") {
               set(this.activeCycleIdMap, [cycle.id], true);
             }
@@ -446,7 +447,8 @@ export class CycleStore implements ICycleStore {
       .then((response) => {
         runInAction(() => {
           response.forEach((cycle) => {
-            set(this.cycleMap, [cycle.id], cycle);
+            // Merged, so a list refresh keeps the charts' data loaded separately (fetchActiveCycleAnalytics).
+            set(this.cycleMap, [cycle.id], { ...this.cycleMap[cycle.id], ...cycle });
           });
           this.loader = false;
         });
@@ -469,7 +471,8 @@ export class CycleStore implements ICycleStore {
       runInAction(() => {
         response.forEach((cycle) => {
           set(this.activeCycleIdMap, [cycle.id], true);
-          set(this.cycleMap, [cycle.id], cycle);
+          // Merged, so a list refresh keeps the charts' data loaded separately (fetchActiveCycleAnalytics).
+          set(this.cycleMap, [cycle.id], { ...this.cycleMap[cycle.id], ...cycle });
         });
       });
       return response;
@@ -624,6 +627,7 @@ export class CycleStore implements ICycleStore {
         delete this.activeCycleIdMap[cycleId];
         if (this.rootStore.favorite.entityMap[cycleId]) this.rootStore.favorite.removeFavoriteFromStore(cycleId);
       });
+      return undefined;
     });
 
   /**
@@ -695,6 +699,7 @@ export class CycleStore implements ICycleStore {
           set(this.cycleMap, [cycleId, "archived_at"], response.archived_at);
           if (this.rootStore.favorite.entityMap[cycleId]) this.rootStore.favorite.removeFavoriteFromStore(cycleId);
         });
+        return undefined;
       })
       .catch((error) => {
         console.error("Failed to archive cycle in cycle store", error);
@@ -717,6 +722,7 @@ export class CycleStore implements ICycleStore {
         runInAction(() => {
           set(this.cycleMap, [cycleId, "archived_at"], null);
         });
+        return undefined;
       })
       .catch((error) => {
         console.error("Failed to restore cycle in cycle store", error);

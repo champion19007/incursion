@@ -11,6 +11,7 @@ export { ICON_REGISTRY } from "./registry";
 export {
   HomeIcon,
   InboxIcon,
+  ReviewsIcon,
   DocsIcon,
   AgentIcon,
   SearchIcon,

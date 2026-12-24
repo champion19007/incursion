@@ -755,6 +755,9 @@ parity work. It moves in this order, each part with Django's rules and tests:
      still be a project admin. An issue event makes or updates a work item (classification
      "issue"); a comment event adds a comment; a push moves the work its commit messages name,
      for example `ABC-12 #in-progress`, within the classification's workflow.
+   - A pull request delivery also updates the `pull_requests` row that the Reviews page reads
+     (`apps/edge/src/workspace/reviews.ts`). Incursion holds no access token for any code host, so
+     the diff, the checks and the merge stay there, one link away.
    - The provider's text is escaped, the repository must match, and a repeated body is answered
      from the stored result.
    - Different from Django: Slack (outbound) is not on edge; links to the provider's issue and

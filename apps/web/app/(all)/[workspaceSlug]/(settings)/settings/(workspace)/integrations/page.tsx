@@ -8,12 +8,14 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { Link } from "react-router";
-import { Search } from "lucide-react";
+import { ClipboardList, FileSpreadsheet, KeyRound, Search, Webhook, type LucideIcon } from "lucide-react";
+import { BrandLogo, LOGO_TILE, type TBrand } from "@/components/common/brand-logo";
 import { WorkspacePageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
 
-type TIntegration = { name: string; what: string; where: string; href?: string };
+/** `logos` are brands; an icon stands for what has none (a file format, our own API). */
+type TIntegration = { logos: (TBrand | LucideIcon)[]; name: string; what: string; where: string; href?: string };
 
 /** Workspace features > Integrations: a searchable catalog, grouped like Shortcut's, of what really connects today. */
 function IntegrationsPage() {
@@ -26,31 +28,55 @@ function IntegrationsPage() {
       title: "Code",
       items: [
         {
+          logos: ["github"],
           name: "GitHub",
-          what: "Pull requests that mention a work item link back and move it along.",
+          what: "Pull requests show in Reviews, link to the work items they mention and move them along.",
           where: inProject,
         },
-        { name: "GitLab", what: "Merge requests link to work items and close them when merged.", where: inProject },
-        { name: "Gitea and Gogs", what: "Self-hosted Git: the same linking as GitHub.", where: inProject },
+        {
+          logos: ["gitlab"],
+          name: "GitLab",
+          what: "Merge requests show in Reviews, link to work items and close them when merged.",
+          where: inProject,
+        },
+        {
+          logos: ["bitbucket"],
+          name: "Bitbucket",
+          what: "Pull requests show in Reviews, link to work items and close them when merged.",
+          where: inProject,
+        },
+        {
+          logos: ["gitea", "gogs"],
+          name: "Gitea and Gogs",
+          what: "Self-hosted Git: the same Reviews and linking as GitHub.",
+          where: inProject,
+        },
       ],
     },
     {
       title: "Communication",
       items: [
-        { name: "Slack", what: "Posts a project's changes to a channel.", where: inProject },
-        { name: "Discord", what: "Posts a project's changes to a channel.", where: inProject },
-        { name: "Microsoft Teams", what: "Posts a project's changes to a channel.", where: inProject },
+        { logos: ["slack"], name: "Slack", what: "Posts a project's changes to a channel.", where: inProject },
+        { logos: ["discord"], name: "Discord", what: "Posts a project's changes to a channel.", where: inProject },
+        {
+          logos: ["teams"],
+          name: "Microsoft Teams",
+          what: "Posts a project's changes to a channel.",
+          where: inProject,
+        },
       ],
     },
     {
       title: "Automations",
       items: [
         {
+          logos: ["zapier", "make", "n8n"],
           name: "Zapier, Make and n8n",
           what: "A secret address per project creates work items from any automation tool.",
           where: "Each project: General > Create work items from other tools",
         },
         {
+          logos: ["sentry", ClipboardList],
           name: "Sentry and forms",
           what: "Errors and form answers become work items through the same address.",
           where: "Each project: General > Create work items from other tools",
@@ -61,6 +87,7 @@ function IntegrationsPage() {
       title: "Import",
       items: [
         {
+          logos: ["trello", "jira", "asana", "pivotal", FileSpreadsheet, "github"],
           name: "Trello, Jira, Asana, Pivotal, CSV and GitHub",
           what: "Brings existing work into a project.",
           where: "Workspace > Imports",
@@ -72,12 +99,14 @@ function IntegrationsPage() {
       title: "Developer",
       items: [
         {
+          logos: [Webhook],
           name: "Webhooks",
           what: "Sends workspace events to any address you choose.",
           where: "Workspace > Webhooks and API",
           href: `/${slug}/settings/webhooks`,
         },
         {
+          logos: [KeyRound, "mcp"],
           name: "API and MCP",
           what: "Scripts and AI assistants work with your data using a personal token.",
           where: "Account > API tokens",
@@ -117,6 +146,17 @@ function IntegrationsPage() {
           <ul className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
             {group.items.map((item) => (
               <li key={item.name} className="flex flex-col rounded-xl border border-subtle bg-layer-2 p-4">
+                <span className="mb-3 flex flex-wrap gap-1.5">
+                  {item.logos.map((Logo) =>
+                    typeof Logo === "string" ? (
+                      <BrandLogo key={Logo} brand={Logo} />
+                    ) : (
+                      <span key={Logo.displayName} className={LOGO_TILE}>
+                        <Logo className="size-[18px]" strokeWidth={1.75} aria-hidden />
+                      </span>
+                    )
+                  )}
+                </span>
                 <span className="text-14 font-medium">{item.name}</span>
                 <span className="mt-1 grow text-13 text-secondary">{item.what}</span>
                 <div className="mt-3 border-t border-subtle pt-2.5 text-12">

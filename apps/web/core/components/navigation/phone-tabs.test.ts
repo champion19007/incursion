@@ -31,6 +31,7 @@ describe("phone title bar", () => {
     expect(phoneParent("/demo/projects/p1/cycles/c1")).toBe("/demo/projects/p1/cycles/");
     expect(phoneParent("/demo/projects/p1/archives/issues/")).toBe("/demo/projects/p1/issues/");
     expect(phoneParent("/demo/browse/WEB-12/")).toBe("/demo/projects/");
+    expect(phoneParent("/demo/reviews/r1/")).toBe("/demo/reviews/");
   });
 
   it("keeps the workspace bar where the page has no title bar", () => {

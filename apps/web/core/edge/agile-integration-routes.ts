@@ -22,7 +22,12 @@ import { EdgeHttpError } from "./session";
 const PATH = "/api/workspaces/:slug/projects/:projectId/agile/integrations";
 const ADMIN = 20;
 const PROVIDERS = new Set(["github", "gitlab", "bitbucket", "gogs", "slack"]);
-const SLACK_URL = /^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9_/-]{10,200}$/;
+// Slack, Discord and Teams webhooks, as the server checks them again (apps/edge/src/workspace/slack.ts).
+const CHAT_URLS = [
+  /^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9_/-]{10,200}$/,
+  /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d{5,30}\/[A-Za-z0-9_-]{20,100}$/,
+  /^https:\/\/[a-z0-9-]+\.webhook\.office\.com\/webhookb2\/[A-Za-z0-9@/_-]{20,500}$/,
+];
 const REPOSITORY_HINT = "Enter the exact provider repository path, such as owner/repository.";
 
 const MESSAGES = {
@@ -32,8 +37,8 @@ const MESSAGES = {
   },
   fields: {
     repository: REPOSITORY_HINT,
-    provider: "Choose GitHub, GitLab, Bitbucket or Slack.",
-    slack: "Paste a Slack incoming-webhook address: https://hooks.slack.com/services/…",
+    provider: "Choose GitHub, GitLab, Bitbucket, Gitea or Gogs, or a chat tool.",
+    slack: "Paste an incoming-webhook address from Slack, Discord or Microsoft Teams.",
   },
 };
 
@@ -81,7 +86,7 @@ route("POST", PATH, async (request, context, { slug, projectId }) => {
   const webhookUrl = String(input.webhook_url ?? "").trim();
   // A Slack connection has no repository; the label keeps the row's shape.
   const repository = provider === "slack" ? "slack" : String(input.repository ?? "");
-  if (provider === "slack" && !SLACK_URL.test(webhookUrl)) {
+  if (provider === "slack" && !CHAT_URLS.some((pattern) => pattern.test(webhookUrl))) {
     throw new EdgeHttpError(400, { detail: MESSAGES.fields.slack });
   }
   if (provider !== "slack" && (!/^[\w.\-/]{1,255}$/.test(repository) || input.webhook_url)) {

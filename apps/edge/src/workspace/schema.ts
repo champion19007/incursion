@@ -1590,6 +1590,55 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       sql.exec("CREATE INDEX work_items_parent ON work_items(parent_id) WHERE parent_id IS NOT NULL");
     },
   },
+  {
+    version: 61,
+    name: "pull requests",
+    up: (sql) => {
+      sql.exec(`
+        -- Server only, never synced: Reviews (workspace/reviews.ts). The pull requests of connected
+        -- repositories as their webhooks last described them; they go when the connection does.
+        CREATE TABLE pull_requests (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          integration_id TEXT NOT NULL REFERENCES agile_integrations(id) ON DELETE CASCADE,
+          provider TEXT NOT NULL,
+          repository TEXT NOT NULL,
+          number TEXT NOT NULL,
+          title TEXT NOT NULL,
+          url TEXT NOT NULL,
+          status TEXT NOT NULL CHECK (status IN ('open', 'merged', 'closed')),
+          draft INTEGER NOT NULL DEFAULT 0,
+          author TEXT NOT NULL DEFAULT '',
+          author_avatar TEXT NOT NULL DEFAULT '',
+          head TEXT NOT NULL DEFAULT '',
+          base TEXT NOT NULL DEFAULT '',
+          body TEXT NOT NULL DEFAULT '',
+          additions INTEGER,
+          deletions INTEGER,
+          files INTEGER,
+          reviewers TEXT NOT NULL DEFAULT '[]',
+          -- The latest commit, and its check results by the host's own key: they start over with each commit.
+          head_sha TEXT NOT NULL DEFAULT '',
+          checks TEXT NOT NULL DEFAULT '{}',
+          opened_at INTEGER NOT NULL,
+          changed_at INTEGER NOT NULL,
+          UNIQUE (integration_id, number)
+        ) STRICT;
+        CREATE INDEX pull_requests_project ON pull_requests(project_id);
+        CREATE INDEX pull_requests_head ON pull_requests(integration_id, head_sha);
+        -- A pull request's work items are the ones that link to its address.
+        CREATE INDEX work_item_links_url ON work_item_links(url);
+
+        -- Each person's account name on a code host, so Reviews can tell which are theirs.
+        CREATE TABLE code_usernames (
+          user_id TEXT NOT NULL REFERENCES members(user_id) ON DELETE CASCADE,
+          provider TEXT NOT NULL,
+          username TEXT NOT NULL,
+          PRIMARY KEY (user_id, provider)
+        ) STRICT;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

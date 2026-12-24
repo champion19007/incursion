@@ -10,7 +10,15 @@ import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import useSWR from "swr";
 import { IconButton } from "@plane/propel/icon-button";
-import { AgentIcon, DocsIcon, HomeIcon, InboxIcon, PreferencesIcon, SearchIcon } from "@plane/propel/icons";
+import {
+  AgentIcon,
+  DocsIcon,
+  HomeIcon,
+  InboxIcon,
+  PreferencesIcon,
+  ReviewsIcon,
+  SearchIcon,
+} from "@plane/propel/icons";
 import { TopNavCreateButton } from "@/components/navigation/top-nav-create-button";
 import { WorkspaceMenuRoot } from "@/components/workspace/sidebar/workspace-menu-root";
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
@@ -26,7 +34,7 @@ export const SidebarTop = observer(function SidebarTop({ onCustomize }: { onCust
   const slug = workspaceSlug?.toString() ?? "";
   const pathname = usePathname() ?? "";
   const { togglePowerKModal } = usePowerK();
-  const { isDocsPath, isAgentPath, isNotificationsPath } = useWorkspacePaths();
+  const { isDocsPath, isAgentPath, isNotificationsPath, isReviewsPath } = useWorkspacePaths();
   const { unreadNotificationsCount, getUnreadNotificationsCount } = useWorkspaceNotifications();
   useSWR(slug ? "WORKSPACE_UNREAD_NOTIFICATION_COUNT" : null, () => getUnreadNotificationsCount(slug));
   const unread = unreadNotificationsCount.total_unread_notifications_count;
@@ -34,6 +42,7 @@ export const SidebarTop = observer(function SidebarTop({ onCustomize }: { onCust
   const places = [
     { label: "Home", href: `/${slug}/`, icon: HomeIcon, isActive: pathname.replace(/\/$/, "") === `/${slug}` },
     { label: "Inbox", href: `/${slug}/notifications/`, icon: InboxIcon, isActive: isNotificationsPath, count: unread },
+    { label: "Reviews", href: `/${slug}/reviews/`, icon: ReviewsIcon, isActive: isReviewsPath },
     { label: "Docs", href: `/${slug}/docs/`, icon: DocsIcon, isActive: isDocsPath },
     { label: "AI agent", href: `/${slug}/agent/`, icon: AgentIcon, isActive: isAgentPath },
   ];

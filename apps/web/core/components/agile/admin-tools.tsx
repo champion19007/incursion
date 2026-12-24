@@ -1,8 +1,11 @@
 import { useTranslation } from "@plane/i18n";
 import { useState } from "react";
 import useSWR from "swr";
+import { ChevronDown } from "lucide-react";
 import { API_BASE_URL } from "@plane/constants";
+import { BrandLogo, type TBrand } from "@/components/common/brand-logo";
 import { planningError } from "@/components/planning/styles";
+import { HOSTS } from "@/components/reviews/reviews";
 import { agileService } from "@/services/agile.service";
 import type { AgileConfiguration, AgileImportSummary, AgileItem } from "@/services/agile.service";
 // Its buttons and fields are styled here, wherever the panel is shown (Agile page, Workspace settings > Import).
@@ -311,13 +314,19 @@ export function AgilePortability({ workspaceSlug, projectId, onChanged }: Props)
           {error}
         </p>
       )}
-      {notice && (
-        <p role="status" className="text-13">
-          {notice}
-        </p>
-      )}
+      {notice && <output className="block text-13">{notice}</output>}
     </section>
   );
+}
+
+/** What each kind of connection is called; `slack` takes any of the three chat tools' addresses. */
+const CONNECTIONS: Record<string, { name: string; logos: TBrand[] }> = {
+  ...HOSTS,
+  slack: { name: "Slack, Discord or Teams", logos: ["slack", "discord", "teams"] },
+};
+
+function ConnectionLogos({ provider }: { provider: string }) {
+  return CONNECTIONS[provider]?.logos.map((brand) => <BrandLogo key={brand} brand={brand} className="size-7" />);
 }
 
 export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onChanged">) {
@@ -371,8 +380,12 @@ export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onCh
       )}
       {connections.data?.map((connection) => (
         <details key={connection.id} className="rounded border border-subtle p-3">
-          <summary className="min-h-8 cursor-pointer font-medium">
-            {connection.provider === "slack" ? "Slack" : `${connection.provider} ${connection.repository}`}
+          <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2.5 font-medium">
+            <ConnectionLogos provider={connection.provider} />
+            <span className="min-w-0 truncate">
+              {connection.provider === "slack" ? CONNECTIONS.slack!.name : connection.repository}
+            </span>
+            <ChevronDown className="ml-auto size-4 shrink-0 text-tertiary" aria-hidden />
           </summary>
           {connection.receiver_path && (
             <p className="py-3 text-12 break-all">
@@ -423,9 +436,9 @@ export function AgileConnections({ workspaceSlug, projectId }: Omit<Props, "onCh
           <label className="qa-field">
             {t("agile.admin.provider")}
             <select className="qa-input" value={provider} onChange={(event) => setProvider(event.target.value)}>
-              {["github", "gitlab", "bitbucket", "gogs", "slack"].map((value) => (
+              {Object.entries(CONNECTIONS).map(([value, { name }]) => (
                 <option key={value} value={value}>
-                  {value}
+                  {name}
                 </option>
               ))}
             </select>
@@ -514,11 +527,7 @@ export function AgileTransfer({
     <details className="mt-4 border-t border-subtle pt-3" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary className="min-h-8 cursor-pointer text-13">{t("agile.admin.transfer_heading")}</summary>
       <p className="text-12 leading-5 text-secondary">{t("agile.admin.transfer_hint")}</p>
-      {targets.isLoading && (
-        <p role="status" className="py-3 text-12">
-          {t("agile.admin.loading_destinations")}
-        </p>
-      )}
+      {targets.isLoading && <output className="block py-3 text-12">{t("agile.admin.loading_destinations")}</output>}
       {targets.error && (
         <p role="alert" className="py-3 text-12">
           {t("agile.admin.destinations_denied")}

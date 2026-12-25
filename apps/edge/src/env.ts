@@ -66,6 +66,11 @@ export interface Env {
   GITLAB_OAUTH_CLIENT_ID?: string;
   /** Its secret (wrangler secret). */
   GITLAB_OAUTH_CLIENT_SECRET?: string;
+  /**
+   * Lets a server you run create workspaces and accounts (docs/operations.md, "Provisioning").
+   * Secret, at least 32 characters; unset turns provisioning off.
+   */
+  PROVISIONING_KEY?: string;
   /** PBKDF2 iterations for new password hashes. */
   PASSWORD_ITERATIONS?: string;
 

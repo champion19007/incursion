@@ -21,6 +21,7 @@ export default defineConfig({
           SESSION_SECRET: "test-session-secret-0123456789abcdef0123456789",
           RSA_SIGNING_KEY: testKey(),
           RSA_SEALING_KEY: testKey(),
+          PROVISIONING_KEY: "test-provisioning-key-0123456789abcdef",
           MAIL_MODE: "capture",
           PASSWORD_ITERATIONS: "1000",
           R2_ACCOUNT_ID: "test-account",

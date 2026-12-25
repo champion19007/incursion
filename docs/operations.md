@@ -364,7 +364,8 @@ once every required check passes.
   session on the edge API, except it cannot change the password, manage tokens, reveal webhook
   secrets or call the admin routes. Only a SHA-256 hash is stored, so a database export or backup
   holds no usable token.
-- **A token leaked:** its owner deletes it in Settings, which takes effect on the next request.
+- **A token leaked:** its owner deletes it in Settings, which takes effect on the next request
+  and closes live connections opened with it.
   There is no admin route to delete someone else's token yet; if the owner cannot sign in, add one
   (with a test) before you need it.
 
@@ -459,8 +460,9 @@ old owner stays an admin.
   proved the address (signed in with an email link or Google; a password alone does not). Public
   providers such as gmail.com are refused. Up to 10 domains.
 - **Profile > Security > Active sessions**: each person sees where they are signed in (browser and
-  method) and can sign out one session or all others. Servers cache sessions for up to 30 seconds,
-  so a signed-out device can keep working that long.
+  method) and can sign out one session or all others. Its live connections (board updates, open docs)
+  are closed right away. Servers cache sessions for up to 30 seconds, so its other requests can keep
+  working that long.
 
 - **Password sign-up does not check the address**, so someone could register another person's. The
   first time an address is proved (email link, Google, GitHub or GitLab) on an account that was made

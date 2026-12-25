@@ -104,7 +104,7 @@ import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/res
 import { handleMcp } from "./mcp/handler";
 import type { TEffort } from "./agent/providers";
 import type { TAgentEvent } from "./agent/run";
-import { USER_HEADER } from "./workspace/workspace-do";
+import { CREDENTIAL_HEADER, USER_HEADER } from "./workspace/workspace-do";
 import { PUBLIC_PAGE_HEADERS, renderBoard, renderDiscover, renderDoc, renderItem } from "./public-board";
 import { PAGE_ANCHOR } from "./workspace/page-extras";
 
@@ -175,14 +175,17 @@ const sessionCache = new SessionCache<{ user: TUser; session: TSession }>(SESSIO
 
 /**
  * Who is calling: a session from the cookie (browsers) or a bearer token (scripts, tests), or a
- * personal API token. API tokens get `session: null`; see authenticateSession.
+ * personal API token. API tokens get `session: null` and a `tokenId`; see authenticateSession.
  */
-const authenticate = async (request: Request, env: Env): Promise<{ user: TUser; session: TSession | null }> => {
+const authenticate = async (
+  request: Request,
+  env: Env
+): Promise<{ user: TUser; session: TSession } | { user: TUser; session: null; tokenId: string }> => {
   const bearer = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
   if (bearer?.startsWith(API_TOKEN_PREFIX)) {
-    const user = await authStub(env).userForApiToken(bearer);
-    if (!user) throw new HttpError(401, "unauthenticated");
-    return { user, session: null };
+    const owner = await authStub(env).userForApiToken(bearer);
+    if (!owner) throw new HttpError(401, "unauthenticated");
+    return { ...owner, session: null };
   }
   const claims = await verifySessionToken(bearer ?? getCookie(request, SESSION_COOKIE), env);
   if (!claims) throw new HttpError(401, "unauthenticated");
@@ -197,6 +200,17 @@ const authenticate = async (request: Request, env: Env): Promise<{ user: TUser; 
   }
   sessionCache.set(claims.sid, current);
   return current;
+};
+
+/** A fresh request for a workspace's sockets, so no client-supplied header can claim an identity. */
+const socketRequest = async (request: Request, env: Env, path: string) => {
+  const caller = await authenticate(request, env);
+  const headers = new Headers({
+    upgrade: "websocket",
+    [USER_HEADER]: caller.user.id,
+    [CREDENTIAL_HEADER]: caller.session ? caller.session.id : caller.tokenId,
+  });
+  return new Request(`https://workspace.internal${path}`, { headers });
 };
 
 /** A signed-in person, not an API token: for account changes, token management and secrets. */
@@ -1871,11 +1885,9 @@ route("GET", "/api/workspaces/:slug/snapshot", async (request, env, params) => {
 
 route("GET", "/api/workspaces/:slug/ws", async (request, env, params) => {
   if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") throw new HttpError(426, "websocket_required");
-  const { user } = await authenticate(request, env);
+  const upgrade = await socketRequest(request, env, "/ws");
   const { stub } = await resolveWorkspace(env, params.slug!);
-  // Build a fresh request so no client-supplied header can claim an identity.
-  const headers = new Headers({ upgrade: "websocket", [USER_HEADER]: user.id });
-  return stub.fetch(new Request("https://workspace.internal/ws", { headers }));
+  return stub.fetch(upgrade);
 });
 
 // REST API (v1)
@@ -2210,10 +2222,9 @@ for (const [path, readOnly] of [
 // inside each message; the workspace object checks access per doc (see workspace/collab.ts).
 route("GET", "/collaboration", async (request, env, _params, url) => {
   if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") throw new HttpError(426, "websocket_required");
-  const { user } = await authenticate(request, env);
+  const upgrade = await socketRequest(request, env, "/collab");
   const { stub } = await resolveWorkspace(env, url.searchParams.get("workspaceSlug") ?? "");
-  const headers = new Headers({ upgrade: "websocket", [USER_HEADER]: user.id });
-  return stub.fetch(new Request("https://workspace.internal/collab", { headers }));
+  return stub.fetch(upgrade);
 });
 
 // Operations (instance admins)

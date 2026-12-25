@@ -183,4 +183,26 @@ describe("sync client against the real Worker", () => {
     a.client.stop();
     b.client.stop();
   });
+
+  it("is cut off when its session ends, and reconnects with its unsent edits after signing in again", async () => {
+    const alice = await signup("alice");
+    const slug = `e2e-${crypto.randomUUID().slice(0, 8)}`;
+    await api("/api/workspaces", { token: alice.token, body: { slug, name: "E2E" } });
+    const { client, sockets } = await clientFor(slug, alice, "alice");
+    client.start();
+    await waitFor(() => client.connectionStatus === "live", 5000);
+
+    await api("/api/auth/logout", { token: alice.token, body: {} });
+    await waitFor(() => client.connectionStatus !== "live", 2000);
+    client.mutate("project", "create", crypto.randomUUID(), { name: "Launch", identifier: "LCH" });
+    const tries = sockets.length;
+    await waitFor(() => sockets.length >= tries + 2, 2000);
+    expect(client.pending).toHaveLength(1);
+
+    // The browser sends whatever cookie it holds now; clientFor reads the token the same way.
+    const again = { email: alice.user.email, password: "e2e-test-password" };
+    alice.token = (await api<TAccount>("/api/auth/login", { body: again })).token;
+    await waitFor(() => client.connectionStatus === "live" && client.pending.length === 0, 5000);
+    client.stop();
+  });
 });

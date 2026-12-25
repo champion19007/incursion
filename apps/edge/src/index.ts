@@ -636,7 +636,7 @@ route("GET", "/api/users/api-tokens{/}?", async (request, env) => {
 });
 
 route("POST", "/api/users/api-tokens{/}?", async (request, env) => {
-  const { user } = await authenticateSession(request, env);
+  const { user, session } = await authenticateSession(request, env);
   const body = await readJson<{ label?: unknown; description?: unknown; expired_at?: unknown }>(request);
   const label = typeof body.label === "string" ? body.label.trim().slice(0, 255) : "";
   if (!label) throw new HttpError(400, "label_required");
@@ -647,7 +647,9 @@ route("POST", "/api/users/api-tokens{/}?", async (request, env) => {
     expiresAt = Math.floor(ms / 1000);
   }
   const description = typeof body.description === "string" ? body.description.slice(0, 2000) : "";
-  const created = unwrap(await authStub(env).createApiToken(user.id, { label, description, expiresAt }));
+  const created = unwrap(
+    await authStub(env).createApiToken(user.id, { label, description, expiresAt, sessionId: session.id })
+  );
   return json({ ...toPlaneToken(created), token: created.token }, { status: 201 });
 });
 

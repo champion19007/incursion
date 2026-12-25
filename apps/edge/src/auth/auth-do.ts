@@ -523,15 +523,34 @@ export class AuthDO extends DurableObject<Env> {
       cover_url: "",
     };
     this.sql.exec(
-      "INSERT INTO users (id, email, display_name, password_hash, is_instance_admin, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      `INSERT INTO users (id, email, display_name, password_hash, is_instance_admin, born_verified, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       row.id,
       row.email,
       row.display_name,
       row.password_hash,
       row.is_instance_admin,
+      passwordHash === null ? 1 : 0,
       now()
     );
     return row;
+  }
+
+  /**
+   * Someone proved this address is theirs (email link, or a provider vouched for it). Password sign-up
+   * does not check the address, so a stranger may have registered it first: the first proof on such an
+   * account removes its password, sessions and API tokens. born_verified then records that only the
+   * address's owner can open it, so a password they set later stays.
+   */
+  private addressProved(row: TUserRow): TUserRow {
+    const first = this.sql.exec(
+      "UPDATE users SET born_verified = 1, password_hash = NULL WHERE id = ? AND born_verified = 0",
+      row.id
+    );
+    if (first.rowsWritten === 0) return row;
+    this.sql.exec("UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL", now(), row.id);
+    this.sql.exec("DELETE FROM api_tokens WHERE user_id = ?", row.id);
+    return { ...row, password_hash: null };
   }
 
   private createSession(userId: string, method: TSession["method"]): TSession {
@@ -611,8 +630,14 @@ export class AuthDO extends DurableObject<Env> {
       this.sql.exec("DELETE FROM login_failures WHERE email = ?", input.email);
       if (row.password_hash && needsRehash(row.password_hash, this.iterations)) {
         const upgraded = await hashPassword(input.password, this.iterations);
-        this.sql.exec("UPDATE users SET password_hash = ? WHERE id = ?", upgraded, row.id);
+        this.sql.exec(
+          "UPDATE users SET password_hash = ? WHERE id = ? AND password_hash IS NOT NULL",
+          upgraded,
+          row.id
+        );
       }
+      // Re-check after the awaits: addressProved may have removed the password meanwhile.
+      if (!this.userById(row.id)?.password_hash) return fail(401, "invalid_credentials");
       return ok({ user: toUser(row), session: this.createSession(row.id, "password") });
     }
     if (result === "unsupported" && row) {
@@ -656,6 +681,8 @@ export class AuthDO extends DurableObject<Env> {
       if (check !== "valid") return fail(403, "current_password_required");
     }
     const hash = await hashPassword(input.newPassword, this.iterations);
+    // Re-check after the awaits: addressProved may have ended this session meanwhile.
+    if (!this.activeSession(session.id)) return fail(401, "unauthenticated");
     this.ctx.storage.transactionSync(() => {
       this.sql.exec("UPDATE users SET password_hash = ? WHERE id = ?", hash, row.id);
       // Changing the password signs out every other session.
@@ -742,6 +769,7 @@ export class AuthDO extends DurableObject<Env> {
         row = this.insertUser(link.email, displayNameFromEmail(link.email), null);
         created = true;
       }
+      row = this.addressProved(row);
       // Proving control of the inbox clears a password lock-out.
       this.sql.exec("DELETE FROM login_failures WHERE email = ?", link.email);
       return ok({ user: toUser(row), session: this.createSession(row.id, "magic_link"), created });
@@ -782,6 +810,7 @@ export class AuthDO extends DurableObject<Env> {
       row = this.insertUser(input.email, input.name.trim().slice(0, 80) || displayNameFromEmail(input.email), null);
       created = true;
     }
+    row = this.addressProved(row);
     this.sql.exec("DELETE FROM login_failures WHERE email = ?", input.email);
     return ok({ user: toUser(row), session: this.createSession(row.id, method), created });
   }
@@ -1080,10 +1109,13 @@ export class AuthDO extends DurableObject<Env> {
       .map(toApiToken);
   }
 
-  /** Makes a token and returns it once, in full; only its hash is kept. */
+  /**
+   * Makes a token and returns it once, in full; only its hash is kept. Pass the session of the person
+   * asking: the Worker may have it cached after it ended, and a token would outlive it.
+   */
   async createApiToken(
     userId: string,
-    input: { label: string; description: string; expiresAt: number | null }
+    input: { label: string; description: string; expiresAt: number | null; sessionId?: string }
   ): Promise<TResult<TApiToken & { token: string }>> {
     if (!this.userById(userId)) return fail(401, "unauthenticated");
     if (input.expiresAt !== null && input.expiresAt <= now()) return fail(400, "expiry_in_past");
@@ -1092,6 +1124,8 @@ export class AuthDO extends DurableObject<Env> {
       .one().n;
     if (count >= API_TOKEN_LIMIT) return fail(400, "too_many_api_tokens");
     const token = `${API_TOKEN_PREFIX}${randomToken()}`;
+    const tokenHash = await sha256Hex(token);
+    if (input.sessionId && !this.activeSession(input.sessionId)) return fail(401, "unauthenticated");
     const row: TApiTokenRow = {
       id: crypto.randomUUID(),
       user_id: userId,
@@ -1106,7 +1140,7 @@ export class AuthDO extends DurableObject<Env> {
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       row.id,
       userId,
-      await sha256Hex(token),
+      tokenHash,
       row.label,
       row.description,
       row.created_at,

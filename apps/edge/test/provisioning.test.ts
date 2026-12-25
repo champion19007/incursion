@@ -103,10 +103,11 @@ describe("provisioning", () => {
     expect((await addPerson(p, squatter.email)).body.error).toBe("password_account");
     expect((await provision(squatter.email)).body.error).toBe("password_account");
 
-    // Still refused after the address's owner signs in: the squatter's password and sessions still work.
+    // Once the address's owner signs in, the squatter is shut out and the owner can be added.
     await signInByLink(squatter.email);
-    expect((await call("/api/auth/me", { token: squatter.token })).status).toBe(200);
-    expect((await addPerson(p, squatter.email)).body.error).toBe("password_account");
+    const again = await call("/api/auth/login", { body: { email: squatter.email, password: "a-strong-password" } });
+    expect(again.status).toBe(401);
+    expect((await addPerson(p, squatter.email)).status).toBe(201);
   });
 
   it("accepts an account its owner opened by email link, even after they add a password", async () => {

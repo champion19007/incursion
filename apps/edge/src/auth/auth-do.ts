@@ -703,9 +703,8 @@ export class AuthDO extends DurableObject<Env> {
    * The account for an address a trusted server vouches for (index.ts checks PROVISIONING_KEY), made
    * if there is none. A new account has no password, so only the inbox's owner can ever open it.
    *
-   * An existing account must have been created without a password too. Password sign-up does not check
-   * the address, so someone could register a colleague's and wait to be added to their workspace; and
-   * their password, sessions and API tokens still work after the real owner signs in by email link.
+   * An existing account must have proved its address too (addressProved). Password sign-up does not check
+   * it, so someone could register a colleague's and wait to be added to their workspace.
    */
   async provisionUser(input: { email: string; displayName: string }): Promise<TResult<TUser>> {
     const existing = this.userByEmail(input.email);

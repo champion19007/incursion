@@ -19,13 +19,13 @@ export const gitlabEnabled = (env: TGitLabConfig) =>
 
 export const gitlabRedirectUri = (appOrigin: string) => `${new URL(appOrigin).origin}/api/auth/gitlab/callback`;
 
-export const gitlabAuthUrl = (env: TGitLabClient, appOrigin: string, state: string) => {
+/** The default, read_user, is the profile and email: nothing that can change anything. */
+export const gitlabAuthUrl = (env: TGitLabClient, appOrigin: string, state: string, scope = "read_user") => {
   const url = new URL(`${GITLAB_URL}/oauth/authorize`);
   url.searchParams.set("client_id", env.GITLAB_OAUTH_CLIENT_ID);
   url.searchParams.set("redirect_uri", gitlabRedirectUri(appOrigin));
   url.searchParams.set("response_type", "code");
-  // read_user: the profile and email, nothing that can change anything.
-  url.searchParams.set("scope", "read_user");
+  url.searchParams.set("scope", scope);
   url.searchParams.set("state", state);
   return url.toString();
 };

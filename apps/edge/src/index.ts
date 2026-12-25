@@ -34,7 +34,14 @@ import {
   parseOauthCookie,
   safeNextPath,
   type TGoogleClient,
+  type TOauthPurpose,
 } from "./auth/google";
+import {
+  githubRepositories,
+  githubRepositoriesUrl,
+  gitlabRepositories,
+  gitlabRepositoriesUrl,
+} from "./auth/repositories";
 import {
   exchangeGitHubCode,
   GITHUB_OAUTH_COOKIE,
@@ -301,7 +308,7 @@ const googleProblem = (env: Env, message: string, status = 400) =>
 
 /** The state of a sign-in already under way, so a second click (or a second tab) shares it rather
  * than replacing it and making the first one's return look expired. */
-const reuseState = (request: Request, cookieName: string, purpose: "signin" | "gmail") => {
+const reuseState = (request: Request, cookieName: string, purpose: TOauthPurpose) => {
   const saved = parseOauthCookie(getCookie(request, cookieName));
   return saved?.purpose === purpose ? saved.state : randomToken(24);
 };
@@ -386,7 +393,13 @@ type TCodeSignIn = {
   enabled: (env: Env) => boolean;
   authUrl: (env: Env, state: string) => string;
   person: (env: Env, code: string) => Promise<{ email: string; name: string } | null>;
+  /** The same round trip, to list the repositories of someone already signed in (auth/repositories.ts). */
+  repositoriesUrl: (env: Env, state: string) => string;
+  repositories: (env: Env, code: string) => Promise<string[]>;
 };
+
+/** Where a person's repository names are kept: sealed, beside their AI keys, which /ai-keys never lists. */
+const repositoriesKey = (id: string) => `${id}-repositories`;
 
 const codeSignInRoutes = (p: TCodeSignIn) => {
   const cookie = (env: Env, value: string, maxAge: number) =>
@@ -402,15 +415,34 @@ const codeSignInRoutes = (p: TCodeSignIn) => {
   const configured = (env: Env) => {
     if (!p.enabled(env)) throw new HttpError(404, `${p.id}_not_configured`);
   };
+  const saveRepositories = async (request: Request, env: Env, code: string | null) => {
+    const { user } = await authenticateSession(request, env);
+    const done = { "set-cookie": cookie(env, "", 0) };
+    const retry = { href: `/api/auth/${p.id}/start?purpose=repositories`, label: `Try ${p.label} again` };
+    const failed = (message: string, status: number) =>
+      messagePage(`Couldn't connect ${p.label}`, message, status, done, retry);
+    if (!code) return failed(`${p.label} did not give access to your repositories.`, 400);
+    let names: string[];
+    try {
+      names = await p.repositories(env, code);
+    } catch {
+      return failed(`${p.label} could not list your repositories. Please try again.`, 502);
+    }
+    await authStub(env).setAiKey(user.id, repositoriesKey(p.id), JSON.stringify(names));
+    const message = "You can choose from your repositories now. Close this window to go back.";
+    return messagePage(`${p.label} is connected`, message, 200, done, undefined, "repositories");
+  };
 
   route("GET", `/api/auth/${p.id}/start`, async (request, env, _params, url) => {
     if (!p.enabled(env)) return signInNotSetUp(p.label);
-    const state = reuseState(request, p.cookie, "signin");
-    // Same cookie format as Google's, with the only purpose these providers have.
-    const value = oauthCookieValue(state, "signin", safeNextPath(url.searchParams.get("next_path")));
+    const purpose = url.searchParams.get("purpose") === "repositories" ? "repositories" : "signin";
+    if (purpose === "repositories") await authenticateSession(request, env);
+    const state = reuseState(request, p.cookie, purpose);
+    const value = oauthCookieValue(state, purpose, safeNextPath(url.searchParams.get("next_path")));
+    const location = purpose === "repositories" ? p.repositoriesUrl(env, state) : p.authUrl(env, state);
     return new Response(null, {
       status: 302,
-      headers: { location: p.authUrl(env, state), "set-cookie": cookie(env, value, OAUTH_COOKIE_SECONDS) },
+      headers: { location, "set-cookie": cookie(env, value, OAUTH_COOKIE_SECONDS) },
     });
   });
 
@@ -420,8 +452,9 @@ const codeSignInRoutes = (p: TCodeSignIn) => {
     if (!saved || url.searchParams.get("state") !== saved.state) {
       return problem(env, `This ${p.label} sign-in expired or was started in another browser. Please start again.`);
     }
-    const code = url.searchParams.get("code");
-    if (url.searchParams.get("error") || !code) return problem(env, `${p.label} sign-in was cancelled.`);
+    const code = url.searchParams.get("error") ? null : url.searchParams.get("code");
+    if (saved.purpose === "repositories") return saveRepositories(request, env, code);
+    if (!code) return problem(env, `${p.label} sign-in was cancelled.`);
     let person: { email: string; name: string } | null;
     try {
       person = await p.person(env, code);
@@ -469,6 +502,8 @@ codeSignInRoutes({
   enabled: githubEnabled,
   authUrl: (env, state) => githubAuthUrl(githubClient(env), env.APP_ORIGIN, state),
   person: async (env, code) => githubPerson(await exchangeGitHubCode(githubClient(env), env.APP_ORIGIN, code)),
+  repositoriesUrl: (env, state) => githubRepositoriesUrl(githubClient(env), env.APP_ORIGIN, state),
+  repositories: (env, code) => githubRepositories(githubClient(env), env.APP_ORIGIN, code),
 });
 
 const gitlabClient = (env: Env): TGitLabClient => ({
@@ -482,6 +517,26 @@ codeSignInRoutes({
   enabled: gitlabEnabled,
   authUrl: (env, state) => gitlabAuthUrl(gitlabClient(env), env.APP_ORIGIN, state),
   person: async (env, code) => gitlabPerson(await exchangeGitLabCode(gitlabClient(env), env.APP_ORIGIN, code)),
+  repositoriesUrl: (env, state) => gitlabRepositoriesUrl(gitlabClient(env), env.APP_ORIGIN, state),
+  repositories: (env, code) => gitlabRepositories(gitlabClient(env), env.APP_ORIGIN, code),
+});
+
+/** The repositories this person can choose from; null until they connect that account. */
+route("GET", "/api/users/me/repositories", async (request, env) => {
+  const { user } = await authenticateSession(request, env);
+  const names = async (id: string) =>
+    JSON.parse((await authStub(env).aiKey(user.id, repositoriesKey(id))) ?? "null") as string[] | null;
+  const [github, gitlab] = await Promise.all([names("github"), names("gitlab")]);
+  return json({
+    github: { available: githubEnabled(env), repositories: github },
+    gitlab: { available: gitlabEnabled(env), repositories: gitlab },
+  });
+});
+
+route("DELETE", "/api/users/me/repositories/:provider", async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  await authStub(env).deleteAiKey(user.id, repositoriesKey(params.provider!));
+  return new Response(null, { status: 204 });
 });
 
 // Sessions (Profile > Security)

@@ -8,6 +8,7 @@ import { planningError } from "@/components/planning/styles";
 import { HOSTS } from "@/components/reviews/reviews";
 import { agileService } from "@/services/agile.service";
 import type { AgileConfiguration, AgileImportSummary, AgileItem } from "@/services/agile.service";
+import { RepositoryField } from "./repository-field";
 // Its buttons and fields are styled here, wherever the panel is shown (Agile page, Workspace settings > Import).
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect style registration
 import "./workbench.css";
@@ -249,14 +250,13 @@ export function AgilePortability({ workspaceSlug, projectId, onChanged }: Props)
       <details className="text-13">
         <summary className="cursor-pointer text-secondary">Import issues from GitHub</summary>
         <div className="mt-2 flex flex-col gap-2">
-          <input
-            className="qa-input"
-            aria-label="GitHub repository"
-            placeholder="owner/name"
+          <RepositoryField
+            provider="github"
+            label="GitHub repository"
             value={repository}
             disabled={busy || Boolean(file)}
-            onChange={(event) => {
-              setRepository(event.target.value);
+            onChange={(value) => {
+              setRepository(value);
               setSummary(null);
             }}
           />
@@ -358,6 +358,7 @@ export function AgileConnections({
     agileService.connections(workspaceSlug, projectId)
   );
   const [provider, setProvider] = useState(only ?? "github");
+  const [repository, setRepository] = useState("");
   const [created, setCreated] = useState<{
     secret: string | null;
     receiver_path: string | null;
@@ -378,10 +379,11 @@ export function AgileConnections({
         provider,
         ...(provider === "slack"
           ? { webhook_url: String(data.get("webhook_url")) }
-          : { repository: String(data.get("repository")) }),
+          : { repository: repository.trim() }),
       });
       setCreated({ ...connection, provider });
       form.reset();
+      setRepository("");
       await connections.mutate();
     } catch (cause) {
       setError(planningError(cause));
@@ -467,7 +469,14 @@ export function AgileConnections({
           {!only && (
             <label className="qa-field">
               {t("agile.admin.provider")}
-              <select className="qa-input" value={provider} onChange={(event) => setProvider(event.target.value)}>
+              <select
+                className="qa-input"
+                value={provider}
+                onChange={(event) => {
+                  setProvider(event.target.value);
+                  setRepository("");
+                }}
+              >
                 {Object.entries(CONNECTIONS).map(([value, connection]) => (
                   <option key={value} value={value}>
                     {connection.name}
@@ -499,10 +508,13 @@ export function AgileConnections({
               )}
             </label>
           ) : (
-            <label className="qa-field">
-              {t("agile.admin.repository_path")}
-              <input name="repository" required maxLength={255} className="qa-input" placeholder="owner/repository" />
-            </label>
+            <RepositoryField
+              key={provider}
+              provider={provider}
+              label={t("agile.admin.repository_path")}
+              value={repository}
+              onChange={setRepository}
+            />
           )}
         </div>
         <button type="submit" disabled={busy} className="qa-button">

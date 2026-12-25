@@ -90,6 +90,9 @@
   font-size: 13px;
   color: var(--txt-primary);
 }
+select.qa-input {
+  display: inline-flex;
+}
 .qa-input:hover {
   border-color: var(--border-strong);
 }
@@ -496,6 +499,7 @@
 }
 .qa-field {
   display: grid;
+  align-content: start;
   gap: 6px;
   font-size: 13px;
 }

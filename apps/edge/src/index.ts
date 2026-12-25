@@ -103,7 +103,7 @@ import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/res
 import { handleMcp } from "./mcp/handler";
 import type { TEffort } from "./agent/providers";
 import type { TAgentEvent } from "./agent/run";
-import { SESSION_HEADER, USER_HEADER } from "./workspace/workspace-do";
+import { CREDENTIAL_HEADER, USER_HEADER } from "./workspace/workspace-do";
 import { PUBLIC_PAGE_HEADERS, renderBoard, renderDiscover, renderDoc, renderItem } from "./public-board";
 import { PAGE_ANCHOR } from "./workspace/page-extras";
 
@@ -162,14 +162,17 @@ const sessionCache = new SessionCache<{ user: TUser; session: TSession }>(SESSIO
 
 /**
  * Who is calling: a session from the cookie (browsers) or a bearer token (scripts, tests), or a
- * personal API token. API tokens get `session: null`; see authenticateSession.
+ * personal API token. API tokens get `session: null` and a `tokenId`; see authenticateSession.
  */
-const authenticate = async (request: Request, env: Env): Promise<{ user: TUser; session: TSession | null }> => {
+const authenticate = async (
+  request: Request,
+  env: Env
+): Promise<{ user: TUser; session: TSession } | { user: TUser; session: null; tokenId: string }> => {
   const bearer = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
   if (bearer?.startsWith(API_TOKEN_PREFIX)) {
-    const user = await authStub(env).userForApiToken(bearer);
-    if (!user) throw new HttpError(401, "unauthenticated");
-    return { user, session: null };
+    const owner = await authStub(env).userForApiToken(bearer);
+    if (!owner) throw new HttpError(401, "unauthenticated");
+    return { ...owner, session: null };
   }
   const claims = await verifySessionToken(bearer ?? getCookie(request, SESSION_COOKIE), env);
   if (!claims) throw new HttpError(401, "unauthenticated");
@@ -188,9 +191,12 @@ const authenticate = async (request: Request, env: Env): Promise<{ user: TUser; 
 
 /** A fresh request for a workspace's sockets, so no client-supplied header can claim an identity. */
 const socketRequest = async (request: Request, env: Env, path: string) => {
-  const { user, session } = await authenticate(request, env);
-  const headers = new Headers({ upgrade: "websocket", [USER_HEADER]: user.id });
-  if (session) headers.set(SESSION_HEADER, session.id);
+  const caller = await authenticate(request, env);
+  const headers = new Headers({
+    upgrade: "websocket",
+    [USER_HEADER]: caller.user.id,
+    [CREDENTIAL_HEADER]: caller.session ? caller.session.id : caller.tokenId,
+  });
   return new Request(`https://workspace.internal${path}`, { headers });
 };
 

@@ -342,7 +342,8 @@ once every required check passes.
   session on the edge API, except it cannot change the password, manage tokens, reveal webhook
   secrets or call the admin routes. Only a SHA-256 hash is stored, so a database export or backup
   holds no usable token.
-- **A token leaked:** its owner deletes it in Settings, which takes effect on the next request.
+- **A token leaked:** its owner deletes it in Settings, which takes effect on the next request
+  and closes live connections opened with it.
   There is no admin route to delete someone else's token yet; if the owner cannot sign in, add one
   (with a test) before you need it.
 

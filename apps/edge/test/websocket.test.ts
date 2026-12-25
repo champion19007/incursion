@@ -9,7 +9,7 @@ import { authStub, workspaceStub } from "../src/auth/stub";
 import { ROLE } from "../src/workspace/permissions";
 import { WORKSPACE_SCHEMA_VERSION } from "../src/workspace/schema";
 import { MAX_OPS_MESSAGE_CHARS, opsMessages, type WorkspaceDO } from "../src/workspace/workspace-do";
-import { addMember, call, callJson, connect, createWorkspace, ORIGIN, signup } from "./helpers";
+import { addMember, call, callJson, capturedMagicToken, connect, createWorkspace, ORIGIN, signup } from "./helpers";
 
 describe("ops messages", () => {
   it("splits a large catch-up into frames under the limit, keeping every op in order", () => {
@@ -147,7 +147,7 @@ describe("workspace WebSocket", () => {
   });
 });
 
-describe("sockets of an ended session", () => {
+describe("sockets of an ended session or API token", () => {
   const PASSWORD = "a-strong-password";
 
   /** One person signed in twice, with a sync and a live docs socket from each session. */
@@ -223,7 +223,7 @@ describe("sockets of an ended session", () => {
     // The test client answers a close at once and cannot send after it, so the message is handed over here.
     await runInDurableObject(workspaceStub(env, workspace!.id), async (instance: WorkspaceDO, state) => {
       const [socket] = state.getWebSockets(alice.id);
-      await instance.endSessions(alice.id, [body.sessions[0]!.id]);
+      await instance.closeSockets(alice.id, [body.sessions[0]!.id]);
       await instance.webSocketMessage(socket!, JSON.stringify(hello("alice-tab-1")));
     });
     await expect(watcher.next((m) => m.clientId === "alice-tab-1", 300)).rejects.toThrow("timed out");
@@ -247,5 +247,39 @@ describe("sockets of an ended session", () => {
     expect(await Promise.all(scriptSockets.map((socket) => socket.closed(50)))).toEqual([null, null]);
     expect((await connect(slug, created.body)).status).toBe(101);
     for (const socket of scriptSockets) socket.close();
+  });
+
+  it("deleting an API token closes its sockets and no others", async () => {
+    const { kept, open } = await twoSessions();
+    const makeToken = async (label: string) =>
+      (await callJson<{ id: string; token: string }>("/api/users/api-tokens/", { token: kept, body: { label } })).body;
+    const [deleted, other] = [await makeToken("deleted"), await makeToken("other")];
+    const deletedSockets = await open(deleted.token);
+    const otherSockets = [...(await open(other.token)), ...(await open(kept))];
+    await call(`/api/users/api-tokens/${deleted.id}/`, { method: "DELETE", token: kept });
+
+    expect(await Promise.all(deletedSockets.map((socket) => socket.closed()))).toMatchObject([
+      { code: 4003 },
+      { code: 4003 },
+    ]);
+    expect(await Promise.all(otherSockets.map((socket) => socket.closed(50)))).toEqual([null, null, null, null]);
+    for (const socket of otherSockets) socket.close();
+  });
+
+  it("the first proof of an address closes the sockets of whoever registered it before", async () => {
+    const { slug, kept, open } = await twoSessions();
+    const { body } = await callJson<{ user: { email: string } }>("/api/auth/me", { token: kept });
+    const script = await callJson<{ token: string }>("/api/users/api-tokens/", { token: kept, body: { label: "s" } });
+    const sockets = [...(await open(kept)), ...(await open(script.body.token))];
+    await call("/api/auth/magic-link", { body: { email: body.user.email } });
+    const token = await capturedMagicToken(body.user.email);
+    const owner = await callJson<{ token: string }>("/api/auth/magic-link/verify", { body: { token } });
+
+    const codes = (await Promise.all(sockets.map((socket) => socket.closed()))).map((closed) => closed?.code);
+    expect(codes).toEqual([4003, 4003, 4003, 4003]);
+    const [mine] = await open(owner.body.token);
+    expect(await mine!.closed(50)).toBeNull();
+    mine!.close();
+    expect((await connect(slug, { token: kept })).status).toBe(401);
   });
 });

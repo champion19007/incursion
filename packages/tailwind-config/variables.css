@@ -824,7 +824,6 @@
   --background-color-inverse: var(--bg-inverse);
   /* Hairline separators drawn as a 1px box */
   --background-color-subtle-1: var(--border-subtle-1);
-  --background-color-strong: var(--border-strong);
   /* Border colors */
   --border-color-subtle: var(--border-subtle);
   --border-color-subtle-1: var(--border-subtle-1);

@@ -481,6 +481,15 @@ export class AuthDO extends DurableObject<Env> {
     return this.allow(`ip:${kind}:${clientIp || "unknown"}`, limit, windowSeconds);
   }
 
+  /**
+   * Counts one email toward the day's cap; false when there is no room. Everything but sign-in links
+   * and operator alerts stops at three quarters of it, so nobody can use up the emails that must arrive.
+   */
+  private takeMail(mustArrive = false) {
+    const limit = mustArrive ? this.mailDailyLimit : Math.max(1, Math.floor(this.mailDailyLimit * 0.75));
+    return this.allow(`mail:${new Date().toISOString().slice(0, 10)}`, limit, 24 * 60 * 60);
+  }
+
   private get mailDailyLimit() {
     const configured = Number(this.env.MAIL_DAILY_LIMIT);
     return Number.isInteger(configured) && configured > 0 ? configured : DEFAULT_MAIL_DAILY_LIMIT;
@@ -747,8 +756,7 @@ export class AuthDO extends DurableObject<Env> {
     if (!exists && !this.mayJoin(input.email, input.allowSignup)) return ok(null);
 
     // Protect the email provider's daily quota (and the sending domain's reputation).
-    const day = new Date(t * 1000).toISOString().slice(0, 10);
-    if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) return fail(503, "email_quota_exhausted");
+    if (!this.takeMail(true)) return fail(503, "email_quota_exhausted");
 
     const token = randomToken(32);
     this.sql.exec(
@@ -864,8 +872,7 @@ export class AuthDO extends DurableObject<Env> {
    * use the connected Gmail sender. Counts toward the daily mail cap like any other email.
    */
   async sendOperatorMail(mail: TMail): Promise<TResult<null>> {
-    const day = new Date(now() * 1000).toISOString().slice(0, 10);
-    if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) return fail(503, "email_quota_exhausted");
+    if (!this.takeMail(true)) return fail(503, "email_quota_exhausted");
     try {
       await this.mailer(mail);
     } catch (error) {
@@ -994,8 +1001,9 @@ export class AuthDO extends DurableObject<Env> {
       .one().n;
     if (pending >= MAX_PENDING_INVITATIONS) return fail(400, "too_many_invitations");
     const t = now();
-    const day = new Date(t * 1000).toISOString().slice(0, 10);
-    if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) return fail(503, "email_quota_exhausted");
+    // Sending again is fine; filling a stranger's inbox is not.
+    if (!this.allow(`invite:${input.email}`, 5, 24 * 60 * 60)) return fail(429, "too_many_requests");
+    if (!this.takeMail()) return fail(503, "email_quota_exhausted");
     const { id } = this.sql
       .exec<{ id: string }>(
         `INSERT INTO invitations (id, workspace_id, email, role, invited_by, created_at) VALUES (?, ?, ?, ?, ?, ?)
@@ -1301,7 +1309,7 @@ export class AuthDO extends DurableObject<Env> {
       const lines = digest.items.filter((item) => wanted[item.kind]).map((item) => `- ${item.line}`);
       if (lines.length === 0) continue;
       if (!this.allow(`digest:${day}`, digestLimit, 24 * 60 * 60)) break;
-      if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) break;
+      if (!this.takeMail()) break;
       const count = lines.length === 1 ? "1 update" : `${lines.length} updates`;
       try {
         // oxlint-disable-next-line no-await-in-loop -- one at a time, so the daily cap is counted in order
@@ -1438,12 +1446,11 @@ export class AuthDO extends DurableObject<Env> {
       workspaceSlug,
       t
     );
-    const day = new Date(t * 1000).toISOString().slice(0, 10);
     const admins = this.sql
       .exec<{ email: string }>("SELECT email FROM users WHERE is_instance_admin = 1 ORDER BY created_at")
       .toArray();
     for (const admin of admins) {
-      if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) break;
+      if (!this.takeMail()) break;
       try {
         // oxlint-disable-next-line no-await-in-loop -- a few admins, one email each
         await this.mailer({
@@ -1655,10 +1662,9 @@ export class AuthDO extends DurableObject<Env> {
     clientIp: string | undefined;
   }): Promise<TResult<null>> {
     if (!this.allowIp("contact", input.clientIp)) return fail(429, "too_many_requests");
-    const day = new Date(now() * 1000).toISOString().slice(0, 10);
     let sent = 0;
     for (const address of input.to.slice(0, 5)) {
-      if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) break;
+      if (!this.takeMail()) break;
       try {
         // oxlint-disable-next-line no-await-in-loop -- a few admins, one email each
         await this.mailer({
@@ -1678,8 +1684,7 @@ export class AuthDO extends DurableObject<Env> {
 
   /** A project export's download link, emailed to the admin who asked for it. */
   async sendExportMail(input: { to: string; projectName: string; link: string }): Promise<TResult<null>> {
-    const day = new Date(now() * 1000).toISOString().slice(0, 10);
-    if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) return fail(429, "too_many_requests");
+    if (!this.takeMail()) return fail(429, "too_many_requests");
     try {
       await this.mailer({
         to: input.to,
@@ -1732,8 +1737,7 @@ export class AuthDO extends DurableObject<Env> {
     const from = this.userById(input.actorId)?.display_name ?? "The owner";
     const link = `${new URL(input.appOrigin).origin}/accept-ownership?token=${encodeURIComponent(token)}`;
     let emailSent = false;
-    const day = new Date(t * 1000).toISOString().slice(0, 10);
-    if (this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) {
+    if (this.takeMail()) {
       try {
         await this.mailer({
           to: to.email,
@@ -1862,6 +1866,11 @@ export class AuthDO extends DurableObject<Env> {
   /** Removes a slug reservation whose workspace object could not be created. */
   async unregisterWorkspace(workspaceId: string): Promise<void> {
     this.sql.exec("DELETE FROM workspaces WHERE id = ?", workspaceId);
+  }
+
+  /** Asked before an address that names a workspace by id wakes it: waking a made-up id would create a database. */
+  async workspaceExists(workspaceId: string): Promise<boolean> {
+    return this.sql.exec("SELECT 1 FROM workspaces WHERE id = ?", workspaceId).toArray().length > 0;
   }
 
   async resolveWorkspace(slug: string): Promise<TWorkspaceRef | null> {

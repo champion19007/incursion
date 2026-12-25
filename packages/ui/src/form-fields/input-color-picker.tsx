@@ -64,7 +64,13 @@ export function InputColorPicker(props: InputColorPickerProps) {
         {() => (
           <>
             <Popover.Button as={React.Fragment}>
-              <Button ref={setReferenceElement} variant="neutral-primary" className="border-none !bg-transparent">
+              <Button
+                ref={setReferenceElement}
+                variant="neutral-primary"
+                className="border-none !bg-transparent"
+                aria-label="Pick a color"
+                style={{ color: style?.color }}
+              >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="14"

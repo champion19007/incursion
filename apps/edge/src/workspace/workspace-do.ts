@@ -453,15 +453,17 @@ export class WorkspaceDO extends DurableObject<Env> {
       return fail(503, "backup_failed");
     }
     await authStub(this.env).forgetWorkspace(workspace.id);
-    const prefix = workspacePrefix(workspace.id);
-    let cursor: string | undefined;
-    do {
-      // oxlint-disable-next-line no-await-in-loop -- pagination needs the cursor from the previous page
-      const page = await this.env.FILES.list(cursor ? { prefix, cursor } : { prefix });
-      // oxlint-disable-next-line no-await-in-loop
-      if (page.objects.length > 0) await this.env.FILES.delete(page.objects.map((o) => o.key));
-      cursor = page.truncated ? page.cursor : undefined;
-    } while (cursor);
+    // Its files, and its project exports: their emailed links must stop working too.
+    for (const prefix of [workspacePrefix(workspace.id), `exports/${workspace.id}/`]) {
+      let cursor: string | undefined;
+      do {
+        // oxlint-disable-next-line no-await-in-loop -- pagination needs the cursor from the previous page
+        const page = await this.env.FILES.list(cursor ? { prefix, cursor } : { prefix });
+        // oxlint-disable-next-line no-await-in-loop
+        if (page.objects.length > 0) await this.env.FILES.delete(page.objects.map((o) => o.key));
+        cursor = page.truncated ? page.cursor : undefined;
+      } while (cursor);
+    }
     for (const socket of this.ctx.getWebSockets()) {
       try {
         socket.close(4004, "workspace_deleted");
@@ -488,9 +490,12 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   /** Commits operations from a user (WebSocket path; also called directly by tests). */
   submit(actorId: string, op: TOperation, sender?: WebSocket) {
+    // Deleting a project drops its published row with it, so its public address is read first.
+    const published = op.entity === "project" && op.type === "delete" ? this.publishedRow(op.entityId) : undefined;
     const result = this.sync.commit(actorId, op);
     if (result.kind === "committed") {
       this.deliver(result.ops, sender);
+      if (published) this.ctx.waitUntil(authStub(this.env).forgetAnchor(String(published.anchor)));
       for (const userId of result.resync) this.sendToUser(userId, { type: "resync", seq: this.sync.currentSeq() });
       if (op.entity === "intake_item" && "snoozed_till" in op.fields) void this.setNextAlarm();
       if (op.entity === "recurring_work_item") void this.wakeForRecurring();

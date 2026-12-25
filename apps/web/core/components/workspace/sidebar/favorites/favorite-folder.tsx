@@ -106,6 +106,7 @@ export function FavoriteFolder(props: Props) {
       }),
       dropTargetForElements({
         element,
+        // oxlint-disable-next-line react/exhaustive-effect-dependencies -- see the dependencies below
         canDrop: ({ source }) => getCanDrop(source, favorite, false),
         getData: ({ input, element }) => {
           const blockedStates: InstructionType[] = [];
@@ -135,7 +136,7 @@ export function FavoriteFolder(props: Props) {
         },
       })
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- set up again only when the folder or its place changes
   }, [isDragging, favorite.id, isLastChild, favorite.id]);
 
   useOutsideClickDetector(actionSectionRef, () => setIsMenuActive(false));
@@ -232,7 +233,7 @@ export function FavoriteFolder(props: Props) {
                 >
                   <CustomMenu.MenuItem onClick={() => handleRemoveFromFavorites(favorite)}>
                     <span className="flex items-center justify-start gap-2">
-                      <Star className="fill-yellow-500 stroke-yellow-500 h-3.5 w-3.5" />
+                      <Star className="h-3.5 w-3.5 fill-(--bg-warning-primary) stroke-(--bg-warning-primary)" />
                       <span>Remove from favorites</span>
                     </span>
                   </CustomMenu.MenuItem>

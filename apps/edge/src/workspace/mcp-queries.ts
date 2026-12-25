@@ -53,10 +53,9 @@ const iso = (seconds: unknown) => (typeof seconds === "number" ? new Date(second
 /** A project whose contents this person may read, and their role in it. */
 const openProject = ({ sql, actorId, wsRole }: TMcpActor, ref: unknown) => {
   const project = resolveProjectRow(sql, String(ref));
-  if (!project) throw new Rejection(404, "project_not_found");
-  const pr = projectRole(sql, actorId, String(project.id));
-  if (!canSeeProject(wsRole, pr, Number(project.network)) || !canSeeProjectContent(pr))
-    throw new Rejection(403, "project_access_denied");
+  const pr = project ? projectRole(sql, actorId, String(project.id)) : null;
+  if (!project || !canSeeProject(wsRole, pr, Number(project.network))) throw new Rejection(404, "project_not_found");
+  if (!canSeeProjectContent(pr)) throw new Rejection(403, "project_access_denied");
   return { project, pr };
 };
 

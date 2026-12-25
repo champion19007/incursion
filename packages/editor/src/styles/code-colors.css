@@ -1,0 +1,120 @@
+/* highlight.js colours in GitHub's light and dark sets, each readable on the code block of its theme. */
+:root {
+  --code-text: #24292f;
+  --code-keyword: #cf222e;
+  --code-title: #6639ba;
+  --code-number: #0550ae;
+  --code-string: #0a3069;
+  --code-built-in: #953800;
+  --code-comment: #57606a;
+  --code-tag: #116329;
+  --code-section: #0550ae;
+  --code-bullet: #7d4e00;
+  --code-added: #116329;
+  --code-removed: #82071e;
+  --code-added-bg: #dafbe1;
+  --code-removed-bg: #ffebe9;
+  --code-bg: #f6f8fa;
+}
+:is([data-theme*="dark"], [data-palette="dark"]) {
+  --code-text: #c9d1d9;
+  --code-keyword: #ff7b72;
+  --code-title: #d2a8ff;
+  --code-number: #79c0ff;
+  --code-string: #a5d6ff;
+  --code-built-in: #ffa657;
+  --code-comment: #9da7b3;
+  --code-tag: #7ee787;
+  --code-section: #58a6ff;
+  --code-bullet: #f2cc60;
+  --code-added: #aff5b4;
+  --code-removed: #ffdcd7;
+  --code-added-bg: #033a16;
+  --code-removed-bg: #67060c;
+  --code-bg: #0d1117;
+}
+pre code.hljs {
+  display: block;
+  overflow-x: auto;
+  padding: 1em;
+}
+code.hljs {
+  padding: 3px 5px;
+}
+.hljs {
+  color: var(--code-text);
+  background: var(--code-bg);
+}
+.hljs-doctag,
+.hljs-keyword,
+.hljs-meta .hljs-keyword,
+.hljs-template-tag,
+.hljs-template-variable,
+.hljs-type,
+.hljs-variable.language_ {
+  color: var(--code-keyword);
+}
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.class_.inherited__,
+.hljs-title.function_ {
+  color: var(--code-title);
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-literal,
+.hljs-meta,
+.hljs-number,
+.hljs-operator,
+.hljs-selector-attr,
+.hljs-selector-class,
+.hljs-selector-id,
+.hljs-variable {
+  color: var(--code-number);
+}
+.hljs-meta .hljs-string,
+.hljs-regexp,
+.hljs-string {
+  color: var(--code-string);
+}
+.hljs-built_in,
+.hljs-symbol {
+  color: var(--code-built-in);
+}
+.hljs-code,
+.hljs-comment,
+.hljs-formula {
+  color: var(--code-comment);
+}
+.hljs-name,
+.hljs-quote,
+.hljs-selector-pseudo,
+.hljs-selector-tag {
+  color: var(--code-tag);
+}
+.hljs-subst {
+  color: var(--code-text);
+}
+.hljs-section {
+  color: var(--code-section);
+  font-weight: 700;
+}
+.hljs-bullet {
+  color: var(--code-bullet);
+}
+.hljs-emphasis {
+  color: var(--code-text);
+  font-style: italic;
+}
+.hljs-strong {
+  color: var(--code-text);
+  font-weight: 700;
+}
+.hljs-addition {
+  color: var(--code-added);
+  background-color: var(--code-added-bg);
+}
+.hljs-deletion {
+  color: var(--code-removed);
+  background-color: var(--code-removed-bg);
+}

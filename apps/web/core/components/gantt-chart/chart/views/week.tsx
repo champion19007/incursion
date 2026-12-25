@@ -60,7 +60,7 @@ export const WeekChartView = observer(function WeekChartView(_props: any) {
                     )}
                     style={{ width: `${currentViewData?.data.dayWidth}px` }}
                   >
-                    <div className="space-x-1 text-11 font-medium text-placeholder">{weekDay.dayData.abbreviation}</div>
+                    <div className="space-x-1 text-11 font-medium text-secondary">{weekDay.dayData.abbreviation}</div>
                     <div className="space-x-1 text-11 font-medium">
                       <span
                         className={cn({

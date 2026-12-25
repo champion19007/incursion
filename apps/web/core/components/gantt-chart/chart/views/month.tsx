@@ -77,7 +77,7 @@ export const MonthChartView = observer(function MonthChartView(_props: any) {
                   )}
                   style={{ width: `${currentViewData?.data.dayWidth * 7}px` }}
                 >
-                  <div className="space-x-1 text-11 font-medium text-placeholder">
+                  <div className="space-x-1 text-11 font-medium text-secondary">
                     <span
                       className={cn({
                         "rounded-sm bg-accent-primary px-1 text-on-accent": weekBlock.today,

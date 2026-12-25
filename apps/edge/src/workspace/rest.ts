@@ -6,6 +6,7 @@
 import type { TRow, TSqlLike } from "@plane/edge-sync";
 import { fail, ok, type TResult } from "../sql";
 import { canSeeProject, canSeeProjectContent, canSeeWorkItem, type TRole } from "./permissions";
+import { escapeHtml } from "../public-board";
 import { projectRole } from "./sync/rows";
 
 /** Format a database row for REST output: parses JSON array strings and converts seconds to ISO string. */
@@ -55,6 +56,9 @@ export const resolveWorkItemRow = (sql: TSqlLike, projectId: string, itemIdOrSeq
   return byId;
 };
 
+/** HTML is taken as it is (and checked like any other, sync/validate.ts); anything else is plain text. */
+const toHtml = (value: string) => (value.startsWith("<") ? value : `<p>${escapeHtml(value)}</p>`);
+
 /** Normalize client input fields for work item creation / updates. */
 export const normalizeWorkItemFields = (body: Record<string, unknown>, projectId: string): Record<string, unknown> => {
   const fields: Record<string, unknown> = { project_id: projectId };
@@ -62,8 +66,7 @@ export const normalizeWorkItemFields = (body: Record<string, unknown>, projectId
   if (body.description_html !== undefined) {
     fields.description_html = body.description_html;
   } else if (body.description !== undefined) {
-    const desc = String(body.description);
-    fields.description_html = desc.startsWith("<") ? desc : `<p>${desc}</p>`;
+    fields.description_html = toHtml(String(body.description));
   }
   if (body.state_id !== undefined) fields.state_id = body.state_id;
   else if (body.state !== undefined) fields.state_id = body.state;
@@ -98,10 +101,23 @@ export const normalizeCommentFields = (body: Record<string, unknown>, workItemId
   const fields: Record<string, unknown> = { work_item_id: workItemId };
   const raw = body.body_html ?? body.comment_html ?? body.comment;
   if (raw !== undefined) {
-    const s = String(raw);
-    fields.body_html = s.startsWith("<") ? s : `<p>${s}</p>`;
+    fields.body_html = toHtml(String(raw));
   }
   return fields;
+};
+
+/** The project an address names and this person's role in it. A secret one they are not in looks missing. */
+const visibleProject = (
+  sql: TSqlLike,
+  actorId: string,
+  wsRole: TRole | null,
+  projectIdOrIdentifier: string
+): TResult<{ project: TRow; projectId: string; pr: TRole | null }> => {
+  if (wsRole === null) return fail(403, "not_a_member");
+  const project = resolveProjectRow(sql, projectIdOrIdentifier);
+  const pr = project ? projectRole(sql, actorId, String(project.id)) : null;
+  if (!project || !canSeeProject(wsRole, pr, Number(project.network))) return fail(404, "project_not_found");
+  return ok({ project, projectId: String(project.id), pr });
 };
 
 export const restListProjects = (sql: TSqlLike, actorId: string, wsRole: TRole | null): TResult<TRow[]> => {
@@ -120,12 +136,8 @@ export const restGetProject = (
   wsRole: TRole | null,
   projectIdOrIdentifier: string
 ): TResult<TRow> => {
-  if (wsRole === null) return fail(403, "not_a_member");
-  const project = resolveProjectRow(sql, projectIdOrIdentifier);
-  if (!project) return fail(404, "project_not_found");
-  const pr = projectRole(sql, actorId, String(project.id));
-  if (!canSeeProject(wsRole, pr, Number(project.network))) return fail(403, "project_access_denied");
-  return ok(formatRestRow(project));
+  const found = visibleProject(sql, actorId, wsRole, projectIdOrIdentifier);
+  return found.ok ? ok(formatRestRow(found.value.project)) : found;
 };
 
 export const restListWorkItems = (
@@ -135,14 +147,10 @@ export const restListWorkItems = (
   projectIdOrIdentifier: string,
   filters: Record<string, string>
 ): TResult<TRow[]> => {
-  if (wsRole === null) return fail(403, "not_a_member");
-  const project = resolveProjectRow(sql, projectIdOrIdentifier);
-  if (!project) return fail(404, "project_not_found");
-  const projectId = String(project.id);
-  const pr = projectRole(sql, actorId, projectId);
-  if (!canSeeProject(wsRole, pr, Number(project.network)) || !canSeeProjectContent(pr)) {
-    return fail(403, "project_access_denied");
-  }
+  const found = visibleProject(sql, actorId, wsRole, projectIdOrIdentifier);
+  if (!found.ok) return found;
+  const { project, projectId, pr } = found.value;
+  if (!canSeeProjectContent(pr)) return fail(403, "project_access_denied");
 
   let query = "SELECT * FROM work_items WHERE project_id = ?";
   const bindings: unknown[] = [projectId];
@@ -197,12 +205,9 @@ export const restGetWorkItem = (
   projectIdOrIdentifier: string,
   itemIdOrSequence: string
 ): TResult<TRow> => {
-  if (wsRole === null) return fail(403, "not_a_member");
-  const project = resolveProjectRow(sql, projectIdOrIdentifier);
-  if (!project) return fail(404, "project_not_found");
-  const projectId = String(project.id);
-  const pr = projectRole(sql, actorId, projectId);
-  if (!canSeeProject(wsRole, pr, Number(project.network))) return fail(403, "project_access_denied");
+  const found = visibleProject(sql, actorId, wsRole, projectIdOrIdentifier);
+  if (!found.ok) return found;
+  const { project, projectId, pr } = found.value;
 
   const item = resolveWorkItemRow(sql, projectId, itemIdOrSequence);
   if (!item) return fail(404, "work_item_not_found");
@@ -218,14 +223,10 @@ export const restListStates = (
   wsRole: TRole | null,
   projectIdOrIdentifier: string
 ): TResult<TRow[]> => {
-  if (wsRole === null) return fail(403, "not_a_member");
-  const project = resolveProjectRow(sql, projectIdOrIdentifier);
-  if (!project) return fail(404, "project_not_found");
-  const projectId = String(project.id);
-  const pr = projectRole(sql, actorId, projectId);
-  if (!canSeeProject(wsRole, pr, Number(project.network)) || !canSeeProjectContent(pr)) {
-    return fail(403, "project_access_denied");
-  }
+  const found = visibleProject(sql, actorId, wsRole, projectIdOrIdentifier);
+  if (!found.ok) return found;
+  const { projectId, pr } = found.value;
+  if (!canSeeProjectContent(pr)) return fail(403, "project_access_denied");
   const states = sql
     .exec("SELECT * FROM states WHERE project_id = ? ORDER BY sort_order", projectId)
     .toArray() as TRow[];
@@ -238,14 +239,10 @@ export const restListLabels = (
   wsRole: TRole | null,
   projectIdOrIdentifier: string
 ): TResult<TRow[]> => {
-  if (wsRole === null) return fail(403, "not_a_member");
-  const project = resolveProjectRow(sql, projectIdOrIdentifier);
-  if (!project) return fail(404, "project_not_found");
-  const projectId = String(project.id);
-  const pr = projectRole(sql, actorId, projectId);
-  if (!canSeeProject(wsRole, pr, Number(project.network)) || !canSeeProjectContent(pr)) {
-    return fail(403, "project_access_denied");
-  }
+  const found = visibleProject(sql, actorId, wsRole, projectIdOrIdentifier);
+  if (!found.ok) return found;
+  const { projectId, pr } = found.value;
+  if (!canSeeProjectContent(pr)) return fail(403, "project_access_denied");
   const labels = sql
     .exec("SELECT * FROM labels WHERE project_id = ? ORDER BY sort_order", projectId)
     .toArray() as TRow[];
@@ -258,14 +255,10 @@ export const restListCycles = (
   wsRole: TRole | null,
   projectIdOrIdentifier: string
 ): TResult<TRow[]> => {
-  if (wsRole === null) return fail(403, "not_a_member");
-  const project = resolveProjectRow(sql, projectIdOrIdentifier);
-  if (!project) return fail(404, "project_not_found");
-  const projectId = String(project.id);
-  const pr = projectRole(sql, actorId, projectId);
-  if (!canSeeProject(wsRole, pr, Number(project.network)) || !canSeeProjectContent(pr)) {
-    return fail(403, "project_access_denied");
-  }
+  const found = visibleProject(sql, actorId, wsRole, projectIdOrIdentifier);
+  if (!found.ok) return found;
+  const { projectId, pr } = found.value;
+  if (!canSeeProjectContent(pr)) return fail(403, "project_access_denied");
   const cycles = sql
     .exec("SELECT * FROM cycles WHERE project_id = ? ORDER BY sort_order, created_at", projectId)
     .toArray() as TRow[];
@@ -278,14 +271,10 @@ export const restListModules = (
   wsRole: TRole | null,
   projectIdOrIdentifier: string
 ): TResult<TRow[]> => {
-  if (wsRole === null) return fail(403, "not_a_member");
-  const project = resolveProjectRow(sql, projectIdOrIdentifier);
-  if (!project) return fail(404, "project_not_found");
-  const projectId = String(project.id);
-  const pr = projectRole(sql, actorId, projectId);
-  if (!canSeeProject(wsRole, pr, Number(project.network)) || !canSeeProjectContent(pr)) {
-    return fail(403, "project_access_denied");
-  }
+  const found = visibleProject(sql, actorId, wsRole, projectIdOrIdentifier);
+  if (!found.ok) return found;
+  const { projectId, pr } = found.value;
+  if (!canSeeProjectContent(pr)) return fail(403, "project_access_denied");
   const modules = sql
     .exec("SELECT * FROM modules WHERE project_id = ? ORDER BY sort_order, created_at", projectId)
     .toArray() as TRow[];
@@ -299,12 +288,9 @@ export const restListComments = (
   projectIdOrIdentifier: string,
   itemIdOrSequence: string
 ): TResult<TRow[]> => {
-  if (wsRole === null) return fail(403, "not_a_member");
-  const project = resolveProjectRow(sql, projectIdOrIdentifier);
-  if (!project) return fail(404, "project_not_found");
-  const projectId = String(project.id);
-  const pr = projectRole(sql, actorId, projectId);
-  if (!canSeeProject(wsRole, pr, Number(project.network))) return fail(403, "project_access_denied");
+  const found = visibleProject(sql, actorId, wsRole, projectIdOrIdentifier);
+  if (!found.ok) return found;
+  const { project, projectId, pr } = found.value;
 
   const item = resolveWorkItemRow(sql, projectId, itemIdOrSequence);
   if (!item) return fail(404, "work_item_not_found");

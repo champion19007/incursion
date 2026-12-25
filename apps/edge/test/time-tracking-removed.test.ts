@@ -43,7 +43,7 @@ describe("time tracking, removed", () => {
     expect(snapshot.value.entities.time_entry).toEqual([]);
 
     const replayed = await runInDurableObject(workspaceStub(env, p.workspace.id), (_instance, state) =>
-      mayReplay(state.storage.sql, p.member.id, "time_entry", p.projectId, p.member.id, entryId)
+      mayReplay(state.storage.sql, p.member.id, "create", "time_entry", p.projectId, p.member.id, entryId)
     );
     expect(replayed).toBe(false);
   });

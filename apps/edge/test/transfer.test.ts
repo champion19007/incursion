@@ -72,6 +72,11 @@ describe("moving work to another project", () => {
     expect(await p.sql("SELECT id, project_id FROM comments WHERE work_item_id = ?", root)).toEqual([
       { id: commentId, project_id: p.targetId },
     ]);
+    // Like every row of the item, a moved comment is seen by who may see the item (its creator, for a guest).
+    const [{ created_by: creator }] = await p.sql("SELECT created_by FROM work_items WHERE id = ?", root);
+    expect(await p.sql("SELECT owner_id FROM oplog WHERE entity_id = ? ORDER BY seq DESC LIMIT 1", commentId)).toEqual([
+      { owner_id: creator },
+    ]);
     expect(await p.sql("SELECT user_id, project_id FROM votes WHERE work_item_id = ?", root)).toEqual([
       { user_id: p.member.id, project_id: p.targetId },
     ]);

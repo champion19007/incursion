@@ -9,6 +9,7 @@ import type { Control } from "react-hook-form";
 import { Controller } from "react-hook-form";
 import type { IUserTheme } from "@plane/types";
 import { InputColorPicker } from "@plane/ui";
+import { readableTextOn } from "@plane/utils";
 
 type Props = {
   control: Control<IUserTheme>;
@@ -51,7 +52,7 @@ export const CustomThemeColorInputs = observer(function CustomThemeColorInputs(p
                 className="w-full placeholder:text-placeholder"
                 style={{
                   backgroundColor: value,
-                  color: "#ffffff",
+                  color: readableTextOn(value),
                 }}
                 hasError={false}
               />
@@ -84,7 +85,7 @@ export const CustomThemeColorInputs = observer(function CustomThemeColorInputs(p
                 className="w-full placeholder:text-placeholder"
                 style={{
                   backgroundColor: value,
-                  color: "#ffffff",
+                  color: readableTextOn(value),
                 }}
                 hasError={false}
               />

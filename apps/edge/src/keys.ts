@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // RSA key pairs from Worker secrets (docs/rsa-keys.md). Each secret is a private key: PKCS#8 PEM
 // (with or without its header lines, newlines or "\n"), or a private JWK. The public half is

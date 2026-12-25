@@ -25,7 +25,7 @@ const MODERN = "2026-07-28";
 const LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const VERSIONS = [MODERN, ...LEGACY];
 
-const SERVER_INFO = { name: "qwertyqas-mcp", title: "Incursion", version: "2.0.0" };
+const SERVER_INFO = { name: "incursion-mcp", title: "Incursion", version: "2.0.0" };
 const META = "io.modelcontextprotocol";
 const INSTRUCTIONS =
   "Incursion project management. Start with list_workspaces, then list_projects. Projects are named by id or identifier ('WEB') and work items by id or key ('WEB-42'). Use list_work_items to search or filter, with assignee_id 'me' for the person's own work. Look up state, label, cycle, module and user ids with the list tools before setting them. Lists return next_cursor when there is more. Every call runs with the person's own permissions.";

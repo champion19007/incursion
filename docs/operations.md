@@ -336,7 +336,8 @@ once every required check passes.
 
 ## Users can't sign in by email (`email_quota_exhausted` or `rate_limited`)
 
-- **`email_quota_exhausted`:** today's email cap (`MAIL_DAILY_LIMIT`, default 90) is used up.
+- **`email_quota_exhausted`:** today's email cap (`MAIL_DAILY_LIMIT`, default 90) is used up. Everything but
+  sign-in links and operator alerts stops at three quarters of it, so people can still get in.
   The counter resets at 00:00 UTC.
   1. Check Resend's dashboard for unusual volume, which would suggest abuse.
   2. If the volume is genuine, raise `MAIL_DAILY_LIMIT` in `wrangler.jsonc` and deploy. Stay

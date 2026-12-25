@@ -24,6 +24,8 @@ import { PhoneBarButton } from "./phone-bar";
 
 const isMac = typeof navigator !== "undefined" && navigator.platform.toUpperCase().includes("MAC");
 
+const BAR_BUTTON = "relative grid size-8 place-items-center rounded-md text-tertiary hover:bg-layer-1-hover";
+
 export const TopNavigationRoot = observer(function TopNavigationRoot() {
   const { workspaceSlug } = useParams();
   const pathname = usePathname();
@@ -84,13 +86,8 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
             </span>
           )}
         </Link>
-        <WhatsNewButton
-          className="relative grid size-8 place-items-center rounded-md text-tertiary hover:bg-layer-1-hover"
-          panelClassName="fixed inset-x-2 top-12"
-        />
-        <div className="hidden md:block">
-          <HelpMenuRoot />
-        </div>
+        <WhatsNewButton className={BAR_BUTTON} panelClassName="fixed inset-x-2 top-12" />
+        <HelpMenuRoot className={BAR_BUTTON} placement="bottom-end" />
         <ActivityFeedButton />
         {/* On wider screens the account menu sits at the foot of the sidebar. */}
         <div className="md:hidden">

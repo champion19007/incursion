@@ -38,7 +38,7 @@ const derive = async (password: string, salt: string, iterations: number) => {
   return new Uint8Array(bits);
 };
 
-const timingSafeEqual = (a: string, b: string) => {
+export const timingSafeEqual = (a: string, b: string) => {
   if (a.length !== b.length) return false;
   let difference = 0;
   for (let i = 0; i < a.length; i++) difference |= a.charCodeAt(i) ^ b.charCodeAt(i);

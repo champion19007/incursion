@@ -221,6 +221,8 @@ export const API_TOKEN_PREFIX = "qq_";
 export const API_TOKEN_LIMIT = 50;
 /** Each workspace is its own Durable Object, and the free plan's storage is shared by all of them. */
 export const MAX_OWNED_WORKSPACES = 10;
+/** Accounts made with the provisioning key, per hour: bounds what a leaked key could do. */
+export const PROVISION_HOURLY_LIMIT = 500;
 
 type TApiTokenRow = {
   id: string;
@@ -693,6 +695,33 @@ export class AuthDO extends DurableObject<Env> {
       );
     });
     return ok(null);
+  }
+
+  // Provisioning
+
+  /**
+   * The account for an address a trusted server vouches for (index.ts checks PROVISIONING_KEY), made
+   * if there is none. A new account has no password, so only the inbox's owner can ever open it.
+   *
+   * An existing account must have proved its address too (addressProved). Password sign-up does not check
+   * it, so someone could register a colleague's and wait to be added to their workspace.
+   */
+  async provisionUser(input: { email: string; displayName: string }): Promise<TResult<TUser>> {
+    const existing = this.userByEmail(input.email);
+    if (existing) {
+      const { trusted } = this.sql
+        .exec<{ trusted: number }>("SELECT born_verified AS trusted FROM users WHERE id = ?", existing.id)
+        .one();
+      return trusted ? ok(toUser(existing)) : fail(409, "password_account");
+    }
+    // The first account on a fresh instance administers it, which must be a person who signed up.
+    if (this.sql.exec("SELECT 1 FROM users LIMIT 1").toArray().length === 0) return fail(409, "instance_not_set_up");
+    if (!this.allow("provision", PROVISION_HOURLY_LIMIT, 60 * 60)) return fail(429, "rate_limited");
+    const name = input.displayName.trim().slice(0, 64) || displayNameFromEmail(input.email);
+    const row = this.insertUser(input.email, name, null);
+    // They never asked for email from here; Settings > Notifications turns it on.
+    await this.setEmailPreferences(row.id, Object.fromEntries(EMAIL_KINDS.map((kind) => [kind, false])));
+    return ok(toUser(row));
   }
 
   // Magic links

@@ -20,6 +20,7 @@ import {
   WORKSPACE_CREATION,
   WORKSPACE_MODES,
 } from "./auth/auth-do";
+import { timingSafeEqual } from "./auth/password";
 import { authStub, workspaceStub } from "./auth/stub";
 import { SessionCache } from "./auth/session-cache";
 import {
@@ -116,6 +117,18 @@ const unwrap = <T>(result: TResult<T>): T => {
 };
 
 const allowSignup = (env: Env) => env.ALLOW_SIGNUP === "1";
+
+/**
+ * Whether this request comes from a server trusted to create accounts (PROVISIONING_KEY). A wrong
+ * key is refused rather than ignored, so a misconfigured server finds out.
+ */
+const isProvisioner = (request: Request, env: Env) => {
+  const given = request.headers.get("x-provisioning-key");
+  if (given === null) return false;
+  const key = env.PROVISIONING_KEY ?? "";
+  if (key.length < 32 || !timingSafeEqual(given, key)) throw new HttpError(403, "invalid_provisioning_key");
+  return true;
+};
 
 /** Set by Cloudflare on every request; clients cannot override it. Absent only in local tools. */
 const clientIp = (request: Request) => request.headers.get("cf-connecting-ip") ?? "unknown";
@@ -1456,6 +1469,69 @@ route("GET", "/api/workspaces", async (request, env) => {
   return json({ workspaces: await authStub(env).listWorkspaces(user.id) });
 });
 
+const asMember = ({ id, email, displayName, avatarUrl }: TUser) => ({ id, email, displayName, avatarUrl });
+
+/** Registers a workspace and opens its object, or leaves nothing behind. */
+const openWorkspace = async (env: Env, owner: TUser, slug: string, name: string) => {
+  const auth = authStub(env);
+  const workspace = unwrap(await auth.registerWorkspace({ slug, name, ownerId: owner.id }));
+  try {
+    unwrap(await workspaceStub(env, workspace.id).init({ workspace, owner: asMember(owner) }));
+  } catch (error) {
+    await auth.unregisterWorkspace(workspace.id);
+    throw error;
+  }
+  return workspace;
+};
+
+/**
+ * Provisioning (docs/operations.md): a server you run makes a workspace for someone, and gets a token
+ * for it. The token belongs to a new service account that is in this workspace only, never to the
+ * owner, whose own token would open every workspace they have.
+ */
+route("POST", "/api/provision/workspaces", async (request, env) => {
+  if (!isProvisioner(request, env)) throw new HttpError(403, "invalid_provisioning_key");
+  const body = await readJson<{
+    name?: unknown;
+    owner?: { email?: unknown; displayName?: unknown };
+    service?: unknown;
+  }>(request);
+  const name = typeof body.name === "string" ? body.name.trim().slice(0, 80) : "";
+  if (!name) throw new HttpError(400, "name_required");
+  const service = typeof body.service === "string" ? body.service.trim().slice(0, 64) : "";
+  if (!service) throw new HttpError(400, "service_required");
+  const auth = authStub(env);
+  const owner = unwrap(
+    await auth.provisionUser({
+      email: normaliseEmail(body.owner?.email),
+      displayName: String(body.owner?.displayName ?? ""),
+    })
+  );
+  // Always a random ending: names are not unique, and a guessable address would show who uses this.
+  const base = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 30);
+  const slug = normaliseSlug([base, crypto.randomUUID().slice(0, 8)].filter(Boolean).join("-").replace(/-{2,}/g, "-"));
+  const workspace = await openWorkspace(env, owner, slug, name);
+  const stub = workspaceStub(env, workspace.id);
+  try {
+    // .invalid can never receive mail (RFC 2606), so nobody can sign in as the service account.
+    const bot = unwrap(
+      await auth.provisionUser({ email: `service-${crypto.randomUUID()}@service.invalid`, displayName: service })
+    );
+    unwrap(await stub.addMember(owner.id, asMember(bot), 20));
+    const { token } = unwrap(
+      await auth.createApiToken(bot.id, { label: service, description: "Made by provisioning", expiresAt: null })
+    );
+    return json({ workspace, owner: { id: owner.id }, token }, { status: 201 });
+  } catch (error) {
+    await stub.deleteWorkspace(owner.id);
+    throw error;
+  }
+});
+
 route("POST", "/api/workspaces", async (request, env) => {
   const { user } = await authenticate(request, env);
   const auth = authStub(env);
@@ -1470,18 +1546,7 @@ route("POST", "/api/workspaces", async (request, env) => {
   if (body.mode !== undefined && !WORKSPACE_MODES.includes(body.mode as TWorkspaceMode))
     throw new HttpError(400, "invalid_mode");
   const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 80) : slug;
-  const workspace = unwrap(await auth.registerWorkspace({ slug, name, ownerId: user.id }));
-  try {
-    unwrap(
-      await workspaceStub(env, workspace.id).init({
-        workspace,
-        owner: { id: user.id, email: user.email, displayName: user.displayName, avatarUrl: user.avatarUrl },
-      })
-    );
-  } catch (error) {
-    await auth.unregisterWorkspace(workspace.id);
-    throw error;
-  }
+  const workspace = await openWorkspace(env, user, slug, name);
   const mode = (body.mode as TWorkspaceMode | undefined) ?? "combined";
   if (body.mode !== undefined) await auth.setWorkspaceMode(workspace.id, mode);
   return json({ workspace: { ...workspace, mode, role: 20 } }, { status: 201 });
@@ -1537,21 +1602,18 @@ route("GET", "/api/workspaces/:slug/members", async (request, env, params) => {
 route("POST", "/api/workspaces/:slug/members", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
-  const body = await readJson<{ email?: unknown; role?: unknown }>(request);
+  const body = await readJson<{ email?: unknown; role?: unknown; displayName?: unknown }>(request);
   // Check the actor before looking the address up, so non-admins cannot probe for accounts.
   const actorRole = await stub.roleFor(user.id);
   if (actorRole === null) throw new HttpError(403, "not_a_member");
   if (actorRole !== 20) throw new HttpError(403, "admin_required");
-  const invitee = await authStub(env).findUserByEmail(normaliseEmail(body.email));
-  // Phase 1 adds existing accounts only; email invitations for new people come with phase 6.
+  const email = normaliseEmail(body.email);
+  // Existing accounts only (others are invited by email), unless a trusted server vouches for the address.
+  const invitee = isProvisioner(request, env)
+    ? unwrap(await authStub(env).provisionUser({ email, displayName: String(body.displayName ?? "") }))
+    : await authStub(env).findUserByEmail(email);
   if (!invitee) throw new HttpError(404, "user_not_found");
-  const member = unwrap(
-    await stub.addMember(
-      user.id,
-      { id: invitee.id, email: invitee.email, displayName: invitee.displayName, avatarUrl: invitee.avatarUrl },
-      body.role
-    )
-  );
+  const member = unwrap(await stub.addMember(user.id, asMember(invitee), body.role));
   return json({ member }, { status: 201 });
 });
 
@@ -1889,6 +1951,19 @@ route("GET", "/api/v1/workspaces/:slug/projects/:projectId/members{/}?", async (
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
   return json(unwrap(await stub.restListProjectMembers(user.id, params.projectId!)));
+});
+
+/** Adds a workspace member to the project (project admins): { user_id, role }. */
+route("POST", "/api/v1/workspaces/:slug/projects/:projectId/members{/}?", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const projectId = await stub.resolveProjectId(params.projectId!);
+  if (!projectId) throw new HttpError(404, "project_not_found");
+  const { user_id, role } = await readJson<{ user_id?: unknown; role?: unknown }>(request);
+  const fields = { project_id: projectId, user_id, role: role ?? 15 };
+  return json(unwrap(await stub.restSubmitOp(user.id, "project_member", "create", crypto.randomUUID(), fields)), {
+    status: 201,
+  });
 });
 
 // Work items / Issues (supports both /work-items and /issues)

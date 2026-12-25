@@ -13,6 +13,9 @@
   "name": "incursion-edge",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-15",
+  // Webhooks go to public addresses. Without this, Cloudflare refuses the ones that are Workers on the same
+  // workers.dev account (error 1042).
+  "compatibility_flags": ["global_fetch_strictly_public"],
   "workers_dev": true,
   "observability": { "enabled": true },
 

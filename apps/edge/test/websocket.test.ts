@@ -2,11 +2,14 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import { CLIENT_SCHEMA_VERSION } from "@plane/edge-sync";
-import { WORKSPACE_SCHEMA_VERSION } from "../src/workspace/schema";
+import { runInDurableObject } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { authStub, workspaceStub } from "../src/auth/stub";
 import { ROLE } from "../src/workspace/permissions";
-import { addMember, call, connect, createWorkspace, signup } from "./helpers";
-import { MAX_OPS_MESSAGE_CHARS, opsMessages } from "../src/workspace/workspace-do";
+import { WORKSPACE_SCHEMA_VERSION } from "../src/workspace/schema";
+import { MAX_OPS_MESSAGE_CHARS, opsMessages, type WorkspaceDO } from "../src/workspace/workspace-do";
+import { addMember, call, callJson, connect, createWorkspace, ORIGIN, signup } from "./helpers";
 
 describe("ops messages", () => {
   it("splits a large catch-up into frames under the limit, keeping every op in order", () => {
@@ -106,7 +109,7 @@ describe("workspace WebSocket", () => {
     const { slug } = await twoMembers();
     const outsider = await signup("outsider");
     expect((await connect(slug, outsider)).status).toBe(403);
-    expect((await connect(slug, { id: "x", email: "x", token: "garbage" })).status).toBe(401);
+    expect((await connect(slug, { token: "garbage" })).status).toBe(401);
     const { alice } = await twoMembers();
     expect((await connect(slug, alice, "https://evil.example")).status).toBe(403);
     expect((await call(`/api/workspaces/${slug}/ws`, { token: alice.token })).status).toBe(426);
@@ -141,5 +144,108 @@ describe("workspace WebSocket", () => {
     });
     expect(await b.next((m) => m.type === "role")).toMatchObject({ role: ROLE.GUEST });
     b.close();
+  });
+});
+
+describe("sockets of an ended session", () => {
+  const PASSWORD = "a-strong-password";
+
+  /** One person signed in twice, with a sync and a live docs socket from each session. */
+  const twoSessions = async () => {
+    const person = await signup("person", PASSWORD);
+    const { slug } = await createWorkspace(person);
+    const login = await callJson<{ token: string }>("/api/auth/login", {
+      body: { email: person.email, password: PASSWORD },
+    });
+    const kept = person.token;
+    const ended = login.body.token;
+    const open = async (token: string) => {
+      const sync = await connect(slug, { token });
+      const doc = await connect(slug, { token }, ORIGIN, `/collaboration?workspaceSlug=${slug}`);
+      expect([sync.status, doc.status]).toEqual([101, 101]);
+      return [sync.client!, doc.client!];
+    };
+    return { slug, kept, ended, open };
+  };
+
+  const endings: [name: string, end: (kept: string, ended: string) => Promise<Response>][] = [
+    ["logout", (_kept, ended) => call("/api/auth/logout", { method: "POST", token: ended })],
+    ["sign out others", (kept) => call("/api/auth/sessions/revoke-others", { method: "POST", token: kept })],
+    [
+      "a password change",
+      (kept) =>
+        call("/api/auth/password", {
+          token: kept,
+          body: { currentPassword: PASSWORD, newPassword: "another-strong-password" },
+        }),
+    ],
+    [
+      "signing out one session",
+      async (kept) => {
+        const { body } = await callJson<{ sessions: { id: string; current: boolean }[] }>("/api/auth/sessions", {
+          token: kept,
+        });
+        const other = body.sessions.find((session) => !session.current)!;
+        return call(`/api/auth/sessions/${other.id}`, { method: "DELETE", token: kept });
+      },
+    ],
+  ];
+
+  it.each(endings)("%s closes them and leaves the person's other session connected", async (_name, end) => {
+    const { slug, kept, ended, open } = await twoSessions();
+    const keptSockets = await open(kept);
+    const endedSockets = await open(ended);
+    expect((await end(kept, ended)).ok).toBe(true);
+
+    expect(await Promise.all(endedSockets.map((socket) => socket.closed()))).toMatchObject([
+      { code: 4003 },
+      { code: 4003 },
+    ]);
+    expect(await Promise.all(keptSockets.map((socket) => socket.closed(50)))).toEqual([null, null]);
+    keptSockets[0]!.send({ type: "ping" });
+    await keptSockets[0]!.next((m) => m.type === "pong");
+
+    // The Worker still has the ended session cached; a new socket must not get in through that.
+    expect((await connect(slug, { token: ended })).status).toBe(401);
+    expect((await connect(slug, { token: ended }, ORIGIN, `/collaboration?workspaceSlug=${slug}`)).status).toBe(401);
+    for (const socket of keptSockets) socket.close();
+  });
+
+  it("ignores what a client sends after its socket was closed", async () => {
+    const { alice, bob, slug } = await twoMembers();
+    const watcher = (await connect(slug, bob)).client!;
+    watcher.send(hello("bob-tab-1"));
+    await watcher.next((m) => m.type === "welcome");
+    await connect(slug, alice);
+    const { body } = await callJson<{ sessions: { id: string }[] }>("/api/auth/sessions", { token: alice.token });
+    const workspace = await authStub(env).resolveWorkspace(slug);
+
+    // The test client answers a close at once and cannot send after it, so the message is handed over here.
+    await runInDurableObject(workspaceStub(env, workspace!.id), async (instance: WorkspaceDO, state) => {
+      const [socket] = state.getWebSockets(alice.id);
+      await instance.endSessions(alice.id, [body.sessions[0]!.id]);
+      await instance.webSocketMessage(socket!, JSON.stringify(hello("alice-tab-1")));
+    });
+    await expect(watcher.next((m) => m.clientId === "alice-tab-1", 300)).rejects.toThrow("timed out");
+    watcher.close();
+  });
+
+  it("leaves sockets opened with an API token connected", async () => {
+    const { slug, kept, ended, open } = await twoSessions();
+    const created = await callJson<{ token: string }>("/api/users/api-tokens/", {
+      token: kept,
+      body: { label: "script" },
+    });
+    const scriptSockets = await open(created.body.token);
+    const endedSockets = await open(ended);
+    await call("/api/auth/sessions/revoke-others", { method: "POST", token: kept });
+
+    expect(await Promise.all(endedSockets.map((socket) => socket.closed()))).toMatchObject([
+      { code: 4003 },
+      { code: 4003 },
+    ]);
+    expect(await Promise.all(scriptSockets.map((socket) => socket.closed(50)))).toEqual([null, null]);
+    expect((await connect(slug, created.body)).status).toBe(101);
+    for (const socket of scriptSockets) socket.close();
   });
 });

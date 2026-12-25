@@ -437,8 +437,9 @@ old owner stays an admin.
   proved the address (signed in with an email link or Google; a password alone does not). Public
   providers such as gmail.com are refused. Up to 10 domains.
 - **Profile > Security > Active sessions**: each person sees where they are signed in (browser and
-  method) and can sign out one session or all others. Servers cache sessions for up to 30 seconds,
-  so a signed-out device can keep working that long.
+  method) and can sign out one session or all others. Its live connections (board updates, open docs)
+  are closed right away. Servers cache sessions for up to 30 seconds, so its other requests can keep
+  working that long.
 
 ## Emailed project exports
 

@@ -101,6 +101,8 @@ import {
 
 /** Header the routing Worker sets after authenticating the user. Clients cannot reach the DO directly. */
 export const USER_HEADER = "x-qq-user-id";
+/** The session a socket is opened with, set the same way; absent for an API token. */
+export const SESSION_HEADER = "x-qq-session-id";
 export const MAX_SOCKETS_PER_USER = 20;
 const INDEX_RETRY_MS = 30_000;
 const DAILY_MS = 24 * 60 * 60 * 1000;
@@ -188,9 +190,9 @@ export type TInitiativeView = {
 };
 export type TMemberView = { userId: string; displayName: string; email?: string; role: TRole; avatarUrl: string };
 
-type TSocketAttachment = { userId: string; clientId: string | null };
+type TSocketAttachment = { userId: string; sessionId: string | null; clientId: string | null };
 /** A live docs socket (collab.ts). pageId is set once the doc is authorised. */
-type TDocAttachment = { kind: "doc"; userId: string; pageId: string | null };
+type TDocAttachment = { kind: "doc"; userId: string; sessionId: string | null; pageId: string | null };
 /** An empty Yjs update (no structs, no deletes). Not built with new Y.Doc(): that draws a random
  * client id, which the runtime forbids at module load. */
 const EMPTY_DOC = new Uint8Array([0, 0]);
@@ -2677,6 +2679,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     const userId = request.headers.get(USER_HEADER);
     // The Worker checked membership already; check again here, where the data lives.
     if (!userId || this.roleOf(userId) === null) return new Response("forbidden", { status: 403 });
+    const sessionId = request.headers.get(SESSION_HEADER);
     if (new URL(request.url).pathname === "/collab") {
       // Tagged apart from sync sockets, so JSON broadcasts never reach a Yjs socket.
       if (this.ctx.getWebSockets(`doc:${userId}`).length >= MAX_SOCKETS_PER_USER) {
@@ -2684,8 +2687,8 @@ export class WorkspaceDO extends DurableObject<Env> {
       }
       const pair = new WebSocketPair();
       this.ctx.acceptWebSocket(pair[1], ["doc", `doc:${userId}`]);
-      this.setAttachment(pair[1], { kind: "doc", userId, pageId: null } satisfies TDocAttachment);
-      return new Response(null, { status: 101, webSocket: pair[0] });
+      this.setAttachment(pair[1], { kind: "doc", userId, sessionId, pageId: null } satisfies TDocAttachment);
+      return this.opened(pair, sessionId);
     }
     if (this.ctx.getWebSockets(userId).length >= MAX_SOCKETS_PER_USER) {
       return new Response("too many connections", { status: 429 });
@@ -2693,11 +2696,30 @@ export class WorkspaceDO extends DurableObject<Env> {
     const pair = new WebSocketPair();
     const server = pair[1];
     this.ctx.acceptWebSocket(server, [userId]);
-    this.setAttachment(server, { userId, clientId: null } satisfies TSocketAttachment);
+    this.setAttachment(server, { userId, sessionId, clientId: null } satisfies TSocketAttachment);
+    return this.opened(pair, sessionId);
+  }
+
+  /**
+   * The Worker may have let in a session that has just ended, from its cache. Asked once the socket is
+   * accepted, so a session that ends later still finds the socket (endSessions).
+   */
+  private async opened(pair: InstanceType<typeof WebSocketPair>, sessionId: string | null): Promise<Response> {
+    if (sessionId && !(await authStub(this.env).getSession(sessionId))) {
+      pair[1].close(4003, "signed_out");
+      return new Response("unauthenticated", { status: 401 });
+    }
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
+  /** The account object calls this when sessions end (auth-do.ts), so their sockets end too. */
+  async endSessions(userId: string, sessionIds: string[]): Promise<void> {
+    this.disconnectUser(userId, "signed_out", sessionIds);
+  }
+
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
+    // Closed here, but the client ignores that and keeps sending: messages still arrive.
+    if (ws.readyState !== WebSocket.OPEN) return;
     const anyAttachment = this.attachmentOf(ws) as TDocAttachment | TSocketAttachment;
     if ("kind" in anyAttachment) {
       this.docMessage(ws, anyAttachment, raw);
@@ -3063,8 +3085,11 @@ export class WorkspaceDO extends DurableObject<Env> {
     for (const socket of this.ctx.getWebSockets(userId)) this.send(socket, message);
   }
 
-  private disconnectUser(userId: string, reason: string) {
+  /** Closes this person's sockets: all of them, or only those opened with the given sessions. */
+  private disconnectUser(userId: string, reason: string, sessionIds?: string[]) {
     for (const socket of [...this.ctx.getWebSockets(userId), ...this.ctx.getWebSockets(`doc:${userId}`)]) {
+      const { sessionId } = this.attachmentOf(socket) as TSocketAttachment | TDocAttachment;
+      if (sessionIds && !(sessionId && sessionIds.includes(sessionId))) continue;
       // A server-side close does not run webSocketClose, so announce the departure here.
       this.handleGone(socket);
       try {

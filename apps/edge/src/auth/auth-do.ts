@@ -22,6 +22,7 @@ import { createMailer, MailNotConfiguredError, type TMail, type TMailer } from "
 import { DEFAULT_PBKDF2_ITERATIONS, hashPassword, isAcceptablePassword, needsRehash, verifyPassword } from "./password";
 import { MAX_RECENT_ERRORS } from "../ops/diagnostics";
 import { AUTH_MIGRATIONS } from "./schema";
+import { workspaceStub } from "./stub";
 import { randomToken, sha256Hex } from "./tokens";
 
 export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
@@ -658,12 +659,7 @@ export class AuthDO extends DurableObject<Env> {
     this.ctx.storage.transactionSync(() => {
       this.sql.exec("UPDATE users SET password_hash = ? WHERE id = ?", hash, row.id);
       // Changing the password signs out every other session.
-      this.sql.exec(
-        "UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND id != ? AND revoked_at IS NULL",
-        now(),
-        row.id,
-        session.id
-      );
+      this.endSessions("user_id = ? AND id != ?", row.id, session.id);
     });
     return ok(null);
   }
@@ -1044,7 +1040,35 @@ export class AuthDO extends DurableObject<Env> {
   }
 
   async logout(sessionId: string): Promise<void> {
-    this.sql.exec("UPDATE sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL", now(), sessionId);
+    this.endSessions("id = ?", sessionId);
+  }
+
+  /** Ends the matching sessions of one person, and the live sockets opened with them. Returns how many ended. */
+  private endSessions(where: string, ...values: string[]): number {
+    const ended = this.sql
+      .exec<{ id: string; user_id: string }>(
+        `UPDATE sessions SET revoked_at = ? WHERE ${where} AND revoked_at IS NULL RETURNING id, user_id`,
+        now(),
+        ...values
+      )
+      .toArray();
+    if (ended[0]) {
+      const sessionIds = ended.map((session) => session.id);
+      this.ctx.waitUntil(this.closeSockets(ended[0].user_id, sessionIds));
+    }
+    return ended.length;
+  }
+
+  /** ponytail: tried once per workspace; if that call fails, its sockets stay until they disconnect. */
+  private async closeSockets(userId: string, sessionIds: string[]) {
+    const workspaces = await this.listWorkspaces(userId);
+    await Promise.all(
+      workspaces.map(({ id }) =>
+        workspaceStub(this.env, id)
+          .endSessions(userId, sessionIds)
+          .catch((error) => console.error("sockets of an ended session not closed", id, error))
+      )
+    );
   }
 
   // Personal API tokens
@@ -1436,22 +1460,13 @@ export class AuthDO extends DurableObject<Env> {
 
   /** Signs out one of this person's sessions (only their own). */
   async revokeSession(userId: string, sessionId: string): Promise<TResult<null>> {
-    const changed = this.sql.exec(
-      "UPDATE sessions SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL",
-      now(),
-      sessionId,
-      userId
-    ).rowsWritten;
-    return changed > 0 ? ok(null) : fail(404, "session_not_found");
+    return this.endSessions("id = ? AND user_id = ?", sessionId, userId) > 0
+      ? ok(null)
+      : fail(404, "session_not_found");
   }
 
   async revokeOtherSessions(userId: string, currentId: string): Promise<void> {
-    this.sql.exec(
-      "UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND id != ? AND revoked_at IS NULL",
-      now(),
-      userId,
-      currentId
-    );
+    this.endSessions("user_id = ? AND id != ?", userId, currentId);
   }
 
   // Discover, likes, contact

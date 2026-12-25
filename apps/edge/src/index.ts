@@ -103,7 +103,7 @@ import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/res
 import { handleMcp } from "./mcp/handler";
 import type { TEffort } from "./agent/providers";
 import type { TAgentEvent } from "./agent/run";
-import { USER_HEADER } from "./workspace/workspace-do";
+import { SESSION_HEADER, USER_HEADER } from "./workspace/workspace-do";
 import { PUBLIC_PAGE_HEADERS, renderBoard, renderDiscover, renderDoc, renderItem } from "./public-board";
 import { PAGE_ANCHOR } from "./workspace/page-extras";
 
@@ -184,6 +184,14 @@ const authenticate = async (request: Request, env: Env): Promise<{ user: TUser; 
   }
   sessionCache.set(claims.sid, current);
   return current;
+};
+
+/** A fresh request for a workspace's sockets, so no client-supplied header can claim an identity. */
+const socketRequest = async (request: Request, env: Env, path: string) => {
+  const { user, session } = await authenticate(request, env);
+  const headers = new Headers({ upgrade: "websocket", [USER_HEADER]: user.id });
+  if (session) headers.set(SESSION_HEADER, session.id);
+  return new Request(`https://workspace.internal${path}`, { headers });
 };
 
 /** A signed-in person, not an API token: for account changes, token management and secrets. */
@@ -1807,11 +1815,9 @@ route("GET", "/api/workspaces/:slug/snapshot", async (request, env, params) => {
 
 route("GET", "/api/workspaces/:slug/ws", async (request, env, params) => {
   if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") throw new HttpError(426, "websocket_required");
-  const { user } = await authenticate(request, env);
+  const upgrade = await socketRequest(request, env, "/ws");
   const { stub } = await resolveWorkspace(env, params.slug!);
-  // Build a fresh request so no client-supplied header can claim an identity.
-  const headers = new Headers({ upgrade: "websocket", [USER_HEADER]: user.id });
-  return stub.fetch(new Request("https://workspace.internal/ws", { headers }));
+  return stub.fetch(upgrade);
 });
 
 // REST API (v1)
@@ -2133,10 +2139,9 @@ for (const [path, readOnly] of [
 // inside each message; the workspace object checks access per doc (see workspace/collab.ts).
 route("GET", "/collaboration", async (request, env, _params, url) => {
   if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") throw new HttpError(426, "websocket_required");
-  const { user } = await authenticate(request, env);
+  const upgrade = await socketRequest(request, env, "/collab");
   const { stub } = await resolveWorkspace(env, url.searchParams.get("workspaceSlug") ?? "");
-  const headers = new Headers({ upgrade: "websocket", [USER_HEADER]: user.id });
-  return stub.fetch(new Request("https://workspace.internal/collab", { headers }));
+  return stub.fetch(upgrade);
 });
 
 // Operations (instance admins)

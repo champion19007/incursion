@@ -394,4 +394,16 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 20,
+    name: "accounts only their inbox could open",
+    up: (sql) => {
+      // 1 when the account was created without a password (email link, Google, GitHub, GitLab), so nobody
+      // but the address's owner has ever been in it. Accounts that have a password now may not be.
+      sql.exec(`
+        ALTER TABLE users ADD COLUMN born_verified INTEGER NOT NULL DEFAULT 0;
+        UPDATE users SET born_verified = 1 WHERE password_hash IS NULL;
+      `);
+    },
+  },
 ];

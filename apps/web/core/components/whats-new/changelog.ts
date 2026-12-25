@@ -2,8 +2,8 @@
 // Copyright (c) 2026-present Incursion contributors
 
 /**
- * What's new: one entry per release, newest first. Add an entry whenever an update ships; the top
- * bar's "What's new" button shows a dot until each person has opened the newest one.
+ * What's new: one entry per release, newest first. Add an entry whenever an update ships; the
+ * "What's new" button shows a dot until each person has opened the newest one.
  * `id` is the release date (YYYY-MM-DD, with a suffix such as "-2" for a second release that day),
  * so ids sort in release order.
  */
@@ -27,6 +27,23 @@ export const unseenCount = (releases: TRelease[], lastSeenId: string | null): nu
 };
 
 export const CHANGELOG: TRelease[] = [
+  {
+    id: "2026-12-25",
+    date: "25 December 2026",
+    title: "An AI agent on your own key, and an app made for phones",
+    items: [
+      "Workbench: an AI agent that runs on your own Anthropic, OpenAI or Google key. It answers questions about your work, and can change work items, write code and review pull requests. It asks you before it changes anything. Add a key in Settings › Account › AI agent.",
+      "The app is designed for phones, with tabs at the bottom and a round button to create work.",
+      "A new black and white look, light or dark, with a bar of icons on the left.",
+      "Reviews: pull requests from your connected code host, grouped by what each one is waiting for.",
+      "Docs have a home page, collections, templates and comments. You can publish a doc, or export it as PDF or Markdown.",
+      "Reports have new charts with details on hover. Use Customize to arrange Reports and Home your way.",
+      "Setup steps for connecting the AI tools on your computer, and an address that only lets them look things up.",
+      "Workspaces open faster, and lists redraw only what changed.",
+      "The number of a deleted work item is never given to a new one.",
+      "Stickies are gone. Images can no longer be added to docs or attached to work items; images already in docs still show.",
+    ],
+  },
   {
     id: "2026-12-07-2",
     date: "7 December 2026",

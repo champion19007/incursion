@@ -17,6 +17,9 @@ export const OAUTH_COOKIE = "qq_google_oauth";
 export const OAUTH_COOKIE_SECONDS = 600;
 
 export type TGooglePurpose = "signin" | "gmail";
+/** What a round trip to Google, GitHub or GitLab is for; the last is auth/repositories.ts. */
+export type TOauthPurpose = TGooglePurpose | "repositories";
+const PURPOSES = new Set<string | undefined>(["signin", "gmail", "repositories"] satisfies TOauthPurpose[]);
 
 export type TGoogleConfig = { GOOGLE_CLIENT_ID?: string | undefined; GOOGLE_CLIENT_SECRET?: string | undefined };
 /** A configured client (see googleEnabled). */
@@ -37,13 +40,13 @@ export const safeNextPath = (value: unknown) =>
   typeof value === "string" && /^\/(?![/\\])[\w\-./?=&%#]*$/.test(value) ? value : "/";
 
 /** The cookie holds state, purpose and where to return, joined by "|". */
-export const oauthCookieValue = (state: string, purpose: TGooglePurpose, next: string) =>
+export const oauthCookieValue = (state: string, purpose: TOauthPurpose, next: string) =>
   [state, purpose, encodeURIComponent(next)].join("|");
 
 export const parseOauthCookie = (value: string | undefined) => {
   const [state, purpose, next] = (value ?? "").split("|");
-  if (!state || (purpose !== "signin" && purpose !== "gmail")) return null;
-  return { state, purpose: purpose as TGooglePurpose, next: safeNextPath(decodeURIComponent(next ?? "")) };
+  if (!state || !PURPOSES.has(purpose)) return null;
+  return { state, purpose: purpose as TOauthPurpose, next: safeNextPath(decodeURIComponent(next ?? "")) };
 };
 
 export const googleAuthUrl = (env: TGoogleClient, appOrigin: string, purpose: TGooglePurpose, state: string) => {

@@ -22,12 +22,14 @@ export const githubEnabled = (env: TGitHubConfig) =>
 
 export const githubRedirectUri = (appOrigin: string) => `${new URL(appOrigin).origin}/api/auth/github/callback`;
 
-export const githubAuthUrl = (env: TGitHubClient, appOrigin: string, state: string) => {
+// read:user for the name, user:email for private addresses; nothing that can change anything.
+const SIGN_IN_SCOPE = "read:user user:email";
+
+export const githubAuthUrl = (env: TGitHubClient, appOrigin: string, state: string, scope = SIGN_IN_SCOPE) => {
   const url = new URL(GITHUB_AUTHORIZE_URL);
   url.searchParams.set("client_id", env.GITHUB_OAUTH_CLIENT_ID);
   url.searchParams.set("redirect_uri", githubRedirectUri(appOrigin));
-  // read:user for the name, user:email for private addresses; nothing that can change anything.
-  url.searchParams.set("scope", "read:user user:email");
+  url.searchParams.set("scope", scope);
   url.searchParams.set("state", state);
   return url.toString();
 };

@@ -19,13 +19,15 @@ a.secondary{margin-top:.6rem;background:transparent;color:var(--text);border:1px
 const MARK = `<svg class="mark" viewBox="8 8 86 86" aria-hidden="true"><path fill="#7f8490" d="M69.23 24.68A34 34 0 1 1 24.68 69.23A33 33 0 0 0 69.23 24.68Z"/><circle cx="40" cy="40" r="28" fill="var(--text)"/></svg>`;
 
 /** A page with a title, one sentence and a button back to the sign-in page; with `retry`, a button
- * that tries again comes first. */
+ * that tries again comes first. With `announces`, for a window opened from the app,
+ * it says it is done on that channel and closes itself. */
 export const messagePage = (
   title: string,
   message: string,
   status: number,
   headers: HeadersInit = {},
-  retry?: { href: string; label: string }
+  retry?: { href: string; label: string },
+  announces?: string
 ) =>
   new Response(
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
@@ -33,7 +35,9 @@ export const messagePage = (
       `<body><main>${MARK}<h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p>` +
       (retry
         ? `<a href="${escapeHtml(retry.href)}">${escapeHtml(retry.label)}</a><a class="secondary" href="/">Back to sign-in</a>`
-        : `<a href="/">Back to sign-in</a>`) +
+        : announces
+          ? `<a href="/">Open Incursion</a><script>new BroadcastChannel(${JSON.stringify(announces)}).postMessage(1);window.close()</script>`
+          : `<a href="/">Back to sign-in</a>`) +
       `</main></body></html>`,
     { status, headers: { "content-type": "text/html; charset=utf-8", ...headers } }
   );

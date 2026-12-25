@@ -134,11 +134,11 @@ const isProvisioner = (request: Request, env: Env) => {
 const clientIp = (request: Request) => request.headers.get("cf-connecting-ip") ?? "unknown";
 
 /**
- * Joins the workspaces this person was invited to by email (auth/auth-do.ts invitations). Runs on
+ * Joins the workspaces this person was invited to by email (auth/auth-do.ts takeInvitations). Runs on
  * every sign-in; an invitation whose inviter is no longer an admin is dropped.
  */
-const acceptInvitations = async (env: Env, user: TUser) => {
-  for (const invitation of await authStub(env).takeInvitations(user.email)) {
+const acceptInvitations = async (env: Env, user: TUser, invitationId?: string) => {
+  for (const invitation of await authStub(env).takeInvitations(user.email, invitationId)) {
     // oxlint-disable-next-line no-await-in-loop -- one workspace object at a time
     const result = await workspaceStub(env, invitation.workspaceId).addMember(
       invitation.invitedBy,
@@ -150,13 +150,19 @@ const acceptInvitations = async (env: Env, user: TUser) => {
 };
 
 /** After any sign-in: pending invitations are joined and the session notes its browser. */
-const afterSignIn = async (request: Request, env: Env, user: TUser, session: TSession) => {
-  await acceptInvitations(env, user);
+const afterSignIn = async (request: Request, env: Env, user: TUser, session: TSession, invitationId?: string) => {
+  await acceptInvitations(env, user, invitationId);
   await authStub(env).tagSession(session.id, request.headers.get("user-agent") ?? "");
 };
 
-const signedIn = async (request: Request, env: Env, result: { user: TUser; session: TSession }, status = 200) => {
-  await afterSignIn(request, env, result.user, result.session);
+const signedIn = async (
+  request: Request,
+  env: Env,
+  result: { user: TUser; session: TSession },
+  status = 200,
+  invitationId?: string
+) => {
+  await afterSignIn(request, env, result.user, result.session, invitationId);
   const token = await signSessionToken(
     { sid: result.session.id, uid: result.user.id, exp: result.session.expiresAt },
     env
@@ -268,7 +274,14 @@ route("GET", "/api/source", (_request, env) =>
 // Auth
 
 route("POST", "/api/auth/signup", async (request, env) => {
-  const body = await readJson<{ email?: unknown; password?: unknown; displayName?: unknown }>(request);
+  const body = await readJson<{
+    email?: unknown;
+    password?: unknown;
+    displayName?: unknown;
+    invitationId?: unknown;
+  }>(request);
+  // From the invitation's link (createInvitation).
+  const invitationId = typeof body.invitationId === "string" ? body.invitationId : undefined;
   const input: { email: string; password: string; allowSignup: boolean; clientIp: string; displayName?: string } = {
     email: normaliseEmail(body.email),
     password: typeof body.password === "string" ? body.password : "",
@@ -276,7 +289,7 @@ route("POST", "/api/auth/signup", async (request, env) => {
     clientIp: clientIp(request),
   };
   if (typeof body.displayName === "string") input.displayName = body.displayName;
-  return signedIn(request, env, unwrap(await authStub(env).signup(input)), 201);
+  return signedIn(request, env, unwrap(await authStub(env).signup(input)), 201, invitationId);
 });
 
 route("POST", "/api/auth/login", async (request, env) => {
@@ -1188,7 +1201,7 @@ route("POST", "/api/ownership/accept", async (request, env) => {
   return json(accepted);
 });
 
-/** Invites an address with no account yet; it joins the workspace when it signs up or signs in. */
+/** Invites an address with no account yet; it joins by signing up through the link, or once it is proved. */
 route("POST", "/api/workspaces/:slug/invites", async (request, env, params) => {
   const { user, workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
   const body = await readJson<{ email?: unknown; role?: unknown }>(request);
@@ -1615,7 +1628,7 @@ route("GET", "/api/workspaces/:slug/members", async (request, env, params) => {
 
 route("POST", "/api/workspaces/:slug/members", async (request, env, params) => {
   const { user } = await authenticate(request, env);
-  const { stub } = await resolveWorkspace(env, params.slug!);
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
   const body = await readJson<{ email?: unknown; role?: unknown; displayName?: unknown }>(request);
   // Check the actor before looking the address up, so non-admins cannot probe for accounts.
   const actorRole = await stub.roleFor(user.id);
@@ -1628,6 +1641,8 @@ route("POST", "/api/workspaces/:slug/members", async (request, env, params) => {
     : await authStub(env).findUserByEmail(email);
   if (!invitee) throw new HttpError(404, "user_not_found");
   const member = unwrap(await stub.addMember(user.id, asMember(invitee), body.role));
+  // An invitation still waiting would let them back in after being removed.
+  await authStub(env).deleteInvitation(workspace.id, email);
   return json({ member }, { status: 201 });
 });
 

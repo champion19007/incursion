@@ -24,13 +24,15 @@ export const edgeAuthRedirect = (
   mode: "sign-in" | "sign-up",
   email: string,
   nextPath: string | undefined,
-  errorCode: string | undefined
+  errorCode: string | undefined,
+  invitationId?: string | null
 ): string => {
   if (!errorCode) return nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
   const fallback =
     mode === "sign-in" ? EAuthErrorCodes.AUTHENTICATION_FAILED_SIGN_IN : EAuthErrorCodes.AUTHENTICATION_FAILED_SIGN_UP;
   const query = new URLSearchParams({ error_code: ERROR_CODES[errorCode] ?? fallback, email });
   if (nextPath) query.set("next_path", nextPath);
+  if (invitationId) query.set("invitation_id", invitationId);
   return `${mode === "sign-in" ? "/" : "/sign-up"}?${query.toString()}`;
 };
 
@@ -42,13 +44,20 @@ export const edgePasswordAuth = async (
   nextPath?: string,
   displayName?: string
 ) => {
+  // From an invitation's link: the server joins that workspace.
+  const invitationId = new URLSearchParams(window.location.search).get("invitation_id");
   let errorCode: string | undefined;
   try {
     const response = await fetch(mode === "sign-in" ? "/api/auth/login" : "/api/auth/signup", {
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, password, ...(displayName?.trim() ? { displayName: displayName.trim() } : {}) }),
+      body: JSON.stringify({
+        email,
+        password,
+        ...(displayName?.trim() ? { displayName: displayName.trim() } : {}),
+        ...(invitationId ? { invitationId } : {}),
+      }),
     });
     if (!response.ok) {
       const data = (await response.json().catch(() => ({}))) as { error?: string };
@@ -57,7 +66,7 @@ export const edgePasswordAuth = async (
   } catch {
     errorCode = "network";
   }
-  window.location.assign(edgeAuthRedirect(mode, email, nextPath, errorCode));
+  window.location.assign(edgeAuthRedirect(mode, email, nextPath, errorCode, invitationId));
 };
 
 /** Signs out of edge. The caller reloads the page. */

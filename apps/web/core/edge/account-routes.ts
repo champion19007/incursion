@@ -325,8 +325,8 @@ route("GET", "/api/workspaces/:slug/invitations", async (_r, context, { slug }) 
     responded_at: null,
     message: "",
     token: "",
-    // Signing up with this address joins the workspace, so the link works without email.
-    invite_link: `/sign-up?email=${encodeURIComponent(invitation.email)}`,
+    // Signing up through this link joins the workspace, so it works without email.
+    invite_link: `/sign-up?email=${encodeURIComponent(invitation.email)}&invitation_id=${invitation.id}`,
     created_at: new Date(invitation.createdAt * 1000).toISOString(),
     created_by: invitation.invitedBy,
     workspace: { id: workspace.id, name: workspace.name, slug: workspace.slug, logo_url: "" },
@@ -376,7 +376,7 @@ route("POST", "/api/workspaces/:slug/invitations", async (request, context, { sl
       error: `Could not add: ${failed.join(", ")}.`,
     });
   }
-  // The invitation stands; they join as soon as they sign up with that address.
+  // The invitation stands; they join as soon as they sign up through its link.
   if (notEmailed.length > 0) {
     return {
       email_not_sent: true,

@@ -76,6 +76,8 @@ describe("edge sign-in redirects", () => {
     expect(edgeAuthRedirect("sign-up", "a@b.c", undefined, "something_new")).toBe(
       "/sign-up?error_code=5035&email=a%40b.c"
     );
+    // A second try after a mistake still joins the workspace.
+    expect(edgeAuthRedirect("sign-up", "a@b.c", undefined, "weak_password", "inv-1")).toContain("&invitation_id=inv-1");
   });
 });
 

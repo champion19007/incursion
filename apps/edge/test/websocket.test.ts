@@ -250,7 +250,7 @@ describe("sockets of an ended session or API token", () => {
   });
 
   it("deleting an API token closes its sockets and no others", async () => {
-    const { kept, open } = await twoSessions();
+    const { slug, kept, open } = await twoSessions();
     const makeToken = async (label: string) =>
       (await callJson<{ id: string; token: string }>("/api/users/api-tokens/", { token: kept, body: { label } })).body;
     const [deleted, other] = [await makeToken("deleted"), await makeToken("other")];
@@ -263,6 +263,8 @@ describe("sockets of an ended session or API token", () => {
       { code: 4003 },
     ]);
     expect(await Promise.all(otherSockets.map((socket) => socket.closed(50)))).toEqual([null, null, null, null]);
+    expect((await connect(slug, deleted)).status).toBe(401);
+    expect((await connect(slug, deleted, ORIGIN, `/collaboration?workspaceSlug=${slug}`)).status).toBe(401);
     for (const socket of otherSockets) socket.close();
   });
 

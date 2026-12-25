@@ -7,14 +7,14 @@
 
 /* Native selects, date inputs and scrollbars follow the active theme; options fall back to a
    white OS menu with invisible light text in dark themes otherwise. */
-html[data-theme*="dark"] {
+html:is([data-theme*="dark"], [data-palette="dark"]) {
   color-scheme: dark;
 }
-html[data-theme*="light"] {
+html:is([data-theme*="light"], [data-palette="light"]) {
   color-scheme: light;
 }
 /* A shadow alone hardly shows on a dark page, so there menus and popups are also a step lighter. */
-[data-theme*="dark"]
+:is([data-theme*="dark"], [data-palette="dark"])
   .bg-surface-1:is(
     .shadow-raised-200,
     .shadow-raised-300,
@@ -56,7 +56,7 @@ select optgroup {
   /* end background colors */
 }
 /* background colors */
-[data-theme*="light"] {
+:is([data-theme*="light"], [data-palette="light"]) {
   --editor-colors-gray-background: #d6d6d8;
   --editor-colors-peach-background: #ffd5d7;
   --editor-colors-pink-background: #fdd4e3;
@@ -66,7 +66,7 @@ select optgroup {
   --editor-colors-dark-blue-background: #c9dafb;
   --editor-colors-purple-background: #e3d8fd;
 }
-[data-theme*="dark"] {
+:is([data-theme*="dark"], [data-palette="dark"]) {
   --editor-colors-gray-background: #404144;
   --editor-colors-peach-background: #593032;
   --editor-colors-pink-background: #562e3d;
@@ -263,7 +263,7 @@ select:not([multiple], [size]) {
     font-size: 13px;
     font-weight: 400;
   }
-  html[data-theme*="dark"] ::picker(select) {
+  html:is([data-theme*="dark"], [data-palette="dark"]) ::picker(select) {
     box-shadow:
       0 12px 32px -8px rgb(0 0 0 / 0.6),
       0 2px 6px rgb(0 0 0 / 0.35);
@@ -369,7 +369,7 @@ div[data-keyboard-focus="true"] {
   font-size: 12px;
 }
 /* The overlay shadow is tuned for light pages; on dark ones a panel needs a deeper one to lift. */
-html[data-theme*="dark"] :is([data-popper-placement], [role="menu"][class*="rounded"]) {
+html:is([data-theme*="dark"], [data-palette="dark"]) :is([data-popper-placement], [role="menu"][class*="rounded"]) {
   box-shadow:
     0 12px 32px -8px rgb(0 0 0 / 0.6),
     0 2px 6px rgb(0 0 0 / 0.35);

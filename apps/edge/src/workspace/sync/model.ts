@@ -51,7 +51,7 @@ import {
   type TPrepared,
   pageShare,
 } from "./rows";
-import type { TEntity, TOperation, TRow } from "./types";
+import type { TEntity, TOperation, TOpType, TRow } from "./types";
 
 export { applyCommitted, TABLE, type TSqlLike };
 export { projectRole, Rejection, rowOf, workspaceRole, type TPrepared };
@@ -360,6 +360,19 @@ export const nextSortOrder = (sql: TSqlLike, table: string, projectId: string) =
   65_535;
 
 /** Checks that referenced rows exist in the same project. */
+/** Refuses a parent that is the row itself or sits below it: both would drop out of the tree. */
+const refuseLoop = (sql: TSqlLike, table: "pages" | "favorites", rowId: string, parentId: string) => {
+  const loop = one(
+    sql,
+    `WITH RECURSIVE up(id) AS (
+       VALUES (?) UNION SELECT t.parent_id FROM ${table} t JOIN up ON t.id = up.id WHERE t.parent_id IS NOT NULL
+     ) SELECT 1 FROM up WHERE id = ?`,
+    parentId,
+    rowId
+  );
+  if (loop) throw new InvalidField("parent_id", "would create a loop");
+};
+
 const checkWorkItemRefs = (
   sql: TSqlLike,
   projectId: string,
@@ -922,7 +935,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         }
       }
       if (typeof fields.parent_id === "string") {
-        if (fields.parent_id === op.entityId) throw new InvalidField("parent_id", "cannot be the page itself");
+        refuseLoop(sql, "pages", op.entityId, fields.parent_id);
         const foundParent = one(
           sql,
           projectId
@@ -1036,8 +1049,8 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
           fields.parent_id,
           actorId
         );
-        if (!folder || fields.parent_id === op.entityId)
-          throw new InvalidField("parent_id", "must be one of your folders");
+        if (!folder) throw new InvalidField("parent_id", "must be one of your folders");
+        refuseLoop(sql, "favorites", op.entityId, fields.parent_id);
       }
       return {
         fields: op.type === "delete" ? {} : { ...fields, ...stamp },
@@ -1294,6 +1307,17 @@ export const audienceOf = (
 ): Set<string> => {
   const users = new Set<string>();
   if (entity === "favorite") return ownerId ? new Set([ownerId]) : users;
+  const page = entity === "page" && entityId ? rowOf(sql, "page", entityId) : undefined;
+  // A standalone doc belongs to the workspace, not to a project.
+  if (entity === "page" && !projectId) {
+    for (const row of sql.exec("SELECT user_id, role FROM members").toArray()) {
+      const userId = String(row.user_id);
+      if (canSeeView(row.role as TRole, false, page?.access === 0, ownerId === userId || !!pageShare(page, userId))) {
+        users.add(userId);
+      }
+    }
+    return users;
+  }
   if (!projectId) return users;
   const project = rowOf(sql, "project", projectId);
   if (!project) return users;
@@ -1310,16 +1334,6 @@ export const audienceOf = (
   if (entity === "notification" || entity === "work_item_subscription") return ownerId ? new Set([ownerId]) : users;
   // A deleted view's row is gone: the "before" audience (taken while it existed) covers it.
   const view = entity === "view" && entityId ? rowOf(sql, "view", entityId) : undefined;
-  const page = entity === "page" && entityId ? rowOf(sql, "page", entityId) : undefined;
-  if (entity === "page" && !projectId) {
-    for (const row of sql.exec("SELECT user_id, role FROM members").toArray()) {
-      const userId = String(row.user_id);
-      if (canSeeView(row.role as TRole, false, page?.access === 0, ownerId === userId || !!pageShare(page, userId))) {
-        users.add(userId);
-      }
-    }
-    return users;
-  }
   for (const [userId, pr] of projectMembers(sql, projectId)) {
     const visible =
       entity === "work_item" || HANGS_OFF_WORK_ITEM.has(entity)
@@ -1463,10 +1477,15 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
   return out;
 };
 
-/** Whether an old logged operation may be replayed to the user during catch-up. */
+/**
+ * Whether an old logged operation may be replayed to the user during catch-up. Once a doc, view or
+ * project is gone, nothing says who could see it, so only its delete is replayed (a copy that has it
+ * drops it): the earlier operations carry its name and text.
+ */
 export const mayReplay = (
   sql: TSqlLike,
   userId: string,
+  type: TOpType,
   entity: TEntity,
   projectId: string | null,
   ownerId: string | null,
@@ -1477,7 +1496,7 @@ export const mayReplay = (
     const ws = workspaceRole(sql, userId);
     if (ws === null) return false;
     const page = entityId ? rowOf(sql, "page", entityId) : undefined;
-    if (!page) return true;
+    if (!page) return type === "delete";
     return canSeeView(ws, false, page.access === 0, ownerId === userId || !!pageShare(page, userId));
   }
   if (!projectId || entity === "time_entry") return false;
@@ -1485,8 +1504,7 @@ export const mayReplay = (
   const pr = projectRole(sql, userId, projectId);
   const project = rowOf(sql, "project", projectId);
   if (entity === "project") {
-    // A deleted project's final delete must still reach former viewers; they drop it locally.
-    return project ? canSeeProject(workspaceRole(sql, userId), pr, Number(project.network)) : true;
+    return project ? canSeeProject(workspaceRole(sql, userId), pr, Number(project.network)) : type === "delete";
   }
   if (!project || pr === null) return false;
   if (entity === "automation_rule" || entity === "recurring_work_item") return pr >= ROLE.MEMBER;
@@ -1495,8 +1513,7 @@ export const mayReplay = (
   if (isFeature(entity)) return canSeeFeature(entity, pr);
   if (entity === "page") {
     const page = entityId ? rowOf(sql, "page", entityId) : undefined;
-    // Gone since: replaying its operations reveals nothing and lets the copy drop it.
-    if (!page) return true;
+    if (!page) return type === "delete";
     return canSeeView(
       pr,
       project.guest_view_all_features === 1,
@@ -1506,8 +1523,7 @@ export const mayReplay = (
   }
   if (entity === "view") {
     const view = entityId ? rowOf(sql, "view", entityId) : undefined;
-    // Gone since: replaying its operations reveals nothing and lets the copy drop it.
-    if (!view) return true;
+    if (!view) return type === "delete";
     return canSeeView(pr, project.guest_view_all_features === 1, view.access === 1, ownerId === userId);
   }
   return true;

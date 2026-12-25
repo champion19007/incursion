@@ -101,6 +101,8 @@ import {
 
 /** Header the routing Worker sets after authenticating the user. Clients cannot reach the DO directly. */
 export const USER_HEADER = "x-qq-user-id";
+/** Id of the session or API token a socket is opened with, set the same way. */
+export const CREDENTIAL_HEADER = "x-qq-credential-id";
 export const MAX_SOCKETS_PER_USER = 20;
 const INDEX_RETRY_MS = 30_000;
 const DAILY_MS = 24 * 60 * 60 * 1000;
@@ -188,9 +190,9 @@ export type TInitiativeView = {
 };
 export type TMemberView = { userId: string; displayName: string; email?: string; role: TRole; avatarUrl: string };
 
-type TSocketAttachment = { userId: string; clientId: string | null };
+type TSocketAttachment = { userId: string; credentialId: string; clientId: string | null };
 /** A live docs socket (collab.ts). pageId is set once the doc is authorised. */
-type TDocAttachment = { kind: "doc"; userId: string; pageId: string | null };
+type TDocAttachment = { kind: "doc"; userId: string; credentialId: string; pageId: string | null };
 /** An empty Yjs update (no structs, no deletes). Not built with new Y.Doc(): that draws a random
  * client id, which the runtime forbids at module load. */
 const EMPTY_DOC = new Uint8Array([0, 0]);
@@ -451,15 +453,17 @@ export class WorkspaceDO extends DurableObject<Env> {
       return fail(503, "backup_failed");
     }
     await authStub(this.env).forgetWorkspace(workspace.id);
-    const prefix = workspacePrefix(workspace.id);
-    let cursor: string | undefined;
-    do {
-      // oxlint-disable-next-line no-await-in-loop -- pagination needs the cursor from the previous page
-      const page = await this.env.FILES.list(cursor ? { prefix, cursor } : { prefix });
-      // oxlint-disable-next-line no-await-in-loop
-      if (page.objects.length > 0) await this.env.FILES.delete(page.objects.map((o) => o.key));
-      cursor = page.truncated ? page.cursor : undefined;
-    } while (cursor);
+    // Its files, and its project exports: their emailed links must stop working too.
+    for (const prefix of [workspacePrefix(workspace.id), `exports/${workspace.id}/`]) {
+      let cursor: string | undefined;
+      do {
+        // oxlint-disable-next-line no-await-in-loop -- pagination needs the cursor from the previous page
+        const page = await this.env.FILES.list(cursor ? { prefix, cursor } : { prefix });
+        // oxlint-disable-next-line no-await-in-loop
+        if (page.objects.length > 0) await this.env.FILES.delete(page.objects.map((o) => o.key));
+        cursor = page.truncated ? page.cursor : undefined;
+      } while (cursor);
+    }
     for (const socket of this.ctx.getWebSockets()) {
       try {
         socket.close(4004, "workspace_deleted");
@@ -486,9 +490,12 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   /** Commits operations from a user (WebSocket path; also called directly by tests). */
   submit(actorId: string, op: TOperation, sender?: WebSocket) {
+    // Deleting a project drops its published row with it, so its public address is read first.
+    const published = op.entity === "project" && op.type === "delete" ? this.publishedRow(op.entityId) : undefined;
     const result = this.sync.commit(actorId, op);
     if (result.kind === "committed") {
       this.deliver(result.ops, sender);
+      if (published) this.ctx.waitUntil(authStub(this.env).forgetAnchor(String(published.anchor)));
       for (const userId of result.resync) this.sendToUser(userId, { type: "resync", seq: this.sync.currentSeq() });
       if (op.entity === "intake_item" && "snoozed_till" in op.fields) void this.setNextAlarm();
       if (op.entity === "recurring_work_item") void this.wakeForRecurring();
@@ -2683,7 +2690,8 @@ export class WorkspaceDO extends DurableObject<Env> {
     }
     const userId = request.headers.get(USER_HEADER);
     // The Worker checked membership already; check again here, where the data lives.
-    if (!userId || this.roleOf(userId) === null) return new Response("forbidden", { status: 403 });
+    const credentialId = request.headers.get(CREDENTIAL_HEADER);
+    if (!userId || !credentialId || this.roleOf(userId) === null) return new Response("forbidden", { status: 403 });
     if (new URL(request.url).pathname === "/collab") {
       // Tagged apart from sync sockets, so JSON broadcasts never reach a Yjs socket.
       if (this.ctx.getWebSockets(`doc:${userId}`).length >= MAX_SOCKETS_PER_USER) {
@@ -2691,8 +2699,8 @@ export class WorkspaceDO extends DurableObject<Env> {
       }
       const pair = new WebSocketPair();
       this.ctx.acceptWebSocket(pair[1], ["doc", `doc:${userId}`]);
-      this.setAttachment(pair[1], { kind: "doc", userId, pageId: null } satisfies TDocAttachment);
-      return new Response(null, { status: 101, webSocket: pair[0] });
+      this.setAttachment(pair[1], { kind: "doc", userId, credentialId, pageId: null } satisfies TDocAttachment);
+      return this.opened(pair, credentialId);
     }
     if (this.ctx.getWebSockets(userId).length >= MAX_SOCKETS_PER_USER) {
       return new Response("too many connections", { status: 429 });
@@ -2700,11 +2708,30 @@ export class WorkspaceDO extends DurableObject<Env> {
     const pair = new WebSocketPair();
     const server = pair[1];
     this.ctx.acceptWebSocket(server, [userId]);
-    this.setAttachment(server, { userId, clientId: null } satisfies TSocketAttachment);
+    this.setAttachment(server, { userId, credentialId, clientId: null } satisfies TSocketAttachment);
+    return this.opened(pair, credentialId);
+  }
+
+  /**
+   * The Worker may have let in a session that has just ended, from its cache. Asked once the socket is
+   * accepted, so a session or API token that ends later still finds the socket (closeSockets).
+   */
+  private async opened(pair: InstanceType<typeof WebSocketPair>, credentialId: string): Promise<Response> {
+    if (!(await authStub(this.env).isActive(credentialId))) {
+      pair[1].close(4003, "signed_out");
+      return new Response("unauthenticated", { status: 401 });
+    }
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
+  /** The account object calls this when sessions end or API tokens are deleted (auth-do.ts). */
+  async closeSockets(userId: string, credentialIds: string[]): Promise<void> {
+    this.disconnectUser(userId, "signed_out", credentialIds);
+  }
+
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
+    // Closed here, but the client ignores that and keeps sending: messages still arrive.
+    if (ws.readyState !== WebSocket.OPEN) return;
     const anyAttachment = this.attachmentOf(ws) as TDocAttachment | TSocketAttachment;
     if ("kind" in anyAttachment) {
       this.docMessage(ws, anyAttachment, raw);
@@ -3070,8 +3097,11 @@ export class WorkspaceDO extends DurableObject<Env> {
     for (const socket of this.ctx.getWebSockets(userId)) this.send(socket, message);
   }
 
-  private disconnectUser(userId: string, reason: string) {
+  /** Closes this person's sockets: all of them, or only those opened with the given sessions or API tokens. */
+  private disconnectUser(userId: string, reason: string, credentialIds?: string[]) {
     for (const socket of [...this.ctx.getWebSockets(userId), ...this.ctx.getWebSockets(`doc:${userId}`)]) {
+      const { credentialId } = this.attachmentOf(socket) as TSocketAttachment | TDocAttachment;
+      if (credentialIds && !credentialIds.includes(credentialId)) continue;
       // A server-side close does not run webSocketClose, so announce the departure here.
       this.handleGone(socket);
       try {

@@ -248,7 +248,7 @@ export const prepareTransfer = (
     createIn("work_item_activity", String(row.id), { ...without(row, "id"), project_id: targetId }, ownerOf(row));
   }
   for (const row of related("comments")) {
-    createIn("comment", String(row.id), { ...without(row, "id"), project_id: targetId }, String(row.created_by));
+    createIn("comment", String(row.id), { ...without(row, "id"), project_id: targetId }, ownerOf(row));
   }
   // After the comments they may point at; seen like the work item, as before the move.
   for (const row of related("reactions")) {

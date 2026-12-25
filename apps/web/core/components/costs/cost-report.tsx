@@ -93,7 +93,7 @@ export function HealthCards({ budget, health }: { budget: ProjectBudget; health:
             {health.elapsedPct !== null && (
               // Where spend would be if it kept pace with time.
               <span
-                className="bg-primary absolute top-0 h-full w-0.5"
+                className="absolute top-0 h-full w-0.5 bg-inverse"
                 style={{ left: `${health.elapsedPct}%` }}
                 title={`${health.elapsedPct}% of the period gone`}
               />

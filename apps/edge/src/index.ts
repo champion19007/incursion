@@ -73,6 +73,8 @@ import {
   json,
   normaliseEmail,
   normaliseSlug,
+  MAX_JSON_BYTES,
+  readBody,
   readJson,
   SESSION_COOKIE,
   sessionCookie,
@@ -98,7 +100,9 @@ import {
 /** A whole doc in base64 plus its html preview. */
 const MAX_PAGE_SAVE_BYTES = 4 * 1024 * 1024;
 /** An AI chat's whole history, which the browser sends with each message. */
-const MAX_CHAT_BYTES = 8 * 1024 * 1024;
+const MAX_CHAT_BYTES = MAX_JSON_BYTES;
+/** The public contact form: a name, an address and a short message. */
+const MAX_CONTACT_BYTES = 64 * 1024;
 import type { TResult } from "./sql";
 import { MAX_HOOK_BYTES, sha256Hex, verifiedProviders, webhookSecret } from "./workspace/hooks";
 import { isId } from "./workspace/sync/validate";
@@ -106,7 +110,7 @@ import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/res
 import { handleMcp } from "./mcp/handler";
 import type { TEffort } from "./agent/providers";
 import type { TAgentEvent } from "./agent/run";
-import { USER_HEADER } from "./workspace/workspace-do";
+import { CREDENTIAL_HEADER, USER_HEADER } from "./workspace/workspace-do";
 import { PUBLIC_PAGE_HEADERS, renderBoard, renderDiscover, renderDoc, renderItem } from "./public-board";
 import { PAGE_ANCHOR } from "./workspace/page-extras";
 
@@ -177,14 +181,17 @@ const sessionCache = new SessionCache<{ user: TUser; session: TSession }>(SESSIO
 
 /**
  * Who is calling: a session from the cookie (browsers) or a bearer token (scripts, tests), or a
- * personal API token. API tokens get `session: null`; see authenticateSession.
+ * personal API token. API tokens get `session: null` and a `tokenId`; see authenticateSession.
  */
-const authenticate = async (request: Request, env: Env): Promise<{ user: TUser; session: TSession | null }> => {
+const authenticate = async (
+  request: Request,
+  env: Env
+): Promise<{ user: TUser; session: TSession } | { user: TUser; session: null; tokenId: string }> => {
   const bearer = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
   if (bearer?.startsWith(API_TOKEN_PREFIX)) {
-    const user = await authStub(env).userForApiToken(bearer);
-    if (!user) throw new HttpError(401, "unauthenticated");
-    return { user, session: null };
+    const owner = await authStub(env).userForApiToken(bearer);
+    if (!owner) throw new HttpError(401, "unauthenticated");
+    return { ...owner, session: null };
   }
   const claims = await verifySessionToken(bearer ?? getCookie(request, SESSION_COOKIE), env);
   if (!claims) throw new HttpError(401, "unauthenticated");
@@ -199,6 +206,17 @@ const authenticate = async (request: Request, env: Env): Promise<{ user: TUser; 
   }
   sessionCache.set(claims.sid, current);
   return current;
+};
+
+/** A fresh request for a workspace's sockets, so no client-supplied header can claim an identity. */
+const socketRequest = async (request: Request, env: Env, path: string) => {
+  const caller = await authenticate(request, env);
+  const headers = new Headers({
+    upgrade: "websocket",
+    [USER_HEADER]: caller.user.id,
+    [CREDENTIAL_HEADER]: caller.session ? caller.session.id : caller.tokenId,
+  });
+  return new Request(`https://workspace.internal${path}`, { headers });
 };
 
 /** A signed-in person, not an API token: for account changes, token management and secrets. */
@@ -815,17 +833,25 @@ route("POST", "/api/workspaces/:slug/agent", async (request, env, params) => {
 // Personal data and name
 
 // One person's own things (quick links, stickies, drafts, recents), stored per key as JSON text.
+/** The browser encodes the key (":" arrives as %3A); the path keeps it encoded. */
+const dataKey = (key: string) => {
+  try {
+    return decodeURIComponent(key);
+  } catch {
+    throw new HttpError(400, "invalid_key");
+  }
+};
+
 route("GET", "/api/users/me/data/:key", async (request, env, params) => {
   const { user } = await authenticate(request, env);
-  return json({ value: await authStub(env).getUserData(user.id, decodeURIComponent(params.key!)) });
+  return json({ value: await authStub(env).getUserData(user.id, dataKey(params.key!)) });
 });
 
 route("PUT", "/api/users/me/data/:key", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { value } = await readJson<{ value?: unknown }>(request);
   if (typeof value !== "string") throw new HttpError(400, "value_required");
-  // The browser encodes the key (":" arrives as %3A); the path keeps it encoded.
-  unwrap(await authStub(env).setUserData(user.id, decodeURIComponent(params.key!), value));
+  unwrap(await authStub(env).setUserData(user.id, dataKey(params.key!), value));
   return new Response(null, { status: 204 });
 });
 
@@ -1018,7 +1044,8 @@ route("POST", "/api/inbound/:workspaceId/:projectId/:token", async (request, env
   if (!isId(params.workspaceId) || !isId(params.projectId) || !/^[0-9a-f]{48}$/.test(params.token ?? "")) {
     throw new HttpError(404, "not_found");
   }
-  const input = await readJson<Record<string, unknown>>(request).catch(() => ({}) as Record<string, unknown>);
+  const input = await readJson<Record<string, unknown>>(request, MAX_HOOK_BYTES);
+  if (!(await authStub(env).workspaceExists(params.workspaceId!))) throw new HttpError(404, "not_found");
   const result = unwrap(
     await workspaceStub(env, params.workspaceId!).receiveInbound(params.projectId!, params.token!, input)
   );
@@ -1428,7 +1455,9 @@ route("POST", "/spaces/like/:anchor", async (request, env, params) => {
 /** The contact form: a visitor's message, emailed to the project's admins. */
 route("POST", "/spaces/contact/:anchor", async (request, env, params) => {
   if (!ANCHOR.test(params.anchor ?? "") || !fromOurPage(request, env)) return notFoundPage();
-  const form = await request.formData().catch(() => new FormData());
+  const form = await new Response(await readBody(request, MAX_CONTACT_BYTES), { headers: request.headers })
+    .formData()
+    .catch(() => new FormData());
   // The hidden field only bots fill in: pretend it worked.
   if (String(form.get("website") ?? "") !== "") return backTo(env, params.anchor!, "sent");
   const fromEmail = String(form.get("email") ?? "")
@@ -1911,11 +1940,9 @@ route("GET", "/api/workspaces/:slug/snapshot", async (request, env, params) => {
 
 route("GET", "/api/workspaces/:slug/ws", async (request, env, params) => {
   if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") throw new HttpError(426, "websocket_required");
-  const { user } = await authenticate(request, env);
+  const upgrade = await socketRequest(request, env, "/ws");
   const { stub } = await resolveWorkspace(env, params.slug!);
-  // Build a fresh request so no client-supplied header can claim an identity.
-  const headers = new Headers({ upgrade: "websocket", [USER_HEADER]: user.id });
-  return stub.fetch(new Request("https://workspace.internal/ws", { headers }));
+  return stub.fetch(upgrade);
 });
 
 // REST API (v1)
@@ -2250,10 +2277,9 @@ for (const [path, readOnly] of [
 // inside each message; the workspace object checks access per doc (see workspace/collab.ts).
 route("GET", "/collaboration", async (request, env, _params, url) => {
   if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") throw new HttpError(426, "websocket_required");
-  const { user } = await authenticate(request, env);
+  const upgrade = await socketRequest(request, env, "/collab");
   const { stub } = await resolveWorkspace(env, url.searchParams.get("workspaceSlug") ?? "");
-  const headers = new Headers({ upgrade: "websocket", [USER_HEADER]: user.id });
-  return stub.fetch(new Request("https://workspace.internal/collab", { headers }));
+  return stub.fetch(upgrade);
 });
 
 // Operations (instance admins)
@@ -2305,10 +2331,7 @@ route("PUT", "/api/workspaces/:slug/agile-hooks/:integrationId/slack-url", async
 route("POST", "/api/agile-hooks/:workspaceId/:integrationId{/}?", async (request, env, params) => {
   const { workspaceId, integrationId } = params;
   if (!isId(workspaceId) || !isId(integrationId)) throw new HttpError(404, "not_found");
-  if (Number(request.headers.get("content-length") ?? 0) > MAX_HOOK_BYTES)
-    throw new HttpError(413, "payload_too_large");
-  const body = await request.arrayBuffer();
-  if (body.byteLength > MAX_HOOK_BYTES) throw new HttpError(413, "payload_too_large");
+  const body = await readBody(request, MAX_HOOK_BYTES);
   const secret = await webhookSecret(env.SESSION_SECRET, workspaceId, integrationId);
   const verified = await verifiedProviders(secret, request.headers, body);
   if (verified.length === 0) throw new HttpError(403, "invalid_webhook_signature");
@@ -2411,7 +2434,7 @@ route("GET", "/api/admin/feedback", async (request, env) => {
   return new Response(csv, {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": 'attachment; filename="qwertyqas-feedback.csv"',
+      "content-disposition": 'attachment; filename="incursion-feedback.csv"',
       "cache-control": "no-store",
     },
   });
@@ -2509,7 +2532,8 @@ const handleApi = async (request: Request, env: Env, url: URL): Promise<Response
 const withSecurityHeaders = (response: Response) => {
   if (response.status === 101) return response;
   const secured = new Response(response.body, response);
-  secured.headers.set("cache-control", "no-store");
+  // A route that chose for itself (profile images, the chat stream) keeps its choice.
+  if (!secured.headers.has("cache-control")) secured.headers.set("cache-control", "no-store");
   secured.headers.set("x-content-type-options", "nosniff");
   secured.headers.set("referrer-policy", "same-origin");
   return secured;

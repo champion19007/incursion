@@ -23,12 +23,34 @@ export const errorResponse = (error: unknown) => {
   return json({ error: "internal_error" }, { status: 500 });
 };
 
-export const readJson = async <T>(request: Request): Promise<T> => {
+/** The largest JSON body any route takes: a long AI chat. */
+export const MAX_JSON_BYTES = 8 * 1024 * 1024;
+
+/** Reads a body of at most maxBytes. Not every request says its length, so the bytes are counted too. */
+export const readBody = async (request: Request, maxBytes: number): Promise<ArrayBuffer> => {
+  const tooLarge = () => new HttpError(413, "payload_too_large");
+  if (Number(request.headers.get("content-length")) > maxBytes) throw tooLarge();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of request.body ?? []) {
+    size += chunk.byteLength;
+    if (size > maxBytes) throw tooLarge();
+    chunks.push(chunk);
+  }
+  return new Blob(chunks).arrayBuffer();
+};
+
+export const readJson = async <T>(request: Request, maxBytes = MAX_JSON_BYTES): Promise<T> => {
   if (!request.headers.get("content-type")?.includes("application/json")) {
     throw new HttpError(415, "json_required");
   }
   // Every route reads fields from the body, so `null` or a bare number is as wrong as broken JSON.
-  const body: unknown = await request.json().catch(() => null);
+  let body: unknown = null;
+  try {
+    body = JSON.parse(new TextDecoder().decode(await readBody(request, maxBytes)));
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+  }
   if (typeof body !== "object" || body === null) throw new HttpError(400, "invalid_json");
   return body as T;
 };

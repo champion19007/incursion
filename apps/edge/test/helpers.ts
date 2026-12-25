@@ -88,9 +88,14 @@ export const capturedMagicToken = async (email: string) => {
 };
 
 /** Opens a workspace WebSocket and queues incoming JSON messages. */
-export const connect = async (slug: string, user: TTestUser, origin: string = ORIGIN) => {
+export const connect = async (
+  slug: string,
+  user: Pick<TTestUser, "token">,
+  origin: string = ORIGIN,
+  path = `/api/workspaces/${slug}/ws`
+) => {
   const response = await exports.default.fetch(
-    new Request(`${ORIGIN}/api/workspaces/${slug}/ws`, {
+    new Request(`${ORIGIN}${path}`, {
       headers: { upgrade: "websocket", origin, authorization: `Bearer ${user.token}` },
     })
   );

@@ -22,6 +22,7 @@ import { createMailer, MailNotConfiguredError, type TMail, type TMailer } from "
 import { DEFAULT_PBKDF2_ITERATIONS, hashPassword, isAcceptablePassword, needsRehash, verifyPassword } from "./password";
 import { MAX_RECENT_ERRORS } from "../ops/diagnostics";
 import { AUTH_MIGRATIONS } from "./schema";
+import { workspaceStub } from "./stub";
 import { randomToken, sha256Hex } from "./tokens";
 
 export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
@@ -480,6 +481,15 @@ export class AuthDO extends DurableObject<Env> {
     return this.allow(`ip:${kind}:${clientIp || "unknown"}`, limit, windowSeconds);
   }
 
+  /**
+   * Counts one email toward the day's cap; false when there is no room. Everything but sign-in links
+   * and operator alerts stops at three quarters of it, so nobody can use up the emails that must arrive.
+   */
+  private takeMail(mustArrive = false) {
+    const limit = mustArrive ? this.mailDailyLimit : Math.max(1, Math.floor(this.mailDailyLimit * 0.75));
+    return this.allow(`mail:${new Date().toISOString().slice(0, 10)}`, limit, 24 * 60 * 60);
+  }
+
   private get mailDailyLimit() {
     const configured = Number(this.env.MAIL_DAILY_LIMIT);
     return Number.isInteger(configured) && configured > 0 ? configured : DEFAULT_MAIL_DAILY_LIMIT;
@@ -549,8 +559,8 @@ export class AuthDO extends DurableObject<Env> {
       row.id
     );
     if (first.rowsWritten === 0) return row;
-    this.sql.exec("UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL", now(), row.id);
-    this.sql.exec("DELETE FROM api_tokens WHERE user_id = ?", row.id);
+    this.endSessions("user_id = ?", row.id);
+    this.deleteApiTokens("user_id = ?", row.id);
     return { ...row, password_hash: null };
   }
 
@@ -687,12 +697,7 @@ export class AuthDO extends DurableObject<Env> {
     this.ctx.storage.transactionSync(() => {
       this.sql.exec("UPDATE users SET password_hash = ? WHERE id = ?", hash, row.id);
       // Changing the password signs out every other session.
-      this.sql.exec(
-        "UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND id != ? AND revoked_at IS NULL",
-        now(),
-        row.id,
-        session.id
-      );
+      this.endSessions("user_id = ? AND id != ?", row.id, session.id);
     });
     return ok(null);
   }
@@ -751,8 +756,7 @@ export class AuthDO extends DurableObject<Env> {
     if (!exists && !this.mayJoin(input.email, input.allowSignup)) return ok(null);
 
     // Protect the email provider's daily quota (and the sending domain's reputation).
-    const day = new Date(t * 1000).toISOString().slice(0, 10);
-    if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) return fail(503, "email_quota_exhausted");
+    if (!this.takeMail(true)) return fail(503, "email_quota_exhausted");
 
     const token = randomToken(32);
     this.sql.exec(
@@ -868,8 +872,7 @@ export class AuthDO extends DurableObject<Env> {
    * use the connected Gmail sender. Counts toward the daily mail cap like any other email.
    */
   async sendOperatorMail(mail: TMail): Promise<TResult<null>> {
-    const day = new Date(now() * 1000).toISOString().slice(0, 10);
-    if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) return fail(503, "email_quota_exhausted");
+    if (!this.takeMail(true)) return fail(503, "email_quota_exhausted");
     try {
       await this.mailer(mail);
     } catch (error) {
@@ -998,8 +1001,9 @@ export class AuthDO extends DurableObject<Env> {
       .one().n;
     if (pending >= MAX_PENDING_INVITATIONS) return fail(400, "too_many_invitations");
     const t = now();
-    const day = new Date(t * 1000).toISOString().slice(0, 10);
-    if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) return fail(503, "email_quota_exhausted");
+    // Sending again is fine; filling a stranger's inbox is not.
+    if (!this.allow(`invite:${input.email}`, 5, 24 * 60 * 60)) return fail(429, "too_many_requests");
+    if (!this.takeMail()) return fail(503, "email_quota_exhausted");
     this.sql.exec(
       `INSERT INTO invitations (id, workspace_id, email, role, invited_by, created_at) VALUES (?, ?, ?, ?, ?, ?)
        ON CONFLICT(workspace_id, email) DO UPDATE SET role = excluded.role, invited_by = excluded.invited_by, created_at = excluded.created_at`,
@@ -1102,7 +1106,54 @@ export class AuthDO extends DurableObject<Env> {
   }
 
   async logout(sessionId: string): Promise<void> {
-    this.sql.exec("UPDATE sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL", now(), sessionId);
+    this.endSessions("id = ?", sessionId);
+  }
+
+  /** Ends the matching sessions of one person, and the live sockets opened with them. Returns how many ended. */
+  private endSessions(where: string, ...values: string[]): number {
+    const ended = this.sql
+      .exec<{ id: string; user_id: string }>(
+        `UPDATE sessions SET revoked_at = ? WHERE ${where} AND revoked_at IS NULL RETURNING id, user_id`,
+        now(),
+        ...values
+      )
+      .toArray();
+    this.ctx.waitUntil(this.closeSockets(ended));
+    return ended.length;
+  }
+
+  /** Deletes the matching API tokens of one person, and closes their live sockets. Returns how many there were. */
+  private deleteApiTokens(where: string, ...values: string[]): number {
+    const deleted = this.sql
+      .exec<{ id: string; user_id: string }>(`DELETE FROM api_tokens WHERE ${where} RETURNING id, user_id`, ...values)
+      .toArray();
+    this.ctx.waitUntil(this.closeSockets(deleted));
+    return deleted.length;
+  }
+
+  /** Whether a session or API token, by its id, still lets its owner in. For sockets, which outlive a request. */
+  async isActive(credentialId: string): Promise<boolean> {
+    if (this.activeSession(credentialId)) return true;
+    const token = "SELECT 1 FROM api_tokens WHERE id = ? AND (expires_at IS NULL OR expires_at > ?)";
+    return this.sql.exec(token, credentialId, now()).toArray().length > 0;
+  }
+
+  /**
+   * Closes the sockets one person opened with these sessions or API tokens.
+   * ponytail: tried once per workspace; if that call fails, its sockets stay until they disconnect.
+   */
+  private async closeSockets(ended: { id: string; user_id: string }[]) {
+    const userId = ended[0]?.user_id;
+    if (!userId) return;
+    const credentialIds = ended.map((credential) => credential.id);
+    const workspaces = await this.listWorkspaces(userId);
+    await Promise.all(
+      workspaces.map(({ id }) =>
+        workspaceStub(this.env, id)
+          .closeSockets(userId, credentialIds)
+          .catch((error) => console.error("sockets of ended access not closed", id, error))
+      )
+    );
   }
 
   // Personal API tokens
@@ -1155,7 +1206,7 @@ export class AuthDO extends DurableObject<Env> {
   }
 
   async deleteApiToken(userId: string, tokenId: string): Promise<boolean> {
-    return this.sql.exec("DELETE FROM api_tokens WHERE id = ? AND user_id = ?", tokenId, userId).rowsWritten > 0;
+    return this.deleteApiTokens("id = ? AND user_id = ?", tokenId, userId) > 0;
   }
 
   // Personal AI keys
@@ -1244,7 +1295,7 @@ export class AuthDO extends DurableObject<Env> {
       const lines = digest.items.filter((item) => wanted[item.kind]).map((item) => `- ${item.line}`);
       if (lines.length === 0) continue;
       if (!this.allow(`digest:${day}`, digestLimit, 24 * 60 * 60)) break;
-      if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) break;
+      if (!this.takeMail()) break;
       const count = lines.length === 1 ? "1 update" : `${lines.length} updates`;
       try {
         // oxlint-disable-next-line no-await-in-loop -- one at a time, so the daily cap is counted in order
@@ -1263,8 +1314,8 @@ export class AuthDO extends DurableObject<Env> {
     return sent;
   }
 
-  /** The owner of an unexpired token, or null. Records when it was last used, once a minute at most. */
-  async userForApiToken(token: string): Promise<TUser | null> {
+  /** An unexpired token's id and owner, or null. Records when it was last used, once a minute at most. */
+  async userForApiToken(token: string): Promise<{ tokenId: string; user: TUser } | null> {
     const row = this.sql
       .exec<{ id: string; user_id: string; expires_at: number | null; last_used_at: number | null }>(
         "SELECT id, user_id, expires_at, last_used_at FROM api_tokens WHERE token_hash = ?",
@@ -1277,7 +1328,7 @@ export class AuthDO extends DurableObject<Env> {
       this.sql.exec("UPDATE api_tokens SET last_used_at = ? WHERE id = ?", t, row.id);
     }
     const user = this.userById(row.user_id);
-    return user ? toUser(user) : null;
+    return user ? { tokenId: row.id, user: toUser(user) } : null;
   }
 
   // Users and workspaces
@@ -1381,12 +1432,11 @@ export class AuthDO extends DurableObject<Env> {
       workspaceSlug,
       t
     );
-    const day = new Date(t * 1000).toISOString().slice(0, 10);
     const admins = this.sql
       .exec<{ email: string }>("SELECT email FROM users WHERE is_instance_admin = 1 ORDER BY created_at")
       .toArray();
     for (const admin of admins) {
-      if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) break;
+      if (!this.takeMail()) break;
       try {
         // oxlint-disable-next-line no-await-in-loop -- a few admins, one email each
         await this.mailer({
@@ -1499,22 +1549,13 @@ export class AuthDO extends DurableObject<Env> {
 
   /** Signs out one of this person's sessions (only their own). */
   async revokeSession(userId: string, sessionId: string): Promise<TResult<null>> {
-    const changed = this.sql.exec(
-      "UPDATE sessions SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL",
-      now(),
-      sessionId,
-      userId
-    ).rowsWritten;
-    return changed > 0 ? ok(null) : fail(404, "session_not_found");
+    return this.endSessions("id = ? AND user_id = ?", sessionId, userId) > 0
+      ? ok(null)
+      : fail(404, "session_not_found");
   }
 
   async revokeOtherSessions(userId: string, currentId: string): Promise<void> {
-    this.sql.exec(
-      "UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND id != ? AND revoked_at IS NULL",
-      now(),
-      userId,
-      currentId
-    );
+    this.endSessions("user_id = ? AND id != ?", userId, currentId);
   }
 
   // Discover, likes, contact
@@ -1607,10 +1648,9 @@ export class AuthDO extends DurableObject<Env> {
     clientIp: string | undefined;
   }): Promise<TResult<null>> {
     if (!this.allowIp("contact", input.clientIp)) return fail(429, "too_many_requests");
-    const day = new Date(now() * 1000).toISOString().slice(0, 10);
     let sent = 0;
     for (const address of input.to.slice(0, 5)) {
-      if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) break;
+      if (!this.takeMail()) break;
       try {
         // oxlint-disable-next-line no-await-in-loop -- a few admins, one email each
         await this.mailer({
@@ -1630,8 +1670,7 @@ export class AuthDO extends DurableObject<Env> {
 
   /** A project export's download link, emailed to the admin who asked for it. */
   async sendExportMail(input: { to: string; projectName: string; link: string }): Promise<TResult<null>> {
-    const day = new Date(now() * 1000).toISOString().slice(0, 10);
-    if (!this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) return fail(429, "too_many_requests");
+    if (!this.takeMail()) return fail(429, "too_many_requests");
     try {
       await this.mailer({
         to: input.to,
@@ -1684,8 +1723,7 @@ export class AuthDO extends DurableObject<Env> {
     const from = this.userById(input.actorId)?.display_name ?? "The owner";
     const link = `${new URL(input.appOrigin).origin}/accept-ownership?token=${encodeURIComponent(token)}`;
     let emailSent = false;
-    const day = new Date(t * 1000).toISOString().slice(0, 10);
-    if (this.allow(`mail:${day}`, this.mailDailyLimit, 24 * 60 * 60)) {
+    if (this.takeMail()) {
       try {
         await this.mailer({
           to: to.email,
@@ -1814,6 +1852,11 @@ export class AuthDO extends DurableObject<Env> {
   /** Removes a slug reservation whose workspace object could not be created. */
   async unregisterWorkspace(workspaceId: string): Promise<void> {
     this.sql.exec("DELETE FROM workspaces WHERE id = ?", workspaceId);
+  }
+
+  /** Asked before an address that names a workspace by id wakes it: waking a made-up id would create a database. */
+  async workspaceExists(workspaceId: string): Promise<boolean> {
+    return this.sql.exec("SELECT 1 FROM workspaces WHERE id = ?", workspaceId).toArray().length > 0;
   }
 
   async resolveWorkspace(slug: string): Promise<TWorkspaceRef | null> {

@@ -359,10 +359,10 @@ export class SyncEngine {
     return rows
       .filter((row) => {
         const own = row.entity === "page" || row.entity === "view" ? row.entity_id : "";
-        const key = JSON.stringify([row.entity, row.project_id, row.owner_id, own]);
+        const key = JSON.stringify([row.type === "delete", row.entity, row.project_id, row.owner_id, own]);
         let visible = answers.get(key);
         if (visible === undefined) {
-          visible = mayReplay(this.sql, userId, row.entity, row.project_id, row.owner_id, row.entity_id);
+          visible = mayReplay(this.sql, userId, row.type, row.entity, row.project_id, row.owner_id, row.entity_id);
           answers.set(key, visible);
         }
         return visible;

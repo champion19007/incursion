@@ -40,7 +40,16 @@ export function ProjectInboundWebhook({ workspaceSlug, projectId }: Props) {
     await state.mutate();
   };
 
-  if (!state.data) return null;
+  if (state.isLoading) return null;
+  if (!state.data)
+    return (
+      <p role="alert" className="text-13 text-secondary">
+        This could not be loaded.{" "}
+        <button type="button" className="underline hover:text-primary" onClick={() => void state.mutate()}>
+          Try again
+        </button>
+      </p>
+    );
   return (
     <div>
       <SettingsControlItem

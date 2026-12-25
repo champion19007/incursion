@@ -15,6 +15,17 @@ type TAccount = keyof typeof NAMES;
 /** `available`: this server can connect the account. `repositories` is null until the person does. */
 type TAccounts = Record<TAccount, { available: boolean; repositories: string[] | null }>;
 
+/** The accounts this server can connect, with the repositories of those the person has connected. */
+export const useRepositoryAccounts = (wanted: boolean) =>
+  useSWR<TAccounts>(wanted ? PATH : null, async () => {
+    const response = await fetch(PATH, { credentials: "same-origin" });
+    if (!response.ok) throw new Error("not loaded");
+    return response.json();
+  });
+
+/** A window for approving access at GitHub or GitLab. Its last page says it is done on a BroadcastChannel. */
+export const openApproval = (address = "") => window.open(address, "_blank", "popup,width=760,height=800");
+
 const SHOWN = 100;
 
 /** An opened list near the end of the page scrolls into sight. It skips the growing animation
@@ -35,11 +46,7 @@ type Props = {
 /** A repository's path: chosen from the person's own once they connect the account, or typed. */
 export function RepositoryField({ provider, label, value, onChange, disabled = false }: Props) {
   const account = isAccount(provider) ? provider : null;
-  const { data, mutate } = useSWR<TAccounts>(account ? PATH : null, async () => {
-    const response = await fetch(PATH, { credentials: "same-origin" });
-    if (!response.ok) throw new Error("not loaded");
-    return response.json();
-  });
+  const { data, mutate } = useRepositoryAccounts(Boolean(account));
   // The account is connected in a window of its own, whose last page says so here (server: auth/page.ts).
   useEffect(() => {
     const channel = new BroadcastChannel("repositories");
@@ -53,8 +60,7 @@ export function RepositoryField({ provider, label, value, onChange, disabled = f
   const repositories = account ? data?.[account].repositories : null;
   const found = (repositories ?? []).filter((name) => name.toLowerCase().includes(query.trim().toLowerCase()));
 
-  const connect = () =>
-    window.open(`/api/auth/${account}/start?purpose=repositories`, "_blank", "popup,width=760,height=800");
+  const connect = () => openApproval(`/api/auth/${account}/start?purpose=repositories`);
   const disconnect = async () => {
     const response = await fetch(`${PATH}/${account}`, { method: "DELETE", credentials: "same-origin" }).catch(
       () => null
@@ -143,10 +149,10 @@ export function RepositoryField({ provider, label, value, onChange, disabled = f
         <span className="flex flex-col items-start gap-2">
           <button type="button" className="qa-button gap-2" onClick={connect}>
             <BrandLogo brand={account} className="size-4" />
-            Connect {NAMES[account]}
+            Choose from my repositories
           </button>
           <span className="text-12 leading-5 text-secondary">
-            Choose from your own repositories instead of typing.{" "}
+            Optional: pick from a list instead of typing.{" "}
             {account === "github"
               ? "GitHub will ask for full access, because it has no smaller permission that lists private ones."
               : "GitLab will ask for read access."}{" "}

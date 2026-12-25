@@ -461,6 +461,11 @@ old owner stays an admin.
   method) and can sign out one session or all others. Servers cache sessions for up to 30 seconds,
   so a signed-out device can keep working that long.
 
+- **Password sign-up does not check the address**, so someone could register another person's. The
+  first time an address is proved (email link, Google, GitHub or GitLab) on an account that was made
+  with a password, the password is removed, every other session is signed out and its API tokens are
+  deleted. The person sets a password again in Profile > Security; that one stays.
+
 ## Emailed project exports
 
 Project admins use **Project settings > General > Email me a full export**: every row of the

@@ -317,6 +317,20 @@ describe("schema versions and migrations", () => {
     });
   });
 
+  it("trusts existing accounts without a password only (auth v20)", async () => {
+    const verified = AUTH_MIGRATIONS.find((m) => m.version === 20)!;
+    await runInDurableObject(workspaceStub(env, crypto.randomUUID()), (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("CREATE TABLE users (id TEXT PRIMARY KEY, password_hash TEXT) STRICT");
+      sql.exec("INSERT INTO users (id, password_hash) VALUES ('link', NULL), ('password', 'hash')");
+      state.storage.transactionSync(() => verified.up(sql));
+      expect(sql.exec("SELECT id, born_verified FROM users ORDER BY id").toArray()).toEqual([
+        { id: "link", born_verified: 1 },
+        { id: "password", born_verified: 0 },
+      ]);
+    });
+  });
+
   it("adds single sign-on and SCIM settings that go with their workspace (auth v15)", async () => {
     const sso = AUTH_MIGRATIONS.find((m) => m.version === 15)!;
     await runInDurableObject(workspaceStub(env, crypto.randomUUID()), (_instance, state) => {

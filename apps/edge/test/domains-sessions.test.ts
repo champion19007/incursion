@@ -10,10 +10,10 @@ import { call, callJson, capturedMagicToken, createWorkspace, signup } from "./h
 
 const companyDomain = () => `acme-${crypto.randomUUID().slice(0, 8)}.test`;
 
-/** A password account, then a second session from an email link (which proves the address). */
+/** An account with a session from an email link (which proves the address) and one from its password. */
 const personAt = async (domain: string) => {
   const email = `pat-${crypto.randomUUID().slice(0, 6)}@${domain}`;
-  const created = await callJson<{ user: { id: string }; token: string }>("/api/auth/signup", {
+  const created = await callJson<{ user: { id: string } }>("/api/auth/signup", {
     body: { email, password: "a-strong-password", displayName: "Pat" },
   });
   await call("/api/auth/magic-link", { body: { email } });
@@ -21,7 +21,13 @@ const personAt = async (domain: string) => {
     body: { token: await capturedMagicToken(email) },
     headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" },
   });
-  return { id: created.body.user.id, email, passwordToken: created.body.token, linkToken: viaLink.body.token };
+  // The first proof removed the password set at sign-up.
+  const linkToken = viaLink.body.token;
+  await call("/api/auth/password", { token: linkToken, body: { newPassword: "a-strong-password" } });
+  const login = await callJson<{ token: string }>("/api/auth/login", {
+    body: { email, password: "a-strong-password" },
+  });
+  return { id: created.body.user.id, email, passwordToken: login.body.token, linkToken };
 };
 
 describe("approved email domains", () => {

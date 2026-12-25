@@ -1,4 +1,4 @@
-@custom-variant dark (&:where([data-theme*="dark"], [data-theme*="dark"] *));
+@custom-variant dark (&:where([data-theme*="dark"], [data-theme*="dark"] *, [data-palette="dark"], [data-palette="dark"] *));
 @custom-variant dark-high-contrast (&:where([data-theme="dark-contrast"], [data-theme="dark-contrast"] *));
 @custom-variant light-high-contrast (&:where([data-theme="light-contrast"], [data-theme="light-contrast"] *));
 
@@ -159,7 +159,7 @@
     --neutral-600: oklch(0.8601 0 0);
     --neutral-700: oklch(0.7887 0 0);
     --neutral-800: oklch(0.6496 0 0);
-    --neutral-900: oklch(0.5487 0 0);
+    --neutral-900: oklch(0.53 0 0);
     --neutral-1000: oklch(0.4936 0 0);
     --neutral-1100: oklch(0.3816 0 0);
     --neutral-1200: oklch(0.2103 0 0);
@@ -822,6 +822,9 @@
   --background-color-danger-transparent-selected: var(--bg-danger-transparent-selected);
   --background-color-backdrop: var(--bg-backdrop);
   --background-color-inverse: var(--bg-inverse);
+  /* Hairline separators drawn as a 1px box */
+  --background-color-subtle-1: var(--border-subtle-1);
+  --background-color-strong: var(--border-strong);
   /* Border colors */
   --border-color-subtle: var(--border-subtle);
   --border-color-subtle-1: var(--border-subtle-1);

@@ -29,8 +29,7 @@ function JoinWorkspacePage() {
           </div>
           <JoinByDomain />
           <p className="text-13 leading-5 text-secondary">
-            Invited by email? Sign out, then sign in with the address the invitation was sent to. You join
-            automatically.
+            Invited by email? Sign out, then open the link in the invitation.
           </p>
           <div className="flex flex-wrap gap-2">
             <Link href="/" className={getButtonStyling("secondary", "lg")}>

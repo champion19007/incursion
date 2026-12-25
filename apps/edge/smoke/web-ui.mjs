@@ -57,6 +57,20 @@ let alice;
 let bob;
 let projectUrl = "";
 
+await check("a new browser can reach the sign-in form", async () => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const signInForm = () => page.waitForSelector("input[type=password]", { timeout: 15_000 });
+  await page.goto(`${base}/sign-up`);
+  await page.click("a:has-text('Sign in')");
+  await signInForm();
+  await page.click("a:has-text('Forgot your password')");
+  await page.waitForURL((url) => url.pathname.includes("forgot-password"), { timeout: 15_000 });
+  await page.click("a[href^='/sign-in']");
+  await signInForm();
+  await context.close();
+});
+
 await check("two people sign up", async () => {
   alice = await signUp("alice");
   bob = await signUp("bob");

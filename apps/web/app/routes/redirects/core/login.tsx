@@ -7,7 +7,8 @@
 import { redirect } from "react-router";
 
 export const clientLoader = () => {
-  throw redirect("/");
+  // The query keeps "/" on Log in: without one, a browser that never signed in is sent to /sign-up.
+  throw redirect("/?sign-in");
 };
 
 export default function Login() {

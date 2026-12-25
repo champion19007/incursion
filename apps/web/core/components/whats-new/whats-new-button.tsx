@@ -2,7 +2,9 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import { useEffect, useRef, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Megaphone } from "lucide-react";
+import { Tooltip } from "@plane/propel/tooltip";
+import { cn } from "@plane/utils";
 import { CHANGELOG, unseenCount } from "./changelog";
 
 const SEEN_KEY = "qq-whats-new:seen";
@@ -15,15 +17,16 @@ const readSeen = (): string | null => {
   }
 };
 
-/** Top bar: "What's new", with a dot until the newest release has been opened on this device. */
-export function WhatsNewButton() {
+/**
+ * "What's new", with a dot until the newest release has been opened on this device. It sits at the foot
+ * of the icon rail, and in the workspace bar on phones; each passes its own button and panel classes.
+ */
+export function WhatsNewButton({ className, panelClassName }: { className: string; panelClassName: string }) {
   const [open, setOpen] = useState(false);
-  const [seen, setSeen] = useState<string | null>(null);
+  const [seen, setSeen] = useState<string | null>(readSeen);
   const ref = useRef<HTMLDivElement>(null);
   const newest = CHANGELOG[0]?.id ?? null;
   const unseen = unseenCount(CHANGELOG, seen);
-
-  useEffect(() => setSeen(readSeen()), []);
 
   useEffect(() => {
     if (!open) return;
@@ -54,19 +57,27 @@ export function WhatsNewButton() {
 
   return (
     <div ref={ref} className="relative">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-label={unseen > 0 ? `What's new, ${unseen} new` : "What's new"}
-        onClick={toggle}
-        className="relative flex h-[30px] items-center gap-1.5 rounded-lg border border-subtle bg-surface-1 px-2 text-12 font-semibold text-primary hover:bg-layer-1-hover"
-      >
-        <Sparkles className="size-4 text-tertiary" />
-        <span>What&apos;s new</span>
-        {unseen > 0 && <span className="size-2 rounded-full bg-accent-primary" aria-hidden="true" />}
-      </button>
+      <Tooltip tooltipContent="What's new" position="right" disabled={open}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={unseen > 0 ? `What's new, ${unseen} new` : "What's new"}
+          onClick={toggle}
+          className={className}
+        >
+          <Megaphone className="size-4" />
+          {unseen > 0 && (
+            <span aria-hidden="true" className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-ember" />
+          )}
+        </button>
+      </Tooltip>
       {open && (
-        <div className="absolute top-9 right-0 z-30 flex max-h-[70vh] w-96 flex-col overflow-hidden rounded-lg border border-subtle bg-surface-1 text-left shadow-raised-200">
+        <div
+          className={cn(
+            "z-30 flex max-h-[70vh] flex-col overflow-hidden rounded-lg border border-subtle bg-surface-1 text-left shadow-raised-200",
+            panelClassName
+          )}
+        >
           <div className="border-b border-subtle px-4 py-3">
             <p className="text-14 font-bold text-primary">What&apos;s new</p>
             <p className="text-12 text-secondary">Updates to Incursion, newest first.</p>

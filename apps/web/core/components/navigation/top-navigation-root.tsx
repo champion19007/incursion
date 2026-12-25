@@ -84,9 +84,10 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
             </span>
           )}
         </Link>
-        <div className="hidden md:block">
-          <WhatsNewButton />
-        </div>
+        <WhatsNewButton
+          className="relative grid size-8 place-items-center rounded-md text-tertiary hover:bg-layer-1-hover"
+          panelClassName="fixed inset-x-2 top-12"
+        />
         <div className="hidden md:block">
           <HelpMenuRoot />
         </div>

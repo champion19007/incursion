@@ -22,6 +22,7 @@ import {
 import { Tooltip } from "@plane/propel/tooltip";
 import { cn } from "@plane/utils";
 import { CustomizeNavigationDialog } from "@/components/navigation/customize-navigation-dialog";
+import { WhatsNewButton } from "@/components/whats-new/whats-new-button";
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { usePowerK } from "@/hooks/store/use-power-k";
 import { useWorkspacePaths } from "@/hooks/use-workspace-paths";
@@ -82,6 +83,7 @@ export const AppRail = observer(function AppRail() {
         </button>
       </Tooltip>
       <div className="mt-auto flex flex-col items-center gap-1">
+        <WhatsNewButton className={RAIL_BUTTON} panelClassName="absolute bottom-0 left-full ml-2 w-96" />
         <Tooltip tooltipContent="Sidebar preferences" position="right">
           <button
             type="button"

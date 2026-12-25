@@ -137,6 +137,8 @@ export const rawEmail = (from: string, to: string, subject: string, text: string
       `From: ${from.replace(/[\r\n]/g, "")}`,
       `To: ${to.replace(/[\r\n]/g, "")}`,
       `Subject: ${encodedWord(subject)}`,
+      // Mail systems do not auto-reply to it, and it never becomes a work item (inbound-email.ts).
+      "Auto-Submitted: auto-generated",
       "MIME-Version: 1.0",
       "Content-Type: text/plain; charset=UTF-8",
       "Content-Transfer-Encoding: 8bit",

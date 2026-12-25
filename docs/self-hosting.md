@@ -133,6 +133,9 @@ Run `incursion doctor` first; each problem it finds says what to do.
   clients) answer `503 storage_not_configured`. The web app uploads through the server and is
   not affected.
 - **Usage alerts** that read Cloudflare analytics do not apply. The hourly jobs still run.
+- **Email to work item does not work.** It relies on Cloudflare Email Routing, and this server does not
+  receive email, so projects show only their secret web address. To create items from a mailbox, have an
+  automation tool that reads it (n8n, for example) post `{ "title", "description" }` to that address.
 - **Outbound network.** The app reaches public internet addresses only. Webhooks to machines on
   your private network are blocked; widen `allow` in
   [workerd.capnp](../apps/edge/selfhost/workerd.capnp) and build your own image if you need them.

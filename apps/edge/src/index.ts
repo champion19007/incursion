@@ -77,6 +77,7 @@ import {
   SESSION_COOKIE,
   sessionCookie,
 } from "./http";
+import { inboundAddress, receiveEmail } from "./inbound-email";
 import { CLIENT_SCHEMA_VERSION } from "@plane/edge-sync";
 import { AUTH_MIGRATIONS } from "./auth/schema";
 import { defaultDeps, sendAlert } from "./ops/alerts";
@@ -979,7 +980,10 @@ route("GET", INBOUND, async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
   if (!isId(params.projectId)) throw new HttpError(404, "not_found");
-  return json(unwrap(await stub.inboundHook(user.id, params.projectId)));
+  return json({
+    ...unwrap(await stub.inboundHook(user.id, params.projectId)),
+    takesEmail: Boolean(env.INBOUND_EMAIL_DOMAIN),
+  });
 });
 
 route("POST", INBOUND, async (request, env, params) => {
@@ -988,7 +992,11 @@ route("POST", INBOUND, async (request, env, params) => {
   if (!isId(params.projectId)) throw new HttpError(404, "not_found");
   const { token } = unwrap(await stub.createInboundHook(user.id, params.projectId));
   const origin = new URL(env.APP_ORIGIN).origin;
-  return json({ url: `${origin}/api/inbound/${workspace.id}/${params.projectId}/${token}` }, { status: 201 });
+  const email = env.INBOUND_EMAIL_DOMAIN && inboundAddress(env.INBOUND_EMAIL_DOMAIN, workspace.id, token);
+  return json(
+    { url: `${origin}/api/inbound/${workspace.id}/${params.projectId}/${token}`, email: email || null },
+    { status: 201 }
+  );
 });
 
 route("DELETE", INBOUND, async (request, env, params) => {
@@ -1001,7 +1009,9 @@ route("DELETE", INBOUND, async (request, env, params) => {
 
 /** The secret address itself: no sign-in, no Origin (called by Zapier, Make, Sentry, forms...). */
 route("POST", "/api/inbound/:workspaceId/:projectId/:token", async (request, env, params) => {
-  if (!isId(params.workspaceId) || !isId(params.projectId) || !/^[0-9a-f]{48}$/.test(params.token ?? "")) {
+  // Addresses made before email had 48 characters; they keep working.
+  const isToken = /^(?:[0-9a-f]{28}|[0-9a-f]{48})$/.test(params.token ?? "");
+  if (!isId(params.workspaceId) || !isId(params.projectId) || !isToken) {
     throw new HttpError(404, "not_found");
   }
   const input = await readJson<Record<string, unknown>>(request, MAX_HOOK_BYTES);
@@ -2537,6 +2547,11 @@ export default {
     } catch (error) {
       return failed(error, env, url, ctx);
     }
+  },
+
+  // Mail to a project's address, from Cloudflare Email Routing.
+  async email(message, env) {
+    await receiveEmail(message, env);
   },
 
   // Hourly: usage and error checks; the restore test at 03:xx UTC (see src/ops/scheduled.ts).

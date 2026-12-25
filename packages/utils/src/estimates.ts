@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane web constants
 import { EEstimateSystem } from "@plane/constants";
 
 export const isEstimatePointValuesRepeated = (

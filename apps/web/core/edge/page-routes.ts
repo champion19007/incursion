@@ -5,7 +5,7 @@
  */
 
 // Docs (pages) on edge. The list and settings come from the synced copy; the document itself is
-// not synced (it can be large) and goes through the server: Plane's editor reads it from
+// not synced (it can be large) and goes through the server: the editor reads it from
 // /description/ and saves it there whenever the live socket is not connected.
 
 import type { TRow } from "@plane/edge-sync";

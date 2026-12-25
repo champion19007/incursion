@@ -9,7 +9,6 @@ import { observer } from "mobx-react";
 // ui
 import type { ISvgIcons } from "@plane/propel/icons";
 import { TimelineLayoutIcon, GridLayoutIcon, ListLayoutIcon } from "@plane/propel/icons";
-// plane package imports
 import type { TCycleLayoutOptions } from "@plane/types";
 import { CustomMenu } from "@plane/ui";
 import { PHONE_CHIP, PhoneToolbar } from "@/components/common/phone-toolbar";

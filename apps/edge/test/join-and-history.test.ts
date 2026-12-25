@@ -15,7 +15,7 @@ describe("joining a public project", () => {
     const p = await setupProject();
     const join = (user: typeof p.outsider, role = 15, userId = user.id) =>
       p.run(user, op("project_member", "create", uuid(), { project_id: p.projectId, user_id: userId, role }));
-    // Projects start public (as in Plane); a private one cannot be joined.
+    // Projects start public; a private one cannot be joined.
     expectCommitted(await p.run(p.member, op("project", "update", p.projectId, { network: 0 })));
     refused(await join(p.outsider), 403);
     expectCommitted(await p.run(p.member, op("project", "update", p.projectId, { network: 2 })));

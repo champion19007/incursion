@@ -186,10 +186,6 @@
     "integrations_section": {
       "title": "ワークスペースをパワーアップ",
       "more_integrations": "その他の統合を参照"
-    },
-    "switch_to_plane_section": {
-      "title": "チームがIncursionに切り替える理由を発見",
-      "description": "今日使用しているツールとIncursionを比較して、違いを確認してください。"
     }
   }
 }

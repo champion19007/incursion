@@ -6,7 +6,6 @@
 
 import React, { useState } from "react";
 import { observer } from "mobx-react";
-// plane imports
 import { DEFAULT_GLOBAL_VIEWS_LIST } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 // components

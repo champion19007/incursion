@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane web components
 import { EIssuesStoreType } from "@plane/types";
 // components
 import { ProjectArchivedEmptyState } from "./archived-issues";

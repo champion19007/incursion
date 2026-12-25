@@ -5,7 +5,6 @@
  */
 
 import { observer } from "mobx-react";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import { EmptyStateDetailed } from "@plane/propel/empty-state";
 // components
@@ -20,7 +19,6 @@ type TProps = {
 
 export const ProjectAccessRestriction = observer(function ProjectAccessRestriction(props: TProps) {
   const { isWorkspaceAdmin, handleJoinProject, isJoinButtonDisabled, errorStatusCode } = props;
-  // plane hooks
   const { t } = useTranslation();
 
   // Show join project screen if:

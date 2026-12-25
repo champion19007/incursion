@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import type { ETabIndices } from "@plane/constants";
 import { TAB_INDEX_MAP } from "@plane/constants";
 

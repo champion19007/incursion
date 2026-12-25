@@ -6,7 +6,6 @@
 
 import { ListFilter } from "lucide-react";
 import { getButtonStyling } from "@plane/propel/button";
-// plane imports
 import { ChevronDownIcon } from "@plane/propel/icons";
 import { cn } from "@plane/utils";
 // components

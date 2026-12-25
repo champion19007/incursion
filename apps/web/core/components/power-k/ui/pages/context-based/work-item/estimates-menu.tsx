@@ -7,7 +7,6 @@
 import { Command } from "cmdk";
 import { observer } from "mobx-react";
 import { Triangle } from "lucide-react";
-// plane types
 import { useTranslation } from "@plane/i18n";
 import { EEstimateSystem } from "@plane/types";
 import type { TIssue } from "@plane/types";

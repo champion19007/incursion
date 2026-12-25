@@ -155,7 +155,7 @@ export const write = async (
   }
   if (outcome.state === "rejected") {
     const { status, code, field } = outcome.rejection;
-    // Plane's screens show `error`: a role refusal gives Django's sentence there, with the code apart.
+    // The screens show `error`: a role refusal gives a sentence there, with the code apart.
     const refusal = roleRefusal(code);
     throw new EdgeHttpError(
       status,

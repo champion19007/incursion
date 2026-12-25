@@ -5,7 +5,6 @@
  */
 
 import { subDays } from "date-fns";
-// plane imports
 import { EPastDurationFilters } from "@plane/constants";
 // local imports
 import { renderFormattedPayloadDate } from "./datetime";

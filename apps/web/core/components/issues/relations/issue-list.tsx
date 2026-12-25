@@ -6,7 +6,6 @@
 
 import React from "react";
 import { observer } from "mobx-react";
-// plane imports
 import type { TIssue, TIssueServiceType } from "@plane/types";
 import { EIssueServiceType } from "@plane/types";
 import type { TIssueRelationTypes } from "@plane/types";

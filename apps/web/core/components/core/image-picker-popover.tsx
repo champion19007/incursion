@@ -12,7 +12,6 @@ import { useParams } from "next/navigation";
 import { useDropzone } from "react-dropzone";
 import useSWR from "swr";
 import { Popover } from "@headlessui/react";
-// plane imports
 import { ACCEPTED_COVER_IMAGE_MIME_TYPES_FOR_REACT_DROPZONE, MAX_FILE_SIZE } from "@plane/constants";
 import { useOutsideClickDetector } from "@plane/hooks";
 import { Tabs } from "@plane/propel/tabs";

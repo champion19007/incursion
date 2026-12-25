@@ -6,7 +6,7 @@
 
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import type { Extensions } from "@tiptap/core";
-import Collaboration from "@tiptap/extension-collaboration";
+import { Collaboration } from "@tiptap/extension-collaboration";
 // react
 import type React from "react";
 import { useEffect, useMemo } from "react";
@@ -14,8 +14,7 @@ import { useEffect, useMemo } from "react";
 import { HeadingListExtension, SideMenuExtension } from "@/extensions";
 // hooks
 import { useEditor } from "@/hooks/use-editor";
-// plane editor extensions
-import { DocumentEditorAdditionalExtensions } from "@/plane-editor/extensions";
+import { DocumentEditorAdditionalExtensions } from "@/ce/extensions";
 // types
 import type {
   TCollaborativeEditorHookProps,
@@ -72,6 +71,7 @@ export const useCollaborativeEditor = (props: UseCollaborativeEditorArgs) => {
   // Memoize extensions to avoid unnecessary editor recreations
   const editorExtensions = useMemo(
     () => [
+      // oxlint-disable-next-line react/capitalized-calls -- an editor extension, not a component
       SideMenuExtension({
         aiEnabled: !disabledExtensions?.includes("ai"),
         dragDropEnabled,
@@ -82,6 +82,7 @@ export const useCollaborativeEditor = (props: UseCollaborativeEditorArgs) => {
         field: "default",
       }),
       ...extensions,
+      // oxlint-disable-next-line react/capitalized-calls -- an editor extension, not a component
       ...DocumentEditorAdditionalExtensions({
         disabledExtensions,
         extendedEditorProps,

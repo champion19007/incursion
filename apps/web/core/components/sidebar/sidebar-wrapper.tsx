@@ -7,13 +7,11 @@
 import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { usePathname } from "next/navigation";
-// plane helpers
 import { useOutsideClickDetector } from "@plane/hooks";
 import { ScrollArea } from "@plane/propel/scrollarea";
 import { CustomizeNavigationDialog } from "@/components/navigation/customize-navigation-dialog";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import useSize from "@/hooks/use-window-size";
-// plane web components
 import { SidebarTop } from "./sidebar-top";
 
 type TSidebarWrapperProps = {

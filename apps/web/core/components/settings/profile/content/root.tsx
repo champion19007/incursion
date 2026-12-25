@@ -5,7 +5,6 @@
  */
 
 import { observer } from "mobx-react";
-// plane imports
 import { ScrollArea } from "@plane/propel/scrollarea";
 import type { TProfileSettingsTabs } from "@plane/types";
 import { cn } from "@plane/utils";

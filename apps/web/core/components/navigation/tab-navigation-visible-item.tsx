@@ -6,7 +6,6 @@
 
 import { Link } from "react-router";
 import { PinOff } from "lucide-react";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import { ContextMenu } from "@plane/propel/context-menu";
 import { SetAsDefaultIcon } from "@plane/propel/icons";

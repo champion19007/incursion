@@ -8,7 +8,6 @@ import React from "react";
 import { observer } from "mobx-react";
 import { Circle } from "lucide-react";
 import { ChevronDownIcon, ChevronUpIcon } from "@plane/propel/icons";
-// Plane
 import type { TIssueGroupByOptions, TIssueKanbanFilters } from "@plane/types";
 
 interface IHeaderSubGroupByCard {

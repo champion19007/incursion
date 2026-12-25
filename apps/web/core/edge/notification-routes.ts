@@ -61,7 +61,7 @@ const toNotification = (row: TRow, s: TScope, names: Map<string, string>) => {
     message_html: undefined,
     message: undefined,
     message_stripped: undefined,
-    // Plane tells mentions apart by this sender (its Mentions tab).
+    // The inbox tells mentions apart by this sender (its Mentions tab).
     sender: row.is_mention === 1 ? "in_app:issue_activities:mentioned" : `in_app:issue_activities:${String(row.field)}`,
     receiver: String(row.receiver_id),
     triggered_by: actor,
@@ -163,7 +163,7 @@ route("DELETE", `${N}/:notificationId/read`, mark("read_at", false));
 route("POST", `${N}/:notificationId/archive`, mark("archived_at", true));
 route("DELETE", `${N}/:notificationId/archive`, mark("archived_at", false));
 
-/** Snooze: { snoozed_till: ISO time }; without it (Plane's "unsnooze"), the snooze ends. */
+/** Snooze: { snoozed_till: ISO time }; without it ("unsnooze"), the snooze ends. */
 route("PATCH", `${N}/:notificationId`, async (request, context, params) => {
   const s = await scope(context, params.slug!);
   const until = bodyOf(request.body).snoozed_till;

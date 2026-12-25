@@ -9,6 +9,6 @@ export const isEdgeBackend = process.env.VITE_BACKEND === "edge";
 
 /**
  * Where published projects' public pages live. On edge the app's own server serves them at
- * /spaces (apps/edge public-board.ts); elsewhere Plane's separate public app does.
+ * /spaces (apps/edge public-board.ts); elsewhere a separate public app does.
  */
 export const spaceBasePath = (configured: string) => configured || (isEdgeBackend ? "/spaces" : "");

@@ -5,7 +5,6 @@
  */
 
 import { observer } from "mobx-react";
-// plane imports
 import { setPromiseToast } from "@plane/propel/toast";
 import type { IProject } from "@plane/types";
 import { ToggleSwitch } from "@plane/ui";

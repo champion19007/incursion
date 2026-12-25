@@ -7,7 +7,6 @@
 import { observer } from "mobx-react";
 import { Disclosure } from "@headlessui/react";
 import { EmptyStateDetailed } from "@plane/propel/empty-state";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import type { ICycle } from "@plane/types";
 import { Row } from "@plane/ui";
@@ -93,7 +92,6 @@ const ActiveCyclesComponent = observer(function ActiveCyclesComponent({
 
 export const ActiveCycleRoot = observer(function ActiveCycleRoot(props: IActiveCycleDetails) {
   const { workspaceSlug, projectId, cycleId: propsCycleId, showHeader = true } = props;
-  // plane hooks
   const { t } = useTranslation();
   // store hooks
   const { currentProjectActiveCycleId } = useCycle();

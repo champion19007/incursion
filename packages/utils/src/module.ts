@@ -5,7 +5,6 @@
  */
 
 import { sortBy } from "lodash-es";
-// plane imports
 import type { IModule, TModuleDisplayFilters, TModuleFilters, TModuleOrderByOptions } from "@plane/types";
 // local imports
 import { getDate } from "./datetime";

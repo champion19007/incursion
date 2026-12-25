@@ -27,7 +27,7 @@ import { DiagnosticsModal } from "@/components/feedback/diagnostics-modal";
 import { FeedbackInboxModal } from "@/components/feedback/feedback-inbox-modal";
 import { FeedbackModal, openFeedback } from "@/components/feedback/feedback-modal";
 import { InstanceSettingsModal } from "@/components/feedback/instance-settings-modal";
-import { PlaneVersionNumber } from "@/components/global/version-number";
+import { VersionNumber } from "@/components/global/version-number";
 // hooks
 import { restartTours } from "@/components/tutorials/progress";
 import { startPractice, startTour } from "@/components/tutorials/tutorial-host";
@@ -155,7 +155,7 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
           </button>
         </CustomMenu.MenuItem>
         <div className="mt-1 border-t border-subtle px-1 pt-2 text-11 text-secondary">
-          <PlaneVersionNumber />
+          <VersionNumber />
         </div>
       </CustomMenu>
     </>

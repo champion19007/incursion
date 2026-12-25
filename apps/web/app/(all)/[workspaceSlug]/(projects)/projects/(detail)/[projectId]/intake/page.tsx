@@ -6,7 +6,6 @@
 
 import { observer } from "mobx-react";
 import { useSearchParams } from "next/navigation";
-// plane imports
 import { EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { EUserProjectRoles, EInboxIssueCurrentTab } from "@plane/types";
@@ -28,7 +27,6 @@ function ProjectInboxPage({ params }: Route.ComponentProps) {
   const searchParams = useSearchParams();
   const navigationTab = searchParams.get("currentTab");
   const inboxIssueId = searchParams.get("inboxIssueId");
-  // plane hooks
   const { t } = useTranslation();
   // hooks
   const { currentProjectDetails } = useProject();

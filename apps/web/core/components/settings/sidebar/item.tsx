@@ -6,7 +6,6 @@
 
 import React from "react";
 import Link from "next/link";
-// plane imports
 import { cn } from "@plane/utils";
 import { SIDEBAR_ACTIVE_ROW } from "@/components/sidebar/sidebar-navigation";
 

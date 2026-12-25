@@ -546,7 +546,7 @@ route("POST", "/api/auth/logout", async (request, env) => {
 });
 
 // Personal API tokens
-// Plane's paths and field names, so its settings screen calls these directly. A token works
+// The paths and field names of the settings screen, so it calls these directly. A token works
 // like its owner's session on the API above and below, except for the session-only routes.
 
 const isoOrNull = (seconds: number | null) => (seconds === null ? null : new Date(seconds * 1000).toISOString());
@@ -1161,7 +1161,7 @@ route(
 
 // Publishing
 
-// Project > Publish (project or workspace admins): settings in Plane's shape, and the public,
+// Project > Publish (project or workspace admins): settings in the shape the screens read, and the public,
 // read-only page at /spaces/issues/<anchor> (public-board.ts).
 const PUBLISH = "/api/workspaces/:slug/projects/:projectId/publish";
 
@@ -1594,7 +1594,7 @@ route("GET", "/api/workspaces/:slug/files/open", async (request, env, params, ur
   });
 });
 
-// Images inside documents, at the addresses Plane's editor uses. The asset id is the file's key
+// Images inside documents, at the addresses the editor uses. The asset id is the file's key
 // (base64url); after the usual checks this redirects to the file route above.
 for (const path of [
   "/api/assets/v2/workspaces/:slug/:assetId{/}?",
@@ -1625,7 +1625,7 @@ route("GET", "/api/workspaces/:slug/pages/:pageId/content", async (request, env,
 });
 
 // Saves a doc when the live socket is not connected: a Yjs update (base64) merged into the stored
-// document, and the editor's html as the synced preview. Plane's editor sends exactly this shape.
+// document, and the editor's html as the synced preview. The editor sends exactly this shape.
 route("PUT", "/api/workspaces/:slug/pages/:pageId/content", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
@@ -2074,7 +2074,7 @@ for (const [path, readOnly] of [
   });
 }
 
-// Live doc editing. Plane's editor opens <origin>/collaboration?workspaceSlug=... and names the doc
+// Live doc editing. The editor opens <origin>/collaboration?workspaceSlug=... and names the doc
 // inside each message; the workspace object checks access per doc (see workspace/collab.ts).
 route("GET", "/collaboration", async (request, env, _params, url) => {
   if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") throw new HttpError(426, "websocket_required");

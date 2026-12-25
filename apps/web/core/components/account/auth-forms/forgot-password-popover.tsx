@@ -26,7 +26,6 @@ export function ForgotPasswordPopover() {
       },
     ],
   });
-  // plane hooks
   const { t } = useTranslation();
 
   return (

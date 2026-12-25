@@ -7,7 +7,6 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { observer } from "mobx-react";
 import { usePathname, useRouter } from "next/navigation";
-// Plane imports
 import useSWR from "swr";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";

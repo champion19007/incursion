@@ -40,7 +40,7 @@ export const ProjectPageHead = observer(function ProjectPageHead({
   return <PageHead title={name ? `${name} - ${t(titleKey)}` : t(titleKey)} />;
 });
 
-/** Sets "<Workspace> - <screen>" as the tab title, as Plane's own workspace screens do. */
+/** Sets "<Workspace> - <screen>" as the tab title, as the workspace screens do. */
 export const WorkspacePageHead = observer(function WorkspacePageHead({ title }: { title: string }) {
   const { currentWorkspace } = useWorkspace();
   const name = currentWorkspace?.name;

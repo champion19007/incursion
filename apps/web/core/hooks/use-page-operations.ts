@@ -7,7 +7,6 @@
 import { useMemo } from "react";
 import { useParams } from "next/navigation";
 import { mutate } from "swr";
-// plane imports
 import { IS_FAVORITE_MENU_OPEN } from "@plane/constants";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { EPageAccess } from "@plane/types";

@@ -5,7 +5,6 @@
  */
 
 import { CalendarDays } from "lucide-react";
-// plane imports
 import { DueDatePropertyIcon, StartDatePropertyIcon } from "@plane/propel/icons";
 import type { TStateGroups } from "@plane/types";
 import { cn, renderFormattedDate, shouldHighlightIssueDueDate } from "@plane/utils";

@@ -6,7 +6,6 @@
 
 import { observer } from "mobx-react";
 import useSWR from "swr";
-// plane imports
 import { cn } from "@plane/utils";
 // assets
 // components

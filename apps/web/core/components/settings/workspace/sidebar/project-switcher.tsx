@@ -3,7 +3,6 @@
 
 import { observer } from "mobx-react";
 import { ChevronsUpDown } from "lucide-react";
-// plane imports
 import { ProjectIcon } from "@plane/propel/icons";
 import { CustomSearchSelect } from "@plane/ui";
 // components

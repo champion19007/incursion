@@ -78,7 +78,7 @@ describe("webhook events", () => {
     expect(eventsOf({ cycle: false }, chosen)).toEqual({ ...chosen, cycle: false });
   });
 
-  it("sends only the chosen kinds, with Plane's names and the row as it is now", () => {
+  it("sends only the chosen kinds, with their event names and the row as it is now", () => {
     const wanted = eventsOf({ issue: true, issue_comment: true });
     const ops = [
       op("work_item", "create"),

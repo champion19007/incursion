@@ -5,7 +5,6 @@
  */
 
 import useSWR from "swr";
-// plane imports
 import { GROUP_CHOICES } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import type { IUserStateDistribution, TStateGroups } from "@plane/types";

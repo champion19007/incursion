@@ -46,7 +46,7 @@ jobs:
       - name: Smoke test the Docker kit
         run: deploy/docker/smoke.sh incursion:ci
       # Upgrade from what people run: the newest release tag that has the self-host image
-      # (the older tags are Plane's), or main until there is one.
+      # (older tags have none), or main until there is one.
       - name: Find the previous release
         id: previous
         run: |

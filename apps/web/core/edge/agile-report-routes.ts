@@ -8,7 +8,7 @@
 // agile_operations.py AgileReportsEndpoint and AgileTimelineEndpoint) from the synced copy:
 // - current totals and sprint velocity, worked out here with the server's own totals code;
 // - the burndown, from the daily snapshots only the server writes;
-// - the timeline, from the agile history (Plane's own activity log is not on edge yet).
+// - the timeline, from the agile history (the full activity log is not on edge yet).
 
 import { agileSnapshotId, agileTotals, TOTALS_SELECT, type TRow } from "@plane/edge-sync";
 import { agileConfig } from "./agile-routes";

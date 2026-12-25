@@ -8,7 +8,6 @@ import { useRef } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { ChevronLeft, MoveDiagonal, MoveRight } from "lucide-react";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import { CenterPanelIcon, CopyLinkIcon, FullScreenPanelIcon, SidePanelIcon } from "@plane/propel/icons";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";

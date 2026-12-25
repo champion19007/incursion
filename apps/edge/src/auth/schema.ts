@@ -111,7 +111,7 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
     name: "email notification preferences",
     up: (sql) => {
       sql.exec(`
-        -- One row per person who changed a setting; everyone else gets every kind (Plane's default).
+        -- One row per person who changed a setting; everyone else gets every kind.
         CREATE TABLE email_preferences (
           user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
           property_change INTEGER NOT NULL DEFAULT 1,

@@ -73,7 +73,7 @@ describe("agile configuration on edge", () => {
   });
 });
 
-describe("role refusals on Plane's own screens", () => {
+describe("role refusals on the project screens", () => {
   it("undo a refused instant edit, and say why in a sentence", async () => {
     const { context, server, base } = await setup();
     server.refuseNext = { status: 403, code: "role_forbids_create_work" };

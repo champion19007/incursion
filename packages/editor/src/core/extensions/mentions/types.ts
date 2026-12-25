@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane types
 import type { TSearchEntities } from "@plane/types";
 
 export enum EMentionComponentAttributeNames {

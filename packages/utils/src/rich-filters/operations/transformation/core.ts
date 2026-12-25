@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import type { TFilterExpression, TFilterGroupNode, TFilterProperty } from "@plane/types";
 // local imports
 import { isConditionNode, isGroupNode } from "../../types/core";

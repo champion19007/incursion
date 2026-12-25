@@ -9,7 +9,6 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { SlidersHorizontal } from "lucide-react";
 import useSWR from "swr";
-// plane imports
 import { Button } from "@plane/propel/button";
 import type { IUser } from "@plane/types";
 import { ContentWrapper } from "@plane/ui";
@@ -21,7 +20,6 @@ import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useHome } from "@/hooks/store/use-home";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
-// plane web imports
 // local imports
 import { GettingStarted } from "./getting-started";
 import { MyActivityPanel } from "./my-work/activity";
@@ -201,7 +199,7 @@ export const WorkspaceHomeView = observer(function WorkspaceHomeView() {
   const { workspaceSlug } = useParams();
   const { data: currentUser } = useUser();
 
-  // The welcome tour is the guided one in components/tutorials (TutorialHost), not Plane's slideshow.
+  // The welcome tour is the guided one in components/tutorials (TutorialHost), not a slideshow.
   return (
     <>
       <HomePeekOverviewsRoot />

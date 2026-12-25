@@ -6,7 +6,6 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-// plane imports
 import { SUPPORT_EMAIL } from "@plane/constants";
 
 export enum EPageTypes {

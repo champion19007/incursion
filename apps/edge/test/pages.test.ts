@@ -54,7 +54,7 @@ describe("pages", () => {
     expectRejected(await p.run(p.member2, op("page", "update", publicId, { access: 1 })), 403, "owner_required");
   });
 
-  it("lock, archive and delete follow Plane's rules", async () => {
+  it("lock, archive and delete follow the rules", async () => {
     const p = await setupProject();
     const pageId = await makePage(p, p.member);
     const childId = await makePage(p, p.member2, { parent_id: pageId });

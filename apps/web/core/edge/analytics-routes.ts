@@ -4,8 +4,7 @@
  * See the LICENSE file for details.
  */
 
-// Plane's Analytics screen on the edge backend, answered from the synced copy in the shapes
-// Plane's server returns (apps/api/plane/app/views/analytic/advance.py, utils/build_chart.py).
+// The Analytics screen on the edge backend, answered from the synced copy in the shapes it reads.
 
 import type { TRow } from "@plane/edge-sync";
 import { route, rows, type TEdgeContext, type TEdgeRequest } from "./router";
@@ -17,7 +16,7 @@ const DAY = 86_400;
 
 type TRange = { from: number; to: number } | null;
 
-/** Plane's date filters, in seconds: yesterday, or the last 7, 30 or 90 days up to today. */
+/** the date filters, in seconds: yesterday, or the last 7, 30 or 90 days up to today. */
 export const rangeOf = (filter: string | undefined, now = new Date()): TRange => {
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) / 1000;
   if (filter === "yesterday") return { from: today - DAY, to: today - 1 };
@@ -100,7 +99,7 @@ const tabData = async (d: TData, request: TEdgeRequest) => {
       completed_work_items: { count: groupCount(inRange, "completed") },
     };
   }
-  // With projects chosen, Plane counts project memberships; otherwise workspace members.
+  // With projects chosen, this counts project memberships; otherwise workspace members.
   // ponytail: workspace members are counted without the date filter (the copy has no join date).
   const roles = request.params.project_ids
     ? (await inProjects(d, "project_members")).filter(within(range)).map((m) => Number(m.role))
@@ -157,7 +156,7 @@ const projectsChart = async (d: TData, range: TRange) => {
 /** Items created and completed per month, from the first month (or the filter's start) to now. */
 const workItemsChart = (d: TData, range: TRange) => {
   const items = d.items.filter(within(range));
-  // ponytail: Plane starts at the workspace's creation month; the copy has no workspace row, so
+  // ponytail: this should start at the workspace's creation month; the copy has no workspace row, so
   // the first project's creation stands in.
   const first = range?.from ?? Math.min(...d.projects.map((p) => Number(p.created_at)), Date.now() / 1000);
   const month = (seconds: number) => `${day(seconds).slice(0, 7)}-01`;
@@ -193,7 +192,7 @@ const one = (key: unknown, name: unknown): TPoint[] => [
   },
 ];
 
-/** For each axis Plane offers, the values one item falls under (several for labels and the like). */
+/** For each axis on offer, the values one item falls under (several for labels and the like). */
 const axisReader = async (d: TData) => {
   const named = async (table: string, nameColumn = "name") =>
     new Map((await inProjects(d, table)).map((row) => [String(row.id), row[nameColumn]]));
@@ -256,7 +255,7 @@ const customChart = async (d: TData, range: TRange, xAxis: string, groupBy: stri
         buckets.set(point.key, bucket);
       }
     }
-    // Plane orders by key, with "no value" last.
+    // Ordered by key, with "no value" last.
     // oxlint-disable-next-line unicorn/no-array-sort -- toSorted is not in the web target; a fresh copy
     const keys = [...buckets.keys()].sort((a, b) => (a === null ? 1 : b === null ? -1 : a.localeCompare(b)));
     const data = keys.map((key) => ({

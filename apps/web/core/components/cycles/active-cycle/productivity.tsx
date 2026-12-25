@@ -7,7 +7,6 @@
 import { Fragment } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import type { ICycle, TCycleEstimateType } from "@plane/types";
 import { Loader } from "@plane/ui";
@@ -28,7 +27,6 @@ export type ActiveCycleProductivityProps = {
 export const ActiveCycleProductivity = observer(function ActiveCycleProductivity(props: ActiveCycleProductivityProps) {
   const { workspaceSlug, projectId, cycle } = props;
   // theme hook
-  // plane hooks
   const { t } = useTranslation();
   // hooks
   const { getEstimateTypeByCycleId, setEstimateType } = useCycle();

@@ -5,8 +5,7 @@
  */
 
 // "Your work" (a person's profile in a workspace) and the home screen's widget settings on the
-// edge backend, answered from the synced copy in the shapes Plane's server returns
-// (apps/api/plane/app/views/workspace/user.py, workspace/home.py). Counts cover what the viewer's
+// edge backend, answered from the synced copy in the shapes the screens read. Counts cover what the viewer's
 // copy holds, which is what they may see.
 
 import type { TRow } from "@plane/edge-sync";
@@ -133,7 +132,7 @@ route("GET", "/api/workspaces/:slug/user-activity/:userId", async (request, cont
 });
 
 /**
- * Profile > Activity > Download: the person's changes on one day (UTC, as Plane's server does) as
+ * Profile > Activity > Download: the person's changes on one day (UTC) as
  * CSV text, which the page saves as a file. Cells that a spreadsheet would run are neutralised.
  */
 route("POST", "/api/workspaces/:slug/user-activity/:userId/export", async (request, context, params) => {

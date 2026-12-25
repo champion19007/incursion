@@ -20,9 +20,7 @@ import {
 } from "lucide-react";
 // constants
 import { EPageAccess } from "@plane/constants";
-// plane editor
 import { LinkIcon, CopyIcon, LockIcon, NewTabIcon, ArchiveIcon, TrashIcon, GlobeIcon } from "@plane/propel/icons";
-// plane ui
 import type { TContextMenuItem } from "@plane/ui";
 import { ContextMenu, CustomMenu } from "@plane/ui";
 // components
@@ -33,7 +31,6 @@ import { SharePageModal } from "@/components/pages/modals/share-page-modal";
 import { docApi, showDocError, useDocExtras } from "@/components/pages/navigation-pane/tab-panels/doc-extras";
 // hooks
 import { usePageOperations } from "@/hooks/use-page-operations";
-// plane web hooks
 import type { EPageStoreType } from "@/hooks/store";
 import { usePageFlag } from "@/hooks/use-page-flag";
 // store types

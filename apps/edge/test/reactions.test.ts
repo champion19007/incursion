@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// Emoji reactions on work items and comments (Plane's issue/reaction.py rules).
+// Emoji reactions on work items and comments.
 
 import { describe, expect, it } from "vitest";
 import { expectCommitted, expectRejected, op, setupProject, uuid } from "./sync-helpers";

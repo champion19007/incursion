@@ -29,7 +29,7 @@ import type { TCommittedOp } from "./sync/types";
 
 export const MAX_WEBHOOKS = 10;
 
-/** Plane's event names, by the entity that changed. */
+/** Event names, by the entity that changed. */
 const EVENT_OF = {
   project: "project",
   work_item: "issue",

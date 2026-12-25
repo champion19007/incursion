@@ -7,7 +7,6 @@
 import { useCallback, useMemo, useState } from "react";
 
 import { PlusIcon } from "@plane/propel/icons";
-// plane imports
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { TIssueLink } from "@plane/types";
 import { EIssueServiceType } from "@plane/types";

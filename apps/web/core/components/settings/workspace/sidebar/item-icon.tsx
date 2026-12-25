@@ -6,7 +6,6 @@
 
 import type { LucideIcon } from "lucide-react";
 import { ArrowDownToLine, ArrowUpToLine, Building, Plug, Shield, Tag, Users, Webhook, Workflow } from "lucide-react";
-// plane imports
 import type { ISvgIcons } from "@plane/propel/icons";
 import type { TWorkspaceSettingsTabs } from "@plane/types";
 

@@ -7,7 +7,6 @@
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { ArrowRight, X } from "lucide-react";
-// plane imports
 import { ETabIndices } from "@plane/constants";
 // types
 import { useTranslation } from "@plane/i18n";
@@ -45,7 +44,6 @@ const defaultValues: Partial<ICycle> = {
 
 export function CycleForm(props: Props) {
   const { handleFormSubmit, handleClose, status, projectId, setActiveProject, data, isMobile = false } = props;
-  // plane hooks
   const { t } = useTranslation();
   // store hooks
   const { projectsWithCreatePermissions } = useUser();

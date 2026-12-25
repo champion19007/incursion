@@ -175,7 +175,7 @@ const cascadeDelete = (sql: TSqlLike, entity: TEntity, entityId: string, t: (nam
       sql.exec(`UPDATE ${t("projects")} SET estimate = NULL WHERE estimate = ?`, entityId);
       return;
     case "favorite":
-      // A folder takes its favourites with it, as in Plane.
+      // A folder takes its favourites with it.
       sql.exec(`DELETE FROM ${t("favorites")} WHERE parent_id = ?`, entityId);
       return;
     case "page":

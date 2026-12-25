@@ -6,7 +6,6 @@
 
 import { observer } from "mobx-react";
 import { useTargetWorkItemId } from "@/components/power-k/core/work-item-target";
-// plane imports
 import { EIssueServiceType } from "@plane/types";
 // components
 import type { TPowerKPageType } from "@/components/power-k/core/types";

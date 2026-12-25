@@ -8,7 +8,6 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { observer } from "mobx-react";
 
 import { LinkIcon, CheckIcon } from "@plane/propel/icons";
-// plane imports
 import { Tooltip } from "@plane/propel/tooltip";
 import { IconButton } from "@plane/propel/icon-button";
 import { cn } from "@plane/utils";

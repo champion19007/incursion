@@ -474,11 +474,6 @@
           "assets": "アセットおよびすべてのアセット関連エンティティへのアクセス"
         }
       },
-      "plane-intelligence": {
-        "title": "Incursion AI",
-        "heading": "Incursion AI",
-        "description": "あなたの作業がより知能的で速くなるように、ネイティブに接続されたAIを使用してください。"
-      },
       "runners": {
         "title": "Incursion Runner",
         "heading": "スクリプト",

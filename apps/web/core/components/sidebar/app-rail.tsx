@@ -14,7 +14,7 @@ import {
   DocsIcon,
   HomeIcon,
   InboxIcon,
-  PlaneLogo,
+  IncursionLogo,
   PreferencesIcon,
   ReviewsIcon,
   SearchIcon,
@@ -61,7 +61,7 @@ export const AppRail = observer(function AppRail() {
         aria-label="Incursion home"
         className="mb-2 grid size-9 place-items-center rounded-lg hover:bg-layer-transparent-hover"
       >
-        <PlaneLogo width="22" height="22" aria-hidden="true" />
+        <IncursionLogo width="22" height="22" aria-hidden="true" />
       </Link>
       {places.map(({ label, href, icon: Icon, isActive, dot }) => (
         <Tooltip key={href} tooltipContent={label} position="right">

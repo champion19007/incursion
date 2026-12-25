@@ -5,7 +5,6 @@
  */
 
 import { observer } from "mobx-react";
-// plane imports
 import { ArchiveIcon } from "@plane/propel/icons";
 import { renderFormattedDate } from "@plane/utils";
 // store

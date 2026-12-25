@@ -38,6 +38,6 @@ const OAuthButton = React.forwardRef(function OAuthButton(
   );
 });
 
-OAuthButton.displayName = "plane-ui-oauth-button";
+OAuthButton.displayName = "ui-oauth-button";
 
 export { OAuthButton };

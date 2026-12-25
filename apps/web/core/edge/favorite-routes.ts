@@ -33,7 +33,7 @@ const parseJson = (value: unknown) => {
   }
 };
 
-/** A favourite in Plane's shape, or null when what it points at is gone or no longer visible. */
+/** A favourite in the shape the screens read, or null when what it points at is gone or no longer visible. */
 const toFavorite = async (s: TScope, row: TRow) => {
   const type = String(row.entity_type);
   const isFolder = type === "folder";
@@ -78,7 +78,7 @@ route("GET", `${F}/:favoriteId/group`, async (_r, context, { slug, favoriteId })
   favoritesWhere(await scope(context, slug!), "parent_id = ?", favoriteId)
 );
 
-/** Plane sends { entity_type, entity_identifier, project_id, entity_data: { name }, parent }. */
+/** The app sends { entity_type, entity_identifier, project_id, entity_data: { name }, parent }. */
 route("POST", F, async (request, context, { slug }) => {
   const s = await scope(context, slug!);
   const body = bodyOf(request.body);

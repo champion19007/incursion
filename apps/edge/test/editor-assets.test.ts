@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- each address is checked in turn */
 
-// Images inside documents: uploaded into their own folder, shown at the addresses Plane's editor
+// Images inside documents: uploaded into their own folder, shown at the addresses the editor
 // uses, members only, and never removed by the orphan clean-up.
 
 import { runInDurableObject } from "cloudflare:test";
@@ -41,7 +41,7 @@ const get = (path: string, token: string) =>
   exports.default.fetch(new Request(`${ORIGIN}${path}`, { headers: headers(token), redirect: "manual" }));
 
 describe("images inside documents", () => {
-  it("stores them in the editor folder and shows them to members at Plane's addresses", async () => {
+  it("stores them in the editor folder and shows them to members at the editor's addresses", async () => {
     const p = await setupProject();
     const key = await upload(p.workspace.slug, p.member.token, "png-bytes", "editor");
     expect(key).toMatch(new RegExp(`^ws/${p.workspace.id}/editor/`));

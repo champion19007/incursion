@@ -9,7 +9,6 @@ import { observer } from "mobx-react";
 import { useParams, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Blocks, ChevronsUpDown, Keyboard, LogOut, Settings, ToggleRight, UserPlus } from "lucide-react";
-// plane imports
 import { EUserPermissions, EUserPermissionsLevel, WORKSPACE_SETTINGS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";

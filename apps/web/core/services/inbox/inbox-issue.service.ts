@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import { API_BASE_URL } from "@plane/constants";
 import type { TInboxIssue, TIssue, TInboxIssueWithPagination } from "@plane/types";
 import { EInboxIssueSource } from "@plane/types";

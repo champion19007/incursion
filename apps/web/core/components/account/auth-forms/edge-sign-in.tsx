@@ -14,7 +14,7 @@ const FIELD =
 
 /**
  * Email and password on one screen, then Log in (the edge server signs in with both at once). The
- * two-step Plane form is still used for sign-up and emailed codes.
+ * two-step form is still used for sign-up and emailed codes.
  */
 export function EdgeSignInForm({
   initialEmail,

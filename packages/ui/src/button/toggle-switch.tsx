@@ -60,6 +60,6 @@ function ToggleSwitch(props: IToggleSwitchProps) {
   );
 }
 
-ToggleSwitch.displayName = "plane-ui-toggle-switch";
+ToggleSwitch.displayName = "ui-toggle-switch";
 
 export { ToggleSwitch };

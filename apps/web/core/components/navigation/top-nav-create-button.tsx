@@ -4,7 +4,6 @@
 import { observer } from "mobx-react";
 import { useParams, usePathname } from "next/navigation";
 import { ChevronDown, Plus } from "lucide-react";
-// plane imports
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { Button, getButtonStyling } from "@plane/propel/button";

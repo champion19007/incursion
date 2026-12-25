@@ -10,7 +10,7 @@ import type { ISvgIcons } from "../type";
 // The crescent is the back circle (56,56 r34) minus a circle around the front one (40,40 r33).
 export const INCURSION_CRESCENT = "M69.23 24.68A34 34 0 1 1 24.68 69.23A33 33 0 0 0 69.23 24.68Z";
 
-export function PlaneLogo({ width = "48", height = "48", className, ...props }: ISvgIcons) {
+export function IncursionLogo({ width = "48", height = "48", className, ...props }: ISvgIcons) {
   return (
     <svg
       width={width}

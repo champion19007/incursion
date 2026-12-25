@@ -6,7 +6,6 @@
 
 import React, { useCallback } from "react";
 import { observer } from "mobx-react";
-// plane constants
 import { ALL_ISSUES, EIssueFilterType, EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import type { IIssueDisplayFilterOptions } from "@plane/types";
 import { EIssuesStoreType, EIssueLayoutTypes } from "@plane/types";

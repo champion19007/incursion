@@ -11,7 +11,6 @@ import Link from "next/link";
 import { ChevronDown, CirclePlus, Mails } from "lucide-react";
 // ui
 import { Menu, Transition } from "@headlessui/react";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import type { IWorkspace } from "@plane/types";
 import { Loader } from "@plane/ui";

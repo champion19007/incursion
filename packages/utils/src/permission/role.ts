@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import { EUserPermissions } from "@plane/constants";
 import type { EUserProjectRoles, EUserWorkspaceRoles } from "@plane/types";
 

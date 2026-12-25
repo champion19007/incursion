@@ -6,7 +6,6 @@
 
 import { cloneDeep } from "lodash-es";
 import { action, makeObservable, observable, toJS } from "mobx";
-// plane imports
 import type { TAutoVisibilityOptions, TExpressionOptions } from "@plane/constants";
 import { DEFAULT_FILTER_EXPRESSION_OPTIONS } from "@plane/constants";
 import type {

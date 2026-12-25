@@ -474,11 +474,6 @@
           "assets": "Truy cập vào tài sản và tất cả các thực thể liên quan đến tài sản"
         }
       },
-      "plane-intelligence": {
-        "title": "Incursion AI",
-        "heading": "Incursion AI",
-        "description": "Xem công việc của bạn trở nên thông minh và nhanh hơn với AI được kết nối một cách tự nhiên với công việc và cơ sở kiến thức của bạn."
-      },
       "runners": {
         "title": "Incursion Runner",
         "heading": "Script",

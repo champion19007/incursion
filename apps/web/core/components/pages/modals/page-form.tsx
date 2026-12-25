@@ -9,7 +9,6 @@ import { useState } from "react";
 import { ArrowRight, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-// plane imports
 import { ETabIndices, EPageAccess } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";

@@ -7,7 +7,6 @@
 import { useRef } from "react";
 import { observer } from "mobx-react";
 import { CodeXml } from "lucide-react";
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import { CopyLinkIcon } from "@plane/propel/icons";
 import { IconButton } from "@plane/propel/icon-button";

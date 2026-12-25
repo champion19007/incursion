@@ -5,7 +5,7 @@
  */
 
 // Instance, user and workspace endpoints, answered from the edge API and this browser's
-// preferences. Profile settings Plane keeps on the server (theme, last workspace, onboarding)
+// preferences. Profile settings (theme, last workspace, onboarding)
 // are per-browser on edge for now.
 
 import { notFound, route, type TEdgeContext } from "./router";

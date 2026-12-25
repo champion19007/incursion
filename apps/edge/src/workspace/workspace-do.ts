@@ -1278,13 +1278,13 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   // Published projects
 
-  /** Workspace admins and the project's admins may publish it (Plane: project admins). */
+  /** Workspace admins and the project's admins may publish it. */
   private canPublish(actorId: string, projectId: string) {
     if (!this.sql.exec("SELECT 1 FROM projects WHERE id = ?", projectId).toArray().length) return false;
     return this.roleOf(actorId) === ROLE.ADMIN || projectRole(this.sql, actorId, projectId) === ROLE.ADMIN;
   }
 
-  /** The publish settings in Plane's shape (TProjectPublishSettings). */
+  /** The publish settings (TProjectPublishSettings). */
   private publishView(row: Record<string, SqlStorageValue>) {
     const settings = JSON.parse(String(row.settings)) as Record<string, unknown>;
     return {
@@ -2398,7 +2398,7 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   // Webhooks
 
-  /** A webhook in Plane's shape; the secret only when asked (just made or regenerated). */
+  /** A webhook in the shape the screens read; the secret only when asked (just made or regenerated). */
   private async webhookView(row: Record<string, SqlStorageValue>, withSecret = false) {
     const config = await openWebhook(this.env, String(row.id), String(row.config));
     return {

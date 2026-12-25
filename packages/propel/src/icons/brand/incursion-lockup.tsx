@@ -18,7 +18,13 @@ export const INCURSION_LETTERS = [
   "M3259 0L3259 -286L3258 -525L3382 -525L3379 -303L3387 -303Q3393 -383 3413.5 -435Q3434 -487 3472 -513Q3510 -539 3567 -539Q3653 -539 3696 -480.5Q3739 -422 3739 -305L3739 0L3595 0L3595 -288Q3595 -351 3576.5 -382Q3558 -413 3517 -413Q3482 -413 3456.5 -389Q3431 -365 3417 -313.5Q3403 -262 3403 -176L3403 0Z",
 ];
 
-export function PlaneLockup({ width = "244", height = "52", className, color = "currentColor", ...props }: ISvgIcons) {
+export function IncursionLockup({
+  width = "244",
+  height = "52",
+  className,
+  color = "currentColor",
+  ...props
+}: ISvgIcons) {
   return (
     <svg
       width={width}

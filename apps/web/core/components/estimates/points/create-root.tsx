@@ -7,7 +7,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import { useCallback, useState } from "react";
 import { observer } from "mobx-react";
-// plane imports
 import { estimateCount } from "@plane/constants";
 import { Button } from "@plane/propel/button";
 import { PlusIcon } from "@plane/propel/icons";

@@ -13,7 +13,6 @@ import { useState } from "react";
 import { CopyIcon } from "@plane/propel/icons";
 // ui
 import { Tooltip } from "@plane/propel/tooltip";
-// plane utils
 import { cn } from "@plane/utils";
 // types
 import type { TCodeBlockAttributes } from "./types";

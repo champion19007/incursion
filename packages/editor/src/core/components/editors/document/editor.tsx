@@ -7,7 +7,6 @@
 import type { Extensions } from "@tiptap/core";
 import type { MutableRefObject } from "react";
 import { forwardRef, useMemo } from "react";
-// plane imports
 import { cn } from "@plane/utils";
 // components
 import { PageRenderer } from "@/components/editors";
@@ -19,8 +18,7 @@ import { HeadingListExtension, SideMenuExtension } from "@/extensions";
 import { getEditorClassNames } from "@/helpers/common";
 // hooks
 import { useEditor } from "@/hooks/use-editor";
-// plane editor extensions
-import { DocumentEditorAdditionalExtensions } from "@/plane-editor/extensions";
+import { DocumentEditorAdditionalExtensions } from "@/ce/extensions";
 // types
 import type { EditorRefApi, IDocumentEditorProps } from "@/types";
 
@@ -48,11 +46,13 @@ function DocumentEditor(props: IDocumentEditorProps) {
   const extensions: Extensions = useMemo(() => {
     const additionalExtensions: Extensions = [];
     additionalExtensions.push(
+      // oxlint-disable-next-line react/capitalized-calls -- an editor extension, not a component
       SideMenuExtension({
         aiEnabled: !disabledExtensions?.includes("ai"),
         dragDropEnabled: true,
       }),
       HeadingListExtension,
+      // oxlint-disable-next-line react/capitalized-calls -- an editor extension, not a component
       ...DocumentEditorAdditionalExtensions({
         disabledExtensions,
         extendedEditorProps,

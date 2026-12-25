@@ -89,13 +89,13 @@ describe("analytics on edge", () => {
     ).toBe(400);
   });
 
-  it("is for admins and members only, as on Plane", async () => {
+  it("is for admins and members only", async () => {
     const { context, workspace } = await setup();
     workspace.role = 5;
     expect((await call(context, "GET", `${W}/advance-analytics/?tab=overview`)).status).toBe(403);
   });
 
-  it("reads Plane's date filters as day ranges", () => {
+  it("reads the date filters as day ranges", () => {
     const now = new Date("2026-03-10T15:00:00Z");
     const midnight = Date.UTC(2026, 2, 10) / 1000;
     expect(rangeOf("yesterday", now)).toEqual({ from: midnight - 86_400, to: midnight - 1 });

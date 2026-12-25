@@ -5,7 +5,6 @@
  */
 
 import { observer } from "mobx-react";
-// plane types
 import type { ICycle } from "@plane/types";
 import { Spinner } from "@plane/ui";
 // components

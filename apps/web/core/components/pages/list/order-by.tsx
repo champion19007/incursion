@@ -5,7 +5,6 @@
  */
 
 import { ArrowDownWideNarrow, ArrowUpWideNarrow } from "lucide-react";
-// plane imports
 import { getButtonStyling } from "@plane/propel/button";
 // types
 import { CheckIcon } from "@plane/propel/icons";

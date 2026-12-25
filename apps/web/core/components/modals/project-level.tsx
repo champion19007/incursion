@@ -8,7 +8,6 @@ import { lazy } from "react";
 import { observer } from "mobx-react";
 // hooks
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
-// plane web hooks
 import { EPageStoreType } from "@/hooks/store";
 import { OpenedOnce } from "./opened-once";
 

@@ -8,7 +8,6 @@ import { useEffect, useRef } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { Disclosure, Transition } from "@headlessui/react";
-// plane imports
 import { useOutsideClickDetector } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { Logo } from "@plane/propel/emoji-icon-picker";
@@ -110,7 +109,7 @@ export const ProfileSidebar = observer(function ProfileSidebar(props: TProfileSi
                 />
               </div>
             )}
-            {/* No cover: a calm brand gradient instead of Plane's stock photo, which read as static noise. */}
+            {/* No cover: a calm brand gradient instead of a stock photo, which read as static noise. */}
             {userData?.cover_image_url ? (
               <CoverImage src={userData.cover_image_url} alt={userData?.display_name} className="h-[110px] w-full" />
             ) : (

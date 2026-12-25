@@ -87,7 +87,7 @@ export const toState = (row: TRow, context: TMapContext) => ({
   id: String(row.id),
   name: String(row.name),
   color: String(row.color),
-  // Triage is a flag on edge; Plane shows it as its own group.
+  // Triage is a flag on edge; the screens show it as its own group.
   group: row.is_triage === 1 ? "triage" : String(row.state_group),
   default: Boolean(row.is_default),
   description: "",
@@ -227,7 +227,7 @@ export const toCycle = (row: TRow, context: TMapContext & { progress: TProgress;
   ...context.progress,
 });
 
-/** A module's stored links (modules.links, JSON) in Plane's shape. */
+/** A module's stored links (modules.links, JSON) in the shape the screens read. */
 export const moduleLinksOf = (row: TRow) => {
   let links: { id: string; title: string; url: string; created_by: string; created_at: number }[] = [];
   try {

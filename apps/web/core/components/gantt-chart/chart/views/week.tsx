@@ -7,7 +7,6 @@
 // Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
 /* oxlint-disable react/no-array-index-key */
 import { observer } from "mobx-react";
-// plane utils
 import { cn } from "@plane/utils";
 // hooks
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";

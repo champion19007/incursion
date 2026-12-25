@@ -7,7 +7,6 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { Clock } from "lucide-react";
-// plane imports
 import { Avatar, Row } from "@plane/ui";
 import {
   cn,

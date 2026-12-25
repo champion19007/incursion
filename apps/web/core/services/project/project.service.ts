@@ -14,7 +14,6 @@ import type {
   TProjectIssuesSearchParams,
 } from "@plane/types";
 // helpers
-// plane web types
 import type { TProject, TPartialProject } from "@plane/types";
 // services
 import { APIService } from "@/services/api.service";

@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import { useTranslation } from "@plane/i18n";
 import { substringMatch } from "@plane/utils";
 // components

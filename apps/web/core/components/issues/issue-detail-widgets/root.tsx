@@ -5,7 +5,6 @@
  */
 
 import React, { useState } from "react";
-// plane imports
 import type { TIssueServiceType, TWorkItemWidgets } from "@plane/types";
 import { isEdgeBackend } from "@/edge/config";
 // local imports

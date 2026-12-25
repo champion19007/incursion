@@ -79,7 +79,7 @@ route("GET", `${P}/:estimateId`, async (_r, context, { slug, estimateId }) =>
   estimateById(await scope(context, slug!), estimateId!)
 );
 
-/** Plane's create form: { estimate: { name, type, last_used }, estimate_points: [{ key, value }] }. */
+/** The create form: { estimate: { name, type, last_used }, estimate_points: [{ key, value }] }. */
 route("POST", P, async (request, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
   const body = bodyOf(request.body);

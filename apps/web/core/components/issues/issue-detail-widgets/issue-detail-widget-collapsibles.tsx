@@ -6,7 +6,6 @@
 
 import React from "react";
 import { observer } from "mobx-react";
-// plane imports
 import type { TIssueServiceType, TWorkItemWidgets } from "@plane/types";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";

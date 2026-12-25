@@ -5,7 +5,6 @@
  */
 
 import { observer } from "mobx-react";
-// plane imports
 import { IconButton } from "@plane/propel/icon-button";
 import { FilterIcon, FilterAppliedIcon } from "@plane/propel/icons";
 import { cn } from "@plane/utils";

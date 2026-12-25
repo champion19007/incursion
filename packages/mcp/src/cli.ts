@@ -5,8 +5,8 @@
 import * as readline from "node:readline";
 import { QwertyqasMcpClient } from "./client";
 
-const baseUrl = process.env.QWERTYQAS_URL || process.env.PLANE_URL || "http://127.0.0.1:8787";
-const apiToken = process.env.QWERTYQAS_API_TOKEN || process.env.PLANE_API_KEY || "";
+const baseUrl = process.env.QWERTYQAS_URL || "http://127.0.0.1:8787";
+const apiToken = process.env.QWERTYQAS_API_TOKEN || "";
 
 if (!apiToken) {
   process.stderr.write(

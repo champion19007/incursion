@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import type { IMarking } from "@plane/editor";
 import { cn } from "@plane/utils";
 

@@ -16,7 +16,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-// plane imports
 import { AXIS_LABEL_CLASSNAME } from "@plane/constants";
 import type { TLineChartProps } from "@plane/types";
 // local components

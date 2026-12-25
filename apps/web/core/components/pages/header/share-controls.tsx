@@ -3,7 +3,7 @@
  * See the LICENSE file for details.
  */
 
-// Publish, Follow and Comments in a doc's header (Plane's wiki header), and the view count.
+// Publish, Follow and Comments in a doc's header, and the view count.
 
 import { useEffect } from "react";
 import { mutate as refresh } from "swr";

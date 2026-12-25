@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 // Work item activity (Django: issue_activities). After a change is applied, the server writes one
-// row per thing that changed, in Plane's shape, so the work item's feed reads "Alice set the
+// row per thing that changed, in the shape the screens read, so the work item's feed reads "Alice set the
 // state to Done" or "Bob added the label Design". Values are the names at the time of the change,
 // so the feed stays readable after something is renamed or deleted.
 
@@ -40,7 +40,7 @@ const reference = (sql: TSqlLike, itemId: unknown) => {
   return row ? `${String(row.identifier)}-${String(row.sequence_id)}` : "";
 };
 
-/** Simple fields: Plane's field name, and how to show a stored value. */
+/** Simple fields: the feed's field name, and how to show a stored value. */
 const SIMPLE: Record<string, { field: string; show: (sql: TSqlLike, value: unknown) => string }> = {
   name: { field: "name", show: (_sql, value) => String(value ?? "") },
   priority: { field: "priority", show: (_sql, value) => String(value ?? "") },
@@ -127,7 +127,7 @@ export const activityRows = (
       });
     }
     if ("estimate_point" in fields && (fields.estimate_point ?? null) !== (before.estimate_point ?? null)) {
-      // Plane names the field after the estimate system's type: estimate_points, estimate_categories, estimate_time.
+      // The feed names the field after the estimate system's type: estimate_points, estimate_categories, estimate_time.
       const pointId = fields.estimate_point ?? before.estimate_point;
       const type = sql
         .exec("SELECT e.type FROM estimate_points p JOIN estimates e ON e.id = p.estimate_id WHERE p.id = ?", pointId)
@@ -213,7 +213,7 @@ export const activityRows = (
     return out;
   }
 
-  // Plane's feed reads an intake decision from the verb: "1" accepted, "-1" declined, and so on.
+  // The feed reads an intake decision from the verb: "1" accepted, "-1" declined, and so on.
   if (op.entity === "intake_item" && op.type === "update" && "status" in fields && fields.status !== before?.status) {
     add(String(before?.work_item_id), { verb: String(fields.status), field: "intake" });
     return out;

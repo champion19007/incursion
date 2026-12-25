@@ -16,6 +16,7 @@ type SkeletonProps = {
 
 function SkeletonRoot({ children, className = "", ariaLabel = "Loading content" }: SkeletonProps) {
   return (
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- output is an inline tag and would change the layout
     <div data-slot="skeleton" className={cn("animate-pulse", className)} role="status" aria-label={ariaLabel}>
       {children}
     </div>
@@ -34,7 +35,7 @@ function SkeletonItem({ height = "auto", width = "auto", className = "" }: ItemP
 
 const Skeleton = Object.assign(SkeletonRoot, { Item: SkeletonItem });
 
-SkeletonRoot.displayName = "plane-ui-skeleton";
-SkeletonItem.displayName = "plane-ui-skeleton-item";
+SkeletonRoot.displayName = "ui-skeleton";
+SkeletonItem.displayName = "ui-skeleton-item";
 
 export { Skeleton, SkeletonRoot, SkeletonItem };

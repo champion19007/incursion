@@ -425,7 +425,7 @@ Full-text search runs in the browser, with SQLite FTS5 over the synced copy
 - **Schema (workspace version 5):** `notifications`, one row per person told about a change.
   The client tables are at version 4.
 - **When** (`apps/edge/src/workspace/sync/notifications.ts`): the server creates them in the same
-  transaction as the change, like Plane's in-app activity notifications.
+  transaction as the change, like the in-app activity notifications.
   - Someone is assigned: the new assignee is told.
   - The state changes: the item's followers are told.
   - A comment is added: the item's followers are told.
@@ -618,7 +618,7 @@ feature adds entity types.
     already in the person's copy.
 - **Web app** (`apps/web/core/edge/agile-routes.ts`): the configuration screen and saving it. A
   role refusal anywhere shows Django's sentence ("Your project role does not permit create
-  work."), on Plane's own screens too.
+  work."), on the project screens too.
 - **Checked in the browser:** Alice adds a "Viewers" role with only viewing and puts Bob in it.
   Bob's next work item is refused with that sentence.
 
@@ -655,13 +655,13 @@ feature adds entity types.
     renumbers every item; edge does that only when the gap between two ranks is too small to
     split.
   - A board move is a state change and a swimlane change. The history records the swimlane, not
-    the state (Plane's own activity history is not on edge yet). The workflow check and the
+    the state (the full activity history is not on edge yet). The workflow check and the
     "card changed" check run in the web app, as Django's normal state changes have neither.
   - Archiving a work item sets `work_items.archived_at` (schema version 13). Admins and
     members archive and restore; the server sets the time and writes the history row. Unlike
     Django, the agile version is not bumped. Archived work is left out of the agile lists,
-    Plane's work-item lists, search, the portfolio and report totals, and is listed only in the
-    agile archive. Plane's own archived-work screens are not on edge yet.
+    the work-item lists, search, the portfolio and report totals, and is listed only in the
+    agile archive. The archived-work screens are not on edge yet.
 - **Checked in the browser:** Alice adds two stories in the agile backlog, and Bob's backlog
   shows them at once.
 
@@ -687,7 +687,7 @@ feature adds entity types.
   ended cycles and the forecast in sprints (rounded to tenths, halves to even, as Python does).
 - **Differences from Django:**
   - Days are UTC days; Django uses the project's time zone (edge projects have none yet).
-  - The timeline lists the agile history (one entry per changed field), not Plane's whole
+  - The timeline lists the agile history (one entry per changed field), not the whole
     activity log, which is not on edge yet.
   - Sums of points are printed without trailing zeros ("4.5"); Django keeps the inputs' decimal
     places ("4.50" from "1.50" and "3.00").
@@ -696,13 +696,13 @@ feature adds entity types.
 
 ### Plan: the agile module
 
-The agile module (`apps/api/plane/app/views/agile*.py`, about 2,900 lines) is this fork's Taiga
+The agile module is the Taiga
 parity work. It moves in this order, each part with Django's rules and tests:
 
 1. **4f, configuration and project roles (done, above).** The configuration covers swimlanes, estimation roles,
    custom fields, WIP limits, severities, named priorities, workflows and work-item types. Its
    custom project roles matter most: Django's `agile_policy.py` limits members (not admins) to
-   the capabilities their role grants on every project endpoint, Plane's own included. Those
+   the capabilities their role grants on every project endpoint. Those
    capabilities are view, create, edit and delete work; comment; vote; plan sprints; manage the
    wiki; view reports; export; configure. On edge this check goes into `prepare()`, for every
    project operation.
@@ -726,7 +726,7 @@ parity work. It moves in this order, each part with Django's rules and tests:
    - Different from Django: the item's notifications go with it; work whose rows exceed
      512 KiB is refused, as the confirmation is one WebSocket message; it needs a connection,
      because only the server gives out the new references; no "transferred" activity row is
-     written (Plane's activity history is not on edge yet).
+     written (the activity history is not on edge yet).
 5. **4j, import and export packs (done).** Both run in the browser
    (`apps/web/core/edge/agile-pack-routes.ts`); the server has no new code.
    - Export builds the pack from the synced copy: configuration, states, sprints, active work

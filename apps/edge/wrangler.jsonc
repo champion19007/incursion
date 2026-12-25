@@ -18,7 +18,7 @@
 
   // The web app is served as static assets by the same Worker (one origin, so the
   // session cookie and WebSocket need no CORS). Static asset requests are free and do
-  // not run the Worker; only /api/* and the docs socket (/collaboration, the path Plane's editor
+  // not run the Worker; only /api/* and the docs socket (/collaboration, the path the editor
   // uses) do. Local dev serves a placeholder page.
   "assets": {
     "directory": "./public",

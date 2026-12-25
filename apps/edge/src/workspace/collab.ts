@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// The live docs socket speaks the Hocuspocus 2 wire format, because that is what Plane's editor
+// The live docs socket speaks the Hocuspocus 2 wire format, because that is what the editor
 // (@hocuspocus/provider) sends. Every message is: document name (varString), message type
 // (varUint), then a payload. Sync payloads are y-protocols sync messages. Only the encoding is
 // here; the workspace object decides who may read and write.

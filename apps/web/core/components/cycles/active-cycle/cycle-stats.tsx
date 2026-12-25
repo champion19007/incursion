@@ -67,7 +67,6 @@ export const ActiveCycleStats = observer(function ActiveCycleStats(props: Active
   const issuesContainerRef = useRef<HTMLDivElement | null>(null);
   const [issuesLoaderElement, setIssueLoaderElement] = useState<HTMLDivElement | null>(null);
   // theme hook
-  // plane hooks
   const { t } = useTranslation();
 
   const {

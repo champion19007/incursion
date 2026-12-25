@@ -101,7 +101,7 @@ const completedDays = async (copy: ILocalCopy, items: TPlannedItem[]) => {
 };
 
 /**
- * Burn-down and breakdowns for a cycle or module, as Plane's server builds them: for each day
+ * Burn-down and breakdowns for a cycle or module: for each day
  * from start to end, what is still pending (null for days to come), and totals per assignee and
  * label. "points" weighs items by estimate; "issues" counts them.
  */

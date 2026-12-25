@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
 import { ChevronDownIcon, ChevronUpIcon } from "@plane/propel/icons";
 
 type Props = {

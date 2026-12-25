@@ -524,12 +524,14 @@ export class AuthDO extends DurableObject<Env> {
       cover_url: "",
     };
     this.sql.exec(
-      "INSERT INTO users (id, email, display_name, password_hash, is_instance_admin, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      `INSERT INTO users (id, email, display_name, password_hash, is_instance_admin, born_verified, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       row.id,
       row.email,
       row.display_name,
       row.password_hash,
       row.is_instance_admin,
+      passwordHash === null ? 1 : 0,
       now()
     );
     return row;
@@ -676,12 +678,18 @@ export class AuthDO extends DurableObject<Env> {
    * The account for an address a trusted server vouches for (index.ts checks PROVISIONING_KEY), made
    * if there is none. A new account has no password, so only the inbox's owner can ever open it.
    *
-   * An existing account must have proved the address: sign-up with a password does not check it, so
-   * someone could register a colleague's address first and wait to be added to their workspace.
+   * An existing account must have been created without a password too. Password sign-up does not check
+   * the address, so someone could register a colleague's and wait to be added to their workspace; and
+   * their password, sessions and API tokens still work after the real owner signs in by email link.
    */
   async provisionUser(input: { email: string; displayName: string }): Promise<TResult<TUser>> {
     const existing = this.userByEmail(input.email);
-    if (existing) return this.addressProved(existing) ? ok(toUser(existing)) : fail(409, "email_not_proved");
+    if (existing) {
+      const { trusted } = this.sql
+        .exec<{ trusted: number }>("SELECT born_verified AS trusted FROM users WHERE id = ?", existing.id)
+        .one();
+      return trusted ? ok(toUser(existing)) : fail(409, "password_account");
+    }
     // The first account on a fresh instance administers it, which must be a person who signed up.
     if (this.sql.exec("SELECT 1 FROM users LIMIT 1").toArray().length === 0) return fail(409, "instance_not_set_up");
     if (!this.allow("provision", PROVISION_HOURLY_LIMIT, 60 * 60)) return fail(429, "rate_limited");
@@ -690,15 +698,6 @@ export class AuthDO extends DurableObject<Env> {
     // They never asked for email from here; Settings > Notifications turns it on.
     await this.setEmailPreferences(row.id, Object.fromEntries(EMAIL_KINDS.map((kind) => [kind, false])));
     return ok(toUser(row));
-  }
-
-  /** No password means only the inbox's owner could open it; otherwise a sign-in that proved the address (kept while recent). */
-  private addressProved(row: TUserRow) {
-    if (row.password_hash === null) return true;
-    return (
-      this.sql.exec("SELECT 1 FROM sessions WHERE user_id = ? AND method != 'password' LIMIT 1", row.id).toArray()
-        .length > 0
-    );
   }
 
   // Magic links

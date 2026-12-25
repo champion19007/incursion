@@ -100,11 +100,22 @@ describe("provisioning", () => {
     const p = (await provision(uniqueEmail("boss"))).body;
     // A password account whose address nobody ever confirmed.
     const squatter = await signup("squatter");
-    expect((await addPerson(p, squatter.email)).body.error).toBe("email_not_proved");
-    expect((await provision(squatter.email)).body.error).toBe("email_not_proved");
+    expect((await addPerson(p, squatter.email)).body.error).toBe("password_account");
+    expect((await provision(squatter.email)).body.error).toBe("password_account");
 
+    // Still refused after the address's owner signs in: the squatter's password and sessions still work.
     await signInByLink(squatter.email);
-    expect((await addPerson(p, squatter.email)).status).toBe(201);
+    expect((await call("/api/auth/me", { token: squatter.token })).status).toBe(200);
+    expect((await addPerson(p, squatter.email)).body.error).toBe("password_account");
+  });
+
+  it("accepts an account its owner opened by email link, even after they add a password", async () => {
+    const p = (await provision(uniqueEmail("boss"))).body;
+    const email = uniqueEmail("link");
+    const { token } = await signInByLink(email);
+    const set = await call("/api/auth/password", { token, body: { newPassword: "a-strong-password" } });
+    expect(set.status).toBe(200);
+    expect((await addPerson(p, email)).status).toBe(201);
   });
 
   it("lets the service account run a project and put people in it", async () => {

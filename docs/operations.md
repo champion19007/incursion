@@ -216,9 +216,9 @@ never put it in a browser or an app people install.
   no account (`{ email, displayName, role }`) and makes one.
 
 Accounts made this way have no password and get no notification emails until they turn them on. The
-person opens theirs by signing in with an email link, Google, GitHub or GitLab. An address that already
-has a password account is refused with `email_not_proved` until its owner has signed in one of those
-ways, because password sign-up does not check that the address is theirs.
+person opens theirs by signing in with an email link, Google, GitHub or GitLab. An address whose account
+was created with a password is refused with `password_account`, because password sign-up does not check
+that the address is theirs. A workspace admin who knows the person can still add them in Incursion.
 
 If the key leaks, set a new one: the old one stops working at once. Workspace tokens already given out
 keep working.

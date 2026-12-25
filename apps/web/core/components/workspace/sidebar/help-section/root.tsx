@@ -6,13 +6,12 @@
 
 import React, { useState } from "react";
 import { observer } from "mobx-react";
-import { cn } from "@plane/utils";
 import {
   Activity,
   Compass,
   GraduationCap,
-  HelpCircle,
   Inbox,
+  LifeBuoy,
   MessageSquare,
   Settings2,
   Shield,
@@ -20,12 +19,13 @@ import {
 } from "lucide-react";
 import useSWR from "swr";
 import { useTranslation } from "@plane/i18n";
+import { Tooltip } from "@plane/propel/tooltip";
 // ui
 import { CustomMenu } from "@plane/ui";
 // components
 import { DiagnosticsModal } from "@/components/feedback/diagnostics-modal";
 import { FeedbackInboxModal } from "@/components/feedback/feedback-inbox-modal";
-import { FeedbackModal, openFeedback } from "@/components/feedback/feedback-modal";
+import { openFeedback } from "@/components/feedback/feedback-modal";
 import { InstanceSettingsModal } from "@/components/feedback/instance-settings-modal";
 import { VersionNumber } from "@/components/global/version-number";
 // hooks
@@ -37,7 +37,10 @@ import { UserService } from "@/services/user.service";
 
 const userService = new UserService();
 
-export const HelpMenuRoot = observer(function HelpMenuRoot() {
+type Props = { className: string; placement: "right-end" | "bottom-end" };
+
+/** Help: tutorials, feedback, shortcuts. At the foot of the icon rail, and in the workspace bar on phones. */
+export const HelpMenuRoot = observer(function HelpMenuRoot({ className, placement }: Props) {
   // store hooks
   const { t } = useTranslation();
   const { toggleShortcutsListModal } = usePowerK();
@@ -54,7 +57,6 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
 
   return (
     <>
-      <FeedbackModal />
       {adminStatus?.is_instance_admin && (
         <>
           <FeedbackInboxModal isOpen={isInboxOpen} onClose={() => setIsInboxOpen(false)} />
@@ -65,21 +67,18 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
 
       <CustomMenu
         customButton={
-          <span
-            className={cn(
-              "flex h-[30px] items-center gap-1.5 rounded-lg border border-subtle bg-surface-1 px-2 text-12 font-semibold text-primary hover:bg-layer-1-hover",
-              { "bg-layer-1-hover": isNeedHelpOpen }
-            )}
-          >
-            <HelpCircle className="size-4 text-tertiary" />
-            Help
-          </span>
+          <Tooltip tooltipContent="Help" position="right" disabled={isNeedHelpOpen}>
+            <span className="grid size-full place-items-center">
+              <LifeBuoy className="size-4" />
+            </span>
+          </Tooltip>
         }
-        // customButtonClassName="relative grid place-items-center rounded-md p-1.5 outline-none"
+        ariaLabel="Help"
+        customButtonClassName={className}
         menuButtonOnClick={() => !isNeedHelpOpen && setIsNeedHelpOpen(true)}
         onMenuClose={() => setIsNeedHelpOpen(false)}
-        placement="bottom-end"
-        maxHeight="lg"
+        placement={placement}
+        optionsClassName="max-h-[70vh]"
         closeOnSelect
       >
         {/* Tutorials: start every tour again from Home, or make the practice project. */}
@@ -145,14 +144,8 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
           </div>
         </CustomMenu.MenuItem>
         <div className="my-1 border-t border-subtle" />
-        <CustomMenu.MenuItem>
-          <button
-            type="button"
-            onClick={() => toggleShortcutsListModal(true)}
-            className="justify-sbg-layer-211 flex w-full items-center hover:bg-layer-1"
-          >
-            <span className="text-11">{t("keyboard_shortcuts")}</span>
-          </button>
+        <CustomMenu.MenuItem onClick={() => toggleShortcutsListModal(true)}>
+          <span className="text-11">{t("keyboard_shortcuts")}</span>
         </CustomMenu.MenuItem>
         <div className="mt-1 border-t border-subtle px-1 pt-2 text-11 text-secondary">
           <VersionNumber />

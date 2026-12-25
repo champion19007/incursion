@@ -7,6 +7,7 @@
 import React, { useEffect } from "react";
 import { observer } from "mobx-react";
 import { usePathname } from "next/navigation";
+import { FeedbackModal } from "@/components/feedback/feedback-modal";
 import { PhoneTabBar } from "@/components/navigation/phone-tab-bar";
 import { showsPhoneCreate, showsWorkspaceBar } from "@/components/navigation/phone-tabs";
 import { TopNavCreateButton } from "@/components/navigation/top-nav-create-button";
@@ -47,6 +48,8 @@ export const WorkspaceContentWrapper = observer(function WorkspaceContentWrapper
       {/* Edge to edge under everything, on phones only. */}
       <PhoneTabBar />
       <TutorialHost />
+      {/* Once: the Help menu is in two bars, and Ctrl+K opens this from any page. */}
+      <FeedbackModal />
     </div>
   );
 });

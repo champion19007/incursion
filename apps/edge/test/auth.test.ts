@@ -233,6 +233,8 @@ describe("magic links", () => {
 
   it("verification clears a password lock-out", async () => {
     const user = await signup("unlock", "right-password");
+    // An address already proved: the first proof would remove the password instead.
+    await sql("UPDATE users SET born_verified = 1 WHERE id = ?", user.id);
     for (let i = 0; i < LOGIN_FAILURE_LIMIT; i++) {
       await call("/api/auth/login", { body: { email: user.email, password: "wrong-password" } });
     }
@@ -241,6 +243,89 @@ describe("magic links", () => {
     expect((await call("/api/auth/login", { body: { email: user.email, password: "right-password" } })).status).toBe(
       200
     );
+  });
+});
+
+describe("an account someone else registered with your address", () => {
+  const PASSWORD = "the-strangers-password";
+  const signInByLink = async (email: string) => {
+    await call("/api/auth/magic-link", { body: { email } });
+    return callJson<{ token: string; user: { id: string; hasPassword: boolean } }>("/api/auth/magic-link/verify", {
+      body: { token: await capturedMagicToken(email) },
+    });
+  };
+  const logIn = (email: string, password: string) =>
+    callJson<{ token: string }>("/api/auth/login", { body: { email, password } });
+  const newApiToken = (token: string) =>
+    callJson<{ token: string }>("/api/users/api-tokens", { token, body: { label: "script" } });
+  const provider = (email: string) => ({ email, name: "Owner", allowSignup: true, clientIp: crypto.randomUUID() });
+
+  const proofs: [string, (email: string) => Promise<unknown>][] = [
+    ["an email link", signInByLink],
+    ["Google", (email) => authStub(env).signInWithGoogle(provider(email))],
+    ["GitHub", (email) => authStub(env).signInWithProvider(provider(email), "github")],
+    ["GitLab", (email) => authStub(env).signInWithProvider(provider(email), "gitlab")],
+  ];
+  it.each(proofs)("shuts the stranger out when the owner signs in with %s", async (_name, prove) => {
+    const stranger = await signup("victim", PASSWORD);
+    // A second session, not used yet: the Worker caches used ones for 30 seconds.
+    const other = await logIn(stranger.email, PASSWORD);
+    const apiToken = (await newApiToken(stranger.token)).body.token;
+    expect((await call("/api/auth/me", { token: apiToken })).status).toBe(200);
+
+    await prove(stranger.email);
+
+    expect((await logIn(stranger.email, PASSWORD)).status).toBe(401);
+    expect((await call("/api/auth/me", { token: other.body.token })).status).toBe(401);
+    expect((await call("/api/auth/me", { token: apiToken })).status).toBe(401);
+    // The session still in the Worker's cache cannot leave a new way in.
+    expect((await newApiToken(stranger.token)).status).toBe(401);
+    const set = { currentPassword: PASSWORD, newPassword: "another-password" };
+    expect((await call("/api/auth/password", { token: stranger.token, body: set })).status).toBe(401);
+  });
+
+  it("does not let a login or password change that was already under way finish afterwards", async () => {
+    const stranger = await signup("race", PASSWORD);
+    const [session] = await sql("SELECT id FROM sessions WHERE user_id = ?", stranger.id);
+    const results = await runInDurableObject(authStub(env), async (auth) => {
+      const login = auth.login({ email: stranger.email, password: PASSWORD, clientIp: "race" });
+      const change = auth.setPassword({
+        sessionId: String(session!.id),
+        currentPassword: PASSWORD,
+        newPassword: "another-password",
+      });
+      const token = auth.createApiToken(stranger.id, {
+        label: "script",
+        description: "",
+        expiresAt: null,
+        sessionId: String(session!.id),
+      });
+      await auth.signInWithGoogle(provider(stranger.email));
+      return Promise.all([login, change, token]);
+    });
+    expect(results.map((result) => result.ok)).toEqual([false, false, false]);
+    expect((await logIn(stranger.email, "another-password")).status).toBe(401);
+  });
+
+  it("asks a password user to set it again once, then keeps it with their sessions and tokens", async () => {
+    const user = await signup("honest", "my-own-password");
+    // Until they prove the address, the password works as before.
+    expect((await logIn(user.email, "my-own-password")).status).toBe(200);
+
+    const first = await signInByLink(user.email);
+    expect(first.body.user).toMatchObject({ id: user.id, hasPassword: false });
+    const token = first.body.token;
+    expect((await call("/api/auth/password", { token, body: { newPassword: "my-own-password" } })).status).toBe(200);
+    const apiToken = (await newApiToken(token)).body.token;
+    const phone = await logIn(user.email, "my-own-password");
+
+    // Sessions are cleaned up in time; the proof is not.
+    await sql("DELETE FROM sessions WHERE user_id = ? AND method = 'magic_link'", user.id);
+    const second = await signInByLink(user.email);
+    expect(second.body.user).toMatchObject({ id: user.id, hasPassword: true });
+    expect((await logIn(user.email, "my-own-password")).status).toBe(200);
+    expect((await call("/api/auth/me", { token: phone.body.token })).status).toBe(200);
+    expect((await call("/api/auth/me", { token: apiToken })).status).toBe(200);
   });
 });
 

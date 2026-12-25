@@ -4,7 +4,10 @@
  * See the LICENSE file for details.
  */
 
-type TRoute = { id: string; module: string; imports?: string[] };
+import { matchRoutes } from "react-router";
+import type { RouteObject } from "react-router";
+
+type TRoute = { id: string; module: string; imports?: string[]; parentId?: string; path?: string; index?: boolean };
 export type TManifest = { routes: Record<string, TRoute> };
 
 /** The script files of every page inside a workspace, each once. */
@@ -16,6 +19,33 @@ export const workspacePageFiles = (manifest: TManifest | undefined): string[] =>
     route.imports?.forEach((file) => files.add(file));
   }
   return [...files];
+};
+
+/** The script files of the layouts and the page at one address. */
+export const addressFiles = (manifest: TManifest | undefined, pathname: string): string[] => {
+  const routes = Object.values(manifest?.routes ?? {});
+  const under = (parentId?: string): RouteObject[] =>
+    routes
+      .filter((route) => route.parentId === parentId)
+      .map(({ id, path, index }) => (index ? { id, path, index } : { id, path, children: under(id) }));
+  return (matchRoutes(under(), pathname) ?? []).map(({ route }) => manifest!.routes[route.id!]!.module);
+};
+
+/**
+ * False when this page was just reloaded and its files still can't be loaded. React Router reloads the
+ * page whenever a page's file fails to load, with no limit, so with the server down the page would
+ * reload forever. A normal opening is not held up by this check: only a reload is.
+ */
+export const canOpenAfterReload = async (): Promise<boolean> => {
+  const [opening] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+  if (opening?.type !== "reload") return true;
+  const manifest = (window as { __reactRouterManifest?: TManifest }).__reactRouterManifest;
+  return Promise.all(
+    addressFiles(manifest, window.location.pathname).map((file) => import(/* @vite-ignore */ file))
+  ).then(
+    () => true,
+    () => false
+  );
 };
 
 /**

@@ -113,11 +113,16 @@ export const CustomAutomationRules = observer(function CustomAutomationRules(pro
   };
 
   const toggle = async (rule: TAutomationRule) => {
+    const enabled = !rule.enabled;
+    const withRule = (list: TAutomationRule[] = [], next: TAutomationRule) =>
+      list.map((r) => (r.id === rule.id ? next : r));
     try {
-      const updated = await automationService.updateRule(workspaceSlug, projectId, rule.id, {
-        enabled: !rule.enabled,
-      });
-      await setRules(rules.map((r) => (r.id === rule.id ? updated : r)));
+      // The switch moves at once, and goes back if the change is not saved.
+      await mutate(
+        async (list) =>
+          withRule(list, await automationService.updateRule(workspaceSlug, projectId, rule.id, { enabled })),
+        { optimisticData: (list) => withRule(list, { ...rule, enabled }), revalidate: false }
+      );
     } catch {
       setToast({ type: TOAST_TYPE.ERROR, title: "Not changed", message: "Please try again." });
     }

@@ -5,13 +5,15 @@
  */
 
 import { startTransition, StrictMode } from "react";
-import { hydrateRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import { HydratedRouter } from "react-router/dom";
 
+import { MaintenanceView } from "@/components/instance/maintenance-view";
 import { isEdgeBackend, openEarly } from "@/edge";
 import polyfills from "@/lib/polyfills";
 import { isStaleAssetErrorMessage, recoverFromStaleAsset } from "@/lib/stale-asset-error";
 import { startOpenMotion } from "@/lib/open-motion";
+import { canOpenAfterReload } from "@/lib/preload-pages";
 import { hasSignedInBefore } from "@/lib/signed-in-before";
 
 void polyfills;
@@ -47,7 +49,13 @@ if (import.meta.env.PROD) {
   });
 }
 
-function hydrate() {
+async function hydrate() {
+  if (import.meta.env.PROD && !(await canOpenAfterReload())) {
+    const screen = document.createElement("div");
+    document.body.replaceChildren(screen);
+    createRoot(screen).render(<MaintenanceView />);
+    return;
+  }
   startTransition(() => {
     hydrateRoot(
       document,
@@ -60,7 +68,7 @@ function hydrate() {
 
 // Finish parsing the router's streamed data before hydration can replace the document.
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", hydrate, { once: true });
+  document.addEventListener("DOMContentLoaded", () => void hydrate(), { once: true });
 } else {
-  hydrate();
+  void hydrate();
 }

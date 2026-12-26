@@ -9,6 +9,7 @@ import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
+import { LoadFailed } from "@/components/common/load-failed";
 import { WorkspacePageHead } from "@/components/core/page-title";
 import { planningInput } from "@/components/planning/styles";
 import { attempt, PRO_FEATURES, usePlan, workspaceApi, type TProFeature } from "@/components/pro/plan";
@@ -37,7 +38,7 @@ function PlanPage() {
   const slug = useParams().workspaceSlug?.toString() ?? "";
   const { currentWorkspace } = useWorkspace();
   const { workspaceUserInfo, allowPermissions } = useUserPermissions();
-  const { plan, reload } = usePlan(slug);
+  const { plan, error, reload } = usePlan(slug);
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -65,7 +66,7 @@ function PlanPage() {
       <WorkspacePageHead title="Plan" />
       <div className="flex w-full flex-col">
         <SettingsHeading title="Plan" description="What this workspace can use, and how to turn on Incursion Pro." />
-        {!plan && <p className="mt-6 text-13 text-tertiary">Loading…</p>}
+        {!plan && (error ? <LoadFailed /> : <p className="mt-6 text-13 text-tertiary">Loading…</p>)}
         {plan && !plan.available && (
           <p className="mt-6 text-13 text-secondary">
             This server runs the open source edition. Incursion Pro is not part of it.

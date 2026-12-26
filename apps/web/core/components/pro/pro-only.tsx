@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { getButtonStyling } from "@plane/propel/button";
+import { LoadFailed } from "@/components/common/load-failed";
 import { SettingsControlItem } from "@/components/settings/control-item";
 import { SettingsSection } from "@/components/settings/section";
 import { PRO_FEATURES, usePlan, type TProFeature } from "./plan";
@@ -18,7 +19,8 @@ export function ProOnly({
   feature: TProFeature;
   children: ReactNode;
 }) {
-  const { plan, has } = usePlan(workspaceSlug);
+  const { plan, error, has } = usePlan(workspaceSlug);
+  if (!plan && error) return <LoadFailed />;
   if (!plan) return <p className="mt-6 text-13 text-tertiary">Loading…</p>;
   if (has(feature)) return children;
   return (

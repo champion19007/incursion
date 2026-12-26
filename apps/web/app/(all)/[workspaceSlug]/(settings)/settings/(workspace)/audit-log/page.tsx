@@ -284,16 +284,8 @@ const AuditLog = observer(AuditLogPage);
 /** The log when the plan includes it, else how to get it. */
 export default function Page() {
   const slug = useParams().workspaceSlug?.toString() ?? "";
-  const { plan, has } = usePlan(slug);
-  if (!plan || has("audit_log"))
-    return plan ? (
-      <AuditLog />
-    ) : (
-      <SettingsContentWrapper>
-        <SettingsHeading title="Audit log" description="Who changed what in this workspace." />
-        <p className="mt-6 text-13 text-tertiary">Loading…</p>
-      </SettingsContentWrapper>
-    );
+  const { has } = usePlan(slug);
+  if (has("audit_log")) return <AuditLog />;
   return (
     <SettingsContentWrapper>
       <SettingsHeading title="Audit log" description="Who changed what in this workspace." />

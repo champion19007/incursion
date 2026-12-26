@@ -5,7 +5,20 @@
  */
 
 import type { LucideIcon } from "lucide-react";
-import { ArrowDownToLine, ArrowUpToLine, Building, Plug, Shield, Tag, Users, Webhook, Workflow } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowUpToLine,
+  Building,
+  CreditCard,
+  Plug,
+  Shield,
+  Tag,
+  UserCog,
+  Users,
+  Webhook,
+  Workflow,
+  ScrollText,
+} from "lucide-react";
 import type { ISvgIcons } from "@plane/propel/icons";
 import type { TWorkspaceSettingsTabs } from "@plane/types";
 
@@ -16,6 +29,9 @@ export const WORKSPACE_SETTINGS_ICONS: Record<TWorkspaceSettingsTabs, LucideIcon
   webhooks: Webhook,
   security: Shield,
   imports: ArrowDownToLine,
+  "audit-log": ScrollText,
+  plan: CreditCard,
+  roles: UserCog,
   labels: Tag,
   workflows: Workflow,
   integrations: Plug,

@@ -78,10 +78,13 @@ export const SETTINGS_NAV_GROUPS: TSettingsNavGroup[] = [
     items: [
       workspace("general", "General", "name logo url company size timezone default layout ownership transfer delete"),
       workspace("members", "Members and invites", "people users roles admin guest"),
-      workspace("security", "Security and domains", "join email domain"),
+      workspace("security", "Security, SSO and domains", "join email domain single sign-on scim ip address two-factor"),
+      workspace("roles", "Roles", "permissions custom limit"),
+      workspace("audit-log", "Audit log", "history changes who"),
       workspace("webhooks", "Webhooks and API", "developer events url"),
       workspace("imports", "Imports", "trello jira asana pivotal csv github"),
       workspace("export", "Exports", "download data csv"),
+      workspace("plan", "Plan", "pro license key billing payment upgrade"),
     ],
   },
   {
@@ -106,6 +109,7 @@ export const SETTINGS_NAV_GROUPS: TSettingsNavGroup[] = [
       project("sections", "Sections", "group"),
       project("estimates", "Estimates", "points"),
       project("templates", "Templates", "recurring repeat"),
+      project("slas", "SLAs", "response time targets priority hours"),
     ],
   },
 ];

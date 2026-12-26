@@ -408,15 +408,36 @@ once every required check passes.
    lost, so do this only after it has been online.
 5. Turn logging off with `localStorage.removeItem("qwertyqas:edge-debug")`.
 
-## AI project manager, single sign-on, SCIM, SLAs and audit log (Incursion Pro)
+## Incursion Pro
 
-The AI agent that runs on a person's own key is part of this repository: see
-[ai-agent.md](ai-agent.md). The features above live outside this repository, in the private incursion-agent service, which works through
-the MCP API (`POST /api/v1/mcp`). The open server still keeps the data they read: the sync log,
-`security_events` (changes to approved domains, kept a year), the `sso_connections` and
-`scim_tokens` tables, and the SLA columns and table (`projects.sla_hours`,
-`work_items.sla_started_at`, `sla_alerts`), so turning them back on needs no migration. SLA
-notifications already sent still show in the inbox and the email digest.
+Paid features: customer requests, single sign-on, SCIM, the audit log, SLAs, IP limits, required
+two-factor sign-in, approval steps, workspace roles and copying access rules to other workspaces. Their screens
+and checks are in this repository. What a plan includes, licenses, card payments and the saved access rules are in a
+separate service, in the private incursion-agent repository (`customers/`), which this server reaches through
+service bindings (`CUSTOMERS` and `PRO`). A self-hosted copy has no such service, so there these features are off.
+
+1. Deploy the service (its README) and apply its database migrations.
+2. Add both bindings to the environment in `apps/edge/wrangler.jsonc`, as `preview` has them, and deploy. A
+   deploy fails while the service does not exist, so do this second.
+3. A workspace admin opens **Workspace settings > Plan** and pastes a license key, or buys the plan by card
+   when card payments are set up in the service.
+
+When a plan ends, nothing is deleted, but **the rules stop applying**: required single sign-on, IP limits and
+required two-factor at once (so an unpaid bill locks nobody out), SLAs, approval steps and workspace roles within a
+day. They work again with a new plan. An admin can remove saved settings without a plan.
+
+- **Proving a domain.** Single sign-on and SCIM act only for approved domains whose DNS has the TXT record that
+  **Security** shows (`_incursion.<domain>`). Approving a domain takes only an address there, which any employee has.
+- **Single sign-on** is OpenID Connect; there is no SAML. The workspace owner can always use a password.
+- **Access rules** (IP ranges, two-factor) are checked on every request for the workspace, in the app, the API and
+  MCP. If the service does not answer, a workspace that has rules is closed until it does. A live connection that is
+  already open is not cut when the rules change. They do not apply to the directory's SCIM token.
+- **Approval steps** (Project settings > States): only approvers and admins can move work into the state. Anyone
+  else's move is refused and the approvers are notified, once a day per person and state. Automations are not held.
+- **Audit log:** 30 days of changes, and a year of security events.
+- **Locked out by an access rule:** delete the workspace's row in the service's `policies` table.
+
+The AI agent that runs on a person's own key is not a Pro feature: see [ai-agent.md](ai-agent.md).
 
 ## Customer requests (Incursion Pro)
 
@@ -427,12 +448,7 @@ server reaches it through a service binding, which works only between Workers on
 account, so a self-hosted copy has no customer requests. Without the binding the page and the row do not
 show.
 
-1. Deploy the service (its README).
-2. Add the binding to the `production` environment in `apps/edge/wrangler.jsonc`, and deploy:
-   `"services": [{ "binding": "CUSTOMERS", "service": "incursion-customers" }]`. A deploy fails while
-   the service does not exist, so do this second. `preview` has it already, with `incursion-customers-preview`.
-3. A workspace admin opens **Customers** and pastes the workspace's license key. The page shows the
-   workspace ID that the key is made for. When a key ends, the data stays and comes back with a new key.
+Set up: [Incursion Pro](#incursion-pro).
 
 Admins do everything. Members add and rename customers, and add and remove requests on the work items they
 can see; guests see nothing of it. Lists and counts leave out work items the reader cannot see.
@@ -582,6 +598,13 @@ This only turns two-factor off. They still need their password or an email link 
 set it up again. `404 two_factor_not_on` means it was not on. An admin cannot use this on their own
 account (`400 own_account`). If the only admin is locked out, add a second person's address to
 `INSTANCE_ADMIN_EMAILS`, deploy, and have them run it.
+
+## SCIM
+
+- **SCIM 2.0** (Security > User provisioning): makes a bearer token (shown once, only its hash kept)
+  and the base URL `/api/scim/v2/<workspace id>`. The directory can create, list, filter
+  (`userName eq`), read, activate and deactivate users. Deactivating removes the person from the
+  workspace and ends all of their sessions; it can add only addresses at a proved domain; the last admin cannot be removed. Groups are not supported.
 
 ## Emailed project exports
 

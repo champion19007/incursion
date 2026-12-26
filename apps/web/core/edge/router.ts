@@ -85,7 +85,10 @@ export const one = async (copy: ILocalCopy, sql: string, ...bindings: unknown[])
 export const roleRefusal = (code: string) =>
   code.startsWith("role_forbids_")
     ? `Your project role does not permit ${code.slice("role_forbids_".length).replaceAll("_", " ")}.`
-    : undefined;
+    : {
+        approval_required: "This needs an approver. They have been asked, and can move it there.",
+        license_required: "Your workspace's plan does not include this.",
+      }[code];
 
 /**
  * write() for the fork's feature screens, which show Django's messages: a refusal with a known

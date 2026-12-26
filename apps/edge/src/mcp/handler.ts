@@ -15,7 +15,14 @@ import { Rejection } from "../workspace/sync/rows";
 import { MCP_TOOLS, ToolError, type TMcpTool } from "./tools";
 
 type TRequest = { jsonrpc?: unknown; id?: string | number | null; method?: unknown; params?: Record<string, unknown> };
-type TContext = { env: Env; user: TUser; readOnly: boolean; headers: Headers };
+type TContext = {
+  env: Env;
+  user: TUser;
+  readOnly: boolean;
+  headers: Headers;
+  /** Refuses a workspace whose access rules shut the caller out (src/pro.ts). */
+  checkAccess: (slug: string) => Promise<void>;
+};
 
 /** Calls in one batch request: each wakes Durable Objects, which the free plan counts per day. */
 export const MAX_MCP_BATCH = 20;
@@ -216,6 +223,8 @@ const answer = async (context: TContext, message: TRequest): Promise<TAnswer | n
     case "tools/call": {
       const tool = tools.find((one) => one.name === params.name);
       if (!tool) return error(200, -32602, `Unknown tool: ${String(params.name)}`);
+      const slug = (params.arguments as { workspace_slug?: unknown } | undefined)?.workspace_slug;
+      if (typeof slug === "string") await context.checkAccess(slug);
       return result(await callTool(context, tool, params.arguments));
     }
     case "server/discover":
@@ -246,9 +255,15 @@ const answer = async (context: TContext, message: TRequest): Promise<TAnswer | n
 };
 
 /** POST /api/v1/mcp, and /api/v1/mcp/readonly which offers only the tools that change nothing. */
-export const handleMcp = async (request: Request, env: Env, user: TUser, readOnly: boolean): Promise<Response> => {
+export const handleMcp = async (
+  request: Request,
+  env: Env,
+  user: TUser,
+  readOnly: boolean,
+  checkAccess: TContext["checkAccess"]
+): Promise<Response> => {
   const body = await readJson<TRequest | TRequest[]>(request);
-  const context = { env, user, readOnly, headers: request.headers };
+  const context = { env, user, readOnly, headers: request.headers, checkAccess };
   // Notifications get 202 Accepted with no body.
   const accepted = () => new Response(null, { status: 202 });
   if (Array.isArray(body)) {

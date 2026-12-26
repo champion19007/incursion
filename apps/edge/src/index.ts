@@ -75,6 +75,18 @@ import {
   type TScope,
 } from "./auth/oauth";
 import { approvalPage, messagePage } from "./auth/page";
+import {
+  authorizeUrl,
+  discover,
+  exchangeCode as exchangeOidcCode,
+  idTokenPerson as oidcPerson,
+  pkceChallenge,
+  randomToken as oidcRandom,
+  SSO_COOKIE,
+  SSO_COOKIE_SECONDS,
+} from "./auth/oidc";
+import { seal, unseal } from "./seal";
+import { checkAccess, domainRecord, hasDomainRecord, hasPro, requirePro, type TProFeature } from "./pro";
 import { randomToken, signSessionToken, verifySessionToken } from "./auth/tokens";
 import { jwks } from "./keys";
 import type { Env } from "./env";
@@ -118,7 +130,7 @@ const MAX_PAGE_SAVE_BYTES = 4 * 1024 * 1024;
 const MAX_CHAT_BYTES = MAX_JSON_BYTES;
 /** The public contact form: a name, an address and a short message. */
 const MAX_CONTACT_BYTES = 64 * 1024;
-import type { TResult } from "./sql";
+import { fail, type TResult } from "./sql";
 import { MAX_HOOK_BYTES, sha256Hex, verifiedProviders, webhookSecret } from "./workspace/hooks";
 import { isId } from "./workspace/sync/validate";
 import { normalizeCommentFields, normalizeWorkItemFields } from "./workspace/rest";
@@ -204,7 +216,7 @@ const sessionCache = new SessionCache<{ user: TUser; session: TSession }>(SESSIO
  * Who is calling: a session from the cookie (browsers) or a bearer token (scripts, tests), or a
  * personal API token. API tokens get `session: null` and a `tokenId`; see authenticateSession.
  */
-const authenticate = async (
+const identify = async (
   request: Request,
   env: Env
 ): Promise<{ user: TUser; session: TSession } | { user: TUser; session: null; tokenId: string; scope: TScope }> => {
@@ -230,6 +242,15 @@ const authenticate = async (
   }
   sessionCache.set(claims.sid, current);
   return current;
+};
+
+/** Who is calling, refused when the workspace the address names has access rules that shut them out. */
+const authenticate = async (request: Request, env: Env) => {
+  const caller = await identify(request, env);
+  const url = new URL(request.url);
+  const slug = /^\/api\/(?:v1\/)?workspaces\/([^/]+)/.exec(url.pathname)?.[1] ?? url.searchParams.get("workspaceSlug");
+  if (slug) await checkAccess(env, request, caller, normaliseSlug(decodeURIComponent(slug)));
+  return caller;
 };
 
 /** A fresh request for a workspace's sockets, so no client-supplied header can claim an identity. */
@@ -284,6 +305,7 @@ route("GET", "/api/auth/config", (_request, env) =>
     githubEnabled: githubEnabled(env) || onThisComputer(env),
     gitlabEnabled: gitlabEnabled(env) || onThisComputer(env),
     customersEnabled: Boolean(env.CUSTOMERS),
+    proEnabled: Boolean(env.PRO),
     // For the Integrations page: what connects with one approval here.
     connect: { slack: CHAT_APPS.slack.client(env) !== null, discord: CHAT_APPS.discord.client(env) !== null },
     slackAppUrl: env.SLACK_APP_URL || null,
@@ -439,7 +461,9 @@ route("GET", "/api/auth/google/callback", async (request, env, _params, url) => 
       env,
       result.code === "signup_disabled"
         ? "No account uses this Google address, and sign-ups are closed. Ask a workspace admin to let you in."
-        : "Too many sign-ups from this network. Please try again later.",
+        : result.code === "sso_required"
+          ? "Your company signs in with single sign-on. Use 'Log in with single sign-on' instead."
+          : "Too many sign-ups from this network. Please try again later.",
       result.status
     );
   }
@@ -581,7 +605,9 @@ const codeSignInRoutes = (p: TCodeSignIn) => {
       const message =
         result.code === "signup_disabled"
           ? `No account uses this ${p.label} email, and sign-ups are closed. Ask a workspace admin to let you in.`
-          : "Too many sign-ups from this network. Please try again later.";
+          : result.code === "sso_required"
+            ? "Your company signs in with single sign-on. Use 'Log in with single sign-on' instead."
+            : "Too many sign-ups from this network. Please try again later.";
       return problem(env, message, result.status);
     }
     const { user, session } = result.value;
@@ -1227,6 +1253,25 @@ route("DELETE", `${TEMPLATES}/:templateId`, async (request, env, params) => {
   return new Response(null, { status: 204 });
 });
 
+// Audit log
+
+route("GET", "/api/workspaces/:slug/audit-log", async (request, env, params) => {
+  const { user, stub } = await requireProAdmin(request, env, params.slug!, "audit_log");
+  const query = new URL(request.url).searchParams;
+  const before = Number(query.get("before"));
+  const filter = {
+    actor: query.get("actor") ?? "",
+    entity: query.get("entity") ?? "",
+    project: query.get("project") ?? "",
+  };
+  return json(unwrap(await stub.auditLog(user.id, Number.isInteger(before) && before > 0 ? before : null, filter)));
+});
+
+route("GET", "/api/workspaces/:slug/security-events", async (request, env, params) => {
+  const { user, stub } = await requireProAdmin(request, env, params.slug!, "audit_log");
+  return json(unwrap(await stub.securityEvents(user.id)));
+});
+
 // Initiatives and roadmap
 
 const INITIATIVES = "/api/workspaces/:slug/initiatives";
@@ -1365,6 +1410,328 @@ route("DELETE", `${CUSTOMERS}/:customerId/items/:itemId`, async (request, env, p
   return new Response(null, { status: 204 });
 });
 
+// Single sign-on (OpenID Connect)
+
+/** An admin of a workspace whose plan has this feature. */
+const requireProAdmin = async (request: Request, env: Env, slug: string, feature: TProFeature) => {
+  const admin = await requireWorkspaceAdmin(request, env, slug);
+  await requirePro(env, admin.workspace.id, feature);
+  return admin;
+};
+
+const SSO = "/api/workspaces/:slug/sso";
+
+route("GET", SSO, async (request, env, params) => {
+  const { workspace } = await requireProAdmin(request, env, params.slug!, "sso");
+  const origin = new URL(env.APP_ORIGIN).origin;
+  return json({
+    ...(await authStub(env).ssoConnection(workspace.id)),
+    redirect_uri: `${origin}/api/auth/sso/callback`,
+  });
+});
+
+route("PUT", SSO, async (request, env, params) => {
+  const { user, workspace, stub } = await requireProAdmin(request, env, params.slug!, "sso");
+  const input = await readJson<Record<string, unknown>>(request);
+  unwrap(await authStub(env).setSsoConnection(workspace.id, user.id, input));
+  const secret = typeof input.client_secret === "string" && input.client_secret.trim() ? ", new client secret" : "";
+  const required = input.enforced === true ? "required" : "optional";
+  await stub.recordSecurityEvent(user.id, "Saved single sign-on", `${String(input.issuer)}, ${required}${secret}`);
+  return new Response(null, { status: 204 });
+});
+
+route("DELETE", SSO, async (request, env, params) => {
+  const { user, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  await authStub(env).deleteSsoConnection(workspace.id);
+  await stub.recordSecurityEvent(user.id, "Turned single sign-on off");
+  return new Response(null, { status: 204 });
+});
+
+const ssoCookie = (env: Env, value: string, maxAge: number) =>
+  `${SSO_COOKIE}=${encodeURIComponent(value)}; Path=/api/auth/sso; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${env.APP_ORIGIN.startsWith("https://") ? "; Secure" : ""}`;
+
+const ssoProblem = (env: Env, message: string, status = 400) =>
+  messagePage("Couldn't sign you in", message, status, { "set-cookie": ssoCookie(env, "", 0) });
+
+/** Starts SSO for an address: its workspace's provider, a sealed state cookie, and where to go. */
+route("POST", "/api/auth/sso/start", async (request, env) => {
+  const { email } = await readJson<{ email?: unknown }>(request);
+  const address = normaliseEmail(email);
+  const connection = await authStub(env).ssoForEmail(address);
+  if (!connection || !(await hasPro(env, connection.workspaceId, "sso")))
+    throw new HttpError(404, "sso_not_configured");
+  let provider: Awaited<ReturnType<typeof discover>>;
+  try {
+    provider = await discover(connection.issuer);
+  } catch {
+    throw new HttpError(502, "sso_provider_unreachable");
+  }
+  const state = oidcRandom();
+  const nonce = oidcRandom();
+  const verifier = oidcRandom(48);
+  const flow = JSON.stringify({ state, nonce, verifier, workspaceId: connection.workspaceId });
+  const sealed = await seal(env, "sso-flow:v1", "sso", flow);
+  const origin = new URL(env.APP_ORIGIN).origin;
+  const url = authorizeUrl(provider, {
+    clientId: connection.clientId,
+    redirectUri: `${origin}/api/auth/sso/callback`,
+    state,
+    nonce,
+    challenge: await pkceChallenge(verifier),
+    loginHint: address,
+  });
+  return json({ url }, { headers: { "set-cookie": ssoCookie(env, sealed, SSO_COOKIE_SECONDS) } });
+});
+
+/** The provider's answer: check everything, sign the person in, put them in the workspace. */
+route("GET", "/api/auth/sso/callback", async (request, env, _params, url) => {
+  let flow: { state: string; nonce: string; verifier: string; workspaceId: string };
+  try {
+    const cookie = getCookie(request, SSO_COOKIE);
+    if (!cookie) throw new Error("no cookie");
+    flow = JSON.parse(await unseal(env, "sso-flow:v1", "sso", cookie)) as typeof flow;
+  } catch {
+    return ssoProblem(env, "This sign-in expired or was started in another browser. Please start again.");
+  }
+  if (url.searchParams.get("state") !== flow.state) {
+    return ssoProblem(env, "This sign-in expired or was started in another browser. Please start again.");
+  }
+  const code = url.searchParams.get("code");
+  if (url.searchParams.get("error") || !code)
+    return ssoProblem(env, "The sign-in was cancelled at your company's login page.");
+  const connection = await authStub(env).ssoConnection(flow.workspaceId);
+  const secret =
+    (await hasPro(env, flow.workspaceId, "sso")) && (await authStub(env).ssoClientSecret(flow.workspaceId));
+  if (!connection.configured || !secret)
+    return ssoProblem(env, "Single sign-on is no longer set up for this workspace.");
+  const origin = new URL(env.APP_ORIGIN).origin;
+  let person: ReturnType<typeof oidcPerson>;
+  try {
+    const provider = await discover(connection.issuer);
+    const tokens = await exchangeOidcCode(provider, {
+      clientId: connection.client_id,
+      clientSecret: secret,
+      code,
+      redirectUri: `${origin}/api/auth/sso/callback`,
+      verifier: flow.verifier,
+    });
+    person = oidcPerson(tokens.id_token, {
+      issuer: connection.issuer,
+      clientId: connection.client_id,
+      nonce: flow.nonce,
+      nowSeconds: Math.floor(Date.now() / 1000),
+    });
+  } catch {
+    return ssoProblem(env, "Your company's login could not confirm the sign-in. Please try again.", 502);
+  }
+  if ("error" in person)
+    return ssoProblem(env, `Your company's login answered in a way we cannot accept (${person.error}).`);
+  const result = await authStub(env).signInWithSso({ workspaceId: flow.workspaceId, ...person });
+  if (!result.ok) return ssoProblem(env, "Your address is not at a domain this workspace has proved it owns.", 403);
+  const { user, session } = result.value;
+  await afterSignIn(request, env, user, session);
+  const joined = await workspaceStub(env, flow.workspaceId).joinByDomain({
+    id: user.id,
+    email: user.email,
+    displayName: user.displayName,
+    avatarUrl: user.avatarUrl,
+  });
+  if (!joined.ok && joined.code !== "already_a_member") console.error("sso join failed", joined.code);
+  const slug = (await authStub(env).listWorkspaces(user.id)).find((w) => w.id === flow.workspaceId)?.slug ?? "";
+  const token = await signSessionToken({ sid: session.id, uid: user.id, exp: session.expiresAt }, env);
+  const headers = new Headers({ location: `${origin}/${slug}` });
+  headers.append("set-cookie", sessionCookie(env.APP_ORIGIN, token, session.expiresAt - Math.floor(Date.now() / 1000)));
+  headers.append("set-cookie", ssoCookie(env, "", 0));
+  return new Response(null, { status: 302, headers });
+});
+
+// SCIM 2.0 (user provisioning)
+
+const SCIM_TOKEN = "/api/workspaces/:slug/scim";
+
+route("GET", SCIM_TOKEN, async (request, env, params) => {
+  const { workspace } = await requireProAdmin(request, env, params.slug!, "scim");
+  return json({ enabled: await authStub(env).hasScimToken(workspace.id) });
+});
+
+route("POST", SCIM_TOKEN, async (request, env, params) => {
+  const { user, workspace, stub } = await requireProAdmin(request, env, params.slug!, "scim");
+  const token = await authStub(env).createScimToken(workspace.id);
+  await stub.recordSecurityEvent(user.id, "Made a new SCIM token");
+  const origin = new URL(env.APP_ORIGIN).origin;
+  return json({ url: `${origin}/api/scim/v2/${workspace.id}`, token }, { status: 201 });
+});
+
+route("DELETE", SCIM_TOKEN, async (request, env, params) => {
+  const { user, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  await authStub(env).deleteScimToken(workspace.id);
+  await stub.recordSecurityEvent(user.id, "Turned SCIM off");
+  return new Response(null, { status: 204 });
+});
+
+const SCIM_USER = "urn:ietf:params:scim:schemas:core:2.0:User";
+const scimJson = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/scim+json" } });
+const scimError = (status: number, detail: string) =>
+  scimJson({ schemas: ["urn:ietf:params:scim:api:messages:2.0:Error"], status: String(status), detail }, status);
+
+const scimUserView = (user: { id: string; email: string; displayName: string }, active: boolean) => ({
+  schemas: [SCIM_USER],
+  id: user.id,
+  userName: user.email,
+  displayName: user.displayName,
+  name: { formatted: user.displayName },
+  emails: [{ value: user.email, primary: true }],
+  active,
+  meta: { resourceType: "User" },
+});
+
+/** The directory's bearer token for this workspace, or a SCIM error response. */
+const scimScope = async (request: Request, env: Env, workspaceId: string | undefined) => {
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  if (!isId(workspaceId) || !token || !(await authStub(env).checkScimToken(workspaceId!, token))) return null;
+  if (!(await hasPro(env, workspaceId!, "scim"))) return null;
+  return workspaceStub(env, workspaceId!);
+};
+
+const scimNameOf = (input: Record<string, unknown>) => {
+  const name = (input.name ?? {}) as Record<string, unknown>;
+  return String(
+    input.displayName ?? name.formatted ?? [name.givenName, name.familyName].filter(Boolean).join(" ") ?? ""
+  );
+};
+
+route("GET", "/api/scim/v2/:workspaceId/ServiceProviderConfig", async (request, env, params) => {
+  if (!(await scimScope(request, env, params.workspaceId))) return scimError(401, "Invalid token");
+  return scimJson({
+    schemas: ["urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig"],
+    patch: { supported: true },
+    bulk: { supported: false, maxOperations: 0, maxPayloadSize: 0 },
+    filter: { supported: true, maxResults: 200 },
+    changePassword: { supported: false },
+    sort: { supported: false },
+    etag: { supported: false },
+    authenticationSchemes: [{ type: "oauthbearertoken", name: "Bearer token", description: "Workspace SCIM token" }],
+  });
+});
+
+route("GET", "/api/scim/v2/:workspaceId/Users", async (request, env, params, url) => {
+  const stub = await scimScope(request, env, params.workspaceId);
+  if (!stub) return scimError(401, "Invalid token");
+  const filter = /^userName eq "([^"]+)"$/i.exec(url.searchParams.get("filter") ?? "")?.[1]?.toLowerCase();
+  const members = (await stub.scimMembers()).filter((member) => !filter || member.email.toLowerCase() === filter);
+  const start = Math.max(1, Number(url.searchParams.get("startIndex")) || 1);
+  const count = Math.min(200, Math.max(0, Number(url.searchParams.get("count") ?? 100)));
+  const page = members.slice(start - 1, start - 1 + count);
+  return scimJson({
+    schemas: ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
+    totalResults: members.length,
+    startIndex: start,
+    itemsPerPage: page.length,
+    Resources: page.map((member) =>
+      scimUserView({ id: member.user_id, email: member.email, displayName: member.display_name }, true)
+    ),
+  });
+});
+
+/** An account this workspace's directory may see (workspace-do.ts scimStatus), or null for anyone else's. */
+const scimPerson = async (env: Env, stub: ReturnType<typeof workspaceStub>, userId: string | undefined) => {
+  const user = await authStub(env).userForScim(userId ?? "");
+  const status = user ? await stub.scimStatus(user.id, user.email) : null;
+  return user && status ? { user, member: status === "member" } : null;
+};
+
+route("GET", "/api/scim/v2/:workspaceId/Users/:userId", async (request, env, params) => {
+  const stub = await scimScope(request, env, params.workspaceId);
+  if (!stub) return scimError(401, "Invalid token");
+  const person = await scimPerson(env, stub, params.userId);
+  return person ? scimJson(scimUserView(person.user, person.member)) : scimError(404, "User not found");
+});
+
+route("POST", "/api/scim/v2/:workspaceId/Users", async (request, env, params) => {
+  const stub = await scimScope(request, env, params.workspaceId);
+  if (!stub) return scimError(401, "Invalid token");
+  const input = await readJson<Record<string, unknown>>(request);
+  const email = normaliseEmail(input.userName ?? (input.emails as { value?: string }[] | undefined)?.[0]?.value);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return scimError(400, "userName must be an email address");
+  // Otherwise a directory could add, and later sign out, anyone.
+  if (!(await authStub(env).provedDomains(params.workspaceId!)).includes(email.slice(email.lastIndexOf("@") + 1)))
+    return scimError(403, "The address must be at a domain this workspace has proved it owns");
+  const user = await authStub(env).scimUser(email, scimNameOf(input));
+  if (input.active === false) {
+    // Logged so the directory can activate them later (scimStatus).
+    await stub.recordSecurityEvent("scim", "Added a person, not yet active", user.email);
+    return scimJson(scimUserView(user, false), 201);
+  }
+  const joined = await stub.joinByDomain({
+    id: user.id,
+    email: user.email,
+    displayName: user.displayName,
+    avatarUrl: user.avatarUrl,
+  });
+  if (!joined.ok && joined.code === "already_a_member") return scimError(409, "User already exists");
+  await stub.recordSecurityEvent("scim", "Added a person", user.email);
+  return scimJson(scimUserView(user, true), 201);
+});
+
+/** Activates or deactivates someone (PATCH and PUT both end here). */
+const scimSetActive = async (env: Env, stub: ReturnType<typeof workspaceStub>, userId: string, active: boolean) => {
+  const person = await scimPerson(env, stub, userId);
+  if (!person) return scimError(404, "User not found");
+  const { user } = person;
+  if (active) {
+    await stub.joinByDomain({
+      id: user.id,
+      email: user.email,
+      displayName: user.displayName,
+      avatarUrl: user.avatarUrl,
+    });
+    await stub.recordSecurityEvent("scim", "Activated a person", user.email);
+  } else {
+    const removed = await stub.removeMemberBySystem(user.id);
+    if (!removed.ok) return scimError(409, "The workspace's last admin cannot be deactivated");
+    // Someone already gone is not this directory's to sign out again.
+    if (!person.member) return scimJson(scimUserView(user, false));
+    await authStub(env).revokeAllSessions(user.id);
+    await stub.recordSecurityEvent("scim", "Deactivated a person and ended their sessions", user.email);
+  }
+  return scimJson(scimUserView(user, active));
+};
+
+route("PATCH", "/api/scim/v2/:workspaceId/Users/:userId", async (request, env, params) => {
+  const stub = await scimScope(request, env, params.workspaceId);
+  if (!stub) return scimError(401, "Invalid token");
+  const input = await readJson<{ Operations?: { op?: string; path?: string; value?: unknown }[] }>(request);
+  let active: boolean | undefined;
+  for (const operation of input.Operations ?? []) {
+    const value = operation.value;
+    if (operation.path?.toLowerCase() === "active") active = value === true || value === "true" || value === "True";
+    else if (value && typeof value === "object" && "active" in value) {
+      const flag = (value as { active: unknown }).active;
+      active = flag === true || flag === "true" || flag === "True";
+    }
+  }
+  if (active === undefined) {
+    const person = await scimPerson(env, stub, params.userId);
+    return person ? scimJson(scimUserView(person.user, person.member)) : scimError(404, "User not found");
+  }
+  return scimSetActive(env, stub, params.userId ?? "", active);
+});
+
+route("PUT", "/api/scim/v2/:workspaceId/Users/:userId", async (request, env, params) => {
+  const stub = await scimScope(request, env, params.workspaceId);
+  if (!stub) return scimError(401, "Invalid token");
+  const input = await readJson<Record<string, unknown>>(request);
+  return scimSetActive(env, stub, params.userId ?? "", input.active !== false);
+});
+
+route("DELETE", "/api/scim/v2/:workspaceId/Users/:userId", async (request, env, params) => {
+  const stub = await scimScope(request, env, params.workspaceId);
+  if (!stub) return scimError(401, "Invalid token");
+  const response = await scimSetActive(env, stub, params.userId ?? "", false);
+  return response.status === 200 ? new Response(null, { status: 204 }) : response;
+});
+
 // Approved domains
 
 route("GET", "/api/workspaces/:slug/domains", async (request, env, params) => {
@@ -1380,6 +1747,154 @@ route("PUT", "/api/workspaces/:slug/domains", async (request, env, params) => {
   );
   await stub.recordSecurityEvent(user.id, "Changed approved email domains", saved.join(", ") || "none");
   return json({ domains: saved });
+});
+
+/** The approved domains with the DNS record that proves each, for single sign-on and SCIM. */
+const PROOFS = "/api/workspaces/:slug/domains/proofs";
+
+route("GET", PROOFS, async (request, env, params) => {
+  const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const [domains, proved] = await Promise.all([
+    authStub(env).workspaceDomains(workspace.id),
+    authStub(env).provedDomains(workspace.id),
+  ]);
+  return json({
+    domains: domains.map((domain) => ({
+      domain,
+      proved: proved.includes(domain),
+      record: domainRecord(workspace.id, domain),
+    })),
+  });
+});
+
+route("POST", `${PROOFS}/:domain`, async (request, env, params) => {
+  const { user, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const domain = params.domain!.toLowerCase();
+  if (!(await authStub(env).workspaceDomains(workspace.id)).includes(domain))
+    throw new HttpError(400, "approved_domain_required");
+  if (!(await hasDomainRecord(workspace.id, domain))) throw new HttpError(409, "record_not_found");
+  unwrap(await authStub(env).proveDomain(workspace.id, domain));
+  await stub.recordSecurityEvent(user.id, "Proved an email domain", domain);
+  return new Response(null, { status: 204 });
+});
+
+// Access rules (Incursion Pro; src/pro.ts)
+
+const ACCESS = "/api/workspaces/:slug/access-policy";
+
+route("GET", ACCESS, async (request, env, params) => {
+  const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  if (!env.PRO) throw new HttpError(404, "not_found");
+  return json({ ...unwrap(await env.PRO.policy(workspace.id)), your_ip: clientIp(request) });
+});
+
+route("PUT", ACCESS, async (request, env, params) => {
+  const { user, session, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  if (!env.PRO) throw new HttpError(404, "not_found");
+  const { ip_ranges, require_two_factor } = await readJson<Record<string, unknown>>(request);
+  if (!Array.isArray(ip_ranges)) throw new HttpError(400, "invalid_range");
+  const twoFactor = session?.method === "sso" || (await authStub(env).twoFactorStatus(user.id)).on;
+  const saved = unwrap(
+    await env.PRO.setPolicy(
+      workspace.id,
+      { ip_ranges: ip_ranges.map(String), require_two_factor: require_two_factor === true },
+      { ip: clientIp(request), twoFactor }
+    )
+  );
+  await authStub(env).setAccessRules(workspace.id, saved.ip_ranges.length > 0 || saved.require_two_factor);
+  await stub.recordSecurityEvent(
+    user.id,
+    "Changed access rules",
+    `addresses: ${saved.ip_ranges.join(", ") || "any"}; two-factor ${saved.require_two_factor ? "required" : "optional"}`
+  );
+  return json({ ...saved, your_ip: clientIp(request) });
+});
+
+/** What this workspace's plan includes, so the app shows only that. */
+route("GET", "/api/workspaces/:slug/plan", async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
+  if ((await stub.roleFor(user.id)) === null) throw new HttpError(403, "member_required");
+  const features = env.PRO ? await env.PRO.features(workspace.id) : [];
+  await stub.setProFeatures(features);
+  return json({ available: Boolean(env.PRO), features, billing: (await env.PRO?.billing(workspace.id)) ?? null });
+});
+
+/** Where an admin buys a plan by card, or manages the one they bought: a page of the payment provider. */
+route("POST", "/api/workspaces/:slug/plan/billing", async (request, env, params) => {
+  const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  if (!env.PRO) throw new HttpError(404, "not_found");
+  const back = `${new URL(env.APP_ORIGIN).origin}/${workspace.slug}/settings/plan/`;
+  return json({ url: unwrap(await env.PRO.billingPage(workspace.id, "pro", back)) });
+});
+
+/** The payment provider's webhook, handed to the Pro service unread: it checks the signature. */
+route("POST", "/api/billing/webhook", async (request, env) => {
+  if (!env.PRO) throw new HttpError(404, "not_found");
+  if (Number(request.headers.get("content-length") ?? 0) > 262_144) throw new HttpError(413, "too_large");
+  unwrap(await env.PRO.billingEvent(await request.text(), request.headers.get("stripe-signature") ?? ""));
+  return new Response(null, { status: 204 });
+});
+
+/** Roles that hold in every project of the workspace. */
+route("GET", "/api/workspaces/:slug/roles", async (request, env, params) => {
+  const { user, stub } = await requireProAdmin(request, env, params.slug!, "workspace_roles");
+  return json({ roles: unwrap(await stub.proRoles(user.id)) });
+});
+
+route("PUT", "/api/workspaces/:slug/roles", async (request, env, params) => {
+  const { user, stub } = await requireProAdmin(request, env, params.slug!, "workspace_roles");
+  const { roles } = await readJson<{ roles?: unknown }>(request);
+  return json({ roles: unwrap(await stub.setProRoles(user.id, roles)) });
+});
+
+/** Approval steps: who may move work into a state. */
+const APPROVALS = "/api/workspaces/:slug/projects/:projectId/approvals";
+
+route("GET", APPROVALS, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
+  const steps = unwrap(await stub.projectApprovals(user.id, params.projectId!));
+  await requirePro(env, workspace.id, "approvals");
+  return json({ approvals: steps });
+});
+
+route("PUT", `${APPROVALS}/:stateId`, async (request, env, params) => {
+  const { user } = await authenticate(request, env);
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
+  const { approvers } = await readJson<{ approvers?: unknown }>(request);
+  unwrap(await stub.projectApprovals(user.id, params.projectId!));
+  if (!Array.isArray(approvers) || approvers.length) await requirePro(env, workspace.id, "approvals");
+  return json({ approvals: unwrap(await stub.setApproval(user.id, params.projectId!, params.stateId!, approvers)) });
+});
+
+/** Copies this workspace's access rules to every other workspace the caller is an admin of. */
+route("POST", `${ACCESS}/copy`, async (request, env, params) => {
+  const { user, session, workspace } = await requireProAdmin(request, env, params.slug!, "central_rules");
+  const policy = unwrap(await env.PRO!.policy(workspace.id));
+  const twoFactor = session?.method === "sso" || (await authStub(env).twoFactorStatus(user.id)).on;
+  const results = await Promise.all(
+    (await authStub(env).listWorkspaces(user.id))
+      .filter((other) => other.id !== workspace.id)
+      .map(async (other) => {
+        const stub = workspaceStub(env, other.id);
+        if ((await stub.roleFor(user.id)) !== 20) return null;
+        // Its own rules must let the caller in before they may change them.
+        const allowedIn = await checkAccess(env, request, { user, session }, other.slug).then(
+          () => true,
+          () => false
+        );
+        const saved = allowedIn
+          ? await env.PRO!.setPolicy(other.id, policy, { ip: clientIp(request), twoFactor })
+          : fail(403, "access_refused");
+        if (saved.ok) {
+          await authStub(env).setAccessRules(other.id, policy.ip_ranges.length > 0 || policy.require_two_factor);
+          await stub.recordSecurityEvent(user.id, "Copied access rules from another workspace", workspace.name);
+        }
+        return { name: other.name, error: saved.ok ? null : saved.code };
+      })
+  );
+  return json({ workspaces: results.filter((one) => one !== null) });
 });
 
 /** A sign-in by email link or Google proved the address; a password alone did not. */
@@ -2682,7 +3197,10 @@ for (const [path, readOnly] of [
   route("POST", path, async (request, env) => {
     try {
       const caller = await authenticate(request, env);
-      return await handleMcp(request, env, caller.user, readOnly || (!caller.session && caller.scope === "mcp:read"));
+      const reads = readOnly || (!caller.session && caller.scope === "mcp:read");
+      return await handleMcp(request, env, caller.user, reads, (slug) =>
+        checkAccess(env, request, caller, normaliseSlug(slug))
+      );
     } catch (error) {
       if (!(error instanceof HttpError && error.status === 401)) throw error;
       const refused = errorResponse(error);

@@ -10,6 +10,8 @@ import { useTranslation } from "@plane/i18n";
 // components
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { PageHead } from "@/components/core/page-title";
+import { ApprovalSteps } from "@/components/pro/approval-steps";
+import { ProOnly } from "@/components/pro/pro-only";
 import { ProjectStateRoot } from "@/components/project-states";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
@@ -49,6 +51,15 @@ function StatesSettingsPage({ params }: Route.ComponentProps) {
         />
         <div className="mt-6">
           <ProjectStateRoot workspaceSlug={workspaceSlug} projectId={projectId} />
+        </div>
+        <div className="mt-8">
+          <ProOnly workspaceSlug={workspaceSlug} feature="approvals">
+            <ApprovalSteps
+              workspaceSlug={workspaceSlug}
+              projectId={projectId}
+              isAdmin={allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.PROJECT)}
+            />
+          </ProOnly>
         </div>
       </div>
     </SettingsContentWrapper>

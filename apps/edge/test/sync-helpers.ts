@@ -48,6 +48,7 @@ export const setupProject = async () => {
   await addMember(workspace.slug, admin, guest, ROLE.GUEST);
   await addMember(workspace.slug, admin, outsider, ROLE.MEMBER);
   const stub = workspaceStub(env, workspace.id);
+  await stub.setProFeatures(await env.PRO!.features(workspace.id));
 
   const run = (actor: TTestUser, operation: TOperation) =>
     runInDurableObject(stub, (instance: WorkspaceDO) => instance.submit(actor.id, operation));

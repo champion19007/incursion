@@ -21,11 +21,36 @@ const {
 });
 const vapidPublicKey = Buffer.concat([Buffer.from([4]), Buffer.from(x, "base64url"), Buffer.from(y, "base64url")]);
 
+// Stands in for Incursion Pro (src/pro.ts): every workspace has every feature until end() is called.
+const proService = `
+  import { WorkerEntrypoint } from "cloudflare:workers";
+  const FEATURES = ["sso", "scim", "audit_log", "sla", "ip_limits", "required_two_factor", "approvals", "workspace_roles", "central_rules"];
+  const ended = new Set();
+  const policies = new Map();
+  const ok = (value) => ({ ok: true, value });
+  export class Pro extends WorkerEntrypoint {
+    end(id) { ended.add(id); }
+    features(id) { return ended.has(id) ? [] : FEATURES; }
+    policy(id) { return ok(policies.get(id) ?? { ip_ranges: [], require_two_factor: false }); }
+    setPolicy(id, policy) { policies.set(id, policy); return ok(policy); }
+    billing() { return { on: false, paying: false }; }
+    refusal(id, person) {
+      const policy = policies.get(id);
+      if (!policy || ended.has(id)) return null;
+      if (policy.ip_ranges.length && !policy.ip_ranges.includes(person.ip)) return "ip_not_allowed";
+      return policy.require_two_factor && !person.twoFactor ? "two_factor_setup_required" : null;
+    }
+  }
+  export default { fetch: () => new Response(null, { status: 404 }) };
+`;
+
 export default defineConfig({
   plugins: [
     cloudflareTest({
       wrangler: { configPath: "./wrangler.jsonc" },
       miniflare: {
+        workers: [{ name: "pro", modules: true, compatibilityDate: "2026-01-01", script: proService }],
+        serviceBindings: { PRO: { name: "pro", entrypoint: "Pro" } },
         bindings: {
           // Test-only values; real secrets come from .dev.vars or `wrangler secret put`.
           SESSION_SECRET: "test-session-secret-0123456789abcdef0123456789",

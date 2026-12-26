@@ -7,7 +7,7 @@
 // Rows of the synced copy (snake_case, 0/1 flags, JSON id lists, seconds) to the shapes the
 // existing UI expects, and the UI's request bodies back to sync operation fields.
 
-import type { TRow } from "@plane/edge-sync";
+import { parseSlaHours, type TRow } from "@plane/edge-sync";
 
 /** Seconds since the epoch to an ISO string. */
 export const iso = (seconds: unknown): string => new Date(Number(seconds) * 1000).toISOString();
@@ -75,6 +75,7 @@ export const toProject = (
   default_state: context.defaultStateId,
   estimate: row.estimate ? String(row.estimate) : null,
   due_soon_days: Number(row.due_soon_days ?? 0),
+  sla_hours: parseSlaHours(row.sla_hours),
   intake_count: context.intakeCount ?? 0,
   archive_in: 0,
   close_in: 0,
@@ -137,6 +138,7 @@ export const toWorkItem = (
   label_ids: ids(row.label_ids),
   assignee_ids: ids(row.assignee_ids),
   estimate_point: row.estimate_point ? String(row.estimate_point) : null,
+  sla_started_at: row.sla_started_at === null || row.sla_started_at === undefined ? null : Number(row.sla_started_at),
   sub_issues_count: extra.subIssuesCount ?? 0,
   sub_issues_done_count: extra.subIssuesDoneCount ?? 0,
   // The work item page shows its Links and Attachments sections only when these are above 0.
@@ -398,6 +400,7 @@ export const PROJECT_FIELDS = {
   inbox_view: "inbox_view",
   page_view: "page_view",
   due_soon_days: "due_soon_days",
+  sla_hours: "sla_hours",
 };
 export const STATE_FIELDS = {
   name: "name",

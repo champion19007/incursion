@@ -22,6 +22,7 @@ import {
   Target,
   Users,
   Webhook,
+  ScrollText,
 } from "lucide-react";
 import { EUserPermissionsLevel } from "@plane/constants";
 import { ArchiveIcon, UserActivityIcon, LayersIcon, ContrastIcon, DiceIcon, Intake } from "@plane/propel/icons";
@@ -69,6 +70,7 @@ export type TPowerKNavigationCommandKeys =
   | "nav_workspace_members"
   | "nav_workspace_labels"
   | "nav_workspace_security"
+  | "nav_workspace_audit_log"
   | "nav_workspace_integrations"
   | "nav_workspace_webhooks"
   | "nav_api_tokens";
@@ -175,7 +177,15 @@ export const usePowerKNavigationCommandsRecord = (): Record<TPowerKNavigationCom
       "Go to security",
       Shield,
       ["settings", "security"],
-      ["domains"],
+      ["sso", "scim", "domains", "saml", "okta"],
+      isWorkspaceAdmin
+    ),
+    nav_workspace_audit_log: goTo(
+      "nav_workspace_audit_log",
+      "Go to audit log",
+      ScrollText,
+      ["settings", "audit-log"],
+      ["history", "changes", "audit", "log"],
       isWorkspaceAdmin
     ),
     nav_workspace_integrations: goTo(

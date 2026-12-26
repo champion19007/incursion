@@ -6,6 +6,7 @@
 
 import { Outlet } from "react-router";
 import { AuthenticationWrapper } from "@/lib/wrappers/authentication-wrapper";
+import { AccessGuard } from "@/components/pro/pro-only";
 import { WorkspaceContentWrapper } from "@/components/workspace/content-wrapper";
 import { GlobalModals } from "@/components/common/modal/global";
 import { WorkspaceAuthWrapper } from "@/layouts/auth-layout/workspace-wrapper";
@@ -16,12 +17,14 @@ export default function WorkspaceLayout(props: Route.ComponentProps) {
 
   return (
     <AuthenticationWrapper>
-      <WorkspaceAuthWrapper>
-        <WorkspaceContentWrapper>
-          <GlobalModals workspaceSlug={workspaceSlug} />
-          <Outlet />
-        </WorkspaceContentWrapper>
-      </WorkspaceAuthWrapper>
+      <AccessGuard workspaceSlug={workspaceSlug}>
+        <WorkspaceAuthWrapper>
+          <WorkspaceContentWrapper>
+            <GlobalModals workspaceSlug={workspaceSlug} />
+            <Outlet />
+          </WorkspaceContentWrapper>
+        </WorkspaceAuthWrapper>
+      </AccessGuard>
     </AuthenticationWrapper>
   );
 }

@@ -9,6 +9,7 @@
 // their role grants, in every part of the project. Admins, guests and
 // members in no role are not affected. Reading is always allowed ("view_work" is in every role).
 
+import { workspaceRoleGrants } from "./pro-rules";
 import type { TSqlLike } from "@plane/edge-sync";
 import { ROLE } from "../permissions";
 import { one, projectRole, Rejection } from "./rows";
@@ -156,16 +157,19 @@ export const checkConfiguration = (sql: TSqlLike, projectId: string, fields: TRo
 };
 
 /** Roles: named, permissions from the list (always "view_work"), members are project members. */
-const checkRoles = (sql: TSqlLike, projectId: string, value: unknown) => {
+export const checkRoles = (sql: TSqlLike, projectId: string | null, value: unknown) => {
   const bad = (reason: string): never => {
     throw new InvalidField("roles", reason);
   };
   const roles = parsed<unknown>(value, null);
   if (!Array.isArray(roles) || roles.length > 30) bad("must be a list of at most 30 roles");
-  // agile_policy.py: only active project members (not admins or guests) can be given a role.
+  // agile_policy.py: only active members (not admins or guests) can be given a role. A role without a
+  // project is for the whole workspace (pro-rules.ts).
   const allowed = new Set(
-    sql
-      .exec("SELECT user_id FROM project_members WHERE project_id = ? AND role = ?", projectId, ROLE.MEMBER)
+    (projectId === null
+      ? sql.exec("SELECT user_id FROM members WHERE role = ?", ROLE.MEMBER)
+      : sql.exec("SELECT user_id FROM project_members WHERE project_id = ? AND role = ?", projectId, ROLE.MEMBER)
+    )
       .toArray()
       .map((row) => String(row.user_id))
   );
@@ -250,7 +254,8 @@ export const projectRoleGrants = (sql: TSqlLike, userId: string, projectId: stri
   if (projectRole(sql, userId, projectId) !== ROLE.MEMBER) return null;
   const config = one(sql, "SELECT roles FROM agile_configs WHERE project_id = ?", projectId);
   const role = parsed<TRole[]>(config?.roles ?? "[]", []).find((r) => r.members.includes(userId));
-  return role ? new Set(role.permissions) : null;
+  // A role given in the project wins over one for the whole workspace.
+  return role ? new Set(role.permissions) : workspaceRoleGrants(sql, userId);
 };
 
 /** Refuses the operation when the actor's custom role does not grant what it needs. */

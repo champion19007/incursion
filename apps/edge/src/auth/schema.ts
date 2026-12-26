@@ -470,4 +470,22 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 24,
+    name: "proved domains and access rules",
+    up: (sql) => {
+      // A domain a workspace proved by a DNS record: only then may its single sign-on or directory
+      // vouch for addresses there. access_rules marks a workspace whose rules (src/pro.ts) must be asked.
+      sql.exec(`
+        CREATE TABLE domain_proofs (
+          workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+          domain TEXT NOT NULL,
+          proved_at INTEGER NOT NULL,
+          PRIMARY KEY (workspace_id, domain)
+        ) STRICT;
+        CREATE INDEX domain_proofs_domain ON domain_proofs(domain);
+        ALTER TABLE workspaces ADD COLUMN access_rules INTEGER NOT NULL DEFAULT 0;
+      `);
+    },
+  },
 ];

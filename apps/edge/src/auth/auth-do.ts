@@ -19,6 +19,8 @@ import { R2_CEILINGS, type TR2WriteKind } from "../r2";
 import { fail, migrate, ok, type TResult } from "../sql";
 import { seal, unseal } from "../seal";
 import { DOMAIN, PUBLIC_EMAIL_DOMAINS } from "./domains";
+import { isIssuer, normaliseIssuer } from "./oidc";
+import { hasPro } from "../pro";
 import { googleEnabled, refreshAccessToken } from "./google";
 import { createMailer, MailNotConfiguredError, type TMail, type TMailer } from "./mailer";
 import { DEFAULT_PBKDF2_ITERATIONS, hashPassword, isAcceptablePassword, needsRehash, verifyPassword } from "./password";
@@ -77,7 +79,7 @@ export type TSession = {
   expiresAt: number;
 };
 /** These ask for their own second step, so Incursion does not ask for a code after them. */
-const PROVIDERS: ReadonlySet<TSession["method"]> = new Set(["google", "github", "gitlab"]);
+const PROVIDERS: ReadonlySet<TSession["method"]> = new Set(["google", "github", "gitlab", "sso"]);
 export type TWorkspaceRef = { id: string; slug: string; name: string };
 export type TWorkspaceMode = "startup" | "combined" | "enterprise";
 export const WORKSPACE_MODES: readonly TWorkspaceMode[] = ["startup", "combined", "enterprise"];
@@ -634,6 +636,7 @@ export class AuthDO extends DurableObject<Env> {
       )
       .toArray()[0];
     if (failures && failures.locked_until > t) return fail(429, "too_many_attempts");
+    if (await this.ssoRequired(input.email)) return fail(403, "sso_required");
 
     const row = this.userByEmail(input.email);
     // Unknown address: still spend the hashing time so response timing does not reveal accounts.
@@ -855,6 +858,7 @@ export class AuthDO extends DurableObject<Env> {
     clientIp?: string;
   }): Promise<TResult<null>> {
     if (!this.allowIp("magicLink", input.clientIp)) return fail(429, "rate_limited");
+    if (await this.ssoRequired(input.email)) return fail(403, "sso_required");
     const t = now();
     const recent = this.sql
       .exec<{ n: number }>(
@@ -910,6 +914,7 @@ export class AuthDO extends DurableObject<Env> {
       )
       .toArray()[0];
     if (!link || link.used_at !== null || link.expires_at < t) return fail(400, "invalid_or_expired_link");
+    if (await this.ssoRequired(link.email)) return fail(403, "sso_required");
     // Before the link is used up, so it still works while the person looks for their code.
     const owner = this.userByEmail(link.email);
     const checked = owner ? await this.checkCode(owner.id, input.code) : ok(null);
@@ -958,10 +963,11 @@ export class AuthDO extends DurableObject<Env> {
   }
 
   /** An identity provider vouched for this email: sign that person in, or create them if allowed. */
-  private signInWithVerifiedEmail(
+  private async signInWithVerifiedEmail(
     input: TProviderSignIn,
     method: "google" | "github" | "gitlab"
-  ): TResult<{ user: TUser; session: TSession; created: boolean }> {
+  ): Promise<TResult<{ user: TUser; session: TSession; created: boolean }>> {
+    if (await this.ssoRequired(input.email)) return fail(403, "sso_required");
     let row = this.userByEmail(input.email);
     let created = false;
     if (!row) {
@@ -1796,6 +1802,199 @@ export class AuthDO extends DurableObject<Env> {
     );
   }
 
+  // Single sign-on (OpenID Connect)
+
+  /** A workspace's SSO settings, without the secret. */
+  async ssoConnection(workspaceId: string) {
+    const row = this.sql
+      .exec<{ issuer: string; client_id: string; enforced: number }>(
+        "SELECT issuer, client_id, enforced FROM sso_connections WHERE workspace_id = ?",
+        workspaceId
+      )
+      .toArray()[0];
+    return row
+      ? { configured: true as const, issuer: row.issuer, client_id: row.client_id, enforced: row.enforced === 1 }
+      : { configured: false as const };
+  }
+
+  /** Saves a workspace's SSO settings (the caller checked the actor is an admin). A blank secret keeps the old one. */
+  async setSsoConnection(workspaceId: string, actorId: string, input: Record<string, unknown>): Promise<TResult<null>> {
+    const issuer = normaliseIssuer(String(input.issuer ?? ""));
+    const clientId = String(input.client_id ?? "")
+      .trim()
+      .slice(0, 500);
+    const secret = typeof input.client_secret === "string" ? input.client_secret.trim() : "";
+    const enforced = input.enforced === true;
+    if (!isIssuer(issuer)) return fail(400, "invalid_issuer");
+    if (!clientId) return fail(400, "client_id_required");
+    const existing =
+      this.sql.exec("SELECT 1 FROM sso_connections WHERE workspace_id = ?", workspaceId).toArray().length > 0;
+    if (!secret && !existing) return fail(400, "client_secret_required");
+    if (enforced && this.provedDomains(workspaceId).length === 0) return fail(400, "proved_domain_required");
+    const t = now();
+    if (existing && !secret) {
+      this.sql.exec(
+        "UPDATE sso_connections SET issuer = ?, client_id = ?, enforced = ?, updated_by = ?, updated_at = ? WHERE workspace_id = ?",
+        issuer,
+        clientId,
+        enforced ? 1 : 0,
+        actorId,
+        t,
+        workspaceId
+      );
+    } else {
+      const sealed = await seal(this.env, "sso-secret:v1", workspaceId, secret.slice(0, 2000));
+      this.sql.exec(
+        `INSERT INTO sso_connections (workspace_id, issuer, client_id, client_secret, enforced, updated_by, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(workspace_id) DO UPDATE SET issuer = excluded.issuer, client_id = excluded.client_id,
+           client_secret = excluded.client_secret, enforced = excluded.enforced, updated_by = excluded.updated_by,
+           updated_at = excluded.updated_at`,
+        workspaceId,
+        issuer,
+        clientId,
+        sealed,
+        enforced ? 1 : 0,
+        actorId,
+        t
+      );
+    }
+    return ok(null);
+  }
+
+  /** The approved domains this workspace proved it controls (index.ts checked the DNS record). */
+  provedDomains(workspaceId: string): string[] {
+    return this.sql
+      .exec<{ domain: string }>("SELECT domain FROM domain_proofs WHERE workspace_id = ? ORDER BY domain", workspaceId)
+      .toArray()
+      .map((row) => row.domain);
+  }
+
+  async proveDomain(workspaceId: string, domain: string): Promise<TResult<null>> {
+    if (!(await this.workspaceDomains(workspaceId)).includes(domain)) return fail(400, "approved_domain_required");
+    this.sql.exec(
+      "INSERT OR IGNORE INTO domain_proofs (workspace_id, domain, proved_at) VALUES (?, ?, ?)",
+      workspaceId,
+      domain,
+      now()
+    );
+    return ok(null);
+  }
+
+  async deleteSsoConnection(workspaceId: string): Promise<void> {
+    this.sql.exec("DELETE FROM sso_connections WHERE workspace_id = ?", workspaceId);
+  }
+
+  /** The workspace whose SSO covers an address (by the domains it proved), if any. */
+  async ssoForEmail(
+    email: string
+  ): Promise<{ workspaceId: string; slug: string; issuer: string; clientId: string } | null> {
+    return (
+      this.sql
+        .exec<{ workspaceId: string; slug: string; issuer: string; clientId: string }>(
+          `SELECT s.workspace_id AS workspaceId, w.slug, s.issuer, s.client_id AS clientId
+           FROM sso_connections s JOIN domain_proofs d ON d.workspace_id = s.workspace_id
+           JOIN workspaces w ON w.id = s.workspace_id WHERE d.domain = ? ORDER BY d.proved_at LIMIT 1`,
+          emailDomain(email)
+        )
+        .toArray()[0] ?? null
+    );
+  }
+
+  /** The client secret, for the callback's token exchange only. */
+  async ssoClientSecret(workspaceId: string): Promise<string | null> {
+    const row = this.sql
+      .exec<{ client_secret: string }>("SELECT client_secret FROM sso_connections WHERE workspace_id = ?", workspaceId)
+      .toArray()[0];
+    return row ? unseal(this.env, "sso-secret:v1", workspaceId, row.client_secret) : null;
+  }
+
+  /**
+   * Whether an address must sign in through its workspace's SSO: enforced SSO covers its domain.
+   * The workspace's owner is exempt, so a broken provider setup cannot lock the workspace out.
+   */
+  private async ssoRequired(email: string): Promise<boolean> {
+    const rows = this.sql
+      .exec<{ id: string; owner_id: string }>(
+        `SELECT w.id, w.owner_id FROM sso_connections s JOIN domain_proofs d ON d.workspace_id = s.workspace_id
+         JOIN workspaces w ON w.id = s.workspace_id WHERE s.enforced = 1 AND d.domain = ?`,
+        emailDomain(email)
+      )
+      .toArray();
+    if (rows.length === 0) return false;
+    const user = this.userByEmail(email);
+    if (rows.some((row) => user && row.owner_id === user.id)) return false;
+    return (await Promise.all(rows.map((row) => hasPro(this.env, row.id, "sso")))).includes(true);
+  }
+
+  /**
+   * Signs in someone the workspace's provider vouched for: their address must be at a domain the
+   * workspace proved by DNS, or any member could vouch for a colleague. Their account is made on first use (whatever ALLOW_SIGNUP says).
+   */
+  async signInWithSso(input: {
+    workspaceId: string;
+    email: string;
+    name: string;
+  }): Promise<TResult<{ user: TUser; session: TSession; created: boolean }>> {
+    if (!this.provedDomains(input.workspaceId).includes(emailDomain(input.email)))
+      return fail(403, "domain_not_proved");
+    let row = this.userByEmail(input.email);
+    let created = false;
+    if (!row) {
+      row = this.insertUser(input.email, input.name.trim().slice(0, 80) || displayNameFromEmail(input.email), null);
+      created = true;
+    }
+    row = this.addressProved(row);
+    return ok({ user: toUser(row), session: this.createSession(row.id, "sso"), created });
+  }
+
+  // SCIM
+
+  /** Makes (or replaces) a workspace's SCIM token and returns it once. */
+  async createScimToken(workspaceId: string): Promise<string> {
+    const token = randomToken(32);
+    this.sql.exec(
+      `INSERT INTO scim_tokens (workspace_id, token_hash, created_at) VALUES (?, ?, ?)
+       ON CONFLICT(workspace_id) DO UPDATE SET token_hash = excluded.token_hash, created_at = excluded.created_at`,
+      workspaceId,
+      await sha256Hex(token),
+      now()
+    );
+    return token;
+  }
+
+  async deleteScimToken(workspaceId: string): Promise<void> {
+    this.sql.exec("DELETE FROM scim_tokens WHERE workspace_id = ?", workspaceId);
+  }
+
+  async hasScimToken(workspaceId: string): Promise<boolean> {
+    return this.sql.exec("SELECT 1 FROM scim_tokens WHERE workspace_id = ?", workspaceId).toArray().length > 0;
+  }
+
+  async checkScimToken(workspaceId: string, token: string): Promise<boolean> {
+    const row = this.sql
+      .exec<{ token_hash: string }>("SELECT token_hash FROM scim_tokens WHERE workspace_id = ?", workspaceId)
+      .toArray()[0];
+    return !!row && row.token_hash === (await sha256Hex(token));
+  }
+
+  /** A directory provisions someone: their account (no password; they sign in through SSO or an email link). */
+  async scimUser(email: string, name: string): Promise<TUser> {
+    const row =
+      this.userByEmail(email) ?? this.insertUser(email, name.trim().slice(0, 80) || displayNameFromEmail(email), null);
+    return toUser(row);
+  }
+
+  async userForScim(userId: string): Promise<TUser | null> {
+    const row = this.userById(userId);
+    return row ? toUser(row) : null;
+  }
+
+  /** A directory deactivated someone: every session of theirs ends. */
+  async revokeAllSessions(userId: string): Promise<void> {
+    this.endSessions("user_id = ?", userId);
+  }
+
   // Approved domains
 
   async workspaceDomains(workspaceId: string): Promise<string[]> {
@@ -1837,6 +2036,10 @@ export class AuthDO extends DurableObject<Env> {
           now()
         );
       }
+      this.sql.exec(
+        "DELETE FROM domain_proofs WHERE workspace_id = ?1 AND domain NOT IN (SELECT domain FROM workspace_domains WHERE workspace_id = ?1)",
+        workspaceId
+      );
     });
     return ok(domains.toSorted());
   }
@@ -2197,6 +2400,18 @@ export class AuthDO extends DurableObject<Env> {
   /** Asked before an address that names a workspace by id wakes it: waking a made-up id would create a database. */
   async workspaceExists(workspaceId: string): Promise<boolean> {
     return this.sql.exec("SELECT 1 FROM workspaces WHERE id = ?", workspaceId).toArray().length > 0;
+  }
+
+  /** The id of a workspace that has access rules (src/pro.ts), or null. */
+  workspaceWithRules(slug: string): string | null {
+    const row = this.sql
+      .exec<{ id: string }>("SELECT id FROM workspaces WHERE slug = ? AND access_rules = 1", slug)
+      .toArray()[0];
+    return row?.id ?? null;
+  }
+
+  setAccessRules(workspaceId: string, on: boolean): void {
+    this.sql.exec("UPDATE workspaces SET access_rules = ? WHERE id = ?", on ? 1 : 0, workspaceId);
   }
 
   async resolveWorkspace(slug: string): Promise<TWorkspaceRef | null> {

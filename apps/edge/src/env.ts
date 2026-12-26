@@ -3,6 +3,7 @@
 
 import type { AuthDO } from "./auth/auth-do";
 import type { TCustomersService } from "./customers";
+import type { TProService } from "./pro";
 import type { WorkspaceDO } from "./workspace/workspace-do";
 
 export interface Env {
@@ -16,6 +17,8 @@ export interface Env {
   ASSETS?: Fetcher;
   /** Customer requests (Incursion Pro), a Worker on the same account; without it the app has none (src/customers.ts). */
   CUSTOMERS?: TCustomersService;
+  /** Incursion Pro's licenses and access rules, from the same service; without it every Pro feature is off (src/pro.ts). */
+  PRO?: TProService;
 
   /** Public origin of the app, e.g. https://app.example.com (used for cookies, links, Origin checks). */
   APP_ORIGIN: string;

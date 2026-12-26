@@ -67,7 +67,7 @@ import { SyncEngine, type TCommitted } from "./sync/engine";
 import { nextSortOrder, projectRole, snapshotFor, type TRow } from "./sync/model";
 import { snapshotWrites } from "./sync/snapshots";
 import { digestsFor, digestsOf, DIGEST_DELAY_MS } from "./email-digest";
-import { chatRequest, isChatUrl, isSlackWorthy, openSlackUrl, sealSlackUrl, slackLines } from "./slack";
+import { chatRequest, isChatUrl, isSlackWorthy, openSlackUrl, sealSlackUrl, slackEscape, slackLines } from "./slack";
 import {
   checkWebhookUrl,
   eventsOf,
@@ -85,6 +85,21 @@ import { applyDelivery, hookAnswer, hookRowId, normalize, sha256Hex, type THookR
 import { CATCH_UP_CHUNK, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
 import { nextLoopDueMs } from "./sync/automation";
 import { computeNextRunAt, dueRecurringRules, nextRecurringDueMs, resolveRecurringStateId } from "./sync/recurrence";
+import { followers } from "./sync/notifications";
+import { dueSlaAlerts, nextSlaAlertMs } from "./sync/sla-alerts";
+import { checkRoles } from "./sync/agile";
+import { InvalidField } from "./sync/validate";
+import {
+  approvals,
+  includes,
+  PRO_APPROVALS,
+  PRO_FEATURES,
+  PRO_ROLES,
+  workspaceRoles,
+  writeSetting,
+  type TApprovals,
+  type TWorkspaceRole,
+} from "./sync/pro-rules";
 import { CLIENT_SCHEMA_VERSION, TABLE, type TOpType } from "@plane/edge-sync";
 import {
   formatRestRow,
@@ -161,6 +176,16 @@ const count = (keys: string[]) => {
 /** Text for HTML: the three characters that matter. */
 const escapeText = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
+export type TAuditEntry = {
+  seq: number;
+  actor: string;
+  action: string;
+  entity: string;
+  entity_id: string;
+  project: string | null;
+  fields: string[];
+  at: number;
+};
 export type TRoadmapModule = {
   id: string;
   name: string;
@@ -415,6 +440,43 @@ export class WorkspaceDO extends DurableObject<Env> {
     return ok(null);
   }
 
+  /**
+   * A directory (SCIM) deactivated or removed someone: they leave the workspace. The last admin
+   * stays, so the workspace always has someone who can manage it.
+   */
+  async removeMemberBySystem(userId: string): Promise<TResult<null>> {
+    const role = this.roleOf(userId);
+    if (role === null) return ok(null);
+    if (role === ROLE.ADMIN && this.adminCount() <= 1) return fail(409, "last_admin");
+    this.removeFromProjects("system", userId);
+    this.sql.exec("DELETE FROM members WHERE user_id = ?", userId);
+    this.disconnectUser(userId, "removed");
+    await this.pushMemberIndex();
+    return ok(null);
+  }
+
+  /**
+   * Whether this workspace's directory (SCIM) may see or change a person: a member now, or someone
+   * it provisioned before (its actions are in the security log, by email). Anyone else is another
+   * workspace's business.
+   */
+  scimStatus(userId: string, email: string): "member" | "former" | null {
+    if (this.roleOf(userId) !== null) return "member";
+    const provisioned = this.sql
+      .exec("SELECT 1 FROM security_events WHERE actor_id = 'scim' AND detail = ? LIMIT 1", email)
+      .toArray();
+    return provisioned.length > 0 ? "former" : null;
+  }
+
+  /** Members as a directory sees them (SCIM). */
+  scimMembers() {
+    return this.sql
+      .exec<{ user_id: string; email: string; display_name: string; role: number }>(
+        "SELECT user_id, email, display_name, role FROM members ORDER BY joined_at"
+      )
+      .toArray();
+  }
+
   async leave(actorId: string): Promise<TResult<null>> {
     const check = canLeave(this.roleOf(actorId), this.adminCount());
     if (check) return denied(check);
@@ -501,7 +563,127 @@ export class WorkspaceDO extends DurableObject<Env> {
       if (op.entity === "intake_item" && "snoozed_till" in op.fields) void this.setNextAlarm();
       if (op.entity === "recurring_work_item") void this.wakeForRecurring();
     }
+    if (result.kind === "rejected" && result.code === "approval_required" && op.type === "update")
+      this.askApprovers(actorId, op.entityId, String(op.fields.state_id));
     return result;
+  }
+
+  // Incursion Pro (sync/pro-rules.ts)
+
+  /** Copies what the plan includes from the Pro service. */
+  setProFeatures(features: readonly string[]): void {
+    const had = includes(this.sql, "sla");
+    writeSetting(this.sql, PRO_FEATURES, JSON.stringify(features));
+    if (includes(this.sql, "sla") !== had) void this.setNextAlarm();
+  }
+
+  /** Tells the approvers of a state that someone wants to move a work item there, once a day at most. */
+  private askApprovers(actorId: string, itemId: string, stateId: string) {
+    const item = this.sql
+      .exec<{ project_id: string }>("SELECT project_id FROM work_items WHERE id = ?", itemId)
+      .toArray()[0];
+    const state = this.sql.exec<{ name: string }>("SELECT name FROM states WHERE id = ?", stateId).toArray()[0];
+    if (!item || !state) return;
+    const at = now();
+    const asked = new Set(
+      this.sql
+        .exec<{ receiver_id: string }>(
+          "SELECT receiver_id FROM notifications WHERE work_item_id = ? AND actor_id = ? AND field = 'approval' AND new_value = ? AND created_at > ?",
+          itemId,
+          actorId,
+          state.name,
+          at - 86_400
+        )
+        .toArray()
+        .map((row) => row.receiver_id)
+    );
+    this.deliver(
+      (approvals(this.sql)[stateId] ?? [])
+        .filter((userId) => !asked.has(userId) && projectRole(this.sql, userId, item.project_id) !== null)
+        .map((receiverId) =>
+          this.sync.commitSystem(
+            actorId,
+            "notification",
+            "create",
+            crypto.randomUUID(),
+            {
+              project_id: item.project_id,
+              receiver_id: receiverId,
+              work_item_id: itemId,
+              actor_id: actorId,
+              new_value: state.name,
+              old_value: null,
+              comment_id: null,
+              read_at: null,
+              archived_at: null,
+              field: "approval",
+              verb: "requested",
+              is_mention: 0,
+              created_by: actorId,
+              created_at: at,
+              updated_at: at,
+            },
+            item.project_id,
+            receiverId
+          )
+        )
+    );
+  }
+
+  /** Workspace-wide roles, for admins. */
+  proRoles(actorId: string): TResult<TWorkspaceRole[]> {
+    return this.roleOf(actorId) === ROLE.ADMIN ? ok(workspaceRoles(this.sql)) : fail(403, "admin_required");
+  }
+
+  setProRoles(actorId: string, roles: unknown): TResult<TWorkspaceRole[]> {
+    if (this.roleOf(actorId) !== ROLE.ADMIN) return fail(403, "admin_required");
+    try {
+      writeSetting(this.sql, PRO_ROLES, checkRoles(this.sql, null, JSON.stringify(roles)));
+    } catch (error) {
+      if (error instanceof InvalidField) return fail(400, error.message);
+      throw error;
+    }
+    this.recordSecurityEvent(
+      actorId,
+      "Changed workspace roles",
+      workspaceRoles(this.sql)
+        .map((r) => r.name)
+        .join(", ")
+    );
+    return ok(workspaceRoles(this.sql));
+  }
+
+  /** The approval steps of a project's states; any member of the project may see them. */
+  projectApprovals(actorId: string, projectId: string): TResult<TApprovals> {
+    if (projectRole(this.sql, actorId, projectId) === null) return fail(404, "project_not_found");
+    const all = approvals(this.sql);
+    const ids = this.stateIds(projectId);
+    return ok(Object.fromEntries(Object.entries(all).filter(([stateId]) => ids.has(stateId))));
+  }
+
+  /** Sets who approves a move into one state; nobody removes the step. */
+  setApproval(actorId: string, projectId: string, stateId: string, approvers: unknown): TResult<TApprovals> {
+    if (projectRole(this.sql, actorId, projectId) !== ROLE.ADMIN) return fail(403, "admin_required");
+    if (!this.stateIds(projectId).has(stateId)) return fail(404, "state_not_found");
+    if (!Array.isArray(approvers) || approvers.length > 50) return fail(400, "invalid_approvers");
+    const ids = [...new Set(approvers.map(String))];
+    if (!ids.every((id) => (projectRole(this.sql, id, projectId) ?? 0) >= ROLE.MEMBER))
+      return fail(400, "invalid_approvers");
+    const all = approvals(this.sql);
+    if (ids.length) all[stateId] = ids;
+    else delete all[stateId];
+    writeSetting(this.sql, PRO_APPROVALS, JSON.stringify(all));
+    this.recordSecurityEvent(actorId, "Changed an approval step", `${ids.length} approvers`);
+    return this.projectApprovals(actorId, projectId);
+  }
+
+  private stateIds(projectId: string) {
+    return new Set(
+      this.sql
+        .exec<{ id: string }>("SELECT id FROM states WHERE project_id = ?", projectId)
+        .toArray()
+        .map((row) => row.id)
+    );
   }
 
   private removeFromProjects(actorId: string, userId: string) {
@@ -865,6 +1047,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     this.wakeupSnoozedIntake();
     this.runLoops(nowMs);
     this.runRecurring(nowMs);
+    this.runSla(nowMs);
     if (dailyDue) {
       this.sync.compact();
       dropOrphanContents(this.sql);
@@ -875,6 +1058,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (digestDue && digestDue <= nowMs) await this.sendDigests();
     if (dailyDue) {
       this.dailySnapshots();
+      if (workspace && this.env.PRO) this.setProFeatures(await this.env.PRO.features(workspace.id));
       await this.dailyBackup();
       await this.refreshDiscover();
       await this.deleteOldExports();
@@ -897,7 +1081,80 @@ export class WorkspaceDO extends DurableObject<Env> {
     const snoozeDue = earliestSnooze > 0 ? earliestSnooze * 1000 : Number.POSITIVE_INFINITY;
     const loopDue = nextLoopDueMs(this.sql) ?? Number.POSITIVE_INFINITY;
     const recurringDue = nextRecurringDueMs(this.sql) ?? Number.POSITIVE_INFINITY;
-    await this.ctx.storage.setAlarm(Math.min(daily, digest, snoozeDue, loopDue, recurringDue));
+    const slaDue = (includes(this.sql, "sla") && nextSlaAlertMs(this.sql, now())) || Number.POSITIVE_INFINITY;
+    await this.ctx.storage.setAlarm(Math.min(daily, digest, snoozeDue, loopDue, recurringDue, slaDue));
+  }
+
+  /**
+   * SLA lines crossed since the last alert: each follower of the item (creator, assignees,
+   * commenters, watchers) still in the project gets a notification, which also reaches the email
+   * digest, and the project's Slack channels get a line. Each alert goes out once per clock.
+   */
+  runSla(nowMs = Date.now()) {
+    if (!includes(this.sql, "sla")) return;
+    const nowSeconds = Math.floor(nowMs / 1000);
+    for (const alert of dueSlaAlerts(this.sql, nowSeconds)) {
+      const item = this.sql.exec("SELECT * FROM work_items WHERE id = ?", alert.itemId).toArray()[0];
+      if (!item) continue;
+      const members = new Set(
+        this.sql
+          .exec<{ user_id: string }>("SELECT user_id FROM project_members WHERE project_id = ?", alert.projectId)
+          .toArray()
+          .map((row) => row.user_id)
+      );
+      const verb = alert.level === 2 ? "breached" : "at_risk";
+      this.deliver(
+        [...followers(this.sql, item)]
+          .filter((userId) => members.has(userId))
+          .map((receiverId) =>
+            this.sync.commitSystem(
+              "system",
+              "notification",
+              "create",
+              crypto.randomUUID(),
+              {
+                project_id: alert.projectId,
+                receiver_id: receiverId,
+                work_item_id: alert.itemId,
+                actor_id: "system",
+                new_value: alert.summary,
+                old_value: null,
+                comment_id: null,
+                read_at: null,
+                archived_at: null,
+                field: "sla",
+                verb,
+                is_mention: 0,
+                created_by: "system",
+                created_at: nowSeconds,
+                updated_at: nowSeconds,
+              },
+              alert.projectId,
+              receiverId
+            )
+          )
+      );
+      this.sql.exec(
+        "INSERT INTO sla_alerts (work_item_id, started_at, level) VALUES (?, ?, ?) ON CONFLICT(work_item_id) DO UPDATE SET started_at = excluded.started_at, level = excluded.level",
+        alert.itemId,
+        alert.startedAt,
+        alert.level
+      );
+      this.postSlaToSlack(
+        alert.projectId,
+        alert.itemId,
+        alert.level === 2 ? "missed its SLA" : "is at risk of missing its SLA",
+        alert.summary
+      );
+    }
+  }
+
+  /** A work item whose SLA clock (re)started may cross a line before the alarm: wake for it. */
+  private async wakeForSla() {
+    const due = nextSlaAlertMs(this.sql, now());
+    if (due === null) return;
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || current > due) await this.ctx.storage.setAlarm(due);
   }
 
   /** Runs the scheduled automation rules (loops) that are due. */
@@ -1184,6 +1441,30 @@ export class WorkspaceDO extends DurableObject<Env> {
       // ponytail: one post per change batch; Slack allows about one a second per webhook, so a
       // burst of separate changes may be throttled. Queue and merge if that shows up.
       if (text) this.ctx.waitUntil(this.postToSlack(hook.id, hook.project_id, hook.value, text));
+    }
+  }
+
+  /** One SLA line to the Slack connections of the item's project. */
+  private postSlaToSlack(projectId: string, itemId: string, what: string, summary: string) {
+    const workspace = this.workspace();
+    const item = this.sql
+      .exec<{ name: string; sequence_id: number; identifier: string }>(
+        "SELECT w.name, w.sequence_id, p.identifier FROM work_items w JOIN projects p ON p.id = w.project_id WHERE w.id = ?",
+        itemId
+      )
+      .toArray()[0];
+    if (!workspace || !item) return;
+    const reference = `${item.identifier}-${item.sequence_id}`;
+    const url = `${new URL(this.env.APP_ORIGIN).origin}/${workspace.slug}/browse/${reference}`;
+    const text = `:rotating_light: <${url}|${slackEscape(`${reference} ${item.name}`)}> ${what} (${slackEscape(summary)})`;
+    for (const hook of this.sql
+      .exec<{ id: string; value: string }>(
+        `SELECT i.id, s.value FROM agile_integrations i JOIN integration_secrets s ON s.integration_id = i.id
+         WHERE i.provider = 'slack' AND i.is_active = 1 AND i.project_id = ?`,
+        projectId
+      )
+      .toArray()) {
+      this.ctx.waitUntil(this.postToSlack(hook.id, projectId, hook.value, text));
     }
   }
 
@@ -2305,6 +2586,67 @@ export class WorkspaceDO extends DurableObject<Env> {
     return ok(null);
   }
 
+  /**
+   * Workspace settings > Audit log (admins): who changed what and when, newest first, from the sync
+   * log (kept 30 days). Field names only, not their values; people's own rows and rows the server
+   * derives from a change (activity history, snapshots, deliveries) are left out.
+   */
+  auditLog(
+    actorId: string,
+    before: number | null,
+    filter: { actor?: string; entity?: string; project?: string } = {}
+  ): TResult<{ entries: TAuditEntry[]; more: boolean }> {
+    if (this.roleOf(actorId) !== ROLE.ADMIN) return fail(403, "admin_required");
+    const rows = this.sql
+      .exec<{
+        seq: number;
+        actor_id: string;
+        type: string;
+        entity: string;
+        entity_id: string;
+        identifier: string | null;
+        server_ts: number;
+        fields: string;
+        actor_name: string | null;
+      }>(
+        `SELECT o.seq, o.actor_id, o.type, o.entity, o.entity_id, p.identifier, o.server_ts, o.fields,
+           m.display_name AS actor_name
+         FROM oplog o LEFT JOIN projects p ON p.id = o.project_id LEFT JOIN members m ON m.user_id = o.actor_id
+         WHERE o.seq < ?1 AND o.entity NOT IN (
+           'notification', 'favorite', 'work_item_subscription',
+           'work_item_activity', 'agile_snapshot', 'agile_delivery'
+         )
+           AND (?2 = '' OR o.actor_id = ?2) AND (?3 = '' OR o.entity = ?3) AND (?4 = '' OR o.project_id = ?4)
+         ORDER BY o.seq DESC LIMIT 101`,
+        before ?? Number.MAX_SAFE_INTEGER,
+        filter.actor ?? "",
+        filter.entity ?? "",
+        filter.project ?? ""
+      )
+      .toArray();
+    const entries = rows.slice(0, 100).map((row) => {
+      let fields: string[] = [];
+      try {
+        fields = Object.keys(JSON.parse(row.fields) as Record<string, unknown>).filter(
+          (field) => !["created_at", "updated_at", "created_by", "updated_by", "sla_started_at"].includes(field)
+        );
+      } catch {
+        // An unreadable entry still shows who did what.
+      }
+      return {
+        seq: row.seq,
+        actor: row.actor_id === "system" ? "System" : (row.actor_name ?? "Former member"),
+        action: row.type,
+        entity: row.entity,
+        entity_id: row.entity_id,
+        project: row.identifier,
+        fields,
+        at: Math.floor(row.server_ts / 1000),
+      };
+    });
+    return ok({ entries, more: rows.length > 100 });
+  }
+
   /** Notes a change to how people join or sign in (index.ts), for the audit log. */
   recordSecurityEvent(actorId: string, action: string, detail = ""): void {
     const t = Date.now();
@@ -2316,6 +2658,28 @@ export class WorkspaceDO extends DurableObject<Env> {
       t
     );
     this.sql.exec("DELETE FROM security_events WHERE at < ?", t - 365 * 24 * 60 * 60 * 1000);
+  }
+
+  securityEvents(
+    actorId: string
+  ): TResult<{ events: { actor: string; action: string; detail: string; at: number }[] }> {
+    if (this.roleOf(actorId) !== ROLE.ADMIN) return fail(403, "admin_required");
+    const rows = this.sql
+      .exec<{ id: number; actor_id: string; action: string; detail: string; at: number; actor_name: string | null }>(
+        `SELECT e.id, e.actor_id, e.action, e.detail, e.at, m.display_name AS actor_name
+         FROM security_events e LEFT JOIN members m ON m.user_id = e.actor_id
+         ORDER BY e.id DESC LIMIT 500`
+      )
+      .toArray();
+    return ok({
+      events: rows.map((row) => ({
+        id: row.id,
+        actor: row.actor_id === "scim" ? "Directory (SCIM)" : (row.actor_name ?? "Former member"),
+        action: row.action,
+        detail: row.detail,
+        at: Math.floor(row.at / 1000),
+      })),
+    });
   }
 
   /** The daily refresh of every published project's Discover entry. */
@@ -3075,6 +3439,8 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (committed.some((c) => c.op.entity === "notification")) void this.scheduleDigest();
     this.notifyPush(committed.map((c) => c.op));
     if (committed.some((c) => c.op.entity === "automation_rule")) void this.wakeForLoops();
+    if (committed.some((c) => c.op.entity === "work_item" && typeof c.op.fields.sla_started_at === "number"))
+      void this.wakeForSla();
     if (committed.some((c) => isSlackWorthy(c.op))) this.notifySlack(committed.map((c) => c.op));
     this.notifyWebhooks(committed.map((c) => c.op));
     this.recordDescriptionVersions(committed.map((c) => c.op));

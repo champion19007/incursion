@@ -310,6 +310,18 @@ export const coreRoutes: RouteConfigEntry[] = [
             "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/integrations/page.tsx"
           ),
           route(
+            ":workspaceSlug/settings/plan",
+            "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/plan/page.tsx"
+          ),
+          route(
+            ":workspaceSlug/settings/roles",
+            "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/roles/page.tsx"
+          ),
+          route(
+            ":workspaceSlug/settings/audit-log",
+            "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/audit-log/page.tsx"
+          ),
+          route(
             ":workspaceSlug/settings/imports",
             "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/imports/page.tsx"
           ),
@@ -365,6 +377,10 @@ export const coreRoutes: RouteConfigEntry[] = [
             route(
               ":workspaceSlug/settings/projects/:projectId/estimates",
               "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/estimates/page.tsx"
+            ),
+            route(
+              ":workspaceSlug/settings/projects/:projectId/slas",
+              "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/slas/page.tsx"
             ),
             // Project Automations
             layout("./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/automations/layout.tsx", [

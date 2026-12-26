@@ -101,71 +101,148 @@ const clientSetups = (url: string): { key: string; name?: string; setups: TSetup
   ];
 };
 
+/** Links that add Incursion to a tool, which then sends the person to our sign-in. In each tool's own format. */
+export const connectLinks = (url: string) => ({
+  claude: `https://claude.ai/customize/connectors?${new URLSearchParams({ modal: "add-custom-connector", connectorName: "Incursion", connectorUrl: url })}`,
+  cursor: `cursor://anysphere.cursor-deeplink/mcp/install?name=incursion&config=${encodeURIComponent(btoa(JSON.stringify({ url })))}`,
+  vscode: `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: "incursion", type: "http", url }))}`,
+  chatgpt: "https://chatgpt.com/plugins",
+});
+
+/** Same base as the rest of the API: the app may be served from another host than the API. */
+const addressOf = (readOnly: boolean) =>
+  new URL(readOnly ? "/api/v1/mcp/readonly" : "/api/v1/mcp", API_BASE_URL || window.location.origin).href;
+
+const LINK =
+  "inline-flex h-8 shrink-0 items-center rounded-md border border-subtle px-3 text-body-xs-medium text-primary transition-colors hover:border-strong hover:bg-layer-1 focus-visible:border-strong";
+
+/** Connects an AI tool in a click: the tool opens with Incursion filled in, then asks the person to sign in here. */
+export function McpConnect() {
+  const { t } = useTranslation();
+  const [readOnly, setReadOnly] = useState(false);
+  const url = addressOf(readOnly);
+  const links = connectLinks(url);
+  const tools = [
+    { key: "claude", name: "Claude", href: links.claude },
+    { key: "cursor", name: "Cursor", href: links.cursor },
+    { key: "vscode", name: "VS Code", href: links.vscode },
+    { key: "chatgpt", name: "ChatGPT", href: links.chatgpt },
+  ];
+  const commands = [
+    { key: "claude_code", name: "Claude Code", text: `claude mcp add --transport http incursion ${url}` },
+    { key: "codex", name: "Codex", text: `codex mcp add incursion --url ${url}` },
+    { key: "other", name: t("account_settings.mcp.other"), text: url },
+  ];
+  return (
+    <div>
+      <ReadOnlyChoice id="mcp-connect-read-only" checked={readOnly} onChange={setReadOnly} />
+      <ul className="mt-4 divide-y divide-subtle rounded-lg border border-subtle">
+        {tools.map(({ key, name, href }) => (
+          <li key={key} className="flex items-center gap-4 p-3">
+            <div className="min-w-0 flex-1">
+              <h3 className="text-body-sm-medium text-primary">{name}</h3>
+              <p className="text-body-xs-regular text-secondary">{t(`account_settings.mcp.connect_${key}`)}</p>
+            </div>
+            <a
+              href={href}
+              className={LINK}
+              // An app's own link opens the app; a tab for it would stay empty.
+              {...(href.startsWith("https:") ? { target: "_blank", rel: "noreferrer" } : {})}
+              {...(key === "chatgpt" ? { onClick: () => void copyTextToClipboard(url).catch(() => undefined) } : {})}
+            >
+              {t(key === "chatgpt" ? "account_settings.mcp.open" : "account_settings.mcp.connect")}
+              <span className="sr-only"> {name}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-5 flex flex-col gap-5">
+        {commands.map(({ key, name, text }) => (
+          <Snippet key={key} hint={t(`account_settings.mcp.connect_${key}`)} label={name} text={text} />
+        ))}
+      </div>
+      <p className="mt-4 text-body-xs-regular text-tertiary">{t("account_settings.mcp.connect_note")}</p>
+    </div>
+  );
+}
+
+function ReadOnlyChoice({ id, checked, onChange }: { id: string; checked: boolean; onChange: (on: boolean) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="mt-3 flex items-start gap-2">
+      <Checkbox
+        id={id}
+        containerClassName="mt-0.5"
+        checked={checked}
+        onChange={() => onChange(!checked)}
+        aria-describedby={`${id}-hint`}
+      />
+      <div>
+        <label htmlFor={id} className="cursor-pointer text-body-sm-medium text-primary">
+          {t("account_settings.mcp.read_only")}
+        </label>
+        <p id={`${id}-hint`} className="text-caption-md-regular text-tertiary">
+          {t("account_settings.mcp.read_only_hint")}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /** Guides a person through connecting an AI tool to this instance's MCP address. */
 export function McpSetup() {
   const { t } = useTranslation();
   const [readOnly, setReadOnly] = useState(false);
-  // Same base as the rest of the API: the app may be served from another host than the API.
-  const path = readOnly ? "/api/v1/mcp/readonly" : "/api/v1/mcp";
-  const clients = clientSetups(new URL(path, API_BASE_URL || window.location.origin).href);
+  const clients = clientSetups(addressOf(readOnly));
 
   return (
     <section className="mt-12 border-t border-subtle pt-8">
       <h2 className="text-16 font-semibold text-primary">{t("account_settings.mcp.title")}</h2>
       <p className="mt-1 text-body-sm-regular text-secondary">{t("account_settings.mcp.description")}</p>
       <p className="mt-1 text-body-sm-regular text-tertiary">{t("account_settings.mcp.example")}</p>
+      <McpConnect />
 
-      <ol className="mt-6 flex flex-col gap-8">
-        <Step
-          number={1}
-          title={t("account_settings.mcp.step_token")}
-          hint={t("account_settings.mcp.step_token_hint")}
-        />
-        <Step
-          number={2}
-          title={t("account_settings.mcp.step_client")}
-          hint={t("account_settings.mcp.step_client_hint")}
-        >
-          <div className="mt-3 flex items-start gap-2">
-            <Checkbox
-              id="mcp-read-only"
-              containerClassName="mt-0.5"
-              checked={readOnly}
-              onChange={() => setReadOnly(!readOnly)}
-              aria-describedby="mcp-read-only-hint"
-            />
-            <div>
-              <label htmlFor="mcp-read-only" className="cursor-pointer text-body-sm-medium text-primary">
-                {t("account_settings.mcp.read_only")}
-              </label>
-              <p id="mcp-read-only-hint" className="text-caption-md-regular text-tertiary">
-                {t("account_settings.mcp.read_only_hint")}
-              </p>
-            </div>
-          </div>
-          <Tabs defaultValue="claude_code" className="mt-4 h-auto">
-            <Tabs.List>
-              {clients.map(({ key, name }) => (
-                <Tabs.Trigger key={key} value={key} className="px-2.5 whitespace-nowrap">
-                  {name ?? t("account_settings.mcp.other")}
-                </Tabs.Trigger>
-              ))}
-            </Tabs.List>
-            {clients.map(({ key, setups }) => (
-              <Tabs.Content key={key} value={key} className="mt-4 flex flex-col gap-5">
-                {setups.map(({ hint, label, text }) => (
-                  <Snippet key={hint} hint={t(`account_settings.mcp.${hint}`)} label={label} text={text} />
+      <details className="mt-8 border-t border-subtle pt-6">
+        <summary className="cursor-pointer text-body-sm-medium text-primary">
+          {t("account_settings.mcp.with_token")}
+        </summary>
+        <p className="mt-1 text-body-sm-regular text-secondary">{t("account_settings.mcp.with_token_hint")}</p>
+        <ol className="mt-6 flex flex-col gap-8">
+          <Step
+            number={1}
+            title={t("account_settings.mcp.step_token")}
+            hint={t("account_settings.mcp.step_token_hint")}
+          />
+          <Step
+            number={2}
+            title={t("account_settings.mcp.step_client")}
+            hint={t("account_settings.mcp.step_client_hint")}
+          >
+            <ReadOnlyChoice id="mcp-read-only" checked={readOnly} onChange={setReadOnly} />
+            <Tabs defaultValue="claude_code" className="mt-4 h-auto">
+              <Tabs.List>
+                {clients.map(({ key, name }) => (
+                  <Tabs.Trigger key={key} value={key} className="px-2.5 whitespace-nowrap">
+                    {name ?? t("account_settings.mcp.other")}
+                  </Tabs.Trigger>
                 ))}
-              </Tabs.Content>
-            ))}
-          </Tabs>
-        </Step>
-        <Step
-          number={3}
-          title={t("account_settings.mcp.step_check")}
-          hint={t("account_settings.mcp.step_check_hint")}
-        />
-      </ol>
+              </Tabs.List>
+              {clients.map(({ key, setups }) => (
+                <Tabs.Content key={key} value={key} className="mt-4 flex flex-col gap-5">
+                  {setups.map(({ hint, label, text }) => (
+                    <Snippet key={hint} hint={t(`account_settings.mcp.${hint}`)} label={label} text={text} />
+                  ))}
+                </Tabs.Content>
+              ))}
+            </Tabs>
+          </Step>
+          <Step
+            number={3}
+            title={t("account_settings.mcp.step_check")}
+            hint={t("account_settings.mcp.step_check_hint")}
+          />
+        </ol>
+      </details>
     </section>
   );
 }

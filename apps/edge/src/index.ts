@@ -59,7 +59,19 @@ import {
   gitlabPerson,
   type TGitLabClient,
 } from "./auth/gitlab";
-import { messagePage } from "./auth/page";
+import { CHAT_APPS, CHAT_COOKIE, chatAddress, chatAuthUrl } from "./auth/chat";
+import {
+  answerUrl,
+  checkRequest,
+  mcpChallenge,
+  oauthMetadata,
+  registerClient,
+  REQUEST_FIELDS,
+  returnsTo,
+  SCOPES,
+  type TScope,
+} from "./auth/oauth";
+import { approvalPage, messagePage } from "./auth/page";
 import { randomToken, signSessionToken, verifySessionToken } from "./auth/tokens";
 import { jwks } from "./keys";
 import type { Env } from "./env";
@@ -184,11 +196,14 @@ const sessionCache = new SessionCache<{ user: TUser; session: TSession }>(SESSIO
 const authenticate = async (
   request: Request,
   env: Env
-): Promise<{ user: TUser; session: TSession } | { user: TUser; session: null; tokenId: string }> => {
+): Promise<{ user: TUser; session: TSession } | { user: TUser; session: null; tokenId: string; scope: TScope }> => {
   const bearer = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
   if (bearer?.startsWith(API_TOKEN_PREFIX)) {
     const owner = await authStub(env).userForApiToken(bearer);
     if (!owner) throw new HttpError(401, "unauthenticated");
+    // An app approved for MCP alone gets no further than its addresses.
+    if (owner.scope !== "api" && !new URL(request.url).pathname.startsWith("/api/v1/mcp"))
+      throw new HttpError(403, "insufficient_scope");
     return { ...owner, session: null };
   }
   const claims = await verifySessionToken(bearer ?? getCookie(request, SESSION_COOKIE), env);
@@ -257,6 +272,9 @@ route("GET", "/api/auth/config", (_request, env) =>
     googleEnabled: googleEnabled(env) || onThisComputer(env),
     githubEnabled: githubEnabled(env) || onThisComputer(env),
     gitlabEnabled: gitlabEnabled(env) || onThisComputer(env),
+    // For the Integrations page: what connects with one approval here.
+    connect: { slack: CHAT_APPS.slack.client(env) !== null, discord: CHAT_APPS.discord.client(env) !== null },
+    slackAppUrl: env.SLACK_APP_URL || null,
   })
 );
 
@@ -551,6 +569,55 @@ codeSignInRoutes({
   person: async (env, code) => gitlabPerson(await exchangeGitLabCode(gitlabClient(env), env.APP_ORIGIN, code)),
   repositoriesUrl: (env, state) => gitlabRepositoriesUrl(gitlabClient(env), env.APP_ORIGIN, state),
   repositories: (env, code) => gitlabRepositories(gitlabClient(env), env.APP_ORIGIN, code),
+});
+
+// A Slack or Discord channel, connected with one approval (auth/chat.ts). It happens in a window of its
+// own, which hands the channel's address to the Integrations page that opened it.
+
+const chatApp = (env: Env, id: string | undefined) => {
+  if (id !== "slack" && id !== "discord") throw new HttpError(404, "not_found");
+  const client = CHAT_APPS[id].client(env);
+  if (!client) throw new HttpError(404, `${id}_not_configured`);
+  return { id, client, label: CHAT_APPS[id].label } as const;
+};
+const chatCookie = (env: Env, value: string, maxAge: number) =>
+  `${CHAT_COOKIE}=${value}; Path=/api/connect; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${env.APP_ORIGIN.startsWith("https://") ? "; Secure" : ""}`;
+
+route("GET", "/api/connect/:app/start", async (request, env, params) => {
+  await authenticateSession(request, env);
+  const { id, client } = chatApp(env, params.app);
+  const state = randomToken();
+  return new Response(null, {
+    status: 302,
+    headers: {
+      location: chatAuthUrl(id, client, env.APP_ORIGIN, state),
+      "set-cookie": chatCookie(env, state, OAUTH_COOKIE_SECONDS),
+    },
+  });
+});
+
+route("GET", "/api/connect/:app/callback", async (request, env, params, url) => {
+  await authenticateSession(request, env);
+  const { id, client, label } = chatApp(env, params.app);
+  const done = { "set-cookie": chatCookie(env, "", 0) };
+  const failed = (message: string, status: number) =>
+    messagePage(`Couldn't connect ${label}`, message, status, done, {
+      href: `/api/connect/${id}/start`,
+      label: `Try ${label} again`,
+    });
+  const state = getCookie(request, CHAT_COOKIE);
+  if (!state || url.searchParams.get("state") !== state)
+    return failed("This took too long, or was started in another browser. Please start again.", 400);
+  const code = url.searchParams.get("code");
+  if (!code || url.searchParams.has("error")) return failed(`No ${label} channel was chosen.`, 400);
+  let address: string;
+  try {
+    address = await chatAddress(id, client, env.APP_ORIGIN, code);
+  } catch {
+    return failed(`${label} did not confirm the channel. Please try again.`, 502);
+  }
+  const message = "The channel is on its way to Incursion. Close this window to go back.";
+  return messagePage(`${label} is connected`, message, 200, done, undefined, `connect-${id}`, address);
 });
 
 /** The repositories this person can choose from; null until they connect that account. */
@@ -2239,6 +2306,98 @@ route("DELETE", "/api/v1/workspaces/:slug/projects/:projectId/modules/:moduleId{
   return json(unwrap(await stub.restSubmitOp(user.id, "module", "delete", params.moduleId!, {})));
 });
 
+// Sign in with Incursion, for other apps (auth/oauth.ts)
+
+const readForm = async (request: Request) =>
+  new URLSearchParams(new TextDecoder().decode(await readBody(request, 32 * 1024)));
+
+route("POST", "/api/oauth/register", async (request) => {
+  const client = registerClient(await readJson<Record<string, unknown>>(request, 32 * 1024));
+  return json(
+    {
+      client_id: client.id,
+      client_name: client.name,
+      redirect_uris: client.redirects,
+      token_endpoint_auth_method: "none",
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+    },
+    { status: 201 }
+  );
+});
+
+route("GET", "/api/oauth/authorize", async (request, env, _params, url) => {
+  const caller = await authenticateSession(request, env).catch((error: unknown) => {
+    if (error instanceof HttpError && error.status === 401) return null;
+    throw error;
+  });
+  if (!caller) {
+    // Characters safeNextPath takes, so the way back survives signing in with Google too.
+    const next = `${url.pathname}?${url.searchParams.toString().replaceAll("+", "%20").replaceAll("*", "%2A")}`;
+    return new Response(null, { status: 303, headers: { location: `/?next_path=${encodeURIComponent(next)}` } });
+  }
+  const checked = await checkRequest(url.searchParams, env);
+  if ("refused" in checked) return messagePage("This app could not be connected", checked.refused, 400);
+  const { client, redirectUri, scope } = checked.request;
+  return approvalPage({
+    app: client.name,
+    returnsTo: returnsTo(redirectUri),
+    email: caller.user.email,
+    can: SCOPES[scope],
+    fields: REQUEST_FIELDS.flatMap((name) => {
+      const value = url.searchParams.get(name);
+      return value === null ? [] : [[name, value] as [string, string]];
+    }),
+  });
+});
+
+// The person's answer. Only from the page above: assertSameOrigin refuses a form on another site.
+route("POST", "/api/oauth/authorize", async (request, env) => {
+  const { user, session } = await authenticateSession(request, env);
+  const form = await readForm(request);
+  const checked = await checkRequest(form, env);
+  if ("refused" in checked) return messagePage("This app could not be connected", checked.refused, 400);
+  const { redirectUri, state } = checked.request;
+  const answer: Record<string, string> =
+    form.get("answer") === "allow"
+      ? { code: unwrap(await authStub(env).createOauthCode(user.id, session.id, checked.request)) }
+      : { error: "access_denied" };
+  return new Response(null, { status: 303, headers: { location: answerUrl(env, redirectUri, state, answer) } });
+});
+
+route("POST", "/api/oauth/token", async (request, env) => {
+  const form = await readForm(request);
+  const need = (name: string) => {
+    const value = form.get(name);
+    if (!value) throw new HttpError(400, "invalid_request", `${name} is required`);
+    return value;
+  };
+  const grant = need("grant_type");
+  if (grant !== "authorization_code" && grant !== "refresh_token") throw new HttpError(400, "unsupported_grant_type");
+  const clientId = need("client_id");
+  const tokens = unwrap(
+    grant === "authorization_code"
+      ? await authStub(env).exchangeOauthCode({
+          code: need("code"),
+          clientId,
+          redirectUri: form.get("redirect_uri"),
+          verifier: need("code_verifier"),
+        })
+      : await authStub(env).refreshOauthTokens({ refreshToken: need("refresh_token"), clientId })
+  );
+  return json({
+    access_token: tokens.accessToken,
+    token_type: "Bearer",
+    scope: tokens.scope,
+    ...(tokens.refreshToken ? { expires_in: tokens.expiresIn, refresh_token: tokens.refreshToken } : {}),
+  });
+});
+
+route("POST", "/api/oauth/revoke", async (request, env) => {
+  await authStub(env).revokeOauthToken((await readForm(request)).get("token") ?? "");
+  return new Response(null, { status: 200 });
+});
+
 // MCP (Model Context Protocol)
 
 // Streamable HTTP transport: everything goes over POST. We send no server-initiated messages and
@@ -2251,8 +2410,15 @@ for (const [path, readOnly] of [
   for (const method of ["GET", "DELETE"])
     route(method, path, () => new Response(null, { status: 405, headers: { allow: "POST" } }));
   route("POST", path, async (request, env) => {
-    const { user } = await authenticate(request, env);
-    return handleMcp(request, env, user, readOnly);
+    try {
+      const caller = await authenticate(request, env);
+      return await handleMcp(request, env, caller.user, readOnly || (!caller.session && caller.scope === "mcp:read"));
+    } catch (error) {
+      if (!(error instanceof HttpError && error.status === 401)) throw error;
+      const refused = errorResponse(error);
+      refused.headers.set("www-authenticate", mcpChallenge(env, readOnly, request.headers.has("authorization")));
+      return refused;
+    }
   });
 }
 
@@ -2559,6 +2725,15 @@ export default {
     // The public half of RSA_SIGNING_KEY, for webhook receivers (src/keys.ts).
     if (url.pathname === "/.well-known/jwks.json") {
       return Response.json(await jwks(env), {
+        headers: { "cache-control": "public, max-age=300", "access-control-allow-origin": "*" },
+      });
+    }
+    // How apps find our sign-in (auth/oauth.ts). An app tries several names here: the ones we do not
+    // have must be a plain 404, not the web app's page.
+    if (/^\/\.well-known\/(oauth|openid)-/.test(url.pathname)) {
+      const metadata = oauthMetadata(url.pathname, env);
+      return Response.json(metadata ?? { error: "not_found" }, {
+        status: metadata ? 200 : 404,
         headers: { "cache-control": "public, max-age=300", "access-control-allow-origin": "*" },
       });
     }

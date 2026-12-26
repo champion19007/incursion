@@ -92,7 +92,9 @@ export const AuthenticationWrapper = observer(function AuthenticationWrapper(pro
     else {
       if (currentUserProfile?.id && isUserOnboard) {
         const currentRedirectRoute = getWorkspaceRedirectionUrl();
-        router.push(currentRedirectRoute);
+        // A page the server draws (approving an app): the router does not know it.
+        if (currentRedirectRoute.startsWith("/api/")) window.location.replace(currentRedirectRoute);
+        else router.push(currentRedirectRoute);
         return <></>;
       } else {
         router.push("/onboarding");

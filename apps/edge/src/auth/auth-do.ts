@@ -21,9 +21,10 @@ import { googleEnabled, refreshAccessToken } from "./google";
 import { createMailer, MailNotConfiguredError, type TMail, type TMailer } from "./mailer";
 import { DEFAULT_PBKDF2_ITERATIONS, hashPassword, isAcceptablePassword, needsRehash, verifyPassword } from "./password";
 import { MAX_RECENT_ERRORS } from "../ops/diagnostics";
+import { returnsTo, type TOauthRequest, type TScope } from "./oauth";
 import { AUTH_MIGRATIONS } from "./schema";
 import { workspaceStub } from "./stub";
-import { randomToken, sha256Hex } from "./tokens";
+import { pkceChallenge, randomToken, sha256Hex } from "./tokens";
 import { isTotpKey, matchTotp, newRecoveryCode, normaliseCode, RECOVERY_CODE_COUNT } from "./totp";
 
 export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
@@ -223,6 +224,12 @@ export type TFeedback = {
 /** Personal API tokens start with this, so a request can tell them from session tokens. */
 export const API_TOKEN_PREFIX = "qq_";
 export const API_TOKEN_LIMIT = 50;
+/** An app signed in with OAuth (oauth.ts): how long its approval, token and unused connection last. */
+export const OAUTH_CODE_SECONDS = 2 * 60;
+export const OAUTH_TOKEN_SECONDS = 60 * 60;
+export const OAUTH_IDLE_SECONDS = 90 * 24 * 60 * 60;
+/** The refresh token before the current one is accepted this long; after that it means a stolen copy. */
+const OAUTH_REFRESH_OVERLAP_SECONDS = 60;
 /** Each workspace is its own Durable Object, and the free plan's storage is shared by all of them. */
 export const MAX_OWNED_WORKSPACES = 10;
 /** Accounts made with the provisioning key, per hour: bounds what a leaked key could do. */
@@ -236,7 +243,10 @@ type TApiTokenRow = {
   created_at: number;
   expires_at: number | null;
   last_used_at: number | null;
+  client_id?: string | null;
 };
+
+export type TOauthTokens = { accessToken: string; scope: TScope; expiresIn?: number; refreshToken?: string };
 
 export type TApiToken = {
   id: string;
@@ -254,7 +264,8 @@ const toApiToken = (row: TApiTokenRow): TApiToken => ({
   label: row.label,
   description: row.description,
   createdAt: row.created_at,
-  expiresAt: row.expires_at,
+  // An app's token is renewed by itself: its hour says nothing to the person reading the list.
+  expiresAt: row.client_id ? null : row.expires_at,
   lastUsedAt: row.last_used_at,
 });
 
@@ -451,6 +462,11 @@ export class AuthDO extends DurableObject<Env> {
         nowSeconds - LOGIN_LOCK_SECONDS
       );
       this.sql.exec("DELETE FROM magic_links WHERE expires_at < ?", nowSeconds);
+      this.sql.exec("DELETE FROM oauth_codes WHERE expires_at < ?", nowSeconds);
+      this.sql.exec(
+        "DELETE FROM api_tokens WHERE client_id IS NOT NULL AND expires_at < ?",
+        nowSeconds - OAUTH_IDLE_SECONDS
+      );
       // The longest window is one day.
       this.sql.exec("DELETE FROM rate_limits WHERE window_start < ?", nowSeconds - 24 * 60 * 60);
     });
@@ -1302,7 +1318,7 @@ export class AuthDO extends DurableObject<Env> {
     if (!this.userById(userId)) return fail(401, "unauthenticated");
     if (input.expiresAt !== null && input.expiresAt <= now()) return fail(400, "expiry_in_past");
     const count = this.sql
-      .exec<{ n: number }>("SELECT count(*) AS n FROM api_tokens WHERE user_id = ?", userId)
+      .exec<{ n: number }>("SELECT count(*) AS n FROM api_tokens WHERE user_id = ? AND client_id IS NULL", userId)
       .one().n;
     if (count >= API_TOKEN_LIMIT) return fail(400, "too_many_api_tokens");
     const token = `${API_TOKEN_PREFIX}${randomToken()}`;
@@ -1333,6 +1349,139 @@ export class AuthDO extends DurableObject<Env> {
 
   async deleteApiToken(userId: string, tokenId: string): Promise<boolean> {
     return this.deleteApiTokens("id = ? AND user_id = ?", tokenId, userId) > 0;
+  }
+
+  // Apps signed in with OAuth (oauth.ts)
+
+  /** The code an app gets when a person approves it. */
+  async createOauthCode(userId: string, sessionId: string, request: TOauthRequest): Promise<TResult<string>> {
+    const code = randomToken();
+    const codeHash = await sha256Hex(code);
+    if (!this.activeSession(sessionId)) return fail(401, "unauthenticated");
+    this.sql.exec(
+      `INSERT INTO oauth_codes (code_hash, user_id, client_id, client_name, redirect_uri, challenge, scope, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      codeHash,
+      userId,
+      request.client.id,
+      request.client.name,
+      request.redirectUri,
+      request.challenge,
+      request.scope,
+      now() + OAUTH_CODE_SECONDS
+    );
+    return ok(code);
+  }
+
+  /** Exchanges a code, once, for the app's tokens. */
+  async exchangeOauthCode(input: {
+    code: string;
+    clientId: string;
+    redirectUri: string | null;
+    verifier: string;
+  }): Promise<TResult<TOauthTokens>> {
+    const [codeHash, challenge] = await Promise.all([sha256Hex(input.code), pkceChallenge(input.verifier)]);
+    const row = this.sql
+      .exec<{
+        user_id: string;
+        client_id: string;
+        client_name: string;
+        redirect_uri: string;
+        challenge: string;
+        scope: string;
+        expires_at: number;
+      }>("DELETE FROM oauth_codes WHERE code_hash = ? RETURNING *", codeHash)
+      .toArray()[0];
+    if (
+      !row ||
+      row.expires_at <= now() ||
+      row.client_id !== input.clientId ||
+      row.challenge !== challenge ||
+      (input.redirectUri !== null && row.redirect_uri !== input.redirectUri)
+    )
+      return fail(400, "invalid_grant");
+    const id = crypto.randomUUID();
+    const scope = row.scope as TScope;
+    const tokens = await this.newOauthTokens(id, scope);
+    // Makes room by dropping the connection that has gone unused the longest.
+    this.deleteApiTokens(
+      `id IN (SELECT id FROM api_tokens WHERE user_id = ? AND client_id IS NOT NULL
+       ORDER BY coalesce(last_used_at, created_at) DESC, id LIMIT -1 OFFSET ${API_TOKEN_LIMIT - 1})`,
+      row.user_id
+    );
+    this.sql.exec(
+      `INSERT INTO api_tokens (id, user_id, token_hash, label, description, created_at, expires_at, client_id, scope, refresh_hash)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id,
+      row.user_id,
+      tokens.tokenHash,
+      row.client_name,
+      `Connected app, from ${returnsTo(row.redirect_uri)}. Delete it to disconnect.`,
+      now(),
+      tokens.expiresAt,
+      row.client_id,
+      scope,
+      tokens.refreshHash
+    );
+    return ok(tokens.sent);
+  }
+
+  /** New tokens for an app, for its refresh token. A refresh token used again later ends the connection. */
+  async refreshOauthTokens(input: { refreshToken: string; clientId: string }): Promise<TResult<TOauthTokens>> {
+    const hash = await sha256Hex(input.refreshToken);
+    const id = /^qr_([\w-]+)\./.exec(input.refreshToken)?.[1] ?? "";
+    const read = () =>
+      this.sql
+        .exec<{
+          scope: string;
+          expires_at: number;
+          refresh_hash: string;
+          last_refresh_hash: string | null;
+          refreshed_at: number | null;
+        }>("SELECT * FROM api_tokens WHERE id = ? AND client_id = ? AND refresh_hash IS NOT NULL", id, input.clientId)
+        .toArray()[0];
+    const found = read();
+    if (!found) return fail(400, "invalid_grant");
+    const tokens = await this.newOauthTokens(id, found.scope as TScope);
+    // Read again: another refresh, or a disconnect, may have run while the tokens were hashed.
+    const row = read();
+    if (!row || row.expires_at < now() - OAUTH_IDLE_SECONDS) return fail(400, "invalid_grant");
+    if (row.refresh_hash !== hash) {
+      if (row.last_refresh_hash !== hash) return fail(400, "invalid_grant");
+      if (now() - (row.refreshed_at ?? 0) > OAUTH_REFRESH_OVERLAP_SECONDS) {
+        this.deleteApiTokens("id = ?", id);
+        return fail(400, "invalid_grant");
+      }
+    }
+    this.sql.exec(
+      "UPDATE api_tokens SET token_hash = ?, expires_at = ?, last_refresh_hash = refresh_hash, refresh_hash = ?, refreshed_at = ? WHERE id = ?",
+      tokens.tokenHash,
+      tokens.expiresAt,
+      tokens.refreshHash,
+      now(),
+      id
+    );
+    return ok(tokens.sent);
+  }
+
+  /** Disconnects the app that holds this token (its access or refresh token). */
+  async revokeOauthToken(token: string): Promise<void> {
+    const hash = await sha256Hex(token);
+    this.deleteApiTokens("client_id IS NOT NULL AND (token_hash = ? OR refresh_hash = ?)", hash, hash);
+  }
+
+  /** AI tools get an hour and a refresh token; an integration's server (`api`) one token until disconnected. */
+  private async newOauthTokens(id: string, scope: TScope) {
+    const accessToken = `${API_TOKEN_PREFIX}${randomToken()}`;
+    const refreshToken = scope === "api" ? null : `qr_${id}.${randomToken()}`;
+    const [tokenHash, refreshHash] = await Promise.all([
+      sha256Hex(accessToken),
+      refreshToken === null ? null : sha256Hex(refreshToken),
+    ]);
+    const sent: TOauthTokens = refreshToken
+      ? { accessToken, scope, expiresIn: OAUTH_TOKEN_SECONDS, refreshToken }
+      : { accessToken, scope };
+    return { sent, tokenHash, refreshHash, expiresAt: refreshToken ? now() + OAUTH_TOKEN_SECONDS : null };
   }
 
   // Personal AI keys
@@ -1441,10 +1590,10 @@ export class AuthDO extends DurableObject<Env> {
   }
 
   /** An unexpired token's id and owner, or null. Records when it was last used, once a minute at most. */
-  async userForApiToken(token: string): Promise<{ tokenId: string; user: TUser } | null> {
+  async userForApiToken(token: string): Promise<{ tokenId: string; user: TUser; scope: TScope } | null> {
     const row = this.sql
-      .exec<{ id: string; user_id: string; expires_at: number | null; last_used_at: number | null }>(
-        "SELECT id, user_id, expires_at, last_used_at FROM api_tokens WHERE token_hash = ?",
+      .exec<{ id: string; user_id: string; expires_at: number | null; last_used_at: number | null; scope: string }>(
+        "SELECT id, user_id, expires_at, last_used_at, coalesce(scope, 'api') AS scope FROM api_tokens WHERE token_hash = ?",
         await sha256Hex(token)
       )
       .toArray()[0];
@@ -1454,7 +1603,7 @@ export class AuthDO extends DurableObject<Env> {
       this.sql.exec("UPDATE api_tokens SET last_used_at = ? WHERE id = ?", t, row.id);
     }
     const user = this.userById(row.user_id);
-    return user ? { tokenId: row.id, user: toUser(user) } : null;
+    return user ? { tokenId: row.id, user: toUser(user), scope: row.scope as TScope } : null;
   }
 
   // Users and workspaces

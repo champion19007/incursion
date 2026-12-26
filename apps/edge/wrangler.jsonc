@@ -27,7 +27,7 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/collaboration", "/spaces/*", "/.well-known/jwks.json"],
+    "run_worker_first": ["/api/*", "/collaboration", "/spaces/*", "/.well-known/*"],
   },
 
   // One hourly trigger: usage and error alerts every hour, the restore test at 03:xx UTC.
@@ -60,7 +60,7 @@
         "directory": "../web/build/client",
         "binding": "ASSETS",
         "not_found_handling": "single-page-application",
-        "run_worker_first": ["/api/*", "/collaboration", "/spaces/*", "/.well-known/jwks.json"],
+        "run_worker_first": ["/api/*", "/collaboration", "/spaces/*", "/.well-known/*"],
       },
       "durable_objects": {
         "bindings": [
@@ -86,7 +86,7 @@
         "directory": "../web/build/client",
         "binding": "ASSETS",
         "not_found_handling": "single-page-application",
-        "run_worker_first": ["/api/*", "/collaboration", "/spaces/*", "/.well-known/jwks.json"],
+        "run_worker_first": ["/api/*", "/collaboration", "/spaces/*", "/.well-known/*"],
       },
       "durable_objects": {
         "bindings": [

@@ -9,6 +9,7 @@ import { Link } from "react-router";
 import { EUserPermissions } from "@plane/constants";
 import { AgileConnections } from "@/components/agile/admin-tools";
 import { AgileDialog } from "@/components/agile/primitives";
+import { ChannelApproval } from "@/components/integrations/channel-approval";
 import { ProjectInboundWebhook } from "@/components/project/settings/inbound-webhook";
 import { useProject } from "@/hooks/store/use-project";
 
@@ -52,13 +53,21 @@ export const ConnectDialog = observer(function ConnectDialog({ workspaceSlug, na
           {setup === "inbound" ? (
             <ProjectInboundWebhook key={projectId} workspaceSlug={workspaceSlug} projectId={projectId} />
           ) : (
-            <AgileConnections
-              key={projectId}
-              workspaceSlug={workspaceSlug}
-              projectId={projectId}
-              only={setup}
-              name={name}
-            />
+            <>
+              <ChannelApproval
+                key={`${projectId}-approval`}
+                name={name}
+                workspaceSlug={workspaceSlug}
+                projectId={projectId}
+              />
+              <AgileConnections
+                key={projectId}
+                workspaceSlug={workspaceSlug}
+                projectId={projectId}
+                only={setup}
+                name={name}
+              />
+            </>
           )}
         </div>
       )}

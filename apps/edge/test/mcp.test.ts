@@ -122,22 +122,22 @@ describe("Model Context Protocol (MCP) server", () => {
     const apiToken = await makeToken(owner);
 
     // initialize
-    const initRes = await callJson<TMcpRpcResponse<{ serverInfo: { name: string }; protocolVersion: string }>>(
-      "/api/v1/mcp",
-      {
-        token: apiToken,
-        origin: null,
-        body: {
-          jsonrpc: "2.0",
-          id: 1,
-          method: "initialize",
-          params: { protocolVersion: "2024-11-05" },
-        },
-      }
-    );
+    const initRes = await callJson<
+      TMcpRpcResponse<{ serverInfo: { name: string; icons: { src: string }[] }; protocolVersion: string }>
+    >("/api/v1/mcp", {
+      token: apiToken,
+      origin: null,
+      body: {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: { protocolVersion: "2024-11-05" },
+      },
+    });
     expect(initRes.status).toBe(200);
     expect(initRes.body.result?.protocolVersion).toBe("2024-11-05");
     expect(initRes.body.result?.serverInfo.name).toBe("incursion-mcp");
+    expect(initRes.body.result?.serverInfo.icons[0]?.src).toMatch(/^https?:\/\/[^/]+\/qwertyqas-icon-512\.png$/);
 
     // ping
     const pingRes = await callJson<TMcpRpcResponse<Record<string, never>>>("/api/v1/mcp", {

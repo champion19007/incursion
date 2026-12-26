@@ -19,6 +19,7 @@ import { SettingsHeading } from "@/components/settings/heading";
 import { SettingsSection } from "@/components/settings/section";
 import { isEdgeBackend } from "@/edge/config";
 import { ActiveSessions } from "./active-sessions";
+import { TwoFactor } from "./two-factor";
 // helpers
 import { authErrorHandler, EAuthenticationErrorCodes, passwordErrors } from "@/helpers/authentication.helper";
 // hooks
@@ -136,7 +137,7 @@ export const SecurityProfileSettings = observer(function SecurityProfileSettings
     <div className="size-full">
       <SettingsHeading
         title="Security and sessions"
-        description="Your password and the devices you are signed in on."
+        description="Your password, two-factor sign-in and the devices you are signed in on."
       />
       <SettingsSection title={t("auth.common.password.change_password.label.default")}>
         <form onSubmit={handleSubmit(handleChangePassword)} className="p-4">
@@ -279,6 +280,7 @@ export const SecurityProfileSettings = observer(function SecurityProfileSettings
           </div>
         </form>
       </SettingsSection>
+      {isEdgeBackend && <TwoFactor />}
       {isEdgeBackend && <ActiveSessions />}
     </div>
   );

@@ -7,23 +7,29 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@plane/propel/button";
-import { edgePasswordAuth } from "@/edge";
+import { edgePasswordAuth, twoFactorError } from "@/edge";
 
 const FIELD =
   "h-10 w-full rounded-lg border border-subtle bg-surface-1 px-3 text-14 text-primary placeholder:text-placeholder transition-colors focus-visible:border-accent-strong focus-visible:ring-2 focus-visible:ring-accent-strong/20 focus-visible:outline-none";
 
+const ERROR = "rounded-lg border border-danger-subtle bg-danger-subtle px-3 py-2 text-13 text-danger-primary";
+
 /**
- * Email and password on one screen, then Log in (the edge server signs in with both at once). The
- * two-step form is still used for sign-up and emailed codes.
+ * Email and password on one screen, then Log in (the edge server signs in with both at once), then a code
+ * for an account with two-factor sign-in. The two-step form is still used for sign-up and emailed codes.
  */
 export function EdgeSignInForm({
   initialEmail,
   error,
   onEmailChange,
+  askingCode,
+  setAskingCode,
 }: {
   initialEmail: string;
   error?: ReactNode;
   onEmailChange: (email: string) => void;
+  askingCode: boolean;
+  setAskingCode: (askingCode: boolean) => void;
 }) {
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next_path") ?? undefined;
@@ -31,6 +37,67 @@ export function EdgeSignInForm({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState<string>();
+
+  if (askingCode)
+    return (
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          setBusy(true);
+          const refused = await edgePasswordAuth("sign-in", email.trim(), password, nextPath, undefined, code.trim());
+          setBusy(false);
+          if (!refused) return;
+          setCode("");
+          setCodeError(twoFactorError(refused));
+        }}
+      >
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="edge-code" className="text-13 font-bold text-primary">
+            Two-factor code
+          </label>
+          <input
+            id="edge-code"
+            name="code"
+            autoComplete="one-time-code"
+            autoCapitalize="characters"
+            spellCheck={false}
+            // eslint-disable-next-line jsx-a11y/no-autofocus
+            autoFocus
+            required
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            aria-describedby="edge-code-help"
+            className={FIELD}
+          />
+          <p id="edge-code-help" className="text-12 text-tertiary">
+            Enter the 6 digits from your authenticator app. Lost your phone? Use one of your recovery codes.
+          </p>
+        </div>
+        {codeError && (
+          <p role="alert" className={ERROR}>
+            {codeError}
+          </p>
+        )}
+        <Button type="submit" variant="primary" size="xl" className="w-full" loading={busy} disabled={!code.trim()}>
+          {busy ? "Logging in…" : "Log in"}
+        </Button>
+        <Button
+          variant="ghost"
+          size="xl"
+          className="w-full"
+          onClick={() => {
+            setCode("");
+            setCodeError(undefined);
+            setAskingCode(false);
+          }}
+        >
+          Back
+        </Button>
+      </form>
+    );
 
   return (
     <form
@@ -39,9 +106,10 @@ export function EdgeSignInForm({
         event.preventDefault();
         if (!email.trim() || !password) return;
         setBusy(true);
-        // Navigates away on success, or back here with an error code.
-        await edgePasswordAuth("sign-in", email.trim(), password, nextPath);
+        // Navigates away on success, or back here with an error code, unless the account needs a two-factor code.
+        const needsCode = await edgePasswordAuth("sign-in", email.trim(), password, nextPath);
         setBusy(false);
+        if (needsCode) setAskingCode(true);
       }}
     >
       <div className="flex flex-col gap-1.5">
@@ -96,10 +164,7 @@ export function EdgeSignInForm({
         </div>
       </div>
       {error && (
-        <p
-          role="alert"
-          className="rounded-lg border border-danger-subtle bg-danger-subtle px-3 py-2 text-13 text-danger-primary"
-        >
+        <p role="alert" className={ERROR}>
           {error}
         </p>
       )}

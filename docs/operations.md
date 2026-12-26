@@ -162,7 +162,8 @@ TOKEN=$(curl -s -H "origin: $HOST" -H "content-type: application/json" \
 admin() { curl -s -H "origin: $HOST" -H "authorization: Bearer $TOKEN" -H "content-type: application/json" "$@"; }
 ```
 
-The `origin` header is required on every call that changes something.
+The `origin` header is required on every call that changes something. If the admin has two-factor
+sign-in, add `"code":"<code from the app>"` to the login call; each code works once.
 
 ## Deploy
 
@@ -469,6 +470,31 @@ old owner stays an admin.
   first time an address is proved (email link, Google, GitHub or GitLab) on an account that was made
   with a password, the password is removed, every other session is signed out and its API tokens are
   deleted. The person sets a password again in Profile > Security; that one stays.
+
+## Two-factor sign-in
+
+- **Profile > Security > Two-factor sign-in**: each person can turn on a code from an authenticator
+  app. Signing in with a password or an email link then asks for it. They get 10 recovery codes,
+  shown once; each works once instead of a code. Turning it off takes a code or a recovery code.
+- **Google, GitHub and GitLab sign-ins do not ask for it.** They rely on the second step of that
+  account.
+- **API tokens keep working** without a code. Only a signed-in browser session can turn it on or off.
+- **The address must be proved first** (see the password note above). Otherwise a stranger who
+  registered someone's address could lock its owner out.
+- **Limit**: 10 wrong codes lock code entry for that person for 15 minutes.
+
+**Someone lost their phone and their recovery codes.** Check who they are some other way first, not
+by an email they send you: the code is what protects them if their inbox is taken over. Then, as an
+instance admin ("Admin calls" above):
+
+```bash
+admin -d '{"email":"<their email>"}' $HOST/api/admin/two-factor/reset
+```
+
+This only turns two-factor off. They still need their password or an email link to sign in, and can
+set it up again. `404 two_factor_not_on` means it was not on. An admin cannot use this on their own
+account (`400 own_account`). If the only admin is locked out, add a second person's address to
+`INSTANCE_ADMIN_EMAILS`, deploy, and have them run it.
 
 ## Emailed project exports
 

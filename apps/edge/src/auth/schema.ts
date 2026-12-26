@@ -406,4 +406,25 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  // 21 is "apps signed in with OAuth".
+  {
+    version: 22,
+    name: "two-factor sign-in",
+    up: (sql) => {
+      // A row while a person has it on (totp.ts). The key is sealed (seal.ts); last_step is the time step
+      // of the newest code used, so a code works once. Of the recovery codes only hashes are kept.
+      sql.exec(`
+        CREATE TABLE two_factor (
+          user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          sealed_key TEXT NOT NULL,
+          last_step INTEGER NOT NULL
+        ) STRICT;
+        CREATE TABLE recovery_codes (
+          user_id TEXT NOT NULL REFERENCES two_factor(user_id) ON DELETE CASCADE,
+          code_hash TEXT NOT NULL,
+          PRIMARY KEY (user_id, code_hash)
+        ) STRICT;
+      `);
+    },
+  },
 ];

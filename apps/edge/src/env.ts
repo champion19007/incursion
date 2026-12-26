@@ -71,6 +71,10 @@ export interface Env {
    * Secret, at least 32 characters; unset turns provisioning off.
    */
   PROVISIONING_KEY?: string;
+  /** Web push keys (docs/push-notifications.md): without both, push notifications are off and hidden. */
+  VAPID_PUBLIC_KEY?: string;
+  /** Secret. */
+  VAPID_PRIVATE_KEY?: string;
   /** PBKDF2 iterations for new password hashes. */
   PASSWORD_ITERATIONS?: string;
 

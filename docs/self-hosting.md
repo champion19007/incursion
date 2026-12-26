@@ -61,6 +61,8 @@ All settings are in `/opt/incursion/.env`, described in
 - `APP_ORIGIN`: the address, exactly as typed in the browser.
 - `INSTANCE_ADMIN_EMAILS`: who administers the instance (may sign up while sign-up is closed).
 - `MAIL_MODE=resend` and `RESEND_API_KEY`: turn on email.
+- `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`: turn on push notifications; see
+  [push-notifications.md](push-notifications.md) for how to make them.
 - Google, GitHub or GitLab sign-in: the `*_CLIENT_ID` and `*_CLIENT_SECRET` pairs.
   Their callback URLs are `APP_ORIGIN` + `/api/auth/google/callback`, `/api/auth/github/callback`
   and `/api/auth/gitlab/callback`.

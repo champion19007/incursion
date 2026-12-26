@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// Email digests of in-app notifications. A few minutes after a change, each person who has unread
-// notifications gets one email listing them (the AuthDO drops the kinds they turned off).
-// Notifications already read in the app by then are left out.
+// What in-app notifications say outside the app, one digest per person. The AuthDO drops the kinds
+// they turned off.
+// - Email: a few minutes after a change, one email listing what is still unread by then.
+// - Push (auth/push.ts): at once, for the notifications a change made.
 
 import type { TEmailKind } from "../auth/auth-do";
 
@@ -23,10 +24,26 @@ type TNote = {
   item: string | null;
 };
 
-export type TDigest = { userId: string; items: { kind: TEmailKind; line: string }[] };
+/** kind: the preference it falls under; null has none, so it is pushed but not emailed. */
+export type TDigest = {
+  userId: string;
+  items: { kind: TEmailKind | null; line: string; workItem: string }[];
+};
 
 /** Unread notifications created in (after, upTo], as one digest per receiver. */
-export const digestsFor = (sql: SqlStorage, after: number, upTo: number): TDigest[] => {
+export const digestsFor = (sql: SqlStorage, after: number, upTo: number) =>
+  digestsWhere(
+    sql,
+    "n.created_at > ? AND n.created_at <= ? AND n.read_at IS NULL AND n.archived_at IS NULL",
+    after,
+    upTo
+  );
+
+/** These notifications, as one digest per receiver. */
+export const digestsOf = (sql: SqlStorage, notificationIds: string[]) =>
+  digestsWhere(sql, "n.id IN (SELECT value FROM json_each(?))", JSON.stringify(notificationIds));
+
+const digestsWhere = (sql: SqlStorage, where: string, ...bindings: SqlStorageValue[]): TDigest[] => {
   const notes = sql
     .exec<TNote>(
       `SELECT n.receiver_id, n.field, n.verb, n.is_mention, n.new_value, n.project_id, m.display_name AS actor,
@@ -35,17 +52,17 @@ export const digestsFor = (sql: SqlStorage, after: number, upTo: number): TDiges
        LEFT JOIN members m ON m.user_id = n.actor_id
        LEFT JOIN projects p ON p.id = n.project_id
        LEFT JOIN work_items w ON w.id = n.work_item_id
-       WHERE n.created_at > ? AND n.created_at <= ? AND n.read_at IS NULL AND n.archived_at IS NULL
+       WHERE ${where}
        ORDER BY n.created_at, n.id`,
-      after,
-      upTo
+      ...bindings
     )
     .toArray();
   const byUser = new Map<string, TDigest>();
   for (const note of notes) {
     const who = note.actor || "Someone";
-    const what = `${note.identifier ?? "?"}-${note.sequence_id ?? "?"} ${note.item ?? ""}`.trim();
-    let kind: TEmailKind;
+    const workItem = `${note.identifier ?? "?"}-${note.sequence_id ?? "?"}`;
+    const what = `${workItem} ${note.item ?? ""}`.trim();
+    let kind: TEmailKind | null;
     let line: string;
     if (note.is_mention === 1) {
       kind = "mention";
@@ -69,9 +86,15 @@ export const digestsFor = (sql: SqlStorage, after: number, upTo: number): TDiges
     } else if (note.field === "comment") {
       kind = "comment";
       line = `${who} commented on ${what}${note.new_value ? `: "${note.new_value}"` : ""}`;
+    } else if (note.field === "intake_request") {
+      kind = null;
+      line = `${who} filed a request: ${what}`;
+    } else if (note.field === "automation") {
+      kind = null;
+      line = `${note.new_value ?? "Automation"}: ${what}`;
     } else continue;
     const digest = byUser.get(note.receiver_id) ?? { userId: note.receiver_id, items: [] };
-    digest.items.push({ kind, line });
+    digest.items.push({ kind, line, workItem });
     byUser.set(note.receiver_id, digest);
   }
   return [...byUser.values()];

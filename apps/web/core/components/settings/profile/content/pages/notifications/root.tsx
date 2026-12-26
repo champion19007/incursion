@@ -15,7 +15,7 @@ import { EmailSettingsLoader } from "@/components/ui/loader/settings/email";
 import { UserService } from "@/services/user.service";
 // local imports
 import { isEdgeBackend } from "@/edge/config";
-import { DesktopNotificationsToggle } from "./desktop-notifications-toggle";
+import { DeviceNotifications } from "./device-notifications";
 import { NotificationsProfileSettingsForm } from "./email-notification-form";
 
 const userService = new UserService();
@@ -40,11 +40,7 @@ export const NotificationsProfileSettings = observer(function NotificationsProfi
       <SettingsSection title="Email" description="What Incursion emails you about.">
         <NotificationsProfileSettingsForm data={data} />
       </SettingsSection>
-      {isEdgeBackend && (
-        <SettingsSection title="Desktop">
-          <DesktopNotificationsToggle />
-        </SettingsSection>
-      )}
+      {isEdgeBackend && <DeviceNotifications />}
     </div>
   );
 });

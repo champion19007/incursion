@@ -20,6 +20,8 @@ const heldBack = () => {
 const loadWorker = (networkType = "text/javascript") => {
   const handlers: Record<string, (event: unknown) => void> = {};
   const stored = new Map<string, Response>();
+  const shown: { title: string; body?: string; data?: string }[] = [];
+  const opened: string[] = [];
   const gate = heldBack();
   const releasePut = gate.release;
   const putGate = gate.promise;
@@ -36,7 +38,10 @@ const loadWorker = (networkType = "text/javascript") => {
     location: { origin: "https://app.test" },
     addEventListener: (type: string, handler: (event: unknown) => void) => (handlers[type] = handler),
     skipWaiting: () => undefined,
-    clients: { claim: async () => undefined },
+    clients: { claim: async () => undefined, openWindow: async (url: string) => opened.push(url) },
+    registration: {
+      showNotification: async (title: string, options: object) => shown.push({ title, ...options }),
+    },
   };
   const caches = { open: async () => cache, match: async () => undefined };
   const fetchFn = async () => new Response("export {}", { headers: { "content-type": networkType } });
@@ -54,7 +59,13 @@ const loadWorker = (networkType = "text/javascript") => {
     });
     return { answer, background };
   };
-  return { request, releasePut, stored };
+  /** Fires an event and waits for what the worker keeps itself alive for. */
+  const fire = async (type: string, event: object) => {
+    const background: Promise<unknown>[] = [];
+    handlers[type]({ ...event, waitUntil: (promise: Promise<unknown>) => background.push(promise) });
+    await Promise.all(background);
+  };
+  return { request, releasePut, stored, fire, shown, opened };
 };
 
 describe("offline shell service worker", () => {
@@ -76,6 +87,19 @@ describe("offline shell service worker", () => {
     const { answer, background } = worker.request("/assets/gone-123.js");
     await answer!;
     expect(background).toHaveLength(0);
+  });
+
+  it("shows a push, and opens its work item when pressed", async () => {
+    const worker = loadWorker();
+    const message = { title: "Acme", body: "Ann assigned you ALP-1 Pay", url: "/acme/browse/ALP-1/" };
+    await worker.fire("push", { data: { json: () => message } });
+    expect(worker.shown).toMatchObject([{ title: "Acme", body: "Ann assigned you ALP-1 Pay" }]);
+    let closed = false;
+    await worker.fire("notificationclick", {
+      notification: { data: worker.shown[0].data, close: () => (closed = true) },
+    });
+    expect(closed).toBe(true);
+    expect(worker.opened).toEqual(["/acme/browse/ALP-1/"]);
   });
 
   it("leaves API calls alone", () => {

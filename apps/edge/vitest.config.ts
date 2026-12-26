@@ -11,6 +11,16 @@ const testKey = () =>
     .privateKey.export({ type: "pkcs8", format: "der" })
     .toString("base64");
 
+// The key pair push messages are signed with (docs/push-notifications.md).
+const {
+  x = "",
+  y = "",
+  d = "",
+} = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({
+  format: "jwk",
+});
+const vapidPublicKey = Buffer.concat([Buffer.from([4]), Buffer.from(x, "base64url"), Buffer.from(y, "base64url")]);
+
 export default defineConfig({
   plugins: [
     cloudflareTest({
@@ -21,6 +31,8 @@ export default defineConfig({
           SESSION_SECRET: "test-session-secret-0123456789abcdef0123456789",
           RSA_SIGNING_KEY: testKey(),
           RSA_SEALING_KEY: testKey(),
+          VAPID_PUBLIC_KEY: vapidPublicKey.toString("base64url"),
+          VAPID_PRIVATE_KEY: d,
           PROVISIONING_KEY: "test-provisioning-key-0123456789abcdef",
           MAIL_MODE: "capture",
           PASSWORD_ITERATIONS: "1000",

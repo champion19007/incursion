@@ -406,4 +406,20 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 23,
+    name: "push subscriptions",
+    up: (sql) => {
+      // Where to push to one browser (auth/push.ts). A browser is a session, so signing out there, or
+      // deleting the account, removes it.
+      sql.exec(`
+        CREATE TABLE push_subscriptions (
+          session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+          endpoint TEXT NOT NULL UNIQUE,
+          p256dh TEXT NOT NULL,
+          auth TEXT NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];

@@ -21,6 +21,9 @@ catalogs:
     '@base-ui-components/react':
       specifier: 1.0.0-beta.3
       version: 1.0.0-beta.3
+    '@block65/webcrypto-web-push':
+      specifier: 2.0.0
+      version: 2.0.0
     '@blueprintjs/popover2':
       specifier: ^1.13.3
       version: 1.14.11
@@ -522,6 +525,9 @@ importers:
       '@anthropic-ai/sdk':
         specifier: 'catalog:'
         version: 1.24.0(zod@4.6.7)
+      '@block65/webcrypto-web-push':
+        specifier: 'catalog:'
+        version: 2.0.0
       '@plane/edge-sync':
         specifier: workspace:*
         version: link:../../packages/edge-sync
@@ -1626,6 +1632,10 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
+
+  '@block65/webcrypto-web-push@2.0.0':
+    resolution: {integrity: sha512-BMrw8hABq5krABWPy3zFJvBC73HeRkyT/GTZ2AD7wqzo9hd9vO56MstBqjGMIxIw3e4lbRUbYxgihCcfhoTI2g==}
+    engines: {node: '>=22.0.0'}
 
   '@blueprintjs/colors@4.2.1':
     resolution: {integrity: sha512-Cx7J2YnUuxn+fi+y5XtXnBB7+cFHN4xBrRkaAetp78i3VTCXjUk+d1omrOr8TqbRucUXTdrhbZOUHpzRLFcJpQ==}
@@ -8902,6 +8912,10 @@ snapshots:
       use-sync-external-store: 1.6.0(react@18.3.1)
     optionalDependencies:
       '@types/react': 18.3.11
+
+  '@block65/webcrypto-web-push@2.0.0':
+    dependencies:
+      uint8array-extras: 1.6.0
 
   '@blueprintjs/colors@4.2.1':
     dependencies:

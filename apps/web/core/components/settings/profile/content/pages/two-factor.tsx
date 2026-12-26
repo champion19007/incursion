@@ -145,9 +145,11 @@ export const TwoFactor = observer(function TwoFactor() {
               again.
             </p>
           </div>
-          <ul className="font-mono grid w-full grid-cols-1 gap-x-8 gap-y-1.5 rounded-lg border border-subtle bg-surface-1 p-4 text-13 text-primary sm:grid-cols-2">
+          <ul className="grid w-full grid-cols-1 gap-x-8 gap-y-1.5 rounded-lg border border-subtle bg-surface-1 p-4 text-13 text-primary sm:grid-cols-2">
             {recoveryCodes.map((code) => (
-              <li key={code}>{code}</li>
+              <li key={code}>
+                <code className="font-mono">{code}</code>
+              </li>
             ))}
           </ul>
           <div className="flex gap-2">

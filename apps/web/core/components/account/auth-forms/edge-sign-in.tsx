@@ -42,7 +42,9 @@ export function EdgeSignInForm({
 
   if (askingCode)
     return (
+      // The key gives this step its own input: a reused one would not take the focus.
       <form
+        key="code"
         className="flex flex-col gap-4"
         onSubmit={async (event) => {
           event.preventDefault();

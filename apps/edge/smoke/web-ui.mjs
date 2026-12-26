@@ -53,6 +53,16 @@ const signUp = async (name) => {
 };
 
 const slug = `smoke-${run}`;
+
+/** Opens a page and waits for the server's welcome: a page shows its buttons before it gets live changes. */
+const openLive = async (page, url) => {
+  const connected = async () => {
+    const socket = await page.waitForEvent("websocket", (ws) => ws.url().endsWith(`/${slug}/ws`));
+    await socket.waitForEvent("framereceived", ({ payload }) => String(payload).includes('"type":"welcome"'));
+  };
+  await Promise.all([connected(), page.goto(url)]);
+};
+
 let alice;
 let bob;
 let projectUrl = "";
@@ -118,10 +128,10 @@ await check("alice adds bob to the project", async () => {
 });
 
 await check("bob sees alice's new work item live", async () => {
-  await bob.page.goto(projectUrl);
+  await openLive(bob.page, projectUrl);
   // The top bar's "New work item" (the page headers no longer have their own Add button on desktop).
   await bob.page.getByText("New work item", { exact: true }).first().waitFor({ timeout: 20_000 });
-  await alice.page.goto(projectUrl);
+  await openLive(alice.page, projectUrl);
   await alice.page.getByText("New work item", { exact: true }).first().click();
   await alice.page.fill("input[name=name], textarea[name=name]", "Book the venue");
   const started = Date.now();
@@ -155,10 +165,10 @@ await check("everything is still there after a reload", async () => {
 
 await check("alice's new goal shows live for bob; bob's idea becomes a work item in that goal", async () => {
   const planning = `${projectUrl.split("/issues")[0]}/planning`;
-  await bob.page.goto(planning);
+  await openLive(bob.page, planning);
   // The header's button; an empty page also offers one in its empty state.
   await bob.page.getByRole("button", { name: "New goal" }).first().waitFor({ timeout: 15_000 });
-  await alice.page.goto(planning);
+  await openLive(alice.page, planning);
   await alice.page.getByRole("button", { name: "New goal" }).first().click();
   await alice.page.getByLabel("Goal title").fill("Launch publicly");
   await alice.page.getByRole("button", { name: "Save goal" }).click();
@@ -202,9 +212,9 @@ await check("the portfolio adds up alice's project", async () => {
 
 await check("alice adds stories in the agile backlog; bob sees them live", async () => {
   const agile = `${projectUrl.split("/issues")[0]}/agile`;
-  await bob.page.goto(agile);
+  await openLive(bob.page, agile);
   await bob.page.getByText("Book the venue").first().waitFor({ timeout: 15_000 });
-  await alice.page.goto(agile);
+  await openLive(alice.page, agile);
   // The agile workbench has its own "New work item" (so does the top bar).
   await alice.page
     .getByRole("region", { name: "Agile planning" })

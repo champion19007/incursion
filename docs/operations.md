@@ -395,6 +395,25 @@ the MCP API (`POST /api/v1/mcp`). The open server still keeps the data they read
 `work_items.sla_started_at`, `sla_alerts`), so turning them back on needs no migration. SLA
 notifications already sent still show in the inbox and the email digest.
 
+## Customer requests (Incursion Pro)
+
+Which customers asked for a work item: a **Customers** row on each work item and a **Customers** page in
+the sidebar (under More). The screens are in this repository; the customers, their requests and the license
+check are in a separate service, `incursion-customers` in the private incursion-agent repository. This
+server reaches it through a service binding, which works only between Workers on the same Cloudflare
+account, so a self-hosted copy has no customer requests. Without the binding the page and the row do not
+show.
+
+1. Deploy the service (its README).
+2. Add the binding to the `preview` or `production` environment in `apps/edge/wrangler.jsonc`, and deploy:
+   `"services": [{ "binding": "CUSTOMERS", "service": "incursion-customers" }]`. A deploy fails while
+   the service does not exist, so do this second.
+3. A workspace admin opens **Customers** and pastes the workspace's license key. The page shows the
+   workspace ID that the key is made for. When a key ends, the data stays and comes back with a new key.
+
+Admins do everything. Members add and rename customers, and add and remove requests on the work items they
+can see; guests see nothing of it. Lists and counts leave out work items the reader cannot see.
+
 ## Published projects (public pages)
 
 Project admins publish a project from its menu (Publish). The public page is

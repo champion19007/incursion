@@ -379,12 +379,14 @@ export const createEdgeApi = (): IEdgeApi => {
         googleEnabled?: boolean;
         githubEnabled?: boolean;
         gitlabEnabled?: boolean;
+        customersEnabled?: boolean;
       }>("/api/auth/config");
       return {
         allowSignup: data.allowSignup === true,
         googleEnabled: data.googleEnabled === true,
         githubEnabled: data.githubEnabled === true,
         gitlabEnabled: data.gitlabEnabled === true,
+        customersEnabled: data.customersEnabled === true,
       };
     },
     requestSignInLink: async (email) => {

@@ -16,7 +16,7 @@ config:
   ALERT_EMAIL_TO: ""
   ALLOW_GOOGLE_SIGNUP: "0"
 
-# Secret settings (RESEND_API_KEY, GOOGLE_CLIENT_SECRET, GITHUB_OAUTH_CLIENT_SECRET, ...).
+# Secret settings (RESEND_API_KEY, GOOGLE_CLIENT_SECRET, GITHUB_OAUTH_CLIENT_SECRET, VAPID_PRIVATE_KEY, ...).
 # Either list them here, or name a Secret you manage in existingSecret.
 # SESSION_SECRET and the RSA keys are created on first start and kept on the volume unless set.
 secrets: {}

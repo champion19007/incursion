@@ -12,7 +12,7 @@
 
 import { spawn } from "node:child_process";
 import { generateKeyPairSync, randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -31,7 +31,7 @@ const run = (command, args, options) =>
     });
   });
 
-// A local session secret and RSA keys, made once. .dev.vars is git-ignored; these values are only for this computer.
+// A local session secret, RSA keys and push keys, made once. .dev.vars is git-ignored; these values are only for this computer.
 const devVars = join(edge, ".dev.vars");
 if (!existsSync(devVars)) {
   const example = readFileSync(join(edge, ".dev.vars.example"), "utf8");
@@ -52,6 +52,14 @@ for (const name of ["RSA_SIGNING_KEY", "RSA_SEALING_KEY"]) {
   // An empty line from the example is dropped; a .dev.vars from before the keys gets the line added.
   writeFileSync(devVars, `${vars.replace(new RegExp(`^${name}=\\r?\\n`, "m"), "").trimEnd()}\n${name}=${rsaKey()}\n`);
   console.log(`Added a new local ${name} to apps/edge/.dev.vars.`);
+}
+
+if (!/^VAPID_PRIVATE_KEY=[^\r\n]+/m.test(readFileSync(devVars, "utf8"))) {
+  // As in docs/push-notifications.md.
+  const { x, y, d } = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" });
+  const publicKey = Buffer.concat([Buffer.from([4]), Buffer.from(x, "base64url"), Buffer.from(y, "base64url")]);
+  appendFileSync(devVars, `VAPID_PUBLIC_KEY=${publicKey.toString("base64url")}\nVAPID_PRIVATE_KEY=${d}\n`);
+  console.log("Added new local push notification keys to apps/edge/.dev.vars.");
 }
 
 if (!process.argv.includes("--no-build")) {

@@ -38,10 +38,12 @@ import {
   type TOauthPurpose,
 } from "./auth/google";
 import {
+  addGithubWebhook,
   githubRepositories,
   githubRepositoriesUrl,
   gitlabRepositories,
   gitlabRepositoriesUrl,
+  isGithubRepository,
 } from "./auth/repositories";
 import {
   exchangeGitHubCode,
@@ -447,6 +449,8 @@ type TCodeSignIn = {
   /** The same round trip, to list the repositories of someone already signed in (auth/repositories.ts). */
   repositoriesUrl: (env: Env, state: string) => string;
   repositories: (env: Env, code: string) => Promise<string[]>;
+  /** The same again, to add a connection's webhook to its repository. Only GitHub: GitLab would need full access. */
+  addWebhook?: (env: Env, code: string, hook: { repository: string; url: string; secret: string }) => Promise<number>;
 };
 
 /** Where a person's repository names are kept: sealed, beside their AI keys, which /ai-keys never lists. */
@@ -484,13 +488,47 @@ const codeSignInRoutes = (p: TCodeSignIn) => {
     return messagePage(`${p.label} is connected`, message, 200, done, undefined, "repositories");
   };
 
+  /** `connection` is /<workspace>/<connection id>. Only whoever made the connection can add its webhook. */
+  const addWebhook = async (request: Request, env: Env, code: string | null, connection: string) => {
+    const { user } = await authenticateSession(request, env);
+    const [, slug = "", integrationId = ""] = connection.split("/");
+    const { workspace, stub } = await resolveWorkspace(env, slug);
+    const hook = isId(integrationId) ? await stub.hookOf(integrationId) : null;
+    if (!p.addWebhook || hook?.owner !== user.id || hook.provider !== p.id) throw new HttpError(404, "not_found");
+    const done = { "set-cookie": cookie(env, "", 0) };
+    const again = new URLSearchParams({ purpose: "webhook", next_path: connection });
+    const retry = { href: `/api/auth/${p.id}/start?${again}`, label: `Try ${p.label} again` };
+    const failed = (message: string, status: number) =>
+      messagePage(`Couldn't connect ${hook.repository}`, message, status, done, retry);
+    if (!isGithubRepository(hook.repository))
+      return failed(`${hook.repository} is not a repository on ${p.label}. Use its owner/name path.`, 400);
+    if (!code) return failed(`${p.label} did not give access to the repository.`, 400);
+    let status: number;
+    try {
+      status = await p.addWebhook(env, code, {
+        repository: hook.repository,
+        url: new URL(`/api/agile-hooks/${workspace.id}/${integrationId}`, env.APP_ORIGIN).href,
+        secret: await webhookSecret(env.SESSION_SECRET, workspace.id, integrationId),
+      });
+    } catch {
+      return failed(`${p.label} did not answer. Please try again.`, 502);
+    }
+    if (status === 403 || status === 404)
+      return failed(`Only an admin of ${hook.repository} on ${p.label} can connect it. Check its name, too.`, 400);
+    if (status !== 201)
+      return failed(`${p.label} refused the webhook. It may be there already: look in the repository's settings.`, 502);
+    const message = "Its pull requests and issues reach Incursion now. Close this window to go back.";
+    return messagePage(`${hook.repository} is connected`, message, 200, done, undefined, "webhook");
+  };
+
   route("GET", `/api/auth/${p.id}/start`, async (request, env, _params, url) => {
     if (!p.enabled(env)) return signInNotSetUp(p.label);
-    const purpose = url.searchParams.get("purpose") === "repositories" ? "repositories" : "signin";
-    if (purpose === "repositories") await authenticateSession(request, env);
+    const asked = url.searchParams.get("purpose");
+    const purpose = asked === "repositories" || (asked === "webhook" && p.addWebhook) ? asked : "signin";
+    if (purpose !== "signin") await authenticateSession(request, env);
     const state = reuseState(request, p.cookie, purpose);
     const value = oauthCookieValue(state, purpose, safeNextPath(url.searchParams.get("next_path")));
-    const location = purpose === "repositories" ? p.repositoriesUrl(env, state) : p.authUrl(env, state);
+    const location = purpose === "signin" ? p.authUrl(env, state) : p.repositoriesUrl(env, state);
     return new Response(null, {
       status: 302,
       headers: { location, "set-cookie": cookie(env, value, OAUTH_COOKIE_SECONDS) },
@@ -505,6 +543,7 @@ const codeSignInRoutes = (p: TCodeSignIn) => {
     }
     const code = url.searchParams.get("error") ? null : url.searchParams.get("code");
     if (saved.purpose === "repositories") return saveRepositories(request, env, code);
+    if (saved.purpose === "webhook") return addWebhook(request, env, code, saved.next);
     if (!code) return problem(env, `${p.label} sign-in was cancelled.`);
     let person: { email: string; name: string } | null;
     try {
@@ -555,6 +594,7 @@ codeSignInRoutes({
   person: async (env, code) => githubPerson(await exchangeGitHubCode(githubClient(env), env.APP_ORIGIN, code)),
   repositoriesUrl: (env, state) => githubRepositoriesUrl(githubClient(env), env.APP_ORIGIN, state),
   repositories: (env, code) => githubRepositories(githubClient(env), env.APP_ORIGIN, code),
+  addWebhook: (env, code, hook) => addGithubWebhook(githubClient(env), env.APP_ORIGIN, code, hook),
 });
 
 const gitlabClient = (env: Env): TGitLabClient => ({

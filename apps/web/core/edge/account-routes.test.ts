@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { EAuthErrorCodes } from "@plane/constants";
 import { describe, expect, it } from "vitest";
 import { handleEdgeRequest, toEdgeRequest } from "./adapter";
 import type { TEdgeContext } from "./router";
@@ -25,6 +26,17 @@ describe("signing in and inviting on edge", () => {
     expect((await call(context, "POST", "/auth/forgot-password/", { email: "" })).status).toBe(400);
     expect((await call(context, "POST", "/auth/forgot-password/", { email: "bob@example.com" })).status).toBe(201);
     expect(signInLinks).toEqual(["bob@example.com"]);
+  });
+
+  it("changes the password, and says when the current one is wrong or the new one is weak", async () => {
+    const { context } = await createTestEdge();
+    const change = (old_password: string, new_password: string) =>
+      call(context, "POST", "/auth/change-password/", { old_password, new_password });
+    expect((await change("old-password", "Better-Horse-10")).status).toBeLessThan(300);
+    expect((await change("wrong", "Better-Horse-10")).data).toEqual({
+      error_code: EAuthErrorCodes.INCORRECT_OLD_PASSWORD,
+    });
+    expect((await change("old-password", "weak")).data).toEqual({ error_code: EAuthErrorCodes.INVALID_NEW_PASSWORD });
   });
 
   it("opens the app when the server answers with an error, and says so when it does not answer", async () => {

@@ -29,8 +29,6 @@ export interface IUserProfileStore {
   // actions
   fetchUserProfile: () => Promise<TUserProfile | undefined>;
   updateUserProfile: (data: Partial<TUserProfile>) => Promise<TUserProfile | undefined>;
-  finishUserOnboarding: () => Promise<void>;
-  updateTourCompleted: () => Promise<TUserProfile | undefined>;
   updateUserTheme: (data: Partial<IUserTheme>) => Promise<TUserProfile | undefined>;
 }
 
@@ -79,7 +77,6 @@ export class ProfileStore implements IUserProfileStore {
       // actions
       fetchUserProfile: action,
       updateUserProfile: action,
-      updateTourCompleted: action,
       updateUserTheme: action,
     });
     // services
@@ -152,72 +149,6 @@ export class ProfileStore implements IUserProfileStore {
           message: "Failed to update user profile",
         };
       });
-    }
-  };
-
-  /**
-   * @description finishes the user onboarding
-   * @returns { void }
-   */
-  finishUserOnboarding = async (): Promise<void> => {
-    try {
-      const firstWorkspace = Object.values(this.store.workspaceRoot.workspaces ?? {})?.[0];
-      const dataToUpdate: Partial<TUserProfile> = {
-        onboarding_step: {
-          profile_complete: true,
-          workspace_join: true,
-          workspace_create: true,
-          workspace_invite: true,
-        },
-        last_workspace_id: firstWorkspace?.id,
-      };
-
-      // update user onboarding steps
-      await this.userService.updateCurrentUserProfile(dataToUpdate);
-
-      // update user onboarding status
-      await this.userService.updateUserOnBoard();
-
-      // Wait for user settings to be refreshed with cache-busting before updating onboarding status
-      await Promise.all([
-        this.fetchUserProfile(),
-        this.store.user.userSettings.fetchCurrentUserSettings(true), // Cache-busting enabled
-      ]);
-
-      // Only after settings are refreshed, update the user profile store to mark as onboarded
-      runInAction(() => {
-        this.mutateUserProfile({ ...dataToUpdate, is_onboarded: true });
-      });
-    } catch (error) {
-      runInAction(() => {
-        this.error = {
-          status: "user-profile-onboard-finish-error",
-          message: "Failed to finish user onboarding",
-        };
-      });
-      throw error;
-    }
-  };
-
-  /**
-   * @description updates the user tour completed status
-   * @returns @returns {Promise<TUserProfile | undefined>}
-   */
-  updateTourCompleted = async () => {
-    const isUserProfileTourCompleted = this.data.is_tour_completed || false;
-    try {
-      this.mutateUserProfile({ is_tour_completed: true });
-      const userProfile = await this.userService.updateUserTourCompleted();
-      return userProfile;
-    } catch (error) {
-      runInAction(() => {
-        this.mutateUserProfile({ is_tour_completed: isUserProfileTourCompleted });
-        this.error = {
-          status: "user-profile-tour-complete-error",
-          message: "Failed to update user profile is_tour_completed",
-        };
-      });
-      throw error;
     }
   };
 

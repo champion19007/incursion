@@ -96,6 +96,8 @@ export interface IEdgeApi {
   }>;
   /** Emails a one-time sign-in link (also the way back in after a forgotten password). */
   requestSignInLink(email: string): Promise<void>;
+  /** Changes the password and signs out every other session. The current one is not needed when there is none yet. */
+  setPassword(newPassword: string, currentPassword?: string): Promise<void>;
   /** Which kinds of email notification this person gets. */
   emailPreferences(): Promise<Record<string, boolean>>;
   setEmailPreferences(changes: Record<string, unknown>): Promise<Record<string, boolean>>;
@@ -255,6 +257,9 @@ export const createEdgeApi = (): IEdgeApi => {
       workspaces = undefined;
     },
     // Never cached: it is shown once and then forgotten.
+    setPassword: async (newPassword, currentPassword) => {
+      await request("/api/auth/password", { method: "POST", body: { newPassword, currentPassword } });
+    },
     emailPreferences: () => request<Record<string, boolean>>("/api/auth/email-preferences"),
     setEmailPreferences: (changes) =>
       request<Record<string, boolean>>("/api/auth/email-preferences", { method: "PATCH", body: changes }),

@@ -1641,8 +1641,15 @@ export class AuthDO extends DurableObject<Env> {
       .map((row) => row.domain);
   }
 
-  /** Replaces a workspace's approved domains (the caller checked the actor is an admin). */
-  async setWorkspaceDomains(workspaceId: string, input: unknown): Promise<TResult<string[]>> {
+  /**
+   * Replaces a workspace's approved domains (the caller checked the actor is an admin). Only the
+   * domain of the admin's own proved address can be added; domains approved before stay.
+   */
+  async setWorkspaceDomains(
+    workspaceId: string,
+    input: unknown,
+    provedAddress: string | null
+  ): Promise<TResult<string[]>> {
     if (!Array.isArray(input)) return fail(400, "domains_required");
     const domains = [...new Set(input.map((value) => String(value).trim().toLowerCase().replace(/^@/, "")))].filter(
       Boolean
@@ -1650,6 +1657,9 @@ export class AuthDO extends DurableObject<Env> {
     if (domains.length > MAX_DOMAINS) return fail(400, "too_many_domains");
     if (domains.some((domain) => !DOMAIN.test(domain))) return fail(400, "invalid_domain");
     if (domains.some((domain) => PUBLIC_EMAIL_DOMAINS.has(domain))) return fail(400, "public_email_domain");
+    const allowed = new Set(await this.workspaceDomains(workspaceId));
+    if (provedAddress) allowed.add(emailDomain(provedAddress));
+    if (domains.some((domain) => !allowed.has(domain))) return fail(403, "domain_not_proved");
     this.ctx.storage.transactionSync(() => {
       this.sql.exec("DELETE FROM workspace_domains WHERE workspace_id = ?", workspaceId);
       for (const domain of domains) {

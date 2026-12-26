@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 import { describeDevice } from "../src/auth/auth-do";
-import { call, callJson, capturedMagicToken, createWorkspace, signup } from "./helpers";
+import { ROLE } from "../src/workspace/permissions";
+import { addMember, call, callJson, capturedMagicToken, createWorkspace, signup } from "./helpers";
 
 const companyDomain = () => `acme-${crypto.randomUUID().slice(0, 8)}.test`;
 
@@ -31,31 +32,47 @@ const personAt = async (domain: string) => {
 };
 
 describe("approved email domains", () => {
-  it("lets admins approve company domains only", async () => {
-    const admin = await signup("domainadmin");
+  it("lets admins approve only the company domain of their own proved address", async () => {
+    const domain = companyDomain();
+    const pat = await personAt(domain);
+    const admin = { id: pat.id, email: pat.email, token: pat.linkToken };
     const workspace = await createWorkspace(admin);
     const path = `/api/workspaces/${workspace.slug}/domains`;
     const put = (domains: unknown, token = admin.token) => callJson(path, { method: "PUT", token, body: { domains } });
 
     expect((await put(["not a domain"])).body).toMatchObject({ error: "invalid_domain" });
     expect((await put(["gmail.com"])).body).toMatchObject({ error: "public_email_domain" });
-    const domain = companyDomain();
+    // Someone else's domain, and their own after a password sign-in, which proves nothing.
+    const refused = { status: 403, body: { error: "domain_not_proved" } };
+    expect(await put([companyDomain()])).toMatchObject(refused);
+    expect(await put([domain], pat.passwordToken)).toMatchObject(refused);
+    expect((await callJson(path, { token: admin.token })).body).toEqual({ domains: [] });
     expect((await put([`@${domain.toUpperCase()}`, domain])).body).toEqual({ domains: [domain] });
     expect((await callJson(path, { token: admin.token })).body).toEqual({ domains: [domain] });
+
+    // Another admin, at another domain, may keep or remove an approved domain, and add their own.
+    const other = await personAt(companyDomain());
+    await addMember(workspace.slug, admin, { id: other.id, email: other.email, token: other.linkToken }, ROLE.ADMIN);
+    expect((await put([domain], other.passwordToken)).status).toBe(200);
+    const theirs = other.email.split("@")[1]!;
+    expect((await put([domain, theirs], other.linkToken)).body).toEqual({ domains: [domain, theirs].toSorted() });
+    expect((await put([theirs], other.passwordToken)).body).toEqual({ domains: [theirs] });
 
     const outsider = await signup("domainoutsider");
     expect((await put([domain], outsider.token)).status).toBe(403);
   });
 
   it("lets people at an approved domain join, once they proved the address", async () => {
-    const admin = await signup("joinadmin");
-    const workspace = await createWorkspace(admin);
     const domain = companyDomain();
-    await call(`/api/workspaces/${workspace.slug}/domains`, {
+    const owner = await personAt(domain);
+    const admin = { id: owner.id, email: owner.email, token: owner.linkToken };
+    const workspace = await createWorkspace(admin);
+    const approved = await call(`/api/workspaces/${workspace.slug}/domains`, {
       method: "PUT",
       token: admin.token,
       body: { domains: [domain] },
     });
+    expect(approved.status).toBe(200);
     const pat = await personAt(domain);
     const join = (token: string) => callJson(`/api/workspaces/${workspace.slug}/join`, { method: "POST", token });
 

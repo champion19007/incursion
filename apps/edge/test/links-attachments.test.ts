@@ -80,10 +80,8 @@ describe("work item attachments", () => {
     const { key } = (await stored.json()) as { key: string };
     expect(key).toMatch(new RegExp(`^ws/${p.workspace.id}/.+/notes\\.txt$`));
 
-    const opened = await open(p.workspace.slug, p.member2.token, key);
-    expect(opened.status).toBe(200);
-    expect(await opened.text()).toBe("hello attachment");
-    expect(opened.headers.get("content-disposition")).toMatch(/^inline;/);
+    // Not served until it is attached: then it follows the work item (tenant-boundaries.test.ts).
+    expect((await open(p.workspace.slug, p.member2.token, key)).status).toBe(404);
     const stranger = await signup("stranger");
     expect((await open(p.workspace.slug, stranger.token, key)).status).toBe(403);
 
@@ -98,6 +96,10 @@ describe("work item attachments", () => {
       "invalid_field"
     );
     expectCommitted(await p.run(p.member, op("work_item_attachment", "create", attachmentId, record)));
+    const opened = await open(p.workspace.slug, p.member2.token, key);
+    expect(opened.status).toBe(200);
+    expect(await opened.text()).toBe("hello attachment");
+    expect(opened.headers.get("content-disposition")).toMatch(/^inline;/);
     expectRejected(
       await p.run(p.member, op("work_item_attachment", "update", attachmentId, { name: "x.txt" })),
       400,
@@ -197,8 +199,21 @@ describe("work item attachments", () => {
 
   it("downloads anything that could run script, and refuses keys from another workspace", async () => {
     const p = await setupProject();
-    const svg = await upload(p.workspace.slug, p.member.token, "<svg onload=alert(1)/>", "x.svg", "image/svg+xml");
-    const { key } = (await svg.json()) as { key: string };
+    const html = await upload(p.workspace.slug, p.member.token, "<script>alert(1)</script>", "x.html", "text/html");
+    const { key } = (await html.json()) as { key: string };
+    const { itemId } = await p.createItem(p.member);
+    expectCommitted(
+      await p.run(
+        p.member,
+        op("work_item_attachment", "create", uuid(), {
+          work_item_id: itemId,
+          file_key: key,
+          name: "x.html",
+          size: 25,
+          content_type: "text/html",
+        })
+      )
+    );
     const opened = await open(p.workspace.slug, p.member.token, key);
     expect(opened.headers.get("content-disposition")).toMatch(/^attachment;/);
     expect((await open(p.workspace.slug, p.member.token, "ws/someone-else/x/secret.txt")).status).toBe(404);

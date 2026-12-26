@@ -17,8 +17,9 @@ type TRequest = { id: number; slug: string; method: string; args: unknown[] };
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 const clientId = `tab-${crypto.randomUUID()}`;
-type TPool = { OpfsSAHPoolDb: new (file: string) => unknown; wipeFiles(): Promise<void> };
-type TEngine = { sqlite3: Awaited<ReturnType<typeof sqlite3InitModule>>; pool: TPool | null };
+type TSqlite = Awaited<ReturnType<typeof sqlite3InitModule>>;
+type TPool = Awaited<ReturnType<TSqlite["installOpfsSAHPoolVfs"]>>;
+type TEngine = { sqlite3: TSqlite; pool: TPool | null };
 let engine: Promise<TEngine> | undefined;
 let active: { slug: string; copy: LocalCopy } | undefined;
 
@@ -43,10 +44,23 @@ const ensurePool = () => {
 // Start at once: the page creates this worker before it knows which workspace to open.
 ensurePool().catch(() => undefined);
 
-const openDatabase = async (file: string): Promise<TOo1Database> => {
+/** Connects to the stored copy, or to one in memory when the browser cannot store it. */
+const openClient = async (file: string, connect: (db: TOo1Database) => SyncClient): Promise<SyncClient> => {
   const { sqlite3: lib, pool: opfs } = await ensurePool();
-  const db = opfs ? new opfs.OpfsSAHPoolDb(file) : new lib.oo1.DB(":memory:");
-  return db as unknown as TOo1Database;
+  if (opfs) {
+    let db: InstanceType<TPool["OpfsSAHPoolDb"]> | undefined;
+    try {
+      // The pool starts with six files and never grows by itself. Keep one free for this database
+      // and one for its journal, which every write needs.
+      await opfs.reserveMinimumCapacity(Number(opfs.getFileCount()) + 2);
+      db = new opfs.OpfsSAHPoolDb(file);
+      return connect(db as unknown as TOo1Database);
+    } catch (error) {
+      db?.close();
+      console.warn("edge copy: cannot store this workspace, keeping it in memory", error);
+    }
+  }
+  return connect(new lib.oo1.DB(":memory:") as unknown as TOo1Database);
 };
 
 const fileFor = (userId: string, slug: string) => `/edge-${userId}-${slug}.sqlite3`.replace(/[^A-Za-z0-9/._-]/g, "_");
@@ -62,27 +76,29 @@ const open = (slug: string, userId: string) => {
 const openNow = async (slug: string, userId: string) => {
   if (active?.slug === slug) return;
   active?.copy.close();
-  const db = await openDatabase(fileFor(userId, slug));
+  active = undefined;
   const copy = new LocalCopy();
   const wsUrl = `${scope.location.origin.replace(/^http/, "ws")}/api/workspaces/${encodeURIComponent(slug)}/ws`;
-  const client = new SyncClient({
-    sql: fromSqliteWasm(db),
-    userId,
-    clientId,
-    openSocket: () => new WebSocket(wsUrl),
-    fetchSnapshot: async () => {
-      const response = await fetch(`/api/workspaces/${encodeURIComponent(slug)}/snapshot`, {
-        credentials: "same-origin",
-      });
-      if (!response.ok) throw new Error(`snapshot: ${response.status}`);
-      return (await response.json()) as TSnapshot;
-    },
-    onChange: (entities) => copy.handle({ type: "change", entities: [...entities] }),
-    onReject: (rejection) => copy.handle({ type: "reject", rejection }),
-    onStatus: (status) => copy.handle({ type: "status", status }),
-    // The page reloads (worker-copy.ts); a worker cannot.
-    onOutdated: () => scope.postMessage({ outdated: true }, []),
-  });
+  const connect = (db: TOo1Database) =>
+    new SyncClient({
+      sql: fromSqliteWasm(db),
+      userId,
+      clientId,
+      openSocket: () => new WebSocket(wsUrl),
+      fetchSnapshot: async () => {
+        const response = await fetch(`/api/workspaces/${encodeURIComponent(slug)}/snapshot`, {
+          credentials: "same-origin",
+        });
+        if (!response.ok) throw new Error(`snapshot: ${response.status}`);
+        return (await response.json()) as TSnapshot;
+      },
+      onChange: (entities) => copy.handle({ type: "change", entities: [...entities] }),
+      onReject: (rejection) => copy.handle({ type: "reject", rejection }),
+      onStatus: (status) => copy.handle({ type: "status", status }),
+      // The page reloads (worker-copy.ts); a worker cannot.
+      onOutdated: () => scope.postMessage({ outdated: true }, []),
+    });
+  const client = await openClient(fileFor(userId, slug), connect);
   copy.attach(client);
   // A worker's postMessage takes a transfer list, not a target origin.
   copy.subscribe((event) => scope.postMessage({ event, slug }, []));

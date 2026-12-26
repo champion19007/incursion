@@ -405,6 +405,7 @@ describe("email through Resend", () => {
       to: ["a@example.com"],
       subject: "Hi",
       text: "Body",
+      headers: { "Auto-Submitted": "auto-generated" },
     });
   });
 

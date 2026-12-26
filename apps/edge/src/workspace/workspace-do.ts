@@ -2075,7 +2075,8 @@ export class WorkspaceDO extends DurableObject<Env> {
   async createInboundHook(actorId: string, projectId: string): Promise<TResult<{ token: string }>> {
     if (projectRole(this.sql, actorId, projectId) !== ROLE.ADMIN && this.roleOf(actorId) !== ROLE.ADMIN)
       return fail(403, "admin_required");
-    const token = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join(
+    // 14 bytes: as long as fits in an email address beside the workspace's id (inbound-email.ts).
+    const token = Array.from(crypto.getRandomValues(new Uint8Array(14)), (b) => b.toString(16).padStart(2, "0")).join(
       ""
     );
     this.sql.exec(
@@ -2099,20 +2100,22 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   /**
    * A POST to the inbound address: a work item made as the address's creator, into intake when the
-   * project uses it (its admins are told). At most 60 an hour per project.
+   * project uses it (its admins are told). At most 60 an hour per project. An email passes null for
+   * the project: its address has room for the token only, which belongs to one project.
    */
   async receiveInbound(
-    projectId: string,
+    fromProject: string | null,
     token: string,
     input: Record<string, unknown>
   ): Promise<TResult<{ id: string; key: string }>> {
     const hook = this.sql
-      .exec<{ token_hash: string; created_by: string; window_start: number; window_count: number }>(
-        "SELECT token_hash, created_by, window_start, window_count FROM inbound_hooks WHERE project_id = ?",
-        projectId
+      .exec<{ project_id: string; created_by: string; window_start: number; window_count: number }>(
+        "SELECT project_id, created_by, window_start, window_count FROM inbound_hooks WHERE token_hash = ?",
+        await sha256Hex(token)
       )
       .toArray()[0];
-    if (!hook || hook.token_hash !== (await sha256Hex(token))) return fail(404, "not_found");
+    if (!hook || (fromProject !== null && hook.project_id !== fromProject)) return fail(404, "not_found");
+    const projectId = hook.project_id;
     const t = now();
     const fresh = t - hook.window_start >= 3600;
     if (!fresh && hook.window_count >= 60) return fail(429, "too_many_requests");
@@ -2155,7 +2158,10 @@ export class WorkspaceDO extends DurableObject<Env> {
       priority,
     });
     if (created.kind !== "committed") return fail(400, "work_item_refused");
-    if (project.inbox_view === 1) make("intake_item", crypto.randomUUID(), { work_item_id: itemId, source: "FORMS" });
+    if (project.inbox_view === 1) {
+      const source = fromProject === null ? "EMAIL" : "FORMS";
+      make("intake_item", crypto.randomUUID(), { work_item_id: itemId, source });
+    }
     this.sql.exec(
       "UPDATE inbound_hooks SET window_start = ?, window_count = ? WHERE project_id = ?",
       fresh ? t : hook.window_start,

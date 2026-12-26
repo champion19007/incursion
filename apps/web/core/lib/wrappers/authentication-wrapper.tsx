@@ -80,7 +80,10 @@ export const AuthenticationWrapper = observer(function AuthenticationWrapper(pro
 
   if (pageType === EPageTypes.NON_AUTHENTICATED) {
     if (!currentUser?.id) return <>{children}</>;
-    router.push(getWorkspaceRedirectionUrl());
+    const redirectRoute = getWorkspaceRedirectionUrl();
+    // A page the server draws (approving an app): the router does not know it.
+    if (redirectRoute.startsWith("/api/")) window.location.replace(redirectRoute);
+    else router.push(redirectRoute);
     return <></>;
   }
 

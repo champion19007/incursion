@@ -9,13 +9,35 @@ a self-hosted instance.
 | `/api/v1/mcp`          | All tools                          |
 | `/api/v1/mcp/readonly` | Only the tools that look things up |
 
-Every call runs as the person who owns the token, with the same permission checks as the app. A
+Every call runs as the person who connected the tool, with the same permission checks as the app. A
 guest, or someone outside a project, gets the same refusals here as there.
 
-The read-only address limits what the AI tool is offered, not what the token can do: the same token
-still has the person's full access elsewhere.
-
 ## Connect a tool
+
+Open **Settings → Integrations → AI tools**, or **Profile settings → Personal Access Tokens**, and
+choose Connect. The tool opens with your server's address filled in, then sends you back to Incursion
+once to choose **Allow**. There is no token to copy.
+
+| Tool        | How                                                                                                                                       |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude      | The Connect button, then Add and Connect. Works on the web, desktop and phone.                                                            |
+| Cursor      | The Connect button, then Install.                                                                                                         |
+| VS Code     | The Connect button, then Install.                                                                                                         |
+| ChatGPT     | [Plugins](https://chatgpt.com/plugins) → the plus button → **Add custom MCP server**, with the address. Your plan or admin must allow it. |
+| Claude Code | `claude mcp add --transport http incursion https://incursion.example/api/v1/mcp`, then `/mcp` to sign in                                  |
+| Codex       | `codex mcp add incursion --url https://incursion.example/api/v1/mcp`; if it does not ask you to sign in, `codex mcp login incursion`      |
+
+Replace `https://incursion.example` with your own address. A tool you allowed is in the list on the
+Personal Access Tokens page: deleting it there disconnects it. A tool allowed to read only can do
+nothing else, whichever address it uses. Its access also ends after 90 days without use.
+
+Claude and ChatGPT connect from the internet, so they cannot reach a server on a private network. Use a
+token and a tool on your computer there.
+
+## Connect with a token instead
+
+For scripts, private networks, and tools that cannot sign in. The read-only address limits what the AI
+tool is offered, not what a token can do: a token still has the person's full access elsewhere.
 
 Create a token in **Profile settings → Personal Access Tokens**. The same page shows each setup below
 with your server's address filled in. Replace `https://incursion.example` with your own address.
@@ -138,7 +160,15 @@ bearer_token_env_var = "INCURSION_TOKEN"
 
 Streamable HTTP, answering with plain JSON and keeping no sessions. Version `2026-07-28` is
 supported, and so are `2025-11-25`, `2025-06-18`, `2025-03-26` and `2024-11-05` for clients that
-start with `initialize`. Sign-in is by token only; OAuth is not supported.
+start with `initialize`.
+
+Sign-in is OAuth 2.1 with PKCE, as the MCP authorization specification describes it, or a personal
+token. A tool finds everything from the `401` answer: `/.well-known/oauth-protected-resource/api/v1/mcp`,
+then `/.well-known/oauth-authorization-server`. It identifies itself with a client ID metadata document
+or registers at `/api/oauth/register`; there are no client secrets. Access tokens last an hour and are
+renewed with a refresh token that changes each time. The scopes are `mcp` and `mcp:read`. An
+integration that needs the REST API asks for `api`, which the approval page spells out. The code is in
+`apps/edge/src/auth/oauth.ts`.
 
 The code is in `apps/edge/src/mcp` (protocol and tools) and `apps/edge/src/workspace/mcp-queries.ts`
 (reads). Writes go through `restSubmitOp`, or the same methods the app's initiative and doc pages use.

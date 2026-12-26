@@ -2,6 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import type { AuthDO } from "./auth/auth-do";
+import type { TCustomersService } from "./customers";
 import type { WorkspaceDO } from "./workspace/workspace-do";
 
 export interface Env {
@@ -13,6 +14,8 @@ export interface Env {
   FILES: R2Bucket;
   /** Static web app (apps/web build). */
   ASSETS?: Fetcher;
+  /** Customer requests (Incursion Pro), a Worker on the same account; without it the app has none (src/customers.ts). */
+  CUSTOMERS?: TCustomersService;
 
   /** Public origin of the app, e.g. https://app.example.com (used for cookies, links, Origin checks). */
   APP_ORIGIN: string;

@@ -9,7 +9,6 @@ import { sortBy } from "lodash-es";
 import { observer } from "mobx-react";
 import { Ellipsis } from "lucide-react";
 import {
-  WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS,
   WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS,
   WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS_LINKS,
 } from "@plane/constants";
@@ -20,6 +19,7 @@ import { SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import {
   usePersonalNavigationPreferences,
+  useWorkspaceNavigationItems,
   useWorkspaceNavigationPreferences,
 } from "@/hooks/use-navigation-preferences";
 import { SidebarItemBase } from "./sidebar-item";
@@ -31,6 +31,7 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
   // hooks
   const { preferences: personalPreferences } = usePersonalNavigationPreferences();
   const { preferences: workspacePreferences, isWorkspaceItemPinned } = useWorkspaceNavigationPreferences();
+  const navigationItems = useWorkspaceNavigationItems();
   // translation
   const { t } = useTranslation();
 
@@ -60,7 +61,7 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
     () =>
       sortBy(
         // oxlint-disable-next-line oxc/no-map-spread
-        WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS.map((item) => {
+        navigationItems.map((item) => {
           const preference = workspacePreferences.items[item.key];
           return {
             ...item,
@@ -71,7 +72,7 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
         }),
         "sort_order"
       ),
-    [workspacePreferences]
+    [navigationItems, workspacePreferences]
   );
 
   // Main: Home, Your work, then the workspace links in their saved order, then Customize.

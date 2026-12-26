@@ -1297,6 +1297,18 @@ export class WorkspaceDO extends DurableObject<Env> {
     );
   }
 
+  /** Those of these work items that exist and this person may see. */
+  async visibleItems(actorId: string, itemIds: string[]) {
+    return this.sql
+      .exec<{ id: string; name: string; project_id: string; identifier: string; sequence_id: number }>(
+        `SELECT w.id, w.name, w.project_id, p.identifier, w.sequence_id
+         FROM work_items w JOIN projects p ON p.id = w.project_id WHERE w.id IN (SELECT value FROM json_each(?))`,
+        JSON.stringify(itemIds)
+      )
+      .toArray()
+      .filter((item) => this.canSeeItem(actorId, item.id));
+  }
+
   private versionView(row: Record<string, SqlStorageValue>, withHtml: boolean) {
     return {
       id: String(row.id),

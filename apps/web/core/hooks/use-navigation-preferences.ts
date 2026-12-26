@@ -6,6 +6,7 @@
 
 import { useCallback, useMemo } from "react";
 import { useParams } from "next/navigation";
+import { WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS } from "@plane/constants";
 import type {
   TPersonalNavigationItemKey,
   TPersonalNavigationPreferences,
@@ -22,10 +23,21 @@ import {
   DEFAULT_WORKSPACE_PREFERENCES,
   DEFAULT_APP_RAIL_PREFERENCES,
 } from "@plane/types";
+import { useInstance } from "./store/use-instance";
 import { useWorkspace } from "./store/use-workspace";
 import useLocalStorage from "./use-local-storage";
 
 const APP_RAIL_PREFERENCES_KEY = "app_rail_preferences";
+
+/** The workspace links of the sidebar; Customers only where this server has them (Incursion Pro). */
+export const useWorkspaceNavigationItems = () => {
+  const { config } = useInstance();
+  const hasCustomers = !!config?.is_customers_enabled;
+  return useMemo(
+    () => WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS.filter((item) => item.key !== "customers" || hasCustomers),
+    [hasCustomers]
+  );
+};
 
 export const usePersonalNavigationPreferences = () => {
   const { workspaceSlug } = useParams();

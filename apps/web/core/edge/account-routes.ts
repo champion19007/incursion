@@ -36,7 +36,13 @@ route("GET", "/api/instances", async (_request, context) => {
   const auth = await context.api.authConfig().catch((error) => {
     // No reply at all, and none saved from before: the app says that it can't connect.
     if (!(error instanceof EdgeHttpError)) throw error;
-    return { allowSignup: false, googleEnabled: false, githubEnabled: false, gitlabEnabled: false };
+    return {
+      allowSignup: false,
+      googleEnabled: false,
+      githubEnabled: false,
+      gitlabEnabled: false,
+      customersEnabled: false,
+    };
   });
   return {
     instance: {
@@ -59,6 +65,7 @@ route("GET", "/api/instances", async (_request, context) => {
       is_google_enabled: auth.googleEnabled,
       is_github_enabled: auth.githubEnabled,
       is_gitlab_enabled: auth.gitlabEnabled,
+      is_customers_enabled: auth.customersEnabled,
       is_gitea_enabled: false,
       is_magic_login_enabled: false,
       is_email_password_enabled: true,

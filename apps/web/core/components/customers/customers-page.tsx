@@ -87,7 +87,7 @@ export const CustomersPage = observer(function CustomersPage({ workspaceSlug }: 
           {data.customers.map((customer) => (
             <li key={customer.id} className="flex items-start gap-2 p-2">
               <Requests workspaceSlug={workspaceSlug} customer={customer} data={data} />
-              <CustomMenu ellipsis placement="bottom-end" ariaLabel={`${customer.name} actions`}>
+              <CustomMenu ellipsis closeOnSelect placement="bottom-end" ariaLabel={`${customer.name} actions`}>
                 <CustomMenu.MenuItem onClick={() => setEditing({ ...customer, domain: customer.domain ?? "" })}>
                   Edit
                 </CustomMenu.MenuItem>
@@ -114,20 +114,10 @@ export const CustomersPage = observer(function CustomersPage({ workspaceSlug }: 
               void change(id ? `${base}/${id}` : base, id ? "PATCH" : "POST", { name, domain });
             }}
           >
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={() => setEditing(null)}
-              className="absolute top-4 right-4 grid size-7 place-items-center rounded-md text-tertiary hover:bg-layer-1-hover hover:text-primary"
-            >
-              <X className="size-4" />
-            </button>
             <h3 className="text-[20px] font-bold text-primary">{editing.id ? "Edit customer" : "Add customer"}</h3>
             <label className="flex flex-col gap-1">
               <span className="text-14 font-bold text-primary">Name</span>
               <input
-                // oxlint-disable-next-line jsx_a11y/no-autofocus -- the name is the first thing to type
-                autoFocus
                 required
                 maxLength={120}
                 value={editing.name}
@@ -150,6 +140,15 @@ export const CustomersPage = observer(function CustomersPage({ workspaceSlug }: 
             <Button variant="primary" size="xl" type="submit" className="w-full">
               Save
             </Button>
+            {/* Last, so the dialog opens with the name focused. */}
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => setEditing(null)}
+              className="absolute top-4 right-4 grid size-7 place-items-center rounded-md text-tertiary hover:bg-layer-1-hover hover:text-primary"
+            >
+              <X className="size-4" />
+            </button>
           </form>
         )}
       </ModalCore>

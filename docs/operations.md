@@ -398,7 +398,7 @@ notifications already sent still show in the inbox and the email digest.
 ## Customer requests (Incursion Pro)
 
 Which customers asked for a work item: a **Customers** row on each work item and a **Customers** page in
-the sidebar (under More). The screens are in this repository; the customers, their requests and the license
+the sidebar. The screens are in this repository; the customers, their requests and the license
 check are in a separate service, `incursion-customers` in the private incursion-agent repository. This
 server reaches it through a service binding, which works only between Workers on the same Cloudflare
 account, so a self-hosted copy has no customer requests. Without the binding the page and the row do not

@@ -93,6 +93,7 @@ export interface IEdgeApi {
     googleEnabled: boolean;
     githubEnabled: boolean;
     gitlabEnabled: boolean;
+    customersEnabled: boolean;
   }>;
   /** Emails a one-time sign-in link (also the way back in after a forgotten password). */
   requestSignInLink(email: string): Promise<void>;

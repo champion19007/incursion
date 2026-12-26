@@ -70,7 +70,7 @@ export const CustomersProperty = observer(function CustomersProperty({ workspace
       label="Customers"
       appendElement={requests.length > 0 && <span className="text-12 text-tertiary">{requests.length}</span>}
     >
-      <div className="flex w-full min-w-0 flex-col gap-1 py-1">
+      <div className="flex w-full min-w-0 flex-col gap-1 py-1 whitespace-normal">
         {requests.map((request) => (
           <div key={request.customer_id} className="flex min-w-0 items-start gap-1 px-1">
             <div className="min-w-0 flex-1">

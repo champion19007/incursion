@@ -199,8 +199,8 @@ describe("work item attachments", () => {
 
   it("downloads anything that could run script, and refuses keys from another workspace", async () => {
     const p = await setupProject();
-    const svg = await upload(p.workspace.slug, p.member.token, "<svg onload=alert(1)/>", "x.svg", "image/svg+xml");
-    const { key } = (await svg.json()) as { key: string };
+    const html = await upload(p.workspace.slug, p.member.token, "<script>alert(1)</script>", "x.html", "text/html");
+    const { key } = (await html.json()) as { key: string };
     const { itemId } = await p.createItem(p.member);
     expectCommitted(
       await p.run(
@@ -208,9 +208,9 @@ describe("work item attachments", () => {
         op("work_item_attachment", "create", uuid(), {
           work_item_id: itemId,
           file_key: key,
-          name: "x.svg",
-          size: 22,
-          content_type: "image/svg+xml",
+          name: "x.html",
+          size: 25,
+          content_type: "text/html",
         })
       )
     );

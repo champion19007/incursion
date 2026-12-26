@@ -263,6 +263,35 @@ export function EpicIcon(props: ISvgIcons) {
   );
 }
 
+/** One item picked up, the rest waiting below it. */
+export function BacklogIcon(props: ISvgIcons) {
+  return (
+    <Glyph {...props}>
+      <rect x="2.25" y="2.5" width="11.5" height="4.25" rx="1.75" />
+      <path d="M4 10h8M5.75 13.25h4.5" />
+    </Glyph>
+  );
+}
+
+export function GoalsIcon(props: ISvgIcons) {
+  return (
+    <Glyph {...props}>
+      <path d="M3.75 14V2.75" />
+      <path d="M3.75 3h7.6a.75.75 0 0 1 .62 1.17L10.5 6.25l1.47 2.08a.75.75 0 0 1-.62 1.17h-7.6" />
+    </Glyph>
+  );
+}
+
+export function BudgetIcon(props: ISvgIcons) {
+  return (
+    <Glyph {...props}>
+      <path d="M3.5 4.75 9.9 2.6a1.25 1.25 0 0 1 1.65 1.18v.97" />
+      <rect x="1.75" y="4.75" width="12.5" height="8.75" rx="2.25" />
+      <path d="M14.25 7.75H11.5a1.4 1.4 0 0 0 0 2.8h2.75" />
+    </Glyph>
+  );
+}
+
 // ---------- Layouts ----------
 
 export function ListLayoutIcon(props: ISvgIcons) {

@@ -142,8 +142,10 @@ describe("who gets a push", () => {
     const [, token, key] = /^(?:WebPush |vapid t=)([^,]+)(?:, ?k=(.+))?$/i.exec(headers.get("authorization")!)!;
     expect(key).toBe(env.VAPID_PUBLIC_KEY);
     const [head, claims, signature] = token!.split(".");
-    expect(JSON.parse(Buffer.from(claims!, "base64url").toString())).toMatchObject({
+    // No "iat": a push service refuses one that is ahead of its own clock.
+    expect(JSON.parse(Buffer.from(claims!, "base64url").toString())).toEqual({
       aud: "https://push.example.com",
+      exp: expect.any(Number),
       sub: env.APP_ORIGIN,
     });
     const publicKey = await crypto.subtle.importKey(

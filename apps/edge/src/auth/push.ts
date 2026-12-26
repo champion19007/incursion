@@ -8,15 +8,18 @@
 //   webhook's address, redirects are not followed, and the reply is never shown to anyone.
 // - The push service cannot read the message: it is encrypted for that one browser (RFC 8291).
 
-import { buildPushPayload, encryptNotification } from "@block65/webcrypto-web-push";
+import { encryptNotification } from "@block65/webcrypto-web-push";
 import type { Env } from "../env";
 import { checkWebhookUrl } from "../workspace/webhooks";
+import { base64url, fromBase64url } from "./tokens";
 
 /** expirationTime: the browser's guess, which is not kept; the push service says when one is gone. */
 export type TPushSubscription = { endpoint: string; expirationTime: null; keys: { p256dh: string; auth: string } };
 
 /** How long a push service keeps a message for a device that is off or offline. */
 const PUSH_TTL_SECONDS = 24 * 60 * 60;
+
+const encoder = new TextEncoder();
 
 /** The server's VAPID keys, or null when it has none: push is then off. */
 export const vapidKeys = (env: Env) =>
@@ -39,6 +42,33 @@ export const checkPushSubscription = async (input: Record<string, unknown>): Pro
   }
 };
 
+/**
+ * Proves to a push service who is sending (RFC 8292). The library's own version also states when the
+ * token was made, and Google's push service answers 403 if this server's clock is a second ahead.
+ */
+const vapidHeader = async (vapid: NonNullable<ReturnType<typeof vapidKeys>>, audience: string): Promise<string> => {
+  const point = fromBase64url(vapid.publicKey);
+  const key = await crypto.subtle.importKey(
+    "jwk",
+    {
+      kty: "EC",
+      crv: "P-256",
+      x: base64url(point.slice(1, 33)),
+      y: base64url(point.slice(33, 65)),
+      d: vapid.privateKey,
+    },
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["sign"]
+  );
+  const claims = { aud: audience, exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60, sub: vapid.subject };
+  const signed = [{ typ: "JWT", alg: "ES256" }, claims]
+    .map((part) => base64url(encoder.encode(JSON.stringify(part))))
+    .join(".");
+  const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, encoder.encode(signed));
+  return `vapid t=${signed}.${base64url(new Uint8Array(signature))}, k=${vapid.publicKey}`;
+};
+
 /** Sends one message. False when the push service says the subscription no longer exists. */
 export const sendPush = async (
   env: Env,
@@ -48,16 +78,19 @@ export const sendPush = async (
   const vapid = vapidKeys(env);
   if (!vapid) return true;
   // The address is a secret of that browser: only its host is logged.
-  const { host } = new URL(subscription.endpoint);
+  const { host, origin } = new URL(subscription.endpoint);
   try {
-    const request = await buildPushPayload(
-      // "high": deliver now, even to a phone that is saving power.
-      { data: message, options: { ttl: PUSH_TTL_SECONDS, urgency: "high" } },
-      subscription,
-      vapid
-    );
     const response = await fetch(subscription.endpoint, {
-      ...request,
+      method: "POST",
+      headers: {
+        authorization: await vapidHeader(vapid, origin),
+        "content-encoding": "aes128gcm",
+        "content-type": "application/octet-stream",
+        ttl: String(PUSH_TTL_SECONDS),
+        // Deliver now, even to a phone that is saving power.
+        urgency: "high",
+      },
+      body: await encryptNotification(subscription, encoder.encode(JSON.stringify(message))),
       redirect: "manual",
       signal: AbortSignal.timeout(10_000),
     });

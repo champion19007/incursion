@@ -428,9 +428,9 @@ account, so a self-hosted copy has no customer requests. Without the binding the
 show.
 
 1. Deploy the service (its README).
-2. Add the binding to the `preview` or `production` environment in `apps/edge/wrangler.jsonc`, and deploy:
+2. Add the binding to the `production` environment in `apps/edge/wrangler.jsonc`, and deploy:
    `"services": [{ "binding": "CUSTOMERS", "service": "incursion-customers" }]`. A deploy fails while
-   the service does not exist, so do this second.
+   the service does not exist, so do this second. `preview` has it already, with `incursion-customers-preview`.
 3. A workspace admin opens **Customers** and pastes the workspace's license key. The page shows the
    workspace ID that the key is made for. When a key ends, the data stays and comes back with a new key.
 

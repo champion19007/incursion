@@ -303,6 +303,9 @@ catalogs:
     oxlint:
       specifier: 1.95.0
       version: 1.95.0
+    postal-mime:
+      specifier: 4.2.1
+      version: 4.2.1
     postcss-cli:
       specifier: ^11.0.0
       version: 11.0.1
@@ -534,6 +537,9 @@ importers:
       openai:
         specifier: 'catalog:'
         version: 7.80.0(undici@7.30.1)(ws@8.23.0)(zod@4.6.7)
+      postal-mime:
+        specifier: 'catalog:'
+        version: 4.2.1
       yjs:
         specifier: 'catalog:'
         version: 13.6.33
@@ -7219,6 +7225,10 @@ packages:
   popper.js@1.16.1:
     resolution: {integrity: sha512-Wb4p1J4zyFTbM+u6WuO4XstYx4Ky9Cewe4DWrel7B0w6VVICvPwdOpotjzcf6eD8TsckVnIMNONQyPIUFOUbCQ==}
     deprecated: You can find the new Popper v2 at @popperjs/core, this package is dedicated to the legacy v1
+
+  postal-mime@4.2.1:
+    resolution: {integrity: sha512-uFQnu6TPJe5IGzj3ZIjzAYCk7qnVYM3KFvo0JpRFftJKtxJcUSMgTaWsIXDakTKfN71fUULhjNNVbNonim5f0Q==}
+    engines: {node: '>=20'}
 
   postcss-cli@11.0.1:
     resolution: {integrity: sha512-0UnkNPSayHKRe/tc2YGW6XnSqqOA9eqpiRMgRlV1S6HdGi16vwJBx7lviARzbV1HpQHqLLRH3o8vTcB0cLc+5g==}
@@ -14217,6 +14227,8 @@ snapshots:
       fflate: 0.8.3
 
   popper.js@1.16.1: {}
+
+  postal-mime@4.2.1: {}
 
   postcss-cli@11.0.1(jiti@2.7.0)(postcss@8.5.33)(tsx@4.23.15):
     dependencies:

@@ -73,7 +73,7 @@ export const openSlackUrl = (env: TKeyEnv, integrationId: string, sealed: string
 export const slackEscape = (value: string) =>
   value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-const plainText = (html: string) =>
+export const plainText = (html: string) =>
   html
     .replace(/<[^>]*>/g, " ")
     .replaceAll("&nbsp;", " ")

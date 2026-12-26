@@ -52,6 +52,8 @@ export interface Env {
   CF_ACCOUNT_ID?: string;
   /** Read-only "Account Analytics" API token (secret), for the usage and error checks. */
   CF_ANALYTICS_TOKEN?: string;
+  /** Domain whose Email Routing sends in@<domain> to this Worker; unset hides projects' email addresses. */
+  INBOUND_EMAIL_DOMAIN?: string;
   /** Maximum emails sent per UTC day (default 90; Resend's free tier allows 100). */
   MAIL_DAILY_LIMIT?: string;
   /** Google OAuth client (Google Cloud Console), for "Continue with Google" and Gmail sending. */

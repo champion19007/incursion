@@ -6,6 +6,7 @@
 
 import type { MutableRefObject } from "react";
 import { observer } from "mobx-react";
+import { useParams } from "next/navigation";
 import type {
   GroupByColumnTypes,
   IGroupByColumn,
@@ -34,6 +35,7 @@ import type { GroupDropLocation } from "../utils";
 import { getGroupByColumns, isWorkspaceLevel, getApproximateCardHeight } from "../utils";
 // components
 import { GroupSummaryCard, GroupTotalsRow } from "../group-totals-row";
+import { saidByBoard } from "../properties/shown-properties";
 import { HeaderGroupByCard } from "./headers/group-by-card";
 import { KanbanGroup } from "./kanban-group";
 
@@ -75,7 +77,7 @@ export const KanBan = observer(function KanBan(props: IKanBan) {
     issuesMap,
     groupedIssueIds,
     getGroupIssueCount,
-    displayProperties,
+    displayProperties: chosenDisplayProperties,
     sub_group_by,
     group_by,
     sub_group_id = "null",
@@ -100,6 +102,7 @@ export const KanBan = observer(function KanBan(props: IKanBan) {
   } = props;
   // i18n
   // store hooks
+  const { cycleId } = useParams();
   const storeType = useIssueStoreType();
   const issueKanBanView = useKanbanView();
   // derived values
@@ -140,6 +143,11 @@ export const KanBan = observer(function KanBan(props: IKanBan) {
     }
   };
 
+  // Cards leave out what the board already says.
+  const displayProperties = chosenDisplayProperties && {
+    ...chosenDisplayProperties,
+    ...Object.fromEntries(saidByBoard(group_by, sub_group_by, !!cycleId).map((key) => [key, false])),
+  };
   const isGroupByCreatedBy = group_by === "created_by";
   const approximateCardHeight = getApproximateCardHeight(displayProperties);
   const isSubGroup = !!sub_group_id && sub_group_id !== "null";

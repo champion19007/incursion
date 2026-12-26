@@ -15,10 +15,13 @@ import type { Matcher } from "@plane/propel/calendar";
 import { Calendar } from "@plane/propel/calendar";
 import { CloseIcon } from "@plane/propel/icons";
 import { ComboDropDown } from "@plane/ui";
+import { useTranslation } from "@plane/i18n";
+import { Button } from "@plane/propel/button";
 import { cn, renderFormattedDate, getDate } from "@plane/utils";
 // helpers
 // hooks
 import { useUserProfile } from "@/hooks/store/user";
+import { keepTabInside } from "@/hooks/use-dropdown-key-down";
 import { useDropdown } from "@/hooks/use-dropdown";
 // components
 import { DropdownButton } from "./buttons";
@@ -71,6 +74,7 @@ export const DateDropdown = observer(function DateDropdown(props: Props) {
     renderByDefault = true,
     labelClassName = "",
   } = props;
+  const { t } = useTranslation();
   // states
   const [isOpen, setIsOpen] = useState(defaultOpen);
   // refs
@@ -165,6 +169,7 @@ export const DateDropdown = observer(function DateDropdown(props: Props) {
   );
 
   return (
+    // oxlint-disable-next-line jsx_a11y/no-static-element-interactions
     <ComboDropDown
       as="div"
       ref={dropdownRef}
@@ -174,6 +179,7 @@ export const DateDropdown = observer(function DateDropdown(props: Props) {
         if (e.key === "Enter") {
           if (!isOpen) handleKeyDown(e);
         } else handleKeyDown(e);
+        if (e.key === "Escape") referenceElement?.focus();
       }}
       button={comboButton}
       disabled={disabled}
@@ -181,7 +187,7 @@ export const DateDropdown = observer(function DateDropdown(props: Props) {
     >
       {isOpen &&
         createPortal(
-          <Combobox.Options data-prevent-outside-click static>
+          <Combobox.Options data-prevent-outside-click static onKeyDown={keepTabInside}>
             <div
               className={cn(
                 "z-30 my-1 overflow-hidden rounded-md border-[0.5px] border-strong bg-surface-1 shadow-raised-200",
@@ -200,12 +206,18 @@ export const DateDropdown = observer(function DateDropdown(props: Props) {
                   dropdownOnChange(date ?? null);
                 }}
                 showOutsideDays
-                initialFocus
+                // oxlint-disable-next-line jsx_a11y/no-autofocus -- opened on request, so focus belongs inside
+                autoFocus
                 disabled={disabledDays}
                 mode="single"
                 fixedWeeks
                 weekStartsOn={startOfWeek}
               />
+              {isClearable && isDateSelected && (
+                <Button variant="ghost" size="lg" className="mb-2 ml-2" onClick={() => dropdownOnChange(null)}>
+                  {t("common.clear")}
+                </Button>
+              )}
             </div>
           </Combobox.Options>,
           document.body

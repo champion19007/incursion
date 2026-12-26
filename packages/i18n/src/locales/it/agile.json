@@ -187,7 +187,6 @@
       "swimlanes_label": "Corsie Kanban",
       "blocked": "Bloccato",
       "no_states_title": "Aggiungi uno stato del flusso",
-      "unassigned": "Non assegnato",
       "drop_here": "Rilascia qui una scheda",
       "no_states_body": "Crea gli stati del progetto nelle impostazioni del progetto per iniziare a usare la bacheca.",
       "no_cards_body": "Modifica i filtri o crea un elemento di lavoro per iniziare."

@@ -20,6 +20,8 @@ type Props = {
   cycleViewDisabled?: boolean;
   moduleViewDisabled?: boolean;
   isEpic?: boolean;
+  /** Left off the cards because the board says them already, so turning them on or off does nothing. */
+  shownByBoard?: (keyof IIssueDisplayProperties)[];
 };
 
 export const FilterDisplayProperties = observer(function FilterDisplayProperties(props: Props) {
@@ -30,6 +32,7 @@ export const FilterDisplayProperties = observer(function FilterDisplayProperties
     cycleViewDisabled = false,
     moduleViewDisabled = false,
     isEpic = false,
+    shownByBoard = [],
   } = props;
   // hooks
   const { t } = useTranslation();
@@ -70,7 +73,11 @@ export const FilterDisplayProperties = observer(function FilterDisplayProperties
               <button
                 key={displayProperty.key}
                 type="button"
-                className={`rounded-md border px-2 py-0.5 text-11 transition-colors ${
+                disabled={shownByBoard.includes(displayProperty.key)}
+                title={
+                  shownByBoard.includes(displayProperty.key) ? t("issue.display.properties.shown_by_board") : undefined
+                }
+                className={`rounded-md border px-2 py-0.5 text-11 transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                   displayProperties?.[displayProperty.key]
                     ? "border-transparent bg-layer-3 text-primary"
                     : "border-dashed border-subtle text-tertiary hover:text-secondary"

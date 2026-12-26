@@ -312,7 +312,8 @@ export const getComputedDisplayProperties = (
   displayProperties: IIssueDisplayProperties = {}
 ): IIssueDisplayProperties => ({
   assignee: displayProperties?.assignee ?? true,
-  start_date: displayProperties?.start_date ?? true,
+  // Off until chosen: the due date is what a card or row needs.
+  start_date: displayProperties?.start_date ?? false,
   due_date: displayProperties?.due_date ?? true,
   labels: displayProperties?.labels ?? true,
   priority: displayProperties?.priority ?? true,

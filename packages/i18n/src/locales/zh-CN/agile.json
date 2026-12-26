@@ -187,7 +187,6 @@
       "swimlanes_label": "看板泳道",
       "blocked": "已阻塞",
       "no_states_title": "添加工作流状态",
-      "unassigned": "未分配",
       "drop_here": "将卡片拖放到此处",
       "no_states_body": "请在项目设置中创建项目状态后再使用看板。",
       "no_cards_body": "调整筛选条件或创建工作项即可开始。"

@@ -3,6 +3,19 @@
 
 import type { IIssueDisplayProperties, TIssue } from "@plane/types";
 
+const SAID_BY_BOARD = ["state", "priority", "cycle"] as const;
+
+/**
+ * The properties a board says for every card at once: what its columns or swimlanes are grouped by,
+ * and the cycle on a cycle's own page. Labels and assignees are left out, as an item can have several.
+ */
+export const saidByBoard = (
+  groupBy: string | null | undefined,
+  subGroupBy: string | null | undefined,
+  onCyclePage: boolean
+): (keyof IIssueDisplayProperties)[] =>
+  SAID_BY_BOARD.filter((key) => key === groupBy || key === subGroupBy || (key === "cycle" && onCyclePage));
+
 const hasIds = (value: unknown) => Array.isArray(value) && value.length > 0;
 
 /**

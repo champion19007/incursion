@@ -97,6 +97,26 @@
         outline: 2px solid var(--brand);
         outline-offset: 2px;
       }
+      label {
+        display: block;
+        margin-bottom: 0.4rem;
+        font-weight: 600;
+        text-align: left;
+      }
+      input {
+        width: 100%;
+        margin-bottom: 1rem;
+        padding: 0.7rem 0.9rem;
+        border: 1px solid var(--line);
+        border-radius: 0.6rem;
+        background: var(--bg);
+        color: var(--text);
+        font: inherit;
+      }
+      input:focus-visible {
+        outline: 2px solid var(--brand);
+        outline-offset: 1px;
+      }
       button[disabled] {
         opacity: 0.7;
         cursor: progress;
@@ -122,7 +142,13 @@
       </svg>
       <h1 id="title">Sign in to Incursion</h1>
       <p id="message">Use the link from your email to finish signing in. It works once.</p>
-      <button id="go" type="button">Sign in</button>
+      <form id="form">
+        <div id="code-step" hidden>
+          <label for="code">Two-factor code</label>
+          <input id="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" />
+        </div>
+        <button id="go">Sign in</button>
+      </form>
       <a class="link" id="back" href="/" hidden>Back to sign-in</a>
     </main>
     <script>
@@ -130,7 +156,10 @@
       const token = new URLSearchParams(location.search).get("token") || "";
       const title = document.getElementById("title");
       const message = document.getElementById("message");
+      const form = document.getElementById("form");
       const go = document.getElementById("go");
+      const codeStep = document.getElementById("code-step");
+      const code = document.getElementById("code");
       const back = document.getElementById("back");
       const REASONS = {
         invalid_or_expired_link: "This link has expired or was already used. Sign in from the sign-in page instead.",
@@ -138,15 +167,34 @@
           "There is no account for this address, and new sign-ups are closed. Ask a workspace admin to let you in.",
         too_many_requests: "Too many attempts. Wait a few minutes, then try again.",
       };
+      // Two-factor sign-in: the link keeps working until a code is right.
+      const CODE_REASONS = {
+        two_factor_required:
+          "Enter the 6 digits from your authenticator app. Lost your phone? Use one of your recovery codes.",
+        invalid_code: "That code isn't right. Each code works once, so wait for the next one and try again.",
+        too_many_attempts: "Too many wrong codes. Wait 15 minutes, then ask for a new link.",
+      };
+      const askCode = (reason) => {
+        message.textContent = CODE_REASONS[reason];
+        message.classList.toggle("error", reason !== "two_factor_required");
+        message.setAttribute("role", "alert");
+        codeStep.hidden = false;
+        code.required = true;
+        code.value = "";
+        code.focus();
+        go.disabled = false;
+        go.textContent = "Sign in";
+      };
       const fail = (reason) => {
         title.textContent = "That link didn't work";
         message.textContent = REASONS[reason] || "Something went wrong. Please sign in from the sign-in page instead.";
         message.classList.add("error");
-        go.hidden = true;
+        form.hidden = true;
         back.hidden = false;
       };
       if (token.length < 20) fail("invalid_or_expired_link");
-      go.addEventListener("click", async () => {
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
         go.disabled = true;
         go.textContent = "Signing in…";
         try {
@@ -154,14 +202,15 @@
             method: "POST",
             credentials: "same-origin",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ token }),
+            body: JSON.stringify({ token, code: code.value.trim() || undefined }),
           });
           if (response.ok) {
             location.replace("/");
             return;
           }
           const body = await response.json().catch(() => ({}));
-          fail(body.error);
+          if (Object.hasOwn(CODE_REASONS, body.error)) askCode(body.error);
+          else fail(body.error);
         } catch {
           fail();
         }

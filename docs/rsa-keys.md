@@ -3,10 +3,10 @@
 The edge Worker (`apps/edge`) holds two RSA private keys as Worker secrets. Each key's public half is
 derived from it, so there is nothing else to configure. The code is in `apps/edge/src/keys.ts`.
 
-| Secret            | What it does                                                                                                                                                                                                                                                                            |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RSA_SIGNING_KEY` | Signs session tokens (JWT, RS256) and outgoing webhooks (Settings > Webhooks). Its public half is published at `<APP_ORIGIN>/.well-known/jwks.json`.                                                                                                                                    |
-| `RSA_SEALING_KEY` | Encrypts stored secrets (webhook addresses and secrets, Slack addresses, Gmail refresh tokens, single sign-on client secrets). Each value has its own random AES-256-GCM key, wrapped with this key's public half (RSA-OAEP, SHA-256), so only the private key can open it (`seal.ts`). |
+| Secret            | What it does                                                                                                                                                                                                                                                                                             |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RSA_SIGNING_KEY` | Signs session tokens (JWT, RS256) and outgoing webhooks (Settings > Webhooks). Its public half is published at `<APP_ORIGIN>/.well-known/jwks.json`.                                                                                                                                                     |
+| `RSA_SEALING_KEY` | Encrypts stored secrets (webhook addresses and secrets, Slack addresses, Gmail refresh tokens, single sign-on client secrets, two-factor keys). Each value has its own random AES-256-GCM key, wrapped with this key's public half (RSA-OAEP, SHA-256), so only the private key can open it (`seal.ts`). |
 
 Optional, for rotation: `RSA_SIGNING_KEY_PREVIOUS` and `RSA_SEALING_KEY_PREVIOUS`.
 
@@ -137,4 +137,5 @@ once, and receivers fetch the new JWKS.
    `RSA_SEALING_KEY`.
 2. Values sealed with the old key still open. Each is sealed with the new key when it is next saved.
 3. Keep `RSA_SEALING_KEY_PREVIOUS` until every stored secret has been saved again. There is no
-   bulk re-seal yet.
+   bulk re-seal yet. Two-factor keys are saved again only when the person turns two-factor sign-in off and
+   sets it up again. If theirs cannot be opened, a recovery code still signs them in.

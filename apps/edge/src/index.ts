@@ -302,15 +302,15 @@ route("POST", "/api/auth/signup", async (request, env) => {
   return signedIn(request, env, unwrap(await authStub(env).signup(input)), 201);
 });
 
+/** The two-factor code sent with a sign-in. Without one, an account that has it on answers two_factor_required. */
+const givenCode = (body: { code?: unknown }) => (typeof body.code === "string" ? body.code.slice(0, 100) : undefined);
+
 route("POST", "/api/auth/login", async (request, env) => {
-  const body = await readJson<{ email?: unknown; password?: unknown }>(request);
+  const body = await readJson<{ email?: unknown; password?: unknown; code?: unknown }>(request);
   const password = typeof body.password === "string" ? body.password : "";
   if (!password) throw new HttpError(400, "password_required");
-  return signedIn(
-    request,
-    env,
-    unwrap(await authStub(env).login({ email: normaliseEmail(body.email), password, clientIp: clientIp(request) }))
-  );
+  const input = { email: normaliseEmail(body.email), password, code: givenCode(body), clientIp: clientIp(request) };
+  return signedIn(request, env, unwrap(await authStub(env).login(input)));
 });
 
 route("POST", "/api/auth/magic-link", async (request, env) => {
@@ -328,11 +328,12 @@ route("POST", "/api/auth/magic-link", async (request, env) => {
 
 // POST only: mail scanners prefetch GET links, which would burn a single-use token.
 route("POST", "/api/auth/magic-link/verify", async (request, env) => {
-  const body = await readJson<{ token?: unknown }>(request);
+  const body = await readJson<{ token?: unknown; code?: unknown }>(request);
   if (typeof body.token !== "string" || body.token.length < 20 || body.token.length > 100) {
     throw new HttpError(400, "invalid_or_expired_link");
   }
-  const result = unwrap(await authStub(env).verifyMagicLink({ token: body.token, allowSignup: allowSignup(env) }));
+  const input = { token: body.token, allowSignup: allowSignup(env), code: givenCode(body) };
+  const result = unwrap(await authStub(env).verifyMagicLink(input));
   return signedIn(request, env, result, result.created ? 201 : 200);
 });
 
@@ -672,6 +673,28 @@ route("POST", "/api/auth/password", async (request, env) => {
   if (typeof body.currentPassword === "string") input.currentPassword = body.currentPassword;
   unwrap(await authStub(env).setPassword(input));
   return json({ ok: true });
+});
+
+// Two-factor sign-in (Profile > Security, auth/totp.ts)
+
+route("GET", "/api/auth/two-factor", async (request, env) => {
+  const { user } = await authenticateSession(request, env);
+  return json(await authStub(env).twoFactorStatus(user.id));
+});
+
+route("POST", "/api/auth/two-factor", async (request, env) => {
+  const { session } = await authenticateSession(request, env);
+  const body = await readJson<{ key?: unknown; code?: unknown; password?: unknown }>(request);
+  const password = typeof body.password === "string" ? body.password : undefined;
+  const input = { sessionId: session.id, key: body.key, code: givenCode(body) ?? "", password };
+  return json(unwrap(await authStub(env).turnOnTwoFactor(input)), { status: 201 });
+});
+
+route("POST", "/api/auth/two-factor/turn-off", async (request, env) => {
+  const { user } = await authenticateSession(request, env);
+  const body = await readJson<{ code?: unknown }>(request);
+  unwrap(await authStub(env).turnOffTwoFactor(user.id, givenCode(body) ?? ""));
+  return new Response(null, { status: 204 });
 });
 
 route("GET", "/api/auth/email-preferences", async (request, env) => {
@@ -2659,6 +2682,16 @@ const csvCell = (value: unknown) => {
   const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
   return `"${safe.replaceAll('"', '""')}"`;
 };
+
+/** Turns off two-factor sign-in for someone locked out: { email }. Their password or email link still applies. */
+route("POST", "/api/admin/two-factor/reset", async (request, env) => {
+  const admin = await requireInstanceAdmin(request, env);
+  const email = normaliseEmail((await readJson<{ email?: unknown }>(request)).email);
+  // An admin's own needs a code, in Profile > Security, like everyone's.
+  if (email === admin.email) throw new HttpError(400, "own_account");
+  if (!(await authStub(env).resetTwoFactor(email))) throw new HttpError(404, "two_factor_not_on");
+  return json({ ok: true });
+});
 
 /** Everything people sent, newest first; ?format=csv downloads it as a spreadsheet. */
 route("GET", "/api/admin/feedback", async (request, env) => {

@@ -73,6 +73,7 @@ export function DeviceNotifications() {
               )}
             </>
           }
+          toggle={available}
           control={
             available && (
               <ToggleSwitch
@@ -80,7 +81,7 @@ export function DeviceNotifications() {
                 onChange={(value) => void change(value)}
                 disabled={saving}
                 label="Push notifications"
-                size="sm"
+                size="md"
               />
             )
           }

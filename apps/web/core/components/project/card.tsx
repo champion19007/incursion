@@ -205,7 +205,7 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
         }}
         data-prevent-progress={!isMemberOfProject || isArchived}
         className={cn(
-          "group/project-card flex w-full flex-col justify-between overflow-hidden rounded-lg border border-subtle bg-layer-1 transition-colors hover:border-strong"
+          "group/project-card flex w-full flex-col justify-between overflow-hidden rounded-xl border border-subtle bg-layer-2 transition-colors hover:border-strong"
         )}
       >
         <ContextMenu parentRef={projectCardRef} items={MENU_ITEMS} />
@@ -213,7 +213,7 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
         <div className="w-full border-subtle md:border-b">
           <div className="flex h-14 w-full items-center justify-between gap-3 px-4 max-md:h-17">
             <div className="flex flex-grow items-center gap-2.5 truncate">
-              <div className="grid size-8 flex-shrink-0 place-items-center rounded-md bg-layer-2">
+              <div className="grid size-8 flex-shrink-0 place-items-center rounded-md bg-layer-1">
                 <Logo logo={project.logo_props} size={18} />
               </div>
 
@@ -233,7 +233,7 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
             {!isArchived && (
               <div data-prevent-progress className="flex h-full flex-shrink-0 items-center gap-2">
                 <button
-                  className="flex h-6 w-6 items-center justify-center rounded-md text-tertiary hover:bg-layer-2 max-md:hidden"
+                  className="flex h-6 w-6 items-center justify-center rounded-md text-tertiary hover:bg-layer-1 max-md:hidden"
                   onClick={(e) => {
                     e.stopPropagation();
                     e.preventDefault();
@@ -278,7 +278,9 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
                 isMobile={isMobile}
                 tooltipHeading="Members"
                 tooltipContent={
-                  project.members && project.members.length > 0 ? `${project.members.length} Members` : "No Member"
+                  project.members && project.members.length > 0
+                    ? `${project.members.length} ${project.members.length === 1 ? "member" : "members"}`
+                    : "No members yet"
                 }
                 position="top"
               >
@@ -295,7 +297,7 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
                     </AvatarGroup>
                   </div>
                 ) : (
-                  <span className="text-13 text-placeholder italic">No Member Yet</span>
+                  <span className="text-13 text-placeholder">No members yet</span>
                 )}
               </Tooltip>
               {/* Who is in it and who can see it, in words rather than only faces and a tiny lock. */}

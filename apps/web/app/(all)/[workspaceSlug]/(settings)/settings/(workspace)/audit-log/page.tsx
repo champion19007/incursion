@@ -16,6 +16,7 @@ import { usePlan } from "@/components/pro/plan";
 import { ProOnly } from "@/components/pro/pro-only";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsLoading } from "@/components/settings/loading";
 import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
@@ -155,7 +156,13 @@ function AuditLogPage() {
             title="Security events"
             description="Changes to how people join and sign in."
           />
-          {(!security.data || !first.data) && <p className="text-13 text-tertiary">Loading…</p>}
+          {(!security.data || !first.data) && (
+            <SettingsLoading
+              error={security.error ?? first.error}
+              onRetry={() => Promise.all([security.mutate(), first.mutate()])}
+              rows={2}
+            />
+          )}
           {security.data?.length === 0 && (
             <p className="text-13 text-secondary">No changes to approved domains, single sign-on or SCIM yet.</p>
           )}
@@ -284,14 +291,14 @@ const AuditLog = observer(AuditLogPage);
 /** The log when the plan includes it, else how to get it. */
 export default function Page() {
   const slug = useParams().workspaceSlug?.toString() ?? "";
-  const { plan, has } = usePlan(slug);
+  const { plan, error, reload, has } = usePlan(slug);
   if (!plan || has("audit_log"))
     return plan ? (
       <AuditLog />
     ) : (
       <SettingsContentWrapper>
         <SettingsHeading title="Audit log" description="Who changed what in this workspace." />
-        <p className="mt-6 text-13 text-tertiary">Loading…</p>
+        <SettingsLoading className="mt-6" error={error} onRetry={reload} />
       </SettingsContentWrapper>
     );
   return (

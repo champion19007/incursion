@@ -14,6 +14,7 @@ import { planningInput } from "@/components/planning/styles";
 import { attempt, PRO_FEATURES, usePlan, workspaceApi, type TProFeature } from "@/components/pro/plan";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsLoading } from "@/components/settings/loading";
 import { SettingsControlItem } from "@/components/settings/control-item";
 import { SettingsSection } from "@/components/settings/section";
 import { useWorkspace } from "@/hooks/store/use-workspace";
@@ -37,7 +38,7 @@ function PlanPage() {
   const slug = useParams().workspaceSlug?.toString() ?? "";
   const { currentWorkspace } = useWorkspace();
   const { workspaceUserInfo, allowPermissions } = useUserPermissions();
-  const { plan, reload } = usePlan(slug);
+  const { plan, error, reload } = usePlan(slug);
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -65,7 +66,7 @@ function PlanPage() {
       <WorkspacePageHead title="Plan" />
       <div className="flex w-full flex-col">
         <SettingsHeading title="Plan" description="What this workspace can use, and how to turn on Incursion Pro." />
-        {!plan && <p className="mt-6 text-13 text-tertiary">Loading…</p>}
+        {!plan && <SettingsLoading className="mt-6" error={error} onRetry={reload} rows={6} />}
         {plan && !plan.available && (
           <p className="mt-6 text-13 text-secondary">
             This server runs the open source edition. Incursion Pro is not part of it.

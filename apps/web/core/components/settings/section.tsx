@@ -19,7 +19,7 @@ type Props = {
 /** One group of related settings: a small title over a card of rows. */
 export function SettingsSection({ title, description, card = true, className, children }: Props) {
   return (
-    <section aria-label={title} className={cn("mt-9", className)}>
+    <section aria-label={title} className={cn("mt-10", className)}>
       {title && <SettingsHeading variant="section" title={title} description={description} className="mb-3" />}
       {card ? <div className={SETTINGS_CARD}>{children}</div> : children}
     </section>

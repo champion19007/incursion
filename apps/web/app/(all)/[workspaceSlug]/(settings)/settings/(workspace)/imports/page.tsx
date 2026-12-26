@@ -25,10 +25,10 @@ function ImportsPage() {
 
   return (
     <SettingsContentWrapper>
-      <PageHead title={currentWorkspace?.name ? `${currentWorkspace.name} - Import` : undefined} />
+      <PageHead title={currentWorkspace?.name ? `${currentWorkspace.name} - Imports` : undefined} />
       <div className="flex w-full flex-col gap-y-6">
         <SettingsHeading
-          title="Import"
+          title="Imports"
           description="Bring work in from Trello, Jira, Asana, Pivotal Tracker, a CSV file or GitHub. Choose the project it goes into; you need to be an admin there."
         />
         <CustomSelect

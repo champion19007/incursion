@@ -91,7 +91,7 @@ export const WorkspaceOwnershipTransfer = observer(function WorkspaceOwnershipTr
               Waiting for {nameOf(ownership.data.pending.toUserId)} to accept, until{" "}
               {new Date(ownership.data.pending.expiresAt * 1000).toLocaleDateString()}.
             </span>
-            <Button variant="secondary" size="sm" onClick={() => void cancel()} disabled={busy}>
+            <Button variant="secondary" size="lg" onClick={() => void cancel()} disabled={busy}>
               Cancel request
             </Button>
           </div>
@@ -109,7 +109,7 @@ export const WorkspaceOwnershipTransfer = observer(function WorkspaceOwnershipTr
                   aria-label="New owner"
                   value={choice}
                   onChange={(e) => setChoice(e.target.value)}
-                  className="rounded-sm border border-subtle bg-surface-1 px-2 py-1.5 text-13"
+                  className="h-9 rounded-lg border border-subtle bg-surface-1 px-2.5 text-13"
                 >
                   <option value="">Choose an admin…</option>
                   {admins.map((userId) => (
@@ -118,7 +118,7 @@ export const WorkspaceOwnershipTransfer = observer(function WorkspaceOwnershipTr
                     </option>
                   ))}
                 </select>
-                <Button variant="primary" size="sm" disabled={!choice || busy} onClick={() => void send()}>
+                <Button variant="primary" size="lg" disabled={!choice || busy} onClick={() => void send()}>
                   Send transfer request
                 </Button>
               </div>

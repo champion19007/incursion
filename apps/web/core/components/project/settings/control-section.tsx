@@ -60,7 +60,7 @@ export const GeneralProjectSettingsControlSection = observer(function GeneralPro
           title={t("archive")}
           description="Takes the project out of the sidebar. You can still open it from the Projects page, and restore it any time."
           control={
-            <Button variant="secondary" onClick={() => setArchiveProject(true)}>
+            <Button variant="secondary" size="lg" onClick={() => setArchiveProject(true)}>
               {t("archive")}
             </Button>
           }
@@ -71,6 +71,7 @@ export const GeneralProjectSettingsControlSection = observer(function GeneralPro
           control={
             <Button
               variant="error-outline"
+              size="lg"
               onClick={() => setSelectedProject(currentProjectDetails.id ?? null)}
               data-ph-element={PROJECT_TRACKER_ELEMENTS.DELETE_PROJECT_BUTTON}
             >

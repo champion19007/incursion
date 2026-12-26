@@ -40,7 +40,7 @@ export function ProjectFeatureToggle(props: Props) {
       value={value}
       onChange={() => handleSubmit(featureItem?.key, featureItem?.property)}
       disabled={disabled}
-      size="sm"
+      size="md"
       data-ph-element={PROJECT_TRACKER_ELEMENTS.TOGGLE_FEATURE}
     />
   );

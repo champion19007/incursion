@@ -5,7 +5,7 @@
  */
 
 import { Disclosure, Transition } from "@headlessui/react";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useCallback } from "react";
 
 export type TCollapsibleProps = {
   title: string | React.ReactNode;
@@ -21,13 +21,8 @@ export type TCollapsibleProps = {
 export function Collapsible(props: TCollapsibleProps) {
   const { title, children, buttonRef, className, buttonClassName, isOpen, onToggle, defaultOpen } = props;
   // state
-  const [localIsOpen, setLocalIsOpen] = useState<boolean>(isOpen || defaultOpen ? true : false);
-
-  useEffect(() => {
-    if (isOpen !== undefined) {
-      setLocalIsOpen(isOpen);
-    }
-  }, [isOpen]);
+  const [localIsOpen, setLocalIsOpen] = useState(!!defaultOpen);
+  const open = isOpen ?? localIsOpen;
 
   // handlers
   const handleOnClick = useCallback(() => {
@@ -44,11 +39,11 @@ export function Collapsible(props: TCollapsibleProps) {
         {title}
       </Disclosure.Button>
       <Transition
-        show={localIsOpen}
-        enter="transition-all duration-300 ease-in-out"
+        show={open}
+        enter="transition-all duration-200 ease-out"
         enterFrom="grid-rows-[0fr] opacity-0"
         enterTo="grid-rows-[1fr] opacity-100"
-        leave="transition-all duration-300 ease-in-out"
+        leave="transition-all duration-200 ease-out"
         leaveFrom="grid-rows-[1fr] opacity-100"
         leaveTo="grid-rows-[0fr] opacity-0"
         className="grid overflow-hidden"

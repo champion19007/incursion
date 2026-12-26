@@ -16,6 +16,7 @@ import { attempt, usePlan, workspaceApi } from "@/components/pro/plan";
 import { ProOnly } from "@/components/pro/pro-only";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsLoading } from "@/components/settings/loading";
 import { useMember } from "@/hooks/store/use-member";
 import { useUserPermissions } from "@/hooks/store/user";
 
@@ -46,7 +47,7 @@ const WorkspaceRoles = observer(function WorkspaceRoles({ slug }: { slug: string
   const [draft, setDraft] = useState<TRole[] | null>(null);
   const [busy, setBusy] = useState(false);
   const roles = draft ?? saved.data;
-  if (!roles) return <p className="mt-6 text-13 text-tertiary">Loading…</p>;
+  if (!roles) return <SettingsLoading error={saved.error} onRetry={saved.mutate} />;
 
   const change = (id: string, part: Partial<TRole>) =>
     setDraft(roles.map((role) => (role.id === id ? { ...role, ...part } : role)));

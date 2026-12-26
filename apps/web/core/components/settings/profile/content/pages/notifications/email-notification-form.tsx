@@ -13,12 +13,22 @@ import type { IUserEmailNotificationSettings } from "@plane/types";
 import { ToggleSwitch } from "@plane/ui";
 // components
 import { SettingsControlItem } from "@/components/settings/control-item";
+import { SETTINGS_CARD } from "@/components/settings/section";
 // services
 import { UserService } from "@/services/user.service";
 
 type Props = {
   data: IUserEmailNotificationSettings;
 };
+
+/** Each is also its text: `title` and `title_description` in the translations. */
+const ROWS: { key: keyof IUserEmailNotificationSettings; title: string; className?: string }[] = [
+  { key: "property_change", title: "property_changes" },
+  { key: "state_change", title: "state_change" },
+  { key: "issue_completed", title: "issue_completed", className: "pl-9" },
+  { key: "comment", title: "comments" },
+  { key: "mention", title: "mentions" },
+];
 
 // services
 const userService = new UserService();
@@ -28,7 +38,7 @@ export const NotificationsProfileSettingsForm = observer(function NotificationsP
   // translation
   const { t } = useTranslation();
   // form data
-  const { control, reset } = useForm<IUserEmailNotificationSettings>({
+  const { control, reset, resetField } = useForm<IUserEmailNotificationSettings>({
     defaultValues: {
       ...data,
     },
@@ -39,12 +49,9 @@ export const NotificationsProfileSettingsForm = observer(function NotificationsP
       await userService.updateCurrentUserEmailNotificationSettings({
         [key]: value,
       });
-      setToast({
-        title: t("success"),
-        type: TOAST_TYPE.SUCCESS,
-        message: t("email_notification_setting_updated_successfully"),
-      });
-    } catch (_error) {
+    } catch {
+      // The switch goes back to what is saved.
+      resetField(key, { defaultValue: !value });
       setToast({
         title: t("error"),
         type: TOAST_TYPE.ERROR,
@@ -58,108 +65,32 @@ export const NotificationsProfileSettingsForm = observer(function NotificationsP
   }, [reset, data]);
 
   return (
-    <>
-      <SettingsControlItem
-        title={t("property_changes")}
-        description={t("property_changes_description")}
-        control={
-          <Controller
-            control={control}
-            name="property_change"
-            render={({ field: { value, onChange } }) => (
-              <ToggleSwitch
-                value={value}
-                onChange={(newValue) => {
-                  onChange(newValue);
-                  handleSettingChange("property_change", newValue);
-                }}
-                size="sm"
-              />
-            )}
-          />
-        }
-      />
-      <SettingsControlItem
-        title={t("state_change")}
-        description={t("state_change_description")}
-        control={
-          <Controller
-            control={control}
-            name="state_change"
-            render={({ field: { value, onChange } }) => (
-              <ToggleSwitch
-                value={value}
-                onChange={(newValue) => {
-                  onChange(newValue);
-                  handleSettingChange("state_change", newValue);
-                }}
-                size="sm"
-              />
-            )}
-          />
-        }
-      />
-      <SettingsControlItem
-        className="pl-9"
-        title={t("issue_completed")}
-        description={t("issue_completed_description")}
-        control={
-          <Controller
-            control={control}
-            name="issue_completed"
-            render={({ field: { value, onChange } }) => (
-              <ToggleSwitch
-                value={value}
-                onChange={(newValue) => {
-                  onChange(newValue);
-                  handleSettingChange("issue_completed", newValue);
-                }}
-                size="sm"
-              />
-            )}
-          />
-        }
-      />
-      <SettingsControlItem
-        title={t("comments")}
-        description={t("comments_description")}
-        control={
-          <Controller
-            control={control}
-            name="comment"
-            render={({ field: { value, onChange } }) => (
-              <ToggleSwitch
-                value={value}
-                onChange={(newValue) => {
-                  onChange(newValue);
-                  handleSettingChange("comment", newValue);
-                }}
-                size="sm"
-              />
-            )}
-          />
-        }
-      />
-      <SettingsControlItem
-        title={t("mentions")}
-        description={t("mentions_description")}
-        control={
-          <Controller
-            control={control}
-            name="mention"
-            render={({ field: { value, onChange } }) => (
-              <ToggleSwitch
-                value={value}
-                onChange={(newValue) => {
-                  onChange(newValue);
-                  handleSettingChange("mention", newValue);
-                }}
-                size="sm"
-              />
-            )}
-          />
-        }
-      />
-    </>
+    <div className={SETTINGS_CARD}>
+      {ROWS.map(({ key, title, className }) => (
+        <SettingsControlItem
+          key={key}
+          className={className}
+          title={t(title)}
+          description={t(`${title}_description`)}
+          toggle
+          control={
+            <Controller
+              control={control}
+              name={key}
+              render={({ field: { value, onChange } }) => (
+                <ToggleSwitch
+                  value={value}
+                  onChange={(on) => {
+                    onChange(on);
+                    void handleSettingChange(key, on);
+                  }}
+                  size="md"
+                />
+              )}
+            />
+          }
+        />
+      ))}
+    </div>
   );
 });

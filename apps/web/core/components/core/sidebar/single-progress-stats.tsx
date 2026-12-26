@@ -7,7 +7,7 @@
 import React from "react";
 
 type TSingleProgressStatsProps = {
-  title: any;
+  title: React.ReactNode;
   completed: number;
   total: number;
   onClick?: () => void;
@@ -15,22 +15,19 @@ type TSingleProgressStatsProps = {
 };
 
 export function SingleProgressStats({ title, completed, total, onClick, selected = false }: TSingleProgressStatsProps) {
+  const Row = onClick ? "button" : "div";
   return (
-    <div
-      className={`flex w-full items-center justify-between gap-4 rounded-xs p-1 text-11 ${
+    <Row
+      type={onClick && "button"}
+      className={`flex w-full items-center justify-between gap-4 rounded-xs p-1 text-left text-11 ${
         onClick ? "cursor-pointer hover:bg-surface-2" : ""
       } ${selected ? "bg-layer-1" : ""}`}
       onClick={onClick}
     >
-      <div className="w-4/6">{title}</div>
-      <div className="flex w-2/6 items-center justify-end gap-1 px-2">
-        <div className="flex h-5 items-center justify-center gap-1">
-          <span className="w-8 text-right">
-            {isNaN(Math.round((completed / total) * 100)) ? "0" : Math.round((completed / total) * 100)}%
-          </span>
-        </div>
-        <span>of {total}</span>
+      <div className="min-w-0 flex-1">{title}</div>
+      <div className="shrink-0 px-2 leading-5 tabular-nums">
+        {completed} of {total} done
       </div>
-    </div>
+    </Row>
   );
 }

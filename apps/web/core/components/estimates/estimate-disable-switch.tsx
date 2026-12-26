@@ -58,7 +58,7 @@ export const EstimateDisableSwitch = observer(function EstimateDisableSwitch(pro
       value={Boolean(currentProjectActiveEstimate)}
       onChange={disableEstimate}
       disabled={!isAdmin}
-      size="sm"
+      size="md"
     />
   );
 });

@@ -16,7 +16,8 @@ import { CreateApiTokenModal } from "@/components/api-token/modal/create-token-m
 import { McpSetup } from "@/components/api-token/mcp-setup";
 import { ApiTokenListItem } from "@/components/api-token/token-list-item";
 import { SettingsHeading } from "@/components/settings/heading";
-import { APITokenSettingsLoader } from "@/components/ui/loader/settings/api-token";
+import { SettingsLoading } from "@/components/settings/loading";
+import { SETTINGS_CARD } from "@/components/settings/section";
 // constants
 import { API_TOKENS_LIST } from "@plane/constants";
 
@@ -26,13 +27,9 @@ export const APITokensProfileSettings = observer(function APITokensProfileSettin
   // states
   const [isCreateTokenModalOpen, setIsCreateTokenModalOpen] = useState(false);
   // store hooks
-  const { data: tokens } = useSWR(API_TOKENS_LIST, () => apiTokenService.list());
+  const { data: tokens, error, mutate } = useSWR(API_TOKENS_LIST, () => apiTokenService.list());
   // translation
   const { t } = useTranslation();
-
-  if (!tokens) {
-    return <APITokenSettingsLoader />;
-  }
 
   return (
     <div className="size-full">
@@ -46,30 +43,22 @@ export const APITokensProfileSettings = observer(function APITokensProfileSettin
           </Button>
         }
       />
-      <div className="mt-7">
-        {tokens.length > 0 ? (
-          <>
-            <div>
-              {tokens.map((token) => (
-                <ApiTokenListItem key={token.id} token={token} />
-              ))}
-            </div>
-          </>
-        ) : (
+      <div className="mt-6">
+        {!tokens && <SettingsLoading error={error} onRetry={mutate} rows={2} />}
+        {tokens?.length === 0 && (
           <EmptyStateCompact
             assetKey="token"
             title={t("settings_empty_state.tokens.title")}
             description={t("settings_empty_state.tokens.description")}
-            actions={[
-              {
-                label: t("settings_empty_state.tokens.cta_primary"),
-                onClick: () => {
-                  setIsCreateTokenModalOpen(true);
-                },
-              },
-            ]}
-            rootClassName="py-20"
+            rootClassName={`${SETTINGS_CARD} py-10`}
           />
+        )}
+        {!!tokens?.length && (
+          <div className={SETTINGS_CARD}>
+            {tokens.map((token) => (
+              <ApiTokenListItem key={token.id} token={token} />
+            ))}
+          </div>
         )}
       </div>
       <McpSetup />

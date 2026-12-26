@@ -11,6 +11,7 @@ import { useTranslation } from "@plane/i18n";
 // components
 import { SettingsBoxedControlItem } from "@/components/settings/boxed-control-item";
 import { SettingsHeading } from "@/components/settings/heading";
+import { SETTINGS_CARD } from "@/components/settings/section";
 // hooks
 import { EmptyStateCompact } from "@plane/propel/empty-state";
 import { useProjectEstimates } from "@/hooks/store/estimates";
@@ -66,6 +67,7 @@ export const EstimateRoot = observer(function EstimateRoot(props: TEstimateRoot)
               <SettingsBoxedControlItem
                 title={t("project_settings.estimates.title")}
                 description={t("project_settings.estimates.enable_description")}
+                toggle
                 control={
                   <EstimateDisableSwitch workspaceSlug={workspaceSlug} projectId={projectId} isAdmin={isAdmin} />
                 }
@@ -94,7 +96,7 @@ export const EstimateRoot = observer(function EstimateRoot(props: TEstimateRoot)
                   onClick: () => setIsEstimateCreateModalOpen(true),
                 },
               ]}
-              rootClassName="py-20"
+              rootClassName={`${SETTINGS_CARD} mt-6 py-10`}
             />
           )}
           {/* archived estimates section */}

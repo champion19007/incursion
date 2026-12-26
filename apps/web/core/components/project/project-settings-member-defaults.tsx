@@ -173,16 +173,19 @@ export const ProjectSettingsMemberDefaults = observer(function ProjectSettingsMe
         )}
       </DefaultSettingItem>
       {currentProjectDetails && (
-        <DefaultSettingItem title="Guest access" description="Let guests see every work item in this project.">
-          <div className="flex items-center justify-end">
+        <SettingsControlItem
+          title="Guest access"
+          description="Let guests see every work item in this project."
+          toggle
+          control={
             <ToggleSwitch
               value={!!currentProjectDetails?.guest_view_all_features}
               onChange={() => toggleGuestViewAllIssues(!currentProjectDetails?.guest_view_all_features)}
               disabled={!isAdmin}
-              size="sm"
+              size="md"
             />
-          </div>
-        </DefaultSettingItem>
+          }
+        />
       )}
     </SettingsSection>
   );

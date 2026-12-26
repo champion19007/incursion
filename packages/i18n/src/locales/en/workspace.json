@@ -267,7 +267,7 @@
     "draft_an_issue": "Draft a work item",
     "empty_state": {
       "title": "Half-written work items, and soon, comments will show up here.",
-      "description": "To try this out, start adding a work item and leave it mid-way or create your first draft below. 😉",
+      "description": "A work item you start and do not finish is kept here, for you alone. Finish it whenever you like.",
       "primary_button": {
         "text": "Create your first draft"
       }

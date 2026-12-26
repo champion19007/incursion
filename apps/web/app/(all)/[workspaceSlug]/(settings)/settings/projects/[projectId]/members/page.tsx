@@ -41,7 +41,7 @@ function MembersSettingsPage({ params }: Route.ComponentProps) {
   }
 
   return (
-    <SettingsContentWrapper hugging>
+    <SettingsContentWrapper>
       <PageHead title={pageTitle} />
       <SettingsHeading
         title={t("common.members")}

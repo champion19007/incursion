@@ -28,16 +28,15 @@ export function WebhooksListItem(props: IWebhookListItem) {
   };
 
   return (
-    <div className="rounded-lg border border-subtle bg-layer-2 px-4 py-3">
+    <div className="flex items-center justify-between gap-4 px-4 py-3.5">
       <Link
         href={`/${workspaceSlug}/settings/webhooks/${webhook?.id}`}
-        className="flex items-center justify-between gap-4"
+        className="min-w-0 flex-1 truncate text-13 font-medium text-primary hover:underline"
       >
-        <h5 className="truncate text-body-sm-medium">{webhook.url}</h5>
-        <div className="shrink-0">
-          <ToggleSwitch value={webhook.is_active} onChange={handleToggle} />
-        </div>
+        {webhook.url}
       </Link>
+      <span className="text-12 text-tertiary">{webhook.is_active ? "On" : "Off"}</span>
+      <ToggleSwitch value={webhook.is_active} onChange={handleToggle} />
     </div>
   );
 }

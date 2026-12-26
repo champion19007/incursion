@@ -5,7 +5,6 @@
  */
 
 import type { TButtonVariant } from "../button/helper";
-import type { TAlign } from "../utils/placement";
 import type { CompactAssetType, DetailedAssetType } from "./assets/asset-types";
 
 export interface ActionButton extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
@@ -25,6 +24,5 @@ export interface BaseEmptyStateCommonProps {
   description?: string;
   assetKey?: CompactAssetType | DetailedAssetType;
   asset?: React.ReactNode;
-  align?: TAlign;
   customButton?: React.ReactNode;
 }

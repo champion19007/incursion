@@ -48,7 +48,8 @@ const KINDS = [
   "view",
   "estimate",
 ];
-const select = "rounded-md border border-subtle bg-transparent px-2 py-1 text-13";
+const select = "h-8 rounded-md border border-subtle bg-layer-2 px-2 text-13 max-md:h-10";
+const CARD = "overflow-x-auto rounded-xl border border-subtle bg-layer-2";
 const words = (value: string) => value.replaceAll("_", " ");
 const when = (seconds: number) => new Date(seconds * 1000).toLocaleString();
 const csvCell = (value: unknown) => `"${String(value).replaceAll('"', '""')}"`;
@@ -140,38 +141,45 @@ function AuditLogPage() {
   if (workspaceUserInfo && !isAdmin) return <NotAuthorizedView />;
 
   return (
-    <SettingsContentWrapper hugging>
+    <SettingsContentWrapper>
       <WorkspacePageHead title="Audit log" />
-      <div className="flex w-full flex-col gap-y-4">
+      <div className="flex w-full flex-col gap-y-8">
         <SettingsHeading
           title="Audit log"
           description="Who changed what in this workspace for the last 30 days, and every change to how people join and sign in for the last year."
         />
 
         <section className="flex flex-col gap-2">
-          <h4 className="text-body-sm-medium text-primary">Security events</h4>
+          <SettingsHeading
+            variant="section"
+            title="Security events"
+            description="Changes to how people join and sign in."
+          />
+          {(!security.data || !first.data) && <p className="text-13 text-tertiary">Loading…</p>}
           {security.data?.length === 0 && (
             <p className="text-13 text-secondary">No changes to approved domains, single sign-on or SCIM yet.</p>
           )}
           {!!security.data?.length && (
-            <table className="w-full text-left text-13">
-              <tbody className="divide-y divide-subtle">
-                {security.data.slice(0, 20).map((event) => (
-                  <tr key={event.id}>
-                    <td className="py-1.5 pr-3 whitespace-nowrap text-secondary">{when(event.at)}</td>
-                    <td className="py-1.5 pr-3">{event.actor}</td>
-                    <td className="py-1.5 pr-3">{event.action}</td>
-                    <td className="py-1.5 text-secondary">{event.detail}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className={CARD}>
+              <table className="w-full text-left text-13">
+                <tbody className="divide-y divide-subtle">
+                  {security.data.slice(0, 20).map((event) => (
+                    <tr key={event.id}>
+                      <td className="px-4 py-2.5 whitespace-nowrap text-secondary">{when(event.at)}</td>
+                      <td className="px-4 py-2.5">{event.actor}</td>
+                      <td className="px-4 py-2.5">{event.action}</td>
+                      <td className="px-4 py-2.5 text-secondary">{event.detail}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
 
         <section className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h4 className="mr-2 text-body-sm-medium text-primary">Changes</h4>
+            <h2 className="mr-2 text-14 font-semibold text-primary">Changes to work</h2>
             <select
               aria-label="Who"
               className={select}
@@ -212,42 +220,49 @@ function AuditLogPage() {
               ))}
             </select>
             <div className="ml-auto">
-              <Button variant="secondary" size="sm" loading={exporting} onClick={() => void download()}>
+              <Button variant="secondary" size="lg" loading={exporting} onClick={() => void download()}>
                 Download CSV
               </Button>
             </div>
           </div>
-          <table className="w-full text-left text-13">
-            <thead className="text-11 text-secondary">
-              <tr>
-                <th className="font-normal py-1 pr-3">When</th>
-                <th className="font-normal py-1 pr-3">Who</th>
-                <th className="font-normal py-1 pr-3">What</th>
-                <th className="font-normal py-1">Fields</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-subtle">
-              {entries.map((entry) => (
-                <tr key={entry.seq}>
-                  <td className="py-1.5 pr-3 whitespace-nowrap text-secondary">{when(entry.at)}</td>
-                  <td className="py-1.5 pr-3">{entry.actor}</td>
-                  <td className="py-1.5 pr-3">
-                    {entry.action}d {words(entry.entity)}
-                    {entry.project ? <span className="text-secondary"> in {entry.project}</span> : null}
-                  </td>
-                  <td className="py-1.5 text-secondary">
-                    {entry.action === "update" ? entry.fields.map(words).join(", ") : ""}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {first.data && entries.length === 0 && <p className="text-13 text-secondary">No changes match.</p>}
+          {first.data && entries.length === 0 && (
+            <p className={`${CARD} px-4 py-3.5 text-13 text-tertiary`}>No changes match.</p>
+          )}
+          {entries.length > 0 && (
+            <div className={CARD}>
+              <table className="w-full text-left text-13">
+                <thead className="border-b border-subtle text-12 text-tertiary">
+                  <tr>
+                    <th className="px-4 py-2 font-medium">When</th>
+                    <th className="px-4 py-2 font-medium">Who</th>
+                    <th className="px-4 py-2 font-medium">What</th>
+                    <th className="px-4 py-2 font-medium">Fields</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-subtle">
+                  {entries.map((entry) => (
+                    <tr key={entry.seq}>
+                      <td className="px-4 py-2.5 whitespace-nowrap text-secondary">{when(entry.at)}</td>
+                      <td className="px-4 py-2.5">{entry.actor}</td>
+                      <td className="px-4 py-2.5">
+                        {entry.action}d {words(entry.entity)}
+                        {entry.project ? <span className="text-secondary"> in {entry.project}</span> : null}
+                      </td>
+                      <td className="px-4 py-2.5 text-secondary">
+                        {entry.action === "update" ? entry.fields.map(words).join(", ") : ""}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           {hasMore && (
             <div>
               <Button
                 variant="secondary"
-                size="sm"
+                size="lg"
                 onClick={async () => {
                   const page = await load(entries.at(-1)?.seq);
                   setOlder([...older, ...page.entries]);
@@ -270,9 +285,17 @@ const AuditLog = observer(AuditLogPage);
 export default function Page() {
   const slug = useParams().workspaceSlug?.toString() ?? "";
   const { plan, has } = usePlan(slug);
-  if (!plan || has("audit_log")) return plan ? <AuditLog /> : null;
+  if (!plan || has("audit_log"))
+    return plan ? (
+      <AuditLog />
+    ) : (
+      <SettingsContentWrapper>
+        <SettingsHeading title="Audit log" description="Who changed what in this workspace." />
+        <p className="mt-6 text-13 text-tertiary">Loading…</p>
+      </SettingsContentWrapper>
+    );
   return (
-    <SettingsContentWrapper hugging>
+    <SettingsContentWrapper>
       <SettingsHeading title="Audit log" description="Who changed what in this workspace." />
       <ProOnly workspaceSlug={slug} feature="audit_log">
         {null}

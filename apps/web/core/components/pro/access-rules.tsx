@@ -3,8 +3,14 @@
 
 import { useState } from "react";
 import useSWR from "swr";
+import { Check } from "lucide-react";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { ToggleSwitch } from "@plane/ui";
+import { cn } from "@plane/utils";
+import { planningInput } from "@/components/planning/styles";
+import { SettingsControlItem } from "@/components/settings/control-item";
+import { SettingsSection } from "@/components/settings/section";
 import { attempt, usePlan, workspaceApi } from "./plan";
 
 type TPolicy = { ip_ranges: string[]; require_two_factor: boolean; your_ip: string };
@@ -56,54 +62,54 @@ export function AccessRules({ workspaceSlug }: { workspaceSlug: string }) {
   };
 
   return (
-    <div className="flex max-w-xl flex-col gap-3 border-t border-subtle pt-6">
-      <div>
-        <h4 className="text-body-sm-medium text-primary">Access rules</h4>
-        <p className="text-caption-md-regular text-secondary">
-          Checked on every request, for the app, the API and connected AI tools. Changes take up to 30 seconds. A tab
-          that is already open keeps its live connection until it reconnects.
-        </p>
-      </div>
+    <SettingsSection
+      title="Access rules"
+      description="Checked on every request, for the app, the API and connected AI tools. Changes take up to 30 seconds. A tab that is already open keeps its live connection until it reconnects."
+    >
       {has("required_two_factor") && (
-        <label className="flex items-center gap-2 text-13">
-          <input
-            type="checkbox"
-            checked={required ?? policy.require_two_factor}
-            onChange={(event) => setRequired(event.target.checked)}
-          />
-          Everyone must use two-factor sign-in (single sign-on counts)
-        </label>
+        <SettingsControlItem
+          title="Require two-factor sign-in"
+          description="Everyone needs a second step to open this workspace. Single sign-on counts."
+          control={
+            <ToggleSwitch
+              value={required ?? policy.require_two_factor}
+              onChange={setRequired}
+              label="Require two-factor sign-in"
+            />
+          }
+        />
       )}
       {has("ip_limits") && (
-        <>
-          <label htmlFor="ip-ranges" className="text-13">
-            Only these IP addresses can open this workspace
+        <div className="flex flex-col gap-2 px-4 py-3.5">
+          <label htmlFor="ip-ranges" className="text-13 font-medium text-primary">
+            Allowed IP addresses
           </label>
+          <p className="text-12 text-tertiary">
+            One address or range per line. Leave it empty to allow any. Your address now is{" "}
+            <code className="text-primary select-all">{policy.your_ip}</code>
+          </p>
           <textarea
             id="ip-ranges"
             rows={4}
             spellCheck={false}
-            placeholder={"Any address. To limit it, add one per line:\n203.0.113.0/24"}
+            placeholder="203.0.113.0/24"
             value={text}
             onChange={(event) => setRanges(event.target.value)}
-            className="font-mono rounded-md border border-subtle bg-surface-1 px-3 py-2 text-13"
+            className={cn(planningInput, "font-mono py-2")}
           />
-          <p className="text-12 text-secondary">
-            Your address now is <code className="text-primary select-all">{policy.your_ip}</code>
-          </p>
-        </>
+        </div>
       )}
-      <div className="flex gap-2">
-        <Button variant="primary" size="sm" loading={busy} disabled={!changed} onClick={() => void save()}>
+      <div className="flex flex-wrap gap-2 px-4 py-3.5">
+        <Button variant="primary" size="lg" loading={busy} disabled={!changed} onClick={() => void save()}>
           Save
         </Button>
         {has("central_rules") && (
-          <Button variant="secondary" size="sm" disabled={busy || changed} onClick={copy}>
+          <Button variant="secondary" size="lg" disabled={busy || changed} onClick={copy}>
             Copy to my other workspaces
           </Button>
         )}
       </div>
-    </div>
+    </SettingsSection>
   );
 }
 
@@ -122,30 +128,29 @@ export function DomainProofs({ workspaceSlug }: { workspaceSlug: string }) {
       await mutate();
     setBusy("");
   };
+  if (!data) return null;
   return (
-    <div className="flex flex-col gap-3 border-t border-subtle pt-6">
-      <div>
-        <h4 className="text-body-sm-medium text-primary">Prove your domains</h4>
-        <p className="max-w-prose text-caption-md-regular text-secondary">
-          Single sign-on and SCIM only work for domains your company controls. Add the TXT record below where your
-          domain&apos;s DNS is managed, then check it.
-        </p>
-      </div>
-      {data?.length === 0 && <p className="text-13 text-secondary">Add an approved domain above first.</p>}
-      {data?.map(({ domain, proved, record }) => (
-        <div key={domain} className="flex max-w-xl flex-col gap-2 rounded-md border border-subtle p-3 text-13">
+    <SettingsSection
+      title="Prove your domains"
+      description="Single sign-on and SCIM only work for domains your company controls. Add the TXT record where your domain's DNS is managed, then check it."
+    >
+      {data.length === 0 && <p className="px-4 py-3.5 text-13 text-tertiary">Add an approved domain above first.</p>}
+      {data.map(({ domain, proved, record }) => (
+        <div key={domain} className="flex flex-col gap-3 px-4 py-3.5 text-13">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-primary">{domain}</span>
+            <span className="font-medium text-primary">{domain}</span>
             {proved ? (
-              <span className="text-secondary">Proved</span>
+              <span className="flex items-center gap-1.5 text-secondary">
+                <Check className="size-3.5" aria-hidden /> Proved
+              </span>
             ) : (
-              <Button variant="secondary" size="sm" loading={busy === domain} onClick={() => void check(domain)}>
+              <Button variant="secondary" size="lg" loading={busy === domain} onClick={() => void check(domain)}>
                 Check record
               </Button>
             )}
           </div>
           {!proved && (
-            <dl className="grid grid-cols-[4rem_1fr] gap-1 text-12">
+            <dl className="grid grid-cols-[4rem_1fr] gap-1 rounded-lg bg-layer-1 p-3 text-12">
               <dt className="text-secondary">Name</dt>
               <dd className="break-all select-all">{record.name}</dd>
               <dt className="text-secondary">Type</dt>
@@ -156,6 +161,6 @@ export function DomainProofs({ workspaceSlug }: { workspaceSlug: string }) {
           )}
         </div>
       ))}
-    </div>
+    </SettingsSection>
   );
 }

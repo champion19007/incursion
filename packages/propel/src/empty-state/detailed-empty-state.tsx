@@ -22,7 +22,6 @@ export function EmptyStateDetailed({
   className,
   rootClassName,
   customButton,
-  align = "start",
 }: BaseEmptyStateCommonProps) {
   // Determine which asset to use: assetKey takes precedence, fallback to custom asset
   const resolvedAsset = assetKey ? getDetailedAsset(assetKey as DetailedAssetType) : asset;
@@ -30,23 +29,13 @@ export function EmptyStateDetailed({
   return (
     <div className={cn("flex size-full items-center justify-center max-md:px-4", rootClassName)}>
       <div
-        className={cn(
-          "flex size-full max-w-[25rem] flex-col justify-center gap-6 text-left",
-          {
-            "items-center text-center": align === "center",
-          },
-          className
-        )}
+        className={cn("flex size-full max-w-[25rem] flex-col items-center justify-center gap-4 text-center", className)}
       >
         {resolvedAsset && <div className="flex max-w-40 items-center">{resolvedAsset}</div>}
 
-        <div
-          className={cn("flex flex-col gap-4", {
-            "items-center": align === "center",
-          })}
-        >
+        <div className="flex flex-col items-center gap-4">
           {(title || description) && (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1">
               {title && <h3 className="text-16 leading-7 font-semibold text-primary">{title}</h3>}
               {description && <p className="text-13 leading-5 text-tertiary">{description}</p>}
             </div>
@@ -56,7 +45,7 @@ export function EmptyStateDetailed({
             ? customButton
             : actions &&
               actions.length > 0 && (
-                <div className="flex flex-col gap-4 max-sm:items-start sm:flex-row">
+                <div className="flex flex-col items-center gap-2 sm:flex-row">
                   {actions.map((action, index) => {
                     const { label, variant, ...rest } = action;
                     return (

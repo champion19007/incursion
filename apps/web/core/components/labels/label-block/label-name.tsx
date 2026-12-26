@@ -21,13 +21,13 @@ export function LabelName(props: ILabelName) {
         <Component className="h-3.5 w-3.5" color={color} />
       ) : (
         <span
-          className="h-3.5 w-3.5 flex-shrink-0 rounded-full"
+          className="size-2.5 flex-shrink-0 rounded-full"
           style={{
             backgroundColor: color && color !== "" ? color : "#000",
           }}
         />
       )}
-      <h6 className="text-13">{name}</h6>
+      <span className="truncate text-13 text-primary">{name}</span>
     </div>
   );
 }

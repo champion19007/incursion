@@ -6,6 +6,7 @@
 
 import { observer } from "mobx-react";
 // components
+import { PageIntro } from "@/components/common/page-intro";
 import { PageHead } from "@/components/core/page-title";
 import { ArchivedIssuesHeader } from "@/components/issues/archived-issues-header";
 import { ArchivedIssueLayoutRoot } from "@/components/issues/issue-layouts/roots/archived-issue-layout-root";
@@ -26,6 +27,7 @@ function ProjectArchivedIssuesPage({ params }: Route.ComponentProps) {
     <>
       <PageHead title={pageTitle} />
       <div className="relative flex h-full w-full flex-col overflow-hidden">
+        <PageIntro title="Archives" description="Finished work items you put away. Restore one to work on it again." />
         <ArchivedIssuesHeader />
         <ArchivedIssueLayoutRoot />
       </div>

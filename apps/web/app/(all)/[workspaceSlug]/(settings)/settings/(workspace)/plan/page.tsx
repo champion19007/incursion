@@ -14,8 +14,24 @@ import { planningInput } from "@/components/planning/styles";
 import { attempt, PRO_FEATURES, usePlan, workspaceApi, type TProFeature } from "@/components/pro/plan";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsControlItem } from "@/components/settings/control-item";
+import { SettingsSection } from "@/components/settings/section";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUserPermissions } from "@/hooks/store/user";
+
+/** What each part does, and where it is. */
+const ABOUT: Record<TProFeature, string> = {
+  customers: "Link what customers ask for to the work that answers it.",
+  sso: "People sign in through your company's identity provider. Settings, Security.",
+  scim: "Your directory adds and removes people for you. Settings, Security.",
+  audit_log: "See who changed what, and download it. Settings, Audit log.",
+  sla: "Promise how soon work gets done, and be told when it runs late. Project settings, SLAs.",
+  ip_limits: "Only open the workspace from networks you choose. Settings, Security.",
+  required_two_factor: "Nobody gets in without a second step. Settings, Security.",
+  approvals: "Choose who may move work into a state. Project settings, States.",
+  workspace_roles: "Limit what some members can do in every project. Settings, Roles.",
+  central_rules: "Copy your access rules to your other workspaces. Settings, Security.",
+};
 
 function PlanPage() {
   const slug = useParams().workspaceSlug?.toString() ?? "";
@@ -45,68 +61,86 @@ function PlanPage() {
     run(async () => window.location.assign((await workspaceApi<{ url: string }>(slug, "plan/billing", "POST")).url));
 
   return (
-    <SettingsContentWrapper hugging>
+    <SettingsContentWrapper>
       <WorkspacePageHead title="Plan" />
-      <div className="flex w-full flex-col gap-6">
+      <div className="flex w-full flex-col">
         <SettingsHeading title="Plan" description="What this workspace can use, and how to turn on Incursion Pro." />
+        {!plan && <p className="mt-6 text-13 text-tertiary">Loading…</p>}
         {plan && !plan.available && (
-          <p className="text-13 text-secondary">
+          <p className="mt-6 text-13 text-secondary">
             This server runs the open source edition. Incursion Pro is not part of it.
           </p>
         )}
         {plan?.available && (
           <>
-            <section className="flex flex-col gap-3 rounded-lg border border-subtle p-4">
-              <h4 className="text-body-sm-medium text-primary">{isPro ? "Incursion Pro is on" : "Incursion Pro"}</h4>
-              <ul className="grid gap-2 text-13 sm:grid-cols-2">
-                {(Object.keys(PRO_FEATURES) as TProFeature[]).map((feature) => {
-                  const on = plan.features.includes(feature);
-                  return (
-                    <li key={feature} className={`flex items-center gap-2 ${on ? "text-primary" : "text-secondary"}`}>
-                      <Check className={`size-3.5 shrink-0 ${on ? "" : "invisible"}`} aria-hidden />
-                      {PRO_FEATURES[feature]}
-                      <span className="sr-only">{on ? "included" : "not included"}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-              {plan.billing?.on && (
-                <div>
-                  <Button variant={isPro ? "secondary" : "primary"} loading={busy} onClick={() => void openBilling()}>
-                    {plan.billing.paying ? "Manage payment" : "Buy Incursion Pro"}
-                  </Button>
-                </div>
-              )}
-            </section>
+            <SettingsSection
+              title={isPro ? "Incursion Pro is on" : "Incursion Pro is off"}
+              description={
+                isPro
+                  ? "Everything marked Included works in this workspace now."
+                  : "Turn it on to use everything below."
+              }
+            >
+              {(Object.keys(PRO_FEATURES) as TProFeature[]).map((feature) => (
+                <SettingsControlItem
+                  key={feature}
+                  title={PRO_FEATURES[feature]}
+                  description={ABOUT[feature]}
+                  control={
+                    plan.features.includes(feature) ? (
+                      <span className="flex items-center gap-1.5 text-13 text-secondary">
+                        <Check className="size-3.5" aria-hidden /> Included
+                      </span>
+                    ) : (
+                      <span className="text-13 text-tertiary">Not included</span>
+                    )
+                  }
+                />
+              ))}
+            </SettingsSection>
+            {plan.billing?.on && (
+              <div className="mt-4">
+                <Button
+                  variant={isPro ? "secondary" : "primary"}
+                  size="lg"
+                  loading={busy}
+                  onClick={() => void openBilling()}
+                >
+                  {plan.billing.paying ? "Manage payment" : "Buy Incursion Pro"}
+                </Button>
+              </div>
+            )}
             {!plan.billing?.paying && (
-              <form
-                className="flex max-w-xl flex-col gap-2"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void saveKey();
-                }}
-              >
-                <label htmlFor="license-key" className="text-body-sm-medium text-primary">
-                  {isPro ? "Replace the license key" : "Have a license key?"}
-                </label>
-                <p className="text-12 text-secondary">
-                  A key works only for the workspace ID it was made for:{" "}
-                  <code className="break-all text-primary select-all">{currentWorkspace?.id}</code>
-                </p>
-                <div className="flex gap-2">
-                  <input
-                    id="license-key"
-                    required
-                    autoComplete="off"
-                    value={key}
-                    onChange={(event) => setKey(event.target.value)}
-                    className={planningInput}
-                  />
-                  <Button type="submit" variant="secondary" size="xl" loading={busy}>
-                    Save key
-                  </Button>
-                </div>
-              </form>
+              <SettingsSection title="License key">
+                <form
+                  className="flex flex-col gap-2 px-4 py-3.5"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void saveKey();
+                  }}
+                >
+                  <label htmlFor="license-key" className="text-body-sm-medium text-primary">
+                    {isPro ? "Replace the license key" : "Have a license key?"}
+                  </label>
+                  <p className="text-12 text-secondary">
+                    A key works only for the workspace ID it was made for:{" "}
+                    <code className="break-all text-primary select-all">{currentWorkspace?.id}</code>
+                  </p>
+                  <div className="flex gap-2">
+                    <input
+                      id="license-key"
+                      required
+                      autoComplete="off"
+                      value={key}
+                      onChange={(event) => setKey(event.target.value)}
+                      className={planningInput}
+                    />
+                    <Button type="submit" variant="secondary" size="xl" loading={busy}>
+                      Save key
+                    </Button>
+                  </div>
+                </form>
+              </SettingsSection>
             )}
           </>
         )}

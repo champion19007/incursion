@@ -128,10 +128,10 @@
       "title": "Keep important references, resources, or docs handy for your work"
     },
     "inbox_sidebar_all": {
-      "title": "Updates for your subscribed work items will appear here"
+      "title": "No messages yet. When someone assigns you work, comments or changes an item you follow, it shows here."
     },
     "inbox_sidebar_mentions": {
-      "title": "Mentions for your work items will appear here"
+      "title": "No mentions yet. When someone writes @ and your name, it shows here."
     },
     "your_work_by_priority": {
       "title": "No work item assigned yet"
@@ -146,7 +146,7 @@
     },
     "drafts": {
       "title": "Half-written work items",
-      "description": "To try this out, start adding a work item and leave it mid-way or create your first draft below. 😉",
+      "description": "A work item you start and do not finish is kept here, for you alone. Finish it whenever you like.",
       "cta_primary": "Create draft work item"
     },
     "projects_archived": {

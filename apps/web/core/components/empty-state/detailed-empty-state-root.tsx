@@ -80,15 +80,17 @@ export const DetailedEmptyState = observer(function DetailedEmptyState(props: Pr
         className
       )}
     >
-      <div className="flex w-full max-w-md flex-col gap-5">
+      <div className="flex w-full max-w-[25rem] flex-col items-center gap-4 text-center">
         {assetKey && getDetailedAsset(assetKey)}
-        <div className="flex shrink-0 flex-col gap-1.5">
-          <h3 className={cn("text-18 font-semibold", { "font-medium": !description })}>{title}</h3>
+        <div className="flex shrink-0 flex-col gap-1">
+          <h3 className={cn("text-16 leading-7 font-semibold text-primary", { "font-medium": !description })}>
+            {title}
+          </h3>
           {description && <p className="text-13 text-tertiary">{description}</p>}
         </div>
 
         {hasButtons && (
-          <div className="relative flex w-full flex-shrink-0 items-center gap-2">
+          <div className="relative flex flex-shrink-0 items-center gap-2">
             {/* primary button */}
             {customPrimaryButton ??
               (primaryButton?.text && <CustomButton config={primaryButton} variant="primary" size={size} />)}

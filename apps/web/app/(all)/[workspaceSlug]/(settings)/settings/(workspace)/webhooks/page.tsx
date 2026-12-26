@@ -99,7 +99,6 @@ function WebhooksListPage({ params }: Route.ComponentProps) {
                     },
                   },
                 ]}
-                align="start"
                 rootClassName="py-20"
               />
             </div>

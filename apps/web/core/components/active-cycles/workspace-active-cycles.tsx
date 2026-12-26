@@ -8,6 +8,9 @@ import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import useSWR from "swr";
+import { EmptyStateDetailed } from "@plane/propel/empty-state";
+import { Logo } from "@plane/propel/emoji-icon-picker";
+import { PageIntro } from "@/components/common/page-intro";
 import { ActiveCycleRoot } from "@/components/cycles/active-cycle/root";
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useProject } from "@/hooks/store/use-project";
@@ -31,27 +34,35 @@ export const WorkspaceActiveCycles = observer(function WorkspaceActiveCycles() {
     // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is not available in this target
     .sort((a, b) => name(a.project_id).localeCompare(name(b.project_id)));
 
-  if (active.length === 0) {
-    return (
-      <p className="p-8 text-center text-13 text-secondary">
-        {isLoading ? "Loading active cycles…" : "No cycle is running in your projects right now."}
-      </p>
-    );
-  }
-
   return (
     <div className="flex h-full flex-col overflow-y-auto">
-      {active.map((cycle) => (
-        <section key={cycle.id} className="flex flex-col">
-          <Link
-            href={`/${slug}/projects/${cycle.project_id}/cycles/`}
-            className="border-b border-subtle bg-layer-1 px-6 py-2.5 text-13 font-medium text-secondary hover:text-primary"
-          >
-            {name(cycle.project_id)}
-          </Link>
-          <ActiveCycleRoot workspaceSlug={slug} projectId={cycle.project_id} cycleId={cycle.id} showHeader={false} />
-        </section>
-      ))}
+      <PageIntro
+        title="Active cycles"
+        description="Every cycle running now in your projects, and how far along it is."
+      />
+      {active.length === 0 && isLoading && <p className="px-5 text-13 text-tertiary">Loading active cycles…</p>}
+      {active.length === 0 && !isLoading && (
+        <EmptyStateDetailed
+          assetKey="cycle"
+          title="No cycle is running"
+          description="Start a cycle in one of your projects and its progress shows here."
+        />
+      )}
+      {active.map((cycle) => {
+        const project = getProjectById(cycle.project_id);
+        return (
+          <section key={cycle.id} aria-label={cycle.name} className="flex flex-col pb-4">
+            <Link
+              href={`/${slug}/projects/${cycle.project_id}/cycles/`}
+              className="flex items-center gap-2 self-start px-5 py-2 text-13 font-medium text-secondary hover:text-primary"
+            >
+              {project?.logo_props && <Logo logo={project.logo_props} size={14} />}
+              {project?.name}
+            </Link>
+            <ActiveCycleRoot workspaceSlug={slug} projectId={cycle.project_id} cycleId={cycle.id} showHeader={false} />
+          </section>
+        );
+      })}
     </div>
   );
 });

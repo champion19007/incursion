@@ -455,9 +455,14 @@ body {
   color: var(--txt-primary);
 }
 .qq-settings
-  :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input:not([type])):not(
-    [data-inline-input]
-  ) {
+  :is(
+    input[type="text"],
+    input[type="email"],
+    input[type="url"],
+    input[type="number"],
+    input[type="password"],
+    input:not([type])
+  ):not([data-inline-input]) {
   height: 36px;
   border-radius: 8px;
   border: 1px solid var(--border-subtle);
@@ -465,9 +470,14 @@ body {
   font-size: 14px;
 }
 .qq-settings
-  :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input:not([type])):not(
-    [data-inline-input]
-  ):disabled {
+  :is(
+    input[type="text"],
+    input[type="email"],
+    input[type="url"],
+    input[type="number"],
+    input[type="password"],
+    input:not([type])
+  ):not([data-inline-input]):disabled {
   background-color: var(--bg-layer-1);
 }
 

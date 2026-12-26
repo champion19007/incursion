@@ -7,18 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react";
 import { Link, useParams } from "react-router";
-import {
-  ArrowUp,
-  Box,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  CircleAlert,
-  LoaderCircle,
-  Search,
-  Sparkles,
-  Square,
-} from "lucide-react";
+import { ArrowUp, Box, Check, ChevronDown, ChevronLeft, CircleAlert, LoaderCircle, Search, Square } from "lucide-react";
+import { AgentIcon } from "@plane/propel/icons";
 import { useLocalStorage } from "@plane/hooks";
 import { Button } from "@plane/propel/button";
 import { CustomMenu } from "@plane/ui";
@@ -76,7 +66,7 @@ function ModelPicker({ providers, lockedTo, modelId, onModel, effort, onEffort, 
       optionsClassName="w-64"
       customButton={
         <span className={pill}>
-          <Sparkles className="size-3.5 text-tertiary" aria-hidden />
+          <AgentIcon className="size-3.5 text-tertiary" aria-hidden />
           {model.name}
           <span className="text-tertiary max-sm:hidden">{EFFORTS[effort]}</span>
           <ChevronDown className="size-3 text-tertiary" aria-hidden />
@@ -290,7 +280,7 @@ export const AgentScreen = observer(function AgentScreen() {
       <Page>
         {composer ? (
           <>
-            <h1 className="text-24 font-semibold text-primary">Workbench</h1>
+            <h1 className="text-24 font-semibold text-primary">AI agent</h1>
             <p className="mt-1.5 mb-6 text-14 text-secondary">
               Hand work to the agent and carry on. It asks you before it changes anything.
             </p>
@@ -390,7 +380,7 @@ export const AgentScreen = observer(function AgentScreen() {
       <header className="flex h-12 shrink-0 items-center gap-1 border-b border-subtle px-3">
         <button type="button" onClick={() => bench.show(null)} className={pill}>
           <ChevronLeft className="size-4" aria-hidden />
-          Workbench
+          AI agent
         </button>
         <span className="h-4 w-px shrink-0 bg-layer-3" aria-hidden />
         <h1 className="ml-1 truncate text-14 font-medium text-primary">{chat.title}</h1>

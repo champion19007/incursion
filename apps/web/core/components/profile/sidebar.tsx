@@ -15,7 +15,7 @@ import { IconButton } from "@plane/propel/icon-button";
 import { EditIcon, ChevronDownIcon } from "@plane/propel/icons";
 import { Tooltip } from "@plane/propel/tooltip";
 import type { IUserProfileProjectSegregation } from "@plane/types";
-import { Loader } from "@plane/ui";
+import { Avatar, Loader } from "@plane/ui";
 import { cn, renderFormattedDate, getFileURL } from "@plane/utils";
 // components
 import { CoverImage } from "@/components/common/cover-image";
@@ -87,63 +87,46 @@ export const ProfileSidebar = observer(function ProfileSidebar(props: TProfileSi
   return (
     <div
       className={cn(
-        `vertical-scrollbar fixed z-5 scrollbar-md h-full w-full shrink-0 overflow-hidden overflow-y-auto border-l border-subtle bg-surface-1 shadow-raised-200 transition-all md:relative md:w-[300px]`,
+        `vertical-scrollbar fixed z-5 scrollbar-md h-full w-full shrink-0 overflow-hidden overflow-y-auto border-l border-subtle bg-surface-1 transition-all md:relative md:w-[300px]`,
         className
       )}
       style={profileSidebarCollapsed ? { marginLeft: `${window?.innerWidth || 0}px` } : {}}
     >
       {userProjectsData ? (
         <>
-          <div className="relative h-[110px]">
-            {currentUser?.id === userId && (
-              <div className="absolute top-3.5 right-3.5">
-                <IconButton
-                  variant="secondary"
-                  icon={EditIcon}
-                  onClick={() =>
-                    toggleProfileSettingsModal({
-                      activeTab: "general",
-                      isOpen: true,
-                    })
-                  }
-                />
-              </div>
-            )}
-            {/* No cover: a calm brand gradient instead of a stock photo, which read as static noise. */}
-            {userData?.cover_image_url ? (
-              <CoverImage src={userData.cover_image_url} alt={userData?.display_name} className="h-[110px] w-full" />
-            ) : (
-              <div
-                className="h-[110px] w-full bg-[linear-gradient(135deg,var(--bg-accent-subtle),var(--bg-layer-2))]"
-                aria-hidden="true"
+          {userData?.cover_image_url && (
+            <CoverImage src={userData.cover_image_url} alt={userData.display_name} className="h-[110px] w-full" />
+          )}
+          <div className="px-5">
+            <div className="flex items-center gap-3 pt-5">
+              <Avatar
+                name={userData?.display_name || userData?.first_name}
+                src={getFileURL(userData?.avatar_url ?? "")}
+                size={44}
+                shape="circle"
+                className="shrink-0 text-16"
               />
-            )}
-            <div className="absolute -bottom-[26px] left-5 h-[52px] w-[52px] rounded-sm">
-              {userData?.avatar_url && userData?.avatar_url !== "" ? (
-                <img
-                  src={getFileURL(userData?.avatar_url)}
-                  alt={userData?.display_name}
-                  className="h-full w-full rounded-sm object-cover"
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-16 font-semibold text-primary">
+                  {userData?.first_name} {userData?.last_name}
+                </h2>
+                {/* The display name only when it differs from the full name. */}
+                {userData?.display_name &&
+                  userData.display_name !== `${userData.first_name ?? ""} ${userData.last_name ?? ""}`.trim() && (
+                    <p className="truncate text-13 text-secondary">{userData.display_name}</p>
+                  )}
+              </div>
+              {currentUser?.id === userId && (
+                <IconButton
+                  variant="ghost"
+                  size="base"
+                  icon={EditIcon}
+                  aria-label="Edit your profile"
+                  onClick={() => toggleProfileSettingsModal({ activeTab: "general", isOpen: true })}
                 />
-              ) : (
-                <div className="flex h-[52px] w-[52px] items-center justify-center rounded-sm bg-accent-primary text-on-accent capitalize">
-                  {userData?.first_name?.[0]}
-                </div>
               )}
             </div>
-          </div>
-          <div className="px-5">
-            <div className="mt-[38px]">
-              <h4 className="text-16 font-semibold">
-                {userData?.first_name} {userData?.last_name}
-              </h4>
-              {/* The display name only when it differs from the full name. */}
-              {userData?.display_name &&
-                userData.display_name !== `${userData.first_name ?? ""} ${userData.last_name ?? ""}`.trim() && (
-                  <h6 className="text-13 text-secondary">({userData.display_name})</h6>
-                )}
-            </div>
-            <div className="mt-6 space-y-5">
+            <div className="mt-5 space-y-3">
               {userDetails.map((detail) => (
                 <div key={detail.i18n_label} className="flex items-center gap-4 text-13">
                   <div className="w-2/5 flex-shrink-0 text-secondary">{t(detail.i18n_label)}</div>
@@ -151,8 +134,8 @@ export const ProfileSidebar = observer(function ProfileSidebar(props: TProfileSi
                 </div>
               ))}
             </div>
-            <div className="mt-9 divide-y divide-subtle">
-              {userProjectsData.project_data.map((project, index) => {
+            <div className="mt-6 divide-y divide-subtle border-t border-subtle">
+              {userProjectsData.project_data.map((project) => {
                 const projectDetails = getProjectById(project.id);
 
                 const totalIssues =
@@ -166,7 +149,7 @@ export const ProfileSidebar = observer(function ProfileSidebar(props: TProfileSi
                 if (!projectDetails) return null;
 
                 return (
-                  <Disclosure key={project.id} as="div" className={`${index === 0 ? "pb-3" : "py-3"}`}>
+                  <Disclosure key={project.id} as="div" className="py-3">
                     {({ open }) => (
                       <div className="w-full">
                         <Disclosure.Button className="flex w-full items-center justify-between gap-2">

@@ -145,7 +145,7 @@ function ProviderKey({ provider, onChange }: { provider: TAiProvider; onChange: 
   );
 }
 
-/** Add, replace and remove your own keys: in Settings > AI agent, and on the Workbench when one is missing. */
+/** Add, replace and remove your own keys: in Settings > AI agent, and on the AI agent page when one is missing. */
 export function AiKeys({ only }: { only: "ai" | "github" }) {
   const { data: providers, error, mutate } = useAiProviders();
   if (error)

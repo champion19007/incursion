@@ -4,9 +4,9 @@
  * See the LICENSE file for details.
  */
 
-import React from "react";
 import type { IAnalyticsResponseFields } from "@plane/types";
 import { Loader } from "@plane/ui";
+import { StatTile } from "@/components/common/stat-tile";
 
 export type InsightCardProps = {
   data?: IAnalyticsResponseFields;
@@ -14,22 +14,9 @@ export type InsightCardProps = {
   isLoading?: boolean;
 };
 
-function InsightCard(props: InsightCardProps) {
-  const { data, label, isLoading = false } = props;
-  const count = data?.count ?? 0;
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="text-13 text-tertiary">{label}</div>
-      {!isLoading ? (
-        <div className="flex flex-col gap-1">
-          <div className="text-20 font-bold text-primary">{count}</div>
-        </div>
-      ) : (
-        <Loader.Item height="50px" width="100%" />
-      )}
-    </div>
-  );
+function InsightCard({ data, label, isLoading = false }: InsightCardProps) {
+  if (isLoading) return <Loader.Item height="92px" width="100%" />;
+  return <StatTile title={label} value={data?.count ?? 0} />;
 }
 
 export default InsightCard;

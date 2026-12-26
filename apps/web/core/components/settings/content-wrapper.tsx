@@ -8,7 +8,6 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { ProjectIcon } from "@plane/propel/icons";
 import { ScrollArea } from "@plane/propel/scrollarea";
-import { cn } from "@plane/utils";
 // components
 import { SwitcherIcon } from "@/components/common/switcher-label";
 // hooks
@@ -31,23 +30,16 @@ const SettingsProjectName = observer(function SettingsProjectName() {
 
 type Props = {
   children: React.ReactNode;
-  /** Wider, for tables and lists with many columns. */
-  hugging?: boolean;
 };
 
 /** Every settings page: one centred column, as in Linear. */
 export function SettingsContentWrapper(props: Props) {
-  const { children, hugging = false } = props;
+  const { children } = props;
 
   return (
     <div className="@container flex size-full min-w-0 grow flex-col overflow-hidden">
       <ScrollArea scrollType="hover" orientation="vertical" size="sm" className="size-full grow overflow-y-scroll">
-        <div
-          className={cn(
-            "qq-settings mx-auto w-full px-page-x pt-5 pb-16 md:px-8 md:pt-12",
-            hugging ? "max-w-5xl" : "max-w-3xl"
-          )}
-        >
+        <div className="qq-settings mx-auto w-full max-w-4xl px-page-x pt-5 pb-16 md:px-8 md:pt-12">
           <SettingsProjectName />
           {children}
         </div>

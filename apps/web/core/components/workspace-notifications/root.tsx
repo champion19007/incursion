@@ -34,6 +34,9 @@ export const NotificationsRoot = observer(function NotificationsRoot({ workspace
     notificationLiteByNotificationId,
     notificationIdsByWorkspaceId,
     getNotifications,
+    unreadNotificationsCount,
+    markInboxSeen,
+    markAllNotificationsAsRead,
   } = useWorkspaceNotifications();
   const { fetchUserProjectInfo } = useUserPermissions();
   const { isWorkItem, PeekOverviewComponent, setPeekWorkItem } = useNotificationPreview();
@@ -53,7 +56,7 @@ export const NotificationsRoot = observer(function NotificationsRoot({ workspace
     currentWorkspace && notificationIdsByWorkspaceId(currentWorkspace.id)
       ? ENotificationQueryParamType.CURRENT
       : ENotificationQueryParamType.INIT;
-  useSWR(
+  const { isLoading } = useSWR(
     currentWorkspace?.slug ? `WORKSPACE_NOTIFICATION_${currentWorkspace?.slug}` : null,
     currentWorkspace?.slug
       ? () => getNotifications(currentWorkspace?.slug, notificationMutation, notificationLoader)
@@ -73,6 +76,13 @@ export const NotificationsRoot = observer(function NotificationsRoot({ workspace
     [setCurrentSelectedNotificationId]
   );
 
+  // With the inbox open, nothing in it is new any more: the number goes, the messages stay unread.
+  const { new_unread_notifications_count: arrived, total_unread_notifications_count: unread } =
+    unreadNotificationsCount;
+  useEffect(() => {
+    if (workspaceSlug && arrived > 0) markInboxSeen(workspaceSlug).catch(console.error);
+  }, [workspaceSlug, arrived, markInboxSeen]);
+
   // clearing up the selected notifications when unmounting the page
   useEffect(
     () => () => {
@@ -85,11 +95,31 @@ export const NotificationsRoot = observer(function NotificationsRoot({ workspace
     <div className={cn("h-full w-full overflow-hidden", isWorkItem && "overflow-y-auto")}>
       {!currentSelectedNotificationId ? (
         <div className="flex size-full items-center justify-center">
-          <EmptyStateCompact
-            assetKey="unknown"
-            title="Select a notification"
-            description="Pick one on the left to see the work item and what changed."
-          />
+          {/* The counts start at zero, so say nothing until they are really in. */}
+          {currentWorkspace && !isLoading && (
+            <EmptyStateCompact
+              assetKey="inbox"
+              title={
+                unread === 0 ? "You're all caught up" : unread === 1 ? "1 unread message" : `${unread} unread messages`
+              }
+              description={
+                unread === 0
+                  ? "New messages about your work show up here."
+                  : "Open one on the left to read it. Messages stay unread until you do."
+              }
+              actions={
+                unread > 0 && workspaceSlug
+                  ? [
+                      {
+                        label: "Mark all as read",
+                        variant: "secondary",
+                        onClick: () => void markAllNotificationsAsRead(workspaceSlug).catch(console.error),
+                      },
+                    ]
+                  : undefined
+              }
+            />
+          )}
         </div>
       ) : (
         <>

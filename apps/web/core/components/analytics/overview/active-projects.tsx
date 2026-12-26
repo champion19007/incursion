@@ -33,14 +33,10 @@ const ActiveProjects = observer(function ActiveProjects() {
       : null
   );
   return (
-    <AnalyticsSectionWrapper
-      title={`${t("workspace_analytics.active_projects")}`}
-      subtitle={selectedDurationLabel}
-      className="md:col-span-2"
-    >
-      <div className="flex h-[350px] flex-col gap-4 overflow-auto">
+    <AnalyticsSectionWrapper title={`${t("workspace_analytics.active_projects")}`} subtitle={selectedDurationLabel}>
+      <div className="flex max-h-[350px] flex-col gap-3 overflow-auto">
         {isProjectAnalyticsCountLoading &&
-          Array.from({ length: 5 }).map((_, index) => <Loader.Item key={index} height="40px" width="100%" />)}
+          ["a", "b", "c", "d", "e"].map((key) => <Loader.Item key={key} height="40px" width="100%" />)}
         {!isProjectAnalyticsCountLoading &&
           projectAnalyticsCount?.map((project) => <ActiveProjectItem key={project.id} project={project} />)}
       </div>

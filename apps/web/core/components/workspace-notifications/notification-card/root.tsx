@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { Fragment } from "react";
 import { observer } from "mobx-react";
 import { ENotificationLoader, ENotificationQueryParamType } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
@@ -17,10 +18,20 @@ type TNotificationCardListRoot = {
   workspaceId: string;
 };
 
+/** The heading a message sits under in the list. */
+const dayOf = (createdAt: string | undefined) => {
+  const day = new Date(createdAt ?? Date.now()).toDateString();
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (day === new Date().toDateString()) return "Today";
+  return day === yesterday.toDateString() ? "Yesterday" : "Earlier";
+};
+
 export const NotificationCardListRoot = observer(function NotificationCardListRoot(props: TNotificationCardListRoot) {
   const { workspaceSlug, workspaceId } = props;
   // hooks
-  const { loader, paginationInfo, getNotifications, notificationIdsByWorkspaceId } = useWorkspaceNotifications();
+  const { loader, paginationInfo, getNotifications, notificationIdsByWorkspaceId, notifications } =
+    useWorkspaceNotifications();
   const notificationIds = notificationIdsByWorkspaceId(workspaceId);
   const { t } = useTranslation();
 
@@ -35,9 +46,16 @@ export const NotificationCardListRoot = observer(function NotificationCardListRo
   if (!workspaceSlug || !workspaceId || !notificationIds) return <></>;
   return (
     <div>
-      {notificationIds.map((notificationId: string) => (
-        <NotificationItem key={notificationId} workspaceSlug={workspaceSlug} notificationId={notificationId} />
-      ))}
+      {notificationIds.map((notificationId, index) => {
+        const day = dayOf(notifications[notificationId]?.created_at);
+        const isFirstOfDay = index === 0 || day !== dayOf(notifications[notificationIds[index - 1]]?.created_at);
+        return (
+          <Fragment key={notificationId}>
+            {isFirstOfDay && <h2 className="px-6 pt-4 pb-1.5 text-12 font-medium text-tertiary">{day}</h2>}
+            <NotificationItem workspaceSlug={workspaceSlug} notificationId={notificationId} />
+          </Fragment>
+        );
+      })}
 
       {/* fetch next page notifications */}
       {paginationInfo && paginationInfo?.next_page_results && (
@@ -47,12 +65,13 @@ export const NotificationCardListRoot = observer(function NotificationCardListRo
               <div className="text-accent-secondary">{t("loading")}...</div>
             </div>
           ) : (
-            // oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions
-            <div className="flex items-center justify-center py-4 text-13 font-medium" onClick={getNextNotifications}>
-              <div className="cursor-pointer text-accent-secondary transition-all hover:text-accent-primary">
-                {t("load_more")}
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => void getNextNotifications()}
+              className="w-full py-4 text-13 font-medium text-secondary hover:text-primary"
+            >
+              {t("load_more")}
+            </button>
           )}
         </>
       )}

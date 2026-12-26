@@ -10,6 +10,7 @@ import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { usePowerK } from "@/hooks/store/use-power-k";
 import { useUser } from "@/hooks/store/user";
 import { phoneTabs } from "./phone-tabs";
+import { UnreadBadge } from "./unread-badge";
 
 const TAB = "relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-11 font-semibold";
 
@@ -20,7 +21,7 @@ export const PhoneTabBar = observer(function PhoneTabBar() {
   const { data: user } = useUser();
   const { togglePowerKModal } = usePowerK();
   const { unreadNotificationsCount } = useWorkspaceNotifications();
-  const unread = unreadNotificationsCount.total_unread_notifications_count;
+  const unread = unreadNotificationsCount.new_unread_notifications_count;
   if (!workspaceSlug) return null;
 
   return (
@@ -40,11 +41,7 @@ export const PhoneTabBar = observer(function PhoneTabBar() {
           >
             <tab.icon className="size-5" />
             {tab.label}
-            {tab.key === "inbox" && unread > 0 && (
-              <span className="absolute top-1.5 left-1/2 ml-1 min-w-4 rounded-full bg-accent-primary px-1 text-center text-10 leading-4 text-on-accent">
-                {unread > 99 ? "99+" : unread}
-              </span>
-            )}
+            {tab.key === "inbox" && <UnreadBadge count={unread} className="absolute top-1.5 left-1/2 ml-1" />}
           </Link>
         );
       })}

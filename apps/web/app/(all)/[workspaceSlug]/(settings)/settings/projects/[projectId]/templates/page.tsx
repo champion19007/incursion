@@ -16,7 +16,7 @@ function TemplatesSettingsPage() {
   const slug = workspaceSlug?.toString() ?? "";
   const pid = projectId?.toString() ?? "";
   return (
-    <SettingsContentWrapper hugging>
+    <SettingsContentWrapper>
       <ProjectPageHead projectId={pid} titleKey="Templates & Recurring" />
       <ProjectTemplates workspaceSlug={slug} projectId={pid} />
       <div className="my-8 border-t border-subtle pt-8">

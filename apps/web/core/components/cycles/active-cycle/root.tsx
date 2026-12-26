@@ -9,7 +9,6 @@ import { Disclosure } from "@headlessui/react";
 import { EmptyStateDetailed } from "@plane/propel/empty-state";
 import { useTranslation } from "@plane/i18n";
 import type { ICycle } from "@plane/types";
-import { Row } from "@plane/ui";
 // components
 import { ActiveCycleStats } from "@/components/cycles/active-cycle/cycle-stats";
 import { ActiveCycleProductivity } from "@/components/cycles/active-cycle/productivity";
@@ -59,33 +58,26 @@ const ActiveCyclesComponent = observer(function ActiveCyclesComponent({
   }
 
   return (
-    <div className="flex flex-col border-b border-subtle">
-      <CyclesListItem
-        key={cycleId}
-        cycleId={cycleId}
-        workspaceSlug={workspaceSlug}
-        projectId={projectId}
-        className="!border-b-transparent"
-      />
-      <Row className="bg-surface-1 pt-3 pb-6">
-        <div className="grid grid-cols-1 gap-3 bg-surface-1 lg:grid-cols-2 xl:grid-cols-3">
-          <ActiveCycleProgress
-            handleFiltersUpdate={handleFiltersUpdate}
-            projectId={projectId}
-            workspaceSlug={workspaceSlug}
-            cycle={activeCycle}
-          />
-          <ActiveCycleProductivity workspaceSlug={workspaceSlug} projectId={projectId} cycle={activeCycle} />
-          <ActiveCycleStats
-            workspaceSlug={workspaceSlug}
-            projectId={projectId}
-            cycle={activeCycle}
-            cycleId={cycleId}
-            handleFiltersUpdate={handleFiltersUpdate}
-            cycleIssueDetails={cycleIssueDetails}
-          />
-        </div>
-      </Row>
+    <div className="@container mx-5 mb-2 flex flex-col overflow-hidden rounded-xl border border-subtle">
+      <CyclesListItem key={cycleId} cycleId={cycleId} workspaceSlug={workspaceSlug} projectId={projectId} />
+      {/* One card per cycle: the three parts share it, side by side once there is room. */}
+      <div className="grid grid-cols-1 divide-y divide-subtle @4xl:grid-cols-3 @4xl:divide-x @4xl:divide-y-0">
+        <ActiveCycleProgress
+          handleFiltersUpdate={handleFiltersUpdate}
+          projectId={projectId}
+          workspaceSlug={workspaceSlug}
+          cycle={activeCycle}
+        />
+        <ActiveCycleProductivity workspaceSlug={workspaceSlug} projectId={projectId} cycle={activeCycle} />
+        <ActiveCycleStats
+          workspaceSlug={workspaceSlug}
+          projectId={projectId}
+          cycle={activeCycle}
+          cycleId={cycleId}
+          handleFiltersUpdate={handleFiltersUpdate}
+          cycleIssueDetails={cycleIssueDetails}
+        />
+      </div>
     </div>
   );
 });
@@ -110,7 +102,7 @@ export const ActiveCycleRoot = observer(function ActiveCycleRoot(props: IActiveC
         <Disclosure as="div" className="flex flex-shrink-0 flex-col" defaultOpen>
           {({ open }) => (
             <>
-              <Disclosure.Button className="sticky top-0 z-[2] w-full flex-shrink-0 cursor-pointer border-b border-subtle bg-layer-1">
+              <Disclosure.Button className="sticky top-0 z-[2] w-full flex-shrink-0 cursor-pointer bg-surface-1">
                 <CycleListGroupHeader title={t("project_cycles.active_cycle.label")} type="current" isExpanded={open} />
               </Disclosure.Button>
               <Disclosure.Panel>

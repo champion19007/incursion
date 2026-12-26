@@ -95,6 +95,8 @@ export type TNotificationPaginatedInfo = {
 export type TUnreadNotificationsCount = {
   total_unread_notifications_count: number;
   mention_unread_notifications_count: number;
+  /** Unread and arrived since the inbox was last open: the number on the inbox icon. */
+  new_unread_notifications_count: number;
 };
 
 export type TNotificationLite = {

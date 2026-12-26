@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { orderBy, isEmpty, update, set } from "lodash-es";
+import { orderBy, isEmpty, set } from "lodash-es";
 import { action, makeObservable, observable, runInAction } from "mobx";
 import { computedFn } from "mobx-utils";
 // plane imports
@@ -50,7 +50,8 @@ export interface IWorkspaceNotificationStore {
   // actions
   setCurrentNotificationTab: (tab: TNotificationTab) => void;
   setCurrentSelectedNotificationId: (notificationId: string | undefined) => void;
-  setUnreadNotificationsCount: (type: "increment" | "decrement", newCount?: number) => void;
+  setUnreadNotificationsCount: (type: "increment" | "decrement", isMention: boolean) => void;
+  markInboxSeen: (workspaceSlug: string) => Promise<void>;
   getUnreadNotificationsCount: (workspaceSlug: string) => Promise<TUnreadNotificationsCount | undefined>;
   getNotifications: (
     workspaceSlug: string,
@@ -68,6 +69,7 @@ export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
   unreadNotificationsCount: TUnreadNotificationsCount = {
     total_unread_notifications_count: 0,
     mention_unread_notifications_count: 0,
+    new_unread_notifications_count: 0,
   };
   notifications: Record<string, INotification> = {};
   currentNotificationTab: TNotificationTab = ENotificationTab.ALL;
@@ -105,6 +107,7 @@ export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
       // actions
       getUnreadNotificationsCount: action,
       getNotifications: action,
+      markInboxSeen: action,
       markAllNotificationsAsRead: action,
     });
   }
@@ -125,11 +128,7 @@ export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
     );
     const workspaceNotificationIds = workspaceNotifications
       .filter((n) => n.workspace === workspaceId)
-      .filter((n) =>
-        this.currentNotificationTab === ENotificationTab.MENTIONS
-          ? n.is_mentioned_notification
-          : !n.is_mentioned_notification
-      )
+      .filter((n) => (this.currentNotificationTab === ENotificationTab.MENTIONS ? n.is_mentioned_notification : true))
       .filter((n) => {
         if (!this.filters.archived && !this.filters.snoozed) {
           if (n.archived_at) {
@@ -141,9 +140,9 @@ export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
           }
         } else {
           if (this.filters.snoozed) {
-            return n.snoozed_till ? true : false;
+            return !!n.snoozed_till;
           } else if (this.filters.archived) {
-            return n.archived_at ? true : false;
+            return !!n.archived_at;
           } else {
             return true;
           }
@@ -281,31 +280,33 @@ export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
   };
 
   /**
-   * @description set unread notifications count
+   * @description one notification was read or made unread: the counts follow at once
    * @param { "increment" | "decrement" } type
+   * @param { boolean } isMention
    * @returns { void }
    */
-  setUnreadNotificationsCount = (type: "increment" | "decrement", newCount: number = 1): void => {
-    const validCount = Math.max(0, Math.abs(newCount));
+  setUnreadNotificationsCount = (type: "increment" | "decrement", isMention: boolean): void => {
+    const step = type === "increment" ? 1 : -1;
+    const counts = this.unreadNotificationsCount;
+    const total = Math.max(0, counts.total_unread_notifications_count + step);
+    this.unreadNotificationsCount = {
+      total_unread_notifications_count: total,
+      mention_unread_notifications_count: Math.max(
+        0,
+        counts.mention_unread_notifications_count + (isMention ? step : 0)
+      ),
+      new_unread_notifications_count: Math.min(total, counts.new_unread_notifications_count),
+    };
+  };
 
-    switch (this.currentNotificationTab) {
-      case ENotificationTab.ALL:
-        update(
-          this.unreadNotificationsCount,
-          "total_unread_notifications_count",
-          (count: number) => +Math.max(0, type === "increment" ? count + validCount : count - validCount)
-        );
-        break;
-      case ENotificationTab.MENTIONS:
-        update(
-          this.unreadNotificationsCount,
-          "mention_unread_notifications_count",
-          (count: number) => +Math.max(0, type === "increment" ? count + validCount : count - validCount)
-        );
-        break;
-      default:
-        break;
-    }
+  /**
+   * @description the inbox is open: the number on its icon goes, the messages stay unread
+   * @param { string } workspaceSlug
+   * @returns { void }
+   */
+  markInboxSeen = async (workspaceSlug: string): Promise<void> => {
+    set(this.unreadNotificationsCount, "new_unread_notifications_count", 0);
+    await workspaceNotificationService.markInboxSeen(workspaceSlug);
   };
 
   /**
@@ -376,22 +377,17 @@ export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
         snoozed: queryParams.snoozed,
         archived: queryParams.archived,
         read: queryParams.read,
+        mentioned: queryParams.mentioned,
       };
       await workspaceNotificationService.markAllNotificationsAsRead(workspaceSlug, params);
       runInAction(() => {
-        update(
-          this.unreadNotificationsCount,
-          this.currentNotificationTab === ENotificationTab.ALL
-            ? "total_unread_notifications_count"
-            : "mention_unread_notifications_count",
-          () => 0
-        );
         Object.values(this.notifications).forEach((notification) =>
           notification.mutateNotification({
-            read_at: new Date().toUTCString(),
+            read_at: notification.read_at ?? new Date().toISOString(),
           })
         );
       });
+      await this.getUnreadNotificationsCount(workspaceSlug);
     } catch (error) {
       console.error("WorkspaceNotificationStore -> markAllNotificationsAsRead -> error", error);
       throw error;

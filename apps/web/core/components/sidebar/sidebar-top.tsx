@@ -21,6 +21,7 @@ import {
 } from "@plane/propel/icons";
 import { TopNavCreateButton } from "@/components/navigation/top-nav-create-button";
 import { WorkspaceMenuRoot } from "@/components/workspace/sidebar/workspace-menu-root";
+import { UnreadBadge } from "@/components/navigation/unread-badge";
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { usePowerK } from "@/hooks/store/use-power-k";
 import { useWorkspacePaths } from "@/hooks/use-workspace-paths";
@@ -37,14 +38,14 @@ export const SidebarTop = observer(function SidebarTop({ onCustomize }: { onCust
   const { isDocsPath, isAgentPath, isNotificationsPath, isReviewsPath } = useWorkspacePaths();
   const { unreadNotificationsCount, getUnreadNotificationsCount } = useWorkspaceNotifications();
   useSWR(slug ? "WORKSPACE_UNREAD_NOTIFICATION_COUNT" : null, () => getUnreadNotificationsCount(slug));
-  const unread = unreadNotificationsCount.total_unread_notifications_count;
+  const unread = unreadNotificationsCount.new_unread_notifications_count;
 
   const places = [
     { label: "Home", href: `/${slug}/`, icon: HomeIcon, isActive: pathname.replace(/\/$/, "") === `/${slug}` },
     { label: "Inbox", href: `/${slug}/notifications/`, icon: InboxIcon, isActive: isNotificationsPath, count: unread },
     { label: "Reviews", href: `/${slug}/reviews/`, icon: ReviewsIcon, isActive: isReviewsPath },
     { label: "Docs", href: `/${slug}/docs/`, icon: DocsIcon, isActive: isDocsPath },
-    { label: "Workbench", href: `/${slug}/agent/`, icon: AgentIcon, isActive: isAgentPath },
+    { label: "AI agent", href: `/${slug}/agent/`, icon: AgentIcon, isActive: isAgentPath },
   ];
 
   return (
@@ -92,11 +93,7 @@ export const SidebarTop = observer(function SidebarTop({ onCustomize }: { onCust
                 <Icon className="size-4 shrink-0" />
                 {label}
               </span>
-              {!!count && (
-                <span className="min-w-4 rounded-full bg-ember px-1 text-center text-10 leading-4 text-on-accent">
-                  {count > 99 ? "99+" : count}
-                </span>
-              )}
+              <UnreadBadge count={count ?? 0} />
             </SidebarNavItem>
           </Link>
         ))}

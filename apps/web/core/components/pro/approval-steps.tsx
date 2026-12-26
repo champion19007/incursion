@@ -3,7 +3,10 @@
 
 import { observer } from "mobx-react";
 import useSWR from "swr";
+import { StateGroupIcon } from "@plane/propel/icons";
 import { MemberDropdown } from "@/components/dropdowns/member/dropdown";
+import { SettingsControlItem } from "@/components/settings/control-item";
+import { SettingsSection } from "@/components/settings/section";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { attempt, workspaceApi } from "./plan";
 
@@ -29,18 +32,20 @@ export const ApprovalSteps = observer(function ApprovalSteps(props: {
     if (!(await attempt(() => workspaceApi(workspaceSlug, `${base}/${stateId}`, "PUT", { approvers })))) await mutate();
   };
   return (
-    <div className="flex flex-col gap-3 border-t border-subtle pt-6">
-      <div>
-        <h4 className="text-body-sm-medium text-primary">Approval steps</h4>
-        <p className="max-w-prose text-caption-md-regular text-secondary">
-          Choose who may move work into a state. When someone else tries, the work item stays where it is and the
-          approvers get a notification. Project admins can always move it.
-        </p>
-      </div>
-      <ul className="max-w-xl divide-y divide-subtle">
-        {(getProjectStates(projectId) ?? []).map((state) => (
-          <li key={state.id} className="flex items-center justify-between gap-3 py-2 text-13">
-            <span className="truncate">{state.name}</span>
+    <SettingsSection
+      title="Approval steps"
+      description="Choose who may move work into a state. When someone else tries, the work item stays where it is and the approvers get a notification. Project admins can always move it."
+    >
+      {(getProjectStates(projectId) ?? []).map((state) => (
+        <SettingsControlItem
+          key={state.id}
+          title={
+            <span className="flex items-center gap-2">
+              <StateGroupIcon stateGroup={state.group} color={state.color} className="size-3.5" />
+              {state.name}
+            </span>
+          }
+          control={
             <MemberDropdown
               multiple
               projectId={projectId}
@@ -51,9 +56,9 @@ export const ApprovalSteps = observer(function ApprovalSteps(props: {
               placeholder="No approval needed"
               showUserDetails
             />
-          </li>
-        ))}
-      </ul>
-    </div>
+          }
+        />
+      ))}
+    </SettingsSection>
   );
 });

@@ -106,6 +106,10 @@ export class WorkspaceNotificationService extends APIService {
     }
   }
 
+  async markInboxSeen(workspaceSlug: string): Promise<void> {
+    await this.post(`/api/workspaces/${workspaceSlug}/users/notifications/seen/`);
+  }
+
   async markAllNotificationsAsRead(
     workspaceSlug: string,
     payload: TNotificationPaginatedInfoQueryParams

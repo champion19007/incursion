@@ -24,7 +24,7 @@ function ImportsPage() {
   const project = projectId ? getProjectById(projectId) : undefined;
 
   return (
-    <SettingsContentWrapper hugging>
+    <SettingsContentWrapper>
       <PageHead title={currentWorkspace?.name ? `${currentWorkspace.name} - Import` : undefined} />
       <div className="flex w-full flex-col gap-y-6">
         <SettingsHeading

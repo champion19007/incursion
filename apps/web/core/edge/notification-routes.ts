@@ -109,14 +109,28 @@ const matching = (list: TRow[], me: string, params: Record<string, string | unde
   });
 };
 
+/** When it reached the inbox: a snoozed notification arrives again when its snooze ends. */
+const arrivedAt = (row: TRow) => Math.max(Number(row.created_at), Number(row.snoozed_till ?? 0));
+const isSnoozed = (row: TRow) => Number(row.snoozed_till ?? 0) > Date.now() / 1000;
+
+// Where the person last left the inbox, so its number counts only what came after.
+// ponytail: kept per browser; a field on the server would clear the number on every device at once.
+const seenKey = (s: TScope) => `incursion:inbox-seen:${s.workspace.id}:${s.me.id}`;
+const lastSeen = (s: TScope) => {
+  try {
+    return Number(globalThis.localStorage.getItem(seenKey(s)) ?? 0);
+  } catch {
+    return 0;
+  }
+};
+
 const mine = async (s: TScope) =>
   rows(s.copy, `${NOTIFICATION_SELECT} WHERE n.receiver_id = ? ORDER BY n.created_at DESC, n.id`, s.me.id);
 
 route("GET", N, async (request, context, { slug }) => {
   const s = await scope(context, slug!);
-  // Like Django: the Mentions tab lists mentions only, the other tabs leave them out.
   const mentions = request.params.mentioned === "true";
-  const list = matching(await mine(s), s.me.id, request.params).filter((row) => (row.is_mention === 1) === mentions);
+  const list = matching(await mine(s), s.me.id, request.params).filter((row) => !mentions || row.is_mention === 1);
   const names = new Map((await context.api.members(slug!).catch(() => [])).map((m) => [m.userId, m.displayName]));
   // One page: the copy is local, and a person's notifications are few.
   return {
@@ -137,15 +151,25 @@ route("GET", N, async (request, context, { slug }) => {
 route("GET", `${N}/unread`, async (_r, context, { slug }) => {
   const s = await scope(context, slug!);
   // A snoozed notification is not counted until it comes back.
-  const now = Date.now() / 1000;
-  const unread = (await mine(s)).filter(
-    (row) => row.read_at === null && row.archived_at === null && !(Number(row.snoozed_till ?? 0) > now)
-  );
-  const mentions = unread.filter((row) => row.is_mention === 1).length;
+  const unread = (await mine(s)).filter((row) => row.read_at === null && row.archived_at === null && !isSnoozed(row));
+  const seen = lastSeen(s);
   return {
-    total_unread_notifications_count: unread.length - mentions,
-    mention_unread_notifications_count: mentions,
+    total_unread_notifications_count: unread.length,
+    mention_unread_notifications_count: unread.filter((row) => row.is_mention === 1).length,
+    new_unread_notifications_count: unread.filter((row) => arrivedAt(row) > seen).length,
   };
+});
+
+/** The person has the inbox open: its number goes, and what they have not read stays unread. */
+route("POST", `${N}/seen`, async (_r, context, { slug }) => {
+  const s = await scope(context, slug!);
+  const arrived = (await mine(s)).filter((row) => !isSnoozed(row)).map(arrivedAt);
+  try {
+    globalThis.localStorage.setItem(seenKey(s), String(Math.max(lastSeen(s), ...arrived)));
+  } catch {
+    // Storage blocked: the number comes back after a reload.
+  }
+  return { message: "Successful" };
 });
 
 const mark =
@@ -185,7 +209,7 @@ route("POST", `${N}/mark-all-read`, async (request, context, { slug }) => {
     archived: body.archived === true ? "true" : "false",
     read: "false",
     type: typeof body.type === "string" && body.type !== "all" ? body.type : undefined,
-  });
+  }).filter((row) => body.mentioned !== true || row.is_mention === 1);
   for (const row of unread) {
     // oxlint-disable-next-line no-await-in-loop -- each notification is its own checked operation
     await write(context, s.copy, "notification", "update", String(row.id), { read_at: Math.floor(Date.now() / 1000) });

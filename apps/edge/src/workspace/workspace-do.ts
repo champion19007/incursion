@@ -673,7 +673,11 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (ids.length) all[stateId] = ids;
     else delete all[stateId];
     writeSetting(this.sql, PRO_APPROVALS, JSON.stringify(all));
-    this.recordSecurityEvent(actorId, "Changed an approval step", `${ids.length} approvers`);
+    this.recordSecurityEvent(
+      actorId,
+      "Changed an approval step",
+      `${ids.length} approver${ids.length === 1 ? "" : "s"}`
+    );
     return this.projectApprovals(actorId, projectId);
   }
 

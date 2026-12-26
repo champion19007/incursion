@@ -79,12 +79,8 @@ const TotalInsights = observer(function TotalInsights({
   return (
     <div
       className={cn(
-        "grid grid-cols-2 gap-8 md:gap-10",
-        !peekView
-          ? ANALYTICS_INSIGHTS_FIELDS[analyticsType]?.length % 5 === 0
-            ? "gap-10 lg:grid-cols-5"
-            : "gap-8 lg:grid-cols-4"
-          : "grid-cols-2"
+        "grid grid-cols-2 gap-3",
+        !peekView && (ANALYTICS_INSIGHTS_FIELDS[analyticsType]?.length % 5 === 0 ? "lg:grid-cols-5" : "lg:grid-cols-4")
       )}
     >
       {ANALYTICS_INSIGHTS_FIELDS[analyticsType]?.map((item) => (

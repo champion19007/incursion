@@ -32,7 +32,7 @@ export const CHANGELOG: TRelease[] = [
     date: "25 December 2026",
     title: "An AI agent on your own key, and an app made for phones",
     items: [
-      "Workbench: an AI agent that runs on your own Anthropic, OpenAI or Google key. It answers questions about your work, and can change work items, write code and review pull requests. It asks you before it changes anything. Add a key in Settings › Account › AI agent.",
+      "AI agent: it runs on your own Anthropic, OpenAI or Google key. It answers questions about your work, and can change work items, write code and review pull requests. It asks you before it changes anything. Add a key in Settings › Account › AI agent.",
       "The app is designed for phones, with tabs at the bottom and a round button to create work.",
       "A new black and white look, light or dark, with a bar of icons on the left.",
       "Reviews: pull requests from your connected code host, grouped by what each one is waiting for.",

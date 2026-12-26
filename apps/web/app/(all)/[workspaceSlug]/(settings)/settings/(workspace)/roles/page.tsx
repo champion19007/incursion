@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import useSWR from "swr";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { Button } from "@plane/propel/button";
+import { EmptyStateDetailed } from "@plane/propel/empty-state";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { WorkspacePageHead } from "@/components/core/page-title";
 import { MemberDropdown } from "@/components/dropdowns/member/dropdown";
@@ -45,7 +46,7 @@ const WorkspaceRoles = observer(function WorkspaceRoles({ slug }: { slug: string
   const [draft, setDraft] = useState<TRole[] | null>(null);
   const [busy, setBusy] = useState(false);
   const roles = draft ?? saved.data;
-  if (!roles) return null;
+  if (!roles) return <p className="mt-6 text-13 text-tertiary">Loading…</p>;
 
   const change = (id: string, part: Partial<TRole>) =>
     setDraft(roles.map((role) => (role.id === id ? { ...role, ...part } : role)));
@@ -72,12 +73,15 @@ const WorkspaceRoles = observer(function WorkspaceRoles({ slug }: { slug: string
   return (
     <div className="flex flex-col gap-4">
       {roles.length === 0 && (
-        <p className="max-w-prose text-13 text-secondary">
-          No roles yet. Without one, members can create, edit and plan work in every project they belong to.
-        </p>
+        <EmptyStateDetailed
+          assetKey="members"
+          title="No roles yet"
+          description="Without a role, members can create, edit and plan work in every project they belong to."
+          rootClassName="py-10"
+        />
       )}
       {roles.map((role) => (
-        <fieldset key={role.id} className="flex flex-col gap-3 rounded-lg border border-subtle p-4">
+        <fieldset key={role.id} className="flex flex-col gap-4 rounded-xl border border-subtle bg-layer-2 p-4">
           <legend className="sr-only">{role.name || "New role"}</legend>
           <div className="flex items-center gap-2">
             <input
@@ -88,11 +92,12 @@ const WorkspaceRoles = observer(function WorkspaceRoles({ slug }: { slug: string
               onChange={(event) => change(role.id, { name: event.target.value })}
               className={planningInput}
             />
-            <Button variant="secondary" size="sm" onClick={() => setDraft(roles.filter((one) => one.id !== role.id))}>
+            <Button variant="secondary" size="xl" onClick={() => setDraft(roles.filter((one) => one.id !== role.id))}>
               Remove
             </Button>
           </div>
-          <div className="grid gap-2 text-13 sm:grid-cols-2">
+          <p className="text-13 font-medium text-primary">People with this role can</p>
+          <div className="grid gap-2 text-13 text-secondary sm:grid-cols-2">
             {Object.entries(PERMISSIONS).map(([permission, label]) => (
               <label key={permission} className="flex items-center gap-2">
                 <input
@@ -110,8 +115,8 @@ const WorkspaceRoles = observer(function WorkspaceRoles({ slug }: { slug: string
               </label>
             ))}
           </div>
-          <div className="flex items-center gap-2 text-13">
-            <span className="text-secondary">People</span>
+          <div className="flex items-center gap-3 border-t border-subtle pt-4 text-13">
+            <span className="font-medium text-primary">People</span>
             <MemberDropdown
               multiple
               memberIds={free(role)}
@@ -168,7 +173,7 @@ function RolesPage() {
   if (workspaceUserInfo && !allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.WORKSPACE))
     return <NotAuthorizedView />;
   return (
-    <SettingsContentWrapper hugging>
+    <SettingsContentWrapper>
       <WorkspacePageHead title="Roles" />
       <div className="flex w-full flex-col gap-6">
         <SettingsHeading

@@ -6,6 +6,7 @@
 
 import { observer } from "mobx-react";
 // components
+import { PageIntro } from "@/components/common/page-intro";
 import { PageHead } from "@/components/core/page-title";
 import { ArchivedCycleLayoutRoot } from "@/components/cycles/archived-cycles";
 import { ArchivedCyclesHeader } from "@/components/cycles/archived-cycles/header";
@@ -26,6 +27,7 @@ function ProjectArchivedCyclesPage({ params }: Route.ComponentProps) {
     <>
       <PageHead title={pageTitle} />
       <div className="relative flex h-full w-full flex-col overflow-hidden">
+        <PageIntro title="Archives" description="Finished cycles you put away. Restore one to work on it again." />
         <ArchivedCyclesHeader />
         <ArchivedCycleLayoutRoot />
       </div>

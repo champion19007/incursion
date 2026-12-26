@@ -47,7 +47,7 @@ export const StateItemTitle = observer(function StateItemTitle(props: TStateItem
       <div className="flex items-center gap-1 px-1">
         {/* draggable indicator */}
         {!disabled && stateCount != 1 && (
-          <div className="absolute -left-1.5 hidden h-3 w-3 flex-shrink-0 cursor-pointer items-center justify-center rounded-xs bg-surface-2 text-secondary transition-colors group-hover:flex hover:text-primary">
+          <div className="absolute left-1 hidden flex-shrink-0 items-center text-tertiary group-hover:flex">
             <GripVertical className="h-3 w-3" />
           </div>
         )}
@@ -57,28 +57,30 @@ export const StateItemTitle = observer(function StateItemTitle(props: TStateItem
         </div>
         {/* state title and description */}
         <div className="min-h-5 px-2 text-13">
-          <h6 className="text-13 font-medium">{state.name}</h6>
-          {shouldShowDescription && <p className="text-11 text-secondary">{state.description}</p>}
+          <h4 className="text-13 font-medium text-primary">{state.name}</h4>
+          {shouldShowDescription && state.description && <p className="text-11 text-secondary">{state.description}</p>}
         </div>
       </div>
       {!disabled && (
-        <div className="hidden items-center gap-2 group-hover:flex">
+        <div className="flex shrink-0 items-center gap-2">
           {/* state mark as default option */}
           <div className="flex-shrink-0 text-11 transition-all">
             <StateMarksAsDefault
               stateId={state.id}
-              isDefault={state.default ? true : false}
+              isDefault={!!state.default}
               markStateAsDefaultCallback={props.stateOperationsCallbacks.markStateAsDefault}
             />
           </div>
           {/* state edit options */}
           <div className="flex items-center gap-1 transition-all">
             <button
-              className="flex h-5 w-5 flex-shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-sm text-secondary transition-colors hover:bg-layer-1 hover:text-primary"
+              type="button"
+              aria-label={`Edit ${state.name}`}
+              className="grid size-7 place-items-center rounded-md text-secondary hover:bg-layer-1-hover hover:text-primary max-md:size-10"
               onClick={() => setUpdateStateModal(true)}
               data-ph-element={STATE_TRACKER_ELEMENTS.STATE_LIST_EDIT_BUTTON}
             >
-              <EditIcon className="h-3 w-3" />
+              <EditIcon className="size-3.5" />
             </button>
             <StateDelete
               totalStates={stateCount}

@@ -7,10 +7,10 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { authStub } from "../src/auth/stub";
-import { addMember, call, callJson, createWorkspace, signup, uniqueEmail } from "./helpers";
+import { addMember, call, callJson, capturedMagicToken, createWorkspace, signup, uniqueEmail } from "./helpers";
 
 describe("email invitations", () => {
-  it("invites a new address, emails it, and adds it to the workspace when it signs up", async () => {
+  it("invites a new address, emails it, and adds it to the workspace when it signs up through the link", async () => {
     const admin = await signup("admin");
     const workspace = await createWorkspace(admin);
     const email = uniqueEmail("invitee");
@@ -21,6 +21,7 @@ describe("email invitations", () => {
     expect(invited.status).toBe(201);
     const mail = await authStub(env).capturedMail(email);
     expect(mail.at(-1)?.subject).toContain("invited you");
+    const link = new URL(mail.at(-1)!.body.match(/http\S+/)![0]);
 
     const pending = await callJson<{ invitations: { email: string }[] }>(`/api/workspaces/${workspace.slug}/invites`, {
       token: admin.token,
@@ -28,7 +29,12 @@ describe("email invitations", () => {
     expect(pending.body.invitations.map((i) => i.email)).toEqual([email]);
 
     const signed = await callJson<{ token: string }>("/api/auth/signup", {
-      body: { email, password: "a-strong-password", displayName: "Invitee" },
+      body: {
+        email,
+        password: "a-strong-password",
+        displayName: "Invitee",
+        invitationId: link.searchParams.get("invitation_id"),
+      },
     });
     expect(signed.status).toBe(201);
     // In the workspace straight away, and the invitation is used up.
@@ -37,6 +43,73 @@ describe("email invitations", () => {
       token: admin.token,
     });
     expect(after.body.invitations).toEqual([]);
+  });
+
+  it("keeps an invitation waiting when someone registers the address without proving it", async () => {
+    const admin = await signup("admin");
+    const workspace = await createWorkspace(admin);
+    const path = `/api/workspaces/${workspace.slug}`;
+    const email = uniqueEmail("invitee");
+    expect((await call(`${path}/invites`, { token: admin.token, body: { email, role: 20 } })).status).toBe(201);
+
+    // A stranger who only knows the address.
+    const password = "a-strong-password";
+    const stranger = await callJson<{ token: string }>("/api/auth/signup", { body: { email, password } });
+    expect(stranger.status).toBe(201);
+    expect((await call(path, { token: stranger.body.token })).status).toBe(403);
+    const again = await callJson<{ token: string }>("/api/auth/login", { body: { email, password } });
+    expect((await call(path, { token: again.body.token })).status).toBe(403);
+    const waiting = await callJson<{ invitations: { email: string }[] }>(`${path}/invites`, { token: admin.token });
+    expect(waiting.body.invitations.map((i) => i.email)).toEqual([email]);
+
+    // The address's owner signs in by email link and joins.
+    await call("/api/auth/magic-link", { body: { email } });
+    const owner = await callJson<{ token: string }>("/api/auth/magic-link/verify", {
+      body: { token: await capturedMagicToken(email) },
+    });
+    expect((await call(path, { token: owner.body.token })).status).toBe(200);
+  });
+
+  it("joins only the workspace whose link was used until the address is proved", async () => {
+    const [ana, ben] = [await signup("ana"), await signup("ben")];
+    const [first, second] = [await createWorkspace(ana), await createWorkspace(ben)];
+    const email = uniqueEmail("invitee");
+    const invite = (slug: string, token: string) =>
+      callJson<{ invitation: { id: string } }>(`/api/workspaces/${slug}/invites`, { token, body: { email, role: 15 } });
+    const { body } = await invite(first.slug, ana.token);
+    await invite(second.slug, ben.token);
+    const signed = await callJson<{ token: string }>("/api/auth/signup", {
+      body: { email, password: "a-strong-password", invitationId: body.invitation.id },
+    });
+    expect((await call(`/api/workspaces/${first.slug}`, { token: signed.body.token })).status).toBe(200);
+    expect((await call(`/api/workspaces/${second.slug}`, { token: signed.body.token })).status).toBe(403);
+  });
+
+  it("does not join through an invitation sent to another address", async () => {
+    const admin = await signup("admin");
+    const workspace = await createWorkspace(admin);
+    const path = `/api/workspaces/${workspace.slug}`;
+    const { body } = await callJson<{ invitation: { id: string } }>(`${path}/invites`, {
+      token: admin.token,
+      body: { email: uniqueEmail("invitee"), role: 15 },
+    });
+    const other = await callJson<{ token: string }>("/api/auth/signup", {
+      body: { email: uniqueEmail("other"), password: "a-strong-password", invitationId: body.invitation.id },
+    });
+    expect((await call(path, { token: other.body.token })).status).toBe(403);
+  });
+
+  it("uses up a waiting invitation when an admin adds the person", async () => {
+    const admin = await signup("admin");
+    const workspace = await createWorkspace(admin);
+    const path = `/api/workspaces/${workspace.slug}`;
+    const email = uniqueEmail("invitee");
+    await call(`${path}/invites`, { token: admin.token, body: { email, role: 15 } });
+    await call("/api/auth/signup", { body: { email, password: "a-strong-password" } });
+    // How a server without email finishes an invitation whose link was not used.
+    expect((await call(`${path}/members`, { token: admin.token, body: { email, role: 15 } })).status).toBe(201);
+    const waiting = await callJson<{ invitations: unknown[] }>(`${path}/invites`, { token: admin.token });
+    expect(waiting.body.invitations).toEqual([]);
   });
 
   it("lets only workspace admins invite, list and cancel, and not for addresses that have an account", async () => {

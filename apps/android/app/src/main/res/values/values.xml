@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Incursion</string>
+    <!-- The app icon's tile and the phone's top and bottom bars: theme_color in apps/web/public/manifest.json. -->
+    <color name="black">#09090B</color>
+</resources>

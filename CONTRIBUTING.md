@@ -17,6 +17,7 @@ is needed.
 
 ```sh
 pnpm install
+pnpm turbo run build --filter="./packages/*"
 pnpm --filter=edge dev:local
 ```
 

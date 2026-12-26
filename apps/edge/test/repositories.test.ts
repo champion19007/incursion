@@ -3,6 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { call, callJson, signup, type TTestUser } from "./helpers";
+import { expectCommitted, op, setupProject, uuid } from "./sync-helpers";
 
 type TAccounts = Record<"github" | "gitlab", { available: boolean; repositories: string[] | null }>;
 
@@ -93,5 +94,77 @@ describe("choosing from your own repositories", () => {
     expect(signedOut.status).toBe(401);
     expect(signedOut.headers.getSetCookie().some((one) => one.startsWith("qq_session="))).toBe(false);
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("adding a connection's webhook on GitHub", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /** A connection made by the project's admin, and the round trip that adds its webhook. */
+  const setup = async (repository = "acme/shop", provider = "github") => {
+    const p = await setupProject();
+    const id = uuid();
+    const connection = { project_id: p.projectId, provider, repository };
+    expectCommitted(await p.run(p.member, op("agile_integration", "create", id, connection)));
+    const approve = async (user: TTestUser, status = 201) => {
+      const query = new URLSearchParams({ purpose: "webhook", next_path: `/${p.workspace.slug}/${id}` });
+      const started = await call(`/api/auth/github/start?${query}`, { redirect: "manual", headers: as(user) });
+      const address = new URL(started.headers.get("location")!);
+      const cookie = started.headers.get("set-cookie")!.split(";")[0]!;
+      const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+        const path = new URL(String(input)).pathname;
+        if (path.endsWith("/access_token")) return Response.json({ access_token: "secret-access" });
+        return new Response(null, { status: path.endsWith("/hooks") ? status : 204 });
+      });
+      const query2 = { state: address.searchParams.get("state")!, code: "a-code" };
+      const response = await back("github", query2, { cookie, ...as(user) });
+      const calls = spy.mock.calls.map(([to, init]) => ({ to: String(to), init }));
+      spy.mockRestore();
+      return { address, response, calls, hook: calls.find(({ to }) => to.endsWith("/hooks")) };
+    };
+    return { ...p, id, approve };
+  };
+
+  it("adds it with the connection's own address and secret, then gives the access back", async () => {
+    const p = await setup();
+    const { address, response, calls, hook } = await p.approve(p.member);
+    expect(address.searchParams.get("scope")).toBe("repo");
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('BroadcastChannel("webhook")');
+    const secret = await callJson<{ secret: string }>(
+      `/api/workspaces/${p.workspace.slug}/agile-hooks/${p.id}/secret`,
+      { token: p.member.token }
+    );
+    expect(hook?.to).toBe("https://api.github.com/repos/acme/shop/hooks");
+    expect(JSON.parse(String(hook?.init?.body))).toMatchObject({
+      name: "web",
+      config: {
+        url: `http://localhost:8787/api/agile-hooks/${p.workspace.id}/${p.id}`,
+        content_type: "json",
+        secret: secret.body.secret,
+      },
+    });
+    expect(calls.at(-1)?.to).toBe("https://api.github.com/applications/test-github-client/token");
+  });
+
+  it("is only for whoever made the connection, and only for GitHub's", async () => {
+    const p = await setup();
+    const other = await p.approve(p.admin);
+    expect(other.response.status).toBe(404);
+    expect(other.calls).toEqual([]);
+    const gitlab = await setup("acme/shop", "gitlab");
+    expect((await gitlab.approve(gitlab.member)).response.status).toBe(404);
+  });
+
+  it("says why when GitHub refuses, and never follows a path out of the repository", async () => {
+    const p = await setup();
+    const refused = await p.approve(p.member, 404);
+    expect(refused.response.status).toBe(400);
+    expect(await refused.response.text()).toContain("Only an admin of acme/shop");
+    expect((await p.approve(p.member, 422)).response.status).toBe(502);
+    const sly = await setup("acme/..");
+    const answer = await sly.approve(sly.member);
+    expect(answer.response.status).toBe(400);
+    expect(answer.calls).toEqual([]);
   });
 });

@@ -1052,16 +1052,23 @@ export class WorkspaceDO extends DurableObject<Env> {
    * workspace removes them from its projects.
    */
   hookOwner(integrationId: string): string | null {
+    return this.hookOf(integrationId)?.owner ?? null;
+  }
+
+  /** A connection whose maker is still an admin of its project. */
+  hookOf(integrationId: string): { owner: string; provider: string; repository: string } | null {
     const row = this.sql
       .exec(
-        `SELECT i.created_by FROM agile_integrations i JOIN project_members m
+        `SELECT i.created_by, i.provider, i.repository FROM agile_integrations i JOIN project_members m
            ON m.project_id = i.project_id AND m.user_id = i.created_by AND m.role = ?
          WHERE i.id = ?`,
         ROLE.ADMIN,
         integrationId
       )
       .toArray()[0];
-    return row ? String(row.created_by) : null;
+    return row
+      ? { owner: String(row.created_by), provider: String(row.provider), repository: String(row.repository) }
+      : null;
   }
 
   /** Applies a webhook the Worker has verified. The answer's body is JSON text. */

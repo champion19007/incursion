@@ -17,9 +17,9 @@ export const OAUTH_COOKIE = "qq_google_oauth";
 export const OAUTH_COOKIE_SECONDS = 600;
 
 export type TGooglePurpose = "signin" | "gmail";
-/** What a round trip to Google, GitHub or GitLab is for; the last is auth/repositories.ts. */
-export type TOauthPurpose = TGooglePurpose | "repositories";
-const PURPOSES = new Set<string | undefined>(["signin", "gmail", "repositories"] satisfies TOauthPurpose[]);
+/** What a round trip to Google, GitHub or GitLab is for; the last two are auth/repositories.ts. */
+export type TOauthPurpose = TGooglePurpose | "repositories" | "webhook";
+const PURPOSES = new Set<string | undefined>(["signin", "gmail", "repositories", "webhook"] satisfies TOauthPurpose[]);
 
 export type TGoogleConfig = { GOOGLE_CLIENT_ID?: string | undefined; GOOGLE_CLIENT_SECRET?: string | undefined };
 /** A configured client (see googleEnabled). */

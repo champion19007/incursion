@@ -16,7 +16,7 @@ simulated by `wrangler dev`. No Cloudflare account, token or internet service is
 
 1. Install Node.js 22.18 or later, and pnpm 11 (`corepack enable` installs the version the
    repository names).
-2. From the repository root: `pnpm install`.
+2. From the repository root: `pnpm install`, then `pnpm turbo run build --filter="./packages/*"`.
 3. `pnpm --filter=edge dev:local`. The first run:
    - creates `apps/edge/.dev.vars` with a random local session secret (git-ignored);
    - builds the web app for the edge backend (a few minutes);
@@ -116,9 +116,11 @@ if GitHub has verified it; that address signs in the matching account, or create
 3. Deploy. The GitHub button appears once both are set.
 
 The same OAuth app lets people choose from their own repositories when they connect one to a project
-(**Connect GitHub**). It asks for the `repo` scope, the only one that lists private repositories. The names
+(**Choose from my repositories**). It asks for the `repo` scope, the only one that lists private repositories. The names
 are read once and kept sealed for that person, and the access is revoked straight away. An organization that
-restricts OAuth apps has to approve this one before its repositories are listed. Code:
+restricts OAuth apps has to approve this one before its repositories are listed. **Connect** then asks the
+same way, adds the project's webhook to the repository (only the repository's admins can) and revokes the
+access again; people can still add the webhook by hand. Code:
 `apps/edge/src/auth/repositories.ts`.
 
 ## GitLab sign-in

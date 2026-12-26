@@ -3,7 +3,8 @@
 
 // The repositories a person can choose from when connecting one to a project. They approve access at
 // GitHub or GitLab, this reads the names once, and the access is given back: GitHub has no read-only
-// permission for private repositories, so nothing that opens them is ever kept.
+// permission for private repositories, so nothing that opens them is ever kept. Adding a connection's
+// webhook on GitHub works the same way.
 
 import { exchangeGitHubCode, GITHUB_API, githubAuthUrl, type TGitHubClient } from "./github";
 import { exchangeGitLabCode, GITLAB_URL, gitlabAuthUrl, type TGitLabClient } from "./gitlab";
@@ -35,15 +36,17 @@ const readNames = async (address: string, field: string, token: string, fetcher:
 export const githubRepositoriesUrl = (client: TGitHubClient, appOrigin: string, state: string) =>
   githubAuthUrl(client, appOrigin, state, "repo");
 
-export const githubRepositories = async (
+/** Runs `use` with the access someone just approved, then gives that access back. */
+const withGithubAccess = async <T>(
   client: TGitHubClient,
   appOrigin: string,
   code: string,
-  fetcher: typeof fetch = fetch
+  fetcher: typeof fetch,
+  use: (token: string) => Promise<T>
 ) => {
   const token = await exchangeGitHubCode(client, appOrigin, code, fetcher);
   try {
-    return await readNames(`${GITHUB_API}/user/repos?sort=pushed`, "full_name", token, fetcher);
+    return await use(token);
   } finally {
     await fetcher(`${GITHUB_API}/applications/${client.GITHUB_OAUTH_CLIENT_ID}/token`, {
       method: "DELETE",
@@ -56,6 +59,55 @@ export const githubRepositories = async (
     }).catch(() => undefined);
   }
 };
+
+export const githubRepositories = (
+  client: TGitHubClient,
+  appOrigin: string,
+  code: string,
+  fetcher: typeof fetch = fetch
+) =>
+  withGithubAccess(client, appOrigin, code, fetcher, (token) =>
+    readNames(`${GITHUB_API}/user/repos?sort=pushed`, "full_name", token, fetcher)
+  );
+
+/** What a connection reads (workspace/hooks.ts); the same list as the steps for adding it by hand. */
+const GITHUB_EVENTS = [
+  "issues",
+  "issue_comment",
+  "pull_request",
+  "pull_request_review",
+  "push",
+  "check_suite",
+  "status",
+];
+
+/** Exactly owner/name, so the path cannot lead to another part of GitHub's API. */
+export const isGithubRepository = (path: string) => /^[\w-]+\/(?!\.{1,2}$)[\w.-]+$/.test(path);
+
+/** Adds a connection's webhook to its repository. Returns GitHub's status: 201 when it was added. */
+export const addGithubWebhook = (
+  client: TGitHubClient,
+  appOrigin: string,
+  code: string,
+  hook: { repository: string; url: string; secret: string },
+  fetcher: typeof fetch = fetch
+) =>
+  withGithubAccess(client, appOrigin, code, fetcher, async (token) => {
+    const response = await fetcher(`${GITHUB_API}/repos/${hook.repository}/hooks`, {
+      method: "POST",
+      headers: {
+        accept: "application/vnd.github+json",
+        authorization: `Bearer ${token}`,
+        "user-agent": "Incursion",
+      },
+      body: JSON.stringify({
+        name: "web",
+        events: GITHUB_EVENTS,
+        config: { url: hook.url, content_type: "json", secret: hook.secret },
+      }),
+    });
+    return response.status;
+  });
 
 export const gitlabRepositoriesUrl = (client: TGitLabClient, appOrigin: string, state: string) =>
   gitlabAuthUrl(client, appOrigin, state, "read_api");

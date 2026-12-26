@@ -642,6 +642,13 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
       slackWebhooks.set(integrationId, url);
       return Promise.resolve();
     },
+    setPassword: (newPassword, currentPassword) => {
+      if (currentPassword !== "old-password") {
+        return Promise.reject(new EdgeHttpError(403, { error: "current_password_required" }));
+      }
+      if (newPassword === "weak") return Promise.reject(new EdgeHttpError(400, { error: "weak_password" }));
+      return Promise.resolve();
+    },
     emailPreferences: () => Promise.resolve({ ...emailPreferences }),
     setEmailPreferences: (changes) => {
       for (const [kind, value] of Object.entries(changes)) {

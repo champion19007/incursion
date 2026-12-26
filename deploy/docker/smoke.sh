@@ -32,7 +32,8 @@ mkdir backups && chmod 777 backups
 
 step "start"
 ./incursion start || fail "did not start"
-[ "$(curl -sS -o /dev/null -w '%{http_code}' "$ORIGIN/api/health")" = 200 ] || fail "health through the proxy"
+# The proxy may need a moment after its container starts; until then Docker resets the connection.
+[ "$(curl -sS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null -w '%{http_code}' "$ORIGIN/api/health")" = 200 ] || fail "health through the proxy"
 grep -qi '<html' <<<"$(curl -fsS "$ORIGIN/")" || fail "web app not served"
 
 step "sign-up rules"

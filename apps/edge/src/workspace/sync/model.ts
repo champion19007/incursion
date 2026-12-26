@@ -134,6 +134,12 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     wiki_links: { parse: linkList },
     due_soon_days: { parse: integer(0, 365) },
     sla_hours: { parse: slaHours },
+    project_lead: { parse: nullable(id) },
+    default_assignee: { parse: nullable(id) },
+    logo_props: { parse: jsonObject(2_000) },
+    archive_in: { parse: integer(0, 12) },
+    close_in: { parse: integer(0, 12) },
+    close_state: { parse: nullable(id) },
   },
   project_member: {
     project_id: { parse: id, required: true, createOnly: true },
@@ -146,6 +152,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     name: { parse: text(1, 255), required: true },
     color: { parse: color, required: true },
     state_group: { parse: oneOf(...STATE_GROUPS), required: true },
+    description: { parse: text(0, 1_000) },
     sort_order: { parse: finite },
     is_default: { parse: flag },
     workflow: { parse: text(1, 60) },
@@ -213,6 +220,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     display_filters: { parse: jsonObject(20_000) },
     display_properties: { parse: jsonObject(20_000) },
     sort_order: { parse: finite },
+    logo_props: { parse: jsonObject(2_000) },
   },
   // The server creates notifications; the receiver only marks them read or archived.
   notification: {
@@ -525,6 +533,34 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         for (const row of sql.exec("SELECT user_id FROM members").toArray()) resync.push(String(row.user_id));
       }
       const followUps: NonNullable<TPrepared["followUps"]> = [];
+      for (const field of ["project_lead", "default_assignee"] as const) {
+        const userId = fields[field];
+        if (typeof userId !== "string" || projectRole(sql, userId, op.entityId) !== null) continue;
+        // The creator becomes a member with the project; a lead picked while creating it joins too.
+        if (op.type === "create" && userId === actorId) continue;
+        const wsRole = workspaceRole(sql, userId);
+        if (op.type !== "create" || field !== "project_lead" || wsRole === null || wsRole < ROLE.MEMBER) {
+          throw new InvalidField(field, "must be a project member");
+        }
+        followUps.push({
+          type: "create",
+          entity: "project_member",
+          entityId: crypto.randomUUID(),
+          fields: { project_id: op.entityId, user_id: userId, role: ROLE.ADMIN, ...stamp },
+        });
+        resync.push(userId);
+      }
+      if (
+        typeof fields.close_state === "string" &&
+        !one(
+          sql,
+          "SELECT 1 FROM states WHERE id = ? AND project_id = ? AND state_group IN ('completed', 'cancelled')",
+          fields.close_state,
+          op.entityId
+        )
+      ) {
+        throw new InvalidField("close_state", "must be a completed or cancelled state of this project");
+      }
       if (
         fields.inbox_view === 1 &&
         !one(sql, "SELECT 1 FROM states WHERE project_id = ? AND is_triage = 1", op.entityId)
@@ -643,6 +679,14 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         }
         if (fields.state_id === undefined) throw new Rejection(400, "project_has_no_default_state");
         fields.priority ??= "none";
+        // Nobody picked: the project's default assignee, unless they have left the project.
+        if (
+          typeof project.default_assignee === "string" &&
+          (fields.assignee_ids ?? "[]") === "[]" &&
+          projectRole(sql, project.default_assignee, projectId) !== null
+        ) {
+          fields.assignee_ids = JSON.stringify([project.default_assignee]);
+        }
         fields.sla_started_at = startsSla(project, fields.priority) ? nowSeconds : null;
         fields.sort_order ??= nextSortOrder(sql, "work_items", projectId);
         fields.sequence_id = lastItemNumber(sql, projectId) + 1;
@@ -1452,7 +1496,7 @@ export const snapshotFor = (sql: TSqlLike, userId: string) => {
   const notifications = groupByProject(sql.exec("SELECT * FROM notifications WHERE receiver_id = ?", userId).toArray());
   for (const { project, projectId, pr } of open) {
     const guestViewAll = project.guest_view_all_features === 1;
-    for (const entity of ["project_member", "state", "label", "cycle", "module"] as const) {
+    for (const entity of ["project_member", "state", "label", "section", "cycle", "module"] as const) {
       add(entity, rowsOf(entity, projectId));
     }
     add("notification", notifications.get(projectId) ?? []);

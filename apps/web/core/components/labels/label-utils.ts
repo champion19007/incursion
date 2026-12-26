@@ -44,9 +44,8 @@ export const getInstructionFromPayload = (
     instruction = dropTargetData.isChild ? "reorder-above" : "make-child";
   }
 
-  // if source that is being dragged is a group. A group cannon be a child of any other label,
-  // hence if current instruction is to be a child of dropTarget then reorder-above instead
-  if (instruction === "make-child" && sourceData.isGroup) instruction = "reorder-above";
+  // Labels are a flat list: there are no groups to drop one into, so it lands above the target.
+  if (instruction === "make-child") instruction = "reorder-above";
 
   return instruction;
 };

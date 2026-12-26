@@ -1067,6 +1067,7 @@ export class WorkspaceDO extends DurableObject<Env> {
       await this.refreshDiscover();
       await this.deleteOldExports();
       this.rollOverCycles();
+      this.tidyProjects(nowMs);
     }
     await this.syncIndexNow();
   }
@@ -1878,6 +1879,74 @@ export class WorkspaceDO extends DurableObject<Env> {
     }
     if (moved.length > 0) this.deliver(moved);
     return moved.length;
+  }
+
+  /**
+   * A project's auto-close and auto-archive (settings, Automations): open work nobody touched for
+   * `close_in` months is closed, and closed work untouched for `archive_in` months is archived.
+   * Work in a cycle that has not ended is left alone. Closing counts as a touch, so an item is
+   * never closed and archived in one go. Returns how many items changed.
+   */
+  tidyProjects(nowMs = Date.now()): number {
+    const nowSeconds = Math.floor(nowMs / 1000);
+    const stale = (projectId: string, groups: string, months: number) =>
+      this.sql
+        .exec<{ id: string; created_by: string }>(
+          // ponytail: months are 30 days, and 500 items a day per project; the rest go the next day.
+          `SELECT w.id, w.created_by FROM work_items w JOIN states s ON s.id = w.state_id
+           LEFT JOIN cycles c ON c.id = w.cycle_id
+           WHERE w.project_id = ? AND w.archived_at IS NULL AND s.is_triage = 0 AND s.state_group IN (${groups})
+             AND w.updated_at < ? AND (c.end_date IS NULL OR substr(c.end_date, 1, 10) < ?)
+           ORDER BY w.updated_at LIMIT 500`,
+          projectId,
+          nowSeconds - months * 30 * 86_400,
+          new Date(nowMs).toISOString().slice(0, 10)
+        )
+        .toArray();
+    const changed: TCommitted[] = [];
+    const update = (projectId: string, item: { id: string; created_by: string }, fields: Record<string, unknown>) =>
+      changed.push(
+        this.sync.commitSystem(
+          "system",
+          "work_item",
+          "update",
+          item.id,
+          { ...fields, updated_at: nowSeconds },
+          projectId,
+          item.created_by
+        )
+      );
+    const projects = this.sql
+      .exec<{ id: string; archive_in: number; close_in: number; close_state: string | null }>(
+        "SELECT id, archive_in, close_in, close_state FROM projects WHERE archived_at IS NULL AND (archive_in > 0 OR close_in > 0)"
+      )
+      .toArray();
+    for (const project of projects) {
+      if (project.close_in > 0) {
+        // The chosen state, or the first cancelled one if it was deleted since.
+        const state = this.sql
+          .exec<{ id: string }>(
+            `SELECT id FROM states WHERE project_id = ? AND (id = ? OR state_group = 'cancelled')
+             ORDER BY id = ? DESC, sort_order LIMIT 1`,
+            project.id,
+            project.close_state,
+            project.close_state
+          )
+          .toArray()[0];
+        if (state) {
+          for (const item of stale(project.id, "'backlog', 'unstarted', 'started'", project.close_in)) {
+            update(project.id, item, { state_id: state.id });
+          }
+        }
+      }
+      if (project.archive_in > 0) {
+        for (const item of stale(project.id, "'completed', 'cancelled'", project.archive_in)) {
+          update(project.id, item, { archived_at: nowSeconds });
+        }
+      }
+    }
+    if (changed.length > 0) this.deliver(changed);
+    return changed.length;
   }
 
   // Initiatives and roadmap

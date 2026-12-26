@@ -123,6 +123,11 @@ export const CreateUpdateSectionInline = observer(
                   type="text"
                   value={value}
                   onChange={onChange}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                    e.preventDefault();
+                    void handleSubmit(handleFormSubmit)();
+                  }}
                   ref={fieldRef}
                   hasError={Boolean(errors.name)}
                   placeholder="Section name"

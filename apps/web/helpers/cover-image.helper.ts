@@ -280,10 +280,3 @@ export const handleCoverImageChange = async (
   // cover_image requires an absolute URL; getFileURL converts relative paths from the Upload tab
   return { cover_image: getFileURL(newImage) || newImage, cover_image_url: newImage };
 };
-
-/**
- * Returns a random cover image from the STATIC_COVER_IMAGES object
- * @returns {string} A random cover image URL
- */
-export const getRandomCoverImage = (): string =>
-  Object.values(STATIC_COVER_IMAGES)[Math.floor(Math.random() * Object.keys(STATIC_COVER_IMAGES).length)];

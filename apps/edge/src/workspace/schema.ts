@@ -1668,6 +1668,23 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       sql.exec("CREATE TABLE pro_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;");
     },
   },
+  {
+    version: 64,
+    name: "project settings that were not kept, view icons and state descriptions",
+    up: (sql) => {
+      // archive_in and close_in are months, 0 for off. An empty logo_props is the plain folder icon.
+      sql.exec(`
+        ALTER TABLE projects ADD COLUMN project_lead TEXT;
+        ALTER TABLE projects ADD COLUMN default_assignee TEXT;
+        ALTER TABLE projects ADD COLUMN logo_props TEXT NOT NULL DEFAULT '{}';
+        ALTER TABLE projects ADD COLUMN archive_in INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE projects ADD COLUMN close_in INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE projects ADD COLUMN close_state TEXT;
+        ALTER TABLE views ADD COLUMN logo_props TEXT NOT NULL DEFAULT '{}';
+        ALTER TABLE states ADD COLUMN description TEXT NOT NULL DEFAULT '';
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

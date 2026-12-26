@@ -10,7 +10,6 @@ import Link from "next/link";
 import { useTranslation } from "@plane/i18n";
 import { Button, getButtonStyling } from "@plane/propel/button";
 import { IncursionLogo } from "@plane/propel/icons";
-import { ORGANIZATION_SIZE } from "@plane/constants";
 import type { IWorkspace } from "@plane/types";
 // assets
 // components
@@ -32,10 +31,9 @@ const CreateWorkspacePage = observer(function CreateWorkspacePage() {
   const { data: currentUser } = useUser();
   const { updateUserProfile } = useUserProfile();
   // states
-  const [defaultValues, setDefaultValues] = useState<Pick<IWorkspace, "name" | "slug" | "organization_size">>({
+  const [defaultValues, setDefaultValues] = useState<Pick<IWorkspace, "name" | "slug">>({
     name: "",
     slug: "",
-    organization_size: ORGANIZATION_SIZE[0],
   });
   // derived values
   const isWorkspaceCreationDisabled = config?.is_workspace_creation_disabled ?? false;

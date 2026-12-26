@@ -54,6 +54,8 @@ export interface IProject extends IPartialProject {
   sla_hours?: Partial<Record<"urgent" | "high" | "medium" | "low", number>>;
   archive_in?: number;
   close_in?: number;
+  /** The state auto-close moves work to; null for the first cancelled one. */
+  close_state?: string | null;
   // only for uploading the cover image
   cover_image_asset?: null;
   cover_image?: string;

@@ -46,6 +46,18 @@ describe("project sections", () => {
     expectRejected(result, 400, "invalid_field");
   });
 
+  it("sends a project's sections to its members when they load the workspace", async () => {
+    const p = await setupProject();
+    const id = uuid();
+    expectCommitted(await p.run(p.member, op("section", "create", id, { project_id: p.projectId, name: "Triage" })));
+    const seenBy = async (user: typeof p.member) => {
+      const snapshot = await p.snapshot(user);
+      return snapshot.ok ? snapshot.value.entities.section : undefined;
+    };
+    expect(await seenBy(p.member2)).toEqual([expect.objectContaining({ id, name: "Triage" })]);
+    expect(await seenBy(p.outsider)).toEqual([]);
+  });
+
   it("does not let a guest manage sections", async () => {
     const p = await setupProject();
     const result = await p.run(p.guest, op("section", "create", uuid(), { project_id: p.projectId, name: "Nope" }));

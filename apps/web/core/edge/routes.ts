@@ -62,16 +62,19 @@ export const fieldsFor = (body: unknown, keys: Record<string, string>, ignored: 
 const workspaceFor = async (context: TEdgeContext, slug: string): Promise<TEdgeWorkspace> =>
   (await context.api.workspaces()).find((workspace) => workspace.slug === slug) ?? notFound("workspace");
 
-export type TScope = { copy: ILocalCopy; me: TEdgeUser; workspace: TEdgeWorkspace };
+export type TScope = { copy: ILocalCopy; me: TEdgeUser; workspace: TEdgeWorkspace; prefs: TEdgeContext["prefs"] };
 
 export const scope = async (context: TEdgeContext, slug: string): Promise<TScope> => {
   const [me, workspace] = await Promise.all([context.api.me(), workspaceFor(context, slug)]);
-  return { copy: await context.copy(slug), me, workspace };
+  return { copy: await context.copy(slug), me, workspace, prefs: context.prefs };
 };
 
 // Projects
 
-const projectViews = async ({ copy, me, workspace }: TScope, projectId?: string) => {
+/** The key of a person's own settings for a project, their sidebar order among them. */
+const projectPropsKey = (slug: string, projectId: string) => `props:${slug}:${projectId}`;
+
+const projectViews = async ({ copy, me, workspace, prefs }: TScope, projectId?: string) => {
   const projects = projectId
     ? await rows(copy, "SELECT * FROM projects WHERE id = ?", projectId)
     : await rows(copy, "SELECT * FROM projects ORDER BY created_at, id");
@@ -91,6 +94,11 @@ const projectViews = async ({ copy, me, workspace }: TScope, projectId?: string)
       favorite: favorites.has(id),
       // The project's content syncs to members only, so the role is the real membership.
       memberRole: mine ? Number(mine.role) : null,
+      // Oldest first until they are dragged.
+      sortOrder: mine
+        ? (prefs.get<{ sort_order?: number }>(projectPropsKey(workspace.slug, id))?.sort_order ??
+          Number(project.created_at))
+        : null,
       memberIds: members.filter((m) => m.project_id === id).map((m) => String(m.user_id)),
       defaultStateId: (defaults.find((d) => d.project_id === id)?.id as string | undefined) ?? null,
       nextSequence: Number(sequences.find((s) => s.project_id === id)?.n ?? 0) + 1,
@@ -178,7 +186,7 @@ const propsRoutes = (path: string, key: (params: Record<string, string>) => stri
     return next;
   });
 };
-propsRoutes("/api/workspaces/:slug/projects/:projectId/user-properties", (p) => `props:${p.slug}:${p.projectId}`);
+propsRoutes("/api/workspaces/:slug/projects/:projectId/user-properties", (p) => projectPropsKey(p.slug!, p.projectId!));
 propsRoutes("/api/workspaces/:slug/user-properties", (p) => `props:${p.slug}`);
 
 // Project members
@@ -282,7 +290,7 @@ route("POST", "/api/workspaces/:slug/projects/:projectId/states", async (request
   const s = await scope(context, slug!);
   const id = context.newId();
   await write(context, s.copy, "state", "create", id, {
-    ...fieldsFor(request.body, STATE_FIELDS, ["description"]),
+    ...fieldsFor(request.body, STATE_FIELDS),
     project_id: projectId,
   });
   return stateView(s, id);
@@ -290,7 +298,7 @@ route("POST", "/api/workspaces/:slug/projects/:projectId/states", async (request
 
 const updateState = async (request: { body: unknown }, context: TEdgeContext, slug: string, stateId: string) => {
   const s = await scope(context, slug);
-  const fields = fieldsFor(request.body, STATE_FIELDS, ["description", "project_id", "workspace_id", "id"]);
+  const fields = fieldsFor(request.body, STATE_FIELDS, ["project_id", "workspace_id", "id"]);
   if (Object.keys(fields).length > 0) await write(context, s.copy, "state", "update", stateId, fields);
   return stateView(s, stateId);
 };

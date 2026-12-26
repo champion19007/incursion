@@ -115,9 +115,8 @@ const matchesTrigger = (
   if (event === "cycle_assigned") {
     const matched =
       op.entity === "work_item" &&
-      op.type === "update" &&
-      preparedFields.cycle_id !== undefined &&
-      preparedFields.cycle_id !== null &&
+      op.type !== "delete" &&
+      typeof preparedFields.cycle_id === "string" &&
       preparedFields.cycle_id !== rowBefore?.cycle_id;
     return { matches: matched, event };
   }
@@ -182,7 +181,8 @@ const evaluateConditions = (sql: TSqlLike, workItem: TRow, conditionsJson: strin
         )
         .toArray() as Array<{ state_group: string }>;
       if (!siblings.length) return false;
-      if (!siblings.every((s) => s.state_group === "completed")) return false;
+      // Cancelled work is closed too: it must not keep the parent open for ever.
+      if (!siblings.every((s) => s.state_group === "completed" || s.state_group === "cancelled")) return false;
       continue;
     }
 

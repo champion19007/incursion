@@ -12,9 +12,6 @@ import { EmojiPicker, EmojiIconPickerTypes, Logo } from "@plane/propel/emoji-ico
 import { CloseIcon } from "@plane/propel/icons";
 import type { IProject } from "@plane/types";
 import { getTabIndex } from "@plane/utils";
-// components
-import { CoverImage } from "@/components/common/cover-image";
-import { ImagePickerPopover } from "@/components/core/image-picker-popover";
 
 type Props = {
   handleClose: () => void;
@@ -27,46 +24,15 @@ type Props = {
 
 function ProjectCreateHeader(props: Props) {
   const { handleClose, isMobile = false, handleFormOnChange, isClosable = true } = props;
-  const { watch, control, setValue } = useFormContext<IProject>();
+  const { control, setValue } = useFormContext<IProject>();
   const { t } = useTranslation();
-  // derived values
-  const coverImage = watch("cover_image_url");
 
   const [isOpen, setIsOpen] = useState(false);
   const { getIndex } = getTabIndex(ETabIndices.PROJECT_CREATE, isMobile);
 
   return (
-    <div className="group relative h-44 w-full rounded-lg">
-      <CoverImage
-        src={coverImage}
-        alt={t("project_cover_image_alt")}
-        className="absolute top-0 left-0 h-full w-full rounded-lg"
-      />
-      {isClosable && (
-        <div className="absolute top-2 right-2 p-2">
-          <button type="button" onClick={handleClose} tabIndex={getIndex("close")}>
-            <CloseIcon className="h-5 w-5 text-on-color" />
-          </button>
-        </div>
-      )}
-      <div className="absolute right-2 bottom-2">
-        <Controller
-          name="cover_image_url"
-          control={control}
-          render={({ field: { value, onChange } }) => (
-            <ImagePickerPopover
-              label={t("change_cover")}
-              onChange={(data) => {
-                onChange(data);
-                handleFormOnChange?.();
-              }}
-              value={value ?? null}
-              tabIndex={getIndex("cover_image")}
-            />
-          )}
-        />
-      </div>
-      <div className="absolute -bottom-[22px] left-3">
+    <div className="flex items-start justify-between px-3 pt-4">
+      <div>
         <Controller
           name="logo_props"
           control={control}
@@ -110,6 +76,17 @@ function ProjectCreateHeader(props: Props) {
           )}
         />
       </div>
+      {isClosable && (
+        <button
+          type="button"
+          onClick={handleClose}
+          tabIndex={getIndex("close")}
+          aria-label={t("close")}
+          className="grid size-8 place-items-center rounded-md text-tertiary transition-colors hover:bg-layer-1 hover:text-primary"
+        >
+          <CloseIcon className="size-4" />
+        </button>
+      )}
     </div>
   );
 }

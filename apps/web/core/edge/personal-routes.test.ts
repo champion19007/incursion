@@ -215,6 +215,15 @@ describe("account changes on edge", () => {
     expect((await call(context, "GET", "/api/users/me/")).data).toMatchObject({ display_name: "Ally" });
   });
 
+  it("keeps the time zone you pick", async () => {
+    const { context } = await createTestEdge();
+    await call(context, "PATCH", "/api/users/me/", { user_timezone: "Pacific/Auckland" });
+    expect((await call(context, "GET", "/api/users/me/")).data).toMatchObject({
+      user_timezone: "Pacific/Auckland",
+      display_name: "Alice",
+    });
+  });
+
   it("invites someone with no account by email, lists the invitation and cancels it", async () => {
     const { context } = await createTestEdge();
     expect(

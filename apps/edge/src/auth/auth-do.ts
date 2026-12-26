@@ -27,13 +27,14 @@ import { returnsTo, type TOauthRequest, type TScope } from "./oauth";
 import { AUTH_MIGRATIONS } from "./schema";
 import { workspaceStub } from "./stub";
 import { pkceChallenge, randomToken, sha256Hex } from "./tokens";
+import { isTotpKey, matchTotp, newRecoveryCode, normaliseCode, RECOVERY_CODE_COUNT } from "./totp";
 
 export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 export const MAGIC_LINK_TTL_SECONDS = 15 * 60;
 /** Magic links issued per email address per window. */
 export const MAGIC_LINK_LIMIT = 5;
 export const MAGIC_LINK_WINDOW_SECONDS = 15 * 60;
-/** Failed password attempts per email address before a temporary lock. */
+/** Failed password attempts per email address (or two-factor codes per person) before a temporary lock. */
 export const LOGIN_FAILURE_LIMIT = 10;
 export const LOGIN_LOCK_SECONDS = 15 * 60;
 /** A magic-link session may set a password without the current one for this long. */
@@ -74,6 +75,8 @@ export type TSession = {
   createdAt: number;
   expiresAt: number;
 };
+/** These ask for their own second step, so Incursion does not ask for a code after them. */
+const PROVIDERS: ReadonlySet<TSession["method"]> = new Set(["google", "github", "gitlab"]);
 export type TWorkspaceRef = { id: string; slug: string; name: string };
 export type TWorkspaceMode = "startup" | "combined" | "enterprise";
 export const WORKSPACE_MODES: readonly TWorkspaceMode[] = ["startup", "combined", "enterprise"];
@@ -582,7 +585,10 @@ export class AuthDO extends DurableObject<Env> {
     return { ...row, password_hash: null };
   }
 
-  private createSession(userId: string, method: TSession["method"]): TSession {
+  /** A sign-in that is not a provider's must pass checkCode first; forgetting to is an error, not a way in. */
+  private createSession(userId: string, method: TSession["method"], codeChecked = false): TSession {
+    if (!codeChecked && !PROVIDERS.has(method) && this.twoFactorRow(userId))
+      throw new Error(`${method} sign-in did not check the two-factor code`);
     const createdAt = now();
     const session: TSession = {
       id: randomToken(18),
@@ -636,6 +642,7 @@ export class AuthDO extends DurableObject<Env> {
   async login(input: {
     email: string;
     password: string;
+    code?: string | undefined;
     clientIp?: string;
   }): Promise<TResult<{ user: TUser; session: TSession }>> {
     // Before any hashing: a spray across many addresses must not cost CPU here.
@@ -656,7 +663,6 @@ export class AuthDO extends DurableObject<Env> {
       : await this.dummyVerify(input.password);
 
     if (result === "valid" && row) {
-      this.sql.exec("DELETE FROM login_failures WHERE email = ?", input.email);
       if (row.password_hash && needsRehash(row.password_hash, this.iterations)) {
         const upgraded = await hashPassword(input.password, this.iterations);
         this.sql.exec(
@@ -665,9 +671,12 @@ export class AuthDO extends DurableObject<Env> {
           row.id
         );
       }
+      const checked = await this.checkCode(row.id, input.code);
+      if (!checked.ok) return checked;
       // Re-check after the awaits: addressProved may have removed the password meanwhile.
       if (!this.userById(row.id)?.password_hash) return fail(401, "invalid_credentials");
-      return ok({ user: toUser(row), session: this.createSession(row.id, "password") });
+      this.sql.exec("DELETE FROM login_failures WHERE email = ?", input.email);
+      return ok({ user: toUser(row), session: this.createSession(row.id, "password", true) });
     }
     if (result === "unsupported" && row) {
       // A hash we cannot check here (another algorithm, or an iteration count the runtime refuses).
@@ -704,11 +713,7 @@ export class AuthDO extends DurableObject<Env> {
     const row = this.userById(session.userId);
     if (!row) return fail(401, "unauthenticated");
     if (!isAcceptablePassword(input.newPassword)) return fail(400, "weak_password");
-    const freshMagicLink = session.method === "magic_link" && now() - session.createdAt <= FRESH_SESSION_SECONDS;
-    if (row.password_hash && !freshMagicLink) {
-      const check = await verifyPassword(input.currentPassword ?? "", row.password_hash);
-      if (check !== "valid") return fail(403, "current_password_required");
-    }
+    if (!(await this.isOwner(session, row, input.currentPassword))) return fail(403, "current_password_required");
     const hash = await hashPassword(input.newPassword, this.iterations);
     // Re-check after the awaits: addressProved may have ended this session meanwhile.
     if (!this.activeSession(session.id)) return fail(401, "unauthenticated");
@@ -718,6 +723,120 @@ export class AuthDO extends DurableObject<Env> {
       this.endSessions("user_id = ? AND id != ?", row.id, session.id);
     });
     return ok(null);
+  }
+
+  /** Whether this session may change how its person signs in: with their password, or just after an email link. */
+  private async isOwner(session: TSession, row: TUserRow, password = "") {
+    if (!row.password_hash) return true;
+    if (session.method === "magic_link" && now() - session.createdAt <= FRESH_SESSION_SECONDS) return true;
+    return (await verifyPassword(password, row.password_hash)) === "valid";
+  }
+
+  // Two-factor sign-in (totp.ts)
+
+  private twoFactorRow(userId: string) {
+    return this.sql
+      .exec<{ sealed_key: string }>("SELECT sealed_key FROM two_factor WHERE user_id = ?", userId)
+      .toArray()[0];
+  }
+
+  /** Only the inbox's owner has ever opened this account (addressProved). */
+  private isProved(userId: string) {
+    return this.sql.exec("SELECT 1 FROM users WHERE id = ? AND born_verified = 1", userId).toArray().length > 0;
+  }
+
+  async twoFactorStatus(userId: string) {
+    const { left } = this.sql
+      .exec<{ left: number }>("SELECT count(*) AS left FROM recovery_codes WHERE user_id = ?", userId)
+      .one();
+    return { on: Boolean(this.twoFactorRow(userId)), recoveryCodesLeft: left, emailProved: this.isProved(userId) };
+  }
+
+  private allowCode(userId: string) {
+    return this.allow(`code:${userId}`, LOGIN_FAILURE_LIMIT, LOGIN_LOCK_SECONDS);
+  }
+
+  /**
+   * Passes when the person has no two-factor sign-in, or gives a code from their app or a recovery code.
+   * Either works once. Every try counts until one is right, so the limit holds for tries made at once.
+   */
+  private async checkCode(userId: string, given: string | undefined): Promise<TResult<null>> {
+    const row = this.twoFactorRow(userId);
+    if (!row) return ok(null);
+    if (!given) return fail(401, "two_factor_required");
+    if (!this.allowCode(userId)) return fail(429, "too_many_attempts");
+    const code = normaliseCode(given);
+    let used: unknown[] = [];
+    if (/^\d{6}$/.test(code)) {
+      const step = await matchTotp(await unseal(this.env, "totp:v1", userId, row.sealed_key), code, now());
+      used = this.sql
+        .exec("UPDATE two_factor SET last_step = ?1 WHERE user_id = ?2 AND last_step < ?1 RETURNING 1", step, userId)
+        .toArray();
+    } else {
+      const hash = await sha256Hex(code);
+      used = this.sql
+        .exec("DELETE FROM recovery_codes WHERE user_id = ? AND code_hash = ? RETURNING 1", userId, hash)
+        .toArray();
+    }
+    if (used.length === 0) return fail(400, "invalid_code");
+    this.sql.exec("DELETE FROM rate_limits WHERE key = ?", `code:${userId}`);
+    return ok(null);
+  }
+
+  /**
+   * Turns it on, once a code shows the app holds `key` (the person's browser made it). Returns the
+   * recovery codes, which cannot be read again.
+   *
+   * The address must be proved first. Anyone can sign up with someone else's address and a password; with
+   * two-factor on, its owner could no longer take the account over with an email link.
+   */
+  async turnOnTwoFactor(input: {
+    sessionId: string;
+    key: unknown;
+    code: string;
+    password?: string | undefined;
+  }): Promise<TResult<{ recoveryCodes: string[] }>> {
+    const session = this.activeSession(input.sessionId);
+    const row = session && this.userById(session.userId);
+    if (!row) return fail(401, "unauthenticated");
+    if (this.twoFactorRow(row.id)) return fail(409, "already_on");
+    if (!this.isProved(row.id)) return fail(409, "email_not_proved");
+    if (!isTotpKey(input.key)) return fail(400, "invalid_key");
+    if (!this.allowCode(row.id)) return fail(429, "too_many_attempts");
+    if (!(await this.isOwner(session, row, input.password))) return fail(403, "current_password_required");
+    const step = await matchTotp(input.key, normaliseCode(input.code), now());
+    if (step === null) return fail(400, "invalid_code");
+    const recoveryCodes = Array.from({ length: RECOVERY_CODE_COUNT }, newRecoveryCode);
+    const [sealed, ...hashes] = await Promise.all([
+      seal(this.env, "totp:v1", row.id, input.key),
+      ...recoveryCodes.map((code) => sha256Hex(normaliseCode(code))),
+    ]);
+    // Re-check after the awaits: the session may have ended, or another tab may have turned it on.
+    if (!this.activeSession(session.id)) return fail(401, "unauthenticated");
+    if (this.twoFactorRow(row.id)) return fail(409, "already_on");
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec("INSERT INTO two_factor (user_id, sealed_key, last_step) VALUES (?, ?, ?)", row.id, sealed, step);
+      for (const hash of hashes)
+        this.sql.exec("INSERT INTO recovery_codes (user_id, code_hash) VALUES (?, ?)", row.id, hash);
+      this.sql.exec("DELETE FROM rate_limits WHERE key = ?", `code:${row.id}`);
+    });
+    return ok({ recoveryCodes });
+  }
+
+  /** Turns it off for someone who gives a code from their app or a recovery code. */
+  async turnOffTwoFactor(userId: string, code: string): Promise<TResult<null>> {
+    const checked = await this.checkCode(userId, code);
+    if (checked.ok) this.sql.exec("DELETE FROM two_factor WHERE user_id = ?", userId);
+    return checked;
+  }
+
+  /** For someone who lost both their app and their recovery codes (index.ts checks the instance admin). */
+  async resetTwoFactor(email: string): Promise<boolean> {
+    return (
+      this.sql
+        .exec("DELETE FROM two_factor WHERE user_id = (SELECT id FROM users WHERE email = ?) RETURNING 1", email)
+        .toArray().length > 0
+    );
   }
 
   // Provisioning
@@ -732,10 +851,7 @@ export class AuthDO extends DurableObject<Env> {
   async provisionUser(input: { email: string; displayName: string }): Promise<TResult<TUser>> {
     const existing = this.userByEmail(input.email);
     if (existing) {
-      const { trusted } = this.sql
-        .exec<{ trusted: number }>("SELECT born_verified AS trusted FROM users WHERE id = ?", existing.id)
-        .one();
-      return trusted ? ok(toUser(existing)) : fail(409, "password_account");
+      return this.isProved(existing.id) ? ok(toUser(existing)) : fail(409, "password_account");
     }
     // The first account on a fresh instance administers it, which must be a person who signed up.
     if (this.sql.exec("SELECT 1 FROM users LIMIT 1").toArray().length === 0) return fail(409, "instance_not_set_up");
@@ -804,6 +920,7 @@ export class AuthDO extends DurableObject<Env> {
   async verifyMagicLink(input: {
     token: string;
     allowSignup: boolean;
+    code?: string | undefined;
   }): Promise<TResult<{ user: TUser; session: TSession; created: boolean }>> {
     const t = now();
     const tokenHash = await sha256Hex(input.token);
@@ -814,9 +931,18 @@ export class AuthDO extends DurableObject<Env> {
       )
       .toArray()[0];
     if (!link || link.used_at !== null || link.expires_at < t) return fail(400, "invalid_or_expired_link");
+    // Before the link is used up, so it still works while the person looks for their code.
+    const owner = this.userByEmail(link.email);
+    const checked = owner ? await this.checkCode(owner.id, input.code) : ok(null);
+    if (!checked.ok) return checked;
 
     return this.ctx.storage.transactionSync(() => {
-      this.sql.exec("UPDATE magic_links SET used_at = ? WHERE token_hash = ?", t, tokenHash);
+      const used = this.sql.exec(
+        "UPDATE magic_links SET used_at = ? WHERE token_hash = ? AND used_at IS NULL",
+        t,
+        tokenHash
+      );
+      if (used.rowsWritten === 0) return fail(400, "invalid_or_expired_link");
       let row = this.userByEmail(link.email);
       let created = false;
       if (!row) {
@@ -827,7 +953,7 @@ export class AuthDO extends DurableObject<Env> {
       row = this.addressProved(row);
       // Proving control of the inbox clears a password lock-out.
       this.sql.exec("DELETE FROM login_failures WHERE email = ?", link.email);
-      return ok({ user: toUser(row), session: this.createSession(row.id, "magic_link"), created });
+      return ok({ user: toUser(row), session: this.createSession(row.id, "magic_link", true), created });
     });
   }
 

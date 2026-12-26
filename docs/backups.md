@@ -119,9 +119,9 @@ browsers sync from. The tables come from the code, so the list grows with migrat
 
 The **account** export (`backups/auth/…`) holds `users` (with password hashes), `sessions`,
 `workspaces` (the registry of slugs and ids), `workspace_members` (the index of who is in which
-workspace), `workspace_domains`, invitations, magic links, API and SCIM token hashes, SSO
-connections, email preferences, the outbox, feedback, rate limits and login failures, public
-directory data, and `r2_usage`.
+workspace), `workspace_domains`, invitations, magic links, API and SCIM token hashes, two-factor keys
+(encrypted) and recovery code hashes, SSO connections, email preferences, the outbox, feedback, rate
+limits and login failures, public directory data, and `r2_usage`.
 
 ### What is not in it
 

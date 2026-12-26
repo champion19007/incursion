@@ -47,6 +47,7 @@ export const AuthRoot = observer(function AuthRoot(props: TAuthRoot) {
   const [authStep, setAuthStep] = useState<EAuthSteps>(EAuthSteps.EMAIL);
   const [email, setEmail] = useState(emailParam ? emailParam.toString() : "");
   const [errorInfo, setErrorInfo] = useState<TAuthErrorInfo | undefined>(undefined);
+  const [askingCode, setAskingCode] = useState(false);
   // store hooks
   const { config } = useInstance();
   // derived values
@@ -133,7 +134,7 @@ export const AuthRoot = observer(function AuthRoot(props: TAuthRoot) {
         authMode={authMode}
         currentAuthStep={authStep}
       />
-      {isOAuthEnabled && (
+      {isOAuthEnabled && !askingCode && (
         <OAuthOptions
           options={oAuthOptions}
           compact={authStep === EAuthSteps.PASSWORD}
@@ -141,7 +142,13 @@ export const AuthRoot = observer(function AuthRoot(props: TAuthRoot) {
         />
       )}
       {useOneScreenSignIn ? (
-        <EdgeSignInForm initialEmail={email} error={errorInfo?.message} onEmailChange={setEmail} />
+        <EdgeSignInForm
+          initialEmail={email}
+          error={errorInfo?.message}
+          onEmailChange={setEmail}
+          askingCode={askingCode}
+          setAskingCode={setAskingCode}
+        />
       ) : (
         isEmailBasedAuthEnabled && (
           <AuthFormRoot

@@ -4,23 +4,21 @@
  * See the LICENSE file for details.
  */
 
-import React from "react";
 import { useTranslation } from "@plane/i18n";
-import { cn } from "@plane/utils";
+import { PageIntro } from "@/components/common/page-intro";
 
 type Props = {
   i18nTitle: string;
+  description: string;
   children: React.ReactNode;
-  className?: string;
 };
 
-function AnalyticsWrapper(props: Props) {
-  const { i18nTitle, children, className } = props;
+function AnalyticsWrapper({ i18nTitle, description, children }: Props) {
   const { t } = useTranslation();
   return (
-    <div className={cn("px-6 py-4", className)}>
-      <h1 className={"mb-4 text-20 font-bold md:mb-6"}>{t(i18nTitle)}</h1>
-      {children}
+    <div className="pb-8">
+      <PageIntro title={t(i18nTitle)} description={description} />
+      <div className="flex flex-col gap-4 px-5">{children}</div>
     </div>
   );
 }

@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { Loader } from "lucide-react";
-import { CloseIcon } from "@plane/propel/icons";
+import { TrashIcon } from "@plane/propel/icons";
 // plane imports
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { Tooltip } from "@plane/propel/tooltip";
@@ -32,7 +32,7 @@ export const StateDelete = observer(function StateDelete(props: TStateDelete) {
   const [isDeleteModal, setIsDeleteModal] = useState(false);
   const [isDelete, setIsDelete] = useState(false);
   // derived values
-  const isDeleteDisabled = state.default ? true : totalStates === 1 ? true : false;
+  const isDeleteDisabled = !!state.default || totalStates === 1;
 
   const handleDeleteState = async () => {
     if (isDeleteDisabled) return;
@@ -72,17 +72,18 @@ export const StateDelete = observer(function StateDelete(props: TStateDelete) {
         title="Delete State"
         content={
           <>
-            Are you sure you want to delete state- <span className="font-medium text-primary">{state?.name}</span>? All
-            of the data related to the state will be permanently removed. This action cannot be undone.
+            Are you sure you want to delete the state <span className="font-medium text-primary">{state?.name}</span>?
+            All of the data related to the state will be permanently removed. This action cannot be undone.
           </>
         }
       />
 
       <button
         type="button"
+        aria-label={`Delete ${state.name}`}
         className={cn(
-          "flex h-5 w-5 flex-shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-sm transition-colors focus:outline-none",
-          isDeleteDisabled ? "bg-surface-2 text-secondary" : "text-danger-primary hover:bg-layer-1"
+          "grid size-7 place-items-center rounded-md max-md:size-10",
+          isDeleteDisabled ? "text-placeholder" : "text-secondary hover:bg-layer-1-hover hover:text-danger-primary"
         )}
         disabled={isDeleteDisabled}
         onClick={() => setIsDeleteModal(true)}
@@ -95,7 +96,7 @@ export const StateDelete = observer(function StateDelete(props: TStateDelete) {
           disabled={!isDeleteDisabled}
           className="focus:outline-none"
         >
-          {isDelete ? <Loader className="h-3.5 w-3.5 text-secondary" /> : <CloseIcon className="h-3.5 w-3.5" />}
+          {isDelete ? <Loader className="h-3.5 w-3.5 text-secondary" /> : <TrashIcon className="size-3.5" />}
         </Tooltip>
       </button>
     </>

@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { TwitterPicker } from "react-color";
 import { Button } from "@plane/propel/button";
 import type { IState } from "@plane/types";
@@ -32,12 +32,8 @@ function PopoverButton({ color }: { color?: string }) {
 export function StateForm(props: TStateForm) {
   const { data, onSubmit, onCancel, buttonDisabled, buttonTitle } = props;
   // states
-  const [formData, setFromData] = useState<Partial<IState> | undefined>(undefined);
+  const [formData, setFromData] = useState<Partial<IState>>(data);
   const [errors, setErrors] = useState<Partial<Record<keyof IState, string>> | undefined>(undefined);
-
-  useEffect(() => {
-    if (data && !formData) setFromData(data);
-  }, [data, formData]);
 
   const handleFormData = <T extends keyof IState>(key: T, value: IState[T]) => {
     setFromData((prev) => ({ ...prev, [key]: value }));
@@ -63,7 +59,7 @@ export function StateForm(props: TStateForm) {
   };
 
   return (
-    <div className="relative flex space-x-2 rounded-sm bg-surface-1 p-3">
+    <div className="relative flex space-x-2 p-4">
       {/* color */}
       <div className="mt-2 h-full flex-shrink-0">
         <Popover button={<PopoverButton color={formData?.color} />} panelClassName="mt-4 -ml-3">
@@ -83,6 +79,7 @@ export function StateForm(props: TStateForm) {
           hasError={(errors && Boolean(errors.name)) || false}
           className="w-full"
           maxLength={100}
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- opened by "Add" or "Edit"; the name is the first thing to type
           autoFocus
         />
 

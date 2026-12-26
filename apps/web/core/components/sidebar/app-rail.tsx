@@ -22,6 +22,7 @@ import {
 import { Tooltip } from "@plane/propel/tooltip";
 import { cn } from "@plane/utils";
 import { CustomizeNavigationDialog } from "@/components/navigation/customize-navigation-dialog";
+import { UnreadBadge } from "@/components/navigation/unread-badge";
 import { WhatsNewButton } from "@/components/whats-new/whats-new-button";
 import { HelpMenuRoot } from "@/components/workspace/sidebar/help-section/root";
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
@@ -40,20 +41,20 @@ export const AppRail = observer(function AppRail() {
   const { isDocsPath, isAgentPath, isNotificationsPath, isReviewsPath } = useWorkspacePaths();
   const { unreadNotificationsCount, getUnreadNotificationsCount } = useWorkspaceNotifications();
   useSWR(slug ? "WORKSPACE_UNREAD_NOTIFICATION_COUNT" : null, () => getUnreadNotificationsCount(slug));
-  const unread = unreadNotificationsCount.total_unread_notifications_count;
+  const unread = unreadNotificationsCount.new_unread_notifications_count;
 
   const places = [
     { label: "Home", href: `/${slug}/`, icon: HomeIcon, isActive: pathname.replace(/\/$/, "") === `/${slug}` },
     {
-      label: unread ? `Inbox, ${unread} unread` : "Inbox",
+      label: unread ? `Inbox, ${unread} new` : "Inbox",
       href: `/${slug}/notifications/`,
       icon: InboxIcon,
       isActive: isNotificationsPath,
-      dot: unread > 0,
+      count: unread,
     },
     { label: "Reviews", href: `/${slug}/reviews/`, icon: ReviewsIcon, isActive: isReviewsPath },
     { label: "Docs", href: `/${slug}/docs/`, icon: DocsIcon, isActive: isDocsPath },
-    { label: "Workbench", href: `/${slug}/agent/`, icon: AgentIcon, isActive: isAgentPath },
+    { label: "AI agent", href: `/${slug}/agent/`, icon: AgentIcon, isActive: isAgentPath },
   ];
 
   return (
@@ -65,7 +66,7 @@ export const AppRail = observer(function AppRail() {
       >
         <IncursionLogo width="22" height="22" aria-hidden="true" />
       </Link>
-      {places.map(({ label, href, icon: Icon, isActive, dot }) => (
+      {places.map(({ label, href, icon: Icon, isActive, count = 0 }) => (
         <Tooltip key={href} tooltipContent={label} position="right">
           <Link
             href={href}
@@ -74,7 +75,7 @@ export const AppRail = observer(function AppRail() {
             className={cn(RAIL_BUTTON, isActive && "bg-layer-transparent-selected text-primary")}
           >
             <Icon className="size-[18px]" />
-            {dot && <span aria-hidden="true" className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-ember" />}
+            <UnreadBadge count={count} className="ring-canvas absolute top-0.5 right-0.5 ring-2" />
           </Link>
         </Tooltip>
       ))}

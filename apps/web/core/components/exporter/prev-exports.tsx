@@ -129,7 +129,6 @@ export const PrevExports = observer(function PrevExports(props: Props) {
               assetKey="export"
               title={t("settings_empty_state.exports.title")}
               description={t("settings_empty_state.exports.description")}
-              align="start"
               rootClassName="py-20"
             />
           </div>

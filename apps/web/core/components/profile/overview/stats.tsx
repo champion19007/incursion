@@ -47,9 +47,9 @@ export function ProfileStats({ userProfile }: Props) {
 
   return (
     <div className="space-y-2">
-      <h3 className="text-14 font-medium text-primary">{t("profile.stats.overview")}</h3>
+      <h3 className="text-14 font-semibold text-primary">{t("profile.stats.overview")}</h3>
       {userProfile ? (
-        <div className="grid grid-cols-1 gap-4 max-md:gap-2 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {overviewCards.map((card) => (
             <Link key={card.route} href={`/${workspaceSlug}/profile/${userId}/${card.route}`}>
               <StatTile

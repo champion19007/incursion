@@ -29,9 +29,9 @@ function SecurityPage() {
   if (workspaceUserInfo && !isAdmin) return <NotAuthorizedView />;
 
   return (
-    <SettingsContentWrapper hugging>
+    <SettingsContentWrapper>
       <PageHead title={currentWorkspace?.name ? `${currentWorkspace.name} - Security` : undefined} />
-      <div className="flex w-full flex-col gap-y-6">
+      <div className="flex w-full flex-col">
         <SettingsHeading
           title="Security"
           description="Who can join this workspace, how they sign in, and how your directory manages them."

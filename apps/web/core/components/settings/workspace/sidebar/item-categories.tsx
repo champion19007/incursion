@@ -8,9 +8,9 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import { usePathname } from "next/navigation";
 import { useNavigate, useParams } from "react-router";
-import { Bell, KeyRound, ShieldCheck, SlidersHorizontal, Sparkles, UserRound } from "lucide-react";
+import { Bell, KeyRound, ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
 import { EUserPermissionsLevel } from "@plane/constants";
-import { SearchIcon } from "@plane/propel/icons";
+import { AgentIcon, SearchIcon } from "@plane/propel/icons";
 import { ScrollArea } from "@plane/propel/scrollarea";
 import type { TProfileSettingsTabs } from "@plane/types";
 // components
@@ -26,12 +26,12 @@ import { getSettingsNavHref, matchesSettingsSearch, SETTINGS_NAV_GROUPS } from "
 import type { TSettingsNavItem } from "./nav-groups";
 import { SettingsProjectSwitcher } from "./project-switcher";
 
-const ACCOUNT_SETTINGS_ICONS: Record<TProfileSettingsTabs, typeof Bell> = {
+const ACCOUNT_SETTINGS_ICONS: Record<TProfileSettingsTabs, React.ComponentType<{ className?: string }>> = {
   general: UserRound,
   preferences: SlidersHorizontal,
   notifications: Bell,
   security: ShieldCheck,
-  ai: Sparkles,
+  ai: AgentIcon,
   "api-tokens": KeyRound,
 };
 

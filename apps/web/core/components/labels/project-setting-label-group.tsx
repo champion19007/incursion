@@ -76,19 +76,11 @@ export const ProjectSettingLabelGroup = observer(function ProjectSettingLabelGro
   return (
     <LabelDndHOC label={label} isGroup isChild={false} isLastChild={isLastChild} onDrop={onDrop}>
       {(isDragging, isDroppingInLabel, dragHandleRef) => (
-        <div
-          className={`rounded-sm ${isDroppingInLabel ? "border-[2px] border-accent-strong" : "border-[1.5px] border-transparent"}`}
-        >
-          <Disclosure
-            as="div"
-            className={`rounded-sm text-primary ${
-              !isDroppingInLabel ? "border-[0.5px] border-subtle" : ""
-            } ${isDragging ? "bg-layer-1" : "bg-surface-1"}`}
-            defaultOpen
-          >
+        <div className={isDroppingInLabel ? "outline-2 -outline-offset-2 outline-accent-strong" : ""}>
+          <Disclosure as="div" className={`text-primary ${isDragging ? "bg-layer-1" : ""}`} defaultOpen>
             {({ open }) => (
               <>
-                <div className={`py-3 pr-3 pl-1 ${!isUpdating && "max-h-full overflow-y-hidden"}`}>
+                <div className={`py-2 pr-3 pl-2 ${!isUpdating && "max-h-full overflow-y-hidden"}`}>
                   <>
                     <div className="relative flex cursor-pointer items-center justify-between gap-2">
                       {isEditLabelForm ? (
@@ -114,7 +106,7 @@ export const ProjectSettingLabelGroup = observer(function ProjectSettingLabelGro
                         />
                       )}
 
-                      <Disclosure.Button>
+                      <Disclosure.Button aria-label={open ? `Close ${label.name}` : `Open ${label.name}`}>
                         <span>
                           <ChevronDownIcon
                             className={`h-4 w-4 text-placeholder ${!open ? "rotate-90 transform" : ""}`}

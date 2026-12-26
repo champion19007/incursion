@@ -5,12 +5,10 @@
  */
 
 import type { MutableRefObject } from "react";
-import { useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { PROJECT_SETTINGS_TRACKER_ELEMENTS } from "@plane/constants";
-import { useOutsideClickDetector } from "@plane/hooks";
 import type { ISvgIcons } from "@plane/propel/icons";
-import { CloseIcon } from "@plane/propel/icons";
+import { TrashIcon } from "@plane/propel/icons";
 // types
 import type { IIssueLabel } from "@plane/types";
 // ui
@@ -50,12 +48,6 @@ export function LabelItemBlock(props: ILabelItemBlock) {
     disabled = false,
     draggable = true,
   } = props;
-  // states
-  const [isMenuActive, setIsMenuActive] = useState(true);
-  // refs
-  const actionSectionRef = useRef<HTMLDivElement | null>(null);
-
-  useOutsideClickDetector(actionSectionRef, () => setIsMenuActive(false));
 
   return (
     <div className="group flex items-center">
@@ -72,15 +64,8 @@ export function LabelItemBlock(props: ILabelItemBlock) {
       </div>
 
       {!disabled && (
-        <div
-          ref={actionSectionRef}
-          className={`absolute right-2.5 flex items-center gap-2 px-4 ${
-            isMenuActive || isLabelGroup
-              ? "opacity-100"
-              : "opacity-0 group-hover:pointer-events-auto group-hover:opacity-100"
-          } ${isLabelGroup && "-top-0.5"}`}
-        >
-          <CustomMenu ellipsis menuButtonOnClick={() => setIsMenuActive(!isMenuActive)} useCaptureForOutsideClick>
+        <div className={`absolute right-2.5 flex items-center gap-2 px-4 ${isLabelGroup ? "-top-0.5" : ""}`}>
+          <CustomMenu ellipsis useCaptureForOutsideClick>
             {customMenuItems.map(
               ({ isVisible, onClick, CustomIcon, text, key }) =>
                 isVisible && (
@@ -96,13 +81,15 @@ export function LabelItemBlock(props: ILabelItemBlock) {
           {!isLabelGroup && (
             <div className="py-0.5">
               <button
-                className="flex size-5 items-center justify-center rounded-sm hover:bg-layer-1"
+                type="button"
+                aria-label={`Delete ${label.name}`}
+                className="grid size-7 place-items-center rounded-md hover:bg-layer-1-hover"
                 onClick={() => {
                   handleLabelDelete(label);
                 }}
                 data-ph-element={PROJECT_SETTINGS_TRACKER_ELEMENTS.LABELS_DELETE_BUTTON}
               >
-                <CloseIcon className="size-3.5 flex-shrink-0 text-tertiary" />
+                <TrashIcon className="size-3.5 flex-shrink-0 text-tertiary" />
               </button>
             </div>
           )}

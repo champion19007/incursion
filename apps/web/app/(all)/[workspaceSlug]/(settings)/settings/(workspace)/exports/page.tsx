@@ -40,7 +40,7 @@ function ExportsPage() {
   }
 
   return (
-    <SettingsContentWrapper hugging>
+    <SettingsContentWrapper>
       <PageHead title={pageTitle} />
       <div
         className={cn("flex w-full flex-col gap-y-6", {

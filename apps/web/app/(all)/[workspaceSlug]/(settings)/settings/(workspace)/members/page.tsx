@@ -17,10 +17,10 @@ import type { IWorkspaceBulkInviteFormData } from "@plane/types";
 import { cn } from "@plane/utils";
 // components
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
-import { CountChip } from "@/components/common/count-chip";
 import { PageHead } from "@/components/core/page-title";
 import { MemberListFiltersDropdown } from "@/components/project/dropdowns/filters/member-list";
 import { WorkspaceMembersList } from "@/components/workspace/settings/members-list";
+import { SettingsHeading } from "@/components/settings/heading";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SendWorkspaceInvitationModal } from "@/components/workspace/members";
 // hooks
@@ -132,7 +132,7 @@ const WorkspaceMembersSettingsPage = observer(function WorkspaceMembersSettingsP
   }
 
   return (
-    <SettingsContentWrapper hugging>
+    <SettingsContentWrapper>
       <PageHead title={pageTitle} />
       <SendWorkspaceInvitationModal
         isOpen={inviteModal}
@@ -145,12 +145,10 @@ const WorkspaceMembersSettingsPage = observer(function WorkspaceMembersSettingsP
         })}
       >
         <div className="flex items-center justify-between gap-4 pb-3.5 max-md:flex-col max-md:items-stretch max-md:gap-3">
-          <h1 className="flex items-center gap-2.5 text-24 font-semibold max-md:hidden">
-            {t("workspace_settings.settings.members.title")}
-            {workspaceMemberIds && workspaceMemberIds.length > 0 && (
-              <CountChip count={workspaceMemberIds.length} className="m-auto h-5" />
-            )}
-          </h1>
+          <SettingsHeading
+            title={t("workspace_settings.settings.members.title")}
+            description={`Everyone who can open this workspace, and what each of them can do.${workspaceMemberIds?.length ? ` ${workspaceMemberIds.length} in all.` : ""}`}
+          />
           <div className="flex items-center gap-2 max-md:flex-wrap">
             <div className="flex items-center gap-1.5 rounded-md border border-subtle bg-surface-1 px-2.5 py-1.5 max-md:w-full">
               <SearchIcon className="h-3.5 w-3.5 text-placeholder" />

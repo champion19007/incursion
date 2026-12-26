@@ -58,7 +58,7 @@ function WorkspaceLabelsPage() {
   const total = data.data?.projects ?? 0;
 
   return (
-    <SettingsContentWrapper hugging>
+    <SettingsContentWrapper>
       <WorkspacePageHead title="Labels" />
       <div className="flex w-full flex-col gap-y-4">
         <SettingsHeading
@@ -86,7 +86,7 @@ function WorkspaceLabelsPage() {
             aria-label="Label name"
             className="w-64 rounded-md border border-subtle bg-transparent px-3 py-1.5 text-13"
           />
-          <Button variant="primary" size="sm" type="submit" disabled={!name.trim()}>
+          <Button variant="primary" size="xl" type="submit" disabled={!name.trim()}>
             Add to all projects
           </Button>
         </form>
@@ -99,7 +99,7 @@ function WorkspaceLabelsPage() {
                 {label.projects} of {total} projects
               </span>
               {label.projects < total && (
-                <Button variant="secondary" size="sm" onClick={() => void addEverywhere(label.name, label.color)}>
+                <Button variant="secondary" size="lg" onClick={() => void addEverywhere(label.name, label.color)}>
                   Add to the rest
                 </Button>
               )}

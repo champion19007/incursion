@@ -21,6 +21,7 @@ import { useAppRailPreferences } from "@/hooks/use-navigation-preferences";
 // local imports
 import { ActivityFeedButton } from "./activity-feed";
 import { PhoneBarButton } from "./phone-bar";
+import { UnreadBadge } from "./unread-badge";
 
 const isMac = typeof navigator !== "undefined" && navigator.platform.toUpperCase().includes("MAC");
 
@@ -41,8 +42,7 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
     workspaceSlug ? "WORKSPACE_UNREAD_NOTIFICATION_COUNT" : null,
     workspaceSlug ? () => getUnreadNotificationsCount(workspaceSlug.toString()) : null
   );
-  // Same count as the sidebar's Inbox (InboxUnread in sidebar-menu-items.tsx).
-  const unread = unreadNotificationsCount.total_unread_notifications_count;
+  const unread = unreadNotificationsCount.new_unread_notifications_count;
 
   return (
     <div
@@ -72,7 +72,7 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
         <Link
           href={`/${workspaceSlug?.toString()}/notifications/`}
           data-tour="inbox"
-          aria-label={unread ? `Inbox, ${unread} unread` : "Inbox"}
+          aria-label={unread ? `Inbox, ${unread} new` : "Inbox"}
           className={cn(
             "relative hidden h-[30px] items-center gap-1.5 rounded-lg border border-subtle bg-surface-1 px-2 text-12 font-semibold text-primary hover:bg-layer-1-hover md:flex",
             { "bg-layer-1": pathname?.includes("/notifications/") }
@@ -80,11 +80,7 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
         >
           <Bell className="size-4 text-tertiary" />
           <span>Inbox</span>
-          {unread > 0 && (
-            <span className="min-w-4 rounded-full bg-accent-primary px-1 text-center text-10 leading-4 font-medium text-on-accent">
-              {unread > 99 ? "99+" : unread}
-            </span>
-          )}
+          <UnreadBadge count={unread} />
         </Link>
         <WhatsNewButton className={BAR_BUTTON} panelClassName="fixed inset-x-2 top-12" />
         <HelpMenuRoot className={BAR_BUTTON} placement="bottom-end" />

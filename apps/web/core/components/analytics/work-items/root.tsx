@@ -13,13 +13,14 @@ import WorkItemsInsightTable from "./workitems-insight-table";
 
 function WorkItems() {
   return (
-    <AnalyticsWrapper i18nTitle="sidebar.work_items">
-      <div className="flex flex-col gap-14">
-        <TotalInsights analyticsType="work-items" />
-        <CreatedVsResolved />
-        <CustomizedInsights />
-        <WorkItemsInsightTable />
-      </div>
+    <AnalyticsWrapper
+      i18nTitle="sidebar.work_items"
+      description="How work is moving: what comes in, what gets finished and where it sits."
+    >
+      <TotalInsights analyticsType="work-items" />
+      <CreatedVsResolved />
+      <CustomizedInsights />
+      <WorkItemsInsightTable />
     </AnalyticsWrapper>
   );
 }

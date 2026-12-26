@@ -12,13 +12,11 @@ import ProjectInsights from "./project-insights";
 
 function Overview() {
   return (
-    <AnalyticsWrapper i18nTitle="common.overview">
-      <div className="flex flex-col gap-14">
-        <TotalInsights analyticsType="overview" />
-        <div className="grid grid-cols-1 gap-14 md:grid-cols-5">
-          <ProjectInsights />
-          <ActiveProjects />
-        </div>
+    <AnalyticsWrapper i18nTitle="common.overview" description="What your workspace holds, and how much of it is done.">
+      <TotalInsights analyticsType="overview" />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <ProjectInsights />
+        <ActiveProjects />
       </div>
     </AnalyticsWrapper>
   );

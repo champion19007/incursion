@@ -94,7 +94,6 @@ export const EstimateRoot = observer(function EstimateRoot(props: TEstimateRoot)
                   onClick: () => setIsEstimateCreateModalOpen(true),
                 },
               ]}
-              align="start"
               rootClassName="py-20"
             />
           )}

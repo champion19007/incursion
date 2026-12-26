@@ -4,8 +4,6 @@
  * See the LICENSE file for details.
  */
 
-// Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
-/* oxlint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions, react/no-array-index-key */
 import { observer } from "mobx-react";
 import { PROGRESS_STATE_GROUPS_DETAILS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
@@ -44,15 +42,13 @@ export const ActiveCycleProgress = observer(function ActiveCycleProgress(props: 
     : {};
 
   return cycle && cycle.hasOwnProperty("started_issues") ? (
-    <div className="flex min-h-[17rem] flex-col gap-5 rounded-lg border border-subtle bg-surface-1 px-3.5 py-4 dark:bg-layer-2">
+    <div className="flex min-h-[17rem] min-w-0 flex-col gap-5 p-5">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-4">
-          <h3 className="text-14 font-semibold text-tertiary">{t("project_cycles.active_cycle.progress")}</h3>
+          <h3 className="text-13 font-medium text-primary">{t("project_cycles.active_cycle.progress")}</h3>
           {cycle.total_issues > 0 && (
-            <span className="flex gap-1 rounded-xs px-3 py-1 text-13 font-medium whitespace-nowrap text-placeholder">
-              {`${cycle.completed_issues + cycle.cancelled_issues}/${cycle.total_issues - cycle.cancelled_issues} ${
-                cycle.completed_issues + cycle.cancelled_issues > 1 ? "Work items" : "Work item"
-              } closed`}
+            <span className="text-13 whitespace-nowrap text-tertiary tabular-nums">
+              {`${cycle.completed_issues} of ${cycle.total_issues - cycle.cancelled_issues} done`}
             </span>
           )}
         </div>
@@ -60,42 +56,31 @@ export const ActiveCycleProgress = observer(function ActiveCycleProgress(props: 
       </div>
 
       {cycle.total_issues > 0 ? (
-        <div className="flex flex-col gap-5">
-          {Object.keys(groupedIssues).map((group, index) => (
-            <>
-              {groupedIssues[group] > 0 && (
-                <div key={index}>
-                  <div
-                    className="flex cursor-pointer items-center justify-between gap-2 text-13"
-                    onClick={() => {
-                      handleFiltersUpdate([{ property: "state_group", operator: "in", value: [group] }]);
-                    }}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className="block h-3 w-3 rounded-full"
-                        style={{
-                          backgroundColor: PROGRESS_STATE_GROUPS_DETAILS[index].color,
-                        }}
-                      />
-                      <span className="w-16 font-medium text-tertiary capitalize">{group}</span>
-                    </div>
-                    <span className="text-tertiary">{`${groupedIssues[group]} ${
-                      groupedIssues[group] > 1 ? "Work items" : "Work item"
-                    }`}</span>
-                  </div>
-                </div>
-              )}
-            </>
-          ))}
+        <div className="flex flex-col gap-0.5">
+          {Object.keys(groupedIssues).map(
+            (group, index) =>
+              groupedIssues[group] > 0 && (
+                <button
+                  key={group}
+                  type="button"
+                  className="-mx-2 flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-13 text-secondary hover:bg-layer-1-hover hover:text-primary"
+                  onClick={() => handleFiltersUpdate([{ property: "state_group", operator: "in", value: [group] }])}
+                >
+                  <span className="flex items-center gap-2 capitalize">
+                    <span
+                      className="size-2.5 rounded-full"
+                      style={{ backgroundColor: PROGRESS_STATE_GROUPS_DETAILS[index].color }}
+                    />
+                    {group}
+                  </span>
+                  <span className="tabular-nums">{groupedIssues[group]}</span>
+                </button>
+              )
+          )}
           {cycle.cancelled_issues > 0 && (
-            <span className="flex items-center gap-2 text-13 text-tertiary">
-              <span>
-                {`${cycle.cancelled_issues} cancelled ${
-                  cycle.cancelled_issues > 1 ? "work items are" : "work item is"
-                } excluded from this report.`}{" "}
-              </span>
-            </span>
+            <p className="pt-2 text-12 text-tertiary">{`${cycle.cancelled_issues} cancelled ${
+              cycle.cancelled_issues > 1 ? "work items are" : "work item is"
+            } excluded from this report.`}</p>
           )}
         </div>
       ) : (
@@ -105,7 +90,7 @@ export const ActiveCycleProgress = observer(function ActiveCycleProgress(props: 
       )}
     </div>
   ) : (
-    <Loader className="flex min-h-[17rem] flex-col gap-5 rounded-lg border border-subtle bg-surface-1">
+    <Loader className="flex min-h-[17rem] flex-col gap-5 p-5">
       <Loader.Item width="100%" height="100%" />
     </Loader>
   );

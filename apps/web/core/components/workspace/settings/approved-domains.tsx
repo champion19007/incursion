@@ -9,6 +9,7 @@ import { X } from "lucide-react";
 import useSWR from "swr";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { SettingsSection } from "@/components/settings/section";
 
 const REFUSALS: Record<string, string> = {
   invalid_domain: "That is not a domain. Use the part after the @, such as acme.com.",
@@ -56,17 +57,12 @@ export function ApprovedDomains({ workspaceSlug }: { workspaceSlug: string }) {
 
   const domains = saved.data ?? [];
   return (
-    <div className="flex flex-col gap-3">
-      <div>
-        <h4 className="text-body-sm-medium text-primary">Approved email domains</h4>
-        <p className="text-caption-md-regular text-secondary">
-          Anyone with a verified address at these domains can join this workspace as a member, without an invitation.
-          They prove the address by signing in with an email link or Google. You can add the domain of your own address,
-          proved the same way.
-        </p>
-      </div>
+    <SettingsSection
+      title="Approved email domains"
+      description="Anyone with a verified address at these domains can join this workspace as a member, without an invitation. They prove the address by signing in with an email link or Google. You can add the domain of your own address, proved the same way."
+    >
       {domains.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="flex flex-wrap gap-2 px-4 py-3.5">
           {domains.map((domain) => (
             <li key={domain} className="flex items-center gap-1 rounded-sm border border-subtle px-2 py-1 text-13">
               {domain}
@@ -84,7 +80,7 @@ export function ApprovedDomains({ workspaceSlug }: { workspaceSlug: string }) {
         </ul>
       )}
       <form
-        className="flex items-center gap-2"
+        className="flex items-center gap-2 px-4 py-3.5"
         onSubmit={(event) => {
           event.preventDefault();
           if (draft.trim()) void save([...domains, draft]);
@@ -95,12 +91,12 @@ export function ApprovedDomains({ workspaceSlug }: { workspaceSlug: string }) {
           onChange={(event) => setDraft(event.target.value)}
           placeholder="acme.com"
           aria-label="Domain to approve"
-          className="w-64 rounded-md border border-subtle bg-transparent px-3 py-1.5 text-13"
+          className="min-h-9 w-64 min-w-0 rounded-lg border border-subtle bg-layer-1 px-2.5 text-13"
         />
-        <Button variant="secondary" size="sm" type="submit" loading={busy} disabled={!draft.trim()}>
+        <Button variant="secondary" size="lg" type="submit" loading={busy} disabled={!draft.trim()}>
           Add domain
         </Button>
       </form>
-    </div>
+    </SettingsSection>
   );
 }

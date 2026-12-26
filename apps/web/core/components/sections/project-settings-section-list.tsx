@@ -9,6 +9,7 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { Button } from "@plane/propel/button";
+import { EmptyStateDetailed } from "@plane/propel/empty-state";
 import type { ISection } from "@plane/types";
 import { Loader } from "@plane/ui";
 // hooks
@@ -82,9 +83,12 @@ export const ProjectSettingsSectionList = observer(function ProjectSettingsSecti
         )}
         {projectSections ? (
           projectSections.length === 0 && !showSectionForm ? (
-            <p className="py-10 text-center text-body-sm-regular text-tertiary">
-              No sections yet. Create one to start grouping work items.
-            </p>
+            <EmptyStateDetailed
+              assetKey="work-item"
+              title="No sections yet"
+              description="Sections group a project's work items, for example Backlog, Planned and In review."
+              rootClassName="py-20"
+            />
           ) : (
             projectSections.map((section) => (
               <SectionItem

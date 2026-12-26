@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { Clock } from "lucide-react";
-import { Avatar, Row } from "@plane/ui";
+import { Avatar } from "@plane/ui";
 import {
   cn,
   calculateTimeAgo,
@@ -49,13 +49,16 @@ export const NotificationItem = observer(function NotificationItem(props: TNotif
   const notificationField = notification?.data?.issue_activity.field || undefined;
   const notificationTriggeredBy = notification.triggered_by_details || undefined;
 
+  const isUnread = !notification.read_at;
+  const reference = `${notification.data?.issue?.identifier}-${notification.data?.issue?.sequence_id}`;
+
   const handleNotificationIssuePeekOverview = async () => {
     if (workspaceSlug && projectId && issueId && !isSnoozeStateModalOpen && !customSnoozeModal) {
       setPeekIssue(undefined);
       setCurrentSelectedNotificationId(notificationId);
 
       // make the notification as read
-      if (notification.read_at === null) {
+      if (isUnread) {
         try {
           await markNotificationAsRead(workspaceSlug);
         } catch (error) {
@@ -75,74 +78,69 @@ export const NotificationItem = observer(function NotificationItem(props: TNotif
     return <></>;
 
   return (
-    <Row
+    <div
       className={cn(
-        "group relative flex cursor-pointer items-center gap-2 border-b border-subtle py-4 transition-all",
-        {
-          "bg-layer-1/30": currentSelectedNotificationId === notification?.id,
-          "bg-accent-primary/5": notification.read_at === null,
-        }
+        "group relative flex gap-3 border-b border-subtle py-3 pr-4 pl-6 transition-colors hover:bg-layer-1-hover",
+        currentSelectedNotificationId === notification.id && "bg-layer-1"
       )}
-      onClick={handleNotificationIssuePeekOverview}
     >
-      {notification.read_at === null && (
-        <div className="absolute top-[50%] left-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-accent-primary" />
-      )}
+      {/* The whole row opens the message; its small buttons sit above this one. */}
+      <button
+        type="button"
+        aria-label={`${isUnread ? "Unread: " : ""}${reference} ${notification.data?.issue?.name ?? ""}`}
+        aria-current={currentSelectedNotificationId === notification.id || undefined}
+        className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-strong"
+        onClick={() => void handleNotificationIssuePeekOverview()}
+      />
+      {isUnread && <span className="absolute top-6 left-2.5 size-1.5 rounded-full bg-accent-primary" />}
 
-      <div className="relative flex w-full gap-2">
-        <div className="relative flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-layer-1">
-          {notificationTriggeredBy && (
-            <Avatar
-              name={notificationTriggeredBy.display_name || notificationTriggeredBy?.first_name}
-              src={getFileURL(notificationTriggeredBy.avatar_url)}
-              size={42}
-              shape="circle"
-              className="bg-layer-1 text-body-sm-medium"
-            />
+      <Avatar
+        name={notificationTriggeredBy?.display_name || notificationTriggeredBy?.first_name}
+        src={getFileURL(notificationTriggeredBy?.avatar_url ?? "")}
+        size={32}
+        shape="circle"
+        className="shrink-0 bg-layer-1 text-body-xs-medium"
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex h-5 items-center gap-2">
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate text-13",
+              isUnread ? "font-semibold text-primary" : "text-secondary"
+            )}
+          >
+            {notification.data?.issue?.name}
+          </span>
+          <NotificationOption
+            workspaceSlug={workspaceSlug}
+            notificationId={notification.id}
+            isSnoozeStateModalOpen={isSnoozeStateModalOpen}
+            setIsSnoozeStateModalOpen={setIsSnoozeStateModalOpen}
+            customSnoozeModal={customSnoozeModal}
+            setCustomSnoozeModal={setCustomSnoozeModal}
+          />
+          <span
+            className="shrink-0 text-12 text-tertiary group-focus-within:hidden group-hover:hidden"
+            title={calculateTimeAgo(notification.created_at ?? null)}
+          >
+            {calculateTimeAgoShort(notification.created_at ?? null)}
+          </span>
+        </div>
+        <p className="line-clamp-2 text-13 break-words text-secondary">
+          <NotificationContent notification={notification} />
+        </p>
+        <p className="flex items-center gap-1 text-12 text-tertiary">
+          {reference}
+          {notification.snoozed_till && (
+            <>
+              <Clock className="ml-1 size-3" />
+              Until {renderFormattedDate(notification.snoozed_till)},{" "}
+              {renderFormattedTime(notification.snoozed_till, "12-hour")}
+            </>
           )}
-        </div>
-
-        <div className="-mt-2 w-full space-y-1">
-          <div className="relative flex h-8 items-center gap-3">
-            <div className="line-clamp-1 w-full truncate overflow-hidden text-body-xs-medium break-all whitespace-normal text-primary">
-              <NotificationContent notification={notification} />
-            </div>
-            <NotificationOption
-              workspaceSlug={workspaceSlug}
-              notificationId={notification?.id}
-              isSnoozeStateModalOpen={isSnoozeStateModalOpen}
-              setIsSnoozeStateModalOpen={setIsSnoozeStateModalOpen}
-              customSnoozeModal={customSnoozeModal}
-              setCustomSnoozeModal={setCustomSnoozeModal}
-            />
-          </div>
-
-          <div className="relative flex items-center gap-3 text-caption-sm-regular text-secondary">
-            <div className="line-clamp-1 w-full truncate overflow-hidden break-words whitespace-normal">
-              {notification?.data?.issue?.identifier}-{notification?.data?.issue?.sequence_id}&nbsp;
-              {notification?.data?.issue?.name}
-            </div>
-            <div className="flex-shrink-0">
-              {notification?.snoozed_till ? (
-                <p className="flex flex-shrink-0 items-center justify-end gap-x-1 text-tertiary">
-                  <Clock className="h-4 w-4" />
-                  <span>
-                    Till {renderFormattedDate(notification.snoozed_till)},&nbsp;
-                    {renderFormattedTime(notification.snoozed_till, "12-hour")}
-                  </span>
-                </p>
-              ) : (
-                <p
-                  className="mt-auto flex-shrink-0 text-tertiary"
-                  title={calculateTimeAgo(notification.created_at ?? null)}
-                >
-                  {calculateTimeAgoShort(notification.created_at ?? null)}
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
+        </p>
       </div>
-    </Row>
+    </div>
   );
 });

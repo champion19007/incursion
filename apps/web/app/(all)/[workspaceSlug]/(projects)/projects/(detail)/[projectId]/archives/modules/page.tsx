@@ -6,6 +6,7 @@
 
 import { observer } from "mobx-react";
 // components
+import { PageIntro } from "@/components/common/page-intro";
 import { PageHead } from "@/components/core/page-title";
 import { ArchivedModuleLayoutRoot, ArchivedModulesHeader } from "@/components/modules";
 // hooks
@@ -25,6 +26,7 @@ function ProjectArchivedModulesPage({ params }: Route.ComponentProps) {
     <>
       <PageHead title={pageTitle} />
       <div className="relative flex h-full w-full flex-col overflow-hidden">
+        <PageIntro title="Archives" description="Finished modules you put away. Restore one to work on it again." />
         <ArchivedModulesHeader />
         <ArchivedModuleLayoutRoot />
       </div>

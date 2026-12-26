@@ -68,7 +68,6 @@ export const APITokensProfileSettings = observer(function APITokensProfileSettin
                 },
               },
             ]}
-            align="start"
             rootClassName="py-20"
           />
         )}

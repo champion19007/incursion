@@ -84,11 +84,15 @@ export function DocsIcon(props: ISvgIcons) {
   );
 }
 
+/** A robot's head: the AI agent. */
 export function AgentIcon(props: ISvgIcons) {
   return (
     <Glyph {...props}>
-      <path d="M7.25 2.25c.35 2.75 1.75 4.15 4.5 4.5-2.75.35-4.15 1.75-4.5 4.5-.35-2.75-1.75-4.15-4.5-4.5 2.75-.35 4.15-1.75 4.5-4.5Z" />
-      <path d="M12.25 10.25v3.5M10.5 12h3.5" />
+      <path d="M8 4.75V2.5M1.25 8.25v2.5M14.75 8.25v2.5M6.25 11.25h3.5" />
+      <rect x="3" y="4.75" width="10" height="9" rx="2.5" />
+      <Dot cx={8} cy={1.9} r={1} />
+      <Dot cx={6} cy={8.4} r={1} />
+      <Dot cx={10} cy={8.4} r={1} />
     </Glyph>
   );
 }

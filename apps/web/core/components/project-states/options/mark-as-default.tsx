@@ -35,9 +35,12 @@ export const StateMarksAsDefault = observer(function StateMarksAsDefault(props: 
 
   return (
     <button
+      type="button"
       className={cn(
-        "text-11 whitespace-nowrap transition-colors",
-        isDefault ? "text-tertiary" : "text-secondary hover:text-primary"
+        "rounded-md px-2 py-1 text-12 whitespace-nowrap",
+        isDefault
+          ? "text-tertiary"
+          : "text-secondary opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-layer-1-hover hover:text-primary max-md:opacity-100"
       )}
       disabled={isDefault || isLoading}
       onClick={handleMarkAsDefault}

@@ -10,7 +10,7 @@ import { AgentScreen } from "@/components/agent/agent-screen";
 export default function WorkspaceAgentPage() {
   return (
     <>
-      <WorkspacePageHead title="Workbench" />
+      <WorkspacePageHead title="AI agent" />
       <AgentScreen />
     </>
   );

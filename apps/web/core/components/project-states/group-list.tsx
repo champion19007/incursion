@@ -58,7 +58,7 @@ export const GroupList = observer(function GroupList(props: TGroupList) {
     });
   };
   return (
-    <div className={cn("space-y-5", groupListClassName)}>
+    <div className={cn("flex flex-col gap-6", groupListClassName)}>
       {Object.entries(groupedStates).map(([key, value]) => {
         const groupKey = key as TStateGroups;
         const groupStates = value;

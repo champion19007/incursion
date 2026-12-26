@@ -55,10 +55,10 @@ export function ProjectSettingLabelItem(props: Props) {
   // store hooks
   const { updateLabel } = useLabel();
 
-  const removeFromGroup = (label: IIssueLabel) => {
+  const removeFromGroup = (child: IIssueLabel) => {
     if (!workspaceSlug || !projectId) return;
 
-    updateLabel(workspaceSlug.toString(), projectId.toString(), label.id, {
+    updateLabel(workspaceSlug.toString(), projectId.toString(), child.id, {
       parent: null,
     });
   };
@@ -86,13 +86,11 @@ export function ProjectSettingLabelItem(props: Props) {
   return (
     <LabelDndHOC label={label} isGroup={false} isChild={isChild} isLastChild={isLastChild} onDrop={onDrop}>
       {(isDragging, isDroppingInLabel, dragHandleRef) => (
-        <div
-          className={`rounded-sm ${isDroppingInLabel ? "border-[2px] border-accent-strong" : "border-[1.5px] border-transparent"}`}
-        >
+        <div className={isDroppingInLabel ? "outline-2 -outline-offset-2 outline-accent-strong" : ""}>
           <div
-            className={`group relative flex items-center justify-between gap-2 space-y-3 rounded-sm px-1 py-3 ${
-              isDroppingInLabel ? "" : "border-[0.5px] border-subtle"
-            } ${isDragging || isParentDragging ? "bg-layer-1" : "bg-surface-1"}`}
+            className={`group relative flex min-h-11 items-center justify-between gap-2 px-2 py-2 ${
+              isDragging || isParentDragging ? "bg-layer-1" : ""
+            }`}
           >
             {isEditLabelForm ? (
               <CreateUpdateLabelInline

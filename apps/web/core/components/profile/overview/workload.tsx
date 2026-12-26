@@ -20,8 +20,8 @@ export function ProfileWorkload({ stateDistribution }: Props) {
 
   return (
     <div className="space-y-2">
-      <h3 className="text-14 font-medium text-primary">{t("profile.stats.workload")}</h3>
-      <div className="grid grid-cols-2 justify-stretch gap-4 max-md:gap-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <h3 className="text-14 font-semibold text-primary">{t("profile.stats.workload")}</h3>
+      <div className="grid grid-cols-2 justify-stretch gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {stateDistribution.map((group) => (
           <StatTile
             key={group.state_group}

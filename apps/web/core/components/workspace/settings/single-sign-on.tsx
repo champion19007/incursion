@@ -4,10 +4,13 @@
  * See the LICENSE file for details.
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import useSWR from "swr";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { planningInput } from "@/components/planning/styles";
+import { SettingsControlItem } from "@/components/settings/control-item";
+import { SettingsSection } from "@/components/settings/section";
 
 type TSso =
   | { configured: false; redirect_uri: string }
@@ -35,27 +38,24 @@ const refused = async (response: Response) => {
 const copy = (text: string) =>
   void navigator.clipboard.writeText(text).then(() => setToast({ type: TOAST_TYPE.SUCCESS, title: "Copied" }));
 
-const field = "w-full rounded-md border border-subtle bg-transparent px-3 py-1.5 text-13";
-
 /** Workspace settings > Security: OpenID Connect single sign-on (Okta, Entra ID, Google Workspace...). */
 export function SingleSignOn({ workspaceSlug }: { workspaceSlug: string }) {
   const saved = useSWR(["workspace-sso", workspaceSlug], async () => {
     const response = await fetch(api(workspaceSlug, "sso"), { credentials: "same-origin" });
     return (await response.json()) as TSso;
   });
-  const [issuer, setIssuer] = useState("");
-  const [clientId, setClientId] = useState("");
+  const [typedIssuer, setIssuer] = useState<string>();
+  const [typedClientId, setClientId] = useState<string>();
   const [secret, setSecret] = useState("");
-  const [enforced, setEnforced] = useState(false);
+  const [typedEnforced, setEnforced] = useState<boolean>();
   const [busy, setBusy] = useState(false);
   const sso = saved.data;
 
-  useEffect(() => {
-    if (!sso?.configured) return;
-    setIssuer(sso.issuer);
-    setClientId(sso.client_id);
-    setEnforced(sso.enforced);
-  }, [sso]);
+  // What is saved, until someone types over it.
+  const current = sso?.configured ? sso : undefined;
+  const issuer = typedIssuer ?? current?.issuer ?? "";
+  const clientId = typedClientId ?? current?.client_id ?? "";
+  const enforced = typedEnforced ?? current?.enforced ?? false;
 
   const save = async () => {
     setBusy(true);
@@ -91,26 +91,21 @@ export function SingleSignOn({ workspaceSlug }: { workspaceSlug: string }) {
   };
 
   return (
-    <div className="flex flex-col gap-3 border-t border-subtle pt-6">
-      <div>
-        <h4 className="text-body-sm-medium text-primary">Single sign-on (OpenID Connect)</h4>
-        <p className="text-caption-md-regular text-secondary">
-          People at your approved domains sign in through your identity provider: Okta, Microsoft Entra ID, Google
-          Workspace, Auth0, OneLogin, JumpCloud or any OpenID Connect provider. Create a web app there with this
-          redirect URI, then paste its details below.
-        </p>
-      </div>
+    <SettingsSection
+      title="Single sign-on (OpenID Connect)"
+      description="People at your approved domains sign in through your identity provider: Okta, Microsoft Entra ID, Google Workspace, Auth0, OneLogin, JumpCloud or any OpenID Connect provider. Create a web app there with this redirect URI, then paste its details below."
+    >
       {sso && (
-        <div className="flex items-center gap-2 text-13">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3.5 text-13">
           <span className="text-secondary">Redirect URI</span>
-          <code className="rounded-sm bg-layer-2 px-2 py-0.5">{sso.redirect_uri}</code>
+          <code className="rounded-sm bg-layer-1 px-2 py-0.5 break-all">{sso.redirect_uri}</code>
           <button type="button" className="text-12 text-accent-primary" onClick={() => copy(sso.redirect_uri)}>
             Copy
           </button>
         </div>
       )}
       <form
-        className="grid max-w-xl gap-2"
+        className="grid gap-3 px-4 py-3.5"
         onSubmit={(event) => {
           event.preventDefault();
           void save();
@@ -119,7 +114,7 @@ export function SingleSignOn({ workspaceSlug }: { workspaceSlug: string }) {
         <label className="flex flex-col gap-1 text-12 text-secondary">
           Issuer URL
           <input
-            className={field}
+            className={planningInput}
             value={issuer}
             onChange={(e) => setIssuer(e.target.value)}
             placeholder="https://acme.okta.com"
@@ -127,12 +122,12 @@ export function SingleSignOn({ workspaceSlug }: { workspaceSlug: string }) {
         </label>
         <label className="flex flex-col gap-1 text-12 text-secondary">
           Client ID
-          <input className={field} value={clientId} onChange={(e) => setClientId(e.target.value)} />
+          <input className={planningInput} value={clientId} onChange={(e) => setClientId(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-12 text-secondary">
           Client secret
           <input
-            className={field}
+            className={planningInput}
             type="password"
             autoComplete="off"
             value={secret}
@@ -147,7 +142,7 @@ export function SingleSignOn({ workspaceSlug }: { workspaceSlug: string }) {
         <div className="flex gap-2">
           <Button
             variant="primary"
-            size="sm"
+            size="lg"
             type="submit"
             loading={busy}
             disabled={!issuer.trim() || !clientId.trim()}
@@ -155,13 +150,13 @@ export function SingleSignOn({ workspaceSlug }: { workspaceSlug: string }) {
             {sso?.configured ? "Save changes" : "Turn on single sign-on"}
           </Button>
           {sso?.configured && (
-            <Button variant="secondary" size="sm" type="button" disabled={busy} onClick={() => void remove()}>
+            <Button variant="secondary" size="lg" type="button" disabled={busy} onClick={() => void remove()}>
               Turn off
             </Button>
           )}
         </div>
       </form>
-    </div>
+    </SettingsSection>
   );
 }
 
@@ -201,16 +196,12 @@ export function ScimProvisioning({ workspaceSlug }: { workspaceSlug: string }) {
   };
 
   return (
-    <div className="flex flex-col gap-3 border-t border-subtle pt-6">
-      <div>
-        <h4 className="text-body-sm-medium text-primary">User provisioning (SCIM 2.0)</h4>
-        <p className="text-caption-md-regular text-secondary">
-          Your directory adds people to this workspace when they are assigned the app, and removes them, ending every
-          session, when they are unassigned or leave. {saved.data ? "SCIM is on." : "SCIM is off."}
-        </p>
-      </div>
+    <SettingsSection
+      title="User provisioning (SCIM 2.0)"
+      description="Your directory adds people to this workspace when they are assigned the app, and removes them, ending every session, when they are unassigned or leave."
+    >
       {shown && (
-        <div className="flex max-w-xl flex-col gap-2 rounded-md border border-subtle p-3 text-13">
+        <div className="flex flex-col gap-2 px-4 py-3.5 text-13">
           <p className="text-secondary">Copy the token now. It is not shown again.</p>
           {(
             [
@@ -220,7 +211,7 @@ export function ScimProvisioning({ workspaceSlug }: { workspaceSlug: string }) {
           ).map(([label, value]) => (
             <div key={label} className="flex items-center gap-2">
               <span className="w-28 shrink-0 text-secondary">{label}</span>
-              <code className="truncate rounded-sm bg-layer-2 px-2 py-0.5">{value}</code>
+              <code className="truncate rounded-sm bg-layer-1 px-2 py-0.5">{value}</code>
               <button type="button" className="text-12 text-accent-primary" onClick={() => copy(value)}>
                 Copy
               </button>
@@ -228,16 +219,24 @@ export function ScimProvisioning({ workspaceSlug }: { workspaceSlug: string }) {
           ))}
         </div>
       )}
-      <div className="flex gap-2">
-        <Button variant="secondary" size="sm" loading={busy} onClick={() => void create()}>
-          {saved.data ? "Make a new token" : "Turn on SCIM"}
-        </Button>
-        {saved.data && (
-          <Button variant="secondary" size="sm" disabled={busy} onClick={() => void remove()}>
-            Turn off
-          </Button>
-        )}
-      </div>
-    </div>
+      <SettingsControlItem
+        title={saved.data ? "SCIM is on" : "SCIM is off"}
+        description={
+          saved.data ? "A new token replaces the old one." : "Turning it on gives you a token for your directory."
+        }
+        control={
+          <div className="flex gap-2">
+            <Button variant="secondary" size="lg" loading={busy} onClick={() => void create()}>
+              {saved.data ? "Make a new token" : "Turn on SCIM"}
+            </Button>
+            {saved.data && (
+              <Button variant="secondary" size="lg" disabled={busy} onClick={() => void remove()}>
+                Turn off
+              </Button>
+            )}
+          </div>
+        }
+      />
+    </SettingsSection>
   );
 }

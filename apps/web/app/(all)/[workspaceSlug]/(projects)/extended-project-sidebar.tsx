@@ -146,7 +146,6 @@ export const ExtendedProjectSidebar = observer(function ExtendedProjectSidebar()
               title={t("common_empty_state.search.title")}
               description={t("common_empty_state.search.description")}
               assetKey="search"
-              align="center"
             />
           </div>
         ) : (

@@ -10,10 +10,8 @@ import { useParams } from "next/navigation";
 import type { TNotificationTab } from "@plane/constants";
 import { NOTIFICATION_TABS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
-import { Header, Row, ERowVariant, EHeaderVariant, ContentWrapper } from "@plane/ui";
+import { Row, ERowVariant, ContentWrapper } from "@plane/ui";
 import { cn, getNumberCount } from "@plane/utils";
-// components
-import { CountChip } from "@/components/common/count-chip";
 // hooks
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { useWorkspace } from "@/hooks/store/use-workspace";
@@ -57,7 +55,7 @@ export const NotificationsSidebarRoot = observer(function NotificationsSidebarRo
     <div
       className={cn(
         "relative z-[10] h-full flex-shrink-0 border-0 border-subtle bg-surface-1 transition-all max-md:overflow-hidden md:border-r",
-        currentSelectedNotificationId ? "w-0 md:w-3/12" : "w-full md:w-3/12"
+        currentSelectedNotificationId ? "w-0 md:w-[380px]" : "w-full md:w-[380px]"
       )}
     >
       <div className="relative flex h-full w-full flex-col">
@@ -65,34 +63,33 @@ export const NotificationsSidebarRoot = observer(function NotificationsSidebarRo
           <NotificationSidebarHeader workspaceSlug={workspaceSlug.toString()} />
         </Row>
 
-        <Header variant={EHeaderVariant.SECONDARY} className="justify-start">
-          {NOTIFICATION_TABS.map((tab) => (
-            // oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions
-            <div
-              key={tab.value}
-              className="relative h-full cursor-pointer px-3"
-              onClick={() => handleTabClick(tab.value)}
-            >
-              <div
+        <div role="tablist" aria-label="Messages" className="flex shrink-0 gap-1 border-b border-subtle px-3 py-2">
+          {NOTIFICATION_TABS.map((tab) => {
+            const isActive = currentNotificationTab === tab.value;
+            const count = tab.count(unreadNotificationsCount);
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => handleTabClick(tab.value)}
                 className={cn(
-                  "relative flex h-full items-center justify-center gap-1 text-body-xs-medium transition-all",
-                  {
-                    "text-accent-primary": currentNotificationTab === tab.value,
-                    "text-primary hover:text-secondary": currentNotificationTab !== tab.value,
-                  }
+                  "flex h-7 items-center gap-1.5 rounded-md px-2.5 text-13 font-medium transition-colors max-md:h-10",
+                  isActive ? "bg-layer-1 text-primary" : "text-tertiary hover:text-primary"
                 )}
               >
-                <div className="font-medium">{t(tab.i18n_label)}</div>
-                {tab.count(unreadNotificationsCount) > 0 && (
-                  <CountChip count={getNumberCount(tab.count(unreadNotificationsCount))} />
+                {t(tab.i18n_label)}
+                {count > 0 && (
+                  <span className="text-12 text-tertiary tabular-nums">
+                    {getNumberCount(count)}
+                    <span className="sr-only"> unread</span>
+                  </span>
                 )}
-              </div>
-              {currentNotificationTab === tab.value && (
-                <div className="absolute right-0 bottom-0 left-0 rounded-t-md border border-accent-strong" />
-              )}
-            </div>
-          ))}
-        </Header>
+              </button>
+            );
+          })}
+        </div>
 
         {/* applied filters */}
         <AppliedFilters workspaceSlug={workspaceSlug.toString()} />

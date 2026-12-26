@@ -3,6 +3,9 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { getButtonStyling } from "@plane/propel/button";
+import { SettingsControlItem } from "@/components/settings/control-item";
+import { SettingsSection } from "@/components/settings/section";
 import { PRO_FEATURES, usePlan, type TProFeature } from "./plan";
 
 /** A Pro setting: itself when the plan includes it, else a line saying how to get it. */
@@ -16,24 +19,24 @@ export function ProOnly({
   children: ReactNode;
 }) {
   const { plan, has } = usePlan(workspaceSlug);
-  if (!plan) return null;
+  if (!plan) return <p className="mt-6 text-13 text-tertiary">Loading…</p>;
   if (has(feature)) return children;
   return (
-    <div className="flex flex-col gap-1 border-t border-subtle pt-6">
-      <h4 className="text-body-sm-medium text-primary">{PRO_FEATURES[feature]}</h4>
-      <p className="text-caption-md-regular text-secondary">
-        {plan.available ? (
-          <>
-            Included in Incursion Pro.{" "}
-            <Link href={`/${workspaceSlug}/settings/plan/`} className="text-accent-primary hover:underline">
+    <SettingsSection>
+      <SettingsControlItem
+        title={PRO_FEATURES[feature]}
+        description={
+          plan.available ? "Included in Incursion Pro." : "Part of Incursion Pro, which this server does not have."
+        }
+        control={
+          plan.available && (
+            <Link href={`/${workspaceSlug}/settings/plan/`} className={getButtonStyling("secondary", "sm")}>
               See your plan
             </Link>
-          </>
-        ) : (
-          "Part of Incursion Pro, which this server does not have."
-        )}
-      </p>
-    </div>
+          )
+        }
+      />
+    </SettingsSection>
   );
 }
 

@@ -125,7 +125,7 @@ const CreatedVsResolved = observer(function CreatedVsResolved() {
       ) : (
         <EmptyStateCompact
           assetKey="unknown"
-          rootClassName="border border-subtle px-5 py-10 md:py-20 md:px-20"
+          rootClassName="py-10"
           title={t("workspace_empty_state.analytics_work_items.title")}
         />
       )}

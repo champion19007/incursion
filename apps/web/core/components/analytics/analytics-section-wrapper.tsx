@@ -18,18 +18,13 @@ type Props = {
 function AnalyticsSectionWrapper(props: Props) {
   const { title, children, className, actions, headerClassName } = props;
   return (
-    <div className={className}>
-      <div className={cn("mb-6 flex items-center gap-2 text-nowrap", headerClassName)}>
-        {title && (
-          <div className="flex items-center gap-2">
-            <h1 className={"text-16 font-medium"}>{title}</h1>
-            {/* {subtitle && <p className="text-16 text-tertiary"> • {subtitle}</p>} */}
-          </div>
-        )}
+    <section className={cn("min-w-0 rounded-xl border border-subtle p-4", className)}>
+      <div className={cn("mb-4 flex items-center gap-2 text-nowrap", headerClassName)}>
+        {title && <h2 className="text-14 font-semibold text-primary">{title}</h2>}
         {actions}
       </div>
       {children}
-    </div>
+    </section>
   );
 }
 

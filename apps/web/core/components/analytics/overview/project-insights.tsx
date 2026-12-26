@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-import { lazy, Suspense } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import useSWR from "swr";
@@ -17,12 +16,6 @@ import { useAnalytics } from "@/hooks/store/use-analytics";
 import { AnalyticsService } from "@/services/analytics.service";
 import AnalyticsSectionWrapper from "../analytics-section-wrapper";
 import { ProjectInsightsLoader } from "../loaders";
-
-const RadarChart = lazy(function RadarChart() {
-  return import("@plane/propel/charts/radar-chart").then((mod) => ({
-    default: mod.RadarChart,
-  }));
-});
 
 const analyticsService = new AnalyticsService();
 
@@ -49,69 +42,34 @@ const ProjectInsights = observer(function ProjectInsights() {
       )
   );
 
+  // Every bar is measured against the longest one.
+  const most = Math.max(1, ...(projectInsightsData ?? []).map((item) => Number(item.count)));
+
   return (
-    <AnalyticsSectionWrapper
-      title={`${t("workspace_analytics.project_insights")}`}
-      subtitle={selectedDurationLabel}
-      className="md:col-span-3"
-    >
+    <AnalyticsSectionWrapper title={`${t("workspace_analytics.project_insights")}`} subtitle={selectedDurationLabel}>
       {isLoadingProjectInsight ? (
         <ProjectInsightsLoader />
-      ) : projectInsightsData && projectInsightsData?.length == 0 ? (
+      ) : !projectInsightsData?.length ? (
         <EmptyStateCompact
           assetKey="unknown"
-          rootClassName="border border-subtle px-5 py-10 md:py-20 md:px-20"
+          rootClassName="py-10"
           title={t("workspace_empty_state.analytics_work_items.title")}
         />
       ) : (
-        <div className="gap-8 lg:flex">
-          {projectInsightsData && (
-            <Suspense fallback={<ProjectInsightsLoader />}>
-              <RadarChart
-                className="h-[350px] w-full text-accent-primary lg:w-3/5"
-                data={projectInsightsData}
-                dataKey="key"
-                radars={[
-                  {
-                    key: "count",
-                    name: "Count",
-                    fill: "var(--text-color-accent-primary)",
-                    stroke: "var(--text-color-accent-primary)",
-                    fillOpacity: 0.6,
-                    dot: {
-                      r: 4,
-                      fillOpacity: 1,
-                    },
-                  },
-                ]}
-                margin={{ top: 0, right: 40, bottom: 10, left: 40 }}
-                showTooltip
-                angleAxis={{
-                  key: "name",
-                }}
-              />
-            </Suspense>
-          )}
-          <div className="w-full lg:w-2/5">
-            <div className="text-13 text-tertiary">{t("workspace_analytics.summary_of_projects")}</div>
-            <div className="mb-3 border-b border-subtle py-2">{t("workspace_analytics.all_projects")}</div>
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center justify-between text-13 text-tertiary">
-                <div>{t("workspace_analytics.trend_on_charts")}</div>
-                <div>{t("common.work_items")}</div>
-              </div>
-              {projectInsightsData?.map((item) => (
-                <div key={item.key} className="flex items-center justify-between text-13 text-primary">
-                  <div>{item.name}</div>
-                  <div className="flex items-center gap-1">
-                    {/* <TrendPiece key={item.key} size='xs' /> */}
-                    <div className="text-secondary">{item.count}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        <ul className="flex flex-col gap-3">
+          {projectInsightsData.map((item) => (
+            <li key={item.key} className="grid grid-cols-[8rem_1fr_3rem] items-center gap-3 text-13">
+              <span className="truncate text-secondary">{item.name}</span>
+              <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-layer-1">
+                <span
+                  className="block h-full rounded-full bg-accent-primary"
+                  style={{ width: `${(Number(item.count) / most) * 100}%` }}
+                />
+              </span>
+              <span className="text-right text-primary tabular-nums">{item.count}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </AnalyticsSectionWrapper>
   );

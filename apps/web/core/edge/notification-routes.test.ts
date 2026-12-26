@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { handleEdgeRequest, toEdgeRequest } from "./adapter";
 import type { TEdgeContext } from "./router";
 import { createTestEdge } from "./test-utils";
@@ -56,7 +56,7 @@ const setup = async () => {
   };
   const first = await add(assigned, "assignees", "Alice");
   const second = await add(other, "state", "Done");
-  return { ...edge, first, second };
+  return { ...edge, first, second, add, assigned };
 };
 
 describe("inbox on edge", () => {
@@ -78,6 +78,7 @@ describe("inbox on edge", () => {
     expect((await call(context, "GET", `${N}/unread/`)).data).toEqual({
       total_unread_notifications_count: 2,
       mention_unread_notifications_count: 0,
+      new_unread_notifications_count: 2,
     });
   });
 
@@ -119,5 +120,48 @@ describe("inbox on edge", () => {
     expect((await call(context, "PATCH", `${N}/${first}/`, {})).data.snoozed_till).toBeUndefined();
     expect(await unread()).toBe(2);
     expect((await call(context, "PATCH", `${N}/${first}/`, { snoozed_till: "soon" })).status).toBe(400);
+  });
+
+  it("counts mentions, and lists them with everything else", async () => {
+    const { context, client, first } = await setup();
+    for (const table of ["s_notifications", "notifications"]) {
+      // oxlint-disable-next-line no-await-in-loop -- both copies of the row
+      await client.query(`UPDATE ${table} SET is_mention = 1 WHERE id = ?`, first);
+    }
+    expect((await call(context, "GET", `${N}/unread/`)).data).toMatchObject({
+      total_unread_notifications_count: 2,
+      mention_unread_notifications_count: 1,
+    });
+    const ids = async (query: string) =>
+      ((await call(context, "GET", `${N}/${query}`)).data.results as unknown as { id: string }[]).map((r) => r.id);
+    expect((await ids("")).length).toBe(2);
+    expect(await ids("?mentioned=true")).toEqual([first]);
+    await call(context, "POST", `${N}/mark-all-read/`, { mentioned: true });
+    expect((await call(context, "GET", `${N}/unread/`)).data).toMatchObject({
+      total_unread_notifications_count: 1,
+      mention_unread_notifications_count: 0,
+    });
+  });
+
+  it("drops the number once the inbox was open, keeps the messages unread, and counts what comes after", async () => {
+    const stored = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+    });
+    const { context, first, add, assigned } = await setup();
+    await call(context, "POST", `${N}/seen/`);
+    expect((await call(context, "GET", `${N}/unread/`)).data).toMatchObject({
+      total_unread_notifications_count: 2,
+      new_unread_notifications_count: 0,
+    });
+    await add(assigned, "priority", "high");
+    const fresh = async () => (await call(context, "GET", `${N}/unread/`)).data.new_unread_notifications_count;
+    expect(await fresh()).toBe(1);
+    // A snooze that ends brings its message back as new.
+    await call(context, "POST", `${N}/seen/`);
+    await call(context, "PATCH", `${N}/${first}/`, { snoozed_till: new Date(Date.now() - 1000).toISOString() });
+    expect(await fresh()).toBe(1);
+    vi.unstubAllGlobals();
   });
 });

@@ -4,10 +4,10 @@
  * See the LICENSE file for details.
  */
 
+import { observer } from "mobx-react";
 import { Logo } from "@plane/propel/emoji-icon-picker";
 import { ProjectIcon } from "@plane/propel/icons";
 import { Tooltip } from "@plane/propel/tooltip";
-import { cn } from "@plane/utils";
 import { useProject } from "@/hooks/store/use-project";
 
 type Props = {
@@ -19,22 +19,13 @@ type Props = {
   isLoading?: boolean;
 };
 
-function CompletionPercentage({ percentage }: { percentage: number }) {
-  const percentageColor =
-    percentage > 50 ? "bg-success-subtle text-success-primary" : "bg-danger-subtle text-danger-primary";
-  return (
-    <div className={cn("flex items-center gap-2 rounded-sm p-1 text-11", percentageColor)}>
-      <span>{percentage}%</span>
-    </div>
-  );
-}
-
-function ActiveProjectItem(props: Props) {
+const ActiveProjectItem = observer(function ActiveProjectItem(props: Props) {
   const { project } = props;
   const { getProjectById } = useProject();
   const { id, completed_issues, total_issues } = project;
 
   const projectDetails = getProjectById(id);
+  const done = completed_issues && total_issues ? Math.round((completed_issues / total_issues) * 100) : 0;
 
   if (!projectDetails) return null;
 
@@ -56,11 +47,14 @@ function ActiveProjectItem(props: Props) {
           <p className="truncate text-13 font-medium">{projectDetails?.name}</p>
         </Tooltip>
       </div>
-      <CompletionPercentage
-        percentage={completed_issues && total_issues ? Math.round((completed_issues / total_issues) * 100) : 0}
-      />
+      <span className="flex shrink-0 items-center gap-2 text-12 text-secondary tabular-nums">
+        <span aria-hidden="true" className="h-1.5 w-24 overflow-hidden rounded-full bg-layer-1">
+          <span className="block h-full rounded-full bg-accent-primary" style={{ width: `${done}%` }} />
+        </span>
+        <span className="w-16 text-right">{done}% done</span>
+      </span>
     </div>
   );
-}
+});
 
 export default ActiveProjectItem;

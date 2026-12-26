@@ -33,7 +33,7 @@ import type { ActiveCycleIssueDetails } from "@/store/issue/cycle";
 
 const CYCLE_STAT_TAB_CLASS = ({ selected }: { selected: boolean }) =>
   cn(
-    "relative z-[1] flex items-center justify-center rounded-[3px] px-2 py-1.5 text-center text-12 leading-tight font-medium whitespace-nowrap transition-colors",
+    "relative z-[1] flex items-center justify-center rounded-[5px] px-2 py-1 text-center text-12 leading-tight font-medium whitespace-nowrap transition-colors",
     selected ? "bg-surface-1 text-primary shadow-raised-100 dark:bg-layer-3" : "text-tertiary hover:text-primary"
   );
 
@@ -93,7 +93,7 @@ export const ActiveCycleStats = observer(function ActiveCycleStats(props: Active
   );
 
   return cycleId ? (
-    <div className="col-span-1 flex min-h-[17rem] flex-col gap-4 overflow-hidden rounded-lg border border-subtle bg-surface-1 p-4 lg:col-span-2 xl:col-span-1 dark:bg-layer-2">
+    <div className="flex min-h-[17rem] min-w-0 flex-col gap-4 overflow-hidden p-5">
       <Tab.Group
         as={Fragment}
         defaultIndex={currentValue(tab)}
@@ -113,7 +113,7 @@ export const ActiveCycleStats = observer(function ActiveCycleStats(props: Active
       >
         <Tab.List
           as="div"
-          className="relative grid rounded-sm border-[0.5px] border-subtle bg-layer-1 p-[1px]"
+          className="relative grid rounded-md bg-layer-1 p-0.5"
           style={{
             gridTemplateColumns: `auto 1fr 1fr`,
           }}
@@ -320,7 +320,7 @@ export const ActiveCycleStats = observer(function ActiveCycleStats(props: Active
       </Tab.Group>
     </div>
   ) : (
-    <Loader className="col-span-1 flex min-h-[17rem] flex-col gap-4 overflow-hidden bg-surface-1 lg:col-span-2 xl:col-span-1">
+    <Loader className="flex min-h-[17rem] min-w-0 flex-col gap-4 overflow-hidden p-5">
       <Loader.Item width="100%" height="17rem" />
     </Loader>
   );

@@ -151,7 +151,7 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
             <IssueSubscription workspaceSlug={workspaceSlug} projectId={projectId} issueId={issueId} />
           )}
           <div className="flex flex-wrap items-center gap-2 text-tertiary">
-            {/* For people who set the agent up for code; everyone else finds it on the Workbench. */}
+            {/* For people who set the agent up for code; everyone else finds it on the AI agent page. */}
             {!issue.archived_at && aiProviders?.some(({ id, hint }) => id === "github" && hint) && (
               <Tooltip tooltipContent="Write the code with the agent" isMobile={isMobile}>
                 <IconButton

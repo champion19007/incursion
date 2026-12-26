@@ -42,7 +42,7 @@ function WorkflowsPage() {
   };
 
   return (
-    <SettingsContentWrapper hugging>
+    <SettingsContentWrapper>
       <WorkspacePageHead title="Workflows" />
       <div className="flex w-full flex-col gap-y-4">
         <SettingsHeading

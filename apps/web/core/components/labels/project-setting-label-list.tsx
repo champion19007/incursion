@@ -15,6 +15,7 @@ import { Button } from "@plane/propel/button";
 import { EmptyStateCompact } from "@plane/propel/empty-state";
 import type { IIssueLabel } from "@plane/types";
 import { Loader } from "@plane/ui";
+import { cn } from "@plane/utils";
 import type { TLabelOperationsCallbacks } from "@/components/labels";
 import {
   CreateUpdateLabelInline,
@@ -27,6 +28,7 @@ import { useLabel } from "@/hooks/store/use-label";
 import { useUserPermissions } from "@/hooks/store/user";
 // local imports
 import { SettingsHeading } from "../settings/heading";
+import { SETTINGS_CARD } from "../settings/section";
 
 export const ProjectSettingsLabelList = observer(function ProjectSettingsLabelList() {
   // router
@@ -93,7 +95,7 @@ export const ProjectSettingsLabelList = observer(function ProjectSettingsLabelLi
       />
       <div className="mt-6 w-full">
         {showLabelForm && (
-          <div className="my-2 w-full rounded-sm border border-subtle px-3.5 py-2">
+          <div className="mb-3 w-full rounded-xl border border-subtle px-4 py-3">
             <CreateUpdateLabelInline
               labelForm={showLabelForm}
               setLabelForm={setLabelForm}
@@ -121,41 +123,42 @@ export const ProjectSettingsLabelList = observer(function ProjectSettingsLabelLi
                   },
                 },
               ]}
-              align="start"
               rootClassName="py-20"
             />
           ) : (
-            projectLabelsTree?.map((label, index) => {
-              if (label.children && label.children.length) {
+            <div className={cn(SETTINGS_CARD, "overflow-hidden")}>
+              {projectLabelsTree?.map((label, index) => {
+                if (label.children && label.children.length) {
+                  return (
+                    <ProjectSettingLabelGroup
+                      key={label.id}
+                      label={label}
+                      labelChildren={label.children || []}
+                      handleLabelDelete={(label: IIssueLabel) => setSelectDeleteLabel(label)}
+                      isUpdating={isUpdating}
+                      setIsUpdating={setIsUpdating}
+                      isLastChild={index === projectLabelsTree.length - 1}
+                      onDrop={onDrop}
+                      isEditable={isEditable}
+                      labelOperationsCallbacks={labelOperationsCallbacks}
+                    />
+                  );
+                }
                 return (
-                  <ProjectSettingLabelGroup
-                    key={label.id}
+                  <ProjectSettingLabelItem
                     label={label}
-                    labelChildren={label.children || []}
-                    handleLabelDelete={(label: IIssueLabel) => setSelectDeleteLabel(label)}
-                    isUpdating={isUpdating}
+                    key={label.id}
                     setIsUpdating={setIsUpdating}
+                    handleLabelDelete={(label) => setSelectDeleteLabel(label)}
+                    isChild={false}
                     isLastChild={index === projectLabelsTree.length - 1}
                     onDrop={onDrop}
                     isEditable={isEditable}
                     labelOperationsCallbacks={labelOperationsCallbacks}
                   />
                 );
-              }
-              return (
-                <ProjectSettingLabelItem
-                  label={label}
-                  key={label.id}
-                  setIsUpdating={setIsUpdating}
-                  handleLabelDelete={(label) => setSelectDeleteLabel(label)}
-                  isChild={false}
-                  isLastChild={index === projectLabelsTree.length - 1}
-                  onDrop={onDrop}
-                  isEditable={isEditable}
-                  labelOperationsCallbacks={labelOperationsCallbacks}
-                />
-              );
-            })
+              })}
+            </div>
           )
         ) : (
           !showLabelForm && (

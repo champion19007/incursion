@@ -191,7 +191,6 @@ export function NotificationContent({ notification, suffix }: { notification: TN
         </>
       )}
       {suffix}
-      {verb !== "deleted" && "."}
     </>
   );
 }

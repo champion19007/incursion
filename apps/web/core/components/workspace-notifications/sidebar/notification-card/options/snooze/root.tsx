@@ -16,7 +16,6 @@ import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { Tooltip } from "@plane/propel/tooltip";
 import { cn } from "@plane/utils";
 // hooks
-import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // store
 import type { INotification } from "@/store/notifications/notification";
@@ -37,7 +36,6 @@ export const NotificationItemSnoozeOption = observer(function NotificationItemSn
   const { workspaceSlug, notification, setIsSnoozeStateModalOpen, customSnoozeModal, setCustomSnoozeModal } = props;
   // hooks
   const { isMobile } = usePlatformOS();
-  const {} = useWorkspaceNotifications();
   const { t } = useTranslation();
   const { asJson: data, snoozeNotification, unSnoozeNotification } = notification;
 
@@ -103,12 +101,15 @@ export const NotificationItemSnoozeOption = observer(function NotificationItemSn
                 isMobile={isMobile}
               >
                 <Popover.Button
+                  aria-label={
+                    data.snoozed_till ? t("notification.options.mark_unsnooze") : t("notification.options.mark_snooze")
+                  }
                   className={cn(
-                    "relative flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-xs bg-layer-1 outline-none hover:bg-surface-2",
+                    "relative flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-layer-2 outline-none hover:bg-surface-2",
                     open ? "bg-layer-1" : ""
                   )}
                 >
-                  <Clock className="h-3 w-3 text-tertiary" />
+                  <Clock className="h-3.5 w-3.5 text-tertiary" />
                 </Popover.Button>
               </Tooltip>
 

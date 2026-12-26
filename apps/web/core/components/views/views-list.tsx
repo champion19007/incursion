@@ -11,6 +11,7 @@ import { useTranslation } from "@plane/i18n";
 import { EmptyStateDetailed } from "@plane/propel/empty-state";
 import { EUserProjectRoles } from "@plane/types";
 // components
+import { PageIntro } from "@/components/common/page-intro";
 import { ListLayout } from "@/components/core/list";
 import { ViewListLoader } from "@/components/ui/loader/view-list-loader";
 // hooks
@@ -51,12 +52,13 @@ export const ProjectViewsList = observer(function ProjectViewsList() {
     <>
       {filteredProjectViews.length > 0 ? (
         <div className="flex h-full w-full flex-col">
+          <PageIntro title="Views" description="Saved filters over this project's work items, one click away." />
           <ListLayout>
-            {filteredProjectViews.length > 0 ? (
-              filteredProjectViews.map((view) => <ProjectViewListItem key={view.id} view={view} />)
-            ) : (
-              <p className="mt-10 text-center text-13 text-tertiary">No results found</p>
-            )}
+            <div className="mx-5 mb-5 overflow-hidden rounded-xl border border-subtle [&>:last-child>*]:border-b-0">
+              {filteredProjectViews.map((view) => (
+                <ProjectViewListItem key={view.id} view={view} />
+              ))}
+            </div>
           </ListLayout>
         </div>
       ) : (

@@ -70,6 +70,8 @@
       },
       "triggers": { "crons": ["7 * * * *"] },
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "incursion-files-preview" }],
+      // Customer requests: docs/operations.md. The service must exist before this is deployed.
+      "services": [{ "binding": "CUSTOMERS", "service": "incursion-customers-preview" }],
 
       "vars": {
         "APP_ORIGIN": "https://incursion-edge-preview.champion19007.workers.dev",

@@ -178,7 +178,7 @@ function Requests({
       <summary className="flex min-h-8 cursor-pointer list-none items-center gap-x-3 rounded-md px-2 text-13 hover:bg-layer-1-hover max-md:min-h-11">
         <ChevronRight className="size-4 shrink-0 text-tertiary transition-transform group-open:rotate-90" />
         <span className="min-w-0 truncate font-medium text-primary">{customer.name}</span>
-        <span className="min-w-0 truncate text-tertiary">{customer.domain}</span>
+        <span className="min-w-0 truncate text-tertiary max-md:hidden">{customer.domain}</span>
         <span className="ml-auto shrink-0 text-secondary">
           {requests.length === 1 ? "1 request" : `${requests.length} requests`}
         </span>

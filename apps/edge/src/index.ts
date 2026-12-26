@@ -39,10 +39,12 @@ import {
   type TOauthPurpose,
 } from "./auth/google";
 import {
+  addGithubWebhook,
   githubRepositories,
   githubRepositoriesUrl,
   gitlabRepositories,
   gitlabRepositoriesUrl,
+  isGithubRepository,
 } from "./auth/repositories";
 import {
   exchangeGitHubCode,
@@ -90,6 +92,7 @@ import {
   SESSION_COOKIE,
   sessionCookie,
 } from "./http";
+import { inboundAddress, receiveEmail } from "./inbound-email";
 import { CLIENT_SCHEMA_VERSION } from "@plane/edge-sync";
 import { AUTH_MIGRATIONS } from "./auth/schema";
 import { defaultDeps, sendAlert } from "./ops/alerts";
@@ -151,11 +154,11 @@ const isProvisioner = (request: Request, env: Env) => {
 const clientIp = (request: Request) => request.headers.get("cf-connecting-ip") ?? "unknown";
 
 /**
- * Joins the workspaces this person was invited to by email (auth/auth-do.ts invitations). Runs on
+ * Joins the workspaces this person was invited to by email (auth/auth-do.ts takeInvitations). Runs on
  * every sign-in; an invitation whose inviter is no longer an admin is dropped.
  */
-const acceptInvitations = async (env: Env, user: TUser) => {
-  for (const invitation of await authStub(env).takeInvitations(user.email)) {
+const acceptInvitations = async (env: Env, user: TUser, invitationId?: string) => {
+  for (const invitation of await authStub(env).takeInvitations(user.email, invitationId)) {
     // oxlint-disable-next-line no-await-in-loop -- one workspace object at a time
     const result = await workspaceStub(env, invitation.workspaceId).addMember(
       invitation.invitedBy,
@@ -167,13 +170,19 @@ const acceptInvitations = async (env: Env, user: TUser) => {
 };
 
 /** After any sign-in: pending invitations are joined and the session notes its browser. */
-const afterSignIn = async (request: Request, env: Env, user: TUser, session: TSession) => {
-  await acceptInvitations(env, user);
+const afterSignIn = async (request: Request, env: Env, user: TUser, session: TSession, invitationId?: string) => {
+  await acceptInvitations(env, user, invitationId);
   await authStub(env).tagSession(session.id, request.headers.get("user-agent") ?? "");
 };
 
-const signedIn = async (request: Request, env: Env, result: { user: TUser; session: TSession }, status = 200) => {
-  await afterSignIn(request, env, result.user, result.session);
+const signedIn = async (
+  request: Request,
+  env: Env,
+  result: { user: TUser; session: TSession },
+  status = 200,
+  invitationId?: string
+) => {
+  await afterSignIn(request, env, result.user, result.session, invitationId);
   const token = await signSessionToken(
     { sid: result.session.id, uid: result.user.id, exp: result.session.expiresAt },
     env
@@ -291,7 +300,14 @@ route("GET", "/api/source", (_request, env) =>
 // Auth
 
 route("POST", "/api/auth/signup", async (request, env) => {
-  const body = await readJson<{ email?: unknown; password?: unknown; displayName?: unknown }>(request);
+  const body = await readJson<{
+    email?: unknown;
+    password?: unknown;
+    displayName?: unknown;
+    invitationId?: unknown;
+  }>(request);
+  // From the invitation's link (createInvitation).
+  const invitationId = typeof body.invitationId === "string" ? body.invitationId : undefined;
   const input: { email: string; password: string; allowSignup: boolean; clientIp: string; displayName?: string } = {
     email: normaliseEmail(body.email),
     password: typeof body.password === "string" ? body.password : "",
@@ -299,7 +315,7 @@ route("POST", "/api/auth/signup", async (request, env) => {
     clientIp: clientIp(request),
   };
   if (typeof body.displayName === "string") input.displayName = body.displayName;
-  return signedIn(request, env, unwrap(await authStub(env).signup(input)), 201);
+  return signedIn(request, env, unwrap(await authStub(env).signup(input)), 201, invitationId);
 });
 
 /** The two-factor code sent with a sign-in. Without one, an account that has it on answers two_factor_required. */
@@ -447,6 +463,8 @@ type TCodeSignIn = {
   /** The same round trip, to list the repositories of someone already signed in (auth/repositories.ts). */
   repositoriesUrl: (env: Env, state: string) => string;
   repositories: (env: Env, code: string) => Promise<string[]>;
+  /** The same again, to add a connection's webhook to its repository. Only GitHub: GitLab would need full access. */
+  addWebhook?: (env: Env, code: string, hook: { repository: string; url: string; secret: string }) => Promise<number>;
 };
 
 /** Where a person's repository names are kept: sealed, beside their AI keys, which /ai-keys never lists. */
@@ -484,13 +502,47 @@ const codeSignInRoutes = (p: TCodeSignIn) => {
     return messagePage(`${p.label} is connected`, message, 200, done, undefined, "repositories");
   };
 
+  /** `connection` is /<workspace>/<connection id>. Only whoever made the connection can add its webhook. */
+  const addWebhook = async (request: Request, env: Env, code: string | null, connection: string) => {
+    const { user } = await authenticateSession(request, env);
+    const [, slug = "", integrationId = ""] = connection.split("/");
+    const { workspace, stub } = await resolveWorkspace(env, slug);
+    const hook = isId(integrationId) ? await stub.hookOf(integrationId) : null;
+    if (!p.addWebhook || hook?.owner !== user.id || hook.provider !== p.id) throw new HttpError(404, "not_found");
+    const done = { "set-cookie": cookie(env, "", 0) };
+    const again = new URLSearchParams({ purpose: "webhook", next_path: connection });
+    const retry = { href: `/api/auth/${p.id}/start?${again}`, label: `Try ${p.label} again` };
+    const failed = (message: string, status: number) =>
+      messagePage(`Couldn't connect ${hook.repository}`, message, status, done, retry);
+    if (!isGithubRepository(hook.repository))
+      return failed(`${hook.repository} is not a repository on ${p.label}. Use its owner/name path.`, 400);
+    if (!code) return failed(`${p.label} did not give access to the repository.`, 400);
+    let status: number;
+    try {
+      status = await p.addWebhook(env, code, {
+        repository: hook.repository,
+        url: new URL(`/api/agile-hooks/${workspace.id}/${integrationId}`, env.APP_ORIGIN).href,
+        secret: await webhookSecret(env.SESSION_SECRET, workspace.id, integrationId),
+      });
+    } catch {
+      return failed(`${p.label} did not answer. Please try again.`, 502);
+    }
+    if (status === 403 || status === 404)
+      return failed(`Only an admin of ${hook.repository} on ${p.label} can connect it. Check its name, too.`, 400);
+    if (status !== 201)
+      return failed(`${p.label} refused the webhook. It may be there already: look in the repository's settings.`, 502);
+    const message = "Its pull requests and issues reach Incursion now. Close this window to go back.";
+    return messagePage(`${hook.repository} is connected`, message, 200, done, undefined, "webhook");
+  };
+
   route("GET", `/api/auth/${p.id}/start`, async (request, env, _params, url) => {
     if (!p.enabled(env)) return signInNotSetUp(p.label);
-    const purpose = url.searchParams.get("purpose") === "repositories" ? "repositories" : "signin";
-    if (purpose === "repositories") await authenticateSession(request, env);
+    const asked = url.searchParams.get("purpose");
+    const purpose = asked === "repositories" || (asked === "webhook" && p.addWebhook) ? asked : "signin";
+    if (purpose !== "signin") await authenticateSession(request, env);
     const state = reuseState(request, p.cookie, purpose);
     const value = oauthCookieValue(state, purpose, safeNextPath(url.searchParams.get("next_path")));
-    const location = purpose === "repositories" ? p.repositoriesUrl(env, state) : p.authUrl(env, state);
+    const location = purpose === "signin" ? p.authUrl(env, state) : p.repositoriesUrl(env, state);
     return new Response(null, {
       status: 302,
       headers: { location, "set-cookie": cookie(env, value, OAUTH_COOKIE_SECONDS) },
@@ -505,6 +557,7 @@ const codeSignInRoutes = (p: TCodeSignIn) => {
     }
     const code = url.searchParams.get("error") ? null : url.searchParams.get("code");
     if (saved.purpose === "repositories") return saveRepositories(request, env, code);
+    if (saved.purpose === "webhook") return addWebhook(request, env, code, saved.next);
     if (!code) return problem(env, `${p.label} sign-in was cancelled.`);
     let person: { email: string; name: string } | null;
     try {
@@ -555,6 +608,7 @@ codeSignInRoutes({
   person: async (env, code) => githubPerson(await exchangeGitHubCode(githubClient(env), env.APP_ORIGIN, code)),
   repositoriesUrl: (env, state) => githubRepositoriesUrl(githubClient(env), env.APP_ORIGIN, state),
   repositories: (env, code) => githubRepositories(githubClient(env), env.APP_ORIGIN, code),
+  addWebhook: (env, code, hook) => addGithubWebhook(githubClient(env), env.APP_ORIGIN, code, hook),
 });
 
 const gitlabClient = (env: Env): TGitLabClient => ({
@@ -1032,12 +1086,12 @@ route("PATCH", "/api/users/me/images", async (request, env) => {
 // Email invitations
 
 const requireWorkspaceAdmin = async (request: Request, env: Env, slug: string) => {
-  const { user } = await authenticate(request, env);
+  const { user, session } = await authenticate(request, env);
   const { workspace, stub } = await resolveWorkspace(env, slug);
   const role = await stub.roleFor(user.id);
   if (role === null) throw new HttpError(403, "not_a_member");
   if (role !== 20) throw new HttpError(403, "admin_required");
-  return { user, workspace, stub };
+  return { user, session, workspace, stub };
 };
 
 // Workspace labels
@@ -1094,7 +1148,10 @@ route("GET", INBOUND, async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
   if (!isId(params.projectId)) throw new HttpError(404, "not_found");
-  return json(unwrap(await stub.inboundHook(user.id, params.projectId)));
+  return json({
+    ...unwrap(await stub.inboundHook(user.id, params.projectId)),
+    takesEmail: Boolean(env.INBOUND_EMAIL_DOMAIN),
+  });
 });
 
 route("POST", INBOUND, async (request, env, params) => {
@@ -1103,7 +1160,11 @@ route("POST", INBOUND, async (request, env, params) => {
   if (!isId(params.projectId)) throw new HttpError(404, "not_found");
   const { token } = unwrap(await stub.createInboundHook(user.id, params.projectId));
   const origin = new URL(env.APP_ORIGIN).origin;
-  return json({ url: `${origin}/api/inbound/${workspace.id}/${params.projectId}/${token}` }, { status: 201 });
+  const email = env.INBOUND_EMAIL_DOMAIN && inboundAddress(env.INBOUND_EMAIL_DOMAIN, workspace.id, token);
+  return json(
+    { url: `${origin}/api/inbound/${workspace.id}/${params.projectId}/${token}`, email: email || null },
+    { status: 201 }
+  );
 });
 
 route("DELETE", INBOUND, async (request, env, params) => {
@@ -1116,7 +1177,9 @@ route("DELETE", INBOUND, async (request, env, params) => {
 
 /** The secret address itself: no sign-in, no Origin (called by Zapier, Make, Sentry, forms...). */
 route("POST", "/api/inbound/:workspaceId/:projectId/:token", async (request, env, params) => {
-  if (!isId(params.workspaceId) || !isId(params.projectId) || !/^[0-9a-f]{48}$/.test(params.token ?? "")) {
+  // Addresses made before email had 48 characters; they keep working.
+  const isToken = /^(?:[0-9a-f]{28}|[0-9a-f]{48})$/.test(params.token ?? "");
+  if (!isId(params.workspaceId) || !isId(params.projectId) || !isToken) {
     throw new HttpError(404, "not_found");
   }
   const input = await readJson<Record<string, unknown>>(request, MAX_HOOK_BYTES);
@@ -1236,9 +1299,11 @@ route("GET", "/api/workspaces/:slug/domains", async (request, env, params) => {
 });
 
 route("PUT", "/api/workspaces/:slug/domains", async (request, env, params) => {
-  const { user, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const { user, session, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
   const { domains } = await readJson<{ domains?: unknown }>(request);
-  const saved = unwrap(await authStub(env).setWorkspaceDomains(workspace.id, domains));
+  const saved = unwrap(
+    await authStub(env).setWorkspaceDomains(workspace.id, domains, provedEmail(session) ? user.email : null)
+  );
   await stub.recordSecurityEvent(user.id, "Changed approved email domains", saved.join(", ") || "none");
   return json({ domains: saved });
 });
@@ -1316,7 +1381,7 @@ route("POST", "/api/ownership/accept", async (request, env) => {
   return json(accepted);
 });
 
-/** Invites an address with no account yet; it joins the workspace when it signs up or signs in. */
+/** Invites an address with no account yet; it joins by signing up through the link, or once it is proved. */
 route("POST", "/api/workspaces/:slug/invites", async (request, env, params) => {
   const { user, workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
   const body = await readJson<{ email?: unknown; role?: unknown }>(request);
@@ -1745,7 +1810,7 @@ route("GET", "/api/workspaces/:slug/members", async (request, env, params) => {
 
 route("POST", "/api/workspaces/:slug/members", async (request, env, params) => {
   const { user } = await authenticate(request, env);
-  const { stub } = await resolveWorkspace(env, params.slug!);
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
   const body = await readJson<{ email?: unknown; role?: unknown; displayName?: unknown }>(request);
   // Check the actor before looking the address up, so non-admins cannot probe for accounts.
   const actorRole = await stub.roleFor(user.id);
@@ -1758,6 +1823,8 @@ route("POST", "/api/workspaces/:slug/members", async (request, env, params) => {
     : await authStub(env).findUserByEmail(email);
   if (!invitee) throw new HttpError(404, "user_not_found");
   const member = unwrap(await stub.addMember(user.id, asMember(invitee), body.role));
+  // An invitation still waiting would let them back in after being removed.
+  await authStub(env).deleteInvitation(workspace.id, email);
   return json({ member }, { status: 201 });
 });
 
@@ -1812,8 +1879,9 @@ route("POST", "/api/workspaces/:slug/files/upload-url", async (request, env, par
 route("GET", "/api/workspaces/:slug/files/download-url", async (request, env, params, url) => {
   const { user } = await authenticate(request, env);
   const { workspace, stub } = await resolveWorkspace(env, params.slug!);
-  unwrap(await stub.info(user.id));
-  return json(await presignDownload(env, { workspaceId: workspace.id, key: url.searchParams.get("key") }));
+  const key = url.searchParams.get("key") ?? "";
+  unwrap(await stub.canOpenFile(user.id, key));
+  return json(await presignDownload(env, { workspaceId: workspace.id, key }));
 });
 
 // Uploads a file through the app's own origin, so the storage bucket needs no CORS rule. The
@@ -1842,9 +1910,9 @@ route("PUT", "/api/workspaces/:slug/files/upload", async (request, env, params, 
 route("GET", "/api/workspaces/:slug/files/open", async (request, env, params, url) => {
   const { user } = await authenticate(request, env);
   const { workspace, stub } = await resolveWorkspace(env, params.slug!);
-  unwrap(await stub.info(user.id));
   const key = url.searchParams.get("key") ?? "";
   if (!key.startsWith(workspacePrefix(workspace.id)) || key.includes("..")) throw new HttpError(404, "not_found");
+  unwrap(await stub.canOpenFile(user.id, key));
   const file = await env.FILES.get(key);
   if (!file) throw new HttpError(404, "not_found");
   const name = key.split("/").at(-1) ?? "file";
@@ -2022,6 +2090,28 @@ route("GET", "/api/workspaces/:slug/ws", async (request, env, params) => {
 
 // REST API (v1)
 
+/**
+ * The row a REST v1 update or delete names, refused (404) unless it is in the path's project and,
+ * for a comment, on the path's work item. The sync engine then checks the caller's role on it.
+ */
+const restRowId = async (
+  stub: ReturnType<typeof workspaceStub>,
+  actorId: string,
+  entity: "comment" | "label" | "cycle" | "module",
+  params: Record<string, string>,
+  entityId: string | undefined
+) => {
+  const pid = await stub.resolveProjectId(actorId, params.projectId!);
+  if (!pid) throw new HttpError(404, "project_not_found");
+  let itemId: string | undefined;
+  if (entity === "comment") {
+    itemId = (await stub.resolveWorkItemId(pid, params.workItemId!)) ?? undefined;
+    if (!itemId) throw new HttpError(404, "work_item_not_found");
+  }
+  if (!entityId || !(await stub.restRowIn(entity, entityId, pid, itemId))) throw new HttpError(404, "not_found");
+  return entityId;
+};
+
 // Workspaces and auth info
 route("GET", "/api/v1/workspaces{/}?", async (request, env) => {
   const { user } = await authenticate(request, env);
@@ -2075,7 +2165,7 @@ route("GET", "/api/v1/workspaces/:slug/projects/:projectId{/}?", async (request,
 route("PATCH", "/api/v1/workspaces/:slug/projects/:projectId{/}?", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
-  const pid = await stub.resolveProjectId(params.projectId!);
+  const pid = await stub.resolveProjectId(user.id, params.projectId!);
   if (!pid) throw new HttpError(404, "project_not_found");
   const body = await readJson<Record<string, unknown>>(request);
   return json(unwrap(await stub.restSubmitOp(user.id, "project", "update", pid, body)));
@@ -2084,7 +2174,7 @@ route("PATCH", "/api/v1/workspaces/:slug/projects/:projectId{/}?", async (reques
 route("DELETE", "/api/v1/workspaces/:slug/projects/:projectId{/}?", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
-  const pid = await stub.resolveProjectId(params.projectId!);
+  const pid = await stub.resolveProjectId(user.id, params.projectId!);
   if (!pid) throw new HttpError(404, "project_not_found");
   return json(unwrap(await stub.restSubmitOp(user.id, "project", "delete", pid, {})));
 });
@@ -2099,7 +2189,7 @@ route("GET", "/api/v1/workspaces/:slug/projects/:projectId/members{/}?", async (
 route("POST", "/api/v1/workspaces/:slug/projects/:projectId/members{/}?", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
-  const projectId = await stub.resolveProjectId(params.projectId!);
+  const projectId = await stub.resolveProjectId(user.id, params.projectId!);
   if (!projectId) throw new HttpError(404, "project_not_found");
   const { user_id, role } = await readJson<{ user_id?: unknown; role?: unknown }>(request);
   const fields = { project_id: projectId, user_id, role: role ?? 15 };
@@ -2120,7 +2210,7 @@ for (const itemSegment of ["work-items", "issues"]) {
   route("POST", `/api/v1/workspaces/:slug/projects/:projectId/${itemSegment}{/}?`, async (request, env, params) => {
     const { user } = await authenticate(request, env);
     const { stub } = await resolveWorkspace(env, params.slug!);
-    const pid = await stub.resolveProjectId(params.projectId!);
+    const pid = await stub.resolveProjectId(user.id, params.projectId!);
     if (!pid) throw new HttpError(404, "project_not_found");
     const body = await readJson<Record<string, unknown>>(request);
     const id = crypto.randomUUID();
@@ -2144,7 +2234,7 @@ for (const itemSegment of ["work-items", "issues"]) {
     async (request, env, params) => {
       const { user } = await authenticate(request, env);
       const { stub } = await resolveWorkspace(env, params.slug!);
-      const pid = await stub.resolveProjectId(params.projectId!);
+      const pid = await stub.resolveProjectId(user.id, params.projectId!);
       if (!pid) throw new HttpError(404, "project_not_found");
       const itemId = await stub.resolveWorkItemId(pid, params.workItemId!);
       if (!itemId) throw new HttpError(404, "work_item_not_found");
@@ -2161,7 +2251,7 @@ for (const itemSegment of ["work-items", "issues"]) {
     async (request, env, params) => {
       const { user } = await authenticate(request, env);
       const { stub } = await resolveWorkspace(env, params.slug!);
-      const pid = await stub.resolveProjectId(params.projectId!);
+      const pid = await stub.resolveProjectId(user.id, params.projectId!);
       if (!pid) throw new HttpError(404, "project_not_found");
       const itemId = await stub.resolveWorkItemId(pid, params.workItemId!);
       if (!itemId) throw new HttpError(404, "work_item_not_found");
@@ -2186,7 +2276,7 @@ for (const itemSegment of ["work-items", "issues"]) {
     async (request, env, params) => {
       const { user } = await authenticate(request, env);
       const { stub } = await resolveWorkspace(env, params.slug!);
-      const pid = await stub.resolveProjectId(params.projectId!);
+      const pid = await stub.resolveProjectId(user.id, params.projectId!);
       if (!pid) throw new HttpError(404, "project_not_found");
       const itemId = await stub.resolveWorkItemId(pid, params.workItemId!);
       if (!itemId) throw new HttpError(404, "work_item_not_found");
@@ -2206,7 +2296,17 @@ for (const itemSegment of ["work-items", "issues"]) {
       const body = await readJson<Record<string, unknown>>(request);
       const fields = normalizeCommentFields(body, "");
       delete fields.work_item_id;
-      return json(unwrap(await stub.restSubmitOp(user.id, "comment", "update", params.commentId!, fields)));
+      return json(
+        unwrap(
+          await stub.restSubmitOp(
+            user.id,
+            "comment",
+            "update",
+            await restRowId(stub, user.id, "comment", params, params.commentId),
+            fields
+          )
+        )
+      );
     }
   );
 
@@ -2216,7 +2316,17 @@ for (const itemSegment of ["work-items", "issues"]) {
     async (request, env, params) => {
       const { user } = await authenticate(request, env);
       const { stub } = await resolveWorkspace(env, params.slug!);
-      return json(unwrap(await stub.restSubmitOp(user.id, "comment", "delete", params.commentId!, {})));
+      return json(
+        unwrap(
+          await stub.restSubmitOp(
+            user.id,
+            "comment",
+            "delete",
+            await restRowId(stub, user.id, "comment", params, params.commentId),
+            {}
+          )
+        )
+      );
     }
   );
 }
@@ -2230,7 +2340,7 @@ route("GET", "/api/v1/workspaces/:slug/projects/:projectId/states{/}?", async (r
 route("POST", "/api/v1/workspaces/:slug/projects/:projectId/states{/}?", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
-  const pid = await stub.resolveProjectId(params.projectId!);
+  const pid = await stub.resolveProjectId(user.id, params.projectId!);
   if (!pid) throw new HttpError(404, "project_not_found");
   const body = await readJson<Record<string, unknown>>(request);
   const id = crypto.randomUUID();
@@ -2248,7 +2358,7 @@ route("GET", "/api/v1/workspaces/:slug/projects/:projectId/labels{/}?", async (r
 route("POST", "/api/v1/workspaces/:slug/projects/:projectId/labels{/}?", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
-  const pid = await stub.resolveProjectId(params.projectId!);
+  const pid = await stub.resolveProjectId(user.id, params.projectId!);
   if (!pid) throw new HttpError(404, "project_not_found");
   const body = await readJson<Record<string, unknown>>(request);
   const id = crypto.randomUUID();
@@ -2260,13 +2370,33 @@ route("PATCH", "/api/v1/workspaces/:slug/projects/:projectId/labels/:labelId{/}?
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
   const body = await readJson<Record<string, unknown>>(request);
-  return json(unwrap(await stub.restSubmitOp(user.id, "label", "update", params.labelId!, body)));
+  return json(
+    unwrap(
+      await stub.restSubmitOp(
+        user.id,
+        "label",
+        "update",
+        await restRowId(stub, user.id, "label", params, params.labelId),
+        body
+      )
+    )
+  );
 });
 
 route("DELETE", "/api/v1/workspaces/:slug/projects/:projectId/labels/:labelId{/}?", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
-  return json(unwrap(await stub.restSubmitOp(user.id, "label", "delete", params.labelId!, {})));
+  return json(
+    unwrap(
+      await stub.restSubmitOp(
+        user.id,
+        "label",
+        "delete",
+        await restRowId(stub, user.id, "label", params, params.labelId),
+        {}
+      )
+    )
+  );
 });
 
 // Cycles
@@ -2279,7 +2409,7 @@ route("GET", "/api/v1/workspaces/:slug/projects/:projectId/cycles{/}?", async (r
 route("POST", "/api/v1/workspaces/:slug/projects/:projectId/cycles{/}?", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
-  const pid = await stub.resolveProjectId(params.projectId!);
+  const pid = await stub.resolveProjectId(user.id, params.projectId!);
   if (!pid) throw new HttpError(404, "project_not_found");
   const body = await readJson<Record<string, unknown>>(request);
   const id = crypto.randomUUID();
@@ -2291,13 +2421,33 @@ route("PATCH", "/api/v1/workspaces/:slug/projects/:projectId/cycles/:cycleId{/}?
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
   const body = await readJson<Record<string, unknown>>(request);
-  return json(unwrap(await stub.restSubmitOp(user.id, "cycle", "update", params.cycleId!, body)));
+  return json(
+    unwrap(
+      await stub.restSubmitOp(
+        user.id,
+        "cycle",
+        "update",
+        await restRowId(stub, user.id, "cycle", params, params.cycleId),
+        body
+      )
+    )
+  );
 });
 
 route("DELETE", "/api/v1/workspaces/:slug/projects/:projectId/cycles/:cycleId{/}?", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
-  return json(unwrap(await stub.restSubmitOp(user.id, "cycle", "delete", params.cycleId!, {})));
+  return json(
+    unwrap(
+      await stub.restSubmitOp(
+        user.id,
+        "cycle",
+        "delete",
+        await restRowId(stub, user.id, "cycle", params, params.cycleId),
+        {}
+      )
+    )
+  );
 });
 
 // Modules
@@ -2310,7 +2460,7 @@ route("GET", "/api/v1/workspaces/:slug/projects/:projectId/modules{/}?", async (
 route("POST", "/api/v1/workspaces/:slug/projects/:projectId/modules{/}?", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
-  const pid = await stub.resolveProjectId(params.projectId!);
+  const pid = await stub.resolveProjectId(user.id, params.projectId!);
   if (!pid) throw new HttpError(404, "project_not_found");
   const body = await readJson<Record<string, unknown>>(request);
   const id = crypto.randomUUID();
@@ -2322,13 +2472,33 @@ route("PATCH", "/api/v1/workspaces/:slug/projects/:projectId/modules/:moduleId{/
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
   const body = await readJson<Record<string, unknown>>(request);
-  return json(unwrap(await stub.restSubmitOp(user.id, "module", "update", params.moduleId!, body)));
+  return json(
+    unwrap(
+      await stub.restSubmitOp(
+        user.id,
+        "module",
+        "update",
+        await restRowId(stub, user.id, "module", params, params.moduleId),
+        body
+      )
+    )
+  );
 });
 
 route("DELETE", "/api/v1/workspaces/:slug/projects/:projectId/modules/:moduleId{/}?", async (request, env, params) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
-  return json(unwrap(await stub.restSubmitOp(user.id, "module", "delete", params.moduleId!, {})));
+  return json(
+    unwrap(
+      await stub.restSubmitOp(
+        user.id,
+        "module",
+        "delete",
+        await restRowId(stub, user.id, "module", params, params.moduleId),
+        {}
+      )
+    )
+  );
 });
 
 // Sign in with Incursion, for other apps (auth/oauth.ts)
@@ -2770,6 +2940,11 @@ export default {
     } catch (error) {
       return failed(error, env, url, ctx);
     }
+  },
+
+  // Mail to a project's address, from Cloudflare Email Routing.
+  async email(message, env) {
+    await receiveEmail(message, env);
   },
 
   // Hourly: usage and error checks; the restore test at 03:xx UTC (see src/ops/scheduled.ts).

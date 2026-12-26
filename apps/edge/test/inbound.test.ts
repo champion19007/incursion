@@ -40,7 +40,7 @@ describe("inbound webhooks", () => {
 
     expect((await call(path, { origin: null, body: {} })).status).toBe(400);
     expect(
-      (await call(path.replace(/[0-9a-f]{48}$/, "0".repeat(48)), { origin: null, body: { title: "x" } })).status
+      (await call(path.replace(/[0-9a-f]{28}$/, "0".repeat(28)), { origin: null, body: { title: "x" } })).status
     ).toBe(404);
     // Turning it off stops the old address.
     expect((await call(setup, { method: "DELETE", token: p.member.token })).status).toBe(204);

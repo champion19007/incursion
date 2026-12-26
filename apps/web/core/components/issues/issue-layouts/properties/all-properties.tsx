@@ -53,8 +53,10 @@ export interface IIssueProperties {
   isEpic?: boolean;
 }
 
-// The "x" that clears a date shows only on the row being pointed at.
-const CLEAR_ON_HOVER = "opacity-0 group-hover/list-block:opacity-100";
+// Shown only on the row or card being pointed at or holding the focus. Not opacity: a see-through "x"
+// would still take taps on a phone, where dates are cleared inside the date picker instead.
+const REVEAL =
+  "invisible group-focus-within/list-block:visible group-hover/list-block:visible group-focus-within/kanban-block:visible group-hover/kanban-block:visible";
 
 export const IssueProperties = observer(function IssueProperties(props: IIssueProperties) {
   const {
@@ -70,7 +72,14 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
   const displayProperties = chosenDisplayProperties ? shownProperties(chosenDisplayProperties, issue) : undefined;
   // List rows line up: labels first, then chips, then the date and the assignee in columns of their own.
   const isRow = activeLayout === "List";
-  const cell = (inRow: string) => (isRow ? `flex h-6 items-center ${inRow}` : "min-h-5");
+  const isCard = activeLayout === "Kanban";
+  const cell = (inRow: string) => (isRow ? `flex h-6 items-center ${inRow}` : "flex min-h-5 items-center");
+  // On a card the hidden "x" sits in the padding of the date, so it leaves almost no gap.
+  const clearIcon = cn(REVEAL, isCard && "-mr-1.5");
+  const countChip = cn(
+    "order-1 flex h-5 flex-shrink-0 items-center justify-center overflow-hidden rounded-sm",
+    isCard ? "gap-1 px-1.5" : "gap-2 border-[0.5px] border-strong px-2.5 py-1"
+  );
   // i18n
   const { t } = useTranslation();
   // store hooks
@@ -209,7 +218,37 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
     e.preventDefault();
   };
 
-  return (
+  const assignee = (
+    <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="assignee">
+      {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
+      <div
+        className={cn(
+          cell("order-3 min-w-8 justify-center"),
+          isCard && "shrink-0",
+          isCard && !issue.assignee_ids?.length && [REVEAL, "pointer-coarse:visible"]
+        )}
+        onFocus={handleEventPropagation}
+        onClick={handleEventPropagation}
+      >
+        <MemberDropdown
+          projectId={issue?.project_id}
+          value={issue?.assignee_ids}
+          onChange={handleAssignee}
+          disabled={isReadOnly}
+          multiple
+          buttonVariant={issue.assignee_ids?.length > 0 ? "transparent-without-text" : "transparent-without-text"}
+          buttonClassName={issue.assignee_ids?.length > 0 ? "hover:bg-transparent px-0" : ""}
+          showTooltip={issue?.assignee_ids?.length === 0}
+          placeholder={t("common.assignees")}
+          optionsClassName="z-10"
+          tooltipContent=""
+          renderByDefault={isMobile}
+        />
+      </div>
+    </WithDisplayPropertiesHOC>
+  );
+
+  const chips = (
     <div className={className}>
       <WorkItemBlockerBadges issue={issue} />
       {/* basic properties */}
@@ -270,7 +309,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             mergeDates
             buttonVariant={issue.start_date || issue.target_date ? "transparent-with-text" : "transparent-without-text"}
             buttonClassName={dueDateClass}
-            clearIconClassName={cn("text-primary!", isRow && CLEAR_ON_HOVER)}
+            clearIconClassName={cn("text-primary!", clearIcon)}
             disabled={isReadOnly}
             renderByDefault={isMobile}
             showTooltip
@@ -295,7 +334,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             placeholder={t("common.order_by.start_date")}
             icon={<StartDatePropertyIcon className="h-3 w-3 flex-shrink-0" />}
             buttonVariant={issue.start_date ? "transparent-with-text" : "transparent-without-text"}
-            clearIconClassName={isRow ? CLEAR_ON_HOVER : ""}
+            clearIconClassName={clearIcon}
             optionsClassName="z-10"
             disabled={isReadOnly}
             renderByDefault={isMobile}
@@ -321,7 +360,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             icon={<DueDatePropertyIcon className="h-3 w-3 shrink-0" />}
             buttonVariant={issue.target_date ? "transparent-with-text" : "transparent-without-text"}
             buttonClassName={dueDateClass}
-            clearIconClassName={cn("text-primary!", isRow && CLEAR_ON_HOVER)}
+            clearIconClassName={cn("text-primary!", clearIcon)}
             optionsClassName="z-10"
             disabled={isReadOnly}
             renderByDefault={isMobile}
@@ -331,30 +370,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         </div>
       </WithDisplayPropertiesHOC>
 
-      {/* assignee */}
-      <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="assignee">
-        {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-        <div
-          className={cell("order-3 min-w-8 justify-center")}
-          onFocus={handleEventPropagation}
-          onClick={handleEventPropagation}
-        >
-          <MemberDropdown
-            projectId={issue?.project_id}
-            value={issue?.assignee_ids}
-            onChange={handleAssignee}
-            disabled={isReadOnly}
-            multiple
-            buttonVariant={issue.assignee_ids?.length > 0 ? "transparent-without-text" : "transparent-without-text"}
-            buttonClassName={issue.assignee_ids?.length > 0 ? "hover:bg-transparent px-0" : ""}
-            showTooltip={issue?.assignee_ids?.length === 0}
-            placeholder={t("common.assignees")}
-            optionsClassName="z-10"
-            tooltipContent=""
-            renderByDefault={isMobile}
-          />
-        </div>
-      </WithDisplayPropertiesHOC>
+      {!isCard && assignee}
 
       <>
         {!isEpic && (
@@ -449,12 +465,9 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
                 e.preventDefault();
                 if (subIssueCount) redirectToIssueDetail();
               }}
-              className={cn(
-                "order-1 flex h-5 flex-shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm border-[0.5px] border-strong px-2.5 py-1",
-                {
-                  "cursor-pointer hover:bg-layer-1": subIssueCount,
-                }
-              )}
+              className={cn(countChip, {
+                "cursor-pointer hover:bg-layer-1": subIssueCount,
+              })}
             >
               <ListTree className="h-3 w-3 flex-shrink-0" strokeWidth={2} />
               <div className="text-caption-sm-regular">
@@ -478,11 +491,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
           renderByDefault={false}
         >
           {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-          <div
-            className="order-1 flex h-5 flex-shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm border-[0.5px] border-strong px-2.5 py-1"
-            onFocus={handleEventPropagation}
-            onClick={handleEventPropagation}
-          >
+          <div className={countChip} onFocus={handleEventPropagation} onClick={handleEventPropagation}>
             <Paperclip className="h-3 w-3 flex-shrink-0" strokeWidth={2} />
             <div className="text-caption-sm-regular">{issue.attachment_count}</div>
           </div>
@@ -502,11 +511,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
           renderByDefault={false}
         >
           {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-          <div
-            className="order-1 flex h-5 flex-shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm border-[0.5px] border-strong px-2.5 py-1"
-            onFocus={handleEventPropagation}
-            onClick={handleEventPropagation}
-          >
+          <div className={countChip} onFocus={handleEventPropagation} onClick={handleEventPropagation}>
             <LinkIcon className="h-3 w-3 flex-shrink-0" strokeWidth={2} />
             <div className="text-caption-sm-regular">{issue.link_count}</div>
           </div>
@@ -528,5 +533,15 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         />
       </WithDisplayPropertiesHOC>
     </div>
+  );
+
+  // On a card the avatar keeps one place, the bottom right corner, beside the properties and not among them.
+  return isCard ? (
+    <div className="flex items-end justify-between gap-2 pt-1.5 pointer-coarse:pt-0">
+      {chips}
+      {assignee}
+    </div>
+  ) : (
+    chips
   );
 });

@@ -8,14 +8,16 @@ import { useState } from "react";
 import useSWR from "swr";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { Loader } from "@plane/ui";
 import { isEdgeBackend } from "@/edge/config";
 
 type TJoinable = { workspaces: { id: string; slug: string; name: string }[]; emailProved: boolean };
 
-/** Workspace invites: workspaces that approved this person's email domain, to join without an invite. */
+/** Workspaces that approved this person's email domain, to join without an invite. */
 export function JoinByDomain() {
   const joinable = useSWR(isEdgeBackend ? "joinable-workspaces" : null, async () => {
     const response = await fetch("/api/users/me/joinable-workspaces", { credentials: "same-origin" });
+    if (!response.ok) throw new Error(String(response.status));
     return (await response.json()) as TJoinable;
   });
   const [joining, setJoining] = useState("");
@@ -37,10 +39,28 @@ export function JoinByDomain() {
   };
 
   const data = joinable.data;
-  if (!data || data.workspaces.length === 0) return null;
+  if (joinable.isLoading) return <Loader.Item height="96px" />;
+  if (!data)
+    return (
+      <p role="alert" className="text-13 text-secondary">
+        This could not be loaded.{" "}
+        <button type="button" className="underline hover:text-primary" onClick={() => void joinable.mutate()}>
+          Try again
+        </button>
+      </p>
+    );
+  if (data.workspaces.length === 0)
+    return (
+      <div className="rounded-md border border-subtle p-4">
+        <h2 className="text-14 font-medium text-primary">No workspaces to join yet</h2>
+        <p className="mt-1 text-13 leading-5 text-secondary">
+          Ask an admin to invite you by email, or to let your company&apos;s email addresses join.
+        </p>
+      </div>
+    );
   return (
-    <div className="flex w-full max-w-md flex-col gap-3 rounded-md border border-subtle p-4">
-      <h4 className="text-14 font-medium">Your company is on Incursion</h4>
+    <div className="flex w-full flex-col gap-3 rounded-md border border-subtle p-4">
+      <h2 className="text-14 font-medium text-primary">Your company is on Incursion</h2>
       {!data.emailProved && (
         <p className="text-12 text-secondary">
           To join, sign out and sign in again with an email link (or Google). That proves the address is yours.

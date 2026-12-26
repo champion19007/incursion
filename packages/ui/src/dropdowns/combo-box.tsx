@@ -48,7 +48,8 @@ const ComboDropDown = forwardRef(function ComboDropDown(props: Props, ref) {
 
   if (!shouldRender) {
     return (
-      <div ref={dropDownButtonRef} className="flex h-full items-center">
+      // Enter from the keyboard opens it too. After the click, as rendering replaces the button being clicked.
+      <div ref={dropDownButtonRef} className="flex h-full items-center" onClickCapture={() => setTimeout(onHover)}>
         {button}
       </div>
     );

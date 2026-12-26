@@ -187,7 +187,6 @@
       "swimlanes_label": "칸반 스윔레인",
       "blocked": "차단됨",
       "no_states_title": "워크플로 상태 추가",
-      "unassigned": "미배정",
       "drop_here": "여기에 카드를 놓으세요",
       "no_states_body": "보드를 사용하려면 프로젝트 설정에서 프로젝트 상태를 만드세요.",
       "no_cards_body": "필터를 조정하거나 작업 항목을 만들어 시작하세요."

@@ -187,7 +187,6 @@
       "swimlanes_label": "Couloirs Kanban",
       "blocked": "Bloqué",
       "no_states_title": "Ajouter un état de workflow",
-      "unassigned": "Non assigné",
       "drop_here": "Déposez une carte ici",
       "no_states_body": "Créez des états de projet dans les paramètres du projet pour utiliser le tableau.",
       "no_cards_body": "Ajustez les filtres ou créez un élément de travail pour commencer."

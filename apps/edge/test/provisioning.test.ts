@@ -4,7 +4,8 @@
 // Workspaces and accounts made by a trusted server (index.ts "Provisioning", auth-do.ts provisionUser).
 
 import { describe, expect, it } from "vitest";
-import { call, callJson, capturedMagicToken, createWorkspace, signup, uniqueEmail } from "./helpers";
+import { ROLE } from "../src/workspace/permissions";
+import { addMember, call, callJson, capturedMagicToken, createWorkspace, signup, uniqueEmail } from "./helpers";
 
 const KEY = "test-provisioning-key-0123456789abcdef";
 const withKey = (key = KEY) => ({ "x-provisioning-key": key });
@@ -147,7 +148,12 @@ describe("adding project members over the API", () => {
     const v1 = `/api/v1/workspaces/${workspace.slug}/projects`;
     await call(v1, { token: admin.token, body: { name: "Web", identifier: "WEB" } });
     const add = (token: string, user_id: unknown) => call(`${v1}/WEB/members`, { token, body: { user_id } });
-    expect((await add(outsider.token, outsider.id)).status).toBe(403);
+    // Outside the workspace: 404, so they can't learn which projects exist.
+    expect((await add(outsider.token, outsider.id)).status).toBe(404);
+    const member = await signup("projmember");
+    await addMember(workspace.slug, admin, member, ROLE.MEMBER);
+    // Inside it but not a project admin: may not add someone else.
+    expect((await add(member.token, outsider.id)).status).toBe(403);
     expect((await add(admin.token, outsider.id)).status).toBeGreaterThanOrEqual(400);
     expect((await add(admin.token, 7)).status).toBe(400);
   });

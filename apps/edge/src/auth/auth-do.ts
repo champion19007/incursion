@@ -1148,19 +1148,22 @@ export class AuthDO extends DurableObject<Env> {
     // Sending again is fine; filling a stranger's inbox is not.
     if (!this.allow(`invite:${input.email}`, 5, 24 * 60 * 60)) return fail(429, "too_many_requests");
     if (!this.takeMail()) return fail(503, "email_quota_exhausted");
-    this.sql.exec(
-      `INSERT INTO invitations (id, workspace_id, email, role, invited_by, created_at) VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT(workspace_id, email) DO UPDATE SET role = excluded.role, invited_by = excluded.invited_by, created_at = excluded.created_at`,
-      crypto.randomUUID(),
-      input.workspace.id,
-      input.email,
-      input.role,
-      input.invitedBy,
-      t
-    );
+    const { id } = this.sql
+      .exec<{ id: string }>(
+        `INSERT INTO invitations (id, workspace_id, email, role, invited_by, created_at) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(workspace_id, email) DO UPDATE SET role = excluded.role, invited_by = excluded.invited_by, created_at = excluded.created_at
+         RETURNING id`,
+        crypto.randomUUID(),
+        input.workspace.id,
+        input.email,
+        input.role,
+        input.invitedBy,
+        t
+      )
+      .one();
     const inviter = this.userById(input.invitedBy)?.display_name ?? "Someone";
     const site = new URL(input.appOrigin).origin;
-    const signUp = `${site}/sign-up?email=${encodeURIComponent(input.email)}`;
+    const signUp = `${site}/sign-up?email=${encodeURIComponent(input.email)}&invitation_id=${id}`;
     // The invitation stands either way; when no email goes out, the inviter shares the link.
     let emailSent = false;
     try {
@@ -1197,20 +1200,31 @@ export class AuthDO extends DurableObject<Env> {
     return changed > 0 ? ok(null) : fail(404, "not_found");
   }
 
-  async deleteInvitation(workspaceId: string, invitationId: string): Promise<boolean> {
+  async deleteInvitation(workspaceId: string, idOrEmail: string): Promise<boolean> {
     return (
       this.sql
-        .exec("DELETE FROM invitations WHERE workspace_id = ? AND id = ? RETURNING id", workspaceId, invitationId)
+        .exec(
+          "DELETE FROM invitations WHERE workspace_id = ? AND ? IN (id, email) RETURNING id",
+          workspaceId,
+          idOrEmail
+        )
         .toArray().length > 0
     );
   }
 
-  /** The invitations waiting for this address, removed as they are handed over to be accepted. */
-  async takeInvitations(email: string): Promise<TInvitation[]> {
+  /**
+   * The invitations waiting for this address, removed as they are handed over to be accepted. Until the
+   * account has proved the address (addressProved) that is only the one whose link was opened: its id is
+   * known to the invited inbox and the workspace's admins alone. The others keep waiting.
+   */
+  async takeInvitations(email: string, invitationId = ""): Promise<TInvitation[]> {
     return this.sql
       .exec<TInvitationRow>(
-        "DELETE FROM invitations WHERE email = ? RETURNING id, workspace_id, email, role, invited_by, created_at",
-        email
+        `DELETE FROM invitations
+         WHERE email = ? AND (id = ? OR email IN (SELECT email FROM users WHERE born_verified = 1))
+         RETURNING id, workspace_id, email, role, invited_by, created_at`,
+        email,
+        invitationId
       )
       .toArray()
       .map(toInvitation);
@@ -1815,8 +1829,15 @@ export class AuthDO extends DurableObject<Env> {
       .map((row) => row.domain);
   }
 
-  /** Replaces a workspace's approved domains (the caller checked the actor is an admin). */
-  async setWorkspaceDomains(workspaceId: string, input: unknown): Promise<TResult<string[]>> {
+  /**
+   * Replaces a workspace's approved domains (the caller checked the actor is an admin). Only the
+   * domain of the admin's own proved address can be added; domains approved before stay.
+   */
+  async setWorkspaceDomains(
+    workspaceId: string,
+    input: unknown,
+    provedAddress: string | null
+  ): Promise<TResult<string[]>> {
     if (!Array.isArray(input)) return fail(400, "domains_required");
     const domains = [...new Set(input.map((value) => String(value).trim().toLowerCase().replace(/^@/, "")))].filter(
       Boolean
@@ -1824,6 +1845,9 @@ export class AuthDO extends DurableObject<Env> {
     if (domains.length > MAX_DOMAINS) return fail(400, "too_many_domains");
     if (domains.some((domain) => !DOMAIN.test(domain))) return fail(400, "invalid_domain");
     if (domains.some((domain) => PUBLIC_EMAIL_DOMAINS.has(domain))) return fail(400, "public_email_domain");
+    const allowed = new Set(await this.workspaceDomains(workspaceId));
+    if (provedAddress) allowed.add(emailDomain(provedAddress));
+    if (domains.some((domain) => !allowed.has(domain))) return fail(403, "domain_not_proved");
     this.ctx.storage.transactionSync(() => {
       this.sql.exec("DELETE FROM workspace_domains WHERE workspace_id = ?", workspaceId);
       for (const domain of domains) {

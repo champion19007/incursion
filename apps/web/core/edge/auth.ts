@@ -24,13 +24,15 @@ export const edgeAuthRedirect = (
   mode: "sign-in" | "sign-up",
   email: string,
   nextPath: string | undefined,
-  errorCode: string | undefined
+  errorCode: string | undefined,
+  invitationId?: string | null
 ): string => {
   if (!errorCode) return nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
   const fallback =
     mode === "sign-in" ? EAuthErrorCodes.AUTHENTICATION_FAILED_SIGN_IN : EAuthErrorCodes.AUTHENTICATION_FAILED_SIGN_UP;
   const query = new URLSearchParams({ error_code: ERROR_CODES[errorCode] ?? fallback, email });
   if (nextPath) query.set("next_path", nextPath);
+  if (invitationId) query.set("invitation_id", invitationId);
   return `${mode === "sign-in" ? "/" : "/sign-up"}?${query.toString()}`;
 };
 
@@ -54,6 +56,8 @@ export const edgePasswordAuth = async (
   displayName?: string,
   code?: string
 ): Promise<string | undefined> => {
+  // From an invitation's link: the server joins that workspace.
+  const invitationId = new URLSearchParams(window.location.search).get("invitation_id");
   let errorCode: string | undefined;
   try {
     const response = await fetch(mode === "sign-in" ? "/api/auth/login" : "/api/auth/signup", {
@@ -65,6 +69,7 @@ export const edgePasswordAuth = async (
         password,
         code,
         ...(displayName?.trim() ? { displayName: displayName.trim() } : {}),
+        ...(invitationId ? { invitationId } : {}),
       }),
     });
     if (!response.ok) {
@@ -75,7 +80,7 @@ export const edgePasswordAuth = async (
     errorCode = "network";
   }
   if (errorCode === "two_factor_required" || (errorCode && code)) return errorCode;
-  window.location.assign(edgeAuthRedirect(mode, email, nextPath, errorCode));
+  window.location.assign(edgeAuthRedirect(mode, email, nextPath, errorCode, invitationId));
   return undefined;
 };
 

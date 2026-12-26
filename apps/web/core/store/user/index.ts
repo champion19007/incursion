@@ -44,7 +44,6 @@ export interface IUserStore {
   // actions
   fetchCurrentUser: () => Promise<IUser | undefined>;
   updateCurrentUser: (data: Partial<IUser>) => Promise<IUser | undefined>;
-  handleSetPassword: (csrfToken: string, data: { password: string }) => Promise<IUser | undefined>;
   deactivateAccount: () => Promise<void>;
   changePassword: (
     csrfToken: string,
@@ -95,7 +94,6 @@ export class UserStore implements IUserStore {
       // actions
       fetchCurrentUser: action,
       updateCurrentUser: action,
-      handleSetPassword: action,
       deactivateAccount: action,
       changePassword: action,
       reset: action,
@@ -181,32 +179,6 @@ export class UserStore implements IUserStore {
           if (this.data) set(this.data, userKey, currentUserData[userKey]);
         });
       }
-      runInAction(() => {
-        this.error = {
-          status: "user-update-error",
-          message: "Failed to update current user",
-        };
-      });
-      throw error;
-    }
-  };
-
-  /**
-   * @description update the user password
-   * @param data
-   * @returns {Promise<IUser>}
-   */
-  handleSetPassword = async (csrfToken: string, data: { password: string }): Promise<IUser | undefined> => {
-    const currentUserData = cloneDeep(this.data);
-    try {
-      if (currentUserData && currentUserData.is_password_autoset && this.data) {
-        const user = await this.authService.setPassword(csrfToken, { password: data.password });
-        set(this.data, ["is_password_autoset"], false);
-        return user;
-      }
-      return undefined;
-    } catch (error) {
-      if (this.data) set(this.data, ["is_password_autoset"], true);
       runInAction(() => {
         this.error = {
           status: "user-update-error",

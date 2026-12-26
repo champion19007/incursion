@@ -26,6 +26,7 @@
     "aws4fetch": "catalog:",
     "markdown-it": "catalog:",
     "openai": "catalog:",
+    "postal-mime": "catalog:",
     "yjs": "catalog:"
   },
   "devDependencies": {

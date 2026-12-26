@@ -187,7 +187,6 @@
       "swimlanes_label": "Lajur Kanban",
       "blocked": "Terblokir",
       "no_states_title": "Tambahkan status alur kerja",
-      "unassigned": "Belum ditugaskan",
       "drop_here": "Letakkan kartu di sini",
       "no_states_body": "Buat status proyek di pengaturan proyek untuk mulai menggunakan papan.",
       "no_cards_body": "Sesuaikan filter atau buat item kerja untuk memulai."

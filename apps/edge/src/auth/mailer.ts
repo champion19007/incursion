@@ -63,7 +63,13 @@ export const createMailer = (
         const response = await fetcher(RESEND_URL, {
           method: "POST",
           headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-          body: JSON.stringify({ from, to: [mail.to], subject: mail.subject, text: mail.text }),
+          body: JSON.stringify({
+            from,
+            to: [mail.to],
+            subject: mail.subject,
+            text: mail.text,
+            headers: { "Auto-Submitted": "auto-generated" },
+          }),
         });
         // The response body may echo the address; keep only the status in errors and logs.
         if (!response.ok) throw new MailDeliveryError(`resend responded ${response.status}`);

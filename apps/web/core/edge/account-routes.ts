@@ -8,6 +8,7 @@
 // preferences. Profile settings (theme, last workspace, onboarding)
 // are per-browser on edge for now.
 
+import { EAuthErrorCodes } from "@plane/constants";
 import { notFound, route, type TEdgeContext } from "./router";
 import { EdgeHttpError, type TEdgeMember, type TEdgeUser, type TEdgeWorkspace } from "./session";
 import { timezoneList } from "./timezones";
@@ -149,6 +150,22 @@ route("POST", "/auth/forgot-password", async (request, context) => {
   await context.api.requestSignInLink(email);
   return { message: "If that address has an account, a sign-in link is on its way." };
 });
+/** Settings > Security. The form reads the reason from an error code. */
+const PASSWORD_ERRORS: Record<string, EAuthErrorCodes> = {
+  current_password_required: EAuthErrorCodes.INCORRECT_OLD_PASSWORD,
+  weak_password: EAuthErrorCodes.INVALID_NEW_PASSWORD,
+};
+route("POST", "/auth/change-password", async (request, context) => {
+  const { new_password, old_password } = bodyOf(request.body);
+  try {
+    await context.api.setPassword(String(new_password ?? ""), old_password ? String(old_password) : undefined);
+  } catch (error) {
+    const code = error instanceof EdgeHttpError ? PASSWORD_ERRORS[String(error.data.error)] : undefined;
+    if (code) throw new EdgeHttpError(400, { error_code: code });
+    throw error;
+  }
+  return null;
+});
 route("GET", "/api/users/me/profile", async (_r, context) => profileOf(await context.api.me(), context));
 route("PATCH", "/api/users/me/profile", async (request, context) => {
   context.prefs.set("profile", { ...context.prefs.get<object>("profile"), ...bodyOf(request.body) });
@@ -234,7 +251,6 @@ const toWorkspace = (workspace: TEdgeWorkspace) => ({
 });
 
 route("GET", "/api/users/me/workspaces", async (_r, context) => (await context.api.workspaces()).map(toWorkspace));
-route("GET", "/api/users/me/workspaces/invitations", () => []);
 
 route("GET", "/api/workspaces/:slug", async (_r, context, { slug }) => {
   const workspace = (await context.api.workspaces()).find((w) => w.slug === slug) ?? notFound("workspace");
@@ -325,8 +341,8 @@ route("GET", "/api/workspaces/:slug/invitations", async (_r, context, { slug }) 
     responded_at: null,
     message: "",
     token: "",
-    // Signing up with this address joins the workspace, so the link works without email.
-    invite_link: `/sign-up?email=${encodeURIComponent(invitation.email)}`,
+    // Signing up through this link joins the workspace, so it works without email.
+    invite_link: `/sign-up?email=${encodeURIComponent(invitation.email)}&invitation_id=${invitation.id}`,
     created_at: new Date(invitation.createdAt * 1000).toISOString(),
     created_by: invitation.invitedBy,
     workspace: { id: workspace.id, name: workspace.name, slug: workspace.slug, logo_url: "" },
@@ -376,7 +392,7 @@ route("POST", "/api/workspaces/:slug/invitations", async (request, context, { sl
       error: `Could not add: ${failed.join(", ")}.`,
     });
   }
-  // The invitation stands; they join as soon as they sign up with that address.
+  // The invitation stands; they join as soon as they sign up through its link.
   if (notEmailed.length > 0) {
     return {
       email_not_sent: true,

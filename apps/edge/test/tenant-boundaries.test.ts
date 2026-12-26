@@ -59,4 +59,103 @@ describe("tenant boundaries", () => {
     expect((await call("/api/ownership/accept", { token: admin.token, body: { token } })).status).toBe(403);
     expect((await callJson<{ ownerId: string }>(path, { token: owner.token })).body.ownerId).toBe(owner.id);
   });
+
+  it("REST v1 writes tell someone outside the workspace nothing about which projects exist", async () => {
+    const p = await setupProject();
+    const stranger = await signup("rest-stranger");
+    const v1 = `/api/v1/workspaces/${p.workspace.slug}/projects`;
+    const statuses = async (path: (project: string) => string, method: string) =>
+      Promise.all(
+        ["ALP", "NOPE"].map(
+          async (project) => (await call(path(project), { method, token: stranger.token, body: { name: "x" } })).status
+        )
+      );
+    const pairs = await Promise.all(
+      (
+        [
+          [(project: string) => `${v1}/${project}`, "PATCH"],
+          [(project: string) => `${v1}/${project}/work-items`, "POST"],
+          [(project: string) => `${v1}/${project}/labels`, "POST"],
+          [(project: string) => `${v1}/${project}/members`, "POST"],
+        ] as const
+      ).map(([path, method]) => statuses(path, method))
+    );
+    for (const [real, missing] of pairs) expect(real).toBe(missing);
+  });
+
+  it("REST v1 updates refuse a row that is not in the project or work item of the path", async () => {
+    const p = await setupProject();
+    const v1 = `/api/v1/workspaces/${p.workspace.slug}/projects`;
+    const betaId = uuid();
+    expectCommitted(await p.run(p.member, op("project", "create", betaId, { name: "Beta", identifier: "BET" })));
+    const label = await callJson<{ id: string }>(`${v1}/ALP/labels`, {
+      token: p.member.token,
+      body: { name: "bug", color: "#ff0000" },
+    });
+    expect(label.status).toBe(201);
+    expect(
+      (await call(`${v1}/BET/labels/${label.body.id}`, { method: "PATCH", token: p.member.token, body: { name: "x" } }))
+        .status
+    ).toBe(404);
+    expect((await call(`${v1}/BET/labels/${label.body.id}`, { method: "DELETE", token: p.member.token })).status).toBe(
+      404
+    );
+
+    const { itemId } = await p.createItem(p.member);
+    const { itemId: otherItem } = await p.createItem(p.member);
+    const comment = await callJson<{ id: string }>(`${v1}/ALP/work-items/${itemId}/comments`, {
+      token: p.member.token,
+      body: { comment_html: "<p>hi</p>" },
+    });
+    expect(comment.status).toBe(201);
+    const wrongItem = `${v1}/ALP/work-items/${otherItem}/comments/${comment.body.id}`;
+    expect(
+      (await call(wrongItem, { method: "PATCH", token: p.member.token, body: { comment_html: "x" } })).status
+    ).toBe(404);
+    expect((await call(wrongItem, { method: "DELETE", token: p.member.token })).status).toBe(404);
+    // The right path still works.
+    const right = `${v1}/ALP/work-items/${itemId}/comments/${comment.body.id}`;
+    expect((await call(right, { method: "PATCH", token: p.member.token, body: { comment_html: "y" } })).status).toBe(
+      200
+    );
+  });
+
+  it("an attachment's file opens only for people who can see its work item", async () => {
+    const p = await setupProject();
+    const files = `/api/workspaces/${p.workspace.slug}/files`;
+    const upload = async (query: string) => {
+      const response = await call(`${files}/upload?name=notes.txt${query}`, {
+        method: "PUT",
+        raw: "secret notes",
+        token: p.member.token,
+        headers: { "content-type": "text/plain", "content-length": "12" },
+      });
+      return ((await response.json()) as { key: string }).key;
+    };
+    const key = await upload("");
+    const { itemId } = await p.createItem(p.member);
+    expectCommitted(
+      await p.run(
+        p.member,
+        op("work_item_attachment", "create", uuid(), {
+          work_item_id: itemId,
+          file_key: key,
+          name: "notes.txt",
+          size: 12,
+          content_type: "text/plain",
+        })
+      )
+    );
+    const open = (token: string, fileKey = key) => call(`${files}/open?key=${encodeURIComponent(fileKey)}`, { token });
+    const presign = (token: string) => call(`${files}/download-url?key=${encodeURIComponent(key)}`, { token });
+
+    expect((await open(p.member2.token)).status).toBe(200);
+    // A project guest who may see only their own items, and a workspace member outside the project.
+    const refused = await Promise.all([p.guest, p.outsider].flatMap((user) => [open(user.token), presign(user.token)]));
+    expect(refused.map((response) => response.status)).toEqual([404, 404, 404, 404]);
+    // A key with no attachment row is not served either (the daily clean-up removes those files).
+    expect((await open(p.member.token, await upload(""))).status).toBe(404);
+    // Images inside documents have no row; any member may open them, as before.
+    expect((await open(p.outsider.token, await upload("&kind=editor"))).status).toBe(200);
+  });
 });

@@ -514,6 +514,23 @@ export class WorkspaceDO extends DurableObject<Env> {
     this.deliver(committed);
   }
 
+  /**
+   * Whether this person may open a file of this workspace (index.ts has checked the key's prefix).
+   * Images inside documents have no row to follow, so any member may open them; every other file
+   * is an attachment and follows its work item's visibility.
+   */
+  async canOpenFile(actorId: string, key: string): Promise<TResult<null>> {
+    const check = canViewWorkspace(this.roleOf(actorId));
+    const workspace = this.workspace();
+    if (check) return denied(check);
+    if (!workspace) return fail(404, "workspace_not_found");
+    if (key.startsWith(`${workspacePrefix(workspace.id)}${EDITOR_FOLDER}`)) return ok(null);
+    const attachment = this.sql
+      .exec<{ work_item_id: string }>("SELECT work_item_id FROM work_item_attachments WHERE file_key = ?", key)
+      .toArray()[0];
+    return attachment && this.canSeeItem(actorId, attachment.work_item_id) ? ok(null) : fail(404, "not_found");
+  }
+
   async checkUpload(actorId: string): Promise<TResult<TWorkspaceRef>> {
     const check = canUploadFile(this.roleOf(actorId));
     const workspace = this.workspace();
@@ -684,7 +701,9 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   // REST API
 
-  async resolveProjectId(projectIdOrIdentifier: string): Promise<string | null> {
+  /** A project's id from its id or identifier; null for anyone outside the workspace, found or not. */
+  async resolveProjectId(actorId: string, projectIdOrIdentifier: string): Promise<string | null> {
+    if (this.roleOf(actorId) === null) return null;
     const project = this.sql
       .exec<{ id: string }>(
         "SELECT id FROM projects WHERE id = ? OR identifier = ? LIMIT 1",
@@ -714,6 +733,19 @@ export class WorkspaceDO extends DurableObject<Env> {
       )
       .toArray()[0];
     return byId ? String(byId.id) : null;
+  }
+
+  /** Whether a row is where a REST path puts it: in that project, and for a comment on that work item. */
+  async restRowIn(
+    entity: "comment" | "label" | "cycle" | "module",
+    entityId: string,
+    projectId: string,
+    workItemId?: string
+  ): Promise<boolean> {
+    const row = this.sql
+      .exec(`SELECT * FROM ${TABLE[entity]} WHERE id = ? AND project_id = ?`, entityId, projectId)
+      .toArray()[0];
+    return !!row && (workItemId === undefined || row.work_item_id === workItemId);
   }
 
   async restListProjects(actorId: string): Promise<TResult<TRow[]>> {
@@ -1033,16 +1065,23 @@ export class WorkspaceDO extends DurableObject<Env> {
    * workspace removes them from its projects.
    */
   hookOwner(integrationId: string): string | null {
+    return this.hookOf(integrationId)?.owner ?? null;
+  }
+
+  /** A connection whose maker is still an admin of its project. */
+  hookOf(integrationId: string): { owner: string; provider: string; repository: string } | null {
     const row = this.sql
       .exec(
-        `SELECT i.created_by FROM agile_integrations i JOIN project_members m
+        `SELECT i.created_by, i.provider, i.repository FROM agile_integrations i JOIN project_members m
            ON m.project_id = i.project_id AND m.user_id = i.created_by AND m.role = ?
          WHERE i.id = ?`,
         ROLE.ADMIN,
         integrationId
       )
       .toArray()[0];
-    return row ? String(row.created_by) : null;
+    return row
+      ? { owner: String(row.created_by), provider: String(row.provider), repository: String(row.repository) }
+      : null;
   }
 
   /** Applies a webhook the Worker has verified. The answer's body is JSON text. */
@@ -2056,7 +2095,8 @@ export class WorkspaceDO extends DurableObject<Env> {
   async createInboundHook(actorId: string, projectId: string): Promise<TResult<{ token: string }>> {
     if (projectRole(this.sql, actorId, projectId) !== ROLE.ADMIN && this.roleOf(actorId) !== ROLE.ADMIN)
       return fail(403, "admin_required");
-    const token = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join(
+    // 14 bytes: as long as fits in an email address beside the workspace's id (inbound-email.ts).
+    const token = Array.from(crypto.getRandomValues(new Uint8Array(14)), (b) => b.toString(16).padStart(2, "0")).join(
       ""
     );
     this.sql.exec(
@@ -2080,20 +2120,22 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   /**
    * A POST to the inbound address: a work item made as the address's creator, into intake when the
-   * project uses it (its admins are told). At most 60 an hour per project.
+   * project uses it (its admins are told). At most 60 an hour per project. An email passes null for
+   * the project: its address has room for the token only, which belongs to one project.
    */
   async receiveInbound(
-    projectId: string,
+    fromProject: string | null,
     token: string,
     input: Record<string, unknown>
   ): Promise<TResult<{ id: string; key: string }>> {
     const hook = this.sql
-      .exec<{ token_hash: string; created_by: string; window_start: number; window_count: number }>(
-        "SELECT token_hash, created_by, window_start, window_count FROM inbound_hooks WHERE project_id = ?",
-        projectId
+      .exec<{ project_id: string; created_by: string; window_start: number; window_count: number }>(
+        "SELECT project_id, created_by, window_start, window_count FROM inbound_hooks WHERE token_hash = ?",
+        await sha256Hex(token)
       )
       .toArray()[0];
-    if (!hook || hook.token_hash !== (await sha256Hex(token))) return fail(404, "not_found");
+    if (!hook || (fromProject !== null && hook.project_id !== fromProject)) return fail(404, "not_found");
+    const projectId = hook.project_id;
     const t = now();
     const fresh = t - hook.window_start >= 3600;
     if (!fresh && hook.window_count >= 60) return fail(429, "too_many_requests");
@@ -2136,7 +2178,10 @@ export class WorkspaceDO extends DurableObject<Env> {
       priority,
     });
     if (created.kind !== "committed") return fail(400, "work_item_refused");
-    if (project.inbox_view === 1) make("intake_item", crypto.randomUUID(), { work_item_id: itemId, source: "FORMS" });
+    if (project.inbox_view === 1) {
+      const source = fromProject === null ? "EMAIL" : "FORMS";
+      make("intake_item", crypto.randomUUID(), { work_item_id: itemId, source });
+    }
     this.sql.exec(
       "UPDATE inbound_hooks SET window_start = ?, window_count = ? WHERE project_id = ?",
       fresh ? t : hook.window_start,

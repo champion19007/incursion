@@ -1,14 +1,16 @@
 import { useTranslation } from "@plane/i18n";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { ChevronDown } from "lucide-react";
 import { API_BASE_URL } from "@plane/constants";
+import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { copyTextToClipboard } from "@plane/utils";
 import { BrandLogo, type TBrand } from "@/components/common/brand-logo";
 import { planningError } from "@/components/planning/styles";
 import { HOSTS } from "@/components/reviews/reviews";
 import { agileService } from "@/services/agile.service";
 import type { AgileConfiguration, AgileImportSummary, AgileItem } from "@/services/agile.service";
-import { RepositoryField } from "./repository-field";
+import { openApproval, RepositoryField, useRepositoryAccounts } from "./repository-field";
 // Its buttons and fields are styled here, wherever the panel is shown (Agile page, Workspace settings > Import).
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect style registration
 import "./workbench.css";
@@ -345,6 +347,32 @@ function ConnectionLogos({ provider }: { provider: string }) {
   return CONNECTIONS[provider]?.logos.map((brand) => <BrandLogo key={brand} brand={brand} className="size-7" />);
 }
 
+function CopyField({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-end gap-2">
+      <label className="qa-field min-w-0 flex-1">
+        {label}
+        <input
+          readOnly
+          className="qa-input font-mono"
+          value={value}
+          onFocus={(event) => event.currentTarget.select()}
+        />
+      </label>
+      <button
+        type="button"
+        className="qa-button"
+        aria-label={`Copy ${label}`}
+        onClick={() =>
+          void copyTextToClipboard(value).then(() => setToast({ type: TOAST_TYPE.SUCCESS, title: "Copied" }))
+        }
+      >
+        Copy
+      </button>
+    </div>
+  );
+}
+
 /** `only` shows one provider's connections and form, under the `name` of its card on the Integrations page. */
 export function AgileConnections({
   workspaceSlug,
@@ -360,10 +388,24 @@ export function AgileConnections({
   const [provider, setProvider] = useState(only ?? "github");
   const [repository, setRepository] = useState("");
   const [created, setCreated] = useState<{
+    id: string;
     secret: string | null;
     receiver_path: string | null;
     provider: string;
   } | null>(null);
+  const [added, setAdded] = useState(false);
+  // GitHub takes the webhook from us once the person approves it there; other hosts need it pasted in.
+  const accounts = useRepositoryAccounts(true);
+  const approvable = (host?: string) => host === "github" && Boolean(accounts.data?.github.available);
+  const approves = approvable(provider);
+  const waiting = approvable(created?.provider) && !added;
+  useEffect(() => {
+    const channel = new BroadcastChannel("webhook");
+    channel.addEventListener("message", () => setAdded(true));
+    return () => channel.close();
+  }, []);
+  const approval = (id: string) =>
+    `/api/auth/github/start?${new URLSearchParams({ purpose: "webhook", next_path: `/${workspaceSlug}/${id}` })}`;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const receiver = (path: string) => new URL(path, API_BASE_URL || window.location.origin).href;
@@ -374,6 +416,9 @@ export function AgileConnections({
     setBusy(true);
     setError("");
     setCreated(null);
+    setAdded(false);
+    // Opened by the click itself: a window opened after waiting for the server is blocked.
+    const approve = approves ? openApproval() : null;
     try {
       const connection = await agileService.createConnection(workspaceSlug, projectId, {
         provider,
@@ -382,10 +427,12 @@ export function AgileConnections({
           : { repository: repository.trim() }),
       });
       setCreated({ ...connection, provider });
+      approve?.location.replace(approval(connection.id));
       form.reset();
       setRepository("");
       await connections.mutate();
     } catch (cause) {
+      approve?.close();
       setError(planningError(cause));
     } finally {
       setBusy(false);
@@ -518,22 +565,34 @@ export function AgileConnections({
           )}
         </div>
         <button type="submit" disabled={busy} className="qa-button">
-          {t("agile.admin.add_connection")}
+          {approves ? "Connect" : t("agile.admin.add_connection")}
         </button>
+        {approves && (
+          <p className="text-12 leading-5 text-secondary">
+            GitHub asks you to approve, then Incursion adds the webhook for you and gives the access back at once.
+          </p>
+        )}
       </form>
-      {created?.secret && created.receiver_path && (
-        <div className="space-y-3 rounded border border-accent-subtle p-4">
-          <p className="font-medium">{t("agile.admin.configure_webhook")}</p>
-          <p className="text-12 break-all">{t("agile.admin.webhook_url", { url: receiver(created.receiver_path) })}</p>
-          <label className="qa-field">
-            {t("agile.admin.webhook_secret")}
-            <input
-              readOnly
-              className="qa-input font-mono"
-              value={created.secret}
-              onFocus={(event) => event.currentTarget.select()}
-            />
-          </label>
+      {created && added && (
+        <output className="block rounded border border-subtle p-4 text-13">
+          Connected. {t("agile.admin.steps_reference")}
+        </output>
+      )}
+      {created && waiting && (
+        <div className="space-y-2 rounded border border-subtle p-4 text-13">
+          <p>Approve it in the GitHub window to finish.</p>
+          <button type="button" className="qa-button" onClick={() => openApproval(approval(created.id))}>
+            Open GitHub again
+          </button>
+        </div>
+      )}
+      {created?.secret && created.receiver_path && !added && (
+        <details open={!waiting} className="space-y-3 rounded border border-accent-subtle p-4">
+          <summary className="cursor-pointer font-medium">
+            {waiting ? "Or add the webhook yourself" : t("agile.admin.configure_webhook")}
+          </summary>
+          <CopyField label="URL" value={receiver(created.receiver_path)} />
+          <CopyField label={t("agile.admin.webhook_secret")} value={created.secret} />
           <ol className="list-decimal space-y-1 pl-5 text-12">
             {[1, 2, 3].map((step) => (
               <li key={step}>{t(`agile.admin.steps_${created.provider}_${step}`)}</li>
@@ -544,7 +603,7 @@ export function AgileConnections({
           <button type="button" className="qa-button" onClick={() => setCreated(null)}>
             {t("agile.admin.done")}
           </button>
-        </div>
+        </details>
       )}
       {error && (
         <p role="alert" className="qa-blocked text-13">

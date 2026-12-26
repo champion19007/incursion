@@ -16,7 +16,7 @@ simulated by `wrangler dev`. No Cloudflare account, token or internet service is
 
 1. Install Node.js 22.18 or later, and pnpm 11 (`corepack enable` installs the version the
    repository names).
-2. From the repository root: `pnpm install`.
+2. From the repository root: `pnpm install`, then `pnpm turbo run build --filter="./packages/*"`.
 3. `pnpm --filter=edge dev:local`. The first run:
    - creates `apps/edge/.dev.vars` with a random local session secret (git-ignored);
    - builds the web app for the edge backend (a few minutes);
@@ -118,9 +118,11 @@ if GitHub has verified it; that address signs in the matching account, or create
 3. Deploy. The GitHub button appears once both are set.
 
 The same OAuth app lets people choose from their own repositories when they connect one to a project
-(**Connect GitHub**). It asks for the `repo` scope, the only one that lists private repositories. The names
+(**Choose from my repositories**). It asks for the `repo` scope, the only one that lists private repositories. The names
 are read once and kept sealed for that person, and the access is revoked straight away. An organization that
-restricts OAuth apps has to approve this one before its repositories are listed. Code:
+restricts OAuth apps has to approve this one before its repositories are listed. **Connect** then asks the
+same way, adds the project's webhook to the repository (only the repository's admins can) and revokes the
+access again; people can still add the webhook by hand. Code:
 `apps/edge/src/auth/repositories.ts`.
 
 ## GitLab sign-in
@@ -466,7 +468,8 @@ old owner stays an admin.
   workspace object for projects the person is in; CSV of completed work.
 - **Inbound webhook** (project settings, admins): a secret address that turns any JSON POST into a
   work item, in Intake when the project uses it (Zapier, Make, n8n, Sentry, forms). Up to 60 an hour
-  per project. Making a new address stops the old one.
+  per project. Making a new address stops the old one. With a domain for it, the project also gets an
+  email address: see "Email to work item" below.
 - **Chat notifications**: the Slack webhook setting also takes Discord webhook addresses and
   Microsoft Teams ones from its Workflows app. **Pull requests**: opening one that names a work item moves it to
   the project's first started state; merging moves it to done.
@@ -475,12 +478,57 @@ old owner stays an admin.
 - **Offline**: `public/sw.js` keeps the app shell and build files; account reads fall back to their
   last reply. To switch it off, deploy a `sw.js` that calls `self.registration.unregister()`.
 
+## Email to work item
+
+Mail sent to a project's secret address becomes a work item: the subject is the title, the text is the
+description, and its first line names the sender. It is the inbound webhook in another form: the same
+token, the same 60 an hour, made as the admin who created the address, in Intake when the project uses it.
+
+It is off, and the settings show no email address, until you do this once. You need a domain whose DNS is
+on Cloudflare, in the account that runs the Worker; a `workers.dev` address cannot receive email. Email
+Routing takes over the domain's MX records, so do not use a domain whose mailboxes are with another
+provider (Google Workspace, for example): Cloudflare refuses it with error 2008. Use a separate domain.
+
+1. Cloudflare dashboard, **Compute > Email Service > Email Routing > Onboard Domain**: choose the domain.
+   Skip this if it already uses Email Routing; its other addresses keep working.
+2. **Settings** of that domain there: turn on **Subaddressing**. Every project's address starts with `in+`,
+   and this sends them all to one rule.
+3. Deploy the Worker with this version (see "Deploy"), so that it can be chosen in the next step.
+4. **Routing Rules > Create routing rule**: pattern `in`, action **Send to a Worker**, Worker
+   `incursion-edge` (`incursion-edge-preview` for preview). No catch-all rule is needed.
+5. Add `"INBOUND_EMAIL_DOMAIN": "example.com"` (your domain) to that environment's `vars` in
+   `apps/edge/wrangler.jsonc`, and deploy again.
+6. In a project's settings, press **Create address** (or **Replace address**, which stops the old one), and
+   send an email to the address shown. If no item appears, look at the Email Routing activity log and the
+   Worker's logs.
+
+How it treats mail:
+
+- **The sender is not checked.** Anyone can write any From address, so it is shown and grants nothing. Who
+  knows the address can create items: if it leaks, replace it.
+- **HTML** is reduced to its words. **Attachments** are left out.
+- **Over 1 MB**, a wrong address, or more than 60 an hour: refused, and the sender gets a bounce saying why.
+- **Out-of-office replies, bounces and other automatic mail** (`Auto-Submitted`, `Precedence: bulk`) are
+  dropped without an answer. Tools that send such mail should post to the web address instead.
+- **Replies** to an email become new items; they are not added to the first one as comments.
+- On the Workers Free plan a large email can run out of CPU time (`EXCEEDED_CPU` in the logs) and be lost.
+
+**Test locally:** put `INBOUND_EMAIL_DOMAIN=example.com` in `apps/edge/.dev.vars`, start the app, create an
+address, save an email with its headers (`Message-ID` is required) as `mail.eml`, then:
+
+```sh
+curl 'http://127.0.0.1:8787/cdn-cgi/local/email' --url-query 'from=ann@example.com' \
+  --url-query 'to=<the address>' --data-binary @mail.eml
+```
+
 ## Approved email domains and sessions
 
 - **Workspace settings > Security** (admins): approved email domains. Someone whose address is at one
   can join from **Workspace invites** as a member, without an invitation, but only in a session that
   proved the address (signed in with an email link or Google; a password alone does not). Public
-  providers such as gmail.com are refused. Up to 10 domains.
+  providers such as gmail.com are refused. Up to 10 domains. An admin can add only the domain of their
+  own address, in a session that proved it the same way; domains already there can be kept or removed
+  by any admin.
 - **Profile > Security > Active sessions**: each person sees where they are signed in (browser and
   method) and can sign out one session or all others. Its live connections (board updates, open docs)
   are closed right away. Servers cache sessions for up to 30 seconds, so its other requests can keep

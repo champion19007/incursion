@@ -28,9 +28,12 @@ hurt a new person.
    the button is ready once there is a name, and Enter submits.
 5. **The app never asked for a name.** Create your account has an optional "Your name"; Google,
    GitHub and GitLab sign-ins already used the provider's name.
-6. **Invited people who don't use the link.** Nothing to change on this server: invitations are
-   joined at every sign-in, and a new account opens in its first workspace, so an invited person
-   lands in the workspace they were invited to.
+6. **Invited people who don't use the link.** Invitations are joined at every sign-in once the
+   address is proved (email link, Google, GitHub or GitLab), and a new account opens in its first
+   workspace, so an invited person lands in the workspace they were invited to. Someone who signs up
+   with a password and without the link does not join, since nobody checked the address is theirs:
+   the invitation waits until they sign in by one of those, or an admin invites them again, which
+   adds them at once.
 7. **Two logo screens in a row.** Signing out no longer resets the intro: the full 4-second version
    plays once per browser, the short one after that.
 8. **The first Home was empty, with a tour on top.** With no projects, Home shows "Create your

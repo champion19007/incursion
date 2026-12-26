@@ -35,6 +35,7 @@ export default defineConfig({
           VAPID_PRIVATE_KEY: d,
           PROVISIONING_KEY: "test-provisioning-key-0123456789abcdef",
           MAIL_MODE: "capture",
+          INBOUND_EMAIL_DOMAIN: "mail.example",
           PASSWORD_ITERATIONS: "1000",
           R2_ACCOUNT_ID: "test-account",
           R2_ACCESS_KEY_ID: "test-access-key",

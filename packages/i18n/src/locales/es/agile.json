@@ -187,7 +187,6 @@
       "swimlanes_label": "Carriles Kanban",
       "blocked": "Bloqueado",
       "no_states_title": "Añadir un estado de flujo de trabajo",
-      "unassigned": "Sin asignar",
       "drop_here": "Suelta una tarjeta aquí",
       "no_states_body": "Crea estados del proyecto en la configuración del proyecto para empezar a usar el tablero.",
       "no_cards_body": "Ajusta los filtros o crea un elemento de trabajo para empezar."

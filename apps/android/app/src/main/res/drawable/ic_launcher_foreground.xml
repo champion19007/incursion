@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark from apps/web/public/qwertyqas-icon.svg (an 80-unit drawing), centred in the 108dp
+     adaptive-icon canvas so it sits inside the safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.614"
+        android:scaleY="0.614"
+        android:translateX="22.69"
+        android:translateY="22.69">
+        <path
+            android:fillAlpha="0.45"
+            android:fillColor="#FFFFFF"
+            android:pathData="M69.23,24.68A34,34 0,1 1,24.68 69.23A33,33 0,0 0,69.23 24.68Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M12,40a28,28 0,1 0,56 0a28,28 0,1 0,-56 0z" />
+    </group>
+</vector>

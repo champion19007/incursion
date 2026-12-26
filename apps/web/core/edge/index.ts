@@ -15,7 +15,7 @@ import { createEdgeApi, createLocalPrefs, EdgeHttpError } from "./session";
 import { closeWorkerCopy, startWorker, wipeWorkerCopies, workerCopy } from "./worker-copy";
 
 export { isEdgeBackend } from "./config";
-export { edgePasswordAuth } from "./auth";
+export { edgePasswordAuth, twoFactorError } from "./auth";
 
 const READY_CHECK_MS = 20_000;
 

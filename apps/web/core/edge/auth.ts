@@ -36,14 +36,26 @@ export const edgeAuthRedirect = (
   return `${mode === "sign-in" ? "/" : "/sign-up"}?${query.toString()}`;
 };
 
-/** Signs in or up against the edge API and navigates. */
+/** What to say when a two-factor code, or turning two-factor sign-in on or off, is refused. */
+export const twoFactorError = (errorCode: string | undefined): string =>
+  ({
+    invalid_code: "That code isn't right. Each code works once, so wait for the next one and try again.",
+    too_many_attempts: "Too many wrong codes. Wait 15 minutes, then try again.",
+    current_password_required: "That password isn't right.",
+  })[errorCode ?? ""] ?? "Something went wrong. Please try again.";
+
+/**
+ * Signs in or up against the edge API and navigates. Stays on the page, and returns the error code, when the
+ * account needs a two-factor code or the one given was refused.
+ */
 export const edgePasswordAuth = async (
   mode: "sign-in" | "sign-up",
   email: string,
   password: string,
   nextPath?: string,
-  displayName?: string
-) => {
+  displayName?: string,
+  code?: string
+): Promise<string | undefined> => {
   // From an invitation's link: the server joins that workspace.
   const invitationId = new URLSearchParams(window.location.search).get("invitation_id");
   let errorCode: string | undefined;
@@ -55,6 +67,7 @@ export const edgePasswordAuth = async (
       body: JSON.stringify({
         email,
         password,
+        code,
         ...(displayName?.trim() ? { displayName: displayName.trim() } : {}),
         ...(invitationId ? { invitationId } : {}),
       }),
@@ -66,7 +79,9 @@ export const edgePasswordAuth = async (
   } catch {
     errorCode = "network";
   }
+  if (errorCode === "two_factor_required" || (errorCode && code)) return errorCode;
   window.location.assign(edgeAuthRedirect(mode, email, nextPath, errorCode, invitationId));
+  return undefined;
 };
 
 /** Signs out of edge. The caller reloads the page. */

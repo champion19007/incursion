@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import { describe, expect, it } from "vitest";
-import { edgeAuthRedirect } from "./auth";
+import { describe, expect, it, vi } from "vitest";
+import { edgeAuthRedirect, edgePasswordAuth } from "./auth";
 import { refreshPlan } from "./live-refresh";
 import { toComment, toFields, toWorkItem, WORK_ITEM_FIELDS } from "./mappers";
 
@@ -78,6 +78,30 @@ describe("edge sign-in redirects", () => {
     );
     // A second try after a mistake still joins the workspace.
     expect(edgeAuthRedirect("sign-up", "a@b.c", undefined, "weak_password", "inv-1")).toContain("&invitation_id=inv-1");
+  });
+});
+
+describe("edge sign-in with a two-factor code", () => {
+  const signIn = async (error: string | undefined, code?: string) => {
+    const assign = vi.fn();
+    const request = vi.fn(async (_url: string, _init: RequestInit) =>
+      error ? Response.json({ error }, { status: 400 }) : Response.json({})
+    );
+    vi.stubGlobal("window", { location: { assign } });
+    vi.stubGlobal("fetch", request);
+    const returned = await edgePasswordAuth("sign-in", "a@b.c", "pw", "/acme", undefined, code);
+    vi.unstubAllGlobals();
+    return { returned, went: assign.mock.calls[0]?.[0], sent: JSON.parse(String(request.mock.calls[0]?.[1].body)) };
+  };
+
+  it("stays on the page to ask for a code, and after a refused one", async () => {
+    expect(await signIn("two_factor_required")).toMatchObject({ returned: "two_factor_required", went: undefined });
+    expect(await signIn("invalid_code", "123456")).toMatchObject({ returned: "invalid_code", went: undefined });
+  });
+
+  it("sends the code and goes on once it is right", async () => {
+    const { returned, went, sent } = await signIn(undefined, "123456");
+    expect([returned, went, sent.code]).toEqual([undefined, "/acme", "123456"]);
   });
 });
 

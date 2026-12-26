@@ -5,7 +5,7 @@
  */
 
 import type { LucideIcon } from "lucide-react";
-import { FileStack, LayoutGrid, Rows3, Users, Zap } from "lucide-react";
+import { FileStack, LayoutGrid, Rows3, Timer, Users, Zap } from "lucide-react";
 import type { ISvgIcons } from "@plane/propel/icons";
 import { EstimatePropertyIcon, LabelPropertyIcon, StatePropertyIcon } from "@plane/propel/icons";
 import type { TProjectSettingsTabs } from "@plane/types";
@@ -22,4 +22,5 @@ export const PROJECT_SETTINGS_ICONS: Record<TProjectSettingsTabs, LucideIcon | R
   estimates: EstimatePropertyIcon,
   automations: Zap,
   templates: FileStack,
+  slas: Timer,
 };

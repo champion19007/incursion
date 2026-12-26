@@ -50,6 +50,8 @@ export interface IPartialProject {
 export interface IProject extends IPartialProject {
   /** Due dates within this many days show as "due soon" (edge backend; 0 turns it off). */
   due_soon_days?: number;
+  /** Hours per priority before a work item misses its SLA; a priority left out has none. */
+  sla_hours?: Partial<Record<"urgent" | "high" | "medium" | "low", number>>;
   archive_in?: number;
   close_in?: number;
   // only for uploading the cover image

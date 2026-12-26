@@ -1660,6 +1660,14 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 63,
+    name: "Incursion Pro settings",
+    up: (sql) => {
+      // Workspace-wide roles, approval steps, and what the plan includes (sync/pro-rules.ts), as JSON.
+      sql.exec("CREATE TABLE pro_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;");
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

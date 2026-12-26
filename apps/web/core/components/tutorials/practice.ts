@@ -70,6 +70,7 @@ export const PRACTICE_WORK_ITEMS: TLesson[] = [
     steps: [
       "<strong>States and workflows</strong> and <strong>Labels</strong> for how your team works.",
       "<strong>Estimates</strong> for points or hours, and <strong>Templates</strong> for work you repeat.",
+      "<strong>SLAs</strong> to promise how soon urgent work gets done.",
       "<strong>Features</strong> turns cycles, modules, pages, intake and more on or off.",
     ],
   },

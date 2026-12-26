@@ -132,8 +132,8 @@ There are also list, calendar, table and timeline layouts, saved views, reports,
 - **Anything that can send JSON:** each project can have a secret address that turns a request into a task.
 - **Your old tracker:** bring your work in from another tracker, a CSV file or GitHub issues.
 
-Everything above is in this repository. Paid extras, such as an AI project manager and single sign-on, come
-from a separate service called Incursion Pro.
+Everything above is in this repository. Paid extras, such as single sign-on, an audit log and
+approval steps, need a plan from a separate service called Incursion Pro.
 
 <a id="try-it-in-two-minutes"></a>
 

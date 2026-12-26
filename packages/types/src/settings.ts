@@ -17,6 +17,9 @@ export type TWorkspaceSettingsTabs =
   | "webhooks"
   | "security"
   | "imports"
+  | "audit-log"
+  | "plan"
+  | "roles"
   | "labels"
   | "workflows"
   | "integrations";
@@ -37,6 +40,7 @@ export type TProjectSettingsTabs =
   | "sections"
   | "estimates"
   | "templates"
+  | "slas"
   | "automations";
 export type TProjectSettingsItem = {
   key: TProjectSettingsTabs;

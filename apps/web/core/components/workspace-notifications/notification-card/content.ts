@@ -15,6 +15,8 @@ export const ADDITIONAL_NOTIFICATION_CONTENT_MAP: TNotificationContentMap = {
     value: newValue,
     showConnector: false,
   }),
+  // "Ann asks approval for Done" (Project settings > States, approval steps).
+  approval: ({ newValue }) => ({ action: "asks approval for", value: newValue, showConnector: false }),
 };
 
 // Fallback action renderer for fields not in the map

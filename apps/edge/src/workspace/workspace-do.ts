@@ -513,6 +513,23 @@ export class WorkspaceDO extends DurableObject<Env> {
     this.deliver(committed);
   }
 
+  /**
+   * Whether this person may open a file of this workspace (index.ts has checked the key's prefix).
+   * Images inside documents have no row to follow, so any member may open them; every other file
+   * is an attachment and follows its work item's visibility.
+   */
+  async canOpenFile(actorId: string, key: string): Promise<TResult<null>> {
+    const check = canViewWorkspace(this.roleOf(actorId));
+    const workspace = this.workspace();
+    if (check) return denied(check);
+    if (!workspace) return fail(404, "workspace_not_found");
+    if (key.startsWith(`${workspacePrefix(workspace.id)}${EDITOR_FOLDER}`)) return ok(null);
+    const attachment = this.sql
+      .exec<{ work_item_id: string }>("SELECT work_item_id FROM work_item_attachments WHERE file_key = ?", key)
+      .toArray()[0];
+    return attachment && this.canSeeItem(actorId, attachment.work_item_id) ? ok(null) : fail(404, "not_found");
+  }
+
   async checkUpload(actorId: string): Promise<TResult<TWorkspaceRef>> {
     const check = canUploadFile(this.roleOf(actorId));
     const workspace = this.workspace();
@@ -683,7 +700,9 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   // REST API
 
-  async resolveProjectId(projectIdOrIdentifier: string): Promise<string | null> {
+  /** A project's id from its id or identifier; null for anyone outside the workspace, found or not. */
+  async resolveProjectId(actorId: string, projectIdOrIdentifier: string): Promise<string | null> {
+    if (this.roleOf(actorId) === null) return null;
     const project = this.sql
       .exec<{ id: string }>(
         "SELECT id FROM projects WHERE id = ? OR identifier = ? LIMIT 1",
@@ -713,6 +732,19 @@ export class WorkspaceDO extends DurableObject<Env> {
       )
       .toArray()[0];
     return byId ? String(byId.id) : null;
+  }
+
+  /** Whether a row is where a REST path puts it: in that project, and for a comment on that work item. */
+  async restRowIn(
+    entity: "comment" | "label" | "cycle" | "module",
+    entityId: string,
+    projectId: string,
+    workItemId?: string
+  ): Promise<boolean> {
+    const row = this.sql
+      .exec(`SELECT * FROM ${TABLE[entity]} WHERE id = ? AND project_id = ?`, entityId, projectId)
+      .toArray()[0];
+    return !!row && (workItemId === undefined || row.work_item_id === workItemId);
   }
 
   async restListProjects(actorId: string): Promise<TResult<TRow[]>> {

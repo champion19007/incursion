@@ -38,7 +38,7 @@ Each has a failing-first test in `apps/edge/test/tenant-boundaries.test.ts`. SCI
 
 ## Every route
 
-✅ checked and holds · ⚠️ low finding, not fixed (see notes) · 🔧 fixed here · — not applicable.
+✅ checked and holds · 🔧 fixed · — not applicable.
 "DO" = the `WorkspaceDO` method checks it; "route" = `index.ts` checks it.
 
 ### Public and sign-in
@@ -78,7 +78,7 @@ Each has a failing-first test in `apps/edge/test/tenant-boundaries.test.ts`. SCI
 | `POST /api/workspaces/:slug/leave`                                         | any              | DO                                                                                                                          | member; not the last admin                             | —                                                           | ✅      |
 | `POST/GET/PATCH/DELETE /api/workspaces/:slug/invites…`                     | any              | `requireWorkspaceAdmin`                                                                                                     | admin                                                  | AuthDO filters invitations by `workspace_id`                | ✅      |
 | `GET /api/users/me/joinable-workspaces`, `POST /api/workspaces/:slug/join` | session for join | AuthDO `canJoinByDomain`                                                                                                    | proved email + approved domain                         | —                                                           | ✅      |
-| `GET/PUT /api/workspaces/:slug/domains`                                    | any              | `requireWorkspaceAdmin`                                                                                                     | admin                                                  | —                                                           | ⚠️ A    |
+| `GET/PUT /api/workspaces/:slug/domains`                                    | any              | `requireWorkspaceAdmin`                                                                                                     | admin                                                  | —                                                           | 🔧 A    |
 | `GET/POST/DELETE /api/workspaces/:slug/ownership`                          | any              | `requireWorkspaceAdmin` + AuthDO owner check                                                                                | owner (admin) to offer/cancel; new owner must be admin | —                                                           | ✅      |
 | `POST /api/ownership/accept`                                               | any              | from the token                                                                                                              | token's account, still an admin                        | —                                                           | 🔧 3    |
 | `GET/POST /api/workspaces/:slug/labels/everywhere`                         | any              | `requireWorkspaceAdmin`                                                                                                     | admin                                                  | —                                                           | ✅      |
@@ -106,20 +106,20 @@ Each has a failing-first test in `apps/edge/test/tenant-boundaries.test.ts`. SCI
 
 ### Files
 
-| Route                                            | Auth                               | Workspace        | Role                 | IDs / keys                                         | Verdict |
-| ------------------------------------------------ | ---------------------------------- | ---------------- | -------------------- | -------------------------------------------------- | ------- |
-| `POST …/files/upload-url`, `PUT …/files/upload`  | any                                | DO `checkUpload` | member+ (not guests) | server-chosen key under `ws/<id>/`                 | ✅      |
-| `GET …/files/download-url`, `GET …/files/open`   | any                                | DO `info`        | member               | key must start with `ws/<this id>/`                | ⚠️ B    |
-| `GET /api/assets/v2/workspaces/:slug/…/:assetId` | any                                | DO `info`        | member               | decoded key must start with `ws/<this id>/editor/` | ✅      |
-| `GET /api/exports/:workspaceId/:token`           | 32-hex token from the export email | from the address | —                    | expires after 7 days                               | ✅      |
+| Route                                            | Auth                               | Workspace        | Role                                   | IDs / keys                                         | Verdict |
+| ------------------------------------------------ | ---------------------------------- | ---------------- | -------------------------------------- | -------------------------------------------------- | ------- |
+| `POST …/files/upload-url`, `PUT …/files/upload`  | any                                | DO `checkUpload` | member+ (not guests)                   | server-chosen key under `ws/<id>/`                 | ✅      |
+| `GET …/files/download-url`, `GET …/files/open`   | any                                | DO `canOpenFile` | member; attachments as their work item | key must start with `ws/<this id>/`                | 🔧 B    |
+| `GET /api/assets/v2/workspaces/:slug/…/:assetId` | any                                | DO `info`        | member                                 | decoded key must start with `ws/<this id>/editor/` | ✅      |
+| `GET /api/exports/:workspaceId/:token`           | 32-hex token from the export email | from the address | —                                      | expires after 7 days                               | ✅      |
 
 ### REST v1 and MCP
 
 | Route                                                                                                                          | Auth                                             | Workspace                                                                              | Role                                                                                                                                                             | IDs / keys                                                                   | Verdict                                            |
 | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------- |
 | `GET /api/v1/…/projects[/:id]`, `/work-items`, `/issues`, `/comments`, `/states`, `/labels`, `/cycles`, `/modules`, `/members` | any (API tokens too)                             | `rest.ts` re-reads `roleOf`                                                            | member; project visibility; guests see only their own items unless allowed                                                                                       | item looked up within the project                                            | ✅                                                 |
-| `POST/PATCH/DELETE` on the same                                                                                                | any                                              | `restSubmitOp` → sync engine                                                           | per entity (`model.ts`)                                                                                                                                          | `resolveProjectId` / `resolveWorkItemId` run first                           | ⚠️ C                                               |
-| `PATCH/DELETE …/comments/:id`, `…/labels/:id`, `…/cycles/:id`, `…/modules/:id`                                                 | any                                              | sync engine                                                                            | per entity, against the row's own project                                                                                                                        | the `:projectId` / `:workItemId` in the path is not compared with the row's  | ⚠️ D                                               |
+| `POST/PATCH/DELETE` on the same                                                                                                | any                                              | `restSubmitOp` → sync engine                                                           | per entity (`model.ts`)                                                                                                                                          | `resolveProjectId` finds nothing for non-members                             | 🔧 C                                               |
+| `PATCH/DELETE …/comments/:id`, `…/labels/:id`, `…/cycles/:id`, `…/modules/:id`                                                 | any                                              | sync engine                                                                            | per entity, against the row's own project                                                                                                                        | `restRowId`: the row must be in the path's project (and work item)           | 🔧 D                                               |
 | `POST /api/v1/mcp`, `POST /api/v1/mcp/readonly`                                                                                | any (API tokens, and tools signed in with OAuth) | `mcp/handler.ts` resolves `workspace_slug`; reads in `mcp-queries.ts` re-read `roleOf` | as the app: reads check project visibility, guests see only their own items unless allowed; writes per entity (`model.ts`); initiatives and goals not for guests | items, pages and goals are looked up, then checked against their own project | ✅ (refusals per tool in `test/mcp-tools.test.ts`) |
 
 ### Public pages
@@ -135,22 +135,26 @@ Each has a failing-first test in `apps/edge/test/tenant-boundaries.test.ts`. SCI
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------- | -------------- | --------------------------------------------------------- | ------- |
 | `/api/admin/workspaces/:slug/backup`, `/backups`, `/restore`; `/api/admin/auth/backup`, `/restore`; `/restore-test`, `/alerts/test`, `/feedback`, `/safety-nets`, `/discover/:anchor` | session only (`requireInstanceAdmin`; API tokens refused) | by slug, on purpose: operators act on any workspace | instance admin | backup keys built from the resolved id and a checked date | ✅      |
 
-## Low findings, not fixed
+## Low findings, fixed later
 
-- **A. Approved domains are not verified.** An admin can approve any domain (even `gmail.com`).
-  Joining still needs the person to prove their own address and choose to join, so this does not
-  cross into another workspace, but it is worth a DNS check before cloud teams rely on it.
-- **B. Files are workspace-wide.** Any member (guests too) who has a file's key can open it, even
-  if it is attached to a project they cannot see. Keys contain a random UUID and only reach the
-  people who can see the record, so this is within a workspace, not across workspaces.
-- **C. Existence before membership in REST v1 writes.** `PATCH/DELETE /api/v1/workspaces/:slug/
-  projects/:projectId[/work-items/:id]` and the `POST`s under a project look the project and item
-  up before checking membership. Someone outside the workspace learns whether an identifier (for
-  example `SEC`) or an item number exists (404 vs 403), but nothing else. A workspace slug's
-  existence is visible on every route (404 `workspace_not_found`), which is accepted.
-- **D. Path ids not compared on REST v1 updates of comments, labels, cycles and modules.** The
-  sync engine authorizes the row against its own project, so the caller still needs the right
-  role there; the path's project id is just not checked to match. Within a workspace only.
+Tests for A are in `apps/edge/test/domains-sessions.test.ts`; the rest are in
+`apps/edge/test/tenant-boundaries.test.ts`.
+
+- **A. Approved domains were not verified.** An admin could approve any company's domain, and people
+  there would see the workspace and could join it. An admin can now add only the domain of their own
+  address, in a session that proved it (email link, Google or SSO). Domains approved before this rule
+  stay until an admin removes them.
+- **B. Files were workspace-wide.** Any member (guests too) who had a file's key could open it, even
+  if it was attached to a project they cannot see. `canOpenFile` now follows the attachment's work
+  item, and a file attached to nothing is not served. Images inside documents have no row to follow,
+  so any member who has the key can still open them.
+- **C. Existence before membership in REST v1 writes.** Someone outside the workspace could learn
+  whether a project identifier (for example `SEC`) or an item number exists (404 vs 403).
+  `resolveProjectId` now finds nothing for them. A workspace slug's existence is still visible on
+  every route (404 `workspace_not_found`), which is accepted.
+- **D. Path ids not compared on REST v1 updates of comments, labels, cycles and modules.**
+  `restRowId` now answers 404 unless the row is in the path's project and, for a comment, on the
+  path's work item.
 
 ## Not checked
 

@@ -406,4 +406,32 @@ export const AUTH_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 21,
+    name: "apps signed in with OAuth",
+    up: (sql) => {
+      // An app a person approved (oauth.ts) is a token of theirs with client_id set. Its token is replaced
+      // on every refresh; the refresh token before the current one still works for a moment
+      // (refreshed_at), because an answer can get lost on the way.
+      sql.exec(`
+        ALTER TABLE api_tokens ADD COLUMN client_id TEXT;
+        ALTER TABLE api_tokens ADD COLUMN scope TEXT;
+        ALTER TABLE api_tokens ADD COLUMN refresh_hash TEXT;
+        ALTER TABLE api_tokens ADD COLUMN last_refresh_hash TEXT;
+        ALTER TABLE api_tokens ADD COLUMN refreshed_at INTEGER;
+
+        -- An approval on its way to the app, exchanged once for a token.
+        CREATE TABLE oauth_codes (
+          code_hash TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          client_id TEXT NOT NULL,
+          client_name TEXT NOT NULL,
+          redirect_uri TEXT NOT NULL,
+          challenge TEXT NOT NULL,
+          scope TEXT NOT NULL,
+          expires_at INTEGER NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];

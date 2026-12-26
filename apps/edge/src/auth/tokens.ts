@@ -39,6 +39,10 @@ export const sha256Hex = async (value: string) =>
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
 
+/** The PKCE S256 challenge of a verifier (RFC 7636). */
+export const pkceChallenge = async (verifier: string) =>
+  base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(verifier))));
+
 const hmacKey = (secret: string) => {
   if (!secret || secret.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters");
   return crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [

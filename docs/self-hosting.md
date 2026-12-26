@@ -64,6 +64,9 @@ All settings are in `/opt/incursion/.env`, described in
 - Google, GitHub or GitLab sign-in: the `*_CLIENT_ID` and `*_CLIENT_SECRET` pairs.
   Their callback URLs are `APP_ORIGIN` + `/api/auth/google/callback`, `/api/auth/github/callback`
   and `/api/auth/gitlab/callback`.
+- Slack and Discord channels connected with one approval, instead of a pasted address: the
+  `SLACK_CLIENT_*` and `DISCORD_CLIENT_*` pairs, with the callback URLs `APP_ORIGIN` +
+  `/api/connect/slack/callback` and `/api/connect/discord/callback`.
 
 `SESSION_SECRET` and the two RSA keys are created on first start and kept in the data volume
 (`/data/secrets`), so they are in every backup. Keep backups private.

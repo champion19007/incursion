@@ -134,6 +134,23 @@ signs someone in only once GitLab has confirmed that address. Code: `apps/edge/s
    secret yourself: `pnpm --filter=edge exec wrangler secret put GITLAB_OAUTH_CLIENT_SECRET --env <env>`.
 3. Deploy. The GitLab button appears once both are set.
 
+## Slack and Discord channels in one approval
+
+Optional. Without it, people paste a channel's webhook address, as before. With it, the Integrations
+page has a Connect button: the person picks a channel at Slack or Discord and approves.
+
+1. Slack: create an app at <https://api.slack.com/apps>, and under **OAuth & Permissions** add the
+   redirect URL `<your address>/api/connect/slack/callback` and the bot scope `incoming-webhook`. To
+   offer it to other Slack workspaces, turn on public distribution.
+2. Discord: create an application at <https://discord.com/developers/applications>, and under **OAuth2**
+   add the redirect `<your address>/api/connect/discord/callback`.
+3. Put the client IDs in `wrangler.jsonc` as `SLACK_CLIENT_ID` and `DISCORD_CLIENT_ID`, then store the
+   secrets yourself: `pnpm --filter=edge exec wrangler secret put SLACK_CLIENT_SECRET --env <env>`, and
+   `DISCORD_CLIENT_SECRET`.
+
+`SLACK_APP_URL` is separate: the install address of a Slack app that works with your server. When it is
+set, the Integrations page shows it.
+
 ## Google, GitHub and GitLab sign-in on your own computer
 
 `pnpm --filter=edge dev:local` shows all three buttons, and a button without keys opens a page that says

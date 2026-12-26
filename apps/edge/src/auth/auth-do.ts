@@ -3,6 +3,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "../env";
+import type { TDigest } from "../workspace/email-digest";
 import { defaultDeps, sendAlert } from "../ops/alerts";
 import {
   authBackupKey,
@@ -17,9 +18,11 @@ import {
 import { R2_CEILINGS, type TR2WriteKind } from "../r2";
 import { fail, migrate, ok, type TResult } from "../sql";
 import { seal, unseal } from "../seal";
+import { DOMAIN, PUBLIC_EMAIL_DOMAINS } from "./domains";
 import { googleEnabled, refreshAccessToken } from "./google";
 import { createMailer, MailNotConfiguredError, type TMail, type TMailer } from "./mailer";
 import { DEFAULT_PBKDF2_ITERATIONS, hashPassword, isAcceptablePassword, needsRehash, verifyPassword } from "./password";
+import { checkPushSubscription, sendPush } from "./push";
 import { MAX_RECENT_ERRORS } from "../ops/diagnostics";
 import { returnsTo, type TOauthRequest, type TScope } from "./oauth";
 import { AUTH_MIGRATIONS } from "./schema";
@@ -154,28 +157,6 @@ export type TDirectoryEntry = {
   activity: number;
   likes: number;
 };
-/** Providers anyone can sign up with: an approved domain must belong to the company. */
-const PUBLIC_EMAIL_DOMAINS = new Set([
-  "gmail.com",
-  "googlemail.com",
-  "outlook.com",
-  "hotmail.com",
-  "live.com",
-  "msn.com",
-  "yahoo.com",
-  "icloud.com",
-  "me.com",
-  "aol.com",
-  "proton.me",
-  "protonmail.com",
-  "gmx.com",
-  "mail.com",
-  "yandex.com",
-  "zoho.com",
-  "qq.com",
-  "163.com",
-]);
-const DOMAIN = /^(?=.{3,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const MAX_DOMAINS = 10;
 
 const emailDomain = (email: string) => email.slice(email.lastIndexOf("@") + 1).toLowerCase();
@@ -1146,19 +1127,22 @@ export class AuthDO extends DurableObject<Env> {
     // Sending again is fine; filling a stranger's inbox is not.
     if (!this.allow(`invite:${input.email}`, 5, 24 * 60 * 60)) return fail(429, "too_many_requests");
     if (!this.takeMail()) return fail(503, "email_quota_exhausted");
-    this.sql.exec(
-      `INSERT INTO invitations (id, workspace_id, email, role, invited_by, created_at) VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT(workspace_id, email) DO UPDATE SET role = excluded.role, invited_by = excluded.invited_by, created_at = excluded.created_at`,
-      crypto.randomUUID(),
-      input.workspace.id,
-      input.email,
-      input.role,
-      input.invitedBy,
-      t
-    );
+    const { id } = this.sql
+      .exec<{ id: string }>(
+        `INSERT INTO invitations (id, workspace_id, email, role, invited_by, created_at) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(workspace_id, email) DO UPDATE SET role = excluded.role, invited_by = excluded.invited_by, created_at = excluded.created_at
+         RETURNING id`,
+        crypto.randomUUID(),
+        input.workspace.id,
+        input.email,
+        input.role,
+        input.invitedBy,
+        t
+      )
+      .one();
     const inviter = this.userById(input.invitedBy)?.display_name ?? "Someone";
     const site = new URL(input.appOrigin).origin;
-    const signUp = `${site}/sign-up?email=${encodeURIComponent(input.email)}`;
+    const signUp = `${site}/sign-up?email=${encodeURIComponent(input.email)}&invitation_id=${id}`;
     // The invitation stands either way; when no email goes out, the inviter shares the link.
     let emailSent = false;
     try {
@@ -1195,20 +1179,31 @@ export class AuthDO extends DurableObject<Env> {
     return changed > 0 ? ok(null) : fail(404, "not_found");
   }
 
-  async deleteInvitation(workspaceId: string, invitationId: string): Promise<boolean> {
+  async deleteInvitation(workspaceId: string, idOrEmail: string): Promise<boolean> {
     return (
       this.sql
-        .exec("DELETE FROM invitations WHERE workspace_id = ? AND id = ? RETURNING id", workspaceId, invitationId)
+        .exec(
+          "DELETE FROM invitations WHERE workspace_id = ? AND ? IN (id, email) RETURNING id",
+          workspaceId,
+          idOrEmail
+        )
         .toArray().length > 0
     );
   }
 
-  /** The invitations waiting for this address, removed as they are handed over to be accepted. */
-  async takeInvitations(email: string): Promise<TInvitation[]> {
+  /**
+   * The invitations waiting for this address, removed as they are handed over to be accepted. Until the
+   * account has proved the address (addressProved) that is only the one whose link was opened: its id is
+   * known to the invited inbox and the workspace's admins alone. The others keep waiting.
+   */
+  async takeInvitations(email: string, invitationId = ""): Promise<TInvitation[]> {
     return this.sql
       .exec<TInvitationRow>(
-        "DELETE FROM invitations WHERE email = ? RETURNING id, workspace_id, email, role, invited_by, created_at",
-        email
+        `DELETE FROM invitations
+         WHERE email = ? AND (id = ? OR email IN (SELECT email FROM users WHERE born_verified = 1))
+         RETURNING id, workspace_id, email, role, invited_by, created_at`,
+        email,
+        invitationId
       )
       .toArray()
       .map(toInvitation);
@@ -1260,6 +1255,7 @@ export class AuthDO extends DurableObject<Env> {
         ...values
       )
       .toArray();
+    for (const { id } of ended) this.deletePushSubscription(id);
     this.ctx.waitUntil(this.closeSockets(ended));
     return ended.length;
   }
@@ -1554,11 +1550,7 @@ export class AuthDO extends DurableObject<Env> {
    * Emails each person the changes they have not read, keeping only the kinds they want. Digests
    * may use half the daily email cap, so sign-in links always have room. Returns how many were sent.
    */
-  async sendNotificationDigests(input: {
-    workspaceName: string;
-    link: string;
-    digests: { userId: string; items: { kind: TEmailKind; line: string }[] }[];
-  }): Promise<number> {
+  async sendNotificationDigests(input: { workspaceName: string; link: string; digests: TDigest[] }): Promise<number> {
     const day = new Date().toISOString().slice(0, 10);
     const digestLimit = Math.floor(this.mailDailyLimit / 2);
     let sent = 0;
@@ -1567,7 +1559,7 @@ export class AuthDO extends DurableObject<Env> {
       if (!user) continue;
       // oxlint-disable-next-line no-await-in-loop -- one at a time, so the daily cap is counted in order
       const wanted = await this.emailPreferences(digest.userId);
-      const lines = digest.items.filter((item) => wanted[item.kind]).map((item) => `- ${item.line}`);
+      const lines = digest.items.filter(({ kind }) => kind && wanted[kind]).map((item) => `- ${item.line}`);
       if (lines.length === 0) continue;
       if (!this.allow(`digest:${day}`, digestLimit, 24 * 60 * 60)) break;
       if (!this.takeMail()) break;
@@ -1587,6 +1579,69 @@ export class AuthDO extends DurableObject<Env> {
       }
     }
     return sent;
+  }
+
+  // Push notifications (push.ts)
+
+  hasPushSubscription(sessionId: string): boolean {
+    return this.sql.exec("SELECT 1 FROM push_subscriptions WHERE session_id = ?", sessionId).toArray().length > 0;
+  }
+
+  /** Remembers where to push to the browser this session is in. */
+  async setPushSubscription(sessionId: string, input: Record<string, unknown>): Promise<TResult<null>> {
+    const subscription = await checkPushSubscription(input);
+    if (!subscription) return fail(400, "invalid_push_subscription");
+    // The Worker may have the session cached after it ended.
+    if (!this.activeSession(sessionId)) return fail(401, "unauthenticated");
+    // REPLACE also takes the browser over from an earlier session in it.
+    this.sql.exec(
+      "INSERT OR REPLACE INTO push_subscriptions (session_id, endpoint, p256dh, auth) VALUES (?, ?, ?, ?)",
+      sessionId,
+      subscription.endpoint,
+      subscription.keys.p256dh,
+      subscription.keys.auth
+    );
+    return ok(null);
+  }
+
+  deletePushSubscription(sessionId: string): void {
+    this.sql.exec("DELETE FROM push_subscriptions WHERE session_id = ?", sessionId);
+  }
+
+  /** Pushes each person's new notifications to the browsers they turned push on in, keeping only the kinds they want. */
+  async sendPushes(workspace: TWorkspaceRef, digests: TDigest[]): Promise<void> {
+    const pushes = digests.map(async ({ userId, items }) => {
+      const browsers = this.sql
+        .exec<{ session_id: string; endpoint: string; p256dh: string; auth: string }>(
+          `SELECT p.* FROM push_subscriptions p JOIN sessions s ON s.id = p.session_id
+           WHERE s.user_id = ? AND s.expires_at > ?`,
+          userId,
+          now()
+        )
+        .toArray();
+      if (browsers.length === 0) return;
+      const preferences = await this.emailPreferences(userId);
+      const wanted = items.filter(({ kind }) => !kind || preferences[kind]);
+      if (wanted.length === 0) return;
+      const message = {
+        title: workspace.name,
+        // A message holds under 4 KB once encrypted.
+        body: wanted
+          .map(({ line }) => line)
+          .join("\n")
+          .slice(0, 1000),
+        // One change makes all of these, so they are about one work item, or start with the one it began at.
+        url: `/${workspace.slug}/browse/${wanted[0]!.workItem}/`,
+      };
+      await Promise.all(
+        browsers.map(async ({ session_id, endpoint, p256dh, auth }) => {
+          if (await sendPush(this.env, { endpoint, expirationTime: null, keys: { p256dh, auth } }, message)) return;
+          // Only this address: the browser may have subscribed again in the meantime.
+          this.sql.exec("DELETE FROM push_subscriptions WHERE session_id = ? AND endpoint = ?", session_id, endpoint);
+        })
+      );
+    });
+    await Promise.all(pushes);
   }
 
   /** An unexpired token's id and owner, or null. Records when it was last used, once a minute at most. */

@@ -2,6 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import { DurableObject } from "cloudflare:workers";
+import { vapidKeys } from "../auth/push";
 import { authStub } from "../auth/stub";
 import type { TWorkspaceRef } from "../auth/auth-do";
 import type { Env } from "../env";
@@ -65,7 +66,7 @@ import { cumulativeFlow, timeInState, type TStateChange } from "./insights-flow"
 import { SyncEngine, type TCommitted } from "./sync/engine";
 import { nextSortOrder, projectRole, snapshotFor, type TRow } from "./sync/model";
 import { snapshotWrites } from "./sync/snapshots";
-import { digestsFor, DIGEST_DELAY_MS } from "./email-digest";
+import { digestsFor, digestsOf, DIGEST_DELAY_MS } from "./email-digest";
 import { chatRequest, isChatUrl, isSlackWorthy, openSlackUrl, sealSlackUrl, slackLines } from "./slack";
 import {
   checkWebhookUrl,
@@ -1044,6 +1045,18 @@ export class WorkspaceDO extends DurableObject<Env> {
     }
   }
 
+  /** Pushes new notifications to their receivers' browsers. Who may hear was decided when they were made. */
+  private notifyPush(ops: TCommittedOp[]) {
+    const made = ops.filter((op) => op.entity === "notification" && op.type === "create").map((op) => op.entityId);
+    const workspace = this.workspace();
+    if (made.length === 0 || !workspace || !vapidKeys(this.env)) return;
+    this.ctx.waitUntil(
+      authStub(this.env)
+        .sendPushes(workspace, digestsOf(this.sql, made))
+        .catch((error) => console.error("push notifications failed", error))
+    );
+  }
+
   // Provider connections
 
   /**
@@ -1282,6 +1295,18 @@ export class WorkspaceDO extends DurableObject<Env> {
       project?.guest_view_all_features === 1,
       item.created_by === actorId
     );
+  }
+
+  /** Those of these work items that exist and this person may see. */
+  async visibleItems(actorId: string, itemIds: string[]) {
+    return this.sql
+      .exec<{ id: string; name: string; project_id: string; identifier: string; sequence_id: number }>(
+        `SELECT w.id, w.name, w.project_id, p.identifier, w.sequence_id
+         FROM work_items w JOIN projects p ON p.id = w.project_id WHERE w.id IN (SELECT value FROM json_each(?))`,
+        JSON.stringify(itemIds)
+      )
+      .toArray()
+      .filter((item) => this.canSeeItem(actorId, item.id));
   }
 
   private versionView(row: Record<string, SqlStorageValue>, withHtml: boolean) {
@@ -3048,6 +3073,7 @@ export class WorkspaceDO extends DurableObject<Env> {
   private deliver(committed: TCommitted[], sender?: WebSocket) {
     if (committed.length === 0) return;
     if (committed.some((c) => c.op.entity === "notification")) void this.scheduleDigest();
+    this.notifyPush(committed.map((c) => c.op));
     if (committed.some((c) => c.op.entity === "automation_rule")) void this.wakeForLoops();
     if (committed.some((c) => isSlackWorthy(c.op))) this.notifySlack(committed.map((c) => c.op));
     this.notifyWebhooks(committed.map((c) => c.op));

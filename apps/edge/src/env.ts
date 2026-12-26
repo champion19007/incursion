@@ -2,6 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import type { AuthDO } from "./auth/auth-do";
+import type { TCustomersService } from "./customers";
 import type { WorkspaceDO } from "./workspace/workspace-do";
 
 export interface Env {
@@ -13,6 +14,8 @@ export interface Env {
   FILES: R2Bucket;
   /** Static web app (apps/web build). */
   ASSETS?: Fetcher;
+  /** Customer requests (Incursion Pro), a Worker on the same account; without it the app has none (src/customers.ts). */
+  CUSTOMERS?: TCustomersService;
 
   /** Public origin of the app, e.g. https://app.example.com (used for cookies, links, Origin checks). */
   APP_ORIGIN: string;
@@ -83,6 +86,10 @@ export interface Env {
    * Secret, at least 32 characters; unset turns provisioning off.
    */
   PROVISIONING_KEY?: string;
+  /** Web push keys (docs/push-notifications.md): without both, push notifications are off and hidden. */
+  VAPID_PUBLIC_KEY?: string;
+  /** Secret. */
+  VAPID_PRIVATE_KEY?: string;
   /** PBKDF2 iterations for new password hashes. */
   PASSWORD_ITERATIONS?: string;
 

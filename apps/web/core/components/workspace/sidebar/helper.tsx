@@ -20,6 +20,7 @@ import {
   ViewsIcon,
   YourWorkIcon,
 } from "@plane/propel/icons";
+import { Building2 } from "lucide-react";
 import { cn } from "@plane/utils";
 
 export const getSidebarNavigationItemIcon = (key: string, className: string = "") => {
@@ -45,6 +46,8 @@ export const getSidebarNavigationItemIcon = (key: string, className: string = ""
       return <BoardLayoutIcon className={cn("size-4 flex-shrink-0", className)} />;
     case "initiatives":
       return <ObjectivesIcon className={cn("size-4 flex-shrink-0", className)} />;
+    case "customers":
+      return <Building2 className={cn("size-4 flex-shrink-0", className)} />;
     case "automations":
       return <AutomationsIcon className={cn("size-4 flex-shrink-0", className)} />;
     case "your_work":

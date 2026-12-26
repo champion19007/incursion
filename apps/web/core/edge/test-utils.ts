@@ -517,7 +517,13 @@ export const createTestEdge = async (options: { writeWaitMs?: number } = {}): Pr
     },
     webhookSecret: (_slug, integrationId) => Promise.resolve(`secret-for-${integrationId}`),
     authConfig: () =>
-      Promise.resolve({ allowSignup: true, googleEnabled: false, githubEnabled: false, gitlabEnabled: false }),
+      Promise.resolve({
+        allowSignup: true,
+        googleEnabled: false,
+        githubEnabled: false,
+        gitlabEnabled: false,
+        customersEnabled: false,
+      }),
     requestSignInLink: (email: string) => {
       signInLinks.push(email);
       return Promise.resolve();

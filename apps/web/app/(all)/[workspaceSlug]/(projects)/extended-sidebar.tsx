@@ -7,12 +7,12 @@
 import { useCallback, useMemo, useRef } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS, EUserPermissionsLevel } from "@plane/constants";
+import { EUserPermissionsLevel } from "@plane/constants";
 import type { EUserWorkspaceRoles } from "@plane/types";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useUserPermissions } from "@/hooks/store/user";
-import { useWorkspaceNavigationPreferences } from "@/hooks/use-navigation-preferences";
+import { useWorkspaceNavigationItems, useWorkspaceNavigationPreferences } from "@/hooks/use-navigation-preferences";
 // components
 import { ExtendedSidebarItem } from "@/components/workspace/sidebar/extended-sidebar-item";
 import { ExtendedSidebarWrapper } from "./extended-sidebar-wrapper";
@@ -26,6 +26,7 @@ export const ExtendedAppSidebar = observer(function ExtendedAppSidebar() {
   const { isExtendedSidebarOpened, toggleExtendedSidebar } = useAppTheme();
   const { allowPermissions } = useUserPermissions();
   const { preferences: workspacePreferences, updateWorkspaceItemSortOrder } = useWorkspaceNavigationPreferences();
+  const navigationItems = useWorkspaceNavigationItems();
 
   // derived values
   const currentWorkspaceNavigationPreferences = workspacePreferences.items;
@@ -34,12 +35,13 @@ export const ExtendedAppSidebar = observer(function ExtendedAppSidebar() {
     const slug = workspaceSlug.toString();
 
     return (
-      WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS.filter((item) => {
-        // Permission check
-        const hasPermission = allowPermissions(item.access, EUserPermissionsLevel.WORKSPACE, slug);
+      navigationItems
+        .filter((item) => {
+          // Permission check
+          const hasPermission = allowPermissions(item.access, EUserPermissionsLevel.WORKSPACE, slug);
 
-        return hasPermission;
-      })
+          return hasPermission;
+        })
         // oxlint-disable-next-line oxc/no-map-spread
         .map((item) => {
           const preference = currentWorkspaceNavigationPreferences?.[item.key];
@@ -59,7 +61,7 @@ export const ExtendedAppSidebar = observer(function ExtendedAppSidebar() {
           return a.sort_order - b.sort_order;
         })
     );
-  }, [workspaceSlug, currentWorkspaceNavigationPreferences, allowPermissions]);
+  }, [workspaceSlug, navigationItems, currentWorkspaceNavigationPreferences, allowPermissions]);
 
   const sortedNavigationItemsKeys = sortedNavigationItems.map((item) => item.key);
 

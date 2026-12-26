@@ -79,5 +79,5 @@ export const showsPhoneCreate = (pathname: string) => {
 export const showsWorkspaceBar = (pathname: string) => {
   const [section, id] = pageParts(pathname);
   if (section === "docs") return id !== "pages";
-  return !section || ["agent", "insights", "initiatives", "portfolio", "reviews"].includes(section);
+  return !section || ["agent", "customers", "insights", "initiatives", "portfolio", "reviews"].includes(section);
 };

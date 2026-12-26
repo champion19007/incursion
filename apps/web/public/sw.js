@@ -6,6 +6,7 @@
 // - Build files (/assets/*, named by their content): kept once loaded, so a page from an earlier
 //   build can still load the files it was built with after a deploy.
 // - Never touches /api/, public pages (/spaces/), or other origins.
+// - Push: shows each message the server sends (apps/edge/src/auth/push.ts), and opens its work item when pressed.
 
 const SHELL = "qq-shell-v1";
 const ASSETS = "qq-assets-v1";
@@ -72,4 +73,15 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (path.startsWith("/assets/")) event.respondWith(assetFromCacheOrNetwork(event));
+});
+
+// Always shows something: Safari takes the permission away from a site that receives a push silently.
+self.addEventListener("push", (event) => {
+  const { title, body, url } = event.data.json();
+  event.waitUntil(self.registration.showNotification(title, { body, icon: "/qwertyqas-icon-192.png", data: url }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow(event.notification.data));
 });

@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "catalog:",
+    "@block65/webcrypto-web-push": "catalog:",
     "@plane/edge-sync": "workspace:*",
     "aws4fetch": "catalog:",
     "markdown-it": "catalog:",

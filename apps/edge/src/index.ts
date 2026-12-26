@@ -21,6 +21,7 @@ import {
   WORKSPACE_MODES,
 } from "./auth/auth-do";
 import { timingSafeEqual } from "./auth/password";
+import { vapidKeys } from "./auth/push";
 import { authStub, workspaceStub } from "./auth/stub";
 import { SessionCache } from "./auth/session-cache";
 import {
@@ -92,6 +93,7 @@ import {
   sessionCookie,
 } from "./http";
 import { inboundAddress, receiveEmail } from "./inbound-email";
+import { customerInput } from "./customers";
 import { CLIENT_SCHEMA_VERSION } from "@plane/edge-sync";
 import { AUTH_MIGRATIONS } from "./auth/schema";
 import { defaultDeps, sendAlert } from "./ops/alerts";
@@ -153,11 +155,11 @@ const isProvisioner = (request: Request, env: Env) => {
 const clientIp = (request: Request) => request.headers.get("cf-connecting-ip") ?? "unknown";
 
 /**
- * Joins the workspaces this person was invited to by email (auth/auth-do.ts invitations). Runs on
+ * Joins the workspaces this person was invited to by email (auth/auth-do.ts takeInvitations). Runs on
  * every sign-in; an invitation whose inviter is no longer an admin is dropped.
  */
-const acceptInvitations = async (env: Env, user: TUser) => {
-  for (const invitation of await authStub(env).takeInvitations(user.email)) {
+const acceptInvitations = async (env: Env, user: TUser, invitationId?: string) => {
+  for (const invitation of await authStub(env).takeInvitations(user.email, invitationId)) {
     // oxlint-disable-next-line no-await-in-loop -- one workspace object at a time
     const result = await workspaceStub(env, invitation.workspaceId).addMember(
       invitation.invitedBy,
@@ -169,13 +171,19 @@ const acceptInvitations = async (env: Env, user: TUser) => {
 };
 
 /** After any sign-in: pending invitations are joined and the session notes its browser. */
-const afterSignIn = async (request: Request, env: Env, user: TUser, session: TSession) => {
-  await acceptInvitations(env, user);
+const afterSignIn = async (request: Request, env: Env, user: TUser, session: TSession, invitationId?: string) => {
+  await acceptInvitations(env, user, invitationId);
   await authStub(env).tagSession(session.id, request.headers.get("user-agent") ?? "");
 };
 
-const signedIn = async (request: Request, env: Env, result: { user: TUser; session: TSession }, status = 200) => {
-  await afterSignIn(request, env, result.user, result.session);
+const signedIn = async (
+  request: Request,
+  env: Env,
+  result: { user: TUser; session: TSession },
+  status = 200,
+  invitationId?: string
+) => {
+  await afterSignIn(request, env, result.user, result.session, invitationId);
   const token = await signSessionToken(
     { sid: result.session.id, uid: result.user.id, exp: result.session.expiresAt },
     env
@@ -275,6 +283,7 @@ route("GET", "/api/auth/config", (_request, env) =>
     googleEnabled: googleEnabled(env) || onThisComputer(env),
     githubEnabled: githubEnabled(env) || onThisComputer(env),
     gitlabEnabled: gitlabEnabled(env) || onThisComputer(env),
+    customersEnabled: Boolean(env.CUSTOMERS),
     // For the Integrations page: what connects with one approval here.
     connect: { slack: CHAT_APPS.slack.client(env) !== null, discord: CHAT_APPS.discord.client(env) !== null },
     slackAppUrl: env.SLACK_APP_URL || null,
@@ -293,7 +302,14 @@ route("GET", "/api/source", (_request, env) =>
 // Auth
 
 route("POST", "/api/auth/signup", async (request, env) => {
-  const body = await readJson<{ email?: unknown; password?: unknown; displayName?: unknown }>(request);
+  const body = await readJson<{
+    email?: unknown;
+    password?: unknown;
+    displayName?: unknown;
+    invitationId?: unknown;
+  }>(request);
+  // From the invitation's link (createInvitation).
+  const invitationId = typeof body.invitationId === "string" ? body.invitationId : undefined;
   const input: { email: string; password: string; allowSignup: boolean; clientIp: string; displayName?: string } = {
     email: normaliseEmail(body.email),
     password: typeof body.password === "string" ? body.password : "",
@@ -301,7 +317,7 @@ route("POST", "/api/auth/signup", async (request, env) => {
     clientIp: clientIp(request),
   };
   if (typeof body.displayName === "string") input.displayName = body.displayName;
-  return signedIn(request, env, unwrap(await authStub(env).signup(input)), 201);
+  return signedIn(request, env, unwrap(await authStub(env).signup(input)), 201, invitationId);
 });
 
 /** The two-factor code sent with a sign-in. Without one, an account that has it on answers two_factor_required. */
@@ -860,6 +876,30 @@ route("DELETE", "/api/users/me/ai-keys/:provider", async (request, env, params) 
   return new Response(null, { status: 204 });
 });
 
+// Push notifications in the browser this session is in (auth/push.ts)
+
+const PUSH = "/api/users/me/push";
+
+/** publicKey: what the browser subscribes with; null when this server has no push keys. */
+route("GET", PUSH, async (request, env) => {
+  const { session } = await authenticateSession(request, env);
+  const publicKey = vapidKeys(env)?.publicKey ?? null;
+  return json({ publicKey, on: publicKey !== null && (await authStub(env).hasPushSubscription(session.id)) });
+});
+
+route("PUT", PUSH, async (request, env) => {
+  const { session } = await authenticateSession(request, env);
+  if (!vapidKeys(env)) throw new HttpError(404, "push_not_configured");
+  unwrap(await authStub(env).setPushSubscription(session.id, await readJson<Record<string, unknown>>(request)));
+  return new Response(null, { status: 204 });
+});
+
+route("DELETE", PUSH, async (request, env) => {
+  const { session } = await authenticateSession(request, env);
+  await authStub(env).deletePushSubscription(session.id);
+  return new Response(null, { status: 204 });
+});
+
 /** One turn of a chat, as server-sent events (TAgentEvent). */
 route("POST", "/api/workspaces/:slug/agent", async (request, env, params) => {
   const { user } = await authenticateSession(request, env);
@@ -1253,6 +1293,78 @@ route("DELETE", `${INITIATIVES}/:initiativeId`, async (request, env, params) => 
   return new Response(null, { status: 204 });
 });
 
+// Customer requests (Incursion Pro; src/customers.ts)
+
+const CUSTOMERS = "/api/workspaces/:slug/customers";
+
+/** The service, for a member of the workspace who may see this work item, if one is named. */
+const customersFor = async (request: Request, env: Env, slug: string, itemId?: string) => {
+  const { user } = await authenticate(request, env);
+  const { workspace, stub } = await resolveWorkspace(env, slug);
+  const role = await stub.roleFor(user.id);
+  if (role === null || role < 15) throw new HttpError(403, "member_required");
+  if (!env.CUSTOMERS) throw new HttpError(404, "not_found");
+  if (itemId !== undefined && !(await stub.visibleItems(user.id, [itemId])).length)
+    throw new HttpError(404, "not_found");
+  return { user, workspace, stub, customers: env.CUSTOMERS };
+};
+
+/** Customers and their requests: every work item the caller can see, or only ?item=. */
+route("GET", CUSTOMERS, async (request, env, params, url) => {
+  const itemId = url.searchParams.get("item");
+  const { user, workspace, stub, customers } = await customersFor(request, env, params.slug!, itemId ?? undefined);
+  const found = unwrap(await customers.list(workspace.id, itemId));
+  const items = await stub.visibleItems(user.id, [...new Set(found.requests.map((row) => row.work_item_id))]);
+  const visible = new Set(items.map((item) => item.id));
+  return json({
+    customers: found.customers,
+    requests: found.requests.filter((row) => visible.has(row.work_item_id)),
+    items,
+  });
+});
+
+route("POST", CUSTOMERS, async (request, env, params) => {
+  const { user, workspace, customers } = await customersFor(request, env, params.slug!);
+  const input = customerInput(await readJson<Record<string, unknown>>(request));
+  return json(unwrap(await customers.save(workspace.id, user.id, null, input)), { status: 201 });
+});
+
+route("PUT", `${CUSTOMERS}/license`, async (request, env, params) => {
+  const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  if (!env.CUSTOMERS) throw new HttpError(404, "not_found");
+  const { key } = await readJson<{ key?: unknown }>(request);
+  unwrap(await env.CUSTOMERS.setLicense(workspace.id, String(key ?? "")));
+  return new Response(null, { status: 204 });
+});
+
+route("PATCH", `${CUSTOMERS}/:customerId`, async (request, env, params) => {
+  const { user, workspace, customers } = await customersFor(request, env, params.slug!);
+  const input = customerInput(await readJson<Record<string, unknown>>(request));
+  return json(unwrap(await customers.save(workspace.id, user.id, params.customerId!, input)));
+});
+
+route("DELETE", `${CUSTOMERS}/:customerId`, async (request, env, params) => {
+  const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  if (!env.CUSTOMERS) throw new HttpError(404, "not_found");
+  unwrap(await env.CUSTOMERS.remove(workspace.id, params.customerId!));
+  return new Response(null, { status: 204 });
+});
+
+/** Records that a customer asked for this work item, with an optional note. */
+route("PUT", `${CUSTOMERS}/:customerId/items/:itemId`, async (request, env, params) => {
+  const { user, workspace, customers } = await customersFor(request, env, params.slug!, params.itemId!);
+  const { note } = await readJson<{ note?: unknown }>(request);
+  const text = typeof note === "string" ? note.trim().slice(0, 500) : "";
+  unwrap(await customers.link(workspace.id, user.id, params.customerId!, params.itemId!, text));
+  return new Response(null, { status: 204 });
+});
+
+route("DELETE", `${CUSTOMERS}/:customerId/items/:itemId`, async (request, env, params) => {
+  const { workspace, customers } = await customersFor(request, env, params.slug!, params.itemId!);
+  unwrap(await customers.unlink(workspace.id, params.customerId!, params.itemId!));
+  return new Response(null, { status: 204 });
+});
+
 // Approved domains
 
 route("GET", "/api/workspaces/:slug/domains", async (request, env, params) => {
@@ -1343,7 +1455,7 @@ route("POST", "/api/ownership/accept", async (request, env) => {
   return json(accepted);
 });
 
-/** Invites an address with no account yet; it joins the workspace when it signs up or signs in. */
+/** Invites an address with no account yet; it joins by signing up through the link, or once it is proved. */
 route("POST", "/api/workspaces/:slug/invites", async (request, env, params) => {
   const { user, workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
   const body = await readJson<{ email?: unknown; role?: unknown }>(request);
@@ -1759,8 +1871,9 @@ route("PATCH", "/api/workspaces/:slug", async (request, env, params) => {
 /** Deletes the workspace and everything in it (workspace-do.ts deleteWorkspace). */
 route("DELETE", "/api/workspaces/:slug", async (request, env, params) => {
   const { user } = await authenticate(request, env);
-  const { stub } = await resolveWorkspace(env, params.slug!);
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
   unwrap(await stub.deleteWorkspace(user.id));
+  await env.CUSTOMERS?.forget(workspace.id);
   return new Response(null, { status: 204 });
 });
 
@@ -1772,7 +1885,7 @@ route("GET", "/api/workspaces/:slug/members", async (request, env, params) => {
 
 route("POST", "/api/workspaces/:slug/members", async (request, env, params) => {
   const { user } = await authenticate(request, env);
-  const { stub } = await resolveWorkspace(env, params.slug!);
+  const { workspace, stub } = await resolveWorkspace(env, params.slug!);
   const body = await readJson<{ email?: unknown; role?: unknown; displayName?: unknown }>(request);
   // Check the actor before looking the address up, so non-admins cannot probe for accounts.
   const actorRole = await stub.roleFor(user.id);
@@ -1785,6 +1898,8 @@ route("POST", "/api/workspaces/:slug/members", async (request, env, params) => {
     : await authStub(env).findUserByEmail(email);
   if (!invitee) throw new HttpError(404, "user_not_found");
   const member = unwrap(await stub.addMember(user.id, asMember(invitee), body.role));
+  // An invitation still waiting would let them back in after being removed.
+  await authStub(env).deleteInvitation(workspace.id, email);
   return json({ member }, { status: 201 });
 });
 

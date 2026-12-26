@@ -225,6 +225,10 @@ describe("account changes on edge", () => {
     expect(pending).toEqual([
       expect.objectContaining({ email: "new.person@elsewhere.test", role: 15, accepted: false }),
     ]);
+    // Without the id, signing up with a password would not join.
+    expect(pending[0]!.invite_link).toBe(
+      `/sign-up?email=new.person%40elsewhere.test&invitation_id=${String(pending[0]!.id)}`
+    );
     await call(context, "DELETE", `${W}/invitations/${String(pending[0]!.id)}/`);
     expect((await call(context, "GET", `${W}/invitations/`)).data).toEqual([]);
   });

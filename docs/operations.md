@@ -75,6 +75,8 @@ Do these once, before any real data. `<env>` is `preview` or `production`; the b
    - Find the new name in the GraphQL API Explorer (graphql.cloudflare.com/explorer).
    - Fix it in `apps/edge/src/ops/alerts.ts`, with its test.
 
+Optional: push notifications need two VAPID keys; see [push-notifications.md](push-notifications.md).
+
 ## Google sign-in and Gmail sending
 
 One Google OAuth client gives "Continue with Google" on the sign-in screen and, optionally, sends
@@ -257,6 +259,7 @@ Never paste a value into a file or a chat.
 | `GITHUB_OAUTH_CLIENT_SECRET`               | In the GitHub OAuth app, generate a new client secret, set it, test "Continue with GitHub", then delete the old one            | None                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `RESEND_API_KEY`                           | Create a new key in Resend, set it, send a test alert (`admin -d '{}' $HOST/api/admin/alerts/test`), delete the old key        | None                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `PROVISIONING_KEY`                         | Generate one like `SESSION_SECRET`, and set the same value on the server that uses it                                          |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`    | Make and set a new pair; see [push-notifications.md](push-notifications.md)                                                    | Push stops for everyone until they turn it off and on again                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `CF_ANALYTICS_TOKEN`                       | Create a new read-only Account Analytics token, set it, wait for the next hourly check, delete the old token                   | None                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `CLOUDFLARE_API_TOKEN` (deploys)           | Create a new token, replace it wherever deploys run, delete the old one                                                        | None                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
@@ -414,6 +417,25 @@ the MCP API (`POST /api/v1/mcp`). The open server still keeps the data they read
 `scim_tokens` tables, and the SLA columns and table (`projects.sla_hours`,
 `work_items.sla_started_at`, `sla_alerts`), so turning them back on needs no migration. SLA
 notifications already sent still show in the inbox and the email digest.
+
+## Customer requests (Incursion Pro)
+
+Which customers asked for a work item: a **Customers** row on each work item and a **Customers** page in
+the sidebar. The screens are in this repository; the customers, their requests and the license
+check are in a separate service, `incursion-customers` in the private incursion-agent repository. This
+server reaches it through a service binding, which works only between Workers on the same Cloudflare
+account, so a self-hosted copy has no customer requests. Without the binding the page and the row do not
+show.
+
+1. Deploy the service (its README).
+2. Add the binding to the `preview` or `production` environment in `apps/edge/wrangler.jsonc`, and deploy:
+   `"services": [{ "binding": "CUSTOMERS", "service": "incursion-customers" }]`. A deploy fails while
+   the service does not exist, so do this second.
+3. A workspace admin opens **Customers** and pastes the workspace's license key. The page shows the
+   workspace ID that the key is made for. When a key ends, the data stays and comes back with a new key.
+
+Admins do everything. Members add and rename customers, and add and remove requests on the work items they
+can see; guests see nothing of it. Lists and counts leave out work items the reader cannot see.
 
 ## Published projects (public pages)
 

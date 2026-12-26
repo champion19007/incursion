@@ -143,7 +143,7 @@ export function StatusPage({ workspaceSlug, projectId }: { workspaceSlug: string
         {item.epic_ids.length > 0 && (
           <span className="truncate text-12 text-tertiary">{names.epics.get(item.epic_ids[0]!)}</span>
         )}
-        <span className="text-13 font-medium text-primary">
+        <span className="text-13 font-medium break-words text-primary">
           {item.subtasks_total > 0 && (
             <span className="mr-1 text-12 text-accent-primary">
               {item.subtasks_done}/{item.subtasks_total}
@@ -163,10 +163,15 @@ export function StatusPage({ workspaceSlug, projectId }: { workspaceSlug: string
           </span>
         )}
         <span className="flex items-center justify-between gap-2 text-12 text-secondary">
-          <span className="inline-flex items-center gap-1 rounded-md bg-layer-2 px-1.5 py-0.5">
-            <TypeIcon type={item.type} color={edge} />#{item.key}
+          <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+            <TypeIcon type={item.type} color={edge} />
+            {item.key}
           </span>
-          <span className="truncate text-tertiary">{names.projects.get(item.project_id)}</span>
+          {!projectId && (
+            <span className="truncate text-tertiary" title={names.projects.get(item.project_id)}>
+              {names.projects.get(item.project_id)}
+            </span>
+          )}
         </span>
       </Link>
     );

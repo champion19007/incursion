@@ -31,7 +31,7 @@ function ItemTooltip({ active, payload }: TTooltip) {
     <div className="max-w-64 rounded-lg border border-subtle bg-surface-1 px-3 py-2 text-12 shadow-raised-200">
       <p className="font-semibold text-primary">{days(item.lead_days)}</p>
       <p className="mt-0.5 text-secondary">
-        {item.key} · {item.name}
+        <span className="whitespace-nowrap">{item.key}</span> · {item.name}
       </p>
       <p className="mt-0.5 text-tertiary">Done {dayOf(item.completed_at)}</p>
     </div>

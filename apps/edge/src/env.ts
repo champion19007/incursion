@@ -69,6 +69,16 @@ export interface Env {
   GITLAB_OAUTH_CLIENT_ID?: string;
   /** Its secret (wrangler secret). */
   GITLAB_OAUTH_CLIENT_SECRET?: string;
+  /** Slack app with the incoming-webhook scope, so a project's channel is connected with one approval. */
+  SLACK_CLIENT_ID?: string;
+  /** Its client secret (wrangler secret). */
+  SLACK_CLIENT_SECRET?: string;
+  /** Discord application, for the same. */
+  DISCORD_CLIENT_ID?: string;
+  /** Its client secret (wrangler secret). */
+  DISCORD_CLIENT_SECRET?: string;
+  /** Install address of a Slack app that works with this server; the Integrations page then offers it. */
+  SLACK_APP_URL?: string;
   /**
    * Lets a server you run create workspaces and accounts (docs/operations.md, "Provisioning").
    * Secret, at least 32 characters; unset turns provisioning off.

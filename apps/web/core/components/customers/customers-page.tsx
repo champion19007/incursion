@@ -87,7 +87,13 @@ export const CustomersPage = observer(function CustomersPage({ workspaceSlug }: 
           {data.customers.map((customer) => (
             <li key={customer.id} className="flex items-start gap-2 p-2">
               <Requests workspaceSlug={workspaceSlug} customer={customer} data={data} />
-              <CustomMenu ellipsis closeOnSelect placement="bottom-end" ariaLabel={`${customer.name} actions`}>
+              <CustomMenu
+                ellipsis
+                closeOnSelect
+                className="flex min-h-8 items-center max-md:min-h-11"
+                placement="bottom-end"
+                ariaLabel={`${customer.name} actions`}
+              >
                 <CustomMenu.MenuItem onClick={() => setEditing({ ...customer, domain: customer.domain ?? "" })}>
                   Edit
                 </CustomMenu.MenuItem>
@@ -169,7 +175,7 @@ function Requests({
   const requests = data.requests.filter((request) => request.customer_id === customer.id);
   return (
     <details className="group min-w-0 flex-1">
-      <summary className="flex min-h-8 cursor-pointer list-none flex-wrap items-center gap-x-3 rounded-md px-2 text-13 hover:bg-layer-1-hover max-md:min-h-11">
+      <summary className="flex min-h-8 cursor-pointer list-none items-center gap-x-3 rounded-md px-2 text-13 hover:bg-layer-1-hover max-md:min-h-11">
         <ChevronRight className="size-4 shrink-0 text-tertiary transition-transform group-open:rotate-90" />
         <span className="min-w-0 truncate font-medium text-primary">{customer.name}</span>
         <span className="min-w-0 truncate text-tertiary">{customer.domain}</span>

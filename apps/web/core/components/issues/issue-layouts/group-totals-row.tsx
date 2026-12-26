@@ -38,7 +38,7 @@ function useGroupTotals({ issueIds, issuesMap }: TGroupProps) {
   );
 }
 
-/** Shortcut's numbers on a list group or kanban column: work items, points and done items. */
+/** Shortcut's numbers on a list group or kanban column: work items, then points and done items when there are any. */
 export const GroupTotalsRow = observer(function GroupTotalsRow(props: TGroupProps) {
   const totals = useGroupTotals(props);
   return (
@@ -47,14 +47,18 @@ export const GroupTotalsRow = observer(function GroupTotalsRow(props: TGroupProp
         <FileText className="size-3.5" />
         {props.count}
       </span>
-      <span className="flex items-center gap-1">
-        <SignalHigh className="size-3.5" />
-        {totals.points}
-      </span>
-      <span className="flex items-center gap-1">
-        <CircleCheck className="size-3.5" />
-        {totals.done}
-      </span>
+      {totals.points > 0 && (
+        <span className="flex items-center gap-1">
+          <SignalHigh className="size-3.5" />
+          {totals.points}
+        </span>
+      )}
+      {totals.done > 0 && (
+        <span className="flex items-center gap-1">
+          <CircleCheck className="size-3.5" />
+          {totals.done}
+        </span>
+      )}
     </span>
   );
 });

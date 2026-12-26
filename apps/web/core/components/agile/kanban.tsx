@@ -85,17 +85,18 @@ function Card({
         </div>
       )}
       {zoom === "comfortable" && item.blocked_note && <p className="qa-item-meta qa-blocked">{item.blocked_note}</p>}
-      <footer className="qa-card-footer">
-        <div className="qa-people">
-          {item.assignees.slice(0, 4).map((person) => (
-            <span key={person.id} className="qa-avatar" title={person.name}>
-              {person.name.slice(0, 2).toUpperCase()}
-            </span>
-          ))}
-          {item.assignees.length === 0 && <span>{t("agile.kanban.unassigned")}</span>}
-        </div>
-        <span>{item.total_role_points ?? "—"} pts</span>
-      </footer>
+      {(item.assignees.length > 0 || item.total_role_points) && (
+        <footer className="qa-card-footer">
+          <div className="qa-people">
+            {item.assignees.slice(0, 4).map((person) => (
+              <span key={person.id} className="qa-avatar" title={person.name}>
+                {person.name.slice(0, 2).toUpperCase()}
+              </span>
+            ))}
+          </div>
+          {item.total_role_points && <span>{item.total_role_points} pts</span>}
+        </footer>
+      )}
     </article>
   );
 }

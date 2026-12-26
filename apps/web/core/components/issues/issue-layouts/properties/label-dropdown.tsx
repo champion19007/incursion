@@ -99,6 +99,7 @@ export function LabelDropdown(props: ILabelDropdownProps) {
 
   const options = useMemo(
     () =>
+      // oxlint-disable-next-line no-shadow
       projectLabels.map((label) => ({
         value: label?.id,
         query: label?.name,
@@ -163,6 +164,7 @@ export function LabelDropdown(props: ILabelDropdownProps) {
   const handleAddLabel = async (labelName: string) => {
     if (!projectId) return;
     setSubmitting(true);
+    // oxlint-disable-next-line no-shadow
     const label = await createLabel(workspaceSlug, projectId, { name: labelName, color: getRandomLabelColor() });
     onChange([...value, label.id]);
     setQuery("");
@@ -238,7 +240,9 @@ export function LabelDropdown(props: ILabelDropdownProps) {
   };
 
   return (
-    <div className={`${fullHeight ? "h-full" : "h-5"}`} onClick={preventPropagation}>
+    // oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions
+    <div className={`${fullHeight ? "h-full" : "flex min-h-5 items-center"}`} onClick={preventPropagation}>
+      {/* oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
       <ComboDropDown
         as="div"
         ref={dropdownRef}
@@ -306,6 +310,7 @@ export function LabelDropdown(props: ILabelDropdownProps) {
                 ) : submitting ? (
                   <Loader className="h-3.5 w-3.5 animate-spin" />
                 ) : canCreateLabel ? (
+                  // oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-noninteractive-element-interactions
                   <p
                     onClick={() => {
                       if (!query.length) return;

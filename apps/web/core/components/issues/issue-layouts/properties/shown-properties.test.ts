@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { IIssueDisplayProperties } from "@plane/types";
-import { shownProperties } from "./shown-properties";
+import { saidByBoard, shownProperties } from "./shown-properties";
 
 type TValues = Parameters<typeof shownProperties>[1];
 
@@ -52,5 +52,17 @@ describe("properties shown on a row", () => {
     };
     expect(shownProperties(ALL, { ...filled })).toMatchObject({ priority: true, due_date: true, labels: true });
     expect(shownProperties({ ...ALL, labels: false }, { ...filled }).labels).toBe(false);
+  });
+});
+
+describe("properties the board already says", () => {
+  it("are the ones its columns and swimlanes are grouped by, and the cycle on a cycle's page", () => {
+    expect(saidByBoard("state", null, false)).toEqual(["state"]);
+    expect(saidByBoard("state", "priority", true)).toEqual(["state", "priority", "cycle"]);
+  });
+
+  it("are never ones an item can have several of", () => {
+    expect(saidByBoard("labels", "assignees", false)).toEqual([]);
+    expect(saidByBoard(null, undefined, false)).toEqual([]);
   });
 });

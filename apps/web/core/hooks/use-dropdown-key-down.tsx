@@ -40,3 +40,8 @@ export const useDropdownKeyDown: TUseDropdownKeyDown = (onEnterKeyDown, onEscKey
 
   return handleKeyDown;
 };
+
+/** For a picker with more than one control inside: Tab moves between them instead of closing it. Escape still closes. */
+export const keepTabInside = (event: React.KeyboardEvent<HTMLElement>) => {
+  if (event.key === "Tab") event.stopPropagation();
+};

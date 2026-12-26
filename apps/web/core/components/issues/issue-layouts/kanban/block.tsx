@@ -112,7 +112,7 @@ const KanbanIssueDetailsBlock = observer(function KanbanIssueDetailsBlock(props:
         {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
         <div
           className={cn("absolute -top-1 right-0", {
-            "hidden group-hover/kanban-block:block": !isMobile,
+            "hidden group-focus-within/kanban-block:block group-hover/kanban-block:block": !isMobile,
             "!block": isMenuActive,
           })}
           onClick={handleEventPropagation}
@@ -134,7 +134,7 @@ const KanbanIssueDetailsBlock = observer(function KanbanIssueDetailsBlock(props:
       </Tooltip>
 
       <IssueProperties
-        className="flex flex-wrap items-center gap-2 pt-1.5 whitespace-nowrap text-tertiary"
+        className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1.5 whitespace-nowrap text-tertiary pointer-coarse:gap-y-0"
         issue={issue}
         displayProperties={displayProperties}
         activeLayout="Kanban"

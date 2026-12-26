@@ -7,6 +7,7 @@
 import React from "react";
 import { isEmpty } from "lodash-es";
 import { observer } from "mobx-react";
+import { useParams } from "next/navigation";
 import type {
   IIssueDisplayFilterOptions,
   IIssueDisplayProperties,
@@ -14,6 +15,7 @@ import type {
   TIssueGroupByOptions,
 } from "@plane/types";
 // components
+import { saidByBoard } from "@/components/issues/issue-layouts/properties/shown-properties";
 import {
   FilterDisplayProperties,
   FilterExtraOptions,
@@ -47,6 +49,7 @@ export const DisplayFiltersSelection = observer(function DisplayFiltersSelection
     isEpic = false,
   } = props;
 
+  const { cycleId } = useParams();
   const isDisplayFilterEnabled = (displayFilter: keyof IIssueDisplayFilterOptions) =>
     Object.keys(layoutDisplayFiltersOptions?.display_filters ?? {}).includes(displayFilter);
 
@@ -67,6 +70,11 @@ export const DisplayFiltersSelection = observer(function DisplayFiltersSelection
             displayProperties={displayProperties}
             displayPropertiesToRender={layoutDisplayFiltersOptions.display_properties}
             handleUpdate={handleDisplayPropertiesUpdate}
+            shownByBoard={
+              displayFilters?.layout === "kanban"
+                ? saidByBoard(displayFilters.group_by, displayFilters.sub_group_by, !!cycleId)
+                : []
+            }
             cycleViewDisabled={cycleViewDisabled}
             moduleViewDisabled={moduleViewDisabled}
             isEpic={isEpic}

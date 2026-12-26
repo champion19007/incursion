@@ -187,7 +187,6 @@
       "swimlanes_label": "看板泳道",
       "blocked": "已封鎖",
       "no_states_title": "新增工作流程狀態",
-      "unassigned": "未指派",
       "drop_here": "將卡片拖放到此處",
       "no_states_body": "請先在專案設定中建立專案狀態，才能開始使用看板。",
       "no_cards_body": "調整篩選條件或建立工作事項即可開始。"

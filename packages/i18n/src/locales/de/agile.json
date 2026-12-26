@@ -187,7 +187,6 @@
       "swimlanes_label": "Kanban-Swimlanes",
       "blocked": "Blockiert",
       "no_states_title": "Workflow-Status hinzufügen",
-      "unassigned": "Nicht zugewiesen",
       "drop_here": "Karte hier ablegen",
       "no_states_body": "Erstellen Sie Projektstatus in den Projekteinstellungen, um das Board zu verwenden.",
       "no_cards_body": "Passen Sie die Filter an oder erstellen Sie ein Arbeitselement, um zu beginnen."

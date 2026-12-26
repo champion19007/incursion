@@ -187,7 +187,6 @@
       "swimlanes_label": "Kanban kulvarları",
       "blocked": "Engellendi",
       "no_states_title": "İş akışı durumu ekle",
-      "unassigned": "Atanmamış",
       "drop_here": "Kartı buraya bırakın",
       "no_states_body": "Panoyu kullanmaya başlamak için proje ayarlarından proje durumları oluşturun.",
       "no_cards_body": "Başlamak için filtreleri ayarlayın veya bir iş öğesi oluşturun."

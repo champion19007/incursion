@@ -187,7 +187,6 @@
       "swimlanes_label": "Tory Kanban",
       "blocked": "Zablokowane",
       "no_states_title": "Dodaj stan przepływu",
-      "unassigned": "Nieprzypisane",
       "drop_here": "Upuść kartę tutaj",
       "no_states_body": "Utwórz stany projektu w ustawieniach projektu, aby zacząć korzystać z tablicy.",
       "no_cards_body": "Dostosuj filtry lub utwórz element pracy, aby zacząć."

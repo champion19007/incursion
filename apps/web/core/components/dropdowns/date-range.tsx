@@ -14,6 +14,7 @@ import { Combobox } from "@headlessui/react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 // ui
+import { Button } from "@plane/propel/button";
 import type { DateRange, Matcher } from "@plane/propel/calendar";
 import { Calendar } from "@plane/propel/calendar";
 import { CloseIcon, DueDatePropertyIcon } from "@plane/propel/icons";
@@ -22,6 +23,7 @@ import { cn, renderFormattedDate } from "@plane/utils";
 // helpers
 // hooks
 import { useUserProfile } from "@/hooks/store/user";
+import { keepTabInside } from "@/hooks/use-dropdown-key-down";
 import { useDropdown } from "@/hooks/use-dropdown";
 // components
 import { DropdownButton } from "./buttons";
@@ -261,7 +263,7 @@ export const DateRangeDropdown = observer(function DateRangeDropdown(props: Prop
   );
 
   const comboOptions = (
-    <Combobox.Options data-prevent-outside-click static>
+    <Combobox.Options data-prevent-outside-click static onKeyDown={keepTabInside}>
       <div
         className="z-30 my-1 overflow-hidden rounded-md border-[0.5px] border-subtle-1 bg-surface-1"
         ref={setPopperElement}
@@ -280,8 +282,14 @@ export const DateRangeDropdown = observer(function DateRangeDropdown(props: Prop
           showOutsideDays
           fixedWeeks
           weekStartsOn={startOfWeek}
-          initialFocus
+          // oxlint-disable-next-line jsx_a11y/no-autofocus -- opened on request, so focus belongs inside
+          autoFocus
         />
+        {isClearable && hasDisplayedDates && (
+          <Button variant="ghost" size="lg" className="mb-2 ml-2" onClick={clearDates}>
+            {t("common.clear")}
+          </Button>
+        )}
       </div>
     </Combobox.Options>
   );
@@ -289,6 +297,7 @@ export const DateRangeDropdown = observer(function DateRangeDropdown(props: Prop
   const Options = renderInPortal ? createPortal(comboOptions, document.body) : comboOptions;
 
   return (
+    // oxlint-disable-next-line jsx_a11y/no-static-element-interactions
     <ComboDropDown
       as="div"
       ref={dropdownRef}
@@ -298,6 +307,7 @@ export const DateRangeDropdown = observer(function DateRangeDropdown(props: Prop
         if (e.key === "Enter") {
           if (!isOpen) handleKeyDown(e);
         } else handleKeyDown(e);
+        if (e.key === "Escape") referenceElement?.focus();
       }}
       button={comboButton}
       disabled={disabled}

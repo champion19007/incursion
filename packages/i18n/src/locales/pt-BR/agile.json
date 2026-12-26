@@ -187,7 +187,6 @@
       "swimlanes_label": "Raias do Kanban",
       "blocked": "Bloqueado",
       "no_states_title": "Adicionar um estado de fluxo",
-      "unassigned": "Não atribuído",
       "drop_here": "Solte um cartão aqui",
       "no_states_body": "Crie estados do projeto nas configurações do projeto para começar a usar o quadro.",
       "no_cards_body": "Ajuste os filtros ou crie um item de trabalho para começar."

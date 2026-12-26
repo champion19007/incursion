@@ -187,7 +187,6 @@
       "swimlanes_label": "Kanban swimlanes",
       "blocked": "Blocked",
       "no_states_title": "Add a workflow state",
-      "unassigned": "Unassigned",
       "drop_here": "Drop a card here",
       "no_states_body": "Create project states in project settings to start using the board.",
       "no_cards_body": "Adjust the filters or create a work item to get started."

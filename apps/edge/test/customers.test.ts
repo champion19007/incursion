@@ -23,16 +23,17 @@ const service = {
   unlink: vi.fn<TCustomersService["unlink"]>(),
   forget: vi.fn<TCustomersService["forget"]>(),
 };
+const withService: Env = { ...env, CUSTOMERS: service };
 const ctx = { waitUntil: () => {}, passThroughOnException: () => {} } as unknown as ExecutionContext;
 
-const ask = async (user: TTestUser, path: string, method = "GET", body?: unknown, bindings: Partial<Env> = {}) => {
+const ask = async (user: TTestUser, path: string, method = "GET", body?: unknown, bindings: Env = withService) => {
   const response = await worker.fetch!(
     new Request(`${ORIGIN}${path}`, {
       method,
       headers: { authorization: `Bearer ${user.token}`, origin: ORIGIN, "content-type": "application/json" },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     }) as Parameters<NonNullable<typeof worker.fetch>>[0],
-    { ...env, CUSTOMERS: service, ...bindings } as Env,
+    bindings,
     ctx
   );
   return { status: response.status, body: response.status === 204 ? null : await response.json<any>() };
@@ -134,10 +135,9 @@ describe("customer requests", () => {
     expect(await ask(p.member, p.base)).toMatchObject({ status: 402, body: { error: "license_required" } });
     const config = "/api/auth/config";
     expect((await ask(p.member, config)).body.customersEnabled).toBe(true);
-    const without = { CUSTOMERS: undefined };
-    expect((await ask(p.member, config, "GET", undefined, without)).body.customersEnabled).toBe(false);
-    expect((await ask(p.member, p.base, "GET", undefined, without)).status).toBe(404);
-    expect((await ask(p.admin, `${p.base}/acme`, "DELETE", undefined, without)).status).toBe(404);
+    expect((await ask(p.member, config, "GET", undefined, env)).body.customersEnabled).toBe(false);
+    expect((await ask(p.member, p.base, "GET", undefined, env)).status).toBe(404);
+    expect((await ask(p.admin, `${p.base}/acme`, "DELETE", undefined, env)).status).toBe(404);
   });
 
   it("forgets the customers of a deleted workspace", async () => {

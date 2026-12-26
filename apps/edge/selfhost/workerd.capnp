@@ -58,6 +58,8 @@ const app :Workerd.Worker = (
     (name = "GITHUB_OAUTH_CLIENT_SECRET", fromEnvironment = "GITHUB_OAUTH_CLIENT_SECRET"),
     (name = "GITLAB_OAUTH_CLIENT_ID", fromEnvironment = "GITLAB_OAUTH_CLIENT_ID"),
     (name = "GITLAB_OAUTH_CLIENT_SECRET", fromEnvironment = "GITLAB_OAUTH_CLIENT_SECRET"),
+    (name = "VAPID_PUBLIC_KEY", fromEnvironment = "VAPID_PUBLIC_KEY"),
+    (name = "VAPID_PRIVATE_KEY", fromEnvironment = "VAPID_PRIVATE_KEY"),
     (name = "PROVISIONING_KEY", fromEnvironment = "PROVISIONING_KEY"),
   ],
 );

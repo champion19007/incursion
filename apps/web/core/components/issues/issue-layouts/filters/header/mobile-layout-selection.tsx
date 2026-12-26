@@ -53,7 +53,8 @@ export function MobileLayoutSelection({
         <CustomMenu.MenuItem
           key={layout.key}
           onClick={() => {
-            onChange(layout.key);
+            // Choosing a layout empties the list, and only a newly opened layout loads it again.
+            if (layout.key !== activeLayout) onChange(layout.key);
           }}
           className="flex items-center gap-2"
         >

@@ -476,7 +476,9 @@ old owner stays an admin.
 - **Workspace settings > Security** (admins): approved email domains. Someone whose address is at one
   can join from **Workspace invites** as a member, without an invitation, but only in a session that
   proved the address (signed in with an email link or Google; a password alone does not). Public
-  providers such as gmail.com are refused. Up to 10 domains.
+  providers such as gmail.com are refused. Up to 10 domains. An admin can add only the domain of their
+  own address, in a session that proved it the same way; domains already there can be kept or removed
+  by any admin.
 - **Profile > Security > Active sessions**: each person sees where they are signed in (browser and
   method) and can sign out one session or all others. Its live connections (board updates, open docs)
   are closed right away. Servers cache sessions for up to 30 seconds, so its other requests can keep

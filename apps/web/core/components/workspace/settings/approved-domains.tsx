@@ -14,6 +14,8 @@ const REFUSALS: Record<string, string> = {
   invalid_domain: "That is not a domain. Use the part after the @, such as acme.com.",
   public_email_domain: "Anyone can get an address there. Approve your company's own domain instead.",
   too_many_domains: "Up to 10 domains.",
+  domain_not_proved:
+    "You can only add the domain of your own email address. If this is yours, sign in with an email link or Google first.",
 };
 
 const domainsUrl = (slug: string) => `/api/workspaces/${encodeURIComponent(slug)}/domains`;
@@ -59,7 +61,8 @@ export function ApprovedDomains({ workspaceSlug }: { workspaceSlug: string }) {
         <h4 className="text-body-sm-medium text-primary">Approved email domains</h4>
         <p className="text-caption-md-regular text-secondary">
           Anyone with a verified address at these domains can join this workspace as a member, without an invitation.
-          They prove the address by signing in with an email link or Google.
+          They prove the address by signing in with an email link or Google. You can add the domain of your own address,
+          proved the same way.
         </p>
       </div>
       {domains.length > 0 && (

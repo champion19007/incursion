@@ -984,12 +984,12 @@ route("PATCH", "/api/users/me/images", async (request, env) => {
 // Email invitations
 
 const requireWorkspaceAdmin = async (request: Request, env: Env, slug: string) => {
-  const { user } = await authenticate(request, env);
+  const { user, session } = await authenticate(request, env);
   const { workspace, stub } = await resolveWorkspace(env, slug);
   const role = await stub.roleFor(user.id);
   if (role === null) throw new HttpError(403, "not_a_member");
   if (role !== 20) throw new HttpError(403, "admin_required");
-  return { user, workspace, stub };
+  return { user, session, workspace, stub };
 };
 
 // Workspace labels
@@ -1188,9 +1188,11 @@ route("GET", "/api/workspaces/:slug/domains", async (request, env, params) => {
 });
 
 route("PUT", "/api/workspaces/:slug/domains", async (request, env, params) => {
-  const { user, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const { user, session, workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
   const { domains } = await readJson<{ domains?: unknown }>(request);
-  const saved = unwrap(await authStub(env).setWorkspaceDomains(workspace.id, domains));
+  const saved = unwrap(
+    await authStub(env).setWorkspaceDomains(workspace.id, domains, provedEmail(session) ? user.email : null)
+  );
   await stub.recordSecurityEvent(user.id, "Changed approved email domains", saved.join(", ") || "none");
   return json({ domains: saved });
 });

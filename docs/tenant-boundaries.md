@@ -38,7 +38,7 @@ Each has a failing-first test in `apps/edge/test/tenant-boundaries.test.ts`. SCI
 
 ## Every route
 
-✅ checked and holds · ⚠️ low finding, not fixed (see notes) · 🔧 fixed · — not applicable.
+✅ checked and holds · 🔧 fixed · — not applicable.
 "DO" = the `WorkspaceDO` method checks it; "route" = `index.ts` checks it.
 
 ### Public and sign-in
@@ -78,7 +78,7 @@ Each has a failing-first test in `apps/edge/test/tenant-boundaries.test.ts`. SCI
 | `POST /api/workspaces/:slug/leave`                                         | any              | DO                                                                                                                          | member; not the last admin                             | —                                                           | ✅      |
 | `POST/GET/PATCH/DELETE /api/workspaces/:slug/invites…`                     | any              | `requireWorkspaceAdmin`                                                                                                     | admin                                                  | AuthDO filters invitations by `workspace_id`                | ✅      |
 | `GET /api/users/me/joinable-workspaces`, `POST /api/workspaces/:slug/join` | session for join | AuthDO `canJoinByDomain`                                                                                                    | proved email + approved domain                         | —                                                           | ✅      |
-| `GET/PUT /api/workspaces/:slug/domains`                                    | any              | `requireWorkspaceAdmin`                                                                                                     | admin                                                  | —                                                           | ⚠️ A    |
+| `GET/PUT /api/workspaces/:slug/domains`                                    | any              | `requireWorkspaceAdmin`                                                                                                     | admin                                                  | —                                                           | 🔧 A    |
 | `GET/POST/DELETE /api/workspaces/:slug/ownership`                          | any              | `requireWorkspaceAdmin` + AuthDO owner check                                                                                | owner (admin) to offer/cancel; new owner must be admin | —                                                           | ✅      |
 | `POST /api/ownership/accept`                                               | any              | from the token                                                                                                              | token's account, still an admin                        | —                                                           | 🔧 3    |
 | `GET/POST /api/workspaces/:slug/labels/everywhere`                         | any              | `requireWorkspaceAdmin`                                                                                                     | admin                                                  | —                                                           | ✅      |
@@ -135,16 +135,15 @@ Each has a failing-first test in `apps/edge/test/tenant-boundaries.test.ts`. SCI
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------- | -------------- | --------------------------------------------------------- | ------- |
 | `/api/admin/workspaces/:slug/backup`, `/backups`, `/restore`; `/api/admin/auth/backup`, `/restore`; `/restore-test`, `/alerts/test`, `/feedback`, `/safety-nets`, `/discover/:anchor` | session only (`requireInstanceAdmin`; API tokens refused) | by slug, on purpose: operators act on any workspace | instance admin | backup keys built from the resolved id and a checked date | ✅      |
 
-## Low finding, not fixed
-
-- **A. Approved domains are not verified.** An admin can approve any domain except public email ones such as `gmail.com`.
-  Joining still needs the person to prove their own address and choose to join, so this does not
-  cross into another workspace, but it is worth a DNS check before cloud teams rely on it.
-
 ## Low findings, fixed later
 
-Tests for these are in `apps/edge/test/tenant-boundaries.test.ts` too.
+Tests for A are in `apps/edge/test/domains-sessions.test.ts`; the rest are in
+`apps/edge/test/tenant-boundaries.test.ts`.
 
+- **A. Approved domains were not verified.** An admin could approve any company's domain, and people
+  there would see the workspace and could join it. An admin can now add only the domain of their own
+  address, in a session that proved it (email link, Google or SSO). Domains approved before this rule
+  stay until an admin removes them.
 - **B. Files were workspace-wide.** Any member (guests too) who had a file's key could open it, even
   if it was attached to a project they cannot see. `canOpenFile` now follows the attachment's work
   item, and a file attached to nothing is not served. Images inside documents have no row to follow,

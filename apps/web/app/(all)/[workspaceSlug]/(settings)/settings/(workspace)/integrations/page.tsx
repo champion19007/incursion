@@ -41,7 +41,7 @@ function IntegrationsPage() {
       items: [
         {
           logos: ["mcp"],
-          name: "Claude, ChatGPT, Cursor and VS Code",
+          name: "Claude, ChatGPT, Antigravity, Cursor and VS Code",
           what: "Ask an AI tool about your work and let it make changes for you. It sees only what you can.",
           setup: "mcp",
         },

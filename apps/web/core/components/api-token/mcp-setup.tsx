@@ -84,6 +84,17 @@ const clientSetups = (url: string): { key: string; name?: string; setups: TSetup
       ],
     },
     {
+      key: "antigravity",
+      name: "Antigravity",
+      setups: [
+        {
+          hint: "antigravity",
+          label: "mcp_config.json",
+          text: pretty({ mcpServers: { incursion: { serverUrl: url, headers } } }),
+        },
+      ],
+    },
+    {
       key: "windsurf",
       name: "Windsurf",
       setups: [
@@ -131,6 +142,7 @@ export function McpConnect() {
   const commands = [
     { key: "claude_code", name: "Claude Code", text: `claude mcp add --transport http incursion ${url}` },
     { key: "codex", name: "Codex", text: `codex mcp add incursion --url ${url}` },
+    { key: "antigravity", name: "Antigravity", text: `agy mcp add incursion ${url}` },
     { key: "other", name: t("account_settings.mcp.other"), text: url },
   ];
   return (

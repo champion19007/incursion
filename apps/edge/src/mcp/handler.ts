@@ -25,7 +25,14 @@ const MODERN = "2026-07-28";
 const LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const VERSIONS = [MODERN, ...LEGACY];
 
-const SERVER_INFO = { name: "incursion-mcp", title: "Incursion", version: "2.0.0" };
+/** Who we are, with the logo AI tools show beside our name. */
+const serverInfo = ({ APP_ORIGIN }: Pick<Env, "APP_ORIGIN">) => ({
+  name: "incursion-mcp",
+  title: "Incursion",
+  version: "2.0.0",
+  websiteUrl: new URL(APP_ORIGIN).origin,
+  icons: [{ src: new URL("/qwertyqas-icon-512.png", APP_ORIGIN).href, mimeType: "image/png", sizes: ["512x512"] }],
+});
 const META = "io.modelcontextprotocol";
 const INSTRUCTIONS =
   "Incursion project management. Start with list_workspaces, then list_projects. Projects are named by id or identifier ('WEB') and work items by id or key ('WEB-42'). Use list_work_items to search or filter, with assignee_id 'me' for the person's own work. Look up state, label, cycle, module and user ids with the list tools before setting them. Lists return next_cursor when there is more. Every call runs with the person's own permissions.";
@@ -196,7 +203,9 @@ const answer = async (context: TContext, message: TRequest): Promise<TAnswer | n
     body: {
       jsonrpc: "2.0",
       id: message.id,
-      result: modern ? { resultType: "complete", ...value, _meta: { [`${META}/serverInfo`]: SERVER_INFO } } : value,
+      result: modern
+        ? { resultType: "complete", ...value, _meta: { [`${META}/serverInfo`]: serverInfo(context.env) } }
+        : value,
     },
   });
   const tools = context.readOnly ? MCP_TOOLS.filter(isRead) : MCP_TOOLS;
@@ -225,7 +234,7 @@ const answer = async (context: TContext, message: TRequest): Promise<TAnswer | n
         return result({
           protocolVersion: LEGACY.includes(wanted) ? wanted : LEGACY[0],
           capabilities: { tools: {} },
-          serverInfo: SERVER_INFO,
+          serverInfo: serverInfo(context.env),
           instructions: INSTRUCTIONS,
         });
       }

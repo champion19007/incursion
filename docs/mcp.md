@@ -18,14 +18,15 @@ Open **Settings → Integrations → AI tools**, or **Profile settings → Perso
 choose Connect. The tool opens with your server's address filled in, then sends you back to Incursion
 once to choose **Allow**. There is no token to copy.
 
-| Tool        | How                                                                                                                                       |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude      | The Connect button, then Add and Connect. Works on the web, desktop and phone.                                                            |
-| Cursor      | The Connect button, then Install.                                                                                                         |
-| VS Code     | The Connect button, then Install.                                                                                                         |
-| ChatGPT     | [Plugins](https://chatgpt.com/plugins) → the plus button → **Add custom MCP server**, with the address. Your plan or admin must allow it. |
-| Claude Code | `claude mcp add --transport http incursion https://incursion.example/api/v1/mcp`, then `/mcp` to sign in                                  |
-| Codex       | `codex mcp add incursion --url https://incursion.example/api/v1/mcp`; if it does not ask you to sign in, `codex mcp login incursion`      |
+| Tool        | How                                                                                                                                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Claude      | The Connect button, then Add and Connect. Works on the web, desktop and phone.                                                                                                                                                       |
+| Cursor      | The Connect button, then Install.                                                                                                                                                                                                    |
+| VS Code     | The Connect button, then Install.                                                                                                                                                                                                    |
+| ChatGPT     | [Plugins](https://chatgpt.com/plugins) → the plus button → **Add custom MCP server**, with the address. Your plan or admin must allow it.                                                                                            |
+| Claude Code | `claude mcp add --transport http incursion https://incursion.example/api/v1/mcp`, then `/mcp` to sign in                                                                                                                             |
+| Codex       | `codex mcp add incursion --url https://incursion.example/api/v1/mcp`; if it does not ask you to sign in, `codex mcp login incursion`                                                                                                 |
+| Antigravity | `agy mcp add incursion https://incursion.example/api/v1/mcp`, then `/mcp` → **Authenticate**. In the app: **Plugins** → **Installed** → the plus button beside **MCP Servers** → **Custom**, with the address, then **Authenticate** |
 
 Replace `https://incursion.example` with your own address. A tool you allowed is in the list on the
 Personal Access Tokens page: deleting it there disconnects it. A tool allowed to read only can do
@@ -115,6 +116,21 @@ first time:
 [mcp_servers.incursion]
 url = "https://incursion.example/api/v1/mcp"
 bearer_token_env_var = "INCURSION_TOKEN"
+```
+
+### Antigravity
+
+`~/.gemini/config/mcp_config.json`, which the app, IDE and CLI share. [Antigravity docs](https://antigravity.google/docs/mcp)
+
+```json
+{
+  "mcpServers": {
+    "incursion": {
+      "serverUrl": "https://incursion.example/api/v1/mcp",
+      "headers": { "Authorization": "Bearer YOUR_TOKEN" }
+    }
+  }
+}
 ```
 
 ### Windsurf (now Devin Desktop)

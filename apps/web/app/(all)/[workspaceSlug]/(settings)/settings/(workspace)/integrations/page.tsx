@@ -9,7 +9,10 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { Link } from "react-router";
 import { ArrowRight, ClipboardList, FileSpreadsheet, KeyRound, Search, Webhook, type LucideIcon } from "lucide-react";
+import { AgileDialog } from "@/components/agile/primitives";
+import { McpConnect } from "@/components/api-token/mcp-setup";
 import { BrandLogo, LOGO_TILE, type TBrand } from "@/components/common/brand-logo";
+import { useIntegrationOffers } from "@/components/integrations/channel-approval";
 import { ConnectDialog, type TSetup } from "@/components/integrations/connect-dialog";
 import { WorkspacePageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
@@ -18,7 +21,8 @@ import { SettingsHeading } from "@/components/settings/heading";
 /** `logos` are brands; an icon stands for what has none (a file format, our own API). */
 type TIntegration = { logos: (TBrand | LucideIcon)[]; name: string; what: string } & (
   | { href: string }
-  | { setup: TSetup }
+  | { external: string }
+  | { setup: TSetup | "mcp" }
 );
 
 const CARD =
@@ -29,8 +33,20 @@ function IntegrationsPage() {
   const { workspaceSlug } = useParams();
   const slug = workspaceSlug?.toString() ?? "";
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState<{ name: string; setup: TSetup } | null>(null);
+  const [open, setOpen] = useState<{ name: string; setup: TSetup | "mcp" } | null>(null);
+  const { data: offers } = useIntegrationOffers();
   const groups: { title: string; items: TIntegration[] }[] = [
+    {
+      title: "AI tools",
+      items: [
+        {
+          logos: ["mcp"],
+          name: "Claude, ChatGPT, Cursor and VS Code",
+          what: "Ask an AI tool about your work and let it make changes for you. It sees only what you can.",
+          setup: "mcp",
+        },
+      ],
+    },
     {
       title: "Code",
       items: [
@@ -63,6 +79,16 @@ function IntegrationsPage() {
     {
       title: "Communication",
       items: [
+        ...(offers?.slackAppUrl
+          ? [
+              {
+                logos: ["slack" as const],
+                name: "Slack app",
+                what: "Give, follow up and finish tasks inside Slack, with private reminders and reports.",
+                external: `${offers.slackAppUrl}?${new URLSearchParams({ workspace: slug })}`,
+              },
+            ]
+          : []),
         { logos: ["slack"], name: "Slack", what: "Posts a project's changes to a channel.", setup: "slack" },
         { logos: ["discord"], name: "Discord", what: "Posts a project's changes to a channel.", setup: "slack" },
         {
@@ -111,9 +137,9 @@ function IntegrationsPage() {
           href: `/${slug}/settings/webhooks`,
         },
         {
-          logos: [KeyRound, "mcp"],
-          name: "API and MCP",
-          what: "Scripts and AI assistants work with your data using a personal token.",
+          logos: [KeyRound],
+          name: "API",
+          what: "Scripts work with your data using a personal token.",
           href: `/${slug}/settings/account/api-tokens`,
         },
       ],
@@ -165,7 +191,7 @@ function IntegrationsPage() {
                   <span className="text-14 font-medium">{item.name}</span>
                   <span className="mt-1 grow text-13 text-secondary">{item.what}</span>
                   <span className="mt-3 flex items-center gap-1 text-13 font-medium text-tertiary group-hover:text-primary group-focus-visible:text-primary">
-                    {"setup" in item ? "Set up" : "Open"}
+                    {"href" in item ? "Open" : "Connect"}
                     <ArrowRight className="size-3.5" aria-hidden />
                   </span>
                 </>
@@ -180,6 +206,10 @@ function IntegrationsPage() {
                     >
                       {body}
                     </button>
+                  ) : "external" in item ? (
+                    <a href={item.external} className={CARD}>
+                      {body}
+                    </a>
                   ) : (
                     <Link to={item.href} className={CARD}>
                       {body}
@@ -191,7 +221,13 @@ function IntegrationsPage() {
           </ul>
         </section>
       ))}
-      {open && <ConnectDialog workspaceSlug={slug} {...open} onClose={() => setOpen(null)} />}
+      {open?.setup === "mcp" ? (
+        <AgileDialog title="Connect an AI tool" onClose={() => setOpen(null)}>
+          <McpConnect />
+        </AgileDialog>
+      ) : (
+        open && <ConnectDialog workspaceSlug={slug} name={open.name} setup={open.setup} onClose={() => setOpen(null)} />
+      )}
     </SettingsContentWrapper>
   );
 }

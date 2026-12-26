@@ -46,6 +46,10 @@ export default defineConfig({
           GITHUB_OAUTH_CLIENT_SECRET: "test-github-secret",
           GITLAB_OAUTH_CLIENT_ID: "test-gitlab-client",
           GITLAB_OAUTH_CLIENT_SECRET: "test-gitlab-secret",
+          // Off, whatever a developer's .dev.vars says.
+          SLACK_CLIENT_ID: "",
+          DISCORD_CLIENT_ID: "",
+          SLACK_APP_URL: "",
         },
       },
     }),

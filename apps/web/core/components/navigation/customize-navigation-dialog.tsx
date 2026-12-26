@@ -8,7 +8,7 @@ import { useCallback, useMemo, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { GripVertical, X } from "lucide-react";
-import { WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS, EUserPermissionsLevel } from "@plane/constants";
+import { EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { Checkbox, EModalPosition, EModalWidth, ModalCore, Sortable } from "@plane/ui";
 import { cn } from "@plane/utils";
@@ -17,6 +17,7 @@ import { useUserPermissions } from "@/hooks/store/user";
 import {
   usePersonalNavigationPreferences,
   useProjectNavigationPreferences,
+  useWorkspaceNavigationItems,
   useWorkspaceNavigationPreferences,
 } from "@/hooks/use-navigation-preferences";
 // helpers
@@ -67,6 +68,7 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
     toggleWorkspaceItem,
     updateWorkspaceItemOrder,
   } = useWorkspaceNavigationPreferences();
+  const navigationItems = useWorkspaceNavigationItems();
 
   // local state for limited projects count input
   const [projectCountInput, setProjectCountInput] = useState(projectPreferences.limitedProjectsCount.toString());
@@ -76,31 +78,33 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
 
   // Filter workspace items by permissions and feature flags, then get pinned/unpinned items
   const workspaceItems = useMemo(() => {
-    const items = WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS.filter((item) => {
-      // Permission check
-      const hasPermission = allowPermissions(
-        item.access,
-        EUserPermissionsLevel.WORKSPACE,
-        workspaceSlug?.toString() || ""
-      );
-      return hasPermission;
-    }).map((item) => {
-      // Get pinned status and sort order from localStorage
-      const preference = workspacePreferences.items[item.key];
-      const isPinned = preference?.is_pinned ?? false;
-      const sortOrder = preference?.sort_order ?? 0;
+    const items = navigationItems
+      .filter((item) => {
+        // Permission check
+        const hasPermission = allowPermissions(
+          item.access,
+          EUserPermissionsLevel.WORKSPACE,
+          workspaceSlug?.toString() || ""
+        );
+        return hasPermission;
+      })
+      .map((item) => {
+        // Get pinned status and sort order from localStorage
+        const preference = workspacePreferences.items[item.key];
+        const isPinned = preference?.is_pinned ?? false;
+        const sortOrder = preference?.sort_order ?? 0;
 
-      return {
-        key: item.key,
-        labelTranslationKey: item.labelTranslationKey,
-        isPinned,
-        sortOrder,
-      };
-    });
+        return {
+          key: item.key,
+          labelTranslationKey: item.labelTranslationKey,
+          isPinned,
+          sortOrder,
+        };
+      });
 
     // oxlint-disable-next-line unicorn/no-array-sort
     return items.sort((a, b) => a.sortOrder - b.sortOrder);
-  }, [workspaceSlug, allowPermissions, workspacePreferences]);
+  }, [workspaceSlug, navigationItems, allowPermissions, workspacePreferences]);
 
   // Handle checkbox toggle
   const handleWorkspaceItemToggle = useCallback(

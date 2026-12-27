@@ -19,7 +19,7 @@ function TemplatesSettingsPage() {
     <SettingsContentWrapper>
       <ProjectPageHead projectId={pid} titleKey="Templates & Recurring" />
       <ProjectTemplates workspaceSlug={slug} projectId={pid} />
-      <div className="my-8 border-t border-subtle pt-8">
+      <div className="mt-10">
         <ProjectRecurringItems workspaceSlug={slug} projectId={pid} />
       </div>
     </SettingsContentWrapper>

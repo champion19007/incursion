@@ -290,6 +290,8 @@ select.qa-input {
 }
 .qa-sprint-actions {
   display: flex;
+  /* The quiet button has no box, so its words line up with the text above. */
+  margin-left: -12px;
   flex-wrap: wrap;
   gap: 4px;
   margin-top: 8px;

@@ -5,6 +5,7 @@
 
 import { AiKeys } from "@/components/agent/ai-keys";
 import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsSection } from "@/components/settings/section";
 
 export function AiProfileSettings() {
   return (
@@ -13,10 +14,12 @@ export function AiProfileSettings() {
         title="AI agent"
         description="Use the agent on your own accounts. Only you can use what you add here."
       />
-      <h2 className="mt-7 mb-3 text-14 font-medium text-primary">AI companies</h2>
-      <AiKeys only="ai" />
-      <h2 className="mt-9 mb-3 text-14 font-medium text-primary">Code</h2>
-      <AiKeys only="github" />
+      <SettingsSection title="AI companies" card={false}>
+        <AiKeys only="ai" />
+      </SettingsSection>
+      <SettingsSection title="Code" card={false}>
+        <AiKeys only="github" />
+      </SettingsSection>
     </>
   );
 }

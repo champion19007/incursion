@@ -39,6 +39,7 @@ export const DeleteWorkspaceSection = observer(function DeleteWorkspaceSection(p
         control={
           <Button
             variant="error-outline"
+            size="lg"
             onClick={() => setDeleteWorkspaceModal(true)}
             data-ph-element={WORKSPACE_TRACKER_ELEMENTS.DELETE_WORKSPACE_BUTTON}
           >

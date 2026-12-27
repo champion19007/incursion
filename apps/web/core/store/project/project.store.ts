@@ -82,6 +82,8 @@ export class ProjectStore implements IProjectStore {
   loader: TLoader = "init-loader";
   fetchStatus: TFetchStatus = undefined;
   projectMap: Record<string, TProject> = {};
+  /** Edits still being saved, by project. A reload that read the older values must not undo them on screen. */
+  private unsaved: Record<string, Partial<TProject>> = {};
   projectAnalyticsCountMap: Record<string, TProjectAnalyticsCount> = {};
   openCollapsibleSection: ProjectOverviewCollapsible[] = ["milestones"];
   lastCollapsibleAction: ProjectOverviewCollapsible | null = null;
@@ -313,7 +315,7 @@ export class ProjectStore implements IProjectStore {
       const projectsResponse = await this.projectService.getProjectsLite(workspaceSlug);
       runInAction(() => {
         projectsResponse.forEach((project) => {
-          update(this.projectMap, [project.id], (p) => ({ ...p, ...project }));
+          update(this.projectMap, [project.id], (p) => ({ ...p, ...project, ...this.unsaved[project.id] }));
         });
         this.loader = "loaded";
         if (!this.fetchStatus) this.fetchStatus = "partial";
@@ -342,7 +344,7 @@ export class ProjectStore implements IProjectStore {
       const projectsResponse = await this.projectService.getProjects(workspaceSlug);
       runInAction(() => {
         projectsResponse.forEach((project) => {
-          update(this.projectMap, [project.id], (p) => ({ ...p, ...project }));
+          update(this.projectMap, [project.id], (p) => ({ ...p, ...project, ...this.unsaved[project.id] }));
         });
         this.loader = "loaded";
         this.fetchStatus = "complete";
@@ -365,7 +367,7 @@ export class ProjectStore implements IProjectStore {
     try {
       const response = await this.projectService.getProject(workspaceSlug, projectId);
       runInAction(() => {
-        update(this.projectMap, [projectId], (p) => ({ ...p, ...response }));
+        update(this.projectMap, [projectId], (p) => ({ ...p, ...response, ...this.unsaved[projectId] }));
       });
       return response;
     } catch (error) {
@@ -552,6 +554,9 @@ export class ProjectStore implements IProjectStore {
    */
   updateProject = async (workspaceSlug: string, projectId: string, data: Partial<TProject>) => {
     const projectDetails = cloneDeep(this.getProjectById(projectId));
+    // A second edit made before the first is saved carries both.
+    const edit = { ...this.unsaved[projectId], ...data };
+    this.unsaved[projectId] = edit;
     try {
       runInAction(() => {
         set(this.projectMap, [projectId], { ...projectDetails, ...data });
@@ -569,6 +574,8 @@ export class ProjectStore implements IProjectStore {
         this.isUpdatingProject = false;
       });
       throw error;
+    } finally {
+      if (this.unsaved[projectId] === edit) delete this.unsaved[projectId];
     }
   };
 
@@ -602,6 +609,7 @@ export class ProjectStore implements IProjectStore {
   archiveProject = async (workspaceSlug: string, projectId: string) => {
     await this.projectArchiveService
       .archiveProject(workspaceSlug, projectId)
+      // oxlint-disable-next-line promise/always-return -- awaited for its effect, nothing reads a value
       .then((response) => {
         runInAction(() => {
           set(this.projectMap, [projectId, "archived_at"], response.archived_at);
@@ -623,6 +631,7 @@ export class ProjectStore implements IProjectStore {
   restoreProject = async (workspaceSlug: string, projectId: string) => {
     await this.projectArchiveService
       .restoreProject(workspaceSlug, projectId)
+      // oxlint-disable-next-line promise/always-return -- awaited for its effect, nothing reads a value
       .then(() => {
         runInAction(() => {
           set(this.projectMap, [projectId, "archived_at"], null);

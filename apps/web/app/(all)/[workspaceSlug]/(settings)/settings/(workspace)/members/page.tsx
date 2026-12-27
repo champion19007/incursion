@@ -144,18 +144,19 @@ const WorkspaceMembersSettingsPage = observer(function WorkspaceMembersSettingsP
           "opacity-60": !canPerformWorkspaceMemberActions,
         })}
       >
-        <div className="flex items-center justify-between gap-4 pb-3.5 max-md:flex-col max-md:items-stretch max-md:gap-3">
+        <div className="flex flex-col gap-4 pb-3.5">
           <SettingsHeading
             title={t("workspace_settings.settings.members.title")}
             description={`Everyone who can open this workspace, and what each of them can do.${workspaceMemberIds?.length ? ` ${workspaceMemberIds.length} in all.` : ""}`}
           />
           <div className="flex items-center gap-2 max-md:flex-wrap">
-            <div className="flex items-center gap-1.5 rounded-md border border-subtle bg-surface-1 px-2.5 py-1.5 max-md:w-full">
+            <div className="flex h-[30px] items-center gap-1.5 rounded-md border border-subtle bg-surface-1 px-2.5 max-md:h-9 max-md:w-full md:mr-auto md:w-64">
               <SearchIcon className="h-3.5 w-3.5 text-placeholder" />
               <input
                 data-inline-input
-                className="w-full max-w-[234px] border-none bg-transparent text-body-xs-regular outline-none placeholder:text-placeholder"
-                placeholder={`${t("search")}...`}
+                className="w-full border-none bg-transparent text-13 outline-none placeholder:text-placeholder"
+                placeholder="Search members"
+                aria-label="Search members"
                 value={searchQuery}
                 // On phones this would open the keyboard over the list.
                 // eslint-disable-next-line jsx-a11y/no-autofocus

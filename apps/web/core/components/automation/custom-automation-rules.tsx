@@ -151,7 +151,7 @@ export const CustomAutomationRules = observer(function CustomAutomationRules(pro
       <section aria-label="Your automations" className="mt-8">
         <div className="mb-3 flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-14 font-semibold text-primary">
+            <h2 className="text-16 font-semibold text-primary">
               Your automations
               {rules.length > 0 && <span className="font-normal ml-1.5 text-tertiary">{rules.length}</span>}
             </h2>

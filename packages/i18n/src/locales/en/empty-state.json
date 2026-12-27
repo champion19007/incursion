@@ -15,12 +15,12 @@
     "not_found": {
       "title": "Oops! Something seems wrong",
       "description": "We are unable to fetch your account currently. This might be a network error.",
-      "cta_primary": "Try reloading"
+      "cta_primary": "Reload"
     },
     "server_error": {
-      "title": "Server error",
-      "description": "We are unable to connect and fetch data from our server. Don't worry, we are working on it.",
-      "cta_primary": "Try reloading"
+      "title": "This page did not load",
+      "description": "Incursion could not get it from the server. Try again in a moment.",
+      "cta_primary": "Reload"
     }
   },
   "project_empty_state": {
@@ -200,11 +200,11 @@
     },
     "exports": {
       "title": "No exports yet",
-      "description": "You don't have any export records right now. Once you export data, all records will appear here."
+      "description": "Files you export appear here."
     },
     "tokens": {
-      "title": "No Personal token yet",
-      "description": "Generate secure API tokens to connect your workspace with external systems and applications.",
+      "title": "No tokens yet",
+      "description": "Add one to connect a script or another tool.",
       "cta_primary": "Add access token"
     },
     "workspace_tokens": {
@@ -213,8 +213,8 @@
       "cta_primary": "Add access token"
     },
     "webhooks": {
-      "title": "No Webhook added yet",
-      "description": "Automate notifications to external services when project events occur.",
+      "title": "No webhooks yet",
+      "description": "Add one to tell another service when something changes in your projects.",
       "cta_primary": "Add webhook"
     },
     "work_item_types": {

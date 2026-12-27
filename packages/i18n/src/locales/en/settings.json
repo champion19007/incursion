@@ -41,11 +41,11 @@
     },
     "preferences": {
       "heading": "Preferences",
-      "description": "Customize your app experience the way you work"
+      "description": "How Incursion looks and behaves for you."
     },
     "notifications": {
-      "heading": "Email notifications",
-      "description": "Stay in the loop on Work items you are subscribed to. Enable this to get notified.",
+      "heading": "Notifications",
+      "description": "What you hear about on work items you follow.",
       "select_default_view": "Select default view",
       "compact": "Compact",
       "full": "Full Screen"
@@ -54,8 +54,8 @@
       "heading": "Security"
     },
     "api_tokens": {
-      "title": "Personal Access Tokens",
-      "description": "Generate secure API tokens to integrate your data with external systems and applications."
+      "title": "API tokens",
+      "description": "Let scripts and other tools use Incursion as you."
     },
     "mcp": {
       "title": "Connect AI tools (MCP)",
@@ -142,7 +142,7 @@
       "preferences": "Preferences",
       "notifications": "Notifications",
       "ai": "AI agent",
-      "api-tokens": "Personal Access Tokens",
+      "api-tokens": "API tokens",
       "connections": "Connections"
     },
     "tabs": {

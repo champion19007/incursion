@@ -128,12 +128,13 @@ function SlaSettingsPage({ params }: Route.ComponentProps) {
         <ProOnly workspaceSlug={workspaceSlug} feature="sla">
           <SettingsBoxedControlItem
             title="Enable SLAs"
-            description="For this project · notifications, email and Slack alerts"
+            description="Turns on late-work alerts for this project: in the app, by email and in Slack."
+            toggle
             control={
               <ToggleSwitch
                 value={enabled}
                 disabled={!isAdmin}
-                size="sm"
+                size="md"
                 onChange={() => void save(enabled ? {} : STARTER_RULES)}
               />
             }

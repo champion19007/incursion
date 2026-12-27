@@ -933,7 +933,7 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
                                   })
                                 }
                               />
-                              <span className="rounded-sm bg-layer-2 px-1.5 text-11 font-semibold text-secondary">
+                              <span className="shrink-0 rounded-sm bg-layer-2 px-1.5 text-11 font-semibold whitespace-nowrap text-secondary">
                                 {epic.identifier}
                               </span>
                               <span className="truncate font-semibold text-primary">{epic.name}</span>

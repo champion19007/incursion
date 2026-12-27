@@ -93,7 +93,7 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
       aria-label={t("agile.editor.label", { identifier: item.identifier })}
     >
       <h2 ref={headingRef} tabIndex={-1} className="font-semibold text-primary">
-        {item.identifier}: {item.name}
+        <span className="whitespace-nowrap">{item.identifier}</span>: {item.name}
       </h2>
       {item.parent_id && (kind === "story" || kind === "epic") && (
         <p className="text-13 text-primary">{t("agile.editor.promote_warning")}</p>
@@ -232,9 +232,7 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
               />
             </label>
             {epics.isLoading && (
-              <p role="status" className="text-13 text-secondary">
-                {t("agile.editor.loading_epics")}
-              </p>
+              <output className="block text-13 text-secondary">{t("agile.editor.loading_epics")}</output>
             )}
             {epics.error && (
               <p role="alert" className="text-13 text-primary">
@@ -253,7 +251,7 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
                     checked={false}
                     onChange={() => setEpicIds((previous) => [...previous, epic.id])}
                   />
-                  {epic.identifier}: {epic.name}
+                  <span className="whitespace-nowrap">{epic.identifier}</span>: {epic.name}
                 </label>
               ))}
             {epics.data?.count === 0 && <p className="text-13 text-secondary">{t("agile.editor.no_epics")}</p>}

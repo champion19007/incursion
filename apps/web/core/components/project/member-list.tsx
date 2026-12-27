@@ -83,14 +83,15 @@ export const ProjectMemberList = observer(function ProjectMemberList(props: TPro
         workspaceSlug={workspaceSlug}
       />
       <div className="flex items-center justify-between gap-4 overflow-x-hidden border-b border-subtle py-2 max-md:flex-col max-md:items-stretch max-md:gap-3">
-        <div className="text-14 font-semibold">{t("common.members")}</div>
+        <h2 className="text-16 font-semibold">{t("common.members")}</h2>
         <div className="flex items-center gap-2 max-md:flex-wrap">
-          <div className="flex items-center justify-start gap-1.5 rounded-md border border-subtle bg-surface-1 px-2 py-1 max-md:w-full max-md:py-2">
-            <SearchIcon className="h-3.5 w-3.5" />
+          <div className="flex h-[30px] items-center gap-1.5 rounded-md border border-subtle bg-surface-1 px-2.5 max-md:h-9 max-md:w-full">
+            <SearchIcon className="h-3.5 w-3.5 text-placeholder" />
             <input
               data-inline-input
               className="w-full max-w-[234px] border-none bg-transparent text-13 placeholder:text-placeholder focus:outline-none"
-              placeholder="Search"
+              placeholder="Search members"
+              aria-label="Search members"
               value={searchQuery}
               // On phones this would open the keyboard over the list.
               // oxlint-disable-next-line jsx-a11y/no-autofocus
@@ -106,6 +107,7 @@ export const ProjectMemberList = observer(function ProjectMemberList(props: TPro
           {isAdmin && (
             <Button
               variant="primary"
+              size="lg"
               onClick={() => {
                 setInviteModal(true);
               }}

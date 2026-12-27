@@ -15,7 +15,8 @@ import { EmptyStateCompact } from "@plane/propel/empty-state";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { PageHead } from "@/components/core/page-title";
 import { SettingsHeading } from "@/components/settings/heading";
-import { WebhookSettingsLoader } from "@/components/ui/loader/settings/web-hook";
+import { SettingsLoading } from "@/components/settings/loading";
+import { SETTINGS_CARD } from "@/components/settings/section";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { WebhooksList, CreateWebhookModal } from "@/components/web-hooks";
 // hooks
@@ -38,7 +39,7 @@ function WebhooksListPage({ params }: Route.ComponentProps) {
   // derived values
   const canPerformWorkspaceAdminActions = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.WORKSPACE);
 
-  useSWR(
+  const { error, mutate } = useSWR(
     canPerformWorkspaceAdminActions ? `WEBHOOKS_LIST_${workspaceSlug}` : null,
     canPerformWorkspaceAdminActions ? () => fetchWebhooks(workspaceSlug) : null
   );
@@ -55,8 +56,6 @@ function WebhooksListPage({ params }: Route.ComponentProps) {
   if (workspaceUserInfo && !canPerformWorkspaceAdminActions) {
     return <NotAuthorizedView />;
   }
-
-  if (!webhooks) return <WebhookSettingsLoader />;
 
   return (
     <SettingsContentWrapper>
@@ -80,30 +79,20 @@ function WebhooksListPage({ params }: Route.ComponentProps) {
             </Button>
           }
         />
-        {Object.keys(webhooks).length > 0 ? (
-          <div className="mt-4">
+        <div className="mt-6">
+          {!webhooks ? (
+            <SettingsLoading error={error} onRetry={mutate} rows={2} />
+          ) : Object.keys(webhooks).length > 0 ? (
             <WebhooksList />
-          </div>
-        ) : (
-          <div className="flex h-full w-full flex-col">
-            <div className="flex h-full w-full items-center justify-center">
-              <EmptyStateCompact
-                assetKey="webhook"
-                title={t("settings_empty_state.webhooks.title")}
-                description={t("settings_empty_state.webhooks.description")}
-                actions={[
-                  {
-                    label: t("settings_empty_state.webhooks.cta_primary"),
-                    onClick: () => {
-                      setShowCreateWebhookModal(true);
-                    },
-                  },
-                ]}
-                rootClassName="py-20"
-              />
-            </div>
-          </div>
-        )}
+          ) : (
+            <EmptyStateCompact
+              assetKey="webhook"
+              title={t("settings_empty_state.webhooks.title")}
+              description={t("settings_empty_state.webhooks.description")}
+              rootClassName={`${SETTINGS_CARD} py-10`}
+            />
+          )}
+        </div>
       </div>
     </SettingsContentWrapper>
   );

@@ -46,7 +46,7 @@ function WorkItemLink({ item, workspaceSlug }: { item: PlanningWorkItem; workspa
       to={`/${workspaceSlug}/browse/${item.identifier}/`}
       className="text-13 text-accent-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
     >
-      {item.identifier} · {item.name}
+      <span className="whitespace-nowrap">{item.identifier}</span> · {item.name}
     </Link>
   );
 }
@@ -65,6 +65,7 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
   // An idea dragged onto another status column takes that status.
   const [draggingIdea, setDraggingIdea] = useState<string | null>(null);
   const [dropStatus, setDropStatus] = useState<string | null>(null);
+  // oxlint-disable-next-line react/purity -- today's date decides what is late
   const today = new Date();
   const goals = useSWR(["project-goals", workspaceSlug, projectId, goalPage], () =>
     planningService.goals(workspaceSlug, projectId, { page: goalPage })
@@ -172,11 +173,7 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
             </button>
           ))}
         </nav>
-        {notice && (
-          <p role="status" className="text-13 text-primary">
-            {notice}
-          </p>
-        )}
+        {notice && <output className="block text-13 text-primary">{notice}</output>}
         {actionError && (
           <p role="alert" className="text-13 text-primary">
             {actionError}
@@ -213,9 +210,7 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
           </FeatureDialog>
         )}
         {active.isLoading && (
-          <p role="status" className="text-13 text-secondary">
-            Loading {tab === "goals" ? "goals" : "ideas"}…
-          </p>
+          <output className="block text-13 text-secondary">Loading {tab === "goals" ? "goals" : "ideas"}…</output>
         )}
         {active.error ? (
           <div role="alert" className="space-y-2 text-13 text-primary">
@@ -344,6 +339,7 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
                     const label = t(`agile.planning.idea_status.${value}`);
                     const items = (ideas.data?.results ?? []).filter((item) => item.status === value);
                     return (
+                      // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a drop target; the idea's form sets its status too
                       <section
                         key={value}
                         onDragOver={(event) => {
@@ -374,6 +370,7 @@ export function ProjectPlanning({ workspaceSlug, projectId }: Props) {
                         )}
                         <div className="space-y-3">
                           {items.map((item) => (
+                            // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- dragged by mouse; the idea's form sets its status too
                             <article
                               key={item.id}
                               aria-label={item.title}

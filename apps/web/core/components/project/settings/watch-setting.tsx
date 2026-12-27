@@ -33,9 +33,9 @@ class WatchService extends APIService {
 const service = new WatchService();
 
 const LEVELS: { value: TLevel; label: string }[] = [
-  { value: "involved", label: "When I'm involved (created, assigned, commented or following)" },
-  { value: "all", label: "All activity in this project" },
-  { value: "none", label: "Nothing, except @mentions and items I follow" },
+  { value: "involved", label: "Work I'm part of" },
+  { value: "all", label: "Everything in this project" },
+  { value: "none", label: "Only @mentions and items I follow" },
 ];
 
 /** Project settings: how much of this project's activity notifies me (my own choice). */
@@ -55,7 +55,7 @@ export function ProjectWatchSetting({ workspaceSlug, projectId }: { workspaceSlu
   return (
     <SettingsControlItem
       title="My notifications for this project"
-      description="Your own choice; it changes nothing for anyone else."
+      description="Work you are part of is what you created, are assigned, commented on or follow. Only you see this choice."
       control={
         <select
           aria-label="Notifications for this project"

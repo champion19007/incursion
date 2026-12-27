@@ -61,7 +61,7 @@ function ProviderKey({ provider, onChange }: { provider: TAiProvider; onChange: 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0 grow">
           <p className="text-14 font-medium text-primary">{provider.name}</p>
-          <p className="mt-0.5 text-13 leading-5 text-tertiary">
+          <p className="mt-0.5 text-13 leading-5 text-secondary">
             {provider.models.map((model) => model.name).join(", ") ||
               "Lets the agent read, review and change code in the repositories connected here."}
           </p>
@@ -129,7 +129,7 @@ function ProviderKey({ provider, onChange }: { provider: TAiProvider; onChange: 
             <ExternalLink className="size-3" aria-hidden />
           </a>
           {isGitHub && (
-            <p className="mt-1.5 text-13 leading-5 text-tertiary">
+            <p className="mt-1.5 text-13 leading-5 text-secondary">
               Choose only the repositories the agent may use. Give it “Contents” and “Pull requests” with read and write
               access, and “Actions” with read access.
             </p>
@@ -161,12 +161,12 @@ export function AiKeys({ only }: { only: "ai" | "github" }) {
   if (!shown) return <div className="h-52 animate-pulse rounded-xl border border-subtle bg-layer-1" />;
   return (
     <div>
-      <ul className="divide-y divide-subtle rounded-xl border border-subtle bg-layer-1 text-left">
+      <ul className="divide-y divide-subtle rounded-xl border border-subtle bg-layer-2 text-left">
         {shown.map((provider) => (
           <ProviderKey key={provider.id} provider={provider} onChange={() => mutate()} />
         ))}
       </ul>
-      <p className="mt-3 text-left text-13 leading-5 text-tertiary">
+      <p className="mt-3 text-left text-13 leading-5 text-secondary">
         {only === "github"
           ? "The token is encrypted on the server, used only for your own chats, and never shown again. The agent can reach only repositories connected to your projects, and never commits to a default branch."
           : "Keys are encrypted on the server, used only for your own chats, and never shown again. The company bills you directly, and receives what you write and the data the agent looks up for you."}

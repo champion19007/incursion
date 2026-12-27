@@ -10,12 +10,14 @@ import { useParams } from "next/navigation";
 import useSWR from "swr";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { Button } from "@plane/propel/button";
+import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { WorkspacePageHead } from "@/components/core/page-title";
-import { usePlan } from "@/components/pro/plan";
+import { usePlan, workspaceApi } from "@/components/pro/plan";
 import { ProOnly } from "@/components/pro/pro-only";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsLoading } from "@/components/settings/loading";
 import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
@@ -50,7 +52,24 @@ const KINDS = [
 ];
 const select = "h-8 rounded-md border border-subtle bg-layer-2 px-2 text-13 max-md:h-10";
 const CARD = "overflow-x-auto rounded-xl border border-subtle bg-layer-2";
-const words = (value: string) => value.replaceAll("_", " ");
+/** Stored names that would not read as the setting they are. */
+const NAMES: Record<string, string> = {
+  archive_in: "auto-archive",
+  close_in: "auto-close",
+  close_state: "auto-close state",
+  guest_view_all_features: "guest access",
+  logo_props: "icon",
+};
+const words = (value: string) =>
+  NAMES[value] ??
+  value
+    .replace(/_ids$/, "s")
+    .replace(/_view$/, "_feature")
+    .replace(/_(id|html|at)$/, "")
+    .replaceAll("_", " ");
+const notLoaded = (error: unknown) => {
+  setToast({ type: TOAST_TYPE.ERROR, title: "This did not load", message: (error as Error).message });
+};
 const when = (seconds: number) => new Date(seconds * 1000).toLocaleString();
 const csvCell = (value: unknown) => `"${String(value).replaceAll('"', '""')}"`;
 const MAX_EXPORT_PAGES = 50;
@@ -70,21 +89,16 @@ function AuditLogPage() {
   const [more, setMore] = useState<boolean | null>(null);
   const [exporting, setExporting] = useState(false);
 
-  const load = async (before?: number): Promise<TPage> => {
+  const load = (before?: number) => {
     const query = new URLSearchParams(Object.entries(filter).filter(([, value]) => value));
     if (before) query.set("before", String(before));
-    const response = await fetch(`/api/workspaces/${encodeURIComponent(slug)}/audit-log?${query.toString()}`, {
-      credentials: "same-origin",
-    });
-    return (await response.json()) as TPage;
+    return workspaceApi<TPage>(slug, `audit-log?${query.toString()}`);
   };
   const first = useSWR(isAdmin && slug ? ["audit-log", slug, filter] : null, () => load());
-  const security = useSWR(isAdmin && slug ? ["security-events", slug] : null, async () => {
-    const response = await fetch(`/api/workspaces/${encodeURIComponent(slug)}/security-events`, {
-      credentials: "same-origin",
-    });
-    return ((await response.json()) as { events: TSecurityEvent[] }).events;
-  });
+  const security = useSWR(
+    isAdmin && slug ? ["security-events", slug] : null,
+    async () => (await workspaceApi<{ events: TSecurityEvent[] }>(slug, "security-events")).events
+  );
   const entries = [...(first.data?.entries ?? []), ...older];
   const hasMore = more ?? first.data?.more ?? false;
 
@@ -133,6 +147,8 @@ function AuditLogPage() {
       link.download = `audit-log-${slug}.csv`;
       link.click();
       URL.revokeObjectURL(link.href);
+    } catch (error) {
+      notLoaded(error);
     } finally {
       setExporting(false);
     }
@@ -155,7 +171,13 @@ function AuditLogPage() {
             title="Security events"
             description="Changes to how people join and sign in."
           />
-          {(!security.data || !first.data) && <p className="text-13 text-tertiary">Loading…</p>}
+          {(!security.data || !first.data) && (
+            <SettingsLoading
+              error={security.error ?? first.error}
+              onRetry={() => Promise.all([security.mutate(), first.mutate()])}
+              rows={2}
+            />
+          )}
           {security.data?.length === 0 && (
             <p className="text-13 text-secondary">No changes to approved domains, single sign-on or SCIM yet.</p>
           )}
@@ -179,7 +201,7 @@ function AuditLogPage() {
 
         <section className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="mr-2 text-14 font-semibold text-primary">Changes to work</h2>
+            <h2 className="mr-2 text-16 font-semibold text-primary">Changes to work</h2>
             <select
               aria-label="Who"
               className={select}
@@ -244,9 +266,14 @@ function AuditLogPage() {
                     <tr key={entry.seq}>
                       <td className="px-4 py-2.5 whitespace-nowrap text-secondary">{when(entry.at)}</td>
                       <td className="px-4 py-2.5">{entry.actor}</td>
-                      <td className="px-4 py-2.5">
+                      <td className="px-4 py-2.5 first-letter:uppercase">
                         {entry.action}d {words(entry.entity)}
-                        {entry.project ? <span className="text-secondary"> in {entry.project}</span> : null}
+                        {entry.project && (
+                          <span className="text-secondary">
+                            {entry.entity === "project" ? " " : " in "}
+                            {entry.project}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-2.5 text-secondary">
                         {entry.action === "update" ? entry.fields.map(words).join(", ") : ""}
@@ -264,7 +291,8 @@ function AuditLogPage() {
                 variant="secondary"
                 size="lg"
                 onClick={async () => {
-                  const page = await load(entries.at(-1)?.seq);
+                  const page = await load(entries.at(-1)?.seq).catch(notLoaded);
+                  if (!page) return;
                   setOlder([...older, ...page.entries]);
                   setMore(page.more);
                 }}
@@ -284,8 +312,16 @@ const AuditLog = observer(AuditLogPage);
 /** The log when the plan includes it, else how to get it. */
 export default function Page() {
   const slug = useParams().workspaceSlug?.toString() ?? "";
-  const { has } = usePlan(slug);
-  if (has("audit_log")) return <AuditLog />;
+  const { plan, error, reload, has } = usePlan(slug);
+  if (!plan || has("audit_log"))
+    return plan ? (
+      <AuditLog />
+    ) : (
+      <SettingsContentWrapper>
+        <SettingsHeading title="Audit log" description="Who changed what in this workspace." />
+        <SettingsLoading className="mt-6" error={error} onRetry={reload} />
+      </SettingsContentWrapper>
+    );
   return (
     <SettingsContentWrapper>
       <SettingsHeading title="Audit log" description="Who changed what in this workspace." />

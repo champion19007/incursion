@@ -37,14 +37,14 @@ export function CollapsibleButton(props: Props) {
         <div className="flex items-center gap-3">
           {!hideChevron && (
             <ChevronIcon
-              className={cn("size-2 text-tertiary duration-300 hover:text-secondary", {
+              className={cn("size-2 text-tertiary duration-200 hover:text-secondary", {
                 "-rotate-90": !isOpen,
               })}
             />
           )}
           <span className={cn("text-14 font-medium text-primary", titleClassName)}>{title}</span>
         </div>
-        {indicatorElement && indicatorElement}
+        {indicatorElement}
       </div>
       {actionItemElement && isOpen && actionItemElement}
     </div>

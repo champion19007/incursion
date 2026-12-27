@@ -88,9 +88,9 @@ const initials = (name: string) =>
     .join("") || "?";
 
 function Owners({ ids, names }: { ids: string[]; names: Map<string, string> }) {
-  if (ids.length === 0) return <span className="text-12 text-tertiary">No owner</span>;
+  if (ids.length === 0) return <span className="shrink-0 text-12 text-tertiary">No owner</span>;
   return (
-    <span className="flex -space-x-1">
+    <span className="flex shrink-0 -space-x-1">
       {ids.slice(0, 3).map((id) => {
         const name = names.get(id) ?? "Former member";
         return (
@@ -145,7 +145,7 @@ function EpicCard({
       to={`/${slug}/browse/${epic.key}/`}
       className="flex flex-col gap-3 rounded-lg border border-subtle bg-surface-1 p-4 hover:border-strong hover:shadow-raised-100 dark:bg-layer-2"
     >
-      <span className="text-14 font-medium text-primary">{epic.name}</span>
+      <span className="text-14 font-medium break-words text-primary">{epic.name}</span>
       <ProgressBar percent={epicProgress(epic)} />
       <span className="flex flex-wrap gap-1.5">
         {showState && (
@@ -187,7 +187,7 @@ function epicCell(
 ) {
   switch (key) {
     case "id":
-      return <span className="text-secondary">{epic.key}</span>;
+      return <span className="whitespace-nowrap text-secondary">{epic.key}</span>;
     case "name":
       return (
         <Link to={`/${slug}/browse/${epic.key}/`} className="text-primary hover:underline">

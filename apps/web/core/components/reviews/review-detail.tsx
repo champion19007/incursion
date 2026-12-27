@@ -184,7 +184,9 @@ function WorkItems({
                 <span className="min-w-0">
                   <span className="line-clamp-2 text-13 text-primary">{item.name}</span>
                   <span className="mt-0.5 block text-12 text-tertiary">
-                    {item.identifier}-{item.sequence_id}
+                    <span className="whitespace-nowrap">
+                      {item.identifier}-{item.sequence_id}
+                    </span>
                     {item.state && ` · ${item.state}`}
                   </span>
                 </span>

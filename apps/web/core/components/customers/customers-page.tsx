@@ -202,7 +202,7 @@ function Requests({
                 })}
                 className="text-primary hover:underline"
               >
-                <span className="text-tertiary">
+                <span className="whitespace-nowrap text-tertiary">
                   {item.identifier}-{item.sequence_id}
                 </span>{" "}
                 {item.name}

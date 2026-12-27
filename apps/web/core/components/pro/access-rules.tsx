@@ -70,8 +70,10 @@ export function AccessRules({ workspaceSlug }: { workspaceSlug: string }) {
         <SettingsControlItem
           title="Require two-factor sign-in"
           description="Everyone needs a second step to open this workspace. Single sign-on counts."
+          toggle
           control={
             <ToggleSwitch
+              size="md"
               value={required ?? policy.require_two_factor}
               onChange={setRequired}
               label="Require two-factor sign-in"
@@ -80,11 +82,11 @@ export function AccessRules({ workspaceSlug }: { workspaceSlug: string }) {
         />
       )}
       {has("ip_limits") && (
-        <div className="flex flex-col gap-2 px-4 py-3.5">
-          <label htmlFor="ip-ranges" className="text-13 font-medium text-primary">
+        <div className="flex flex-col gap-2 px-4 py-4">
+          <label htmlFor="ip-ranges" className="text-14 font-medium text-primary">
             Allowed IP addresses
           </label>
-          <p className="text-12 text-tertiary">
+          <p className="text-13 text-secondary">
             One address or range per line. Leave it empty to allow any. Your address now is{" "}
             <code className="text-primary select-all">{policy.your_ip}</code>
           </p>

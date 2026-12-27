@@ -30,7 +30,8 @@ export function DesktopNotificationsToggle() {
     <SettingsControlItem
       title="Desktop notifications"
       description="Show a pop-up for new notifications while Incursion is open in another tab. Set on each device."
-      control={<ToggleSwitch value={on} onChange={(value) => void change(value)} size="sm" />}
+      toggle
+      control={<ToggleSwitch value={on} onChange={(value) => void change(value)} size="md" />}
     />
   );
 }

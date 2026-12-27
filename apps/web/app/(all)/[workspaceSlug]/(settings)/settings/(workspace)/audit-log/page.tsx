@@ -67,8 +67,9 @@ const words = (value: string) =>
     .replace(/_view$/, "_feature")
     .replace(/_(id|html|at)$/, "")
     .replaceAll("_", " ");
-const notLoaded = (error: unknown) =>
+const notLoaded = (error: unknown) => {
   setToast({ type: TOAST_TYPE.ERROR, title: "This did not load", message: (error as Error).message });
+};
 const when = (seconds: number) => new Date(seconds * 1000).toLocaleString();
 const csvCell = (value: unknown) => `"${String(value).replaceAll('"', '""')}"`;
 const MAX_EXPORT_PAGES = 50;

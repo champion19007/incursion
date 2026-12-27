@@ -136,6 +136,9 @@ function PlanPage() {
                     A key works only for the workspace ID it was made for:{" "}
                     <code className="break-all text-primary select-all">{currentWorkspace?.id}</code>
                   </p>
+                  <p id="license-key-refusal" role="alert" className="text-13 text-danger-primary empty:hidden">
+                    {refusal}
+                  </p>
                   <div className="flex gap-2">
                     <input
                       id="license-key"
@@ -154,9 +157,6 @@ function PlanPage() {
                       Save key
                     </Button>
                   </div>
-                  <p id="license-key-refusal" role="alert" className="text-13 text-danger-primary empty:hidden">
-                    {refusal}
-                  </p>
                 </form>
               </SettingsSection>
             )}

@@ -54,12 +54,12 @@ export const AutoCloseAutomation = observer(function AutoCloseAutomation(props: 
 
   const defaultState = projectStates?.find((s) => s.group === "cancelled")?.id || null;
 
-  const selectedOption = projectStates?.find((s) => s.id === (currentProjectDetails?.default_state ?? defaultState));
+  const selectedOption = projectStates?.find((s) => s.id === (currentProjectDetails?.close_state ?? defaultState));
   const currentDefaultState = projectStates?.find((s) => s.id === defaultState);
 
   const initialValues: Partial<IProject> = {
     close_in: 1,
-    default_state: defaultState,
+    close_state: defaultState,
   };
 
   const isAdmin = allowPermissions(
@@ -91,9 +91,9 @@ export const AutoCloseAutomation = observer(function AutoCloseAutomation(props: 
             value={autoCloseStatus}
             onChange={() => {
               if (currentProjectDetails?.close_in === 0) {
-                void handleChange({ close_in: 1, default_state: defaultState });
+                void handleChange({ close_in: 1, close_state: defaultState });
               } else {
-                void handleChange({ close_in: 0, default_state: null });
+                void handleChange({ close_in: 0, close_state: null });
               }
             }}
             size="sm"
@@ -139,7 +139,7 @@ export const AutoCloseAutomation = observer(function AutoCloseAutomation(props: 
             control={
               <div className="w-48">
                 <CustomSearchSelect
-                  value={currentProjectDetails.default_state ?? defaultState}
+                  value={currentProjectDetails.close_state ?? defaultState}
                   label={
                     <div className="flex items-center gap-2">
                       {selectedOption ? (
@@ -162,7 +162,7 @@ export const AutoCloseAutomation = observer(function AutoCloseAutomation(props: 
                         : (currentDefaultState?.name ?? <span className="text-secondary">{t("state")}</span>)}
                     </div>
                   }
-                  onChange={(val: string) => void handleChange({ default_state: val })}
+                  onChange={(val: string) => void handleChange({ close_state: val })}
                   options={options}
                   disabled={!multipleOptions}
                   input

@@ -63,9 +63,38 @@ describe("edge routes: projects", () => {
 
   it("refuses an update that only touches features edge does not have", async () => {
     const { context, projectId } = await withProject();
-    const response = await call(context, "PATCH", `${P}/${projectId}/`, { archive_in: 3 });
+    const response = await call(context, "PATCH", `${P}/${projectId}/`, { cover_image_url: "https://x.test/a.png" });
     expect(response.status).toBe(400);
     expect(response.data.error).toBe("not_available_yet");
+  });
+
+  it("keeps where you drag a project in the sidebar, a state's description and a view's icon", async () => {
+    const { context, projectId } = await withProject();
+    const project = async () => (await call(context, "GET", `${P}/${projectId}/`)).data;
+    expect((await project()).sort_order).toEqual(expect.any(Number));
+    await call(context, "PATCH", `${P}/${projectId}/user-properties/`, { sort_order: -5 });
+    expect((await project()).sort_order).toBe(-5);
+    const color = "#112233";
+    const state = { name: "Blocked", color, group: "started", description: "Waiting on someone" };
+    expect((await call(context, "POST", `${P}/${projectId}/states/`, state)).data).toMatchObject(state);
+    const logo_props = { in_use: "icon", icon: { name: "Bug", color } };
+    const view = await call(context, "POST", `${P}/${projectId}/views/`, { name: "Bugs", logo_props });
+    expect(view.data).toMatchObject({ name: "Bugs", logo_props });
+  });
+
+  it("keeps a project's lead, default assignee, icon, auto-archive and auto-close", async () => {
+    const { context, projectId } = await withProject();
+    const logo = { in_use: "icon", icon: { name: "rocket", color: "#111111" } };
+    const settings = { project_lead: "user-alice", default_assignee: "user-alice", archive_in: 3, close_in: 6 };
+    await call(context, "PATCH", `${P}/${projectId}/`, { ...settings, logo_props: logo });
+    const saved = await call(context, "GET", `${P}/${projectId}/`);
+    expect(saved.data).toMatchObject({ ...settings, logo_props: logo });
+    // Cleared again, and someone who is not in the project is never shown as its lead.
+    await call(context, "PATCH", `${P}/${projectId}/`, { project_lead: null, archive_in: 0 });
+    expect((await call(context, "GET", `${P}/${projectId}/`)).data).toMatchObject({
+      project_lead: null,
+      archive_in: 0,
+    });
   });
 
   it("starts new projects with every optional feature on, and each can be switched off", async () => {

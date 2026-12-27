@@ -8,6 +8,7 @@
 // existing UI expects, and the UI's request bodies back to sync operation fields.
 
 import { parseSlaHours, type TRow } from "@plane/edge-sync";
+import type { TLogoProps } from "@plane/types";
 
 /** Seconds since the epoch to an ISO string. */
 export const iso = (seconds: unknown): string => new Date(Number(seconds) * 1000).toISOString();
@@ -25,8 +26,19 @@ const ids = (value: unknown): string[] => {
 /** favorite: whether this person favourited the thing. */
 export type TMapContext = { workspaceId: string; favorite?: boolean };
 
-/** Projects have no icon on edge yet; every project shows the same one. */
+/** What a project shows until someone picks an icon for it. */
 export const DEFAULT_PROJECT_LOGO = { in_use: "icon", icon: { name: "folder", color: "#6d7b8a" } } as const;
+
+/** A project's chosen icon, or the plain folder when none was chosen. */
+export const projectLogo = (json: unknown): TLogoProps => {
+  try {
+    const logo = JSON.parse(String(json ?? "{}")) as TLogoProps;
+    if (logo?.in_use) return logo;
+  } catch {
+    // Not readable: the folder.
+  }
+  return DEFAULT_PROJECT_LOGO;
+};
 
 export const toProject = (
   row: TRow,
@@ -36,6 +48,8 @@ export const toProject = (
     defaultStateId: string | null;
     nextSequence: number;
     intakeCount?: number;
+    /** Where the person dragged it in their sidebar; null when they are not in the project. */
+    sortOrder?: number | null;
   }
 ) => ({
   id: String(row.id),
@@ -50,8 +64,8 @@ export const toProject = (
   created_by: String(row.created_by),
   updated_by: String(row.created_by),
   workspace: context.workspaceId,
-  sort_order: null,
-  logo_props: DEFAULT_PROJECT_LOGO,
+  sort_order: context.sortOrder ?? null,
+  logo_props: projectLogo(row.logo_props),
   member_role: context.memberRole,
   is_member: context.memberRole !== null,
   members: context.memberIds,
@@ -70,15 +84,17 @@ export const toProject = (
   is_time_tracking_enabled: false,
   is_issue_type_enabled: false,
   is_favorite: Boolean(context.favorite),
-  project_lead: null,
-  default_assignee: null,
+  // Someone who left the project no longer leads it or gets its new work.
+  project_lead: context.memberIds.find((id) => id === row.project_lead) ?? null,
+  default_assignee: context.memberIds.find((id) => id === row.default_assignee) ?? null,
   default_state: context.defaultStateId,
   estimate: row.estimate ? String(row.estimate) : null,
   due_soon_days: Number(row.due_soon_days ?? 0),
   sla_hours: parseSlaHours(row.sla_hours),
   intake_count: context.intakeCount ?? 0,
-  archive_in: 0,
-  close_in: 0,
+  archive_in: Number(row.archive_in ?? 0),
+  close_in: Number(row.close_in ?? 0),
+  close_state: row.close_state ? String(row.close_state) : null,
   timezone: "UTC",
   next_work_item_sequence: context.nextSequence,
   cover_image_url: null,
@@ -91,7 +107,7 @@ export const toState = (row: TRow, context: TMapContext) => ({
   // Triage is a flag on edge; the screens show it as its own group.
   group: row.is_triage === 1 ? "triage" : String(row.state_group),
   default: Boolean(row.is_default),
-  description: "",
+  description: String(row.description ?? ""),
   project_id: String(row.project_id),
   workspace_id: context.workspaceId,
   sequence: Number(row.sort_order),
@@ -299,7 +315,7 @@ export const toView = (row: TRow, context: TMapContext) => ({
   query: {},
   query_data: {},
   sort_order: Number(row.sort_order),
-  logo_props: undefined,
+  logo_props: jsonObjectOf(row.logo_props),
   is_locked: false,
   is_favorite: Boolean(context.favorite),
   owned_by: String(row.created_by),
@@ -317,6 +333,7 @@ export const VIEW_FIELDS = {
   display_filters: "display_filters",
   display_properties: "display_properties",
   sort_order: "sort_order",
+  logo_props: "logo_props",
 };
 
 const stripHtml = (html: string) =>
@@ -401,11 +418,18 @@ export const PROJECT_FIELDS = {
   page_view: "page_view",
   due_soon_days: "due_soon_days",
   sla_hours: "sla_hours",
+  project_lead: "project_lead",
+  default_assignee: "default_assignee",
+  logo_props: "logo_props",
+  archive_in: "archive_in",
+  close_in: "close_in",
+  close_state: "close_state",
 };
 export const STATE_FIELDS = {
   name: "name",
   color: "color",
   group: "state_group",
+  description: "description",
   sequence: "sort_order",
   default: "is_default",
   workflow: "workflow",

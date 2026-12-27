@@ -4,19 +4,12 @@
  * See the LICENSE file for details.
  */
 
-import { RANDOM_EMOJI_CODES } from "@plane/constants";
 import type { IProject } from "@plane/types";
-import { getRandomCoverImage } from "@/helpers/cover-image.helper";
+import { DEFAULT_PROJECT_LOGO } from "@/edge/mappers";
 
 export const getProjectFormValues = (): Partial<IProject> => ({
-  cover_image_url: getRandomCoverImage(),
   description: "",
-  logo_props: {
-    in_use: "emoji",
-    emoji: {
-      value: RANDOM_EMOJI_CODES[Math.floor(Math.random() * RANDOM_EMOJI_CODES.length)],
-    },
-  },
+  logo_props: DEFAULT_PROJECT_LOGO,
   identifier: "",
   name: "",
   network: 2,

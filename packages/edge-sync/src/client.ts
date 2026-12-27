@@ -459,6 +459,8 @@ export class SyncClient {
         return { sort_order: nextSort("states"), is_default: 0, ...stamp };
       case "label":
         return { sort_order: nextSort("labels"), ...stamp };
+      case "section":
+        return { sort_order: nextSort("sections"), ...stamp };
       case "work_item": {
         const sequence = Number(
           this.sql

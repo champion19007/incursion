@@ -8,7 +8,7 @@
 // folders of them. They sync across devices; the copy holds only this person's favourites.
 
 import type { TRow } from "@plane/edge-sync";
-import { DEFAULT_PROJECT_LOGO } from "./mappers";
+import { projectLogo } from "./mappers";
 import { notFound, one, route, rows, write } from "./router";
 import { bodyOf, scope, type TScope } from "./routes";
 
@@ -51,7 +51,11 @@ const toFavorite = async (s: TScope, row: TRow) => {
       id: row.entity_identifier ? String(row.entity_identifier) : undefined,
       name,
       logo_props:
-        type === "project" ? DEFAULT_PROJECT_LOGO : target?.logo_props ? parseJson(target.logo_props) : undefined,
+        type === "project"
+          ? projectLogo(target?.logo_props)
+          : target?.logo_props
+            ? parseJson(target.logo_props)
+            : undefined,
     },
     is_folder: isFolder,
     sort_order: Number(row.sequence),

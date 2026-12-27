@@ -15,7 +15,8 @@ import { TABLE, type TSqlLike } from "./apply";
 // 35: checklist_items (workspace v50).
 // 39: states.workflow (workspace v56).
 // 40: standalone docs (pages.project_id nullable, workspace v59).
-export const CLIENT_SCHEMA_VERSION = 40;
+// 41: project lead, default assignee, icon, auto-archive and auto-close, view icons, state descriptions (workspace v64).
+export const CLIENT_SCHEMA_VERSION = 41;
 
 /** DDL for the entity tables with a table-name prefix. Exported for the server/client column check. */
 export const clientEntityTables = (p: string) => `
@@ -27,7 +28,9 @@ export const clientEntityTables = (p: string) => `
     agile_view INTEGER NOT NULL DEFAULT 0, planning_view INTEGER NOT NULL DEFAULT 0, boards_view INTEGER NOT NULL DEFAULT 0,
     costs_view INTEGER NOT NULL DEFAULT 0, estimate TEXT, inbox_view INTEGER NOT NULL DEFAULT 0,
     page_view INTEGER NOT NULL DEFAULT 1, wiki_links TEXT NOT NULL DEFAULT '[]', due_soon_days INTEGER NOT NULL DEFAULT 0,
-    sla_hours TEXT NOT NULL DEFAULT '{}'
+    sla_hours TEXT NOT NULL DEFAULT '{}', project_lead TEXT, default_assignee TEXT,
+    logo_props TEXT NOT NULL DEFAULT '{}', archive_in INTEGER NOT NULL DEFAULT 0,
+    close_in INTEGER NOT NULL DEFAULT 0, close_state TEXT
   );
   CREATE TABLE IF NOT EXISTS ${p}project_members (
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, user_id TEXT NOT NULL, role INTEGER NOT NULL,
@@ -38,7 +41,8 @@ export const clientEntityTables = (p: string) => `
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, color TEXT NOT NULL, state_group TEXT NOT NULL,
     sort_order REAL NOT NULL, is_default INTEGER NOT NULL DEFAULT 0,
     created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
-    is_triage INTEGER NOT NULL DEFAULT 0, workflow TEXT NOT NULL DEFAULT 'Default'
+    is_triage INTEGER NOT NULL DEFAULT 0, workflow TEXT NOT NULL DEFAULT 'Default',
+    description TEXT NOT NULL DEFAULT ''
   );
   CREATE INDEX IF NOT EXISTS ${p}states_project ON ${p}states(project_id);
   CREATE TABLE IF NOT EXISTS ${p}labels (
@@ -82,7 +86,7 @@ export const clientEntityTables = (p: string) => `
     id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
     access INTEGER NOT NULL DEFAULT 1, rich_filters TEXT NOT NULL DEFAULT '{}', display_filters TEXT NOT NULL DEFAULT '{}',
     display_properties TEXT NOT NULL DEFAULT '{}', sort_order REAL NOT NULL,
-    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, logo_props TEXT NOT NULL DEFAULT '{}'
   );
   CREATE INDEX IF NOT EXISTS ${p}views_project ON ${p}views(project_id);
   CREATE TABLE IF NOT EXISTS ${p}notifications (

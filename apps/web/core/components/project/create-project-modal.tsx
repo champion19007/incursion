@@ -4,9 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
-import { getAssetIdFromUrl, checkURLValidity } from "@plane/utils";
 // plane ui
 // helpers
 // hooks
@@ -15,9 +14,6 @@ import useKeypress from "@/hooks/use-keypress";
 import { CreateProjectForm } from "@/components/projects/create/root";
 // plane web types
 import type { TProject } from "@plane/types";
-// services
-import { FileService } from "@/services/file.service";
-const fileService = new FileService();
 import { ProjectFeatureUpdate } from "./project-feature-update";
 
 type Props = {
@@ -29,37 +25,16 @@ type Props = {
   templateId?: string;
 };
 
-enum EProjectCreationSteps {
-  CREATE_PROJECT = "CREATE_PROJECT",
-  FEATURE_SELECTION = "FEATURE_SELECTION",
-}
-
 export function CreateProjectModal(props: Props) {
   const { isOpen, onClose, setToFavorite = false, workspaceSlug, data, templateId } = props;
   // states
-  const [currentStep, setCurrentStep] = useState<EProjectCreationSteps>(EProjectCreationSteps.CREATE_PROJECT);
+  // The second step (its features) shows once the project exists; opening again starts over.
   const [createdProjectId, setCreatedProjectId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      setCurrentStep(EProjectCreationSteps.CREATE_PROJECT);
-      setCreatedProjectId(null);
-    }
-  }, [isOpen]);
-
-  const handleNextStep = (projectId: string) => {
-    if (!projectId) return;
-    setCreatedProjectId(projectId);
-    setCurrentStep(EProjectCreationSteps.FEATURE_SELECTION);
-  };
-
-  const handleCoverImageStatusUpdate = async (projectId: string, coverImage: string) => {
-    if (!checkURLValidity(coverImage)) {
-      await fileService.updateBulkProjectAssetsUploadStatus(workspaceSlug, projectId, projectId, {
-        asset_ids: [getAssetIdFromUrl(coverImage)],
-      });
-    }
-  };
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setCreatedProjectId(null);
+  }
 
   useKeypress("Escape", () => {
     if (isOpen) onClose();
@@ -67,18 +42,16 @@ export function CreateProjectModal(props: Props) {
 
   return (
     <ModalCore isOpen={isOpen} position={EModalPosition.TOP} width={EModalWidth.XXXXL}>
-      {currentStep === EProjectCreationSteps.CREATE_PROJECT && (
+      {createdProjectId === null ? (
         <CreateProjectForm
           setToFavorite={setToFavorite}
           workspaceSlug={workspaceSlug}
           onClose={onClose}
-          updateCoverImageStatus={handleCoverImageStatusUpdate}
-          handleNextStep={handleNextStep}
+          handleNextStep={setCreatedProjectId}
           data={data}
           templateId={templateId}
         />
-      )}
-      {currentStep === EProjectCreationSteps.FEATURE_SELECTION && (
+      ) : (
         <ProjectFeatureUpdate projectId={createdProjectId} workspaceSlug={workspaceSlug} onClose={onClose} />
       )}
     </ModalCore>

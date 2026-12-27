@@ -115,7 +115,7 @@ const toUser = (me: TEdgeUser, context: TEdgeContext) => ({
   is_tour_completed: true,
   mobile_number: null,
   last_workspace_id: context.prefs.get<string>("last_workspace_id") ?? "",
-  user_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  user_timezone: context.prefs.get<string>("timezone") ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
   username: me.email,
   last_login_medium: "email",
   theme: { theme: context.prefs.get<{ theme?: { theme?: string } }>("profile")?.theme?.theme ?? "system" },
@@ -200,6 +200,7 @@ route("DELETE", "/api/users/me", async (_r, context) => {
 route("PATCH", "/api/users/me", async (request, context) => {
   const me = await context.api.me();
   const input = bodyOf(request.body);
+  if (typeof input.user_timezone === "string") context.prefs.set("timezone", input.user_timezone);
   const full = [input.first_name, input.last_name]
     .filter((v) => typeof v === "string")
     .join(" ")

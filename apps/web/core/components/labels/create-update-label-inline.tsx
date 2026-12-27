@@ -93,7 +93,7 @@ export const CreateUpdateLabelInline = observer(
         .createLabel(formData)
         .then((_res) => {
           handleClose();
-          reset(defaultValues);
+          return undefined;
         })
         .catch((error) => {
           const errorMessage = getErrorMessage(error, "create");
@@ -112,8 +112,8 @@ export const CreateUpdateLabelInline = observer(
       await labelOperationsCallbacks
         .updateLabel(labelToUpdate.id, formData)
         .then((_res) => {
-          reset(defaultValues);
           handleClose();
+          return undefined;
         })
         .catch((error) => {
           const errorMessage = getErrorMessage(error, "update");
@@ -197,7 +197,7 @@ export const CreateUpdateLabelInline = observer(
                           <TwitterPicker
                             colors={LABEL_COLOR_OPTIONS}
                             color={value}
-                            onChange={(value) => onChange(value.hex)}
+                            onChange={(picked) => onChange(picked.hex)}
                           />
                         )}
                       />
@@ -218,15 +218,19 @@ export const CreateUpdateLabelInline = observer(
                   message: t("project_settings.labels.label_max_char"),
                 },
               }}
-              render={({ field: { value, onChange, ref } }) => (
+              render={({ field: { value, onChange, ref: fieldRef } }) => (
                 <Input
                   id="labelName"
                   name="name"
                   type="text"
-                  autoFocus
                   value={value}
                   onChange={onChange}
-                  ref={ref}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                    e.preventDefault();
+                    void handleSubmit(handleFormSubmit)();
+                  }}
+                  ref={fieldRef}
                   hasError={Boolean(errors.name)}
                   placeholder={t("project_settings.labels.label_title")}
                   className="w-full"

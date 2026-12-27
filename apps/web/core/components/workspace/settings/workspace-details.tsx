@@ -7,18 +7,17 @@
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { Controller, useForm } from "react-hook-form";
-import { ORGANIZATION_SIZE, EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
+import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import { EditIcon } from "@plane/propel/icons";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { IWorkspace } from "@plane/types";
-import { CustomSelect, Input } from "@plane/ui";
+import { Input } from "@plane/ui";
 import { cn, copyUrlToClipboard, getFileURL, validateWorkspaceName } from "@plane/utils";
 // components
 import { WorkspaceImageUploadModal } from "@/components/core/modals/workspace-image-upload-modal";
 import { SETTINGS_CARD } from "@/components/settings/section";
-import { TimezoneSelect } from "@/components/global/timezone-select";
 // hooks
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUserPermissions } from "@/hooks/store/user";
@@ -26,9 +25,7 @@ import { useUserPermissions } from "@/hooks/store/user";
 const defaultValues: Partial<IWorkspace> = {
   name: "",
   url: "",
-  organization_size: "2-10",
   logo_url: null,
-  timezone: "UTC",
 };
 
 export const WorkspaceDetails = observer(function WorkspaceDetails() {
@@ -60,8 +57,6 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
 
     const payload: Partial<IWorkspace> = {
       name: formData.name,
-      organization_size: formData.organization_size,
-      timezone: formData.timezone,
     };
 
     try {
@@ -213,34 +208,6 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
               {errors.name && <p className="text-caption-sm-regular text-danger-primary">{errors.name.message}</p>}
             </div>
             <div className="flex flex-col gap-2">
-              <h4 className="text-body-sm-medium text-tertiary">
-                {t("workspace_settings.settings.general.company_size")}
-              </h4>
-              <Controller
-                name="organization_size"
-                control={control}
-                render={({ field: { value, onChange } }) => (
-                  <CustomSelect
-                    value={value}
-                    onChange={onChange}
-                    label={
-                      ORGANIZATION_SIZE.find((c) => c === value) ??
-                      t("workspace_settings.settings.general.errors.company_size.select_a_range")
-                    }
-                    buttonClassName="border border-subtle bg-layer-2 !shadow-none !rounded-md"
-                    input
-                    disabled={!isAdmin}
-                  >
-                    {ORGANIZATION_SIZE.map((item) => (
-                      <CustomSelect.Option key={item} value={item}>
-                        {item}
-                      </CustomSelect.Option>
-                    ))}
-                  </CustomSelect>
-                )}
-              />
-            </div>
-            <div className="flex flex-col gap-2">
               <h4 className="text-body-sm-medium text-tertiary">{t("workspace_settings.settings.general.url")}</h4>
               <Controller
                 control={control}
@@ -260,20 +227,6 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
                     className="w-full cursor-not-allowed rounded-md !bg-layer-1"
                     disabled
                   />
-                )}
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <h4 className="text-body-sm-medium text-tertiary">
-                {t("workspace_settings.settings.general.workspace_timezone")}
-              </h4>
-              <Controller
-                name="timezone"
-                control={control}
-                render={({ field: { value, onChange } }) => (
-                  <>
-                    <TimezoneSelect value={value} onChange={onChange} disabled={!isAdmin} />
-                  </>
                 )}
               />
             </div>

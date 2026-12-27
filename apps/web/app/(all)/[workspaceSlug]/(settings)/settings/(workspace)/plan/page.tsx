@@ -40,6 +40,7 @@ function PlanPage() {
   const { workspaceUserInfo, allowPermissions } = useUserPermissions();
   const { plan, error, reload } = usePlan(slug);
   const [key, setKey] = useState("");
+  const [refusal, setRefusal] = useState("");
   const [busy, setBusy] = useState(false);
 
   if (workspaceUserInfo && !allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.WORKSPACE))
@@ -53,7 +54,15 @@ function PlanPage() {
     return done;
   };
   const saveKey = async () => {
-    if (!(await run(() => workspaceApi(slug, "customers/license", "PUT", { key })))) return;
+    setRefusal("");
+    setBusy(true);
+    // Said beside the field: a toast here covers the Save key button.
+    const saved = await workspaceApi(slug, "customers/license", "PUT", { key }).then(
+      () => true,
+      (reason: Error) => setRefusal(reason.message)
+    );
+    setBusy(false);
+    if (!saved) return;
     setKey("");
     await reload();
     setToast({ type: TOAST_TYPE.SUCCESS, title: "Incursion Pro is on" });
@@ -133,13 +142,21 @@ function PlanPage() {
                       required
                       autoComplete="off"
                       value={key}
-                      onChange={(event) => setKey(event.target.value)}
+                      aria-invalid={!!refusal}
+                      aria-describedby="license-key-refusal"
+                      onChange={(event) => {
+                        setKey(event.target.value);
+                        setRefusal("");
+                      }}
                       className={planningInput}
                     />
                     <Button type="submit" variant="secondary" size="xl" loading={busy}>
                       Save key
                     </Button>
                   </div>
+                  <p id="license-key-refusal" role="alert" className="text-13 text-danger-primary empty:hidden">
+                    {refusal}
+                  </p>
                 </form>
               </SettingsSection>
             )}

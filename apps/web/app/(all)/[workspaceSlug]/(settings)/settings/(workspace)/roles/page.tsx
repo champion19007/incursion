@@ -7,7 +7,7 @@ import { useParams } from "next/navigation";
 import useSWR from "swr";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { Button } from "@plane/propel/button";
-import { EmptyStateDetailed } from "@plane/propel/empty-state";
+import { EmptyStateCompact } from "@plane/propel/empty-state";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { WorkspacePageHead } from "@/components/core/page-title";
 import { MemberDropdown } from "@/components/dropdowns/member/dropdown";
@@ -17,6 +17,7 @@ import { ProOnly } from "@/components/pro/pro-only";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
 import { SettingsLoading } from "@/components/settings/loading";
+import { SETTINGS_CARD } from "@/components/settings/section";
 import { useMember } from "@/hooks/store/use-member";
 import { useUserPermissions } from "@/hooks/store/user";
 
@@ -49,6 +50,11 @@ const WorkspaceRoles = observer(function WorkspaceRoles({ slug }: { slug: string
   const roles = draft ?? saved.data;
   if (!roles) return <SettingsLoading error={saved.error} onRetry={saved.mutate} />;
 
+  const addRole = () =>
+    setDraft([
+      ...roles,
+      { id: `role_${crypto.randomUUID().slice(0, 8)}`, name: "", permissions: ["view_work", "comment"], members: [] },
+    ]);
   const change = (id: string, part: Partial<TRole>) =>
     setDraft(roles.map((role) => (role.id === id ? { ...role, ...part } : role)));
   // Admins can do everything and guests almost nothing, so only members take a role, one each.
@@ -74,11 +80,12 @@ const WorkspaceRoles = observer(function WorkspaceRoles({ slug }: { slug: string
   return (
     <div className="flex flex-col gap-4">
       {roles.length === 0 && (
-        <EmptyStateDetailed
+        <EmptyStateCompact
           assetKey="members"
           title="No roles yet"
           description="Without a role, members can create, edit and plan work in every project they belong to."
-          rootClassName="py-10"
+          actions={[{ label: "Add role", onClick: addRole }]}
+          rootClassName={`${SETTINGS_CARD} py-10`}
         />
       )}
       {roles.map((role) => (
@@ -131,33 +138,23 @@ const WorkspaceRoles = observer(function WorkspaceRoles({ slug }: { slug: string
         </fieldset>
       ))}
       <div className="flex gap-2">
-        <Button
-          variant="secondary"
-          onClick={() =>
-            setDraft([
-              ...roles,
-              {
-                id: `role_${crypto.randomUUID().slice(0, 8)}`,
-                name: "",
-                permissions: ["view_work", "comment"],
-                members: [],
-              },
-            ])
-          }
-        >
-          Add role
-        </Button>
+        {roles.length > 0 && (
+          <Button variant="secondary" size="lg" onClick={addRole}>
+            Add role
+          </Button>
+        )}
         {draft && (
           <>
             <Button
               variant="primary"
+              size="lg"
               loading={busy}
               disabled={roles.some((role) => !role.name.trim())}
               onClick={() => void save()}
             >
               Save
             </Button>
-            <Button variant="secondary" disabled={busy} onClick={() => setDraft(null)}>
+            <Button variant="secondary" size="lg" disabled={busy} onClick={() => setDraft(null)}>
               Cancel
             </Button>
           </>

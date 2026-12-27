@@ -47,7 +47,7 @@
     },
     "labels": {
       "heading": "Labels",
-      "description": "Create custom labels to categorize and organize your work items",
+      "description": "Tags that group and filter this project's work items.",
       "label_title": "Label title",
       "label_title_is_required": "Label title is required",
       "label_max_char": "Label name should not exceed 255 characters",
@@ -57,7 +57,7 @@
     },
     "estimates": {
       "heading": "Estimates",
-      "description": "Set up estimation systems to track and communicate the effort required for each work item.",
+      "description": "How this project measures the effort a work item takes.",
       "label": "Estimates",
       "title": "Enable estimates for my project",
       "enable_description": "They help you in communicating complexity and workload of the team.",
@@ -179,15 +179,15 @@
     "automations": {
       "label": "Automations",
       "heading": "Automations",
-      "description": "Configure automated actions to streamline your project management workflow and reduce manual tasks.",
+      "description": "Rules that do the small jobs for you.",
       "auto-archive": {
         "title": "Auto-archive closed work items",
-        "description": "Incursion will auto archive work items that have been completed or canceled.",
+        "description": "Archives work items some time after they are completed or canceled.",
         "duration": "Auto-archive work items that are closed for"
       },
       "auto-close": {
         "title": "Auto-close work items",
-        "description": "Incursion will automatically close work items that haven't been completed or canceled.",
+        "description": "Closes open work items that nobody has touched for a while.",
         "duration": "Auto-close work items that are inactive for",
         "auto_close_status": "Auto-close status"
       },

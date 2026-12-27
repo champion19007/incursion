@@ -14,6 +14,7 @@ import { EmptyStateCompact } from "@plane/propel/empty-state";
 import type { IExportData } from "@plane/types";
 import { Table } from "@plane/ui";
 // components
+import { SETTINGS_CARD } from "@/components/settings/section";
 import { ImportExportSettingsLoader } from "@/components/ui/loader/settings/import-and-export";
 // constants
 import { EXPORT_SERVICES_LIST } from "@plane/constants";
@@ -74,9 +75,11 @@ export const PrevExports = observer(function PrevExports(props: Props) {
 
   return (
     <div>
-      <div className="flex items-center justify-between border-b border-subtle pb-3.5">
+      <div className="flex items-center justify-between pb-3">
         <div className="flex items-center gap-2">
-          <h3 className="text-h6-medium text-primary">{t("workspace_settings.settings.exports.previous_exports")}</h3>
+          <h2 className="text-16 font-semibold text-primary">
+            {t("workspace_settings.settings.exports.previous_exports")}
+          </h2>
           <Button variant="tertiary" className="shrink-0" onClick={handleRefresh}>
             <RefreshCw className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`} />
             {refreshing ? t("refreshing") : t("refresh_status")}
@@ -124,14 +127,12 @@ export const PrevExports = observer(function PrevExports(props: Props) {
             </div>
           </div>
         ) : (
-          <div className="flex h-full w-full items-center justify-center">
-            <EmptyStateCompact
-              assetKey="export"
-              title={t("settings_empty_state.exports.title")}
-              description={t("settings_empty_state.exports.description")}
-              rootClassName="py-20"
-            />
-          </div>
+          <EmptyStateCompact
+            assetKey="export"
+            title={t("settings_empty_state.exports.title")}
+            description={t("settings_empty_state.exports.description")}
+            rootClassName={`${SETTINGS_CARD} py-10`}
+          />
         )}
       </div>
     </div>

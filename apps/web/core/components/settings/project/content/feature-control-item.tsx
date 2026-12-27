@@ -74,13 +74,14 @@ export const ProjectSettingsFeatureControlItem = observer(function ProjectSettin
         FOR_WHOM[featureProperty] ? (
           <>
             {description}
-            <span className="mt-0.5 block">For: {FOR_WHOM[featureProperty]}</span>
+            <span className="mt-0.5 block text-tertiary">For: {FOR_WHOM[featureProperty]}</span>
           </>
         ) : (
           description
         )
       }
-      control={<ToggleSwitch value={value} onChange={handleSubmit} disabled={disabled} size="sm" />}
+      toggle
+      control={<ToggleSwitch value={value} onChange={handleSubmit} disabled={disabled} size="md" />}
     />
   );
 });

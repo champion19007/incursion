@@ -148,10 +148,10 @@ export function McpConnect() {
   return (
     <div>
       <ReadOnlyChoice id="mcp-connect-read-only" checked={readOnly} onChange={setReadOnly} />
-      <ul className="mt-4 divide-y divide-subtle rounded-lg border border-subtle">
+      <ul className="mt-4 divide-y divide-subtle rounded-xl border border-subtle bg-layer-2">
         {tools.map(({ key, name, href }) => (
-          <li key={key} className="flex items-center gap-4 p-3">
-            <div className="min-w-0 flex-1">
+          <li key={key} className="flex items-center gap-4 p-4 max-sm:flex-wrap">
+            <div className="min-w-44 flex-1">
               <h3 className="text-body-sm-medium text-primary">{name}</h3>
               <p className="text-body-xs-regular text-secondary">{t(`account_settings.mcp.connect_${key}`)}</p>
             </div>
@@ -173,7 +173,7 @@ export function McpConnect() {
           <Snippet key={key} hint={t(`account_settings.mcp.connect_${key}`)} label={name} text={text} />
         ))}
       </div>
-      <p className="mt-4 text-body-xs-regular text-tertiary">{t("account_settings.mcp.connect_note")}</p>
+      <p className="mt-4 text-13 text-secondary">{t("account_settings.mcp.connect_note")}</p>
     </div>
   );
 }
@@ -193,7 +193,7 @@ function ReadOnlyChoice({ id, checked, onChange }: { id: string; checked: boolea
         <label htmlFor={id} className="cursor-pointer text-body-sm-medium text-primary">
           {t("account_settings.mcp.read_only")}
         </label>
-        <p id={`${id}-hint`} className="text-caption-md-regular text-tertiary">
+        <p id={`${id}-hint`} className="text-13 text-secondary">
           {t("account_settings.mcp.read_only_hint")}
         </p>
       </div>
@@ -208,10 +208,10 @@ export function McpSetup() {
   const clients = clientSetups(addressOf(readOnly));
 
   return (
-    <section className="mt-12 border-t border-subtle pt-8">
+    <section className="mt-10">
       <h2 className="text-16 font-semibold text-primary">{t("account_settings.mcp.title")}</h2>
-      <p className="mt-1 text-body-sm-regular text-secondary">{t("account_settings.mcp.description")}</p>
-      <p className="mt-1 text-body-sm-regular text-tertiary">{t("account_settings.mcp.example")}</p>
+      <p className="mt-1 max-w-2xl text-13 leading-5 text-secondary">{t("account_settings.mcp.description")}</p>
+      <p className="mt-1 max-w-2xl text-13 leading-5 text-secondary">{t("account_settings.mcp.example")}</p>
       <McpConnect />
 
       <details className="mt-8 border-t border-subtle pt-6">

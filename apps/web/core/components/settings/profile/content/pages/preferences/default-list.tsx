@@ -103,7 +103,8 @@ export const ProfileSettingsDefaultPreferencesList = observer(function ProfileSe
       key={key}
       title={TOGGLES[key].title}
       description={TOGGLES[key].description}
-      control={<ToggleSwitch value={value[key]} onChange={(on) => void change({ [key]: on })} size="sm" />}
+      toggle
+      control={<ToggleSwitch value={value[key]} onChange={(on) => void change({ [key]: on })} size="md" />}
     />
   );
 

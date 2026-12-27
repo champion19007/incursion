@@ -100,37 +100,42 @@ export const ProjectTemplates = observer(function ProjectTemplates(props: {
 
   const templates = list.data ?? [];
   return (
-    <div className="flex w-full flex-col gap-y-4">
+    <div className="flex w-full flex-col gap-y-6">
       <SettingsHeading
         title="Templates"
         description="Ready-made work items, such as a bug report, that fill in the create form so everyone starts the same way."
+        control={
+          <Button variant="primary" size="lg" onClick={() => setEditing({ ...EMPTY, text: "" })}>
+            New template
+          </Button>
+        }
       />
       <ul className="flex flex-col divide-y divide-subtle rounded-xl border border-subtle bg-layer-2">
         {templates.length === 0 && <li className="p-4 text-13 text-secondary">No templates yet.</li>}
         {templates.map((template) => (
-          <li key={template.id} className="flex items-center gap-3 px-4 py-3">
-            <div className="flex flex-1 flex-col">
-              <span className="text-13 font-medium">{template.name}</span>
-              <span className="text-12 text-secondary">
+          <li key={template.id} className="flex flex-wrap items-center gap-2 px-4 py-4">
+            <div className="flex min-w-48 flex-1 flex-col gap-1">
+              <span className="text-14 font-medium">{template.name}</span>
+              <span className="text-13 text-secondary">
                 {template.title || "No title"} · {template.priority} priority
                 {template.label_ids.length > 0
                   ? ` · ${template.label_ids.length} ${template.label_ids.length === 1 ? "label" : "labels"}`
                   : ""}
               </span>
             </div>
-            <Button variant="primary" size="sm" onClick={() => use(template)}>
+            <Button variant="secondary" size="lg" onClick={() => use(template)}>
               New work item
             </Button>
             <Button
               variant="secondary"
-              size="sm"
+              size="lg"
               onClick={() => setEditing({ ...template, text: toText(template.description_html) })}
             >
               Edit
             </Button>
             <Button
               variant="secondary"
-              size="sm"
+              size="lg"
               onClick={() => {
                 if (window.confirm(`Delete the template "${template.name}"? Work items made from it stay.`))
                   void send(`${base}/${template.id}`, "DELETE");
@@ -141,14 +146,8 @@ export const ProjectTemplates = observer(function ProjectTemplates(props: {
           </li>
         ))}
       </ul>
-      <div>
-        <Button variant="secondary" size="sm" onClick={() => setEditing({ ...EMPTY, text: "" })}>
-          New template
-        </Button>
-      </div>
-
       {editing && (
-        <div className="flex flex-col gap-3 rounded-md border border-subtle p-4">
+        <div className="flex flex-col gap-3 rounded-xl border border-subtle bg-layer-2 p-4">
           <input
             value={editing.name}
             onChange={(event) => setEditing({ ...editing, name: event.target.value })}
@@ -208,10 +207,10 @@ export const ProjectTemplates = observer(function ProjectTemplates(props: {
             </fieldset>
           )}
           <div className="flex gap-2">
-            <Button variant="primary" size="sm" onClick={() => void save()} disabled={!editing.name.trim()}>
+            <Button variant="primary" size="lg" onClick={() => void save()} disabled={!editing.name.trim()}>
               Save template
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => setEditing(null)}>
+            <Button variant="secondary" size="lg" onClick={() => setEditing(null)}>
               Cancel
             </Button>
           </div>

@@ -6,13 +6,14 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { CalendarClock, Loader2, Repeat, Trash2 } from "lucide-react";
+import { CalendarClock, Repeat, Trash2 } from "lucide-react";
 import useSWR from "swr";
 import { API_BASE_URL } from "@plane/constants";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { CustomSelect } from "@plane/ui";
 import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsLoading } from "@/components/settings/loading";
 import { APIService } from "@/services/api.service";
 
 class RecurringItemsService extends APIService {
@@ -201,21 +202,11 @@ export const ProjectRecurringItems = observer(function ProjectRecurringItems(pro
       </form>
 
       {list.isLoading && items.length === 0 ? (
-        <div className="flex items-center gap-2 py-4 text-13 text-tertiary">
-          <Loader2 className="size-4 animate-spin" />
-          Loading recurring schedules…
-        </div>
+        <SettingsLoading rows={2} />
       ) : list.error ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-danger-subtle bg-danger-subtle p-3">
-          <p className="text-13 text-danger-primary" role="alert">
-            Could not load recurring schedules.
-          </p>
-          <Button type="button" variant="secondary" size="base" onClick={() => void list.mutate()}>
-            Retry
-          </Button>
-        </div>
+        <SettingsLoading error={list.error} onRetry={list.mutate} />
       ) : items.length === 0 ? (
-        <p className="text-13 text-tertiary">No recurring work items configured yet.</p>
+        <p className="text-13 text-secondary">No recurring work items yet.</p>
       ) : (
         <div className="divide-y divide-subtle rounded-xl border border-subtle bg-layer-2">
           {items.map((item) => (
@@ -224,14 +215,14 @@ export const ProjectRecurringItems = observer(function ProjectRecurringItems(pro
                 <Repeat className="size-4 shrink-0 text-tertiary" aria-hidden="true" />
                 <div className="min-w-0">
                   <div className="truncate text-13 font-medium text-primary">{item.name}</div>
-                  <div className="text-11 text-tertiary">
+                  <div className="mt-1 text-13 text-secondary">
                     {describeSchedule(item)} · {item.priority} · Next run{" "}
                     {new Date(item.next_run_at * 1000).toISOString().slice(0, 10)} UTC
                   </div>
                 </div>
               </div>
               <div className="flex shrink-0 items-center justify-end gap-2">
-                <Button type="button" variant="secondary" size="base" onClick={() => void toggleEnabled(item)}>
+                <Button type="button" variant="secondary" size="lg" onClick={() => void toggleEnabled(item)}>
                   {item.enabled ? "Pause" : "Resume"}
                 </Button>
                 <button

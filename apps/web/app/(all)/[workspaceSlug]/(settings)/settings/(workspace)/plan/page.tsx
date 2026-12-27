@@ -14,6 +14,7 @@ import { planningInput } from "@/components/planning/styles";
 import { attempt, PRO_FEATURES, usePlan, workspaceApi, type TProFeature } from "@/components/pro/plan";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsLoading } from "@/components/settings/loading";
 import { SettingsControlItem } from "@/components/settings/control-item";
 import { SettingsSection } from "@/components/settings/section";
 import { useWorkspace } from "@/hooks/store/use-workspace";
@@ -37,8 +38,9 @@ function PlanPage() {
   const slug = useParams().workspaceSlug?.toString() ?? "";
   const { currentWorkspace } = useWorkspace();
   const { workspaceUserInfo, allowPermissions } = useUserPermissions();
-  const { plan, reload } = usePlan(slug);
+  const { plan, error, reload } = usePlan(slug);
   const [key, setKey] = useState("");
+  const [refusal, setRefusal] = useState("");
   const [busy, setBusy] = useState(false);
 
   if (workspaceUserInfo && !allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.WORKSPACE))
@@ -52,7 +54,15 @@ function PlanPage() {
     return done;
   };
   const saveKey = async () => {
-    if (!(await run(() => workspaceApi(slug, "customers/license", "PUT", { key })))) return;
+    setRefusal("");
+    setBusy(true);
+    // Said beside the field: a toast here covers the Save key button.
+    const saved = await workspaceApi(slug, "customers/license", "PUT", { key }).then(
+      () => true,
+      (reason: Error) => setRefusal(reason.message)
+    );
+    setBusy(false);
+    if (!saved) return;
     setKey("");
     await reload();
     setToast({ type: TOAST_TYPE.SUCCESS, title: "Incursion Pro is on" });
@@ -65,7 +75,7 @@ function PlanPage() {
       <WorkspacePageHead title="Plan" />
       <div className="flex w-full flex-col">
         <SettingsHeading title="Plan" description="What this workspace can use, and how to turn on Incursion Pro." />
-        {!plan && <p className="mt-6 text-13 text-tertiary">Loading…</p>}
+        {!plan && <SettingsLoading className="mt-6" error={error} onRetry={reload} rows={6} />}
         {plan && !plan.available && (
           <p className="mt-6 text-13 text-secondary">
             This server runs the open source edition. Incursion Pro is not part of it.
@@ -126,13 +136,21 @@ function PlanPage() {
                     A key works only for the workspace ID it was made for:{" "}
                     <code className="break-all text-primary select-all">{currentWorkspace?.id}</code>
                   </p>
+                  <p id="license-key-refusal" role="alert" className="text-13 text-danger-primary empty:hidden">
+                    {refusal}
+                  </p>
                   <div className="flex gap-2">
                     <input
                       id="license-key"
                       required
                       autoComplete="off"
                       value={key}
-                      onChange={(event) => setKey(event.target.value)}
+                      aria-invalid={!!refusal}
+                      aria-describedby="license-key-refusal"
+                      onChange={(event) => {
+                        setKey(event.target.value);
+                        setRefusal("");
+                      }}
                       className={planningInput}
                     />
                     <Button type="submit" variant="secondary" size="xl" loading={busy}>

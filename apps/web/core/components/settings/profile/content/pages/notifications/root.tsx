@@ -9,8 +9,8 @@ import { observer } from "mobx-react";
 import { useTranslation } from "@plane/i18n";
 // components
 import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsLoading } from "@/components/settings/loading";
 import { SettingsSection } from "@/components/settings/section";
-import { EmailSettingsLoader } from "@/components/ui/loader/settings/email";
 // services
 import { UserService } from "@/services/user.service";
 // local imports
@@ -23,13 +23,9 @@ const userService = new UserService();
 export const NotificationsProfileSettings = observer(function NotificationsProfileSettings() {
   const { t } = useTranslation();
   // fetching user email notification settings
-  const { data, isLoading } = useSWR("CURRENT_USER_EMAIL_NOTIFICATION_SETTINGS", () =>
+  const { data, error, mutate } = useSWR("CURRENT_USER_EMAIL_NOTIFICATION_SETTINGS", () =>
     userService.currentUserEmailNotificationSettings()
   );
-
-  if (!data || isLoading) {
-    return <EmailSettingsLoader />;
-  }
 
   return (
     <div className="size-full">
@@ -37,8 +33,12 @@ export const NotificationsProfileSettings = observer(function NotificationsProfi
         title={t("account_settings.notifications.heading")}
         description={t("account_settings.notifications.description")}
       />
-      <SettingsSection title="Email" description="What Incursion emails you about.">
-        <NotificationsProfileSettingsForm data={data} />
+      <SettingsSection title="Email" description="What Incursion emails you about." card={false}>
+        {data ? (
+          <NotificationsProfileSettingsForm data={data} />
+        ) : (
+          <SettingsLoading error={error} onRetry={mutate} rows={5} />
+        )}
       </SettingsSection>
       {isEdgeBackend && <DeviceNotifications />}
     </div>

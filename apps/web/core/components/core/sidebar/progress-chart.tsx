@@ -25,7 +25,7 @@ function ProgressChart({ distribution, totalIssues, className = "", plotTitle = 
         areas={[
           {
             key: "current",
-            label: `Current ${plotTitle}`,
+            label: "Left",
             strokeColor: "#2563eb",
             fill: "#2563eb33",
             fillOpacity: 1,
@@ -36,7 +36,7 @@ function ProgressChart({ distribution, totalIssues, className = "", plotTitle = 
           },
           {
             key: "ideal",
-            label: `Ideal ${plotTitle}`,
+            label: "Steady pace",
             strokeColor: "#A9BBD0",
             fill: "#A9BBD0",
             fillOpacity: 0,
@@ -50,8 +50,8 @@ function ProgressChart({ distribution, totalIssues, className = "", plotTitle = 
             },
           },
         ]}
-        xAxis={{ key: "name", label: "Date" }}
-        yAxis={{ key: "current", label: "Completion" }}
+        xAxis={{ key: "name" }}
+        yAxis={{ key: "current", label: `${plotTitle.charAt(0).toUpperCase()}${plotTitle.slice(1)} left` }}
         margin={{ top: 15, bottom: 30 }}
         className="h-[370px] w-full"
         legend={{

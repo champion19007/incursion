@@ -13,7 +13,7 @@
         "name": "Workspace name",
         "company_size": "Company size",
         "url": "Workspace URL",
-        "workspace_timezone": "Workspace Timezone",
+        "workspace_timezone": "Workspace timezone",
         "update_workspace": "Update workspace",
         "delete_workspace": "Delete this workspace",
         "delete_workspace_description": "When deleting a workspace, all of the data and resources within that workspace will be permanently removed and cannot be recovered.",
@@ -35,7 +35,7 @@
           },
           "company_size": {
             "required": "Company size is required",
-            "select_a_range": "Select organization size"
+            "select_a_range": "Choose a size"
           }
         }
       },
@@ -75,12 +75,12 @@
       },
       "exports": {
         "heading": "Exports",
-        "description": "Export your project data in various formats and access your export history with download links.",
+        "description": "Download your work items as a file. Past exports stay listed below.",
         "title": "Exports",
         "exporting": "Exporting",
         "previous_exports": "Previous exports",
         "export_separate_files": "Export the data into separate files",
-        "exporting_projects": "Exporting project",
+        "exporting_projects": "Projects",
         "format": "Format",
         "filters_info": "Apply filters to export specific work items based on your criteria.",
         "modal": {
@@ -99,7 +99,7 @@
       },
       "webhooks": {
         "heading": "Webhooks",
-        "description": "Automate notifications to external services when project events occur.",
+        "description": "Tell another service when something changes in your projects.",
         "title": "Webhooks",
         "add_webhook": "Add webhook",
         "modal": {

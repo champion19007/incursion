@@ -7,6 +7,7 @@
 import useSWR from "swr";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { SettingsLoading } from "@/components/settings/loading";
 import { SETTINGS_CARD, SettingsSection } from "@/components/settings/section";
 
 type TSession = { id: string; method: string; device: string; createdAt: number; current: boolean };
@@ -42,15 +43,16 @@ export function ActiveSessions() {
   const others = (sessions.data ?? []).filter((session) => !session.current);
   return (
     <SettingsSection title="Active sessions" description="Where you are signed in." card={false}>
-      <ul className={SETTINGS_CARD}>
+      {!sessions.data && <SettingsLoading error={sessions.error} onRetry={sessions.mutate} rows={2} />}
+      <ul className={sessions.data && SETTINGS_CARD}>
         {(sessions.data ?? []).map((session) => (
-          <li key={session.id} className="flex items-center justify-between gap-4 px-4 py-3">
-            <div className="flex flex-col">
-              <span className="text-13 text-primary">
+          <li key={session.id} className="flex items-center justify-between gap-4 px-4 py-4">
+            <div className="flex flex-col gap-1">
+              <span className="text-14 font-medium text-primary">
                 {session.device}
                 {session.current && <span className="ml-2 text-11 text-accent-primary">This device</span>}
               </span>
-              <span className="text-11 text-secondary">
+              <span className="text-13 text-secondary">
                 {METHOD[session.method] ?? session.method} · signed in{" "}
                 {new Date(session.createdAt * 1000).toLocaleDateString()}
               </span>
@@ -58,7 +60,7 @@ export function ActiveSessions() {
             {!session.current && (
               <Button
                 variant="secondary"
-                size="sm"
+                size="lg"
                 onClick={() => void signOut(`/api/auth/sessions/${encodeURIComponent(session.id)}`, "DELETE")}
               >
                 Sign out
@@ -71,7 +73,7 @@ export function ActiveSessions() {
         <div className="mt-3">
           <Button
             variant="secondary"
-            size="sm"
+            size="lg"
             onClick={() => void signOut("/api/auth/sessions/revoke-others", "POST")}
           >
             Sign out all other sessions

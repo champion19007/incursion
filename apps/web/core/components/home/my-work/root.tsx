@@ -69,7 +69,9 @@ const WorkItemRow = observer(function WorkItemRow({
           color={state?.color}
           className="size-3.5 flex-shrink-0"
         />
-        <span className="w-16 flex-shrink-0 truncate text-12 text-tertiary tabular-nums">{identifier(item)}</span>
+        <span className="min-w-16 flex-shrink-0 text-12 whitespace-nowrap text-tertiary tabular-nums">
+          {identifier(item)}
+        </span>
         <span className="min-w-0 flex-1 truncate text-13 text-primary" title={item.name}>
           {item.name}
         </span>

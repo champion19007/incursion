@@ -107,7 +107,7 @@ export function GoalEditor({ workspaceSlug, projectId, initial, onSaved, onCance
               {selected.map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-2 text-13 text-primary">
                   <span className="break-words">
-                    {item.identifier} · {item.name}
+                    <span className="whitespace-nowrap">{item.identifier}</span> · {item.name}
                   </span>
                   <button
                     type="button"
@@ -131,11 +131,7 @@ export function GoalEditor({ workspaceSlug, projectId, initial, onSaved, onCance
               className={planningInput}
             />
           </label>
-          {isLoading && (
-            <p role="status" className="text-13 text-secondary">
-              {t("agile.planning.loading_items")}
-            </p>
-          )}
+          {isLoading && <output className="block text-13 text-secondary">{t("agile.planning.loading_items")}</output>}
           {loadError && (
             <p role="alert" className="text-13 text-primary">
               {t("agile.planning.items_failed")}
@@ -157,7 +153,7 @@ export function GoalEditor({ workspaceSlug, projectId, initial, onSaved, onCance
                     }
                   />
                   <span className="break-words">
-                    {item.identifier} · {item.name}
+                    <span className="whitespace-nowrap">{item.identifier}</span> · {item.name}
                   </span>
                 </label>
               ))}

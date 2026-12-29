@@ -6,7 +6,6 @@
       "mark_all_as_read": "Označiť všetko ako prečítané",
       "mark_read": "Označiť ako prečítané",
       "mark_unread": "Označiť ako neprečítané",
-      "refresh": "Obnoviť",
       "filters": "Filtre schránky",
       "show_unread": "Zobraziť neprečítané",
       "show_snoozed": "Zobraziť odložené",
@@ -23,19 +22,6 @@
       "unarchived": "Archivácia zrušená",
       "snoozed": "Odložené",
       "unsnoozed": "Odloženie zrušené"
-    },
-    "empty_state": {
-      "detail": {
-        "title": "Vyberte pre podrobnosti."
-      },
-      "all": {
-        "title": "Žiadne priradené položky",
-        "description": "Aktualizácie k priradeným položkám sa zobrazia tu."
-      },
-      "mentions": {
-        "title": "Žiadne zmienky",
-        "description": "Zobrazia sa tu zmienky o vás."
-      }
     },
     "tabs": {
       "all": "Všetko",

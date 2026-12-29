@@ -22,8 +22,7 @@
         },
         "version_history": {
           "label": "版本历史",
-          "current_version": "当前版本",
-          "highlight_changes": "高亮显示更改"
+          "current_version": "当前版本"
         }
       },
       "assets": {
@@ -35,51 +34,11 @@
         }
       },
       "comments": {
-        "label": "评论",
-        "empty_state": {
-          "title": "暂无评论",
-          "description": "添加评论以在此处查看。"
-        }
+        "label": "评论"
       }
     },
     "open_button": "打开导航面板",
     "close_button": "关闭导航面板",
     "outline_floating_button": "打开大纲"
-  },
-  "page_actions": {
-    "move_page": {
-      "submit_button": {
-        "default": "移动",
-        "loading": "正在移动"
-      },
-      "cannot_move_to_teamspace": "私有和共享页面无法移动到团队空间。",
-      "placeholders": {
-        "workspace_to_all": "搜索项目和团队空间",
-        "workspace_to_project": "搜索项目",
-        "project_to_all": "搜索项目和团队空间",
-        "project_to_project": "搜索项目",
-        "project_to_all_with_wiki": "搜索 Wiki 集合、项目和团队空间",
-        "project_to_project_with_wiki": "搜索 Wiki 集合和项目"
-      },
-      "toasts": {
-        "success": {
-          "title": "成功！",
-          "message": "页面移动成功。"
-        },
-        "error": {
-          "title": "错误！",
-          "message": "无法移动页面。请稍后重试。"
-        },
-        "collection_error": {
-          "title": "已移动到 Wiki",
-          "message": "页面已移动到 Wiki，但无法添加到所选集合中。它会保留在 General 中。"
-        }
-      }
-    },
-    "remove_from_collection": {
-      "label": "从集合中移除",
-      "success_message": "页面已从集合中移除。",
-      "error_message": "无法将页面从集合中移除。请重试。"
-    }
   }
 }

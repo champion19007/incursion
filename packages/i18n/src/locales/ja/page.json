@@ -22,8 +22,7 @@
         },
         "version_history": {
           "label": "バージョン履歴",
-          "current_version": "現在のバージョン",
-          "highlight_changes": "変更を強調表示"
+          "current_version": "現在のバージョン"
         }
       },
       "assets": {
@@ -35,51 +34,11 @@
         }
       },
       "comments": {
-        "label": "コメント",
-        "empty_state": {
-          "title": "コメントがありません",
-          "description": "コメントを追加してここで確認してください。"
-        }
+        "label": "コメント"
       }
     },
     "open_button": "ナビゲーションパネルを開く",
     "close_button": "ナビゲーションパネルを閉じる",
     "outline_floating_button": "アウトラインを開く"
-  },
-  "page_actions": {
-    "move_page": {
-      "submit_button": {
-        "default": "移動",
-        "loading": "移動中"
-      },
-      "cannot_move_to_teamspace": "プライベートページおよび共有ページはチームスペースに移動できません。",
-      "placeholders": {
-        "workspace_to_all": "プロジェクトとチームスペースを検索",
-        "workspace_to_project": "プロジェクトを検索",
-        "project_to_all": "プロジェクトとチームスペースを検索",
-        "project_to_project": "プロジェクトを検索",
-        "project_to_all_with_wiki": "Wiki コレクション、プロジェクト、チームスペースを検索",
-        "project_to_project_with_wiki": "Wiki コレクションとプロジェクトを検索"
-      },
-      "toasts": {
-        "success": {
-          "title": "成功！",
-          "message": "ページを移動しました。"
-        },
-        "error": {
-          "title": "エラー！",
-          "message": "ページを移動できませんでした。後でもう一度お試しください。"
-        },
-        "collection_error": {
-          "title": "Wiki に移動しました",
-          "message": "ページは Wiki に移動されましたが、選択したコレクションに追加できませんでした。ページは General に残ります。"
-        }
-      }
-    },
-    "remove_from_collection": {
-      "label": "コレクションから削除",
-      "success_message": "ページをコレクションから削除しました。",
-      "error_message": "ページをコレクションから削除できませんでした。もう一度お試しください。"
-    }
   }
 }

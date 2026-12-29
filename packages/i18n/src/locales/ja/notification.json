@@ -6,7 +6,6 @@
       "mark_all_as_read": "すべて既読にする",
       "mark_read": "既読にする",
       "mark_unread": "未読にする",
-      "refresh": "更新",
       "filters": "受信トレイフィルター",
       "show_unread": "未読を表示",
       "show_snoozed": "スヌーズを表示",
@@ -23,19 +22,6 @@
       "unarchived": "通知をアーカイブ解除しました",
       "snoozed": "通知をスヌーズしました",
       "unsnoozed": "通知のスヌーズを解除しました"
-    },
-    "empty_state": {
-      "detail": {
-        "title": "詳細を表示するには選択してください。"
-      },
-      "all": {
-        "title": "割り当てられた作業項目がありません",
-        "description": "あなたに割り当てられた作業項目の更新が\nここに表示されます"
-      },
-      "mentions": {
-        "title": "割り当てられた作業項目がありません",
-        "description": "あなたに割り当てられた作業項目の更新が\nここに表示されます"
-      }
     },
     "tabs": {
       "all": "すべて",

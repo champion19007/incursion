@@ -22,8 +22,7 @@
         },
         "version_history": {
           "label": "História verzií",
-          "current_version": "Aktuálna verzia",
-          "highlight_changes": "Zvýrazniť zmeny"
+          "current_version": "Aktuálna verzia"
         }
       },
       "assets": {
@@ -35,51 +34,11 @@
         }
       },
       "comments": {
-        "label": "Komentáre",
-        "empty_state": {
-          "title": "Žiadne komentáre",
-          "description": "Pridávajte komentáre, aby ste ich videli tu."
-        }
+        "label": "Komentáre"
       }
     },
     "open_button": "Otvoriť navigačný panel",
     "close_button": "Zavrieť navigačný panel",
     "outline_floating_button": "Otvoriť osnovu"
-  },
-  "page_actions": {
-    "move_page": {
-      "submit_button": {
-        "default": "Presunúť",
-        "loading": "Presúvanie"
-      },
-      "cannot_move_to_teamspace": "Súkromné a zdieľané stránky nie je možné presunúť do tímspejsu.",
-      "placeholders": {
-        "workspace_to_all": "Hľadať projekty a tímspejsy",
-        "workspace_to_project": "Hľadať projekty",
-        "project_to_all": "Hľadať projekty a tímspejsy",
-        "project_to_project": "Hľadať projekty",
-        "project_to_all_with_wiki": "Hľadať wiki kolekcie, projekty a tímové priestory",
-        "project_to_project_with_wiki": "Hľadať wiki kolekcie a projekty"
-      },
-      "toasts": {
-        "success": {
-          "title": "Úspech!",
-          "message": "Stránka bola úspešne presunutá."
-        },
-        "error": {
-          "title": "Chyba!",
-          "message": "Stránku nebolo možné presunúť. Skúste to prosím neskôr."
-        },
-        "collection_error": {
-          "title": "Presunuté do wiki",
-          "message": "Stránka bola presunutá do wiki, ale nepodarilo sa ju pridať do vybratej kolekcie. Zostáva v General."
-        }
-      }
-    },
-    "remove_from_collection": {
-      "label": "Odstrániť z kolekcie",
-      "success_message": "Stránka bola odstránená z kolekcie.",
-      "error_message": "Stránku sa nepodarilo odstrániť z kolekcie. Skúste to prosím znova."
-    }
   }
 }

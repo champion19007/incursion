@@ -6,7 +6,6 @@
       "mark_all_as_read": "Oznacz wszystko jako przeczytane",
       "mark_read": "Oznacz jako przeczytane",
       "mark_unread": "Oznacz jako nieprzeczytane",
-      "refresh": "Odśwież",
       "filters": "Filtry skrzynki",
       "show_unread": "Pokaż nieprzeczytane",
       "show_snoozed": "Pokaż odłożone",
@@ -23,19 +22,6 @@
       "unarchived": "Przywrócono z archiwum",
       "snoozed": "Odłożono",
       "unsnoozed": "Anulowano odłożenie"
-    },
-    "empty_state": {
-      "detail": {
-        "title": "Wybierz, aby zobaczyć szczegóły."
-      },
-      "all": {
-        "title": "Brak przypisanych elementów",
-        "description": "Aktualizacje przypisanych elementów pojawią się tutaj."
-      },
-      "mentions": {
-        "title": "Brak wzmianek",
-        "description": "Twoje wzmianki pojawią się tutaj."
-      }
     },
     "tabs": {
       "all": "Wszystko",

@@ -22,8 +22,7 @@
         },
         "version_history": {
           "label": "История версий",
-          "current_version": "Текущая версия",
-          "highlight_changes": "Выделить изменения"
+          "current_version": "Текущая версия"
         }
       },
       "assets": {
@@ -35,51 +34,11 @@
         }
       },
       "comments": {
-        "label": "Комментарии",
-        "empty_state": {
-          "title": "Нет комментариев",
-          "description": "Добавьте комментарии, чтобы увидеть их здесь."
-        }
+        "label": "Комментарии"
       }
     },
     "open_button": "Открыть панель навигации",
     "close_button": "Закрыть панель навигации",
     "outline_floating_button": "Открыть структуру"
-  },
-  "page_actions": {
-    "move_page": {
-      "submit_button": {
-        "default": "Переместить",
-        "loading": "Перемещение"
-      },
-      "cannot_move_to_teamspace": "Приватные и общие страницы нельзя переместить в командное пространство.",
-      "placeholders": {
-        "workspace_to_all": "Искать проекты и командные пространства",
-        "workspace_to_project": "Искать проекты",
-        "project_to_all": "Искать проекты и командные пространства",
-        "project_to_project": "Искать проекты",
-        "project_to_all_with_wiki": "Искать коллекции wiki, проекты и командные пространства",
-        "project_to_project_with_wiki": "Искать коллекции wiki и проекты"
-      },
-      "toasts": {
-        "success": {
-          "title": "Успех!",
-          "message": "Страница успешно перемещена."
-        },
-        "error": {
-          "title": "Ошибка!",
-          "message": "Не удалось переместить страницу. Повторите попытку позже."
-        },
-        "collection_error": {
-          "title": "Перемещено в wiki",
-          "message": "Страница была перемещена в wiki, но её не удалось добавить в выбранную коллекцию. Она остаётся в General."
-        }
-      }
-    },
-    "remove_from_collection": {
-      "label": "Удалить из коллекции",
-      "success_message": "Страница удалена из коллекции.",
-      "error_message": "Не удалось удалить страницу из коллекции. Повторите попытку."
-    }
   }
 }

@@ -8,6 +8,7 @@ import { initPromise, i18nInstance } from "./instance";
 import { LANGUAGE_STORAGE_KEY } from "../constants/language";
 import type { TLanguage } from "../types";
 
+/** Changes the language of the app and remembers it in this browser. */
 export async function setLanguage(lng: TLanguage): Promise<void> {
   await initPromise;
   await i18nInstance.changeLanguage(lng);

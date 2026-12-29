@@ -1,8 +1,5 @@
 {
   "power_k": {
-    "actions_commands": {
-      "bulk_delete_work_items": "Șterge în masă activitățile"
-    },
     "contextual_actions": {
       "work_item": {
         "title": "Acțiuni activitate",
@@ -72,8 +69,7 @@
       "create_cycle": "Ciclu nou",
       "create_module": "Modul nou",
       "create_project": "Proiect nou",
-      "create_workspace": "Spațiu de lucru nou",
-      "create_project_automation": "Automatizare nouă"
+      "create_workspace": "Spațiu de lucru nou"
     },
     "navigation_actions": {
       "open_workspace": "Deschide un spațiu de lucru",
@@ -103,9 +99,7 @@
       "nav_project_intake": "Mergi la cereri",
       "nav_project_archives": "Mergi la arhivele proiectului",
       "open_project_setting": "Deschide o setare a proiectului",
-      "nav_project_settings": "Mergi la setările proiectului",
-      "nav_workspace_active_cycle": "Mergi la toate ciclurile active",
-      "nav_project_overview": "Mergi la prezentarea generală a proiectului"
+      "nav_project_settings": "Mergi la setările proiectului"
     },
     "account_actions": {
       "sign_out": "Deconectează-te",
@@ -125,7 +119,6 @@
       "update_language": "Schimbă limba interfeței",
       "toast": {
         "theme": {
-          "success": "Tema a fost actualizată cu succes.",
           "error": "Actualizarea temei a eșuat. Te rugăm să încerci din nou."
         },
         "timezone": {
@@ -140,9 +133,7 @@
     },
     "help_actions": {
       "open_keyboard_shortcuts": "Deschide scurtăturile de tastatură",
-      "join_forum": "Alătură-te forumului nostru",
-      "report_bug": "Raportează o eroare",
-      "chat_with_us": "Discută cu noi"
+      "report_bug": "Raportează o eroare"
     },
     "page_placeholders": {
       "default": "Tastează o comandă sau caută",
@@ -168,15 +159,12 @@
       "update_language": "Schimbă limba"
     },
     "search_menu": {
-      "no_results": "Niciun rezultat găsit",
-      "clear_search": "Șterge căutarea",
-      "go_to_advanced_search": "Mergi la căutarea avansată"
+      "clear_search": "Șterge căutarea"
     },
     "footer": {
       "workspace_level": "La nivel de spațiu de lucru"
     },
     "group_titles": {
-      "actions": "Acțiuni",
       "contextual": "Contextual",
       "navigation": "Navigare",
       "create": "Creează",

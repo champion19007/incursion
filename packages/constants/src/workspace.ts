@@ -7,8 +7,6 @@
 import type { TStaticViewTypes, IWorkspaceSearchResults } from "@plane/types";
 import { EUserWorkspaceRoles } from "@plane/types";
 
-export const ORGANIZATION_SIZE: string[] = ["Just myself", "2-10", "11-50", "51-200", "201-500", "500+"];
-
 export const RESTRICTED_URLS: string[] = [
   "404",
   "accounts",
@@ -79,70 +77,6 @@ export const ROLE = {
   [EUserWorkspaceRoles.MEMBER]: "Member",
   [EUserWorkspaceRoles.ADMIN]: "Admin",
 };
-
-export const ROLE_DETAILS = {
-  [EUserWorkspaceRoles.GUEST]: {
-    i18n_title: "role_details.guest.title",
-    i18n_description: "role_details.guest.description",
-  },
-  [EUserWorkspaceRoles.MEMBER]: {
-    i18n_title: "role_details.member.title",
-    i18n_description: "role_details.member.description",
-  },
-  [EUserWorkspaceRoles.ADMIN]: {
-    i18n_title: "role_details.admin.title",
-    i18n_description: "role_details.admin.description",
-  },
-};
-
-export const USER_ROLES = [
-  {
-    value: "Product / Project Manager",
-    i18n_label: "user_roles.product_or_project_manager",
-  },
-  {
-    value: "Development / Engineering",
-    i18n_label: "user_roles.development_or_engineering",
-  },
-  {
-    value: "Founder / Executive",
-    i18n_label: "user_roles.founder_or_executive",
-  },
-  {
-    value: "Freelancer / Consultant",
-    i18n_label: "user_roles.freelancer_or_consultant",
-  },
-  { value: "Marketing / Growth", i18n_label: "user_roles.marketing_or_growth" },
-  {
-    value: "Sales / Business Development",
-    i18n_label: "user_roles.sales_or_business_development",
-  },
-  {
-    value: "Support / Operations",
-    i18n_label: "user_roles.support_or_operations",
-  },
-  {
-    value: "Student / Professor",
-    i18n_label: "user_roles.student_or_professor",
-  },
-  { value: "Human Resources", i18n_label: "user_roles.human_resources" },
-  { value: "Other", i18n_label: "user_roles.other" },
-];
-
-export const IMPORTERS_LIST = [
-  {
-    provider: "github",
-    type: "import",
-    i18n_title: "importer.github.title",
-    i18n_description: "importer.github.description",
-  },
-  {
-    provider: "jira",
-    type: "import",
-    i18n_title: "importer.jira.title",
-    i18n_description: "importer.jira.description",
-  },
-];
 
 export const EXPORTERS_LIST = [
   {
@@ -316,10 +250,6 @@ export const WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS_LINKS: IWorkspaceSidebarN
   WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["home"],
 ];
 
-export const WORKSPACE_SIDEBAR_STATIC_PINNED_NAVIGATION_ITEMS_LINKS: IWorkspaceSidebarNavigationItem[] = [
-  WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["projects"],
-];
-
 export const IS_FAVORITE_MENU_OPEN = "is_favorite_menu_open";
 export const WORKSPACE_DEFAULT_SEARCH_RESULT: IWorkspaceSearchResults = {
   results: {
@@ -332,11 +262,3 @@ export const WORKSPACE_DEFAULT_SEARCH_RESULT: IWorkspaceSearchResults = {
     page: [],
   },
 };
-
-export const USE_CASES = [
-  "Plan and track product roadmaps",
-  "Manage engineering sprints",
-  "Coordinate cross-functional projects",
-  "Replace our current tool",
-  "Just exploring",
-];

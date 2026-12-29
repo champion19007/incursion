@@ -10,11 +10,11 @@ import type { EditorState, Transaction } from "@tiptap/pm/state";
 import { CORE_EXTENSIONS } from "@plane/utils";
 // helpers
 import { CORE_ASSETS_META_DATA_RECORD } from "@/helpers/assets";
-import { NODE_FILE_MAP } from "@/ce/constants/utility";
+import { NODE_FILE_MAP } from "./node-file-map";
 // types
 import type { TFileHandler } from "@/types";
 // local imports
-import type { NodeFileMapType } from "../../../ce/constants/utility";
+import type { NodeFileMapType } from "./node-file-map";
 import type { TFileNode } from "./types";
 
 const RESTORE_PLUGIN_KEY = new PluginKey("restore-utility");

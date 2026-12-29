@@ -6,6 +6,7 @@
 
 import type { Editor } from "@tiptap/react";
 
+/** Puts content where the cursor last was. */
 export const insertContentAtSavedSelection = (editor: Editor, content: string) => {
   if (!editor || editor.isDestroyed) {
     console.error("Editor reference is not available or has been destroyed.");

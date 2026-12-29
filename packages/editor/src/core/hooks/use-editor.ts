@@ -4,6 +4,9 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/capitalized-calls -- editor extensions, not components */
+/* oxlint-disable react/exhaustive-effect-dependencies -- kept as it was; check the screen when changing what this depends on */
+
 import { useEditorState, useEditor as useTiptapEditor } from "@tiptap/react";
 import { useImperativeHandle, useEffect } from "react";
 import type { MarkdownStorage } from "tiptap-markdown";
@@ -22,6 +25,7 @@ declare module "@tiptap/core" {
   }
 }
 
+/** An editor with every shared extension, and its link to the page around it. */
 export const useEditor = (props: TEditorHookProps) => {
   const {
     autofocus = false,
@@ -30,10 +34,8 @@ export const useEditor = (props: TEditorHookProps) => {
     editorClassName = "",
     editorProps = {},
     enableHistory,
-    extendedEditorProps,
     extensions = [],
     fileHandler,
-    flaggedExtensions,
     forwardedRef,
     getEditorMetaData,
     handleEditorReady,
@@ -70,9 +72,7 @@ export const useEditor = (props: TEditorHookProps) => {
           disabledExtensions,
           editable,
           enableHistory,
-          extendedEditorProps,
           fileHandler,
-          flaggedExtensions,
           getEditorMetaData,
           isTouchDevice,
           mentionHandler,
@@ -88,10 +88,10 @@ export const useEditor = (props: TEditorHookProps) => {
       onTransaction: () => {
         onTransaction?.();
       },
-      onUpdate: ({ editor, transaction }) => {
+      onUpdate: ({ editor: changed, transaction }) => {
         // Check if this update is only due to migration update
         const isMigrationUpdate = transaction?.getMeta("uniqueIdOnlyChange") === true;
-        onChange?.(editor.getJSON(), editor.getHTML(), { isMigrationUpdate });
+        onChange?.(changed.getJSON(), changed.getHTML(), { isMigrationUpdate });
       },
       onDestroy: () => handleEditorReady?.(false),
       onFocus: onEditorFocus,
@@ -133,8 +133,8 @@ export const useEditor = (props: TEditorHookProps) => {
   // subscribe to assets list changes
   const assetsList = useEditorState({
     editor,
-    selector: ({ editor }) => ({
-      assets: editor?.storage.utility?.assetsList ?? [],
+    selector: ({ editor: current }) => ({
+      assets: current?.storage.utility?.assetsList ?? [],
     }),
   });
   // trigger callback when assets list changes

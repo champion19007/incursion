@@ -27,8 +27,7 @@ import {
   TextQuote,
   Underline,
 } from "lucide-react";
-import { MonospaceIcon, SansSerifIcon, SerifIcon } from "@plane/propel/icons";
-import type { TCommandExtraProps, TEditorCommands, TEditorFontStyle } from "@/types";
+import type { TCommandExtraProps, TEditorCommands } from "@/types";
 
 export type TEditorTypes = "lite" | "document" | "sticky";
 
@@ -248,14 +247,4 @@ export const COLORS_LIST: {
   //   textColor: "var(--editor-colors-pink-blue-gradient-text)",
   //   backgroundColor: "var(--editor-colors-pink-blue-gradient-background)",
   // },
-];
-
-export const EDITOR_FONT_STYLES: {
-  key: TEditorFontStyle;
-  label: string;
-  icon: React.FC;
-}[] = [
-  { key: "sans-serif", label: "Sans serif", icon: SansSerifIcon },
-  { key: "serif", label: "Serif", icon: SerifIcon },
-  { key: "monospace", label: "Mono", icon: MonospaceIcon },
 ];

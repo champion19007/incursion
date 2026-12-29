@@ -6,8 +6,9 @@
 
 import { useState, useEffect, useCallback } from "react";
 
+/** A saved value, or the default when there is none or it is damaged. */
 export const getValueFromLocalStorage = (key: string, defaultValue: any) => {
-  if (typeof window === "undefined" || typeof window === "undefined") return defaultValue;
+  if (typeof window === "undefined") return defaultValue;
   try {
     const item = window.localStorage.getItem(key);
     return item ? JSON.parse(item) : defaultValue;
@@ -17,16 +18,7 @@ export const getValueFromLocalStorage = (key: string, defaultValue: any) => {
   }
 };
 
-export const setValueIntoLocalStorage = (key: string, value: any) => {
-  if (typeof window === "undefined" || typeof window === "undefined") return false;
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch (_error) {
-    return false;
-  }
-};
-
+/** State that is kept in this browser under a key. */
 export const useLocalStorage = <T,>(key: string, initialValue: T) => {
   const [storedValue, setStoredValue] = useState<T | null>(() => getValueFromLocalStorage(key, initialValue));
 

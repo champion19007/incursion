@@ -130,6 +130,3 @@ export const Banner = React.forwardRef(function Banner(
 });
 
 Banner.displayName = "Banner";
-
-// Export variant types for external use
-export type BannerVariant = TBannerVariant;

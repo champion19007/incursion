@@ -10,6 +10,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
 const TABLE_DRAG_STATE_PLUGIN_KEY = new PluginKey("tableDragState");
 
+/** Marks the cells to hide while their row or column is dragged. */
 export const updateTransactionMeta = (tr: Transaction, hiddenCellPositions: number[] | null) => {
   tr.setMeta(TABLE_DRAG_STATE_PLUGIN_KEY, hiddenCellPositions);
 };

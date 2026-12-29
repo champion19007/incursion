@@ -50,18 +50,6 @@ export const PROFILE_ADMINS_TAB = [
   },
 ];
 
-export const PREFERENCE_OPTIONS: {
-  id: string;
-  title: string;
-  description: string;
-}[] = [
-  {
-    id: "theme",
-    title: "theme",
-    description: "select_or_customize_your_interface_color_scheme",
-  },
-];
-
 /**
  * @description The options for the start of the week
  * @type {Array<{value: EStartOfTheWeek, label: string}>}

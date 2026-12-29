@@ -41,12 +41,6 @@ export interface IDropdownProps {
   defaultOpen?: boolean;
 }
 
-export interface IPortalProps {
-  children: React.ReactNode;
-  container?: Element | null;
-  asChild?: boolean;
-}
-
 export interface ICustomMenuDropdownProps extends IDropdownProps {
   children: React.ReactNode;
   ellipsis?: boolean;

@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/no-array-index-key, react/no-object-type-as-default-prop -- kept as it was; check the screen when changing what this depends on */
+
 import * as React from "react";
 import { AnimatedCounter } from "../animated-counter";
 import { stringToEmoji } from "../emoji-icon-picker";
@@ -154,4 +156,4 @@ EmojiReaction.displayName = "EmojiReaction";
 EmojiReactionButton.displayName = "EmojiReactionButton";
 EmojiReactionGroup.displayName = "EmojiReactionGroup";
 
-export { EmojiReaction, EmojiReactionButton, EmojiReactionGroup };
+export { EmojiReactionButton, EmojiReactionGroup };

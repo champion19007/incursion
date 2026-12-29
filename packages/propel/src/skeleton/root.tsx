@@ -38,4 +38,4 @@ const Skeleton = Object.assign(SkeletonRoot, { Item: SkeletonItem });
 SkeletonRoot.displayName = "ui-skeleton";
 SkeletonItem.displayName = "ui-skeleton-item";
 
-export { Skeleton, SkeletonRoot, SkeletonItem };
+export { Skeleton };

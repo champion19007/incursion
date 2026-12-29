@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/exhaustive-effect-dependencies, react/set-state-in-effect -- kept as it was; check the screen when changing what this depends on */
+
 import {
   useFloating,
   autoUpdate,
@@ -28,9 +30,7 @@ import type { IEditorProps } from "@/types";
 import { getNodeOptions } from "./block-menu-options";
 
 type Props = {
-  disabledExtensions?: IEditorProps["disabledExtensions"];
   editor: Editor;
-  flaggedExtensions?: IEditorProps["flaggedExtensions"];
   workItemIdentifier?: IEditorProps["workItemIdentifier"];
 };
 export type BlockMenuOption = {

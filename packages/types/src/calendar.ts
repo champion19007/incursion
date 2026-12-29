@@ -4,11 +4,6 @@
  * See the LICENSE file for details.
  */
 
-export interface ICalendarRange {
-  startDate: Date;
-  endDate: Date;
-}
-
 export interface ICalendarDate {
   date: Date;
   year: number;

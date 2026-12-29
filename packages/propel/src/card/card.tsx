@@ -37,4 +37,4 @@ const Card = React.forwardRef(function Card(props: CardProps, ref: React.Forward
 
 Card.displayName = "ui-card";
 
-export { Card, ECardVariant, ECardSpacing, ECardDirection };
+export { Card, ECardVariant, ECardSpacing };

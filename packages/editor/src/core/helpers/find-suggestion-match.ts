@@ -7,6 +7,7 @@
 import { escapeForRegEx } from "@tiptap/core";
 import type { Trigger, SuggestionMatch } from "@tiptap/suggestion";
 
+/** The text after "@", "/" or ":" that a suggestion menu searches for. */
 export function customFindSuggestionMatch(config: Trigger): SuggestionMatch | null {
   const { char, allowSpaces: allowSpacesOption, allowToIncludeChar, allowedPrefixes, startOfLine, $position } = config;
 

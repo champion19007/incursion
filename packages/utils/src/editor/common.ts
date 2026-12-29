@@ -43,14 +43,7 @@ export const getEditorAssetDownloadSrc = (args: TEditorSrcArgs): string | undefi
   return url;
 };
 
-export const getTextContent = (jsx: React.ReactNode | null | undefined): string => {
-  if (!jsx) return "";
-
-  // In a document of its own, where images do not load and no code runs: other people wrote this.
-  const { body } = new DOMParser().parseFromString(jsx.toString(), "text/html");
-  return body.textContent?.trim() ?? "";
-};
-
+/** Whether the editor's HTML holds no text. */
 export const isEditorEmpty = (description: string | undefined): boolean =>
   !description ||
   description === "<p></p>" ||
@@ -102,5 +95,3 @@ export enum CORE_EXTENSIONS {
   WORK_ITEM_EMBED = "issue-embed-component",
   EMOJI = "emoji",
 }
-
-export enum ADDITIONAL_EXTENSIONS {}

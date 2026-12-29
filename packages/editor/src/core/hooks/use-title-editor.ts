@@ -16,7 +16,7 @@ import { TitleExtensions } from "@/extensions/title-extension";
 // helpers
 import { getEditorRefHelpers } from "@/helpers/editor-ref";
 // types
-import type { IEditorPropsExtended, IEditorProps } from "@/types";
+import type { IEditorProps } from "@/types";
 import type { EditorTitleRefApi, ICollaborativeDocumentEditorProps } from "@/types/editor";
 
 type TUseTitleEditorProps = {
@@ -29,7 +29,6 @@ type TUseTitleEditorProps = {
   placeholder?: string;
   updatePageProperties?: ICollaborativeDocumentEditorProps["updatePageProperties"];
   id: string;
-  extendedEditorProps?: IEditorPropsExtended;
   getEditorMetaData?: IEditorProps["getEditorMetaData"];
 };
 
@@ -54,8 +53,8 @@ export const useTitleEditor = (props: TUseTitleEditorProps) => {
 
   const editor = useEditor(
     {
-      onUpdate: ({ editor }) => {
-        updatePageProperties?.(id, "property_updated", { name: editor?.getText() });
+      onUpdate: ({ editor: titleEditor }) => {
+        updatePageProperties?.(id, "property_updated", { name: titleEditor?.getText() });
       },
       editable,
       immediatelyRender: false,

@@ -14,12 +14,6 @@ export enum EEstimateSystem {
   TIME = "time",
 }
 
-export enum EEstimateUpdateStages {
-  CREATE = "create",
-  EDIT = "edit",
-  SWITCH = "switch",
-}
-
 export const estimateCount = {
   min: 2,
   max: 6,

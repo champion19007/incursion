@@ -123,12 +123,14 @@ export function EmptyStateIcon({ icon: Icon }: { icon: AssetIcon }) {
 
 const render = (Icon: AssetIcon | undefined) => (Icon ? <EmptyStateIcon icon={Icon} /> : null);
 
+/** A small picture for an empty list, by name. */
 export const getCompactAsset = (assetKey: CompactAssetType): React.ReactNode =>
   render(
     HORIZONTAL_STACK_ASSETS[assetKey as HorizontalStackAssetType] ??
       ILLUSTRATION_ASSETS[assetKey as IllustrationAssetType]
   );
 
+/** A large picture for an empty page, by name. */
 export const getDetailedAsset = (assetKey: DetailedAssetType): React.ReactNode =>
   render(
     VERTICAL_STACK_ASSETS[assetKey as VerticalStackAssetType] ?? ILLUSTRATION_ASSETS[assetKey as IllustrationAssetType]

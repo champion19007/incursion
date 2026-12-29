@@ -14,7 +14,7 @@ import { DEFAULT_DISPLAY_CONFIG } from "@/constants/config";
 import { CORE_EXTENSIONS } from "@/constants/extension";
 // components
 import type { TCollabValue } from "@/contexts";
-import { LinkContainer } from "@/ce/components/link-container";
+import { LinkViewContainer } from "@/components/editors/link-view-container";
 // plugins
 import { nodeHighlightPluginKey } from "@/plugins/highlight";
 // types
@@ -178,7 +178,7 @@ export function EditorContainer(props: Props) {
         )}
       >
         {children}
-        {!isTouchDevice && <LinkContainer editor={editor} containerRef={containerRef} />}
+        {!isTouchDevice && <LinkViewContainer editor={editor} containerRef={containerRef} />}
       </div>
     </>
   );

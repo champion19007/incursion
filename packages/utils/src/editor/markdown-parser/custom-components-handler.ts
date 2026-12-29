@@ -13,6 +13,7 @@ type TArgs = {
   metaData: TCustomComponentsMetaData;
 };
 
+/** How the editor's own blocks, such as images and mentions, are written in Markdown. */
 export const parseCustomComponents = (args: TArgs): Record<string, Handle> => {
   const { metaData } = args;
 

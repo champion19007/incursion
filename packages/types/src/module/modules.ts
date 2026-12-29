@@ -5,7 +5,6 @@
  */
 
 import type { ILinkDetails } from "../issues";
-import type { TIssue } from "../issues/issue";
 import type { IIssueFilterOptions } from "../view-props";
 
 export type TModuleStatus = "backlog" | "planned" | "in-progress" | "paused" | "completed" | "cancelled";
@@ -94,31 +93,9 @@ export interface IModule {
   updated_by?: string;
 }
 
-export interface ModuleIssueResponse {
-  created_at: Date;
-  created_by: string;
-  id: string;
-  issue: string;
-  issue_detail: TIssue;
-  module: string;
-  module_detail: IModule;
-  project: string;
-  updated_at: Date;
-  updated_by: string;
-  workspace: string;
-  sub_issues_count: number;
-}
-
 export type ModuleLink = {
   title: string;
   url: string;
 };
 
-export type SelectModuleType = (IModule & { actionType: "edit" | "delete" | "create-issue" }) | undefined;
-
 export type TModulePlotType = "burndown" | "points";
-
-export type TPublicModule = {
-  id: string;
-  name: string;
-};

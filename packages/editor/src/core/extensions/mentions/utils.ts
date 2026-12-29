@@ -19,6 +19,7 @@ import type { TMentionHandler } from "@/types";
 import type { MentionsListDropdownProps } from "./mentions-list-dropdown";
 import { MentionsListDropdown } from "./mentions-list-dropdown";
 
+/** Shows the list of people after typing @. */
 export const renderMentionsDropdown =
   (args: Pick<TMentionHandler, "searchCallback">): SuggestionOptions["render"] =>
   () => {

@@ -18,14 +18,6 @@
 // =============================================================================
 
 /**
- * Person Name Pattern (for first_name, last_name)
- * Allows: Unicode letters (\p{L}), spaces, hyphens, apostrophes
- * Use case: Accommodates international names like "José", "李明", "محمد", "Müller"
- * Blocks: Injection-risk characters and special symbols
- */
-export const PERSON_NAME_REGEX = /^[\p{L}\s'-]+$/u;
-
-/**
  * Display Name Pattern (for display_name, usernames)
  * Allows: Unicode letters (\p{L}), numbers (\p{N}), underscore, period, hyphen, and single
  * spaces between words (sign-up names such as a Google account's full name have spaces)
@@ -61,36 +53,6 @@ export const SLUG_REGEX = /^[\p{L}\p{N}_-]+$/u;
 // =============================================================================
 
 /**
- * @description Validates person names (first name, last name)
- * @param {string} name - Name to validate
- * @returns {boolean | string} true if valid, error message if invalid
- * @example
- * validatePersonName("John") // returns true
- * validatePersonName("O'Brien") // returns true
- * validatePersonName("Jean-Paul") // returns true
- * validatePersonName("John<script>") // returns error message
- */
-export const validatePersonName = (name: string): boolean | string => {
-  if (!name || name.trim() === "") {
-    return "Name is required";
-  }
-
-  if (name.length > 50) {
-    return "Name must be 50 characters or less";
-  }
-
-  if (hasInjectionRiskChars(name)) {
-    return "Names cannot contain special characters like < > ' \" { } [ ] * ^ ! # %";
-  }
-
-  if (!PERSON_NAME_REGEX.test(name)) {
-    return "Names can only contain letters, spaces, hyphens, and apostrophes";
-  }
-
-  return true;
-};
-
-/**
  * @description Validates display names and usernames
  * @param {string} displayName - Display name to validate
  * @returns {boolean | string} true if valid, error message if invalid
@@ -116,40 +78,6 @@ export const validateDisplayName = (displayName: string): boolean | string => {
 
   if (!DISPLAY_NAME_REGEX.test(displayName)) {
     return "Display name can only contain letters, numbers, periods, hyphens, and underscores";
-  }
-
-  return true;
-};
-
-/**
- * @description Validates company and organization names
- * @param {string} companyName - Company name to validate
- * @param {boolean} required - Whether the field is required
- * @returns {boolean | string} true if valid, error message if invalid
- * @example
- * validateCompanyName("Acme Corp") // returns true
- * validateCompanyName("Acme_Corp-123") // returns true
- * validateCompanyName("Acme{Corp}") // returns error message
- */
-export const validateCompanyName = (companyName: string, required: boolean = false): boolean | string => {
-  if (!companyName || companyName.trim() === "") {
-    return required ? "Company name is required" : true;
-  }
-
-  if (companyName.length > 80) {
-    return "Company name must be 80 characters or less";
-  }
-
-  if (hasInjectionRiskChars(companyName)) {
-    return "Company name cannot contain special characters like < > ' \" { } [ ] * ^ ! # %";
-  }
-
-  if (!COMPANY_NAME_REGEX.test(companyName)) {
-    return "Company name can only contain letters, numbers, spaces, hyphens, and underscores";
-  }
-
-  if (!HAS_ALPHANUMERIC_REGEX.test(companyName)) {
-    return "Company name must contain at least one letter or number";
   }
 
   return true;

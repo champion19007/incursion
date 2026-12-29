@@ -74,10 +74,3 @@ export type TLinkMap = {
 export type TLinkIdMap = {
   [workspace_slug: string]: string[];
 };
-
-export type TWidgetEntityData = {
-  key: THomeWidgetKeys;
-  name: string;
-  is_enabled: boolean;
-  sort_order: number;
-};

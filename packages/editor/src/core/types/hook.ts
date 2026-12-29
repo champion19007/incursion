@@ -14,9 +14,7 @@ type TCoreHookProps = Pick<
   | "disabledExtensions"
   | "editorClassName"
   | "editorProps"
-  | "extendedEditorProps"
   | "extensions"
-  | "flaggedExtensions"
   | "getEditorMetaData"
   | "handleEditorReady"
   | "isTouchDevice"
@@ -60,10 +58,7 @@ export type TCollaborativeEditorHookProps = TCoreHookProps &
     | "showPlaceholderOnEmpty"
     | "tabIndex"
   > &
-  Pick<
-    ICollaborativeDocumentEditorProps,
-    "dragDropEnabled" | "extendedDocumentEditorProps" | "realtimeConfig" | "serverHandler" | "user"
-  > & {
+  Pick<ICollaborativeDocumentEditorProps, "dragDropEnabled" | "realtimeConfig" | "serverHandler" | "user"> & {
     titleRef?: ICollaborativeDocumentEditorProps["titleRef"];
     updatePageProperties?: ICollaborativeDocumentEditorProps["updatePageProperties"];
   };

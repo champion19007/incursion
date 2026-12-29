@@ -8,19 +8,12 @@ import type { Content, Extensions, JSONContent, RawCommands } from "@tiptap/core
 import type { MarkType, NodeType } from "@tiptap/pm/model";
 import type { Selection } from "@tiptap/pm/state";
 import type { EditorProps, EditorView } from "@tiptap/pm/view";
-import type { NodeViewProps as TNodeViewProps } from "@tiptap/react";
 import type { TCustomComponentsMetaData } from "@plane/utils";
 // extension types
 import type { TTextAlign } from "@/extensions";
-import type {
-  IEditorPropsExtended,
-  TExtendedEditorCommands,
-  ICollaborativeDocumentEditorPropsExtended,
-} from "@/ce/types/editor-extended";
 // types
 import type {
   IMarking,
-  TAIHandler,
   TDisplayConfig,
   TDocumentEventEmitter,
   TDocumentEventsServer,
@@ -31,7 +24,6 @@ import type {
   TRealtimeConfig,
   TServerHandler,
   TUserDetails,
-  TExtendedEditorRefApi,
   EventToPayloadMap,
 } from "@/types";
 
@@ -63,8 +55,7 @@ export type TEditorCommands =
   | "callout"
   | "attachment"
   | "emoji"
-  | "external-embed"
-  | TExtendedEditorCommands;
+  | "external-embed";
 
 export type TCommandExtraProps = {
   image: {
@@ -145,7 +136,7 @@ export type CoreEditorRefApi = {
   undo: () => void;
 };
 
-export type EditorRefApi = CoreEditorRefApi & TExtendedEditorRefApi;
+export type EditorRefApi = CoreEditorRefApi;
 
 export type EditorTitleRefApi = EditorRefApi;
 
@@ -155,12 +146,11 @@ export type IEditorProps = {
   bubbleMenuEnabled?: boolean;
   containerClassName?: string;
   displayConfig?: TDisplayConfig;
-  disabledExtensions: TExtensions[];
+  disabledExtensions?: TExtensions[];
   editable: boolean;
   editorClassName?: string;
   editorProps?: EditorProps;
   extensions?: Extensions;
-  flaggedExtensions: TExtensions[];
   fileHandler: TFileHandler;
   forwardedRef?: React.MutableRefObject<EditorRefApi | null>;
   getEditorMetaData: (htmlContent: string) => TCustomComponentsMetaData;
@@ -178,7 +168,6 @@ export type IEditorProps = {
   showPlaceholderOnEmpty?: boolean;
   tabIndex?: number;
   value?: string | null;
-  extendedEditorProps: IEditorPropsExtended;
   workItemIdentifier?: string | null;
 };
 
@@ -189,14 +178,12 @@ export type IRichTextEditorProps = IEditorProps & {
 };
 
 export type ICollaborativeDocumentEditorProps = Omit<IEditorProps, "initialValue" | "onEnterKeyPress" | "value"> & {
-  aiHandler?: TAIHandler;
   documentLoaderClassName?: string;
   dragDropEnabled?: boolean;
   editable: boolean;
   realtimeConfig: TRealtimeConfig;
   serverHandler?: TServerHandler;
   user: TUserDetails;
-  extendedDocumentEditorProps?: ICollaborativeDocumentEditorPropsExtended;
   updatePageProperties?: <T extends keyof EventToPayloadMap>(
     pageIds: string | string[],
     actionType: T,
@@ -210,21 +197,5 @@ export type ICollaborativeDocumentEditorProps = Omit<IEditorProps, "initialValue
 };
 
 export type IDocumentEditorProps = Omit<IEditorProps, "initialValue" | "onEnterKeyPress" | "value"> & {
-  aiHandler?: TAIHandler;
-  user?: TUserDetails;
   value: Content;
 };
-
-export type EditorEvents = {
-  beforeCreate: never;
-  create: never;
-  update: never;
-  selectionUpdate: never;
-  transaction: never;
-  focus: never;
-  blur: never;
-  destroy: never;
-  ready: { height: number };
-};
-
-export type NodeViewProps = TNodeViewProps;

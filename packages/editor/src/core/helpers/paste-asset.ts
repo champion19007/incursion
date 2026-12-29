@@ -4,32 +4,24 @@
  * See the LICENSE file for details.
  */
 
-import { assetDuplicationHandlers } from "@/ce/helpers/asset-duplication";
+import { v4 as uuidv4 } from "uuid";
+import { ECustomImageAttributeNames, ECustomImageStatus } from "@/extensions/custom-image/types";
 
-// Utility function to process HTML content with all registered handlers
+/** Gives each pasted image a new id and marks it for copying, so two docs never share one stored file. */
 export const processAssetDuplication = (htmlContent: string): { processedHtml: string } => {
   // In a document of its own, where images do not load and no code runs: this may come from any website.
-  const { body: tempDiv } = new DOMParser().parseFromString("", "text/html");
-  tempDiv.innerHTML = htmlContent;
+  const { body } = new DOMParser().parseFromString("", "text/html");
+  body.innerHTML = htmlContent;
 
   let processedHtml = htmlContent;
-
-  // Process each registered component type
-  for (const [componentName, handler] of Object.entries(assetDuplicationHandlers)) {
-    const elements = tempDiv.querySelectorAll(componentName);
-
-    if (elements.length > 0) {
-      elements.forEach((element) => {
-        const result = handler({ element, originalHtml: processedHtml });
-        if (result.shouldProcess) {
-          processedHtml = result.modifiedHtml;
-        }
-      });
-
-      // Update tempDiv with processed HTML for next iteration
-      tempDiv.innerHTML = processedHtml;
-    }
-  }
-
+  body.querySelectorAll("image-component").forEach((element) => {
+    const src = element.getAttribute("src");
+    // A full web address is not one of our stored files.
+    if (!src || src.startsWith("http")) return;
+    const before = element.outerHTML;
+    element.setAttribute(ECustomImageAttributeNames.STATUS, ECustomImageStatus.DUPLICATING);
+    element.setAttribute(ECustomImageAttributeNames.ID, uuidv4());
+    processedHtml = processedHtml.replaceAll(before, element.outerHTML);
+  });
   return { processedHtml };
 };

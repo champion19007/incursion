@@ -11,6 +11,7 @@ import { CORE_EXTENSIONS } from "@/constants/extension";
 
 type Direction = "up" | "down";
 
+/** Moves the cursor out of a block to the line above or below, adding one at the start or end of the doc. */
 export const insertEmptyParagraphAtNodeBoundaries: (
   direction: Direction,
   nodeType: string

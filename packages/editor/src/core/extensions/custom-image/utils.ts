@@ -56,12 +56,12 @@ export const IMAGE_ALIGNMENT_OPTIONS: {
     icon: AlignRight,
   },
 ];
+/** The element id of an image in the page. */
 export const getImageBlockId = (id: string) => `editor-image-block-${id}`;
 
+/** Whether a pasted image is still being copied. */
 export const isImageDuplicating = (status: ECustomImageStatus) => status === ECustomImageStatus.DUPLICATING;
 
-export const isImageDuplicationComplete = (status: ECustomImageStatus) =>
-  status === ECustomImageStatus.UPLOADED || status === ECustomImageStatus.DUPLICATION_FAILED;
-
+/** Whether copying a pasted image went wrong. */
 export const hasImageDuplicationFailed = (status: ECustomImageStatus) =>
   status === ECustomImageStatus.DUPLICATION_FAILED;

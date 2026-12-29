@@ -13,12 +13,7 @@ import type {
   TWorkItemFilterProperty,
 } from "@plane/types";
 import { EIssuesStoreType } from "@plane/types";
-import type { TIssueFilterPriorityObject } from "./common";
 import { ISSUE_DISPLAY_PROPERTIES_KEYS, SUB_ISSUES_DISPLAY_PROPERTIES_KEYS } from "./common";
-
-import type { TIssueLayout } from "./layout";
-
-export type TIssueFilterKeys = "priority" | "state" | "labels";
 
 export enum EServerGroupByToFilterOptions {
   state_id = "state",
@@ -44,59 +39,6 @@ export type TSupportedFilterTypeForUpdate =
   | EIssueFilterType.DISPLAY_FILTERS
   | EIssueFilterType.DISPLAY_PROPERTIES
   | EIssueFilterType.KANBAN_FILTERS;
-
-export const ISSUE_DISPLAY_FILTERS_BY_LAYOUT: {
-  [key in TIssueLayout]: Record<"filters", TIssueFilterKeys[]>;
-} = {
-  list: {
-    filters: ["priority", "state", "labels"],
-  },
-  kanban: {
-    filters: ["priority", "state", "labels"],
-  },
-  calendar: {
-    filters: ["priority", "state", "labels"],
-  },
-  spreadsheet: {
-    filters: ["priority", "state", "labels"],
-  },
-  gantt: {
-    filters: ["priority", "state", "labels"],
-  },
-};
-
-export const ISSUE_PRIORITY_FILTERS: TIssueFilterPriorityObject[] = [
-  {
-    key: "urgent",
-    titleTranslationKey: "issue.priority.urgent",
-    className: "bg-layer-2 text-priority-urgent border-strong",
-    icon: "error",
-  },
-  {
-    key: "high",
-    titleTranslationKey: "issue.priority.high",
-    className: "bg-layer-2 text-priority-high border-strong",
-    icon: "signal_cellular_alt",
-  },
-  {
-    key: "medium",
-    titleTranslationKey: "issue.priority.medium",
-    className: "bg-layer-2 text-priority-medium border-strong",
-    icon: "signal_cellular_alt_2_bar",
-  },
-  {
-    key: "low",
-    titleTranslationKey: "issue.priority.low",
-    className: "bg-layer-2 text-priority-low border-strong",
-    icon: "signal_cellular_alt_1_bar",
-  },
-  {
-    key: "none",
-    titleTranslationKey: "common.none",
-    className: "bg-layer-2 text-priority-none border-strong",
-    icon: "block",
-  },
-];
 
 export type TFiltersLayoutOptions = {
   [layoutType: string]: ILayoutDisplayFiltersOptions;

@@ -53,6 +53,7 @@ export function scrollToNodeViaDOMCoordinates(editor: Editor, pos: number, behav
   }
 }
 
+/** Scrolls to a heading chosen in the outline. */
 export function scrollSummary(editor: Editor, marking: IMarking) {
   if (editor) {
     const pos = findNthH1(editor, marking.sequence, marking.level);

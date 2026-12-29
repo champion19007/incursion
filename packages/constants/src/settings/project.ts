@@ -12,16 +12,6 @@ export enum PROJECT_SETTINGS_CATEGORY {
   WORK_STRUCTURE = "work-structure",
 }
 
-export const PROJECT_SETTINGS_CATEGORIES: PROJECT_SETTINGS_CATEGORY[] = [
-  PROJECT_SETTINGS_CATEGORY.GENERAL,
-  PROJECT_SETTINGS_CATEGORY.WORK_STRUCTURE,
-];
-
-export const PROJECT_SETTINGS_CATEGORY_LABELS: Record<PROJECT_SETTINGS_CATEGORY, string> = {
-  [PROJECT_SETTINGS_CATEGORY.GENERAL]: "common.general",
-  [PROJECT_SETTINGS_CATEGORY.WORK_STRUCTURE]: "common.work_structure",
-};
-
 export const PROJECT_SETTINGS: Record<TProjectSettingsTabs, TProjectSettingsItem> = {
   general: {
     key: "general",
@@ -97,8 +87,6 @@ export const PROJECT_SETTINGS: Record<TProjectSettingsTabs, TProjectSettingsItem
     highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/automations/`,
   },
 };
-
-export const PROJECT_SETTINGS_FLAT_MAP: TProjectSettingsItem[] = Object.values(PROJECT_SETTINGS);
 
 export const GROUPED_PROJECT_SETTINGS: Record<PROJECT_SETTINGS_CATEGORY, TProjectSettingsItem[]> = {
   [PROJECT_SETTINGS_CATEGORY.GENERAL]: [

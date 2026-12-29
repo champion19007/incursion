@@ -27,6 +27,7 @@ export type TableInfo = {
   dragMarkerContainerElement?: HTMLElement;
 };
 
+/** The button at a table's right edge that adds columns. */
 export const createColumnInsertButton = (editor: Editor, tableInfo: TableInfo): HTMLElement => {
   const button = document.createElement("button");
   button.type = "button";
@@ -125,6 +126,7 @@ export const createColumnInsertButton = (editor: Editor, tableInfo: TableInfo): 
   return button;
 };
 
+/** The button under a table that adds rows. */
 export const createRowInsertButton = (editor: Editor, tableInfo: TableInfo): HTMLElement => {
   const button = document.createElement("button");
   button.type = "button";
@@ -223,6 +225,7 @@ export const createRowInsertButton = (editor: Editor, tableInfo: TableInfo): HTM
   return button;
 };
 
+/** Every table in the doc, with its element and position. */
 export const findAllTables = (editor: Editor): TableInfo[] => {
   const tables: TableInfo[] = [];
   const tableElements = editor.view.dom.querySelectorAll("table");

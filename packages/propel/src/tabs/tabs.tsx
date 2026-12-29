@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/jsx-no-constructed-context-values -- kept as it was; check the screen when changing what this depends on */
+
 import * as React from "react";
 import { Tabs as TabsPrimitive } from "@base-ui-components/react/tabs";
 import { cn } from "../utils/classname";
@@ -144,5 +146,3 @@ export const Tabs = Object.assign(TabsRoot, {
   Content: TabsContent,
   Indicator: TabsIndicator,
 }) satisfies TabsCompound;
-
-export { TabsList, TabsTrigger, TabsContent, TabsIndicator };

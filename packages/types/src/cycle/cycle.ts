@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-import type { TIssue } from "../issues/issue";
 import type { IIssueFilterOptions } from "../view-props";
 
 export type TCycleGroups = "current" | "upcoming" | "completed" | "draft";
@@ -49,18 +48,6 @@ export type TCycleEstimateDistribution = {
   assignees: (TCycleAssigneesDistribution & TCycleEstimateDistributionBase)[];
   completion_chart: TCycleCompletionChartDistribution;
   labels: (TCycleLabelsDistribution & TCycleEstimateDistributionBase)[];
-};
-export type TCycleProgress = {
-  date: string;
-  started: number;
-  actual: number;
-  pending: number;
-  ideal: number | null;
-  scope: number;
-  completed: number;
-  unstarted: number;
-  backlog: number;
-  cancelled: number;
 };
 
 export type TProgressSnapshot = {
@@ -113,22 +100,6 @@ export interface ICycle extends TProgressSnapshot {
   version: number;
 }
 
-export interface CycleIssueResponse {
-  id: string;
-  issue_detail: TIssue;
-  created_at: Date;
-  updated_at: Date;
-  created_by: string;
-  updated_by: string;
-  project: string;
-  workspace: string;
-  issue: string;
-  cycle: string;
-  sub_issues_count: number;
-}
-
-export type SelectCycleType = (ICycle & { actionType: "edit" | "delete" | "create-issue" }) | undefined;
-
 export type CycleDateCheckData = {
   start_date: string;
   end_date: string;
@@ -137,22 +108,3 @@ export type CycleDateCheckData = {
 
 export type TCycleEstimateType = "issues" | "points";
 export type TCyclePlotType = "burndown" | "burnup";
-
-export type TPublicCycle = {
-  id: string;
-  name: string;
-  status: string;
-};
-
-export type TProgressChartData = {
-  date: string;
-  scope: number;
-  completed: number;
-  backlog: number;
-  started: number;
-  unstarted: number;
-  cancelled: number;
-  pending: number;
-  ideal: number;
-  actual: number;
-}[];

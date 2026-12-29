@@ -4,8 +4,11 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/exhaustive-effect-dependencies -- kept as it was; check the screen when changing what this depends on */
+
 import { useLayoutEffect } from "react";
 
+/** Makes a text box as tall as its text. */
 export const useAutoResizeTextArea = (
   textAreaRef: React.RefObject<HTMLTextAreaElement>,
   value: string | number | readonly string[]

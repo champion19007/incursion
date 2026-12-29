@@ -21,6 +21,7 @@ export type UpdateFloatingUIFloaterPosition = (
   cleanup: () => void;
 };
 
+/** Keeps a menu next to the cursor. */
 export const updateFloatingUIFloaterPosition: UpdateFloatingUIFloaterPosition = (editor, element, options) => {
   document.body.appendChild(element);
 
@@ -34,15 +35,15 @@ export const updateFloatingUIFloaterPosition: UpdateFloatingUIFloaterPosition = 
       strategy: options?.strategy ?? "fixed",
       middleware: [shift(), flip()],
     })
-      .then(({ x, y, strategy }) => {
+      .then(({ x, y, strategy }) =>
         Object.assign(element.style, {
           width: "max-content",
           position: strategy,
           left: `${x}px`,
           top: `${y}px`,
           ...options?.elementStyle,
-        });
-      })
+        })
+      )
       .catch((error) => console.error("An error occurred while updating floating UI floater position:", error));
   });
 

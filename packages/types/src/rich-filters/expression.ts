@@ -102,15 +102,3 @@ export type TFilterConditionPayload<P extends TFilterProperty, V extends TFilter
   TFilterConditionNode<P, V>,
   keyof TBaseFilterNode
 >;
-
-/**
- * Payload for creating/updating AND group nodes - excludes base node properties.
- * @template P - Property key type
- */
-export type TFilterAndGroupPayload<P extends TFilterProperty> = Omit<TFilterAndGroupNode<P>, keyof TBaseFilterNode>;
-
-/**
- * Union payload type for creating/updating any group node - excludes base node properties.
- * @template P - Property key type
- */
-export type TFilterGroupPayload<P extends TFilterProperty> = TFilterAndGroupPayload<P>;

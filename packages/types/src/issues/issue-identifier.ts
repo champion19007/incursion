@@ -30,11 +30,6 @@ export type TIssueIdentifierWithDetails = TIssueIdentifierBaseProps & {
 
 export type TIssueIdentifierProps = TIssueIdentifierFromStore | TIssueIdentifierWithDetails;
 
-export type TIssueTypeIdentifier = {
-  issueTypeId: string;
-  size?: TIssueIdentifierSize;
-};
-
 export type TIdentifierTextProps = {
   identifier: string;
   enableClickToCopyIdentifier?: boolean;

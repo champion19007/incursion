@@ -98,7 +98,6 @@ dev-editor
 *.rdb
 *.rdb.gz
 
-storybook-static
 
 CLAUDE.md
 
@@ -112,7 +111,6 @@ scripts/
 !packages/i18n/scripts/
 
 # i18n auto-generated types (regenerated on every build)
-packages/i18n/src/types/keys.generated.ts
 
 # Local security notes (not for version control)
 /security/

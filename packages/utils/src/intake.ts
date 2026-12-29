@@ -9,6 +9,7 @@ import { EPastDurationFilters } from "@plane/constants";
 // local imports
 import { renderFormattedPayloadDate } from "./datetime";
 
+/** The first and last day of a named period, as the filters expect them. */
 export const getCustomDates = (duration: EPastDurationFilters): string => {
   const today = new Date();
   let firstDay, lastDay;

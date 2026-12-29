@@ -10,7 +10,7 @@ import { EditorWrapper } from "@/components/editors";
 import { BlockMenu, EditorBubbleMenu } from "@/components/menus";
 // extensions
 import { SideMenuExtension } from "@/extensions";
-import { RichTextEditorAdditionalExtensions } from "@/ce/extensions/rich-text-extensions";
+import { SlashCommands } from "@/extensions/slash-commands/root";
 // types
 import type { EditorRefApi, IRichTextEditorProps } from "@/types";
 
@@ -20,9 +20,6 @@ function RichTextEditor(props: IRichTextEditorProps) {
     disabledExtensions,
     dragDropEnabled,
     extensions: externalExtensions = [],
-    fileHandler,
-    flaggedExtensions,
-    extendedEditorProps,
     workItemIdentifier,
   } = props;
 
@@ -30,38 +27,20 @@ function RichTextEditor(props: IRichTextEditorProps) {
     const extensions = [
       ...externalExtensions,
       SideMenuExtension({
-        aiEnabled: false,
         dragDropEnabled: !!dragDropEnabled,
       }),
-      ...RichTextEditorAdditionalExtensions({
-        disabledExtensions,
-        fileHandler,
-        flaggedExtensions,
-        extendedEditorProps,
-      }),
+      ...(disabledExtensions?.includes("slash-commands") ? [] : [SlashCommands()]),
     ];
 
     return extensions;
-  }, [dragDropEnabled, disabledExtensions, externalExtensions, fileHandler, flaggedExtensions, extendedEditorProps]);
+  }, [dragDropEnabled, disabledExtensions, externalExtensions]);
 
   return (
     <EditorWrapper {...props} extensions={getExtensions()}>
       {(editor) => (
         <>
-          {editor && bubbleMenuEnabled && (
-            <EditorBubbleMenu
-              disabledExtensions={disabledExtensions}
-              editor={editor}
-              extendedEditorProps={extendedEditorProps}
-              flaggedExtensions={flaggedExtensions}
-            />
-          )}
-          <BlockMenu
-            editor={editor}
-            flaggedExtensions={flaggedExtensions}
-            disabledExtensions={disabledExtensions}
-            workItemIdentifier={workItemIdentifier}
-          />
+          {editor && bubbleMenuEnabled && <EditorBubbleMenu editor={editor} />}
+          <BlockMenu editor={editor} workItemIdentifier={workItemIdentifier} />
         </>
       )}
     </EditorWrapper>

@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/memo-dependencies -- kept as it was; check the screen when changing what this depends on */
+
 import { useCallback } from "react";
 import { PanelLeft } from "lucide-react";
 import { useTranslation } from "@plane/i18n";
@@ -17,6 +19,7 @@ import type { TPowerKCommandConfig } from "@/components/power-k/core/types";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { usePowerK } from "@/hooks/store/use-power-k";
 
+/** Commands that fit no other group. */
 export const usePowerKMiscellaneousCommands = (): TPowerKCommandConfig[] => {
   // store hooks
   const { toggleSidebar } = useAppTheme();
@@ -27,12 +30,12 @@ export const usePowerKMiscellaneousCommands = (): TPowerKCommandConfig[] => {
   const copyCurrentPageUrlToClipboard = useCallback(() => {
     const url = new URL(window.location.href);
     copyTextToClipboard(url.href)
-      .then(() => {
+      .then(() =>
         setToast({
           type: TOAST_TYPE.SUCCESS,
           title: t("power_k.miscellaneous_actions.copy_current_page_url_toast_success"),
-        });
-      })
+        })
+      )
       .catch(() => {
         setToast({
           type: TOAST_TYPE.ERROR,

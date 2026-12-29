@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+/** Moves between the cells of a table with the arrow keys. */
 export const useTableKeyboardNavigation = () => {
   const getPreviousRow = (element: HTMLElement) => {
     const previousRow = element.closest("tr")?.previousSibling;

@@ -7,6 +7,7 @@
 import type { IProject } from "@plane/types";
 import { DEFAULT_PROJECT_LOGO } from "@/edge/mappers";
 
+/** What the new project form starts with. */
 export const getProjectFormValues = (): Partial<IProject> => ({
   description: "",
   logo_props: DEFAULT_PROJECT_LOGO,

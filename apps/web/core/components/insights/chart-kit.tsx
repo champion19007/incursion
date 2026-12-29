@@ -20,6 +20,7 @@ export const CHART_TICKS = { y: 5 };
 export const shortDay = (day: string) =>
   new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
+/** A set of bars for the shared chart. */
 export const bar = <T extends string>(key: T, label: string, fill: string): TBarItem<T> => ({
   key,
   label,
@@ -30,6 +31,7 @@ export const bar = <T extends string>(key: T, label: string, fill: string): TBar
   showTopBorderRadius: () => true,
 });
 
+/** A line for the shared chart. */
 export const line = <T extends string>(key: T, label: string, color: string, dashedLine = false): TLineItem<T> => ({
   key,
   label,

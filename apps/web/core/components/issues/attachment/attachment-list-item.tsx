@@ -4,8 +4,11 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable jsx_a11y/control-has-associated-label -- known gap: parts of this only work with a mouse, or have no name for a screen reader */
+
 import { observer } from "mobx-react";
 
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { TrashIcon } from "@plane/propel/icons";
 import { Tooltip } from "@plane/propel/tooltip";
@@ -18,11 +21,9 @@ import { convertBytesToSize, getFileExtension, getFileName, getFileURL, renderFo
 //
 import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
 import { getFileIcon } from "@/components/icons";
-// helpers
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useMember } from "@/hooks/store/use-member";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type TIssueAttachmentsListItem = {
   attachmentId: string;

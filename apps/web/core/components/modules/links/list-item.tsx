@@ -7,6 +7,7 @@
 import { observer } from "mobx-react";
 
 import { MODULE_TRACKER_ELEMENTS } from "@plane/constants";
+import { usePlatformOS } from "@plane/hooks";
 import { CopyIcon, EditIcon, TrashIcon } from "@plane/propel/icons";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { Tooltip } from "@plane/propel/tooltip";
@@ -16,7 +17,6 @@ import { getIconForLink, copyTextToClipboard, calculateTimeAgo } from "@plane/ut
 //
 // hooks
 import { useMember } from "@/hooks/store/use-member";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type Props = {
   handleDeleteLink: () => void;

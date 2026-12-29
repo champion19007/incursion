@@ -4,21 +4,22 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions -- known gap: parts of this only work with a mouse, or have no name for a screen reader */
+
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 // ui
 import { MODULE_STATUS } from "@plane/constants";
+import { usePlatformOS } from "@plane/hooks";
 import { ModuleStatusIcon } from "@plane/propel/icons";
 import { Tooltip } from "@plane/propel/tooltip";
 // components
 import { SIDEBAR_WIDTH } from "@/components/gantt-chart/constants";
 import { getBlockViewDetails } from "@/components/issues/issue-layouts/utils";
-// constants
 // hooks
 import { useModule } from "@/hooks/store/use-module";
 import { useAppRouter } from "@/hooks/use-app-router";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type Props = {
   moduleId: string;

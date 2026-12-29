@@ -58,6 +58,7 @@ export const kindFeatures = (kind: TProjectKind) => ({
   ...PROJECT_KINDS.find(({ key }) => key === kind)!.adds,
 });
 
+/** The tools a new project of this kind starts with. */
 export const kindTools = (kind: TProjectKind): TTool[] => {
   if (kind === "all") return EVERY_TOOL;
   const { adds } = PROJECT_KINDS.find(({ key }) => key === kind)!;

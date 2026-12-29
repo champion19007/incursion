@@ -16,7 +16,7 @@
 
 import { iso, planningRole } from "./planning-tools";
 import { one, route, rows, writeExplained } from "./router";
-import { bodyOf, scope, type TScope } from "./routes";
+import { bodyOf, scope, type TScope } from "./scope";
 import { EdgeHttpError } from "./session";
 
 const PATH = "/api/workspaces/:slug/projects/:projectId/agile/integrations";

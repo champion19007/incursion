@@ -47,7 +47,6 @@ export function ForgotPasswordPopover() {
             style={styles.popper}
             {...attributes.popper}
           >
-            <span className="flex-shrink-0">🤥</span>
             <p className="text-11">{t("auth.forgot_password.errors.smtp_not_enabled")}</p>
             <button
               type="button"

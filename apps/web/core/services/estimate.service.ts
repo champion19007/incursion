@@ -9,7 +9,6 @@
 // types
 import { API_BASE_URL } from "@plane/constants";
 import type { IEstimate, IEstimateFormData, IEstimatePoint } from "@plane/types";
-// helpers
 // services
 import { APIService } from "@/services/api.service";
 
@@ -30,21 +29,6 @@ export class EstimateService extends APIService {
   async fetchProjectEstimates(workspaceSlug: string, projectId: string): Promise<IEstimate[] | undefined> {
     try {
       const { data } = await this.get(`/api/workspaces/${workspaceSlug}/projects/${projectId}/estimates/`);
-      return data || undefined;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async fetchEstimateById(
-    workspaceSlug: string,
-    projectId: string,
-    estimateId: string
-  ): Promise<IEstimate | undefined> {
-    try {
-      const { data } = await this.get(
-        `/api/workspaces/${workspaceSlug}/projects/${projectId}/estimates/${estimateId}/`
-      );
       return data || undefined;
     } catch (error) {
       throw error;

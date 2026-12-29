@@ -19,7 +19,6 @@ import type {
 } from "@plane/types";
 import type { DistributionUpdates } from "@plane/utils";
 import { orderCycles, shouldFilterCycle, getDate, updateDistribution } from "@plane/utils";
-// helpers
 // services
 import { CycleService } from "@/services/cycle.service";
 import { CycleArchiveService } from "@/services/cycle_archive.service";
@@ -45,7 +44,6 @@ export interface ICycleStore {
   currentProjectIncompleteCycleIds: string[] | null;
   currentProjectActiveCycleId: string | null;
   currentProjectArchivedCycleIds: string[] | null;
-  currentProjectActiveCycle: ICycle | null;
 
   // computed actions
   getFilteredCycleIds: (projectId: string, sortByManual: boolean) => string[] | null;
@@ -129,7 +127,6 @@ export class CycleStore implements ICycleStore {
       currentProjectIncompleteCycleIds: computed,
       currentProjectActiveCycleId: computed,
       currentProjectArchivedCycleIds: computed,
-      currentProjectActiveCycle: computed,
 
       // actions
       setEstimateType: action,
@@ -234,12 +231,6 @@ export class CycleStore implements ICycleStore {
     archivedCycles = sortBy(archivedCycles, [(c) => c.sort_order]);
     const archivedCycleIds = archivedCycles.map((c) => c.id);
     return archivedCycleIds;
-  }
-
-  get currentProjectActiveCycle() {
-    const projectId = this.rootStore.router.projectId;
-    if (!projectId && !this.currentProjectActiveCycleId) return null;
-    return this.cycleMap?.[this.currentProjectActiveCycleId!] ?? null;
   }
 
   getIsPointsDataAvailable = computedFn((cycleId: string) => {

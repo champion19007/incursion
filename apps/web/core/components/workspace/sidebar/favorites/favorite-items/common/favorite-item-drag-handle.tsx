@@ -7,12 +7,11 @@
 import React from "react";
 import { observer } from "mobx-react";
 // ui
+import { usePlatformOS } from "@plane/hooks";
 import { Tooltip } from "@plane/propel/tooltip";
 import { DragHandle } from "@plane/ui";
 // helper
 import { cn } from "@plane/utils";
-// hooks
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type Props = {
   sort_order: number | null;

@@ -9,7 +9,7 @@
 
 import type { TRow } from "@plane/edge-sync";
 import { one, rows } from "./router";
-import type { TScope } from "./routes";
+import type { TScope } from "./scope";
 import { EdgeHttpError } from "./session";
 
 const ADMIN = 20;
@@ -43,8 +43,10 @@ export const planningRole = async (s: TScope, projectId: string) => {
 /** planning.py check_edit: a project admin or the creator. */
 export const canEdit = (row: TRow, s: TScope, role: number) => role >= ADMIN || row.created_by === s.me.id;
 
+/** A stored time (seconds) as an ISO date. */
 export const iso = (seconds: unknown) => new Date(Number(seconds) * 1000).toISOString();
 
+/** A stored JSON list of ids; empty when it is damaged. */
 export const ids = (value: unknown): string[] => {
   try {
     const parsed: unknown = JSON.parse(String(value ?? "[]"));

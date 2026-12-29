@@ -6,6 +6,7 @@
 
 import { observer } from "mobx-react";
 import { Tab } from "@headlessui/react";
+import { useLocalStorage } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import type { TWorkItemFilterCondition } from "@plane/shared-state";
 import type { TCycleDistribution, TCycleEstimateDistribution, TCyclePlotType } from "@plane/types";
@@ -19,9 +20,6 @@ import type { TSelectedFilterProgressStats } from "@/components/core/sidebar/pro
 import { createFilterUpdateHandler, PROGRESS_STATS } from "@/components/core/sidebar/progress-stats/shared";
 import type { TStateGroupData } from "@/components/core/sidebar/progress-stats/state_group";
 import { StateGroupStatComponent } from "@/components/core/sidebar/progress-stats/state_group";
-// helpers
-// hooks
-import useLocalStorage from "@/hooks/use-local-storage";
 
 type TCycleProgressStats = {
   cycleId: string;

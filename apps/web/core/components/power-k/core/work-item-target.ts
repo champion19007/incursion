@@ -16,8 +16,10 @@ import { useIssueDetail } from "@/hooks/store/use-issue-detail";
  */
 const pointed = observable.box<string | null>(null);
 
+/** The work item under the mouse, which shortcuts act on. */
 export const pointedWorkItem = () => pointed.get();
 
+/** Remembers which work item is under the mouse. */
 export const pointAtWorkItem = (workItemId: string | null) => {
   if (pointed.get() !== workItemId) runInAction(() => pointed.set(workItemId));
 };

@@ -374,6 +374,7 @@ const errorCodeMessages: {
   },
 };
 
+/** What the sign-in screen says for an error code. */
 export const authErrorHandler = (errorCode: EAuthenticationErrorCodes, email?: string): TAuthErrorInfo | undefined => {
   const bannerAlertErrorCodes = [
     EAuthenticationErrorCodes.INSTANCE_NOT_CONFIGURED,

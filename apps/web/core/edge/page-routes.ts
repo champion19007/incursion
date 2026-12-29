@@ -12,7 +12,7 @@ import type { TRow } from "@plane/edge-sync";
 import { iso, isoOrNull } from "./mappers";
 import { favoriteIds, notFound, one, route, rows, write, writeExplained } from "./router";
 import { EdgeHttpError } from "./session";
-import { bodyOf, scope, type TScope } from "./routes";
+import { bodyOf, scope, type TScope } from "./scope";
 import type { TEdgeContext } from "./router";
 
 const P = "/api/workspaces/:slug/projects/:projectId";

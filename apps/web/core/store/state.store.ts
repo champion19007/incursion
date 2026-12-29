@@ -35,7 +35,6 @@ export interface IStateStore {
   getProjectIntakeState: (projectId: string | null | undefined) => IIntakeState | undefined;
   getProjectStateIds: (projectId: string | null | undefined) => string[] | undefined;
   getProjectIntakeStateIds: (projectId: string | null | undefined) => string[] | undefined;
-  getProjectDefaultStateId: (projectId: string | null | undefined) => string | undefined;
   // fetch actions
   fetchProjectStates: (workspaceSlug: string, projectId: string) => Promise<IState[]>;
   fetchProjectIntakeState: (workspaceSlug: string, projectId: string) => Promise<IIntakeState>;
@@ -211,16 +210,6 @@ export class StateStore implements IStateStore {
     if (!workspaceSlug || !projectId || !this.fetchedIntakeMap[projectId]) return undefined;
     const projectIntakeState = this.getProjectIntakeState(projectId);
     return projectIntakeState?.id ? [projectIntakeState.id] : [];
-  });
-
-  /**
-   * Returns the default state id for a project
-   * @param projectId
-   * @returns string | undefined
-   */
-  getProjectDefaultStateId = computedFn((projectId: string | null | undefined) => {
-    const projectStates = this.getProjectStates(projectId);
-    return projectStates?.find((state) => state.default)?.id;
   });
 
   /**

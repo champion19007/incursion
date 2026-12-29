@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies, react/set-state-in-effect -- kept as it was; check the screen when changing what this depends on */
+
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 // icons
@@ -11,6 +13,7 @@ import { Rocket } from "lucide-react";
 // headless ui
 import { Combobox } from "@headlessui/react";
 // i18n
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { SearchIcon } from "@plane/propel/icons";
 // types
@@ -23,7 +26,6 @@ import { IssueSearchModalEmptyState } from "@/components/core/modals/issue-searc
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
 // hooks
 import useDebounce from "@/hooks/use-debounce";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 // services
 import { ProjectService } from "@/services/project";
 

@@ -47,7 +47,6 @@ export type TBasePage = TPage & {
 
 export type TBasePagePermissions = {
   canCurrentUserAccessPage: boolean;
-  canCurrentUserEditPage: boolean;
   canCurrentUserDuplicatePage: boolean;
   canCurrentUserLockPage: boolean;
   canCurrentUserChangeAccess: boolean;

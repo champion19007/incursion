@@ -24,7 +24,6 @@ export interface IUserSettingsStore {
   // actions
   fetchCurrentUserSettings: (bustCache?: boolean) => Promise<IUserSettings | undefined>;
   toggleSidebar: (collapsed?: boolean) => void;
-  toggleIsScrolled: (isScrolled?: boolean) => void;
 }
 
 export class UserSettingsStore implements IUserSettingsStore {
@@ -60,7 +59,6 @@ export class UserSettingsStore implements IUserSettingsStore {
       // actions
       fetchCurrentUserSettings: action,
       toggleSidebar: action,
-      toggleIsScrolled: action,
     });
     // services
     this.userService = new UserService();
@@ -69,10 +67,6 @@ export class UserSettingsStore implements IUserSettingsStore {
   // actions
   toggleSidebar = (collapsed?: boolean) => {
     this.sidebarCollapsed = collapsed ?? !this.sidebarCollapsed;
-  };
-
-  toggleIsScrolled = (isScrolled?: boolean) => {
-    this.isScrolled = isScrolled ?? !this.isScrolled;
   };
 
   // actions

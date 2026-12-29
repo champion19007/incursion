@@ -5,11 +5,9 @@
  */
 
 import { API_BASE_URL } from "@plane/constants";
-import type { TIssue, TIssueServiceType } from "@plane/types";
+import type { TIssueServiceType } from "@plane/types";
 import { EIssueServiceType } from "@plane/types";
 import { APIService } from "@/services/api.service";
-// types
-// constants
 
 export class IssueArchiveService extends APIService {
   private serviceType: TIssueServiceType;
@@ -49,21 +47,6 @@ export class IssueArchiveService extends APIService {
 
   async restoreIssue(workspaceSlug: string, projectId: string, issueId: string): Promise<any> {
     return this.delete(`/api/workspaces/${workspaceSlug}/projects/${projectId}/${this.serviceType}/${issueId}/archive/`)
-      .then((response) => response?.data)
-      .catch((error) => {
-        throw error?.response?.data;
-      });
-  }
-
-  async retrieveArchivedIssue(
-    workspaceSlug: string,
-    projectId: string,
-    issueId: string,
-    queries?: any
-  ): Promise<TIssue> {
-    return this.get(`/api/workspaces/${workspaceSlug}/projects/${projectId}/${this.serviceType}/${issueId}/archive/`, {
-      params: queries,
-    })
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

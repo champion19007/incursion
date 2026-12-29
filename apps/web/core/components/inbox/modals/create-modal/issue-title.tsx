@@ -6,13 +6,12 @@
 
 import { observer } from "mobx-react";
 import { ETabIndices } from "@plane/constants";
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import type { TIssue } from "@plane/types";
 import { Input } from "@plane/ui";
 // helpers
 import { getTabIndex } from "@plane/utils";
-// hooks
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type TInboxIssueTitle = {
   data: Partial<TIssue>;

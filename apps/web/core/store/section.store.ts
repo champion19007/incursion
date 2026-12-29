@@ -22,7 +22,6 @@ export interface ISectionStore {
   projectSections: ISection[] | undefined;
   // computed actions
   getProjectSections: (projectId: string | undefined | null) => ISection[] | undefined;
-  getSectionById: (sectionId: string) => ISection | null;
   // fetch actions
   fetchProjectSections: (workspaceSlug: string, projectId: string) => Promise<ISection[]>;
   // crud actions
@@ -81,8 +80,6 @@ export class SectionStore implements ISectionStore {
       "sort_order"
     );
   });
-
-  getSectionById = computedFn((sectionId: string): ISection | null => this.sectionMap?.[sectionId] || null);
 
   fetchProjectSections = async (workspaceSlug: string, projectId: string) =>
     await this.sectionService.getProjectSections(workspaceSlug, projectId).then((response) => {

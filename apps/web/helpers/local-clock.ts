@@ -1,3 +1,4 @@
+/** The hour and date in a time zone, or in this computer's when that zone is unknown. */
 export function getLocalClockParts(now: Date, timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
   let zone = timeZone;
   try {

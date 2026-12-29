@@ -41,7 +41,6 @@ export const AllIssueQuickActions = observer(function AllIssueQuickActions(props
   const [issueToEdit, setIssueToEdit] = useState<TIssue | undefined>(undefined);
   const [deleteIssueModal, setDeleteIssueModal] = useState(false);
   const [archiveIssueModal, setArchiveIssueModal] = useState(false);
-  const [_, setDuplicateWorkItemModal] = useState(false);
   // router
   const { workspaceSlug } = useParams();
   const { getStateById } = useProjectState();
@@ -68,7 +67,6 @@ export const AllIssueQuickActions = observer(function AllIssueQuickActions(props
     issue,
     workspaceSlug: workspaceSlug?.toString(),
     projectIdentifier,
-    activeLayout: "Global issues",
     isEditingAllowed,
     isArchivingAllowed,
     isDeletingAllowed: isEditingAllowed,
@@ -77,7 +75,6 @@ export const AllIssueQuickActions = observer(function AllIssueQuickActions(props
     setCreateUpdateIssueModal,
     setDeleteIssueModal,
     setArchiveIssueModal,
-    setDuplicateWorkItemModal,
     handleDelete,
     handleUpdate,
     handleArchive,

@@ -12,7 +12,8 @@ import type { TRow } from "@plane/edge-sync";
 import { iso } from "./planning-tools";
 import { queryWorkItems } from "./issue-query";
 import { match, route, rows, type TEdgeContext } from "./router";
-import { scope, workItemsOf, type TScope } from "./routes";
+import { scope, type TScope } from "./scope";
+import { workItemsOf } from "./work-item-routes";
 import { EdgeHttpError } from "./session";
 import { xlsxWorkbook } from "./xlsx";
 

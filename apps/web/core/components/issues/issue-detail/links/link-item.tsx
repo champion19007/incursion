@@ -4,8 +4,11 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions -- known gap: parts of this only work with a mouse, or have no name for a screen reader */
+
 import { observer } from "mobx-react";
 
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { LinkIcon, CopyIcon, EditIcon, TrashIcon } from "@plane/propel/icons";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
@@ -15,10 +18,8 @@ import { EIssueServiceType } from "@plane/types";
 // ui
 import { CustomMenu } from "@plane/ui";
 import { calculateTimeAgo, copyTextToClipboard } from "@plane/utils";
-// helpers
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 import type { TLinkOperationsModal } from "./create-update-link-modal";
 
 type TIssueLinkItem = {

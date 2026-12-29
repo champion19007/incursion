@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/memo-dependencies -- kept as it was; check the screen when changing what this depends on */
+
 import { useCallback } from "react";
 import { useParams } from "next/navigation";
 import { ArchiveIcon, ArchiveRestoreIcon, LockKeyhole, LockKeyholeOpen, Star, StarOff } from "lucide-react";
@@ -15,9 +17,9 @@ import { EPageAccess } from "@plane/types";
 import { copyTextToClipboard } from "@plane/utils";
 // components
 import type { TPowerKCommandConfig } from "@/components/power-k/core/types";
-// plane web imports
 import { EPageStoreType, usePageStore } from "@/hooks/store";
 
+/** Commands for the open doc. */
 export const usePowerKPageContextBasedActions = (): TPowerKCommandConfig[] => {
   // navigation
   const { pageId } = useParams();
@@ -61,12 +63,12 @@ export const usePowerKPageContextBasedActions = (): TPowerKCommandConfig[] => {
   const copyPageUrlToClipboard = useCallback(() => {
     const url = new URL(window.location.href);
     copyTextToClipboard(url.href)
-      .then(() => {
+      .then(() =>
         setToast({
           type: TOAST_TYPE.SUCCESS,
           title: t("power_k.contextual_actions.page.copy_url_toast_success"),
-        });
-      })
+        })
+      )
       .catch(() => {
         setToast({
           type: TOAST_TYPE.ERROR,

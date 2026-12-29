@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { ICalendarStore } from "@/store/issue/issue_calendar_view.store";
 
+/** The month or week a calendar shows. */
 export const useCalendarView = (): ICalendarStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useLabel must be used within StoreProvider");

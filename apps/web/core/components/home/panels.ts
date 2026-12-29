@@ -70,6 +70,7 @@ export const parseHome = (raw: string | null | undefined): THomeArrangement => {
   });
 };
 
+/** How this person arranged Home in a workspace. */
 export const readHome = (slug: string) => {
   try {
     return parseHome(globalThis.localStorage?.getItem(panelsStorageKey(slug)));
@@ -78,6 +79,7 @@ export const readHome = (slug: string) => {
   }
 };
 
+/** Remembers how this person arranged Home. */
 export const saveHome = (slug: string, home: THomeArrangement) => {
   try {
     globalThis.localStorage?.setItem(panelsStorageKey(slug), JSON.stringify(home));

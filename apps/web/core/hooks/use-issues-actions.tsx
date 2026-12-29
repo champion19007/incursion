@@ -4,9 +4,7 @@
  * See the LICENSE file for details.
  */
 
-/* eslint-disable react-hooks/exhaustive-deps */
-import { useCallback, useMemo } from "react";
-// types
+import { useContext, useMemo } from "react";
 import { useParams } from "next/navigation";
 import type { TSupportedFilterTypeForUpdate } from "@plane/constants";
 import { EDraftIssuePaginationType } from "@plane/constants";
@@ -21,8 +19,13 @@ import type {
   TSupportedFilterForUpdate,
 } from "@plane/types";
 import { EIssuesStoreType } from "@plane/types";
-import { useIssues } from "./store/use-issues";
+import { StoreContext } from "@/lib/store-context";
+import type { IProjectIssues, IProjectIssuesFilter } from "@/store/issue/project";
+import type { IIssueRootStore } from "@/store/issue/root.store";
 
+type TProjectId = string | undefined | null;
+
+/** What a list of work items can do. A list leaves out what it does not offer, and its screen hides the button. */
 export interface IssueActions {
   fetchIssues: (
     loadType: TLoader,
@@ -30,13 +33,13 @@ export interface IssueActions {
     viewId?: string
   ) => Promise<TIssuesResponse | undefined>;
   fetchNextIssues: (groupId?: string, subGroupId?: string) => Promise<TIssuesResponse | undefined>;
-  removeIssue: (projectId: string | undefined | null, issueId: string) => Promise<void>;
-  createIssue?: (projectId: string | undefined | null, data: Partial<TIssue>) => Promise<TIssue | undefined>;
-  quickAddIssue?: (projectId: string | undefined | null, data: TIssue) => Promise<TIssue | undefined>;
-  updateIssue?: (projectId: string | undefined | null, issueId: string, data: Partial<TIssue>) => Promise<void>;
-  removeIssueFromView?: (projectId: string | undefined | null, issueId: string) => Promise<void>;
-  archiveIssue?: (projectId: string | undefined | null, issueId: string) => Promise<void>;
-  restoreIssue?: (projectId: string | undefined | null, issueId: string) => Promise<void>;
+  removeIssue: (projectId: TProjectId, issueId: string) => Promise<void>;
+  createIssue?: (projectId: TProjectId, data: Partial<TIssue>) => Promise<TIssue | undefined>;
+  quickAddIssue?: (projectId: TProjectId, data: TIssue) => Promise<TIssue | undefined>;
+  updateIssue?: (projectId: TProjectId, issueId: string, data: Partial<TIssue>) => Promise<void>;
+  removeIssueFromView?: (projectId: TProjectId, issueId: string) => Promise<void>;
+  archiveIssue?: (projectId: TProjectId, issueId: string) => Promise<void>;
+  restoreIssue?: (projectId: TProjectId, issueId: string) => Promise<void>;
   updateFilters: (
     projectId: string,
     filterType: TSupportedFilterTypeForUpdate,
@@ -44,764 +47,241 @@ export interface IssueActions {
   ) => Promise<void>;
 }
 
-export const useIssuesActions = (storeType: EIssuesStoreType): IssueActions => {
-  const projectIssueActions = useProjectIssueActions();
-  const projectEpicsActions = useProjectEpicsActions();
-  const cycleIssueActions = useCycleIssueActions();
-  const moduleIssueActions = useModuleIssueActions();
-  const projectViewIssueActions = useProjectViewIssueActions();
-  const globalIssueActions = useGlobalIssueActions();
-  const profileIssueActions = useProfileIssueActions();
-  const archivedIssueActions = useArchivedIssueActions();
-  const workspaceDraftIssueActions = useWorkspaceDraftIssueActions();
+/** The ids in the page's address. A page has only some of them; an action that needs a missing one does nothing. */
+type TIds = {
+  slug?: string;
+  projectId?: string;
+  cycleId?: string;
+  moduleId?: string;
+  viewId?: string;
+  globalViewId?: string;
+  userId?: string;
+};
 
+/** The changes every list makes the same way, whichever list the work item was opened from. */
+const changes = (issues: Pick<IProjectIssues, "updateIssue" | "removeIssue" | "archiveIssue">, slug?: string) => ({
+  updateIssue: async (projectId: TProjectId, issueId: string, data: Partial<TIssue>) => {
+    if (slug && projectId) await issues.updateIssue(slug, projectId, issueId, data);
+  },
+  removeIssue: async (projectId: TProjectId, issueId: string) => {
+    if (slug && projectId) await issues.removeIssue(slug, projectId, issueId);
+  },
+  archiveIssue: async (projectId: TProjectId, issueId: string) => {
+    if (slug && projectId) await issues.archiveIssue(slug, projectId, issueId);
+  },
+});
+
+/** Adding work items to a list that belongs to no cycle or module. */
+const additions = (issues: Pick<IProjectIssues, "createIssue" | "quickAddIssue">, slug?: string) => ({
+  createIssue: async (projectId: TProjectId, data: Partial<TIssue>) =>
+    slug && projectId ? issues.createIssue(slug, projectId, data) : undefined,
+  quickAddIssue: async (projectId: TProjectId, data: TIssue) =>
+    slug && projectId ? issues.quickAddIssue(slug, projectId, data) : undefined,
+});
+
+/** A project's work items, or its epics. */
+const projectActions = (
+  issues: IProjectIssues,
+  issuesFilter: IProjectIssuesFilter,
+  { slug, projectId }: TIds
+): IssueActions => ({
+  ...changes(issues, slug),
+  ...additions(issues, slug),
+  fetchIssues: async (loadType, options) =>
+    slug && projectId ? issues.fetchIssues(slug, projectId, loadType, options) : undefined,
+  fetchNextIssues: async (groupId, subGroupId) =>
+    slug && projectId ? issues.fetchNextIssues(slug, projectId, groupId, subGroupId) : undefined,
+  updateFilters: async (project, filterType, filters) => {
+    if (slug) await issuesFilter.updateFilters(slug, project, filterType, filters);
+  },
+});
+
+/** An iteration's work items. New ones join the iteration. */
+const cycleActions = (root: IIssueRootStore, { slug, projectId, cycleId }: TIds): IssueActions => {
+  const { cycleIssues: issues, cycleIssuesFilter: issuesFilter } = root;
+  return {
+    ...changes(issues, slug),
+    // The page says which iteration to load, as it can differ from the address while switching.
+    fetchIssues: async (loadType, options, cycle) =>
+      slug && projectId && cycle ? issues.fetchIssues(slug, projectId, loadType, options, cycle) : undefined,
+    fetchNextIssues: async (groupId, subGroupId) =>
+      slug && projectId && cycleId ? issues.fetchNextIssues(slug, projectId, cycleId, groupId, subGroupId) : undefined,
+    createIssue: async (project, data) =>
+      slug && project && cycleId ? issues.createIssue(slug, project, data, cycleId) : undefined,
+    quickAddIssue: async (project, data) =>
+      slug && project && cycleId ? issues.quickAddIssue(slug, project, data, cycleId) : undefined,
+    removeIssueFromView: async (project, issueId) => {
+      if (slug && project && cycleId) await issues.removeIssueFromCycle(slug, project, cycleId, issueId);
+    },
+    updateFilters: async (project, filterType, filters) => {
+      if (slug && cycleId) await issuesFilter.updateFilters(slug, project, filterType, filters, cycleId);
+    },
+  };
+};
+
+/** A module's work items. New ones join the module. */
+const moduleActions = (root: IIssueRootStore, { slug, projectId, moduleId }: TIds): IssueActions => {
+  const { moduleIssues: issues, moduleIssuesFilter: issuesFilter } = root;
+  return {
+    ...changes(issues, slug),
+    fetchIssues: async (loadType, options, module) =>
+      slug && projectId && module ? issues.fetchIssues(slug, projectId, loadType, options, module) : undefined,
+    fetchNextIssues: async (groupId, subGroupId) =>
+      slug && projectId && moduleId
+        ? issues.fetchNextIssues(slug, projectId, moduleId, groupId, subGroupId)
+        : undefined,
+    createIssue: async (project, data) =>
+      slug && project && moduleId ? issues.createIssue(slug, project, data, moduleId) : undefined,
+    quickAddIssue: async (project, data) =>
+      slug && project && moduleId ? issues.quickAddIssue(slug, project, data, moduleId) : undefined,
+    removeIssueFromView: async (project, issueId) => {
+      if (slug && project && moduleId) await issues.removeIssuesFromModule(slug, project, moduleId, [issueId]);
+    },
+    updateFilters: async (project, filterType, filters) => {
+      if (slug && moduleId) await issuesFilter.updateFilters(slug, project, filterType, filters, moduleId);
+    },
+  };
+};
+
+/** A saved view of one project. */
+const projectViewActions = (root: IIssueRootStore, { slug, projectId, viewId }: TIds): IssueActions => {
+  const { projectViewIssues: issues, projectViewIssuesFilter: issuesFilter } = root;
+  return {
+    ...changes(issues, slug),
+    ...additions(issues, slug),
+    fetchIssues: async (loadType, options, view) =>
+      slug && projectId && view ? issues.fetchIssues(slug, projectId, view, loadType, options) : undefined,
+    fetchNextIssues: async (groupId, subGroupId) =>
+      slug && projectId && viewId ? issues.fetchNextIssues(slug, projectId, viewId, groupId, subGroupId) : undefined,
+    updateFilters: async (project, filterType, filters) => {
+      if (slug && viewId) await issuesFilter.updateFilters(slug, project, filterType, filters, viewId);
+    },
+  };
+};
+
+/** The work items on someone's profile. No quick add: there is no project to add to. */
+const profileActions = (root: IIssueRootStore, { slug, userId }: TIds): IssueActions => {
+  const { profileIssues: issues, profileIssuesFilter: issuesFilter } = root;
+  return {
+    ...changes(issues, slug),
+    fetchIssues: async (loadType, options, view) =>
+      slug && userId && view ? issues.fetchIssues(slug, userId, loadType, options, view as TProfileViews) : undefined,
+    fetchNextIssues: async (groupId, subGroupId) =>
+      slug && userId ? issues.fetchNextIssues(slug, userId, groupId, subGroupId) : undefined,
+    createIssue: async (project, data) => (slug && project ? issues.createIssue(slug, project, data) : undefined),
+    updateFilters: async (project, filterType, filters) => {
+      if (slug && userId) await issuesFilter.updateFilters(slug, project, filterType, filters, userId);
+    },
+  };
+};
+
+/** A project's archive: work items can only be restored or deleted. */
+const archivedActions = (root: IIssueRootStore, { slug, projectId }: TIds): IssueActions => {
+  const { archivedIssues: issues, archivedIssuesFilter: issuesFilter } = root;
+  return {
+    fetchIssues: async (loadType, options) =>
+      slug && projectId ? issues.fetchIssues(slug, projectId, loadType, options) : undefined,
+    fetchNextIssues: async (groupId, subGroupId) =>
+      slug && projectId ? issues.fetchNextIssues(slug, projectId, groupId, subGroupId) : undefined,
+    removeIssue: async (project, issueId) => {
+      if (slug && project) await issues.removeIssue(slug, project, issueId);
+    },
+    restoreIssue: async (project, issueId) => {
+      if (slug && project) await issues.restoreIssue(slug, project, issueId);
+    },
+    updateFilters: async (project, filterType, filters) => {
+      if (slug) await issuesFilter.updateFilters(slug, project, filterType, filters);
+    },
+  };
+};
+
+/** A view across the whole workspace. No quick add and no archiving from here. */
+const workspaceViewActions = (root: IIssueRootStore, { slug, globalViewId }: TIds): IssueActions => {
+  const { workspaceIssues: issues, workspaceIssuesFilter: issuesFilter } = root;
+  const { updateIssue, removeIssue } = changes(issues, slug);
+  return {
+    updateIssue,
+    removeIssue,
+    fetchIssues: async (loadType, options) =>
+      slug && globalViewId ? issues.fetchIssues(slug, globalViewId, loadType, options) : undefined,
+    fetchNextIssues: async (groupId, subGroupId) =>
+      slug && globalViewId ? issues.fetchNextIssues(slug, globalViewId, groupId, subGroupId) : undefined,
+    createIssue: async (project, data) => (slug && project ? issues.createIssue(slug, project, data) : undefined),
+    updateFilters: async (project, filterType, filters) => {
+      if (slug && globalViewId) await issuesFilter.updateFilters(slug, project, filterType, filters, globalViewId);
+    },
+  };
+};
+
+/** Drafts, which belong to the workspace until they are published. */
+const draftActions = (root: IIssueRootStore, { slug, globalViewId }: TIds) => {
+  const { workspaceDraftIssues: issues, workspaceDraftIssuesFilter: issuesFilter } = root;
+  return {
+    fetchIssues: async (loadType: TLoader) =>
+      slug ? issues.fetchIssues(slug, loadType, EDraftIssuePaginationType.INIT) : undefined,
+    fetchNextIssues: async () =>
+      slug ? issues.fetchIssues(slug, "pagination", EDraftIssuePaginationType.NEXT) : undefined,
+    createIssue: async (projectId: TProjectId, data: Partial<TIssue>) =>
+      slug && projectId ? issues.createIssue(slug, data) : undefined,
+    updateIssue: async (projectId: TProjectId, issueId: string, data: Partial<TIssue>) =>
+      slug && projectId ? issues.updateIssue(slug, issueId, data) : undefined,
+    removeIssue: async (projectId: TProjectId, issueId: string) => {
+      if (slug && projectId) await issues.removeIssue(issueId);
+    },
+    updateFilters: async (
+      _projectId: string,
+      filterType: TSupportedFilterTypeForUpdate,
+      filters: TSupportedFilterForUpdate
+    ) => {
+      if (slug && globalViewId)
+        await issuesFilter.updateFilters(
+          slug,
+          filterType,
+          filters as IIssueDisplayFilterOptions | IIssueDisplayProperties
+        );
+    },
+  };
+};
+
+const actionsFor = (root: IIssueRootStore, storeType: EIssuesStoreType, ids: TIds): IssueActions => {
   switch (storeType) {
     case EIssuesStoreType.PROJECT_VIEW:
-      return projectViewIssueActions;
+      return projectViewActions(root, ids);
     case EIssuesStoreType.PROFILE:
-      return profileIssueActions;
+      return profileActions(root, ids);
     case EIssuesStoreType.ARCHIVED:
-      return archivedIssueActions;
+      return archivedActions(root, ids);
     case EIssuesStoreType.CYCLE:
-      return cycleIssueActions;
+      return cycleActions(root, ids);
     case EIssuesStoreType.MODULE:
-      return moduleIssueActions;
+      return moduleActions(root, ids);
     case EIssuesStoreType.GLOBAL:
-      return globalIssueActions;
+      return workspaceViewActions(root, ids);
     case EIssuesStoreType.WORKSPACE_DRAFT:
-      //@ts-expect-error type mismatch
-      return workspaceDraftIssueActions;
+      // @ts-expect-error a draft has fewer fields than a work item
+      return draftActions(root, ids);
     case EIssuesStoreType.EPIC:
-      return projectEpicsActions;
-    case EIssuesStoreType.PROJECT:
+      return projectActions(root.projectEpics, root.projectEpicsFilter, ids);
     default:
-      return projectIssueActions;
+      return projectActions(root.projectIssues, root.projectIssuesFilter, ids);
   }
 };
 
-const useProjectIssueActions = () => {
-  // router
-  const { workspaceSlug: routerWorkspaceSlug, projectId: routerProjectId } = useParams();
-  const workspaceSlug = routerWorkspaceSlug?.toString();
-  const projectId = routerProjectId?.toString();
-  // store hooks
-  const { issues, issuesFilter } = useIssues(EIssuesStoreType.PROJECT);
-
-  const fetchIssues = useCallback(
-    async (loadType: TLoader, options: IssuePaginationOptions) => {
-      if (!workspaceSlug || !projectId) return;
-      return issues.fetchIssues(workspaceSlug.toString(), projectId.toString(), loadType, options);
-    },
-    [issues.fetchIssues, workspaceSlug, projectId]
-  );
-  const fetchNextIssues = useCallback(
-    async (groupId?: string, subGroupId?: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return issues.fetchNextIssues(workspaceSlug.toString(), projectId.toString(), groupId, subGroupId);
-    },
-    [issues.fetchIssues, workspaceSlug, projectId]
-  );
-
-  const createIssue = useCallback(
-    async (projectId: string | undefined | null, data: Partial<TIssue>) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.createIssue(workspaceSlug, projectId, data);
-    },
-    [issues.createIssue, workspaceSlug]
-  );
-  const quickAddIssue = useCallback(
-    async (projectId: string | undefined | null, data: TIssue) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.quickAddIssue(workspaceSlug, projectId, data);
-    },
-    [issues.quickAddIssue, workspaceSlug]
-  );
-  const updateIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string, data: Partial<TIssue>) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.updateIssue(workspaceSlug, projectId, issueId, data);
-    },
-    [issues.updateIssue, workspaceSlug]
-  );
-  const removeIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.removeIssue(workspaceSlug, projectId, issueId);
-    },
-    [issues.removeIssue, workspaceSlug]
-  );
-  const archiveIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.archiveIssue(workspaceSlug, projectId, issueId);
-    },
-    [issues.archiveIssue, workspaceSlug]
-  );
-
-  const updateFilters = useCallback(
-    async (projectId: string, filterType: TSupportedFilterTypeForUpdate, filters: TSupportedFilterForUpdate) => {
-      if (!workspaceSlug) return;
-      return await issuesFilter.updateFilters(workspaceSlug, projectId, filterType, filters);
-    },
-    [issuesFilter.updateFilters, workspaceSlug]
-  );
-
+/** What can be done in this kind of list, for the workspace, project, iteration... in the page's address. */
+export const useIssuesActions = (storeType: EIssuesStoreType): IssueActions => {
+  const context = useContext(StoreContext);
+  if (context === undefined) throw new Error("useIssuesActions must be used within StoreProvider");
+  const params = useParams();
+  const slug = params.workspaceSlug?.toString();
+  const projectId = params.projectId?.toString();
+  const cycleId = params.cycleId?.toString();
+  const moduleId = params.moduleId?.toString();
+  const viewId = params.viewId?.toString();
+  const globalViewId = params.globalViewId?.toString();
+  const userId = params.userId?.toString();
+  // The same functions until the address changes, so lists do not load again on every render.
   return useMemo(
-    () => ({
-      fetchIssues,
-      fetchNextIssues,
-      createIssue,
-      quickAddIssue,
-      updateIssue,
-      removeIssue,
-      archiveIssue,
-      updateFilters,
-    }),
-    [fetchIssues, fetchNextIssues, createIssue, quickAddIssue, updateIssue, removeIssue, archiveIssue, updateFilters]
-  );
-};
-
-const useProjectEpicsActions = () => {
-  // router
-  const { workspaceSlug: routerWorkspaceSlug, projectId: routerProjectId } = useParams();
-  const workspaceSlug = routerWorkspaceSlug?.toString();
-  const projectId = routerProjectId?.toString();
-  // store hooks
-  const { issues, issuesFilter } = useIssues(EIssuesStoreType.EPIC);
-
-  const fetchIssues = useCallback(
-    async (loadType: TLoader, options: IssuePaginationOptions) => {
-      if (!workspaceSlug || !projectId) return;
-      return issues.fetchIssues(workspaceSlug.toString(), projectId.toString(), loadType, options);
-    },
-    [issues.fetchIssues, workspaceSlug, projectId]
-  );
-  const fetchNextIssues = useCallback(
-    async (groupId?: string, subGroupId?: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return issues.fetchNextIssues(workspaceSlug.toString(), projectId.toString(), groupId, subGroupId);
-    },
-    [issues.fetchIssues, workspaceSlug, projectId]
-  );
-
-  const createIssue = useCallback(
-    async (projectId: string | undefined | null, data: Partial<TIssue>) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.createIssue(workspaceSlug, projectId, data);
-    },
-    [issues.createIssue, workspaceSlug]
-  );
-  const quickAddIssue = useCallback(
-    async (projectId: string | undefined | null, data: TIssue) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.quickAddIssue(workspaceSlug, projectId, data);
-    },
-    [issues.quickAddIssue, workspaceSlug]
-  );
-  const updateIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string, data: Partial<TIssue>) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.updateIssue(workspaceSlug, projectId, issueId, data);
-    },
-    [issues.updateIssue, workspaceSlug]
-  );
-  const removeIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.removeIssue(workspaceSlug, projectId, issueId);
-    },
-    [issues.removeIssue, workspaceSlug]
-  );
-  const archiveIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.archiveIssue(workspaceSlug, projectId, issueId);
-    },
-    [issues.archiveIssue, workspaceSlug]
-  );
-
-  const updateFilters = useCallback(
-    async (projectId: string, filterType: TSupportedFilterTypeForUpdate, filters: TSupportedFilterForUpdate) => {
-      if (!workspaceSlug) return;
-      return await issuesFilter.updateFilters(workspaceSlug, projectId, filterType, filters);
-    },
-    [issuesFilter.updateFilters, workspaceSlug]
-  );
-
-  return useMemo(
-    () => ({
-      fetchIssues,
-      fetchNextIssues,
-      createIssue,
-      quickAddIssue,
-      updateIssue,
-      removeIssue,
-      archiveIssue,
-      updateFilters,
-    }),
-    [fetchIssues, fetchNextIssues, createIssue, quickAddIssue, updateIssue, removeIssue, archiveIssue, updateFilters]
-  );
-};
-
-const useCycleIssueActions = () => {
-  // router
-  const { workspaceSlug: routerWorkspaceSlug, projectId: routerProjectId, cycleId: routerCycleId } = useParams();
-  const workspaceSlug = routerWorkspaceSlug?.toString();
-  const projectId = routerProjectId?.toString();
-  const cycleId = routerCycleId?.toString();
-  // store hooks
-  const { issues, issuesFilter } = useIssues(EIssuesStoreType.CYCLE);
-
-  const fetchIssues = useCallback(
-    async (loadType: TLoader, options: IssuePaginationOptions, cycleId?: string) => {
-      if (!workspaceSlug || !projectId || !cycleId) return;
-      return issues.fetchIssues(workspaceSlug.toString(), projectId.toString(), loadType, options, cycleId.toString());
-    },
-    [issues.fetchIssues, workspaceSlug, projectId]
-  );
-  const fetchNextIssues = useCallback(
-    async (groupId?: string, subGroupId?: string) => {
-      if (!workspaceSlug || !projectId || !cycleId) return;
-      return issues.fetchNextIssues(
-        workspaceSlug.toString(),
-        projectId.toString(),
-        cycleId.toString(),
-        groupId,
-        subGroupId
-      );
-    },
-    [issues.fetchIssues, workspaceSlug, projectId, cycleId]
-  );
-
-  const createIssue = useCallback(
-    async (projectId: string | undefined | null, data: Partial<TIssue>) => {
-      if (!cycleId || !workspaceSlug || !projectId) return;
-      return await issues.createIssue(workspaceSlug, projectId, data, cycleId);
-    },
-    [issues.createIssue, cycleId, workspaceSlug]
-  );
-  const quickAddIssue = useCallback(
-    async (projectId: string | undefined | null, data: TIssue) => {
-      if (!cycleId || !workspaceSlug || !projectId) return;
-      return await issues.quickAddIssue(workspaceSlug, projectId, data, cycleId);
-    },
-    [issues.quickAddIssue, workspaceSlug, cycleId]
-  );
-  const updateIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string, data: Partial<TIssue>) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.updateIssue(workspaceSlug, projectId, issueId, data);
-    },
-    [issues.updateIssue, workspaceSlug]
-  );
-  const removeIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.removeIssue(workspaceSlug, projectId, issueId);
-    },
-    [issues.removeIssue, workspaceSlug]
-  );
-  const removeIssueFromView = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!cycleId || !workspaceSlug || !projectId) return;
-      return await issues.removeIssueFromCycle(workspaceSlug, projectId, cycleId, issueId);
-    },
-    [issues.removeIssueFromCycle, cycleId, workspaceSlug]
-  );
-  const archiveIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.archiveIssue(workspaceSlug, projectId, issueId);
-    },
-    [issues.archiveIssue, workspaceSlug]
-  );
-
-  const updateFilters = useCallback(
-    async (projectId: string, filterType: TSupportedFilterTypeForUpdate, filters: TSupportedFilterForUpdate) => {
-      if (!cycleId || !workspaceSlug) return;
-      return await issuesFilter.updateFilters(workspaceSlug, projectId, filterType, filters, cycleId);
-    },
-    [issuesFilter.updateFilters, cycleId, workspaceSlug]
-  );
-
-  return useMemo(
-    () => ({
-      fetchIssues,
-      fetchNextIssues,
-      createIssue,
-      quickAddIssue,
-      updateIssue,
-      removeIssue,
-      removeIssueFromView,
-      archiveIssue,
-      updateFilters,
-    }),
-    [
-      fetchIssues,
-      fetchNextIssues,
-      createIssue,
-      quickAddIssue,
-      updateIssue,
-      removeIssue,
-      removeIssueFromView,
-      archiveIssue,
-      updateFilters,
-    ]
-  );
-};
-
-const useModuleIssueActions = () => {
-  // router
-  const { workspaceSlug: routerWorkspaceSlug, projectId: routerProjectId, moduleId: routerModuleId } = useParams();
-  const workspaceSlug = routerWorkspaceSlug?.toString();
-  const projectId = routerProjectId?.toString();
-  const moduleId = routerModuleId?.toString();
-  // store hooks
-  const { issues, issuesFilter } = useIssues(EIssuesStoreType.MODULE);
-
-  const fetchIssues = useCallback(
-    async (loadType: TLoader, options: IssuePaginationOptions, moduleId?: string) => {
-      if (!workspaceSlug || !projectId || !moduleId) return;
-      return issues.fetchIssues(workspaceSlug.toString(), projectId.toString(), loadType, options, moduleId.toString());
-    },
-    [issues.fetchIssues, workspaceSlug, projectId]
-  );
-  const fetchNextIssues = useCallback(
-    async (groupId?: string, subGroupId?: string) => {
-      if (!workspaceSlug || !projectId || !moduleId) return;
-      return issues.fetchNextIssues(
-        workspaceSlug.toString(),
-        projectId.toString(),
-        moduleId.toString(),
-        groupId,
-        subGroupId
-      );
-    },
-    [issues.fetchIssues, workspaceSlug, projectId, moduleId]
-  );
-
-  const createIssue = useCallback(
-    async (projectId: string | undefined | null, data: Partial<TIssue>) => {
-      if (!moduleId || !workspaceSlug || !projectId) return;
-      return await issues.createIssue(workspaceSlug, projectId, data, moduleId);
-    },
-    [issues.createIssue, moduleId, workspaceSlug]
-  );
-  const quickAddIssue = useCallback(
-    async (projectId: string | undefined | null, data: TIssue) => {
-      if (!moduleId || !workspaceSlug || !projectId) return;
-      return await issues.quickAddIssue(workspaceSlug, projectId, data, moduleId);
-    },
-    [issues.quickAddIssue, workspaceSlug, moduleId]
-  );
-  const updateIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string, data: Partial<TIssue>) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.updateIssue(workspaceSlug, projectId, issueId, data);
-    },
-    [issues.updateIssue, workspaceSlug]
-  );
-  const removeIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.removeIssue(workspaceSlug, projectId, issueId);
-    },
-    [issues.removeIssue, workspaceSlug]
-  );
-  const removeIssueFromView = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!moduleId || !workspaceSlug || !projectId) return;
-      return await issues.removeIssuesFromModule(workspaceSlug, projectId, moduleId, [issueId]);
-    },
-    [issues.removeIssuesFromModule, moduleId, workspaceSlug]
-  );
-  const archiveIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.archiveIssue(workspaceSlug, projectId, issueId);
-    },
-    [issues.archiveIssue, moduleId, workspaceSlug]
-  );
-
-  const updateFilters = useCallback(
-    async (projectId: string, filterType: TSupportedFilterTypeForUpdate, filters: TSupportedFilterForUpdate) => {
-      if (!moduleId || !workspaceSlug) return;
-      return await issuesFilter.updateFilters(workspaceSlug, projectId, filterType, filters, moduleId);
-    },
-    [issuesFilter.updateFilters, moduleId]
-  );
-
-  return useMemo(
-    () => ({
-      fetchIssues,
-      fetchNextIssues,
-      createIssue,
-      quickAddIssue,
-      updateIssue,
-      removeIssue,
-      removeIssueFromView,
-      archiveIssue,
-      updateFilters,
-    }),
-    [fetchIssues, createIssue, updateIssue, removeIssue, removeIssueFromView, archiveIssue, updateFilters]
-  );
-};
-
-const useProfileIssueActions = () => {
-  // router
-  const { workspaceSlug: routerWorkspaceSlug, userId: routerUserId } = useParams();
-  const workspaceSlug = routerWorkspaceSlug?.toString();
-  const userId = routerUserId?.toString();
-  // store hooks
-  const { issues, issuesFilter } = useIssues(EIssuesStoreType.PROFILE);
-
-  const fetchIssues = useCallback(
-    async (loadType: TLoader, options: IssuePaginationOptions, viewId?: string) => {
-      if (!workspaceSlug || !userId || !viewId) return;
-      return issues.fetchIssues(
-        workspaceSlug.toString(),
-        userId.toString(),
-        loadType,
-        options,
-        viewId as TProfileViews
-      );
-    },
-    [issues.fetchIssues, workspaceSlug, userId]
-  );
-  const fetchNextIssues = useCallback(
-    async (groupId?: string, subGroupId?: string) => {
-      if (!workspaceSlug || !userId) return;
-      return issues.fetchNextIssues(workspaceSlug.toString(), userId.toString(), groupId, subGroupId);
-    },
-    [issues.fetchIssues, workspaceSlug, userId]
-  );
-
-  const createIssue = useCallback(
-    async (projectId: string | undefined | null, data: Partial<TIssue>) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.createIssue(workspaceSlug, projectId, data);
-    },
-    [issues.createIssue, workspaceSlug]
-  );
-  const updateIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string, data: Partial<TIssue>) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.updateIssue(workspaceSlug, projectId, issueId, data);
-    },
-    [issues.updateIssue, workspaceSlug]
-  );
-  const removeIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.removeIssue(workspaceSlug, projectId, issueId);
-    },
-    [issues.removeIssue, workspaceSlug]
-  );
-  const archiveIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.archiveIssue(workspaceSlug, projectId, issueId);
-    },
-    [issues.archiveIssue, workspaceSlug]
-  );
-
-  const updateFilters = useCallback(
-    async (projectId: string, filterType: TSupportedFilterTypeForUpdate, filters: TSupportedFilterForUpdate) => {
-      if (!userId || !workspaceSlug) return;
-      return await issuesFilter.updateFilters(workspaceSlug, projectId, filterType, filters, userId);
-    },
-    [issuesFilter.updateFilters, userId, workspaceSlug]
-  );
-
-  return useMemo(
-    () => ({
-      fetchIssues,
-      fetchNextIssues,
-      createIssue,
-      updateIssue,
-      removeIssue,
-      archiveIssue,
-      updateFilters,
-    }),
-    [fetchIssues, createIssue, updateIssue, removeIssue, archiveIssue, updateFilters]
-  );
-};
-
-const useProjectViewIssueActions = () => {
-  // router
-  const { workspaceSlug: routerWorkspaceSlug, projectId: routerProjectId, viewId: routerViewId } = useParams();
-  const workspaceSlug = routerWorkspaceSlug?.toString();
-  const projectId = routerProjectId?.toString();
-  const viewId = routerViewId?.toString();
-  // store hooks
-  const { issues, issuesFilter } = useIssues(EIssuesStoreType.PROJECT_VIEW);
-
-  const fetchIssues = useCallback(
-    async (loadType: TLoader, options: IssuePaginationOptions, viewId?: string) => {
-      if (!workspaceSlug || !projectId || !viewId) return;
-      return issues.fetchIssues(workspaceSlug.toString(), projectId.toString(), viewId, loadType, options);
-    },
-    [issues.fetchIssues, workspaceSlug, projectId]
-  );
-  const fetchNextIssues = useCallback(
-    async (groupId?: string, subGroupId?: string) => {
-      if (!workspaceSlug || !projectId || !viewId) return;
-      return issues.fetchNextIssues(workspaceSlug.toString(), projectId.toString(), viewId, groupId, subGroupId);
-    },
-    [issues.fetchIssues, workspaceSlug, projectId]
-  );
-
-  const createIssue = useCallback(
-    async (projectId: string | undefined | null, data: Partial<TIssue>) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.createIssue(workspaceSlug, projectId, data);
-    },
-    [issues.createIssue, workspaceSlug]
-  );
-  const quickAddIssue = useCallback(
-    async (projectId: string | undefined | null, data: TIssue) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.quickAddIssue(workspaceSlug, projectId, data);
-    },
-    [issues.quickAddIssue, workspaceSlug]
-  );
-  const updateIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string, data: Partial<TIssue>) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.updateIssue(workspaceSlug, projectId, issueId, data);
-    },
-    [issues.updateIssue, workspaceSlug]
-  );
-  const removeIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.removeIssue(workspaceSlug, projectId, issueId);
-    },
-    [issues.removeIssue, workspaceSlug]
-  );
-  const archiveIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.archiveIssue(workspaceSlug, projectId, issueId);
-    },
-    [issues.archiveIssue, workspaceSlug]
-  );
-
-  const updateFilters = useCallback(
-    async (projectId: string, filterType: TSupportedFilterTypeForUpdate, filters: TSupportedFilterForUpdate) => {
-      if (!viewId || !workspaceSlug) return;
-      return await issuesFilter.updateFilters(workspaceSlug, projectId, filterType, filters, viewId);
-    },
-    [issuesFilter.updateFilters, viewId, workspaceSlug]
-  );
-
-  return useMemo(
-    () => ({
-      fetchIssues,
-      fetchNextIssues,
-      createIssue,
-      quickAddIssue,
-      updateIssue,
-      removeIssue,
-      archiveIssue,
-      updateFilters,
-    }),
-    [fetchIssues, fetchNextIssues, createIssue, quickAddIssue, updateIssue, removeIssue, archiveIssue, updateFilters]
-  );
-};
-
-const useArchivedIssueActions = () => {
-  // router
-  const { workspaceSlug: routerWorkspaceSlug, projectId: routerProjectId } = useParams();
-  const workspaceSlug = routerWorkspaceSlug?.toString();
-  const projectId = routerProjectId?.toString();
-  // store hooks
-  const { issues, issuesFilter } = useIssues(EIssuesStoreType.ARCHIVED);
-
-  const fetchIssues = useCallback(
-    async (loadType: TLoader, options: IssuePaginationOptions) => {
-      if (!workspaceSlug || !projectId) return;
-      return issues.fetchIssues(workspaceSlug.toString(), projectId.toString(), loadType, options);
-    },
-    [issues.fetchIssues, workspaceSlug, projectId]
-  );
-  const fetchNextIssues = useCallback(
-    async (groupId?: string, subGroupId?: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return issues.fetchNextIssues(workspaceSlug.toString(), projectId.toString(), groupId, subGroupId);
-    },
-    [issues.fetchIssues, workspaceSlug, projectId]
-  );
-
-  const removeIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.removeIssue(workspaceSlug, projectId, issueId);
-    },
-    [issues.removeIssue]
-  );
-  const restoreIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.restoreIssue(workspaceSlug, projectId, issueId);
-    },
-    [issues.restoreIssue]
-  );
-
-  const updateFilters = useCallback(
-    async (projectId: string, filterType: TSupportedFilterTypeForUpdate, filters: TSupportedFilterForUpdate) => {
-      if (!workspaceSlug) return;
-      return await issuesFilter.updateFilters(workspaceSlug, projectId, filterType, filters);
-    },
-    [issuesFilter.updateFilters]
-  );
-
-  return useMemo(
-    () => ({
-      fetchIssues,
-      fetchNextIssues,
-      removeIssue,
-      restoreIssue,
-      updateFilters,
-    }),
-    [fetchIssues, fetchNextIssues, removeIssue, restoreIssue, updateFilters]
-  );
-};
-
-const useGlobalIssueActions = () => {
-  // router
-  const { workspaceSlug: routerWorkspaceSlug, globalViewId: routerGlobalViewId } = useParams();
-  const workspaceSlug = routerWorkspaceSlug?.toString();
-  const globalViewId = routerGlobalViewId?.toString();
-  // store hooks
-  const { issues, issuesFilter } = useIssues(EIssuesStoreType.GLOBAL);
-
-  const fetchIssues = useCallback(
-    async (loadType: TLoader, options: IssuePaginationOptions) => {
-      if (!workspaceSlug || !globalViewId) return;
-      return issues.fetchIssues(workspaceSlug.toString(), globalViewId.toString(), loadType, options);
-    },
-    [issues.fetchIssues, workspaceSlug, globalViewId]
-  );
-  const fetchNextIssues = useCallback(
-    async (groupId?: string, subGroupId?: string) => {
-      if (!workspaceSlug || !globalViewId) return;
-      return issues.fetchNextIssues(workspaceSlug.toString(), globalViewId.toString(), groupId, subGroupId);
-    },
-    [issues.fetchIssues, workspaceSlug, globalViewId]
-  );
-
-  const createIssue = useCallback(
-    async (projectId: string | undefined | null, data: Partial<TIssue>) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.createIssue(workspaceSlug, projectId, data);
-    },
-    [issues.createIssue, workspaceSlug]
-  );
-  const updateIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string, data: Partial<TIssue>) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.updateIssue(workspaceSlug, projectId, issueId, data);
-    },
-    [issues.updateIssue, workspaceSlug]
-  );
-  const removeIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.removeIssue(workspaceSlug, projectId, issueId);
-    },
-    [issues.removeIssue, workspaceSlug]
-  );
-
-  const updateFilters = useCallback(
-    async (projectId: string, filterType: TSupportedFilterTypeForUpdate, filters: TSupportedFilterForUpdate) => {
-      if (!globalViewId || !workspaceSlug) return;
-      return await issuesFilter.updateFilters(workspaceSlug, projectId, filterType, filters, globalViewId);
-    },
-    [issuesFilter.updateFilters, globalViewId, workspaceSlug]
-  );
-
-  return useMemo(
-    () => ({
-      fetchIssues,
-      fetchNextIssues,
-      createIssue,
-      updateIssue,
-      removeIssue,
-      updateFilters,
-    }),
-    [createIssue, updateIssue, removeIssue, updateFilters]
-  );
-};
-
-const useWorkspaceDraftIssueActions = () => {
-  // router
-  const { workspaceSlug: routerWorkspaceSlug, globalViewId: routerGlobalViewId } = useParams();
-  const workspaceSlug = routerWorkspaceSlug?.toString();
-  const globalViewId = routerGlobalViewId?.toString();
-  // store hooks
-  const { issues, issuesFilter } = useIssues(EIssuesStoreType.WORKSPACE_DRAFT);
-  const fetchIssues = useCallback(
-    async (loadType: TLoader, _options: IssuePaginationOptions) => {
-      if (!workspaceSlug) return;
-      return issues.fetchIssues(workspaceSlug.toString(), loadType, EDraftIssuePaginationType.INIT);
-    },
-    [workspaceSlug, issues]
-  );
-
-  const fetchNextIssues = useCallback(async () => {
-    if (!workspaceSlug) return;
-    return issues.fetchIssues(workspaceSlug.toString(), "pagination", EDraftIssuePaginationType.NEXT);
-  }, [workspaceSlug, issues]);
-
-  const createIssue = useCallback(
-    async (projectId: string | undefined | null, data: Partial<TIssue>) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.createIssue(workspaceSlug, data);
-    },
-    [issues, workspaceSlug]
-  );
-  const updateIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string, data: Partial<TIssue>) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.updateIssue(workspaceSlug, issueId, data);
-    },
-    [issues, workspaceSlug]
-  );
-  const removeIssue = useCallback(
-    async (projectId: string | undefined | null, issueId: string) => {
-      if (!workspaceSlug || !projectId) return;
-      return await issues.removeIssue(issueId);
-    },
-    [issues, workspaceSlug]
-  );
-
-  // const moveToIssue = useCallback(
-  //   async (workspaceSlug: string, issueId: string, data: Partial<TIssue>) => {
-  //     if (!workspaceSlug || !issueId || !data) return;
-  //     return await issues.moveToIssues(workspaceSlug, issueId, data);
-  //   },
-  //   [issues]
-  // );
-
-  const updateFilters = useCallback(
-    async (projectId: string, filterType: TSupportedFilterTypeForUpdate, filters: TSupportedFilterForUpdate) => {
-      filters = filters as IIssueDisplayFilterOptions | IIssueDisplayProperties;
-      if (!globalViewId || !workspaceSlug) return;
-      return await issuesFilter.updateFilters(workspaceSlug, filterType, filters);
-    },
-    [globalViewId, workspaceSlug, issuesFilter]
-  );
-
-  return useMemo(
-    () => ({
-      fetchIssues,
-      fetchNextIssues,
-      createIssue,
-      updateIssue,
-      removeIssue,
-      updateFilters,
-    }),
-    [fetchIssues, fetchNextIssues, createIssue, updateIssue, removeIssue, updateFilters]
+    () => actionsFor(context.issue, storeType, { slug, projectId, cycleId, moduleId, viewId, globalViewId, userId }),
+    [context.issue, storeType, slug, projectId, cycleId, moduleId, viewId, globalViewId, userId]
   );
 };

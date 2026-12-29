@@ -18,6 +18,7 @@ import { useParams } from "next/navigation";
 import { FolderPlus } from "lucide-react";
 import { Disclosure, Transition } from "@headlessui/react";
 import { IS_FAVORITE_MENU_OPEN } from "@plane/constants";
+import { useLocalStorage } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { ChevronRightIcon } from "@plane/propel/icons";
 // ui
@@ -30,7 +31,6 @@ import { cn } from "@plane/utils";
 import { SIDEBAR_SECTION_LABEL } from "@/components/sidebar/sidebar-navigation";
 // hooks
 import { useFavorite } from "@/hooks/store/use-favorite";
-import useLocalStorage from "@/hooks/use-local-storage";
 import { FavoriteFolder } from "./favorite-folder";
 import { FavoriteRoot } from "./favorite-items";
 import type { TargetData } from "./favorites.helpers";

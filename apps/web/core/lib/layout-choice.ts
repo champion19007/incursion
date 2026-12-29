@@ -14,6 +14,7 @@ import { AGILE_MODE, SIMPLE_MODE, type TModeKind } from "./workspace-mode";
  */
 const key = (userId: string) => `qq-layout:v1:${userId}`;
 
+/** This person's choice of layout, or null when they made none. */
 export const readLayout = (userId: string, storage: Pick<Storage, "getItem"> = localStorage): TModeKind | null => {
   try {
     const value = storage.getItem(key(userId));
@@ -37,6 +38,7 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
+/** Saves this person's choice of layout in this browser. */
 export function setLayout(userId: string, layout: TModeKind, storage: Pick<Storage, "setItem"> = localStorage) {
   try {
     storage.setItem(key(userId), layout);

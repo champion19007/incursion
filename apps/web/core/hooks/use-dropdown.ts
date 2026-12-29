@@ -5,10 +5,9 @@
  */
 
 import { useEffect } from "react";
-import { useOutsideClickDetector } from "@plane/hooks";
+import { useOutsideClickDetector, usePlatformOS } from "@plane/hooks";
 // hooks
 import { useDropdownKeyDown } from "@/hooks/use-dropdown-key-down";
-import { usePlatformOS } from "./use-platform-os";
 
 type TArguments = {
   dropdownRef: React.RefObject<HTMLDivElement>;
@@ -21,6 +20,7 @@ type TArguments = {
   setQuery?: React.Dispatch<React.SetStateAction<string>>;
 };
 
+/** Opening, closing, clicking outside and searching a dropdown. */
 export const useDropdown = (args: TArguments) => {
   const { dropdownRef, inputRef, isOpen, onClose, onOpen, query, setIsOpen, setQuery } = args;
 

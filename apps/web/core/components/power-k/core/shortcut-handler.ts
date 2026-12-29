@@ -77,13 +77,6 @@ export class ShortcutHandler {
   }
 
   /**
-   * Enable/disable the shortcut handler
-   */
-  setEnabled(enabled: boolean): void {
-    this.isEnabled = enabled;
-  }
-
-  /**
    * Main keyboard event handler
    */
   handleKeyDown = (e: KeyboardEvent): void => {

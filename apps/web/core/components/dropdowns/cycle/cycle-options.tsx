@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react-hooks/exhaustive-deps -- kept as it was; check the screen when changing what this depends on */
+
 import { useEffect, useRef, useState } from "react";
 import type { Placement } from "@popperjs/core";
 import { observer } from "mobx-react";
@@ -12,15 +14,13 @@ import { usePopper } from "react-popper";
 // components
 import { Combobox } from "@headlessui/react";
 // i18n
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 // icon
 import { CheckIcon, CycleGroupIcon, CycleIcon, SearchIcon } from "@plane/propel/icons";
 import type { TCycleGroups } from "@plane/types";
-// ui
 // store hooks
 import { useCycle } from "@/hooks/store/use-cycle";
-import { usePlatformOS } from "@/hooks/use-platform-os";
-// types
 
 type DropdownOptions =
   | {
@@ -56,7 +56,7 @@ export const CycleOptions = observer(function CycleOptions(props: CycleOptionsPr
     if (isOpen) {
       onOpen();
       if (!isMobile) {
-        inputRef.current && inputRef.current.focus();
+        inputRef.current?.focus();
       }
     }
   }, [isOpen, isMobile]);
@@ -77,7 +77,7 @@ export const CycleOptions = observer(function CycleOptions(props: CycleOptionsPr
   const cycleIds = (getProjectCycleIds(projectId) ?? [])?.filter((cycleId) => {
     const cycleDetails = getCycleById(cycleId);
     if (currentCycleId && currentCycleId === cycleId) return false;
-    return cycleDetails?.status ? (cycleDetails?.status.toLowerCase() != "completed" ? true : false) : true;
+    return cycleDetails?.status?.toLowerCase() !== "completed";
   });
 
   const onOpen = () => {

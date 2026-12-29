@@ -12,6 +12,7 @@ import { useParams } from "next/navigation";
 // icons
 import { ListTree, Paperclip } from "lucide-react";
 // i18n
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { LinkIcon, StartDatePropertyIcon, DueDatePropertyIcon } from "@plane/propel/icons";
 import { Tooltip } from "@plane/propel/tooltip";
@@ -36,7 +37,6 @@ import { useProjectState } from "@/hooks/store/use-project-state";
 import { useAppRouter } from "@/hooks/use-app-router";
 import { useDueDateClass } from "@/hooks/use-due-date-class";
 import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 // local components
 import { WorkItemBlockerBadges } from "./blocker-badge";
 import { IssuePropertyLabels } from "./labels";

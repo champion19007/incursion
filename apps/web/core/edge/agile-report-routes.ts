@@ -14,7 +14,7 @@ import { agileSnapshotId, agileTotals, TOTALS_SELECT, type TRow } from "@plane/e
 import { agileConfig } from "./agile-routes";
 import { iso, MEMBER_REQUIRED, planningRole } from "./planning-tools";
 import { one, route, rows, writeExplained, type TEdgeContext } from "./router";
-import { scope, type TScope } from "./routes";
+import { scope, type TScope } from "./scope";
 import { EdgeHttpError } from "./session";
 
 const A = "/api/workspaces/:slug/projects/:projectId/agile";

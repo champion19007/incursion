@@ -11,7 +11,7 @@
 import { agileTotals, TOTALS_SELECT, type TRow } from "@plane/edge-sync";
 import { ids, iso } from "./planning-tools";
 import { route, rows } from "./router";
-import { scope } from "./routes";
+import { scope } from "./scope";
 import { EdgeHttpError } from "./session";
 
 const MEMBER = 15;

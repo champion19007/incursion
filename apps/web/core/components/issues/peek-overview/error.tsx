@@ -5,12 +5,10 @@
  */
 
 import { MoveRight } from "lucide-react";
+import { usePlatformOS } from "@plane/hooks";
 import { Tooltip } from "@plane/propel/tooltip";
-// assets
 // components
 import { EmptyState } from "@/components/common/empty-state";
-// hooks
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type TIssuePeekOverviewError = {
   removeRoutePeekId: () => void;

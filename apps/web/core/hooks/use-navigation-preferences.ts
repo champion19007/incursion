@@ -25,7 +25,7 @@ import {
 } from "@plane/types";
 import { useInstance } from "./store/use-instance";
 import { useWorkspace } from "./store/use-workspace";
-import useLocalStorage from "./use-local-storage";
+import { useLocalStorage } from "@plane/hooks";
 
 const APP_RAIL_PREFERENCES_KEY = "app_rail_preferences";
 
@@ -39,6 +39,7 @@ export const useWorkspaceNavigationItems = () => {
   );
 };
 
+/** Which personal links the sidebar shows, and in what order. */
 export const usePersonalNavigationPreferences = () => {
   const { workspaceSlug } = useParams();
   const { getNavigationPreferences, updateBulkSidebarPreferences } = useWorkspace();
@@ -117,6 +118,7 @@ export const usePersonalNavigationPreferences = () => {
   };
 };
 
+/** How the sidebar shows projects. */
 export const useProjectNavigationPreferences = () => {
   const { workspaceSlug } = useParams();
   const { getProjectNavigationPreferences, updateProjectNavigationPreferences } = useWorkspace();
@@ -191,6 +193,7 @@ export const useProjectNavigationPreferences = () => {
   };
 };
 
+/** Which workspace links the sidebar shows, and in what order. */
 export const useWorkspaceNavigationPreferences = () => {
   const { workspaceSlug } = useParams();
   const { getNavigationPreferences, updateBulkSidebarPreferences } = useWorkspace();
@@ -286,6 +289,7 @@ export const useWorkspaceNavigationPreferences = () => {
   };
 };
 
+/** How the narrow bar at the left edge looks. */
 export const useAppRailPreferences = () => {
   const { storedValue, setValue } = useLocalStorage<TAppRailPreferences>(
     APP_RAIL_PREFERENCES_KEY,

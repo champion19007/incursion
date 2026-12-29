@@ -22,7 +22,7 @@ import {
   type TItems,
 } from "./planning-tools";
 import { one, route, rows, write, writeExplained } from "./router";
-import { bodyOf, scope, type TScope } from "./routes";
+import { bodyOf, scope, type TScope } from "./scope";
 import { EdgeHttpError } from "./session";
 
 const P = "/api/workspaces/:slug/projects/:projectId";

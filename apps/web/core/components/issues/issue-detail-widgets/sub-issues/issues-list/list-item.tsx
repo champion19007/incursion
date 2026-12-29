@@ -4,8 +4,11 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions -- known gap: parts of this only work with a mouse, or have no name for a screen reader */
+
 import { observer } from "mobx-react";
 import { Link as Loader } from "lucide-react";
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { LinkIcon, EditIcon, TrashIcon, CloseIcon, ChevronRightIcon } from "@plane/propel/icons";
 // plane imports
@@ -21,7 +24,6 @@ import { WithDisplayPropertiesHOC } from "@/components/issues/issue-layouts/prop
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
 import useIssuePeekOverviewRedirection from "@/hooks/use-issue-peek-overview-redirection";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 // components
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
 // local components
@@ -88,7 +90,7 @@ export const SubIssuesListItem = observer(function SubIssuesListItem(props: Prop
   const displayProperties = subIssueFilters?.displayProperties ?? {};
 
   //
-  const handleIssuePeekOverview = (issue: TIssue) => handleRedirection(workspaceSlug, issue, isMobile);
+  const handleIssuePeekOverview = (item: TIssue) => handleRedirection(workspaceSlug, item, isMobile);
 
   if (!issue) return <></>;
 
@@ -171,6 +173,7 @@ export const SubIssuesListItem = observer(function SubIssuesListItem(props: Prop
             </div>
 
             <div
+              role="presentation"
               className="flex-shrink-0 text-13"
               onClick={(e) => {
                 e.preventDefault();

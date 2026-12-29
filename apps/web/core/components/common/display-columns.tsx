@@ -23,6 +23,7 @@ export type TDisplayColumn<K extends string = string> = {
 export const columnsShown = <K extends string>(columns: TDisplayColumn<K>[], overrides: Partial<Record<K, boolean>>) =>
   columns.filter((column) => column.locked || (overrides[column.key] ?? !!column.shown));
 
+/** Which columns of a table this person shows, kept in this browser. */
 export function useDisplayColumns<K extends string>(table: string, columns: TDisplayColumn<K>[]) {
   const { data: user } = useUser();
   const { storedValue, setValue } = useLocalStorage<Partial<Record<K, boolean>>>(

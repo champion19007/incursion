@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IGlobalViewStore } from "@/store/global-view.store";
 
+/** Views that cover the whole workspace. */
 export const useGlobalView = (): IGlobalViewStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useGlobalView must be used within StoreProvider");

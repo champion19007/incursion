@@ -13,7 +13,7 @@ import { CollapsibleButton } from "@plane/ui";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 // components
-import { useTimeLineRelationOptions } from "@/components/relations";
+import { ISSUE_RELATION_OPTIONS } from "@/components/relations";
 // local imports
 import { RelationActionButton } from "./quick-action-button";
 
@@ -32,7 +32,6 @@ export const RelationsCollapsibleTitle = observer(function RelationsCollapsibleT
     relation: { getRelationCountByIssueId },
   } = useIssueDetail(issueServiceType);
 
-  const ISSUE_RELATION_OPTIONS = useTimeLineRelationOptions();
   // derived values
   const relationsCount = getRelationCountByIssueId(issueId, ISSUE_RELATION_OPTIONS);
 

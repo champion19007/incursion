@@ -10,6 +10,7 @@ import { ArrowRight, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { ETabIndices, EPageAccess } from "@plane/constants";
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import { EmojiPicker, EmojiIconPickerTypes, Logo } from "@plane/propel/emoji-icon-picker";
@@ -21,8 +22,6 @@ import { getTabIndex } from "@plane/utils";
 // components
 import { AccessField } from "@/components/common/access-field";
 import { FieldColumn, FieldTile, FieldTileGroup } from "@/components/common/field-tile";
-// hooks
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type Props = {
   formData: Partial<TPage>;

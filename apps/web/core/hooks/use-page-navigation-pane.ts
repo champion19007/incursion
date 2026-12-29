@@ -4,10 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback, useMemo } from "react";
-import type { RefObject } from "react";
+import { useCallback } from "react";
 import { useSearchParams } from "next/navigation";
-import type { EditorRefApi } from "@plane/editor";
 import {
   PAGE_NAVIGATION_PANE_TAB_KEYS,
   PAGE_NAVIGATION_PANE_TABS_QUERY_PARAM,
@@ -16,20 +14,13 @@ import {
 import { useAppRouter } from "@/hooks/use-app-router";
 import { useQueryParams } from "@/hooks/use-query-params";
 import type { TPageNavigationPaneTab } from "@/components/pages/navigation-pane/tab-panels";
-import type { INavigationPaneExtension } from "@/components/pages/navigation-pane";
-import type { TPageInstance } from "@/store/pages/base-page";
 
-export type TPageExtensionHookParams = {
-  page: TPageInstance;
-  editorRef: RefObject<EditorRefApi>;
-};
-
-export const usePagesPaneExtensions = (_params: TPageExtensionHookParams) => {
+/** Whether a doc's side pane (outline, info, assets) is open, kept in the address, and how to open and close it. */
+export const usePageNavigationPane = () => {
   const router = useAppRouter();
   const { updateQueryParams } = useQueryParams();
   const searchParams = useSearchParams();
 
-  // Generic navigation pane logic - hook manages feature-specific routing
   const navigationPaneQueryParam = searchParams.get(
     PAGE_NAVIGATION_PANE_TABS_QUERY_PARAM
   ) as TPageNavigationPaneTab | null;
@@ -44,13 +35,6 @@ export const usePagesPaneExtensions = (_params: TPageExtensionHookParams) => {
     router.push(updatedRoute);
   }, [router, updateQueryParams]);
 
-  const editorExtensionHandlers: Map<string, unknown> = useMemo(() => {
-    const map: Map<string, unknown> = new Map();
-    return map;
-  }, []);
-
-  const navigationPaneExtensions: INavigationPaneExtension[] = [];
-
   const handleCloseNavigationPane = useCallback(() => {
     const updatedRoute = updateQueryParams({
       paramsToRemove: [PAGE_NAVIGATION_PANE_TABS_QUERY_PARAM, PAGE_NAVIGATION_PANE_VERSION_QUERY_PARAM],
@@ -59,8 +43,6 @@ export const usePagesPaneExtensions = (_params: TPageExtensionHookParams) => {
   }, [router, updateQueryParams]);
 
   return {
-    editorExtensionHandlers,
-    navigationPaneExtensions,
     handleOpenNavigationPane,
     isNavigationPaneOpen,
     handleCloseNavigationPane,

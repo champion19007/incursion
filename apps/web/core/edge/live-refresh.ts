@@ -186,6 +186,7 @@ const reportLateRejection = (rejection: TRejection) => {
   });
 };
 
+/** Reloads what is on screen when someone else changes it. Returns the function that stops it. */
 export const startEdgeLiveRefresh = (store: RootStore) => {
   let pending: { slug: string; entities: Set<TEntity> } | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;

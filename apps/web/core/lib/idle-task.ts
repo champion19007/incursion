@@ -23,18 +23,21 @@ const cancelIdleFallback = (id: number) => {
   globalThis.clearTimeout(id);
 };
 
+/** Runs work once the browser has a quiet moment. */
 export const requestIdle = (callback: IdleRequestCallback, options?: IdleRequestOptions): number => {
   if (typeof globalThis.requestIdleCallback === "function") return globalThis.requestIdleCallback(callback, options);
 
   return requestIdleFallback(callback, options);
 };
 
+/** Takes back work that has not run yet. */
 export const cancelIdle = (id: number) => {
   if (typeof globalThis.cancelIdleCallback === "function") return globalThis.cancelIdleCallback(id);
 
   return cancelIdleFallback(id);
 };
 
+/** Adds the two functions above to browsers without them, such as Safari. */
 export const installIdleCallbackPolyfill = () => {
   if (typeof globalThis === "undefined") return;
 

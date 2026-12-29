@@ -18,6 +18,7 @@ import { cn } from "@plane/utils";
 import { BrandLogo } from "@/components/common/brand-logo";
 import { HOSTS, type TCheck, type TReview, type TReviewer, type TReviewHost, type TStage } from "./reviews";
 
+/** Reads JSON from this server, or throws the reason it refused. */
 export const getJson = async <T,>(url: string): Promise<T> => {
   const response = await fetch(url, { credentials: "same-origin" });
   if (!response.ok) throw new Error(`${response.status}`);

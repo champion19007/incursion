@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IHomeStore } from "@/store/workspace/home";
 
+/** What is on this person's Home page. */
 export const useHome = (): IHomeStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useDashboard must be used within StoreProvider");

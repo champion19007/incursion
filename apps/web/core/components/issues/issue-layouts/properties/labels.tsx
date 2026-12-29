@@ -7,18 +7,16 @@
 import { useEffect, useRef, useState } from "react";
 import type { Placement } from "@popperjs/core";
 import { observer } from "mobx-react";
-import { useOutsideClickDetector } from "@plane/hooks";
+import { useOutsideClickDetector, usePlatformOS } from "@plane/hooks";
 // i18n
 import { useTranslation } from "@plane/i18n";
 import { LabelPropertyIcon } from "@plane/propel/icons";
 // types
 import { Tooltip } from "@plane/propel/tooltip";
 import type { IIssueLabel } from "@plane/types";
-// ui
 // hooks
 import { cn } from "@plane/utils";
 import { useLabel } from "@/hooks/store/use-label";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 import { LabelDropdown } from "./label-dropdown";
 
 export interface IIssuePropertyLabels {

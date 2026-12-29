@@ -66,6 +66,7 @@ const readCache = () => {
 
 let current = parsePreferences(readCache());
 
+/** This person's settings, as last loaded or saved. */
 export const preferences = () => current;
 
 /** The address the app was opened at: the default home view applies only when that was the start. */
@@ -104,6 +105,7 @@ export const loadPreferences = async () => {
   }
 };
 
+/** Changes some settings, here at once and then on the server. */
 export const savePreferences = async (change: Partial<TPreferences>) => {
   const next = { ...current, ...change };
   remember(next);

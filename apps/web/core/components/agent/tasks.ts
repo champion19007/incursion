@@ -27,6 +27,7 @@ export const CHORES = {
 } as const;
 export type TChore = keyof typeof CHORES;
 
+/** Asks the agent to look after a pull request. */
 export const choresTask = (pr: TPullRequest, chores: TChore[], reviewers: string): TTask => ({
   title: `Autopilot: ${pr.repository} #${pr.number}`,
   code: true,
@@ -38,18 +39,21 @@ export const choresTask = (pr: TPullRequest, chores: TChore[], reviewers: string
   ].join("\n"),
 });
 
+/** Asks the agent to review a pull request. */
 export const reviewTask = (pr: TPullRequest): TTask => ({
   title: `Review: ${pr.repository} #${pr.number}`,
   code: true,
   message: `Review ${named(pr)} against the work items it is linked to. Tell me what you find first. Do not post it on GitHub unless I ask.`,
 });
 
+/** Asks the agent to write the code for a work item. */
 export const codeTask = (key: string): TTask => ({
   title: `Write code: ${key}`,
   code: true,
   message: `Write the code for ${key}. Read the work item and its comments, find the right repository and files, and tell me your plan in a few lines. Then propose a pull request that names ${key} in its title.`,
 });
 
+/** Asks the agent to find patterns in a project's feedback. */
 export const signalsTask = (project: string): TTask => ({
   title: `Patterns in feedback: ${project}`,
   message: `Find patterns in the feedback of ${project}. Read all requests in its intake, waiting and decided. Group those about the same need, the most common first. For each group give a name, how many requests there are, their keys, one short quote, and any existing work item that covers it. Then say which one to take up first, and why. If there are too few requests to see a pattern, say so.`,

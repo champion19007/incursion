@@ -7,6 +7,7 @@
 import type { TEstimateSystemKeys } from "@plane/types";
 import { EEstimateSystem } from "@plane/types";
 
+/** Whether a kind of estimate can be chosen here. */
 export const isEstimateSystemEnabled = (key: TEstimateSystemKeys) => {
   switch (key) {
     case EEstimateSystem.POINTS:

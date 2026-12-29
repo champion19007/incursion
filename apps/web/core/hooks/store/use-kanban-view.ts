@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IIssueKanBanViewStore } from "@/store/issue/issue_kanban_view.store";
 
+/** Which board columns are folded, and what is being dragged. */
 export const useKanbanView = (): IIssueKanBanViewStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useLabel must be used within StoreProvider");

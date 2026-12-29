@@ -17,7 +17,6 @@ import type {
   TIssueServiceType,
   TWorkItemWidgets,
 } from "@plane/types";
-// plane web store
 import { IssueActivityStore } from "./activity.store";
 import type { IIssueActivityStore, IIssueActivityStoreActions, TActivityLoader } from "./activity.store";
 import type { IIssueRootStore } from "../root.store";
@@ -78,7 +77,6 @@ export interface IIssueDetail
   issueLinkData: TIssueLink | null;
   issueCrudOperationState: TIssueCrudOperationState;
   openWidgets: TWorkItemWidgets[];
-  lastWidgetAction: TWorkItemWidgets | null;
   isCreateIssueModalOpen: boolean;
   isIssueLinkModalOpen: boolean;
   isParentIssueModalOpen: string | null;
@@ -89,7 +87,6 @@ export interface IIssueDetail
   attachmentDeleteModalId: string | null;
   // computed
   isAnyModalOpen: boolean;
-  isPeekOpen: boolean;
   // helper actions
   getIsIssuePeeked: (issueId: string) => boolean;
   // actions
@@ -103,7 +100,6 @@ export interface IIssueDetail
   toggleRelationModal: (issueId: string | null, relationType: TIssueRelationTypes | null) => void;
   toggleSubIssuesModal: (value: string | null) => void;
   toggleDeleteAttachmentModal: (attachmentId: string | null) => void;
-  setOpenWidgets: (state: TWorkItemWidgets[]) => void;
   setLastWidgetAction: (action: TWorkItemWidgets) => void;
   toggleOpenWidget: (state: TWorkItemWidgets) => void;
   setRelationKey: (relationKey: TIssueRelationTypes | null) => void;
@@ -140,7 +136,6 @@ export class IssueDetail implements IIssueDetail {
     },
   };
   openWidgets: TWorkItemWidgets[] = ["sub-work-items", "links", "attachments"];
-  lastWidgetAction: TWorkItemWidgets | null = null;
   isCreateIssueModalOpen: boolean = false;
   isIssueLinkModalOpen: boolean = false;
   isParentIssueModalOpen: string | null = null;
@@ -180,10 +175,8 @@ export class IssueDetail implements IIssueDetail {
       isSubIssuesModalOpen: observable.ref,
       attachmentDeleteModalId: observable.ref,
       openWidgets: observable.ref,
-      lastWidgetAction: observable.ref,
       // computed
       isAnyModalOpen: computed,
-      isPeekOpen: computed,
       // action
       setPeekIssue: action,
       setIssueLinkData: action,
@@ -195,7 +188,6 @@ export class IssueDetail implements IIssueDetail {
       toggleRelationModal: action,
       toggleSubIssuesModal: action,
       toggleDeleteAttachmentModal: action,
-      setOpenWidgets: action,
       setLastWidgetAction: action,
       toggleOpenWidget: action,
       setRelationKey: action,
@@ -231,10 +223,6 @@ export class IssueDetail implements IIssueDetail {
     );
   }
 
-  get isPeekOpen() {
-    return !!this.peekIssue;
-  }
-
   // helper actions
   getIsIssuePeeked = (issueId: string) => this.peekIssue?.issueId === issueId;
 
@@ -251,12 +239,8 @@ export class IssueDetail implements IIssueDetail {
     (this.isRelationModalOpen = { issueId, relationType });
   toggleSubIssuesModal = (issueId: string | null) => (this.isSubIssuesModalOpen = issueId);
   toggleDeleteAttachmentModal = (attachmentId: string | null) => (this.attachmentDeleteModalId = attachmentId);
-  setOpenWidgets = (state: TWorkItemWidgets[]) => {
-    this.openWidgets = state;
-    if (this.lastWidgetAction) this.lastWidgetAction = null;
-  };
-  setLastWidgetAction = (action: TWorkItemWidgets) => {
-    this.openWidgets = [action];
+  setLastWidgetAction = (widget: TWorkItemWidgets) => {
+    this.openWidgets = [widget];
   };
   toggleOpenWidget = (state: TWorkItemWidgets) => {
     if (this.openWidgets && this.openWidgets.includes(state))

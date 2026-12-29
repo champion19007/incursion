@@ -15,6 +15,7 @@ export const hasSignedInBefore = () => {
   }
 };
 
+/** Notes that someone has signed in with this browser. */
 export const rememberSignIn = () => {
   try {
     window.localStorage.setItem(KEY, "1");

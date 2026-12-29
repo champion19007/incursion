@@ -23,7 +23,6 @@ export interface IProjectFilterStore {
   currentWorkspaceFilters: TProjectFilters | undefined;
   // computed functions
   getDisplayFiltersByWorkspaceSlug: (workspaceSlug: string) => TProjectDisplayFilters | undefined;
-  getFiltersByWorkspaceSlug: (workspaceSlug: string) => TProjectFilters | undefined;
   // actions
   updateDisplayFilters: (workspaceSlug: string, displayFilters: TProjectDisplayFilters) => void;
   updateFilters: (workspaceSlug: string, filters: TProjectFilters) => void;
@@ -108,12 +107,6 @@ export class ProjectFilterStore implements IProjectFilterStore {
    * @param {string} workspaceSlug
    */
   getDisplayFiltersByWorkspaceSlug = computedFn((workspaceSlug: string) => this.displayFilters[workspaceSlug]);
-
-  /**
-   * @description get filters of a workspace by workspaceSlug
-   * @param {string} workspaceSlug
-   */
-  getFiltersByWorkspaceSlug = computedFn((workspaceSlug: string) => this.filters[workspaceSlug]);
 
   /**
    * @description initialize display filters and filters of a workspace

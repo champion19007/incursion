@@ -12,6 +12,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IIssueDetail } from "@/store/issue/issue-details/root.store";
 
+/** The work item (or epic) that is open: its activity, comments, links, relations and sub-items. */
 export const useIssueDetail = (serviceType: TIssueServiceType = EIssueServiceType.ISSUES): IIssueDetail => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useIssueDetail must be used within StoreProvider");

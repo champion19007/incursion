@@ -18,23 +18,18 @@ import { ProjectService, ProjectStateService, ProjectArchiveService } from "@/se
 // store
 import type { CoreRootStore } from "../root.store";
 
-type ProjectOverviewCollapsible = "links" | "attachments" | "milestones";
-
 export interface IProjectStore {
   // observables
   isUpdatingProject: boolean;
   loader: TLoader;
   fetchStatus: TFetchStatus;
   projectMap: Record<string, TProject>; // projectId: project info
-  projectAnalyticsCountMap: Record<string, TProjectAnalyticsCount>; // projectId: project analytics count
-  // computed
-  isInitializingProjects: boolean;
+  projectAnalyticsCountMap: Record<string, TProjectAnalyticsCount>;
   filteredProjectIds: string[] | undefined;
   workspaceProjectIds: string[] | undefined;
   archivedProjectIds: string[] | undefined;
   totalProjectIds: string[] | undefined;
   joinedProjectIds: string[];
-  favoriteProjectIds: string[];
   currentProjectDetails: TProject | undefined;
   currentProjectNextSequenceId: number | undefined;
   // actions
@@ -43,13 +38,6 @@ export interface IProjectStore {
   getProjectIdentifierById: (projectId: string | undefined | null) => string;
   getProjectAnalyticsCountById: (projectId: string | undefined | null) => TProjectAnalyticsCount | undefined;
   getProjectByIdentifier: (projectIdentifier: string) => TProject | undefined;
-  // collapsible
-  openCollapsibleSection: ProjectOverviewCollapsible[];
-  lastCollapsibleAction: ProjectOverviewCollapsible | null;
-
-  setOpenCollapsibleSection: (section: ProjectOverviewCollapsible[]) => void;
-  setLastCollapsibleAction: (section: ProjectOverviewCollapsible) => void;
-  toggleOpenCollapsibleSection: (section: ProjectOverviewCollapsible) => void;
 
   // helper actions
   processProjectAfterCreation: (workspaceSlug: string, data: TProject) => void;
@@ -85,8 +73,6 @@ export class ProjectStore implements IProjectStore {
   /** Edits still being saved, by project. A reload that read the older values must not undo them on screen. */
   private unsaved: Record<string, Partial<TProject>> = {};
   projectAnalyticsCountMap: Record<string, TProjectAnalyticsCount> = {};
-  openCollapsibleSection: ProjectOverviewCollapsible[] = ["milestones"];
-  lastCollapsibleAction: ProjectOverviewCollapsible | null = null;
 
   // root store
   rootStore: CoreRootStore;
@@ -105,17 +91,12 @@ export class ProjectStore implements IProjectStore {
       fetchStatus: observable.ref,
       projectMap: observable,
       projectAnalyticsCountMap: observable,
-      openCollapsibleSection: observable.ref,
-      lastCollapsibleAction: observable.ref,
-      // computed
-      isInitializingProjects: computed,
       filteredProjectIds: computed,
       workspaceProjectIds: computed,
       archivedProjectIds: computed,
       totalProjectIds: computed,
       currentProjectDetails: computed,
       joinedProjectIds: computed,
-      favoriteProjectIds: computed,
       currentProjectNextSequenceId: computed,
       // helper actions
       processProjectAfterCreation: action,
@@ -132,10 +113,6 @@ export class ProjectStore implements IProjectStore {
       // CRUD actions
       createProject: action,
       updateProject: action,
-      // collapsible actions
-      setOpenCollapsibleSection: action,
-      setLastCollapsibleAction: action,
-      toggleOpenCollapsibleSection: action,
     });
     // root store
     this.rootStore = _rootStore;
@@ -145,13 +122,6 @@ export class ProjectStore implements IProjectStore {
     this.issueService = new IssueService();
     this.issueLabelService = new IssueLabelService();
     this.stateService = new ProjectStateService();
-  }
-
-  /**
-   * @description returns true if projects are still initializing
-   */
-  get isInitializingProjects() {
-    return this.loader === "init-loader";
   }
 
   /**
@@ -250,45 +220,6 @@ export class ProjectStore implements IProjectStore {
       .map((project) => project.id);
     return projectIds;
   }
-
-  /**
-   * Returns favorite project IDs belong to the current workspace
-   */
-  get favoriteProjectIds() {
-    const currentWorkspace = this.rootStore.workspaceRoot.currentWorkspace;
-    if (!currentWorkspace) return [];
-
-    let projects = Object.values(this.projectMap ?? {});
-    projects = sortBy(projects, "created_at");
-
-    const projectIds = projects
-      .filter(
-        (project) =>
-          project.workspace === currentWorkspace.id &&
-          !!project.member_role &&
-          project.is_favorite &&
-          !project.archived_at
-      )
-      .map((project) => project.id);
-    return projectIds;
-  }
-
-  setOpenCollapsibleSection = (section: ProjectOverviewCollapsible[]) => {
-    this.openCollapsibleSection = section;
-    if (this.lastCollapsibleAction) this.lastCollapsibleAction = null;
-  };
-
-  setLastCollapsibleAction = (section: ProjectOverviewCollapsible) => {
-    this.openCollapsibleSection = [...this.openCollapsibleSection, section];
-  };
-
-  toggleOpenCollapsibleSection = (section: ProjectOverviewCollapsible) => {
-    if (this.openCollapsibleSection && this.openCollapsibleSection.includes(section)) {
-      this.openCollapsibleSection = this.openCollapsibleSection.filter((s) => s !== section);
-    } else {
-      this.openCollapsibleSection = [...this.openCollapsibleSection, section];
-    }
-  };
 
   /**
    * @description process project after creation

@@ -11,7 +11,7 @@
 
 import type { TRow } from "@plane/edge-sync";
 import { rows } from "./router";
-import { scope } from "./routes";
+import { scope } from "./scope";
 import type { TEdgeContext } from "./router";
 
 const ENABLED_KEY = "qwertyqas:desktop-notifications";
@@ -29,6 +29,7 @@ const storage = () => {
 
 const supported = () => typeof globalThis.Notification === "function";
 
+/** Whether this browser shows notifications: supported, allowed and switched on here. */
 export const desktopNotificationsEnabled = () =>
   supported() && Notification.permission === "granted" && storage()?.getItem(ENABLED_KEY) === "1";
 

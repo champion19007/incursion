@@ -11,21 +11,17 @@ import { getBase64Image, getEditorAssetSrc } from "@plane/utils";
 import type { TCustomComponentsMetaData } from "@plane/utils";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
-import { useAdditionalEditorMention } from "@/hooks/use-additional-editor-mention";
 
 type TArgs = {
   projectId?: string;
   workspaceSlug: string;
 };
 
+/** Turns the editor's own blocks into plain HTML or Markdown, for exports. */
 export const useParseEditorContent = (args: TArgs) => {
   const { projectId, workspaceSlug } = args;
   // store hooks
   const { getUserDetails } = useMember();
-  // parse additional content
-  const { parseAdditionalEditorContent } = useAdditionalEditorMention({
-    enableAdvancedMentions: true,
-  });
 
   /**
    * @description function to replace all the custom components from the html component to make it pdf compatible
@@ -52,14 +48,6 @@ export const useParseEditorContent = (args: TArgs) => {
         if (entityType === "user_mention") {
           const userDetails = getUserDetails(id);
           textContent = userDetails?.display_name ?? "";
-        } else {
-          const mentionDetails = parseAdditionalEditorContent({
-            id,
-            entityType,
-          });
-          if (mentionDetails) {
-            textContent = mentionDetails.textContent;
-          }
         }
         span.textContent = `@${textContent}`;
         // replace the mention-component with the span element
@@ -158,7 +146,7 @@ export const useParseEditorContent = (args: TArgs) => {
       serializedDoc = serializedDoc.replace(/background-color: null/g, "").replace(/color: null/g, "");
       return serializedDoc;
     },
-    [getUserDetails, parseAdditionalEditorContent]
+    [getUserDetails]
   );
 
   /**
@@ -176,23 +164,8 @@ export const useParseEditorContent = (args: TArgs) => {
       const originUrl = typeof window !== "undefined" && (window.location.origin ?? "");
       parsedMarkdownContent = parsedMarkdownContent.replace(mentionRegex, (_match, id, entity_type) => {
         const entityType = entity_type as TSearchEntities;
-        if (!id || !entityType) return "";
-        if (entityType === "user_mention") {
-          const userDetails = getUserDetails(id);
-          if (!userDetails) return "";
-          return `[${userDetails.display_name}](${originUrl}/${workspaceSlug}/profile/${id})`;
-        } else {
-          const mentionDetails = parseAdditionalEditorContent({
-            id,
-            entityType,
-          });
-          if (!mentionDetails) {
-            return "";
-          } else {
-            const { redirectionPath, textContent } = mentionDetails;
-            return `[${textContent}](${originUrl}/${redirectionPath})`;
-          }
-        }
+        const userDetails = id && entityType === "user_mention" ? getUserDetails(id) : undefined;
+        return userDetails ? `[${userDetails.display_name}](${originUrl}/${workspaceSlug}/profile/${id})` : "";
       });
       // replace the matched image components with <img src={src} >
       const imageComponentRegex = /<image-component[^>]*src="([^"]+)"[^>]*>[^]*<\/image-component>/g;
@@ -212,7 +185,7 @@ export const useParseEditorContent = (args: TArgs) => {
       parsedMarkdownContent = parsedMarkdownContent.replace(issueEmbedRegex, "");
       return parsedMarkdownContent;
     },
-    [getUserDetails, parseAdditionalEditorContent, workspaceSlug]
+    [getUserDetails, workspaceSlug]
   );
 
   const getEditorMetaData = useCallback(

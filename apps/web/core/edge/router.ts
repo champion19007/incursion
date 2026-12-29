@@ -35,6 +35,7 @@ const routes: { method: string; parts: string[]; handler: THandler }[] = [];
 
 const split = (path: string) => path.split("/").filter(Boolean);
 
+/** Adds an address. A part such as :slug reaches the handler as params.slug. */
 export const route = (method: string, pattern: string, handler: THandler) => {
   routes.push({ method, parts: split(pattern), handler });
 };
@@ -58,14 +59,17 @@ export const match = (method: string, path: string): { handler: THandler; params
   return undefined;
 };
 
+/** Answers 404 for a thing that is not there. */
 export const notFound = (what: string): never => {
   throw new EdgeHttpError(404, { error: `${what}_not_found`, detail: `${what} not found` });
 };
 
+/** Answers that a feature is not available yet. */
 export const notSupported = (detail: string): never => {
   throw new EdgeHttpError(400, { error: "not_available_yet", detail });
 };
 
+/** Every row of a query on the synced copy. */
 export const rows = (copy: ILocalCopy, sql: string, ...bindings: unknown[]): Promise<TRow[]> =>
   copy.query(sql, bindings);
 
@@ -73,6 +77,7 @@ export const rows = (copy: ILocalCopy, sql: string, ...bindings: unknown[]): Pro
 export const favoriteIds = async (copy: ILocalCopy) =>
   new Set((await rows(copy, "SELECT entity_identifier FROM favorites")).map((row) => String(row.entity_identifier)));
 
+/** The first row of a query on the synced copy. */
 export const one = async (copy: ILocalCopy, sql: string, ...bindings: unknown[]) =>
   (await rows(copy, sql, ...bindings))[0];
 
@@ -135,6 +140,7 @@ const INSTANT: ReadonlySet<TEntity> = new Set<TEntity>([
 
 /** Edits a request is still waiting for: their refusal reaches the screen as that request's error. */
 const awaited = new Set<string>();
+/** Whether a screen is still waiting for the server's answer to this change. */
 export const isAwaited = (opId: string) => awaited.has(opId);
 
 export const write = async (

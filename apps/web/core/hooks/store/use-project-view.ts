@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IProjectViewStore } from "@/store/project-view.store";
 
+/** A project's saved views. */
 export const useProjectView = (): IProjectViewStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useProjectView must be used within StoreProvider");

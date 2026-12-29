@@ -18,7 +18,8 @@ import googleLogo from "@/app/assets/logos/google-logo.svg?url";
 import { isEdgeBackend } from "@/edge/config";
 import { useInstance } from "@/hooks/store/use-instance";
 
-export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
+/** The buttons for signing in with another account, such as Google, that this server has set up. */
+export const useOAuthConfig = (oauthActionText = "Continue"): TOAuthConfigs => {
   //router
   const searchParams = useSearchParams();
   // query params

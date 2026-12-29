@@ -6,11 +6,11 @@
 
 import React from "react";
 // helpers
+import { usePlatformOS } from "@plane/hooks";
 import { Button } from "@plane/propel/button";
 import { Tooltip } from "@plane/propel/tooltip";
 import { cn } from "@plane/utils";
 // types
-import { usePlatformOS } from "@/hooks/use-platform-os";
 import { BACKGROUND_BUTTON_VARIANTS, BORDER_BUTTON_VARIANTS } from "./constants";
 import type { TButtonVariants } from "./types";
 

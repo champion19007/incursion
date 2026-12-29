@@ -35,6 +35,7 @@ export function PowerKContextBasedPagesList(props: ContextBasedActionsProps) {
   );
 }
 
+/** Commands for whatever is open. */
 export const usePowerKContextBasedActions = (): TPowerKCommandConfig[] => {
   const workItemCommands = usePowerKWorkItemContextBasedCommands();
   const cycleCommands = usePowerKCycleContextBasedActions();

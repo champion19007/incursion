@@ -17,9 +17,11 @@ const STALE_ASSET_ERROR_SIGNATURES = [
   "No result returned from dataStrategy for route",
 ];
 
+/** Whether a message is about a file from before an update of the app. */
 export const isStaleAssetErrorMessage = (message: string): boolean =>
   STALE_ASSET_ERROR_SIGNATURES.some((signature) => message.includes(signature));
 
+/** Whether an error means the app was updated and the page needs reloading. */
 export const isStaleAssetError = (error: unknown): boolean => {
   const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
   return isStaleAssetErrorMessage(message);

@@ -4,15 +4,16 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable jsx_a11y/no-autofocus -- the menu opens to be typed in */
+
 import { useState } from "react";
 import { observer } from "mobx-react";
+import { usePlatformOS } from "@plane/hooks";
 import { SearchIcon, CloseIcon } from "@plane/propel/icons";
 // plane imports
 import type { TProjectDisplayFilters, TProjectFilters } from "@plane/types";
 // components
 import { FilterOption } from "@/components/issues/issue-layouts/filters";
-// hooks
-import { usePlatformOS } from "@/hooks/use-platform-os";
 // local imports
 import { FilterAccess } from "./access";
 import { FilterCreatedDate } from "./created-at";

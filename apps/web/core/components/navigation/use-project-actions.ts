@@ -15,6 +15,7 @@ type UseProjectActionsProps = {
   activeItem?: TNavigationItem;
 };
 
+/** What a project's menu can do. */
 export const useProjectActions = ({ workspaceSlug, projectId, activeItem }: UseProjectActionsProps) => {
   const [publishModalOpen, setPublishModalOpen] = useState(false);
   const [leaveProjectModalOpen, setLeaveProjectModalOpen] = useState(false);

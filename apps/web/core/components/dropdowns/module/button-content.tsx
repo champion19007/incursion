@@ -4,12 +4,12 @@
  * See the LICENSE file for details.
  */
 
+import { usePlatformOS } from "@plane/hooks";
 import { CloseIcon, ModuleIcon, ChevronDownIcon } from "@plane/propel/icons";
 import { Tooltip } from "@plane/propel/tooltip";
 import { cn } from "@plane/utils";
 // hooks
 import { useModule } from "@/hooks/store/use-module";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type ModuleButtonContentProps = {
   disabled: boolean;

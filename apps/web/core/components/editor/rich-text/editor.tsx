@@ -15,11 +15,10 @@ import { EditorMentionsRoot } from "@/components/editor/embeds/mentions";
 import { useEditorConfig, useEditorMention } from "@/hooks/editor";
 import { useMember } from "@/hooks/store/use-member";
 import { useParseEditorContent } from "@/hooks/use-parse-editor-content";
-import { useEditorFlagging } from "@/hooks/use-editor-flagging";
 
 type RichTextEditorWrapperProps = MakeOptional<
-  Omit<IRichTextEditorProps, "fileHandler" | "mentionHandler" | "extendedEditorProps">,
-  "disabledExtensions" | "editable" | "flaggedExtensions" | "getEditorMetaData"
+  Omit<IRichTextEditorProps, "fileHandler" | "mentionHandler">,
+  "disabledExtensions" | "editable" | "getEditorMetaData"
 > & {
   workspaceSlug: string;
   workspaceId: string;
@@ -41,22 +40,9 @@ export const RichTextEditor = forwardRef(function RichTextEditor(
   props: RichTextEditorWrapperProps,
   ref: React.ForwardedRef<EditorRefApi>
 ) {
-  const {
-    containerClassName,
-    editable,
-    workspaceSlug,
-    workspaceId,
-    projectId,
-    disabledExtensions: additionalDisabledExtensions = [],
-    ...rest
-  } = props;
+  const { containerClassName, editable, workspaceSlug, workspaceId, projectId, ...rest } = props;
   // store hooks
   const { getUserDetails } = useMember();
-  // editor flaggings
-  const { richText: richTextEditorExtensions } = useEditorFlagging({
-    workspaceSlug,
-    projectId,
-  });
   // use editor mention
   const { fetchMentions } = useEditorMention({
     searchEntity: editable ? async (payload) => await props.searchMentionCallback(payload) : async () => ({}),
@@ -72,9 +58,7 @@ export const RichTextEditor = forwardRef(function RichTextEditor(
   return (
     <RichTextEditorWithRef
       ref={ref}
-      disabledExtensions={[...richTextEditorExtensions.disabled, ...(additionalDisabledExtensions ?? [])]}
       editable={editable}
-      flaggedExtensions={richTextEditorExtensions.flagged}
       fileHandler={getEditorFileHandlers({
         projectId,
         uploadFile: editable ? props.uploadFile : async () => "",
@@ -94,7 +78,6 @@ export const RichTextEditor = forwardRef(function RichTextEditor(
           display_name: getUserDetails(id)?.display_name ?? "",
         }),
       }}
-      extendedEditorProps={{}}
       {...rest}
       containerClassName={cn("relative pb-3 pl-3", containerClassName)}
     />

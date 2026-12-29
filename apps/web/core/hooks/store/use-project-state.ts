@@ -9,6 +9,7 @@ import { useContext } from "react";
 import { StoreContext } from "@/lib/store-context";
 import type { IStateStore } from "@/store/state.store";
 
+/** States: read, create, change, reorder and delete them. */
 export const useProjectState = (): IStateStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useProjectState must be used within StoreProvider");

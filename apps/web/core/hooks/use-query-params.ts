@@ -11,6 +11,7 @@ type TParamsToAdd = {
   [key: string]: string;
 };
 
+/** The current address with some of its query parts added or removed. */
 export const useQueryParams = () => {
   // next navigation
   const searchParams = useSearchParams();

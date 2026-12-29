@@ -14,7 +14,6 @@ import type {
   TInboxDuplicateIssueDetails,
 } from "@plane/types";
 import { EInboxIssueStatus } from "@plane/types";
-// helpers
 // services
 import { InboxIssueService } from "@/services/inbox";
 import { IssueService } from "@/services/issue";
@@ -36,7 +35,6 @@ export interface IInboxIssueStore {
   updateInboxIssueDuplicateTo: (issueId: string) => Promise<void>; // connecting the inbox issue to the project existing issue
   updateInboxIssueSnoozeTill: (date: Date | undefined) => Promise<void>; // snooze the issue
   updateIssue: (issue: Partial<TIssue>) => Promise<void>; // updating the issue
-  updateProjectIssue: (issue: Partial<TIssue>) => Promise<void>; // updating the issue
   fetchIssueActivity: () => Promise<void>; // fetching the issue activity
 }
 
@@ -91,7 +89,6 @@ export class InboxIssueStore implements IInboxIssueStore {
       updateInboxIssueDuplicateTo: action,
       updateInboxIssueSnoozeTill: action,
       updateIssue: action,
-      updateProjectIssue: action,
       fetchIssueActivity: action,
     });
   }
@@ -225,40 +222,6 @@ export class InboxIssueStore implements IInboxIssueStore {
         set(this.issue, issueKey, issue[issueKey]);
       });
       await this.inboxIssueService.updateIssue(this.workspaceSlug, this.projectId, this.issue.id, issue);
-      // fetching activity
-      this.fetchIssueActivity();
-    } catch {
-      Object.keys(issue).forEach((key) => {
-        const issueKey = key as keyof TIssue;
-        set(this.issue, issueKey, inboxIssue[issueKey]);
-      });
-    }
-  };
-
-  updateProjectIssue = async (issue: Partial<TIssue>) => {
-    const inboxIssue = clone(this.issue);
-    try {
-      if (!this.issue.id) return;
-      Object.keys(issue).forEach((key) => {
-        const issueKey = key as keyof TIssue;
-        set(this.issue, issueKey, issue[issueKey]);
-      });
-      await this.issueService.patchIssue(this.workspaceSlug, this.projectId, this.issue.id, issue);
-      if (issue.cycle_id) {
-        await this.store.issue.issueDetail.addIssueToCycle(this.workspaceSlug, this.projectId, issue.cycle_id, [
-          this.issue.id,
-        ]);
-      }
-      if (issue.module_ids) {
-        await this.store.issue.issueDetail.changeModulesInIssue(
-          this.workspaceSlug,
-          this.projectId,
-          this.issue.id,
-          issue.module_ids,
-          []
-        );
-      }
-
       // fetching activity
       this.fetchIssueActivity();
     } catch {

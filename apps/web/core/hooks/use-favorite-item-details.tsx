@@ -11,15 +11,14 @@ import {
   FavoriteItemIcon,
   generateFavoriteItemLink,
 } from "@/components/workspace/sidebar/favorites/favorite-items/common";
-// helpers
 // hooks
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useModule } from "@/hooks/store/use-module";
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectView } from "@/hooks/store/use-project-view";
 import { EPageStoreType, usePage } from "@/hooks/store";
-import { useAdditionalFavoriteItemDetails } from "@/hooks/use-additional-favorite-item-details";
 
+/** A favorite's icon, name and address in the sidebar. */
 export const useFavoriteItemDetails = (workspaceSlug: string, favorite: IFavorite) => {
   const {
     entity_identifier: favoriteItemId,
@@ -32,8 +31,6 @@ export const useFavoriteItemDetails = (workspaceSlug: string, favorite: IFavorit
   const { getProjectById } = useProject();
   const { getCycleById } = useCycle();
   const { getModuleById } = useModule();
-  // additional details
-  const { getAdditionalFavoriteItemDetails } = useAdditionalFavoriteItemDetails();
   // derived values
   const pageDetail = usePage({
     pageId: favoriteItemId ?? "",
@@ -69,12 +66,9 @@ export const useFavoriteItemDetails = (workspaceSlug: string, favorite: IFavorit
       itemTitle = moduleDetail?.name ?? favoriteItemName;
       itemIcon = <FavoriteItemIcon type="module" />;
       break;
-    default: {
-      const additionalDetails = getAdditionalFavoriteItemDetails(workspaceSlug, favorite);
-      itemTitle = additionalDetails.itemTitle;
-      itemIcon = additionalDetails.itemIcon;
-      break;
-    }
+    default:
+      itemTitle = favoriteItemName;
+      itemIcon = <FavoriteItemIcon type={favoriteItemEntityType} logo={favoriteItemLogoProps} />;
   }
 
   return { itemIcon, itemTitle, itemLink };

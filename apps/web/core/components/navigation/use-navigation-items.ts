@@ -23,6 +23,7 @@ type UseNavigationItemsProps = {
   ) => boolean;
 };
 
+/** The project tabs this person can see. */
 export const useNavigationItems = ({
   workspaceSlug,
   projectId,

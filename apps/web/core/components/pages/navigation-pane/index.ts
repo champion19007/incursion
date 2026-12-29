@@ -7,7 +7,6 @@
 import { ORDERED_PAGE_NAVIGATION_TABS_LIST } from "@/components/pages/navigation-pane/tab-panels";
 
 export * from "./root";
-export * from "./types";
 
 export const PAGE_NAVIGATION_PANE_WIDTH = 340;
 

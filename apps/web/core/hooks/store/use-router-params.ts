@@ -9,6 +9,7 @@ import { useContext } from "react";
 import { StoreContext } from "@/lib/store-context";
 import type { IRouterStore } from "@/store/router.store";
 
+/** The workspace, project and other ids in the address. */
 export const useRouterParams = (): IRouterStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useRouterParams must be used within StoreProvider");

@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IUserProfileStore } from "@/store/user/profile.store";
 
+/** This person's theme and onboarding progress. */
 export const useUserProfile = (): IUserProfileStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useUserProfile must be used within StoreProvider");

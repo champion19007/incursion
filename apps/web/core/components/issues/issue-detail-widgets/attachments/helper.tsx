@@ -27,6 +27,7 @@ export type TAttachmentHelpers = {
   snapshot: TAttachmentSnapshot;
 };
 
+/** Adding and removing a work item's files, with a message for each result. */
 export const useAttachmentOperations = (
   workspaceSlug: string,
   projectId: string,

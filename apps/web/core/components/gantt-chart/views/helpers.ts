@@ -9,15 +9,6 @@ import { addDaysToDate, findTotalDaysInRange, getDate } from "@plane/utils";
 import { DEFAULT_BLOCK_WIDTH } from "../constants";
 
 /**
- * Generates Date by using Day, month and Year
- * @param day
- * @param month
- * @param year
- * @returns
- */
-export const generateDate = (day: number, month: number, year: number) => new Date(year, month, day);
-
-/**
  * Returns number of days in month
  * @param month
  * @param year
@@ -75,8 +66,6 @@ export const getDateFromPositionOnGantt = (position: number, chartData: ChartDat
 
   const newDate = addDaysToDate(chartData.data.startDate, numberOfDaysSinceStart);
 
-  if (!newDate) undefined;
-
   return newDate;
 };
 
@@ -117,6 +106,7 @@ export const getItemPositionWidth = (chartData: ChartDataType, itemData: IGanttB
   return { marginLeft: scrollPosition, width: scrollWidth };
 };
 
+/** How far from the left a date is on the timeline. */
 export const getPositionFromDate = (chartData: ChartDataType, date: string | Date, offsetWidth: number) => {
   const currDate = getDate(date);
 

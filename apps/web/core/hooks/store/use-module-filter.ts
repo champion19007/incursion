@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IModuleFilterStore } from "@/store/module_filter.store";
 
+/** The search, filters and order of the modules page. */
 export const useModuleFilter = (): IModuleFilterStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useModuleFilter must be used within StoreProvider");

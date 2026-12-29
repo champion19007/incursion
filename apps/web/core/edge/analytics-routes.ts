@@ -8,7 +8,8 @@
 
 import type { TRow } from "@plane/edge-sync";
 import { route, rows, type TEdgeContext, type TEdgeRequest } from "./router";
-import { OUT_OF_INTAKE, scope, type TScope } from "./routes";
+import { OUT_OF_INTAKE } from "./work-item-routes";
+import { scope, type TScope } from "./scope";
 import { EdgeHttpError, type TEdgeMember } from "./session";
 
 const ROLE = { ADMIN: 20, MEMBER: 15, GUEST: 5 } as const;

@@ -9,6 +9,7 @@ import { useContext } from "react";
 import { StoreContext } from "@/lib/store-context";
 import type { IEditorAssetStore } from "@/store/editor/asset.store";
 
+/** Files being uploaded in the editor, and how far along each is. */
 export const useEditorAsset = (): IEditorAssetStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useEditorAsset must be used within StoreProvider");

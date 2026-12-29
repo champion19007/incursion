@@ -233,6 +233,7 @@ function escapeHtml(value: string): string {
   );
 }
 
+/** A template as the HTML a new doc starts with. */
 export function renderPageTemplate(template: PageTemplate): string {
   return template.sections
     .map((section) => `<h2>${escapeHtml(section.heading)}</h2><p>${escapeHtml(section.prompt)}</p>`)

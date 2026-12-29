@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // mobx store
 import type { IWorkspaceNotificationStore } from "@/store/notifications/workspace-notifications.store";
 
+/** The inbox: its notifications, filters and unread counts. */
 export const useWorkspaceNotifications = (): IWorkspaceNotificationStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useWorkspaceNotifications must be used within StoreProvider");

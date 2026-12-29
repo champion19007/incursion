@@ -24,7 +24,6 @@ export interface IGlobalViewStore {
   getViewDetailsById: (viewId: string) => IWorkspaceView | null;
   // fetch actions
   fetchAllGlobalViews: (workspaceSlug: string) => Promise<IWorkspaceView[]>;
-  fetchGlobalViewDetails: (workspaceSlug: string, viewId: string) => Promise<IWorkspaceView>;
   // crud actions
   createGlobalView: (workspaceSlug: string, data: Partial<IWorkspaceView>) => Promise<IWorkspaceView>;
   updateGlobalView: (
@@ -52,7 +51,6 @@ export class GlobalViewStore implements IGlobalViewStore {
       currentWorkspaceViews: computed,
       // actions
       fetchAllGlobalViews: action,
-      fetchGlobalViewDetails: action,
       deleteGlobalView: action,
       updateGlobalView: action,
       createGlobalView: action,
@@ -120,18 +118,6 @@ export class GlobalViewStore implements IGlobalViewStore {
     });
 
   /**
-   * @description fetch view details for given viewId
-   * @param viewId
-   */
-  fetchGlobalViewDetails = async (workspaceSlug: string, viewId: string): Promise<IWorkspaceView> =>
-    await this.workspaceService.getViewDetails(workspaceSlug, viewId).then((response) => {
-      runInAction(() => {
-        set(this.globalViewMap, viewId, response);
-      });
-      return response;
-    });
-
-  /**
    * @description create new global view
    * @param workspaceSlug
    * @param data
@@ -194,10 +180,10 @@ export class GlobalViewStore implements IGlobalViewStore {
    * @param workspaceSlug
    * @param viewId
    */
-  deleteGlobalView = async (workspaceSlug: string, viewId: string): Promise<any> =>
-    await this.workspaceService.deleteView(workspaceSlug, viewId).then(() => {
-      runInAction(() => {
-        delete this.globalViewMap[viewId];
-      });
+  deleteGlobalView = async (workspaceSlug: string, viewId: string): Promise<void> => {
+    await this.workspaceService.deleteView(workspaceSlug, viewId);
+    runInAction(() => {
+      delete this.globalViewMap[viewId];
     });
+  };
 }

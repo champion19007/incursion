@@ -6,13 +6,13 @@
 
 import { useState, useRef, useEffect } from "react";
 import { observer } from "mobx-react";
+import { usePlatformOS } from "@plane/hooks";
 import { SearchIcon, CloseIcon } from "@plane/propel/icons";
 import type { TPageFilterProps, TPageFilters } from "@plane/types";
 // components
 import { FilterCreatedDate } from "@/components/common/filters/created-at";
 import { FilterCreatedBy } from "@/components/common/filters/created-by";
 import { FilterOption } from "@/components/issues/issue-layouts/filters";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type Props = {
   filters: TPageFilters;

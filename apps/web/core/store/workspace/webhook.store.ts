@@ -6,7 +6,6 @@
 
 // mobx
 import { action, observable, makeObservable, computed, runInAction } from "mobx";
-import { computedFn } from "mobx-utils";
 // types
 import type { IWebhook } from "@plane/types";
 // services
@@ -20,8 +19,6 @@ export interface IWebhookStore {
   webhookSecretKey: string | null;
   // computed
   currentWebhook: IWebhook | null;
-  // computed actions
-  getWebhookById: (webhookId: string) => IWebhook | null;
   // fetch actions
   fetchWebhooks: (workspaceSlug: string) => Promise<IWebhook[]>;
   fetchWebhookById: (workspaceSlug: string, webhookId: string) => Promise<IWebhook>;
@@ -85,23 +82,14 @@ export class WebhookStore implements IWebhookStore {
   }
 
   /**
-   * get webhook info from the object of webhooks in the store using webhook id
-   * @param webhookId
-   */
-  getWebhookById = computedFn((webhookId: string) => this.webhooks?.[webhookId] || null);
-
-  /**
    * fetch all the webhooks for a workspace
    * @param workspaceSlug
    */
   fetchWebhooks = async (workspaceSlug: string) =>
     await this.webhookService.fetchWebhooksList(workspaceSlug).then((response) => {
-      const webHookObject: { [webhookId: string]: IWebhook } = response.reduce((accumulator, currentWebhook) => {
-        if (currentWebhook && currentWebhook.id) {
-          return { ...accumulator, [currentWebhook.id]: currentWebhook };
-        }
-        return accumulator;
-      }, {});
+      const webHookObject: { [webhookId: string]: IWebhook } = Object.fromEntries(
+        response.filter((webhook) => webhook?.id).map((webhook) => [webhook.id, webhook])
+      );
       runInAction(() => {
         this.webhooks = webHookObject;
       });
@@ -164,14 +152,14 @@ export class WebhookStore implements IWebhookStore {
    * @param workspaceSlug
    * @param webhookId
    */
-  removeWebhook = async (workspaceSlug: string, webhookId: string) =>
-    await this.webhookService.deleteWebhook(workspaceSlug, webhookId).then(() => {
-      const _webhooks = this.webhooks ?? {};
-      delete _webhooks[webhookId];
-      runInAction(() => {
-        this.webhooks = _webhooks;
-      });
+  removeWebhook = async (workspaceSlug: string, webhookId: string) => {
+    await this.webhookService.deleteWebhook(workspaceSlug, webhookId);
+    const _webhooks = this.webhooks ?? {};
+    delete _webhooks[webhookId];
+    runInAction(() => {
+      this.webhooks = _webhooks;
     });
+  };
 
   /**
    * regenerate secret key for a webhook using webhook id

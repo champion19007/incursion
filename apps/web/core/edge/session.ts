@@ -147,6 +147,7 @@ const readOffline = (path: string): unknown => {
   }
 };
 
+/** Clears the answers kept for working offline, on sign-out. */
 export const forgetOfflineReplies = () => {
   try {
     for (const key of Object.keys(localStorage)) if (key.startsWith(OFFLINE_PREFIX)) localStorage.removeItem(key);

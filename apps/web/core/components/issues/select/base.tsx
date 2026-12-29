@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable jsx_a11y/click-events-have-key-events, jsx_a11y/no-noninteractive-element-interactions, jsx_a11y/no-static-element-interactions -- known gap: parts of this only work with a mouse, or have no name for a screen reader */
+
 import React, { useEffect, useRef, useState } from "react";
 import type { Placement } from "@popperjs/core";
 import { observer } from "mobx-react";
@@ -12,7 +14,7 @@ import { Component, Loader } from "lucide-react";
 import { Combobox } from "@headlessui/react";
 import { getRandomLabelColor } from "@plane/constants";
 // plane imports
-import { useOutsideClickDetector } from "@plane/hooks";
+import { useOutsideClickDetector, usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { CheckIcon, SearchIcon, LabelPropertyIcon } from "@plane/propel/icons";
 import type { IIssueLabel } from "@plane/types";
@@ -21,7 +23,6 @@ import { cn } from "@plane/utils";
 import { IssueLabelsList } from "@/components/ui/labels-list";
 // hooks
 import { useDropdownKeyDown } from "@/hooks/use-dropdown-key-down";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 export type TWorkItemLabelSelectBaseProps = {
   buttonClassName?: string;
@@ -46,7 +47,7 @@ export const WorkItemLabelSelectBase = observer(function WorkItemLabelSelectBase
     createLabelEnabled = false,
     disabled = false,
     getLabelById,
-    label,
+    label: buttonLabel,
     labelIds,
     onChange,
     onDropdownOpen,
@@ -73,7 +74,7 @@ export const WorkItemLabelSelectBase = observer(function WorkItemLabelSelectBase
     placement: placement ?? "bottom-start",
   });
   // derived values
-  const labelsList = labelIds.map((labelId) => getLabelById(labelId)).filter((label) => !!label);
+  const labelsList = labelIds.map((labelId) => getLabelById(labelId)).filter((l) => !!l);
   const filteredOptions =
     query === "" ? labelsList : labelsList?.filter((l) => l.name.toLowerCase().includes(query.toLowerCase()));
 
@@ -168,8 +169,8 @@ export const WorkItemLabelSelectBase = observer(function WorkItemLabelSelectBase
         className={cn("flex h-full cursor-pointer items-center gap-2 text-11", buttonContainerClassName)}
         onClick={handleOnClick}
       >
-        {label ? (
-          label
+        {buttonLabel ? (
+          buttonLabel
         ) : value && value.length > 0 ? (
           <span className={cn("flex h-full items-center justify-center gap-2 text-11", buttonClassName)}>
             <IssueLabelsList

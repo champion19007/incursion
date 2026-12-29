@@ -6,6 +6,7 @@
 
 import type { TIssueActivity } from "@plane/types";
 
+/** The sentence for a relation that was added or removed. */
 export const getRelationActivityContent = (activity: TIssueActivity | undefined): string | undefined => {
   if (!activity) return;
 

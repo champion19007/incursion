@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IModuleStore } from "@/store/module.store";
 
+/** Modules: read, create, change and delete them. */
 export const useModule = (): IModuleStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useModule must be used within StoreProvider");

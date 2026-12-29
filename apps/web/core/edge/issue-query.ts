@@ -157,6 +157,7 @@ const bucket = (items: TWorkItem[], groupBy: string | undefined) => {
   return groups;
 };
 
+/** Filters, sorts, groups and pages work items the way a list asked for them. */
 export const queryWorkItems = (all: TWorkItem[], params: TParams) => {
   const filters = parseFilters(params.filters);
   const withSubItems = params.sub_issue !== "false";

@@ -7,6 +7,7 @@
 import type { RefObject } from "react";
 import { observer } from "mobx-react";
 import { ETabIndices } from "@plane/constants";
+import { usePlatformOS } from "@plane/hooks";
 import type { EditorRefApi } from "@plane/editor";
 import { useTranslation } from "@plane/i18n";
 import type { TIssue } from "@plane/types";
@@ -18,7 +19,6 @@ import { RichTextEditor } from "@/components/editor/rich-text/editor";
 // hooks
 import { useEditorAsset } from "@/hooks/store/use-editor-asset";
 import { useProjectInbox } from "@/hooks/store/use-project-inbox";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 // services
 import { WorkspaceService } from "@/services/workspace.service";
 

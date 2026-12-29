@@ -337,7 +337,7 @@ route("DELETE", "/api/workspaces/:slug", async (_r, context, { slug }) => {
 });
 
 // The invite dialog: people with an account are added straight away; anyone else gets an email
-// invitation and joins when they sign up (apps/edge/src/index.ts).
+// invitation and joins when they sign up (apps/edge/src/routes/sign-in.ts).
 route("GET", "/api/workspaces/:slug/invitations", async (_r, context, { slug }) => {
   const workspace = (await context.api.workspaces()).find((w) => w.slug === slug);
   if (!workspace || workspace.role < 20) return [];

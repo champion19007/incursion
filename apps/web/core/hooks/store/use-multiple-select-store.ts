@@ -8,6 +8,7 @@ import { useContext } from "react";
 // store
 import { StoreContext } from "@/lib/store-context";
 
+/** The rows ticked in a list, for changing many at once. */
 export const useMultipleSelectStore = () => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useMultipleSelectStore must be used within StoreProvider");

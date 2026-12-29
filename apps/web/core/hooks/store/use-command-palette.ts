@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { ICommandPaletteStore } from "@/store/base-command-palette.store";
 
+/** Which create, delete and settings dialogs are open. */
 export const useCommandPalette = (): ICommandPaletteStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useCommandPalette must be used within StoreProvider");

@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IBasePowerKStore as IPowerKStore } from "@/store/base-power-k.store";
 
+/** The command menu (Ctrl+K): what it offers and whether it is open. */
 export const usePowerK = (): IPowerKStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("usePowerK must be used within StoreProvider");

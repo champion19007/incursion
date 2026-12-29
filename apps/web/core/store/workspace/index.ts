@@ -33,13 +33,11 @@ export interface IWorkspaceRootStore {
   workspaces: Record<string, IWorkspace>;
   // computed
   currentWorkspace: IWorkspace | null;
-  workspacesCreatedByCurrentUser: IWorkspace[] | null;
   navigationPreferencesMap: Record<string, IWorkspaceSidebarNavigation>;
   projectNavigationPreferencesMap: Record<string, IWorkspaceUserPropertiesResponse>;
   getWorkspaceRedirectionUrl: () => string;
   // computed actions
   getWorkspaceBySlug: (workspaceSlug: string) => IWorkspace | null;
-  getWorkspaceById: (workspaceId: string) => IWorkspace | null;
   // fetch actions
   fetchWorkspaces: () => Promise<IWorkspace[]>;
   // crud actions
@@ -64,7 +62,6 @@ export interface IWorkspaceRootStore {
     workspaceSlug: string,
     data: Partial<IWorkspaceUserPropertiesResponse>
   ) => Promise<void>;
-  mutateWorkspaceMembersActivity: (workspaceSlug: string) => Promise<void>;
   // sub-stores
   webhook: IWebhookStore;
   apiToken: IApiTokenStore;
@@ -96,10 +93,8 @@ export class BaseWorkspaceRootStore implements IWorkspaceRootStore {
       projectNavigationPreferencesMap: observable,
       // computed
       currentWorkspace: computed,
-      workspacesCreatedByCurrentUser: computed,
       // computed actions
       getWorkspaceBySlug: action,
-      getWorkspaceById: action,
       // actions
       fetchWorkspaces: action,
       createWorkspace: action,
@@ -154,28 +149,11 @@ export class BaseWorkspaceRootStore implements IWorkspaceRootStore {
   }
 
   /**
-   * computed value of all the workspaces created by the current logged in user
-   */
-  get workspacesCreatedByCurrentUser() {
-    if (!this.workspaces) return null;
-    const user = this.user.data;
-    if (!user) return null;
-    const userWorkspaces = Object.values(this.workspaces ?? {})?.filter((w) => w.created_by === user?.id);
-    return userWorkspaces || null;
-  }
-
-  /**
    * get workspace info from the array of workspaces in the store using workspace slug
    * @param workspaceSlug
    */
   getWorkspaceBySlug = (workspaceSlug: string) =>
-    Object.values(this.workspaces ?? {})?.find((w) => w.slug == workspaceSlug) || null;
-
-  /**
-   * get workspace info from the array of workspaces in the store using workspace id
-   * @param workspaceId
-   */
-  getWorkspaceById = (workspaceId: string) => this.workspaces?.[workspaceId] || null; // TODO: use undefined instead of null
+    Object.values(this.workspaces ?? {})?.find((w) => w.slug == workspaceSlug) || null; // TODO: use undefined instead of null
 
   /**
    * fetch user workspaces from API
@@ -386,14 +364,6 @@ export class BaseWorkspaceRootStore implements IWorkspaceRootStore {
       console.error("Failed to update project navigation preferences:", error);
       throw error;
     }
-  };
-
-  /**
-   * Mutate workspace members activity — no-op in CE
-   * @param workspaceSlug
-   */
-  mutateWorkspaceMembersActivity = async (_workspaceSlug: string): Promise<void> => {
-    // No-op in default/CE version
   };
 }
 

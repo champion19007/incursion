@@ -24,6 +24,7 @@ const ERRORS: Record<string, string> = {
   customer_not_found: "This customer was deleted.",
 };
 
+/** The address of this workspace's customers on the server. */
 export const customersPath = (workspaceSlug: string) =>
   `/api/workspaces/${encodeURIComponent(workspaceSlug)}/customers`;
 
@@ -40,6 +41,7 @@ export const customersApi = async <T = TCustomerData>(path: string, method = "GE
   return data as T;
 };
 
+/** Says that a change to a customer was not saved, and why. */
 export const showCustomerError = (error: unknown) =>
   setToast({ type: TOAST_TYPE.ERROR, title: "Not saved", message: (error as Error).message });
 

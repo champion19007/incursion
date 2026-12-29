@@ -14,6 +14,7 @@ import { usePowerKMiscellaneousCommands } from "./miscellaneous-commands";
 import { usePowerKNavigationCommands } from "./navigation/root";
 import { usePowerKPreferencesCommands } from "./preferences-commands";
 
+/** Every command in the command menu. */
 export const useProjectsAppPowerKCommands = (): TPowerKCommandConfig[] => {
   const navigationCommands = usePowerKNavigationCommands();
   const creationCommands = usePowerKCreationCommands();

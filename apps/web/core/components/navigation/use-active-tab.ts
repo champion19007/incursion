@@ -16,6 +16,7 @@ type UseActiveTabProps = {
   projectId: string;
 };
 
+/** Which project tab the current address belongs to. */
 export const useActiveTab = ({ navigationItems, pathname, workItemId, workItem, projectId }: UseActiveTabProps) => {
   // Check if a navigation item is active
   const isActive = useCallback(

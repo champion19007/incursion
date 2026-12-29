@@ -8,6 +8,7 @@ import { useRef } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { ChevronLeft, MoveDiagonal, MoveRight } from "lucide-react";
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { CenterPanelIcon, CopyLinkIcon, FullScreenPanelIcon, SidePanelIcon } from "@plane/propel/icons";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
@@ -21,7 +22,6 @@ import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 // local imports
 import { IssueSubscription } from "../issue-detail/subscription";
 import { WorkItemDetailQuickActions } from "../issue-layouts/quick-action-dropdowns";
@@ -60,7 +60,6 @@ export type PeekOverviewHeaderProps = {
   embedIssue: boolean;
   toggleDeleteIssueModal: (value: boolean) => void;
   toggleArchiveIssueModal: (value: boolean) => void;
-  toggleDuplicateIssueModal: (value: boolean) => void;
   toggleEditIssueModal: (value: boolean) => void;
   handleRestoreIssue: () => Promise<void>;
   isSubmitting: TNameDescriptionLoader;
@@ -79,7 +78,6 @@ export const IssuePeekOverviewHeader = observer(function IssuePeekOverviewHeader
     removeRoutePeekId,
     toggleDeleteIssueModal,
     toggleArchiveIssueModal,
-    toggleDuplicateIssueModal,
     toggleEditIssueModal,
     handleRestoreIssue,
     isSubmitting,
@@ -233,7 +231,6 @@ export const IssuePeekOverviewHeader = observer(function IssuePeekOverviewHeader
               readOnly={disabled}
               toggleDeleteIssueModal={toggleDeleteIssueModal}
               toggleArchiveIssueModal={toggleArchiveIssueModal}
-              toggleDuplicateIssueModal={toggleDuplicateIssueModal}
               toggleEditIssueModal={toggleEditIssueModal}
               isPeekMode
             />

@@ -35,7 +35,6 @@ export interface IIssueStoreActions {
 }
 
 export interface IIssueStore extends IIssueStoreActions {
-  getIsFetchingIssueDetails: (issueId: string | undefined) => boolean;
   // helper methods
   getIssueById: (issueId: string) => TIssue | undefined;
   getIssueIdByIdentifier: (issueIdentifier: string) => string | undefined;
@@ -66,12 +65,6 @@ export class IssueStore implements IIssueStore {
     this.draftWorkItemService = new WorkspaceDraftService();
   }
 
-  getIsFetchingIssueDetails = computedFn((issueId: string | undefined) => {
-    if (!issueId) return false;
-
-    return this.fetchingIssueDetails === issueId;
-  });
-
   // helper methods
   getIssueById = computedFn((issueId: string) => {
     if (!issueId) return undefined;
@@ -101,9 +94,9 @@ export class IssueStore implements IIssueStore {
     // store handlers from issue detail
     // parent
     if (issue && issue?.parent && issue?.parent?.id && issue?.parent?.project_id) {
-      this.issueService.retrieve(workspaceSlug, issue.parent.project_id, issue?.parent?.id).then((res) => {
-        this.rootIssueDetailStore.rootIssueStore.issues.addIssue([res]);
-      });
+      this.issueService
+        .retrieve(workspaceSlug, issue.parent.project_id, issue?.parent?.id)
+        .then((parent) => this.rootIssueDetailStore.rootIssueStore.issues.addIssue([parent]));
     }
     // assignees
     // labels
@@ -286,9 +279,9 @@ export class IssueStore implements IIssueStore {
 
     // handle parent issue if exists
     if (issue?.parent && issue?.parent?.id && issue?.parent?.project_id) {
-      this.issueService.retrieve(workspaceSlug, issue.parent.project_id, issue.parent.id).then((res) => {
-        this.rootIssueDetailStore.rootIssueStore.issues.addIssue([res]);
-      });
+      this.issueService
+        .retrieve(workspaceSlug, issue.parent.project_id, issue.parent.id)
+        .then((parent) => this.rootIssueDetailStore.rootIssueStore.issues.addIssue([parent]));
     }
 
     // add identifiers to map

@@ -9,7 +9,7 @@
 
 import { AUTOMATION_RULE_FIELDS, toAutomationRule } from "./mappers";
 import { notFound, one, route, rows, write } from "./router";
-import { bodyOf, fieldsFor, scope, type TScope } from "./routes";
+import { bodyOf, fieldsFor, scope, type TScope } from "./scope";
 import { EdgeHttpError } from "./session";
 
 const P = "/api/workspaces/:slug/projects/:projectId";

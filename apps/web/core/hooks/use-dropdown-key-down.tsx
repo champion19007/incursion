@@ -14,6 +14,7 @@ type TUseDropdownKeyDown = {
   ): (event: React.KeyboardEvent<HTMLElement>) => void;
 };
 
+/** Enter and Escape in a dropdown. */
 export const useDropdownKeyDown: TUseDropdownKeyDown = (onEnterKeyDown, onEscKeyDown, stopPropagation = true) => {
   const stopEventPropagation = useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {

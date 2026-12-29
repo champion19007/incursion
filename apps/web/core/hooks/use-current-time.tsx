@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from "react";
 
+/** The time now, updated every second. */
 export const useCurrentTime = () => {
   const [currentTime, setCurrentTime] = useState(() => new Date());
   useEffect(() => {

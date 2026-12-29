@@ -10,6 +10,7 @@ import { observer } from "mobx-react";
 import { CalendarCheck } from "lucide-react";
 // headless ui
 import { Tab } from "@headlessui/react";
+import { useLocalStorage } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { PriorityIcon } from "@plane/propel/icons";
 import { Tooltip } from "@plane/propel/tooltip";
@@ -28,7 +29,6 @@ import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifi
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useIntersectionObserver } from "@/hooks/use-intersection-observer";
-import useLocalStorage from "@/hooks/use-local-storage";
 import type { ActiveCycleIssueDetails } from "@/store/issue/cycle";
 
 const CYCLE_STAT_TAB_CLASS = ({ selected }: { selected: boolean }) =>

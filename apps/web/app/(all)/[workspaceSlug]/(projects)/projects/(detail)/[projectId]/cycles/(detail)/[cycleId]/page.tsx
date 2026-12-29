@@ -5,8 +5,8 @@
  */
 
 import { observer } from "mobx-react";
+import { useLocalStorage } from "@plane/hooks";
 import { cn } from "@plane/utils";
-// assets
 // components
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHead } from "@/components/core/page-title";
@@ -17,7 +17,6 @@ import { CycleLayoutRoot } from "@/components/issues/issue-layouts/roots/cycle-l
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useProject } from "@/hooks/store/use-project";
 import { useAppRouter } from "@/hooks/use-app-router";
-import useLocalStorage from "@/hooks/use-local-storage";
 import type { Route } from "./+types/page";
 
 function CycleDetailPage({ params }: Route.ComponentProps) {

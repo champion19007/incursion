@@ -11,7 +11,6 @@ import { getFileMetaDataForUpload, generateFileUploadPayload } from "@plane/serv
 import { EFileAssetType } from "@plane/types";
 import type { TFileEntityInfo, TFileSignedURLResponse } from "@plane/types";
 import { getAssetIdFromUrl } from "@plane/utils";
-// helpers
 // services
 import { isEdgeBackend } from "@/edge/config";
 import { APIService } from "@/services/api.service";
@@ -39,17 +38,6 @@ export interface UnSplashImageUrls {
   small: string;
   thumb: string;
   small_s3: string;
-}
-
-export enum TFileAssetType {
-  COMMENT_DESCRIPTION = "COMMENT_DESCRIPTION",
-  ISSUE_ATTACHMENT = "ISSUE_ATTACHMENT",
-  ISSUE_DESCRIPTION = "ISSUE_DESCRIPTION",
-  PAGE_DESCRIPTION = "PAGE_DESCRIPTION",
-  PROJECT_COVER = "PROJECT_COVER",
-  USER_AVATAR = "USER_AVATAR",
-  USER_COVER = "USER_COVER",
-  WORKSPACE_LOGO = "WORKSPACE_LOGO",
 }
 
 /** A clear message for a workspace upload the server refused (it answers with a code). */

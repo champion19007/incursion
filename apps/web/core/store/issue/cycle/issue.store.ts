@@ -25,8 +25,6 @@ import { BaseIssuesStore } from "../helpers/base-issues.store";
 import type { IIssueRootStore } from "../root.store";
 import type { ICycleIssuesFilter } from "./filter.store";
 
-export const ACTIVE_CYCLE_ISSUES = "ACTIVE_CYCLE_ISSUES";
-
 export interface ActiveCycleIssueDetails {
   issueIds: string[];
   issueCount: number;
@@ -84,7 +82,6 @@ export interface ICycleIssues extends IBaseIssuesStore {
     cycleId: string
   ) => Promise<TIssue | undefined>;
   removeBulkIssues: (workspaceSlug: string, projectId: string, issueIds: string[]) => Promise<void>;
-  archiveBulkIssues: (workspaceSlug: string, projectId: string, issueIds: string[]) => Promise<void>;
   bulkUpdateProperties: (workspaceSlug: string, projectId: string, data: TBulkOperationsPayload) => Promise<void>;
 
   transferIssuesFromCycle: (
@@ -421,9 +418,6 @@ export class CycleIssues extends BaseIssuesStore implements ICycleIssues {
 
     return response;
   };
-
-  // Using aliased names as they cannot be overridden in other stores
-  archiveBulkIssues = this.bulkArchiveIssues;
   updateIssue = this.issueUpdate;
   archiveIssue = this.issueArchive;
 }

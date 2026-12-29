@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-// An axios adapter that answers the UI's API calls in the browser (see routes.ts), so the
+// An axios adapter that answers the UI's API calls in the browser (see the *-routes.ts files), so the
 // existing services and MobX stores run unchanged on the edge backend.
 
 import {
@@ -14,64 +14,44 @@ import {
   type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from "axios";
-// Importing these modules registers their routes.
-// oxlint-disable-next-line import/no-unassigned-import
+// Importing a file adds its routes. A new *-routes.ts file goes in this list.
+// oxlint-disable import/no-unassigned-import
 import "./account-routes";
-// oxlint-disable-next-line import/no-unassigned-import
-import "./routes";
-// oxlint-disable-next-line import/no-unassigned-import
+import "./project-routes";
+import "./state-routes";
+import "./work-item-routes";
+import "./relation-routes";
+import "./attachment-routes";
+import "./reaction-routes";
+import "./follow-routes";
+import "./history-routes";
 import "./checklist-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./planning-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./analytics-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./profile-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./personal-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./archive-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./view-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./search-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./estimate-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./intake-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./page-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./favorite-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./notification-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./goal-routes";
-// oxlint-disable-next-line import/no-unassigned-import
-// oxlint-disable-next-line import/no-unassigned-import
 import "./cost-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./epic-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./status-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./portfolio-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./agile-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./agile-item-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./agile-pack-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./agile-integration-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./agile-report-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./agile-wiki-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./automation-routes";
-// oxlint-disable-next-line import/no-unassigned-import
 import "./recurrence-routes";
+// oxlint-enable import/no-unassigned-import
 import { match, type TEdgeContext, type TEdgeRequest } from "./router";
 import { EdgeHttpError } from "./session";
 

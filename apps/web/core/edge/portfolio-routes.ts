@@ -12,7 +12,7 @@
 import type { TRow } from "@plane/edge-sync";
 import { localToday, matches, page } from "./planning-tools";
 import { route, rows } from "./router";
-import { scope } from "./routes";
+import { scope } from "./scope";
 import { EdgeHttpError } from "./session";
 
 const MEMBER = 15;

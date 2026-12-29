@@ -73,6 +73,19 @@ describe("sync client", () => {
   beforeEach(() => vi.useRealTimers());
   afterEach(() => vi.useRealTimers());
 
+  it("sets a new copy up in one save to disk", async () => {
+    const db = await memoryDb();
+    const ran: string[] = [];
+    await setup({
+      exec: (query, ...bindings) => {
+        ran.push(query);
+        return db.exec(query, ...bindings);
+      },
+    });
+    expect(ran.filter((query) => /^(BEGIN|COMMIT)$/.test(query))).toEqual(["BEGIN", "COMMIT"]);
+    expect([ran.at(0), ran.at(-1)]).toEqual(["BEGIN", "COMMIT"]);
+  });
+
   it("says hello with its last seq and goes live", async () => {
     const t = await setup();
     const socket = await goLive(t);

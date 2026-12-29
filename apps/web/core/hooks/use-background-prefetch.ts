@@ -36,7 +36,7 @@ export const useBackgroundPrefetch = (workspaceSlug: string | undefined) => {
   const isLoaded = !!fetchStatus;
   useEffect(() => {
     if (!isLoaded) return;
-    const id = requestIdle(preloadPages, { timeout: 2000 });
+    const id = requestIdle(() => void preloadPages(), { timeout: 2000 });
     return () => cancelIdle(id);
   }, [isLoaded]);
 

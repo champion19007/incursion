@@ -66,21 +66,29 @@ export const AppRail = observer(function AppRail() {
       >
         <IncursionLogo width="22" height="22" aria-hidden="true" />
       </Link>
-      {places.map(({ label, href, icon: Icon, isActive, count = 0 }) => (
-        <Tooltip key={href} tooltipContent={label} position="right">
-          <Link
-            href={href}
-            aria-label={label}
-            aria-current={isActive ? "page" : undefined}
-            className={cn(RAIL_BUTTON, isActive && "bg-layer-transparent-selected text-primary")}
-          >
-            <Icon className="size-[18px]" />
-            <UnreadBadge count={count} className="ring-canvas absolute top-0.5 right-0.5 ring-2" />
-          </Link>
-        </Tooltip>
-      ))}
+      <div data-tour="places" className="flex flex-col gap-1">
+        {places.map(({ label, href, icon: Icon, isActive, count = 0 }) => (
+          <Tooltip key={href} tooltipContent={label} position="right">
+            <Link
+              href={href}
+              aria-label={label}
+              aria-current={isActive ? "page" : undefined}
+              className={cn(RAIL_BUTTON, isActive && "bg-layer-transparent-selected text-primary")}
+            >
+              <Icon className="size-[18px]" />
+              <UnreadBadge count={count} className="ring-canvas absolute top-0.5 right-0.5 ring-2" />
+            </Link>
+          </Tooltip>
+        ))}
+      </div>
       <Tooltip tooltipContent="Search" position="right">
-        <button type="button" aria-label="Search" onClick={() => togglePowerKModal(true)} className={RAIL_BUTTON}>
+        <button
+          type="button"
+          data-tour="search"
+          aria-label="Search"
+          onClick={() => togglePowerKModal(true)}
+          className={RAIL_BUTTON}
+        >
           <SearchIcon className="size-[18px]" />
         </button>
       </Tooltip>

@@ -19,6 +19,7 @@ import globalStyles from "@/styles/globals.css?url";
 import type { Route } from "./+types/root";
 import { AppLoader } from "@/components/common/app-loader";
 import { StartupIntro } from "@/components/common/startup-intro";
+import { WorkspaceIntro } from "@/components/common/workspace-intro";
 // lib
 import { isStaleAssetError, recoverFromStaleAsset } from "@/lib/stale-asset-error";
 // local
@@ -170,6 +171,7 @@ export default function Root() {
         </div>
       </div>
       <StartupIntro />
+      <WorkspaceIntro />
     </AppProvider>
   );
 }

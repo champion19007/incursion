@@ -12,8 +12,6 @@ import { download, generateCsv, mkConfig } from "export-to-csv";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import { SearchIcon } from "@plane/propel/icons";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { IWorkspaceBulkInviteFormData } from "@plane/types";
 import { cn } from "@plane/utils";
 // components
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
@@ -22,7 +20,7 @@ import { MemberListFiltersDropdown } from "@/components/project/dropdowns/filter
 import { WorkspaceMembersList } from "@/components/workspace/settings/members-list";
 import { SettingsHeading } from "@/components/settings/heading";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
-import { SendWorkspaceInvitationModal } from "@/components/workspace/members";
+import { InvitePeopleModal } from "@/components/workspace/invite/invite-people";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 import { useWorkspace } from "@/hooks/store/use-workspace";
@@ -40,13 +38,7 @@ const WorkspaceMembersSettingsPage = observer(function WorkspaceMembersSettingsP
   // store hooks
   const { workspaceUserInfo, allowPermissions } = useUserPermissions();
   const {
-    workspace: {
-      workspaceMemberIds,
-      inviteMembersToWorkspace,
-      filtersStore,
-      getFilteredWorkspaceMemberIds,
-      getWorkspaceMemberDetails,
-    },
+    workspace: { workspaceMemberIds, filtersStore, getFilteredWorkspaceMemberIds, getWorkspaceMemberDetails },
   } = useMember();
   const { currentWorkspace } = useWorkspace();
   const { t } = useTranslation();
@@ -58,38 +50,6 @@ const WorkspaceMembersSettingsPage = observer(function WorkspaceMembersSettingsP
     [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
     EUserPermissionsLevel.WORKSPACE
   );
-
-  const handleWorkspaceInvite = async (data: IWorkspaceBulkInviteFormData) => {
-    try {
-      const response = (await inviteMembersToWorkspace(workspaceSlug, data)) as unknown as
-        | { message?: string; email_not_sent?: boolean }
-        | undefined;
-
-      setInviteModal(false);
-
-      // On edge an invitation stands even when its email could not go out; say so, with the link to share.
-      setToast({
-        type: response?.email_not_sent ? TOAST_TYPE.WARNING : TOAST_TYPE.SUCCESS,
-        title: response?.email_not_sent ? "Invited, but not emailed" : "Success!",
-        message: response?.email_not_sent
-          ? (response.message ?? "")
-          : t("workspace_settings.settings.members.invitations_sent_successfully"),
-      });
-    } catch (error: unknown) {
-      let message = undefined;
-      if (error instanceof Error) {
-        const err = error as Error & { error?: string };
-        message = err.error;
-      }
-      setToast({
-        type: TOAST_TYPE.ERROR,
-        title: "Error!",
-        message: `${message ?? t("something_went_wrong_please_try_again")}`,
-      });
-
-      throw error;
-    }
-  };
 
   /** The members shown (role filter applied) as a spreadsheet, for admins: emails stay with admins. */
   const exportMembers = () => {
@@ -134,11 +94,7 @@ const WorkspaceMembersSettingsPage = observer(function WorkspaceMembersSettingsP
   return (
     <SettingsContentWrapper>
       <PageHead title={pageTitle} />
-      <SendWorkspaceInvitationModal
-        isOpen={inviteModal}
-        onClose={() => setInviteModal(false)}
-        onSubmit={handleWorkspaceInvite}
-      />
+      <InvitePeopleModal isOpen={inviteModal} onClose={() => setInviteModal(false)} />
       <section
         className={cn("size-full", {
           "opacity-60": !canPerformWorkspaceMemberActions,

@@ -52,7 +52,8 @@ const panelOf = (element: HTMLElement): HTMLElement | null => {
   return element.querySelector<HTMLElement>('[id^="headlessui-dialog-panel"], [data-dialog-panel]');
 };
 
-const reduced = () =>
+/** Asked for less motion, in the system or in Preferences. */
+export const isMotionReduced = () =>
   matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.reduceMotion === "true";
 
 const grow = (element: HTMLElement, batch: Set<HTMLElement>) => {
@@ -61,7 +62,7 @@ const grow = (element: HTMLElement, batch: Set<HTMLElement>) => {
   // Inside something growing in the same batch (a list in a dialog): it grows with its parent.
   for (const outer of batch) if (outer.contains(element)) return;
   batch.add(element);
-  if (!origin || performance.now() - origin.at > RECENT_MS || reduced()) return;
+  if (!origin || performance.now() - origin.at > RECENT_MS || isMotionReduced()) return;
   const from = origin;
   // Measure in the frame before the first paint: by then Popper has placed the panel (its first
   // update runs after this observer), and nothing has been drawn at full size yet.

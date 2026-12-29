@@ -4,21 +4,23 @@
  * See the LICENSE file for details.
  */
 
-import { useState } from "react";
+import { useEffect } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { useTranslation } from "@plane/i18n";
 import { Button, getButtonStyling } from "@plane/propel/button";
-import { IncursionLogo } from "@plane/propel/icons";
+import { IncursionLockup } from "@plane/propel/icons";
 import type { IWorkspace } from "@plane/types";
-// assets
 // components
 import { StatusPage } from "@/components/common/status-page";
+import { openNewWorkspace } from "@/components/common/workspace-intro";
+import { PageHead } from "@/components/core/page-title";
 import { CreateWorkspaceForm } from "@/components/workspace/create-workspace-form";
 // hooks
 import { useUser, useUserProfile } from "@/hooks/store/user";
 import { useInstance } from "@/hooks/store/use-instance";
 import { useAppRouter } from "@/hooks/use-app-router";
+import { preloadPages } from "@/lib/preload-pages";
 // wrappers
 import { AuthenticationWrapper } from "@/lib/wrappers/authentication-wrapper";
 
@@ -30,11 +32,6 @@ const CreateWorkspacePage = observer(function CreateWorkspacePage() {
   const { config } = useInstance();
   const { data: currentUser } = useUser();
   const { updateUserProfile } = useUserProfile();
-  // states
-  const [defaultValues, setDefaultValues] = useState<Pick<IWorkspace, "name" | "slug">>({
-    name: "",
-    slug: "",
-  });
   // derived values
   const isWorkspaceCreationDisabled = config?.is_workspace_creation_disabled ?? false;
 
@@ -50,8 +47,13 @@ const CreateWorkspacePage = observer(function CreateWorkspacePage() {
     return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
 
-  const onSubmit = async (workspace: IWorkspace) => {
-    await updateUserProfile({ last_workspace_id: workspace.id }).then(() => router.push(`/${workspace.slug}`));
+  // The app's own code loads while they type, so the new workspace opens without waiting for it.
+  useEffect(() => void preloadPages("/new/"), []);
+
+  const onCreated = (workspace: IWorkspace) => {
+    // Only remembers which workspace to open next time: nobody waits for it.
+    void updateUserProfile({ last_workspace_id: workspace.id });
+    openNewWorkspace(workspace);
   };
 
   if (isWorkspaceCreationDisabled)
@@ -74,32 +76,15 @@ const CreateWorkspacePage = observer(function CreateWorkspacePage() {
 
   return (
     <AuthenticationWrapper>
-      <div className="flex h-full flex-col gap-y-2 overflow-hidden bg-surface-1 sm:flex-row sm:gap-y-0">
-        <div className="relative h-1/6 flex-shrink-0 sm:w-2/12 md:w-3/12 lg:w-1/5">
-          <div className="absolute top-1/2 left-0 h-[0.5px] w-full -translate-y-1/2 border-b-[0.5px] border-subtle sm:top-0 sm:left-1/2 sm:h-screen sm:w-[0.5px] sm:-translate-x-1/2 sm:translate-y-0 sm:border-r-[0.5px] md:left-1/3" />
-          <Link
-            className="absolute top-1/2 left-5 grid -translate-y-1/2 place-items-center bg-surface-1 px-3 sm:top-12 sm:left-1/2 sm:-translate-x-1/2 sm:translate-y-0 sm:px-2 sm:py-5 md:left-1/3"
-            href="/"
-          >
-            <IncursionLogo className="h-9 w-auto text-primary" />
+      <PageHead title={`${t("workspace_creation.heading")} - Incursion`} />
+      <main className="relative flex h-full flex-col bg-surface-1 max-lg:pt-12">
+        <header className="absolute top-0 left-0 px-6 pt-6 sm:px-10">
+          <Link href="/" aria-label="Incursion" className="inline-block">
+            <IncursionLockup height={20} width={95} className="text-primary" />
           </Link>
-          <div className="absolute top-1/4 right-4 -translate-y-1/2 text-13 text-primary sm:fixed sm:top-12 sm:right-16 sm:translate-y-0 sm:py-5 sm:leading-9">
-            {currentUser?.email}
-          </div>
-        </div>
-        <div className="relative flex h-full justify-center px-8 pb-8 sm:w-10/12 sm:items-center sm:justify-start sm:p-0 sm:pr-[8.33%] md:w-9/12 lg:w-4/5">
-          <div className="w-full space-y-7 sm:space-y-10">
-            <h4 className="text-20 font-semibold">{t("workspace_creation.heading")}</h4>
-            <div className="sm:w-3/4 md:w-2/5">
-              <CreateWorkspaceForm
-                onSubmit={onSubmit}
-                defaultValues={defaultValues}
-                setDefaultValues={setDefaultValues}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+        </header>
+        <CreateWorkspaceForm onCreated={onCreated} />
+      </main>
     </AuthenticationWrapper>
   );
 });

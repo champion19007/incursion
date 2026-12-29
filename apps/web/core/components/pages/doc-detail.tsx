@@ -287,7 +287,8 @@ export const DocDetailView = observer(function DocDetailView({
   return (
     <>
       <PageHead title={name} />
-      <div className="flex h-full flex-col justify-between">
+      {/* The one page people may select and copy from: see "select-text" in styles/globals.css. */}
+      <div className="flex h-full flex-col justify-between select-text">
         <div className="relative flex h-full w-full flex-shrink-0 flex-col overflow-hidden">
           <PageRoot
             config={pageRootConfig}

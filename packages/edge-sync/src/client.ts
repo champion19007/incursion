@@ -98,7 +98,9 @@ export class SyncClient {
     this.sql = options.sql;
     this.newId = options.newId ?? (() => crypto.randomUUID());
     this.now = options.now ?? (() => Date.now());
-    ensureClientSchema(this.sql);
+    // One transaction, so one save to disk. Saved one by one, the 140 or so tables and indexes kept a
+    // new workspace's first screen waiting for seconds.
+    this.transaction(() => ensureClientSchema(this.sql));
   }
 
   // Public API

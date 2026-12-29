@@ -26,7 +26,13 @@ export const PhoneBarButton = observer(function PhoneBarButton() {
 
   if (!parent)
     return (
-      <button type="button" aria-label="Open menu" className={BAR_BUTTON} onClick={() => toggleSidebar(false)}>
+      <button
+        type="button"
+        data-tour="phone-menu"
+        aria-label="Open menu"
+        className={BAR_BUTTON}
+        onClick={() => toggleSidebar(false)}
+      >
         <Menu className="size-5" />
       </button>
     );

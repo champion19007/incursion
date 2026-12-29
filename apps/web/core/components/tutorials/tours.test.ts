@@ -23,4 +23,9 @@ describe("tours", () => {
     expect(new Set(TOURS.map((tour) => tour.id)).size).toBe(TOURS.length);
     for (const tour of TOURS) expect(tour.steps.length).toBeGreaterThan(0);
   });
+
+  it("shows each of the five layouts once in the work items tour", () => {
+    const layouts = TOURS.find((tour) => tour.id === "work-items")!.steps.flatMap(({ layout }) => layout ?? []);
+    expect(layouts).toEqual(["list", "kanban", "calendar", "spreadsheet", "gantt_chart"]);
+  });
 });

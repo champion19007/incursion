@@ -1,12 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
+import type { EIssueLayoutTypes } from "@plane/types";
+
 /**
  * The guided tours. A step points at an element marked `data-tour="<target>"`; a step without a
  * target (or whose element is not on the page) shows in the middle of the screen. `about` is what
  * the page's ? button says.
  */
-export type TTourStep = { target?: string; title: string; body: string };
+export type TTourStep = {
+  target?: string;
+  title: string;
+  body: string;
+  /** Left out when its target is not on the page. */
+  onlyIfShown?: boolean;
+  /** Shows the page in this layout while the step is up; the tour puts back the one it started with. */
+  layout?: `${EIssueLayoutTypes}`;
+};
 export type TTour = {
   id: string;
   name: string;
@@ -45,6 +55,17 @@ export const TOURS: TTour[] = [
         body: "A two-minute tour of where everything is. You can skip this tour, or skip all tutorials, at any step.",
       },
       {
+        target: "phone-menu",
+        onlyIfShown: true,
+        title: "Open the menu",
+        body: "Tap here to get to every place and project in the workspace.",
+      },
+      {
+        target: "places",
+        title: "The main pages",
+        body: "Home, your Inbox with mentions and assignments, Reviews for pull requests, Docs for pages, and the AI agent.",
+      },
+      {
         target: "sidebar-nav",
         title: "Your places",
         body: "Home is your day at a glance and Your work lists what is assigned to you. Views, Objectives, Reports and Automations work across every project.",
@@ -52,12 +73,12 @@ export const TOURS: TTour[] = [
       {
         target: "projects",
         title: "Projects",
-        body: "Each project holds its work items, cycles, modules, pages and more. Pin the ones you use most.",
+        body: "All work lives in a project. Click one to unfold its work items, cycles, views and whatever else it has switched on. Pin the ones you use most.",
       },
       {
         target: "create",
         title: "Create anything",
-        body: "This button creates what fits the page you are on. The arrow lists everything else: projects, cycles, modules, pages and views.",
+        body: "This button creates what fits the page you are on, and its arrow lists the rest: projects, cycles, pages and views. From the keyboard, C makes a work item.",
       },
       {
         target: "search",
@@ -65,14 +86,15 @@ export const TOURS: TTour[] = [
         body: "Find any work item, project or page, or run a command. Press Ctrl K (⌘K on a Mac) from anywhere.",
       },
       {
-        target: "inbox",
-        title: "Inbox",
-        body: "Mentions, assignments and replies on things you follow arrive here.",
-      },
-      {
         target: "help-button",
         title: "Help on every page",
         body: "The ? at the top right of each page explains it and replays its tour. Help › Restart tutorials starts them all again.",
+      },
+      {
+        target: "project-setup",
+        onlyIfShown: true,
+        title: "Start here",
+        body: "Answer three short questions and your first project is ready, with your work in it. A tour of its views follows when it opens.",
       },
       {
         title: "Learn by doing",
@@ -88,8 +110,38 @@ export const TOURS: TTour[] = [
     [
       {
         target: "layouts",
-        title: "Five ways to look",
-        body: "List, board, calendar, spreadsheet and timeline. Each list group and board column shows its work items, points and how many are done. On the board, drag a card to another column to change its state.",
+        title: "Change the view here",
+        body: "The same work items, five ways. Press Next to see each one: the page changes with you.",
+      },
+      {
+        target: "work",
+        layout: "list",
+        title: "List",
+        body: "Rows grouped by state, or by person, priority or label. Best for reading through and sorting work.",
+      },
+      {
+        target: "work",
+        layout: "kanban",
+        title: "Board",
+        body: "A column for each state. Drag a card to another column to move the work along.",
+      },
+      {
+        target: "work",
+        layout: "calendar",
+        title: "Calendar",
+        body: "Work items on the day they are due. Drag one to another day to change its date.",
+      },
+      {
+        target: "work",
+        layout: "spreadsheet",
+        title: "Table",
+        body: "Every detail in columns, for changing many work items quickly.",
+      },
+      {
+        target: "work",
+        layout: "gantt_chart",
+        title: "Timeline",
+        body: "Bars from start to due date, so you can see what overlaps.",
       },
       {
         target: "create",
@@ -146,7 +198,7 @@ export const TOURS: TTour[] = [
     "initiatives",
     "Objectives",
     /^\/initiatives\/?$/,
-    "Objectives are big goals that span projects. Each groups modules, has an owner and a target date, and gets regular health updates."
+    "Objectives are big goals that span projects. Each groups epics, has an owner and a target date, and gets regular health updates."
   ),
   pageTour(
     "epics",

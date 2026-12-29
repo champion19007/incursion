@@ -12,13 +12,11 @@ import { Blocks, ChevronsUpDown, Keyboard, LogOut, Settings, ToggleRight, UserPl
 import { EUserPermissions, EUserPermissionsLevel, WORKSPACE_SETTINGS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { IWorkspaceBulkInviteFormData } from "@plane/types";
 import { Avatar, CustomMenu } from "@plane/ui";
 import { cn, getFileURL, joinUrlPath } from "@plane/utils";
 // components
-import { SendWorkspaceInvitationModal } from "@/components/workspace/members";
+import { InvitePeopleModal } from "@/components/workspace/invite/invite-people";
 // hooks
-import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
 import { usePowerK } from "@/hooks/store/use-power-k";
 import { useUser, useUserPermissions, useUserProfile } from "@/hooks/store/user";
@@ -43,9 +41,6 @@ export const AccountMenu = observer(function AccountMenu({ variant }: { variant:
   const { allowPermissions } = useUserPermissions();
   const { joinedProjectIds } = useProject();
   const { toggleShortcutsListModal } = usePowerK();
-  const {
-    workspace: { inviteMembersToWorkspace },
-  } = useMember();
   const { theme, setTheme } = useTheme();
   // derived values
   const canSee = (access: Parameters<typeof allowPermissions>[0]) =>
@@ -62,30 +57,6 @@ export const AccountMenu = observer(function AccountMenu({ variant }: { variant:
     updateUserTheme({ theme: value }).catch(() =>
       setToast({ type: TOAST_TYPE.ERROR, title: "Theme not saved", message: "Please try again." })
     );
-  };
-
-  // Same outcome as Settings > Members: an invitation stands even when its email could not go out.
-  const invite = async (data: IWorkspaceBulkInviteFormData) => {
-    try {
-      const response = (await inviteMembersToWorkspace(slug, data)) as unknown as
-        | { message?: string; email_not_sent?: boolean }
-        | undefined;
-      setIsInviteOpen(false);
-      setToast({
-        type: response?.email_not_sent ? TOAST_TYPE.WARNING : TOAST_TYPE.SUCCESS,
-        title: response?.email_not_sent ? "Invited, but not emailed" : "Success!",
-        message: response?.email_not_sent
-          ? (response.message ?? "")
-          : t("workspace_settings.settings.members.invitations_sent_successfully"),
-      });
-    } catch (error) {
-      setToast({
-        type: TOAST_TYPE.ERROR,
-        title: "Error!",
-        message: (error as { error?: string })?.error ?? t("something_went_wrong_please_try_again"),
-      });
-      throw error;
-    }
   };
 
   const handleSignOut = () =>
@@ -108,9 +79,7 @@ export const AccountMenu = observer(function AccountMenu({ variant }: { variant:
 
   return (
     <>
-      {canInvite && (
-        <SendWorkspaceInvitationModal isOpen={isInviteOpen} onClose={() => setIsInviteOpen(false)} onSubmit={invite} />
-      )}
+      {canInvite && <InvitePeopleModal isOpen={isInviteOpen} onClose={() => setIsInviteOpen(false)} />}
       <CustomMenu
         className={cn({ "w-full": variant === "chip" })}
         customButtonClassName={cn({ "w-full": variant === "chip" })}
@@ -160,7 +129,7 @@ export const AccountMenu = observer(function AccountMenu({ variant }: { variant:
           {canSee(WORKSPACE_SETTINGS.integrations.access) && (
             <CustomMenu.MenuItem
               className={ITEM}
-              onClick={() => router.push(`/${joinUrlPath(slug, WORKSPACE_SETTINGS.integrations.href)}/`)}
+              onClick={() => router.push(joinUrlPath(slug, WORKSPACE_SETTINGS.integrations.href))}
             >
               <Blocks className="size-3.5 shrink-0" />
               Integrations
@@ -169,7 +138,7 @@ export const AccountMenu = observer(function AccountMenu({ variant }: { variant:
           {canInvite && (
             <CustomMenu.MenuItem className={ITEM} onClick={() => setIsInviteOpen(true)}>
               <UserPlus className="size-3.5 shrink-0" />
-              Invite members
+              Invite people
             </CustomMenu.MenuItem>
           )}
         </div>

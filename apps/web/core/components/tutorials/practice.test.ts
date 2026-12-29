@@ -9,12 +9,11 @@ const deps = (projects: { id: string; name: string; identifier: string }[] = [])
   createProject: vi.fn(async () => ({ id: "new" })),
   createWorkItem: vi.fn(async (_projectId: string, data: { name: string }) => ({ id: `id-${data.name}` })),
   createCycle: vi.fn(async () => ({})),
-  createModule: vi.fn(async () => ({})),
   now: () => Date.parse("2026-11-29T10:00:00Z"),
 });
 
 describe("practice project", () => {
-  it("creates the project with its sample work, a two-week cycle and a module", async () => {
+  it("creates the project with its sample work and a two-week cycle", async () => {
     const d = deps();
     expect(await createPracticeProject(d)).toBe("new");
     expect(d.createProject).toHaveBeenCalledWith(
@@ -34,7 +33,6 @@ describe("practice project", () => {
       start_date: "2026-11-29",
       end_date: "2026-12-12",
     });
-    expect(d.createModule).toHaveBeenCalledOnce();
   });
 
   it("reuses an existing practice project, and avoids a taken identifier", async () => {

@@ -16,7 +16,6 @@ import { cn } from "@plane/utils";
 // hooks
 import { place } from "@/components/common/arrange";
 import { ArrangeDialog } from "@/components/common/arrange-box";
-import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useHome } from "@/hooks/store/use-home";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
@@ -28,7 +27,7 @@ import { MyOpenWorkPanel, UpcomingDuePanel } from "./my-work/root";
 import { HOME_CARD } from "./my-work/shared";
 import { DEFAULT_HOME, HOME_AREAS, HOME_PANELS, readHome, saveHome, type THomePanel } from "./panels";
 import { PageHelp } from "@/components/tutorials/page-help";
-import { startPractice } from "@/components/tutorials/tutorial-host";
+import { ProjectSetup } from "./project-setup";
 import { UserGreetingsView } from "./user-greetings";
 import { RecentActivityWidget } from "./widgets";
 import { DashboardQuickLinks } from "./widgets/links";
@@ -74,34 +73,13 @@ function EmailSetupBanner() {
   );
 }
 
-/** A workspace with no projects yet: every panel would be empty, so Home offers the first step. */
-function FirstProject() {
-  const { toggleCreateProjectModal } = useCommandPalette();
-  return (
-    <section className="flex flex-1 flex-col items-center justify-center gap-4 rounded-lg border border-subtle bg-surface-1 px-6 py-16 text-center">
-      <h2 className="text-20 font-semibold text-primary">Create your first project</h2>
-      <p className="max-w-md text-14 text-secondary">
-        A project holds your work items, cycles and pages. Start one, or look around a practice project filled with
-        sample work first.
-      </p>
-      <div className="flex flex-wrap justify-center gap-3">
-        <Button variant="primary" size="lg" onClick={() => toggleCreateProjectModal(true)}>
-          Create a project
-        </Button>
-        <Button variant="secondary" size="lg" onClick={() => startPractice()}>
-          Try a practice project
-        </Button>
-      </div>
-    </section>
-  );
-}
-
 /** Home, with the panels the person chose. */
 const HomePanels = observer(function HomePanels({ workspaceSlug, user }: { workspaceSlug: string; user: IUser }) {
   const [shown, setShown] = useState(() => readHome(workspaceSlug));
   const { showWidgetSettings, toggleWidgetSettings } = useHome();
   const { joinedProjectIds, fetchStatus } = useProject();
-  const noProjects = Boolean(fetchStatus) && joinedProjectIds.length === 0;
+  const [isSettingUp, setIsSettingUp] = useState(false);
+  const noProjects = isSettingUp || (Boolean(fetchStatus) && joinedProjectIds.length === 0);
 
   const arrange = (next: THomePanel[][]) => {
     setShown(next);
@@ -170,7 +148,7 @@ const HomePanels = observer(function HomePanels({ workspaceSlug, user }: { works
       </div>
       <EmailSetupBanner />
       {noProjects ? (
-        <FirstProject />
+        <ProjectSetup workspaceSlug={workspaceSlug} onWorking={setIsSettingUp} />
       ) : shown.every((area) => area.length === 0) ? (
         <p className="py-16 text-center text-13 text-tertiary">No panels shown. Use Customize to choose some.</p>
       ) : (

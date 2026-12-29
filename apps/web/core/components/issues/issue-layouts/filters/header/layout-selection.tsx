@@ -36,6 +36,7 @@ export function LayoutSelection(props: Props) {
         <Tooltip key={layout.key} tooltipContent={t(layout.i18n_title)} isMobile={isMobile}>
           <button
             type="button"
+            data-tour={`layout-${layout.key}`}
             aria-label={t(layout.i18n_title)}
             aria-pressed={selectedLayout === layout.key}
             className={cn(

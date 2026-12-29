@@ -11,12 +11,14 @@ export class HttpError extends Error {
   }
 }
 
+/** A JSON response. */
 export const json = (data: unknown, init: ResponseInit = {}) =>
   new Response(JSON.stringify(data), {
     ...init,
     headers: { "content-type": "application/json; charset=utf-8", ...init.headers },
   });
 
+/** The response for a thrown error. An unexpected one is logged and its message kept from the caller. */
 export const errorResponse = (error: unknown) => {
   if (error instanceof HttpError) return json({ error: error.code, message: error.message }, { status: error.status });
   console.error(error);
@@ -40,6 +42,7 @@ export const readBody = async (request: Request, maxBytes: number): Promise<Arra
   return new Blob(chunks).arrayBuffer();
 };
 
+/** The JSON object in a request's body; refused when it is something else or too large. */
 export const readJson = async <T>(request: Request, maxBytes = MAX_JSON_BYTES): Promise<T> => {
   if (!request.headers.get("content-type")?.includes("application/json")) {
     throw new HttpError(415, "json_required");
@@ -57,6 +60,7 @@ export const readJson = async <T>(request: Request, maxBytes = MAX_JSON_BYTES): 
 
 export const SESSION_COOKIE = "qq_session";
 
+/** One cookie's value. */
 export const getCookie = (request: Request, name: string): string | undefined => {
   const header = request.headers.get("cookie") ?? "";
   for (const part of header.split(";")) {
@@ -96,6 +100,7 @@ export const assertSameOrigin = (request: Request, appOrigin: string) => {
 };
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,63}$/;
+/** An email address in the form it is stored in; refused when it is not one. */
 export const normaliseEmail = (value: unknown): string => {
   const email = typeof value === "string" ? value.trim().toLowerCase() : "";
   if (!EMAIL.test(email)) throw new HttpError(400, "invalid_email");
@@ -103,6 +108,7 @@ export const normaliseEmail = (value: unknown): string => {
 };
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])$/;
+/** A workspace's address name in the form it is stored in; refused when it is not one. */
 export const normaliseSlug = (value: unknown): string => {
   const slug = typeof value === "string" ? value.trim().toLowerCase() : "";
   if (!SLUG.test(slug)) throw new HttpError(400, "invalid_slug");

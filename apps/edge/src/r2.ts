@@ -100,6 +100,7 @@ export const presignUpload = async (
   };
 };
 
+/** A short-lived link that downloads one of this workspace's files. */
 export const presignDownload = async (env: Env, input: { workspaceId: string; key: unknown }) => {
   const key = typeof input.key === "string" ? input.key : "";
   if (!key.startsWith(workspacePrefix(input.workspaceId)) || key.includes("..")) {

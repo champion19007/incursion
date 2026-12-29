@@ -33,6 +33,7 @@ const readNames = async (address: string, field: string, token: string, fetcher:
   return names;
 };
 
+/** The GitHub page that asks to read someone's repositories. */
 export const githubRepositoriesUrl = (client: TGitHubClient, appOrigin: string, state: string) =>
   githubAuthUrl(client, appOrigin, state, "repo");
 
@@ -60,6 +61,7 @@ const withGithubAccess = async <T>(
   }
 };
 
+/** The repositories of the person who just approved, to choose which to connect. */
 export const githubRepositories = (
   client: TGitHubClient,
   appOrigin: string,
@@ -109,9 +111,11 @@ export const addGithubWebhook = (
     return response.status;
   });
 
+/** The GitLab page that asks to read someone's repositories. */
 export const gitlabRepositoriesUrl = (client: TGitLabClient, appOrigin: string, state: string) =>
   gitlabAuthUrl(client, appOrigin, state, "read_api");
 
+/** The projects of the person who just approved, to choose which to connect. */
 export const gitlabRepositories = async (
   client: TGitLabClient,
   appOrigin: string,

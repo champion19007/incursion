@@ -83,9 +83,11 @@ const keyring = (current: string | undefined, previous: string | undefined, use:
   return Promise.all([pair(current, use, name), ...(previous ? [pair(previous, use, `${name}_PREVIOUS`)] : [])]);
 };
 
+/** The keys that sign session tokens and webhooks: the current one, then the previous. */
 export const signingKeys = (env: TKeyEnv) =>
   keyring(env.RSA_SIGNING_KEY, env.RSA_SIGNING_KEY_PREVIOUS, "sign", "RSA_SIGNING_KEY");
 
+/** The keys that protect stored secrets: the current one, then the previous. */
 export const sealingKeys = (env: TKeyEnv) =>
   keyring(env.RSA_SEALING_KEY, env.RSA_SEALING_KEY_PREVIOUS, "seal", "RSA_SEALING_KEY");
 

@@ -16,6 +16,7 @@ export const MAX_ALERTS_PER_DAY = 10;
 const GRAPHQL_URL = "https://api.cloudflare.com/client/v4/graphql";
 
 export type TOpsDeps = { fetch: typeof fetch; now: () => Date; mailer?: TMailer };
+/** The real network and clock. Tests pass their own. */
 export const defaultDeps = (): TOpsDeps => ({ fetch: (input, init) => fetch(input, init), now: () => new Date() });
 
 export type TAlertResult = "sent" | "duplicate" | "daily_cap" | "not_configured";

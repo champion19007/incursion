@@ -34,6 +34,7 @@ const RESEND_URL = "https://api.resend.com/emails";
 /** The connected Gmail account and a fresh access token for it, or null when none is connected. */
 export type TGmailAccess = () => Promise<{ email: string; accessToken: string } | null>;
 
+/** The function that sends mail the way this server is set up to (MAIL_MODE). */
 export const createMailer = (
   config: TMailConfig,
   capture: (mail: TMail) => void,

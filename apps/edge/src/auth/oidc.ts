@@ -17,6 +17,7 @@ const b64url = (bytes: Uint8Array) => {
   return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 };
 
+/** A random value for the state, nonce and verifier of a sign-in. */
 export const randomToken = (size = 32) => b64url(crypto.getRandomValues(new Uint8Array(size)));
 
 /** PKCE (RFC 7636, S256): the challenge sent now for the verifier sent with the code. */
@@ -26,6 +27,7 @@ export const pkceChallenge = async (verifier: string) =>
 /** "https://acme.okta.com/" and "https://acme.okta.com" are the same issuer. */
 export const normaliseIssuer = (issuer: string) => issuer.trim().replace(/\/+$/, "");
 
+/** Whether this can be a sign-in provider's address: https, with no query or fragment. */
 export const isIssuer = (value: string) => {
   try {
     const url = new URL(value);
@@ -54,6 +56,7 @@ export const discover = async (issuer: string, fetcher: typeof fetch = fetch): P
   };
 };
 
+/** The provider's page that asks for approval. */
 export const authorizeUrl = (
   provider: TOidcProvider,
   input: { clientId: string; redirectUri: string; state: string; nonce: string; challenge: string; loginHint: string }

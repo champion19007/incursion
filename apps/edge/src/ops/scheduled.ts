@@ -43,6 +43,7 @@ export const recountR2 = async (env: Env) => {
   return { bytes, objects };
 };
 
+/** The hourly work: usage and errors every hour, the restore test and storage recount once a day. */
 export const runScheduled = async (env: Env, deps: TOpsDeps) => {
   const tasks: [string, () => Promise<unknown>][] = [
     ["usage", () => checkUsage(env, deps)],

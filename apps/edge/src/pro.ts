@@ -35,9 +35,11 @@ export type TProService = {
   refusal(workspaceId: string, person: TPerson): Promise<"ip_not_allowed" | "two_factor_setup_required" | null>;
 };
 
+/** Whether this workspace's plan includes a feature. Never, on a server without the Pro service. */
 export const hasPro = async (env: Env, workspaceId: string, feature: TProFeature) =>
   env.PRO !== undefined && (await env.PRO.features(workspaceId)).includes(feature);
 
+/** Refuses the request unless this workspace's plan includes the feature. */
 export const requirePro = async (env: Env, workspaceId: string, feature: TProFeature) => {
   if (!env.PRO) throw new HttpError(404, "not_found");
   if (!(await hasPro(env, workspaceId, feature))) throw new HttpError(402, "license_required");

@@ -54,8 +54,8 @@ import {
 } from "./rows";
 import type { TEntity, TOperation, TOpType, TRow } from "./types";
 
-export { applyCommitted, TABLE, type TSqlLike };
-export { projectRole, Rejection, rowOf, workspaceRole, type TPrepared };
+export { applyCommitted, type TSqlLike };
+export { projectRole, Rejection, rowOf, type TPrepared };
 export type { TRow };
 import {
   color,

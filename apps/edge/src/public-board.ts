@@ -45,6 +45,7 @@ type TDirectoryEntry = {
   likes: number;
 };
 
+/** Text made safe to put in a page. */
 export const escapeHtml = (value: string) =>
   value
     .replaceAll("&", "&amp;")
@@ -142,7 +143,7 @@ export const renderBoard = (board: TBoard, likes = 0, notice = "") => {
 ${board.project.description ? `<p class="desc">${escapeHtml(board.project.description)}</p>` : ""}
 <p>${board.items.length} work items · read-only</p>
 <div class="bar">
-  <form method="post" action="/spaces/like/${anchor}"><button type="submit" title="Sign in to like this project">♥ Like · ${likes}</button></form>
+  <form method="post" action="/spaces/like/${anchor}"><button type="submit" title="Sign in to like this project">Like · ${likes}</button></form>
   ${board.lookingForPeople ? `<span class="pill looking">Looking for people: ${escapeHtml(board.lookingForPeople)}</span>` : ""}
 </div>
 ${NOTICES[notice] ? `<p class="notice" role="status">${escapeHtml(NOTICES[notice])}</p>` : ""}`;
@@ -209,7 +210,7 @@ export const renderDiscover = (entries: TDirectoryEntry[], search: string, sort:
       (entry) => `<li class="card"><a href="/spaces/issues/${encodeURIComponent(entry.anchor)}">
   <div class="name"><strong>${escapeHtml(entry.name)}</strong>${entry.featured ? ' <span class="pill">Featured</span>' : ""}</div>
   ${entry.description ? `<div class="desc key">${escapeHtml(entry.description)}</div>` : ""}
-  <div class="meta"><span>♥ ${entry.likes}</span><span>${entry.activity} updates in 30 days</span>
+  <div class="meta"><span>${entry.likes} ${entry.likes === 1 ? "like" : "likes"}</span><span>${entry.activity} updates in 30 days</span>
   ${entry.lookingForPeople ? `<span class="label looking">Looking for people${entry.lookingNote ? `: ${escapeHtml(entry.lookingNote)}` : ""}</span>` : ""}</div>
 </a></li>`
     )

@@ -46,8 +46,10 @@ const INSTRUCTIONS =
 /** Tools change only with a release, and are the same for everyone. */
 const CACHE = { ttlMs: 3_600_000, cacheScope: "public" };
 
+/** Whether a tool only reads. Their names all start with list_ or get_. */
 export const isRead = (tool: Pick<TMcpTool, "name">) => /^(list|get)_/.test(tool.name);
 
+/** A tool as MCP apps see it in the list. */
 export const listed = (tool: TMcpTool) => {
   const title = tool.name.replaceAll("_", " ");
   return {

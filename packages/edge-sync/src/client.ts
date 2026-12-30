@@ -535,6 +535,7 @@ export class SyncClient {
         };
       }
       case "work_item_subscription":
+      case "reaction":
       case "vote": {
         const projectId = this.sql
           .exec("SELECT project_id FROM work_items WHERE id = ?", fields.work_item_id)

@@ -154,6 +154,24 @@ describe("sync client", () => {
     ]);
   });
 
+  it("shows a new reaction at once, as its maker's, on a work item and on a comment", async () => {
+    const t = await setup();
+    const socket = await goLive(t);
+    await seed(t, socket);
+
+    t.client.mutate("work_item", "create", "item-0001", { project_id: PROJECT, name: "Task" });
+    t.client.mutate("reaction", "create", "reaction-0001", { work_item_id: "item-0001", reaction: "128077" });
+    t.client.mutate("reaction", "create", "reaction-0002", {
+      work_item_id: "item-0001",
+      comment_id: "comment-0001",
+      reaction: "127881",
+    });
+    expect(t.client.query("SELECT id, project_id, comment_id, user_id FROM reactions ORDER BY id")).toEqual([
+      { id: "reaction-0001", project_id: PROJECT, comment_id: null, user_id: USER },
+      { id: "reaction-0002", project_id: PROJECT, comment_id: "comment-0001", user_id: USER },
+    ]);
+  });
+
   it("shows a new favourite at once, as its maker's", async () => {
     const t = await setup();
     await goLive(t);

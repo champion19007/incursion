@@ -7,14 +7,10 @@
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { useTranslation } from "@plane/i18n";
-// ui
 import { Button, getButtonStyling } from "@plane/propel/button";
 import { Logo } from "@plane/propel/emoji-icon-picker";
-import { Row } from "@plane/ui";
-// components
-// hooks
 import { useProject } from "@/hooks/store/use-project";
-import { ProjectFeaturesList } from "@/components/project/settings/features-list";
+import { ProjectFeatures } from "@/components/project/settings/features";
 
 type Props = {
   workspaceSlug: string;
@@ -34,30 +30,27 @@ export const ProjectFeatureUpdate = observer(function ProjectFeatureUpdate(props
 
   return (
     <>
-      <Row className="py-6">
-        <ProjectFeaturesList workspaceSlug={workspaceSlug} projectId={projectId} isAdmin />
-      </Row>
-      <div className="mt-4 flex items-center justify-between gap-2 border-t border-subtle px-6 py-4">
-        <div className="flex gap-1 text-13 font-medium text-tertiary">
-          {t("congrats")}
-          <Logo logo={currentProjectDetails.logo_props} /> <p className="break-all">{currentProjectDetails.name}</p>{" "}
-          {t("created").toLowerCase()}.
-        </div>
-        <div className="flex gap-2">
-          {/* eslint-disable-next-line jsx-a11y/tabindex-no-positive */}
-          <Button variant="secondary" size="lg" onClick={onClose} tabIndex={1}>
-            {t("close")}
-          </Button>
-          <Link
-            href={`/${workspaceSlug}/projects/${projectId}/issues`}
-            onClick={onClose}
-            className={getButtonStyling("primary", "lg")}
-            // oxlint-disable-next-line jsx-a11y/tabindex-no-positive
-            tabIndex={2}
-          >
-            {t("open_project")}
-          </Link>
-        </div>
+      <div className="vertical-scrollbar scrollbar-sm max-h-[65vh] overflow-y-auto px-6 py-6">
+        <h2 className="flex items-center gap-2 text-18 font-semibold text-primary">
+          <Logo logo={currentProjectDetails.logo_props} size={20} />
+          <span className="break-all">{currentProjectDetails.name}</span>
+        </h2>
+        <p className="mt-1 text-13 text-secondary">
+          Your project is ready. Turn on what it needs now, or change this later in its settings.
+        </p>
+        <ProjectFeatures workspaceSlug={workspaceSlug} projectId={projectId} />
+      </div>
+      <div className="flex justify-end gap-2 border-t border-subtle px-6 py-4">
+        <Button variant="secondary" size="lg" onClick={onClose}>
+          {t("close")}
+        </Button>
+        <Link
+          href={`/${workspaceSlug}/projects/${projectId}/issues`}
+          onClick={onClose}
+          className={getButtonStyling("primary", "lg")}
+        >
+          {t("open_project")}
+        </Link>
       </div>
     </>
   );

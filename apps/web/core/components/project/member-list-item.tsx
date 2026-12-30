@@ -4,90 +4,152 @@
  * See the LICENSE file for details.
  */
 
+import { useState } from "react";
 import { observer } from "mobx-react";
+import { EUserPermissions, EUserPermissionsLevel, ROLE } from "@plane/constants";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import type { IWorkspaceMember } from "@plane/types";
 import { Table } from "@plane/ui";
+import { renderFormattedDate } from "@plane/utils";
+// components
+import { MemberActions, MemberName, MemberRole } from "@/components/common/member-cells";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
 import { useIsPhone } from "@/hooks/use-is-phone";
-import { useProjectColumns } from "@/components/projects/settings/useProjectColumns";
 // store
 import type { IProjectMemberDetails } from "@/store/member/project/base-project-member.store";
+import type { IMemberFilters } from "@/store/member/utils";
 // local imports
 import { ConfirmProjectMemberRemove } from "./confirm-project-member-remove";
+import { MemberHeaderColumn } from "./member-header-column";
 
-type Props = {
-  memberDetails: (IProjectMemberDetails | null)[];
-  projectId: string;
-  workspaceSlug: string;
-};
+type TRow = Omit<IProjectMemberDetails, "member"> & { member: IWorkspaceMember };
+type Props = { memberDetails: (IProjectMemberDetails | null)[]; projectId: string; workspaceSlug: string };
 
+/** Everyone in the project. Its admins change roles and remove people; anyone can leave. */
 export const ProjectMemberListItem = observer(function ProjectMemberListItem(props: Props) {
   const { memberDetails, projectId, workspaceSlug } = props;
-  // router
   const router = useAppRouter();
-  // store hooks
-  const { leaveProject } = useUserPermissions();
-  const { data: currentUser } = useUser();
-  const {
-    project: { removeMemberFromProject },
-  } = useMember();
-  // helper hooks
   const isPhone = useIsPhone();
-  const { columns, removeMemberModal, setRemoveMemberModal } = useProjectColumns({
-    projectId,
-    workspaceSlug,
-  });
+  const [removing, setRemoving] = useState<IWorkspaceMember | null>(null);
+  const { data: currentUser } = useUser();
+  const { allowPermissions, leaveProject } = useUserPermissions();
+  const {
+    project: {
+      removeMemberFromProject,
+      updateMemberRole,
+      filters: { getFilters, updateFilters },
+    },
+    workspace: { getWorkspaceMemberDetails },
+  } = useMember();
+  const isAdmin = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.PROJECT, workspaceSlug, projectId);
+  const workspaceRole = (userId: string | undefined) =>
+    Number(userId && getWorkspaceMemberDetails(userId)?.role) as EUserPermissions;
 
-  const handleRemove = async (memberId: string) => {
-    if (!workspaceSlug || !projectId || !memberId) return;
-
-    if (memberId === currentUser?.id) {
-      await leaveProject(workspaceSlug.toString(), projectId.toString())
-        // oxlint-disable-next-line promise/always-return
-        .then(async () => {
-          router.push(`/${workspaceSlug}/projects`);
-        })
-        .catch((err) => {
-          setToast({
-            type: TOAST_TYPE.ERROR,
-            title: "You can’t leave this project yet.",
-            message: err?.error || "Something went wrong. Please try again.",
-          });
-        });
-    } else
-      await removeMemberFromProject(workspaceSlug.toString(), projectId.toString(), memberId).catch((err) =>
-        setToast({
-          type: TOAST_TYPE.ERROR,
-          title: "You can't remove the member from this project yet.",
-          message: err?.error || "Something went wrong. Please try again.",
-        })
-      );
+  /**
+   * The roles someone may be given here. Workspace admins change their own; project admins change
+   * anyone's but their own and a workspace admin's. A workspace guest stays a guest in its projects.
+   */
+  const rolesFor = (userId: string) => {
+    const isMe = userId === currentUser?.id;
+    const isWorkspaceAdmin = workspaceRole(userId) === EUserPermissions.ADMIN;
+    if (isMe ? !isWorkspaceAdmin : !isAdmin || isWorkspaceAdmin) return undefined;
+    return workspaceRole(userId) === EUserPermissions.GUEST ? [String(EUserPermissions.GUEST)] : Object.keys(ROLE);
   };
 
-  if (!memberDetails) return null;
+  const remove = async (memberId: string) => {
+    try {
+      if (memberId === currentUser?.id) {
+        await leaveProject(workspaceSlug, projectId);
+        router.push(`/${workspaceSlug}/projects`);
+      } else await removeMemberFromProject(workspaceSlug, projectId, memberId);
+    } catch (error: any) {
+      setToast({
+        type: TOAST_TYPE.ERROR,
+        title: memberId === currentUser?.id ? "You are still in this project" : "They were not removed",
+        message: error?.error ?? "Please try again.",
+      });
+    }
+  };
+
+  const heading = (property: "full_name" | "display_name" | "role" | "joining_date") => () => (
+    <MemberHeaderColumn
+      property={property}
+      displayFilters={getFilters(projectId)}
+      handleDisplayFilterUpdate={(changed: Partial<IMemberFilters>) => updateFilters(projectId, changed)}
+    />
+  );
+  // The table calls these as functions; they are not components.
+  /* oxlint-disable react/no-unstable-nested-components */
+  const columns = [
+    {
+      key: "name",
+      content: "",
+      thRender: heading("full_name"),
+      tdRender: ({ member }: TRow) => <MemberName member={member} workspaceSlug={workspaceSlug} />,
+    },
+    {
+      key: "display",
+      content: "",
+      thRender: heading("display_name"),
+      tdRender: ({ member }: TRow) => (
+        <span className="block w-32 truncate" title={member.display_name}>
+          {member.display_name}
+        </span>
+      ),
+    },
+    {
+      key: "role",
+      content: "",
+      thRender: heading("role"),
+      tdRender: ({ member, original_role }: TRow) => (
+        <MemberRole
+          role={original_role ?? EUserPermissions.GUEST}
+          options={rolesFor(member.id)}
+          onChange={(next) => updateMemberRole(workspaceSlug, projectId, member.id, next)}
+        />
+      ),
+    },
+    {
+      key: "joined",
+      content: "",
+      thRender: heading("joining_date"),
+      tdRender: ({ member }: TRow) => <span>{renderFormattedDate(member.joining_date)}</span>,
+    },
+    {
+      key: "actions",
+      content: "",
+      thRender: () => <span className="sr-only">Actions</span>,
+      tdRender: ({ member }: TRow) => (
+        <div className="flex justify-end">
+          <MemberActions member={member} canRemove={isAdmin} onRemove={() => setRemoving(member)} />
+        </div>
+      ),
+    },
+  ];
+  /* oxlint-enable react/no-unstable-nested-components */
+
   return (
     <>
-      {removeMemberModal && (
+      {removing && (
         <ConfirmProjectMemberRemove
-          isOpen={removeMemberModal !== null}
-          onClose={() => setRemoveMemberModal(null)}
-          data={{ id: removeMemberModal.member.id, display_name: removeMemberModal.member.display_name || "" }}
-          onSubmit={() => handleRemove(removeMemberModal.member.id)}
+          isOpen
+          onClose={() => setRemoving(null)}
+          data={{ id: removing.id, display_name: removing.display_name || "" }}
+          onSubmit={() => remove(removing.id)}
         />
       )}
-      <Table
-        // Phones have room for the name and the role; the rest is on wider screens.
-        columns={isPhone ? columns.filter(({ key }) => ["Full Name", "Account Type"].includes(key)) : columns}
-        data={(memberDetails?.filter((member): member is IProjectMemberDetails => member !== null) ?? []) as any}
-        keyExtractor={(rowData) => rowData?.member.id ?? ""}
+      <Table<TRow>
+        // A phone has room for the name and the role.
+        columns={isPhone ? columns.filter(({ key }) => !["display", "joined"].includes(key)) : columns}
+        data={memberDetails.filter((row) => row !== null) as unknown as TRow[]}
+        keyExtractor={({ member }) => member.id}
         tHeadClassName="border-b border-subtle"
-        thClassName="text-left font-medium divide-x-0 text-placeholder"
-        tBodyClassName="divide-y-0"
-        tBodyTrClassName="divide-x-0 p-4 h-[40px] text-secondary"
+        thClassName="text-left font-medium"
         tHeadTrClassName="divide-x-0"
+        tBodyTrClassName="divide-x-0"
       />
     </>
   );

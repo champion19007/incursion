@@ -70,21 +70,24 @@ const NEW_PROJECT_FEATURES = {
   inbox_view: true,
 };
 
+/** Sends the change; an ID another project has comes back as the error the forms show beside the field. */
+const writeProject = async (...change: Parameters<typeof write>) => {
+  try {
+    await write(...change);
+  } catch (error) {
+    if (error instanceof EdgeHttpError && error.data.error === "identifier_taken")
+      throw new EdgeHttpError(409, { identifier: ["PROJECT_IDENTIFIER_ALREADY_EXIST"] });
+    throw error;
+  }
+};
+
 route("POST", "/api/workspaces/:slug/projects", async (request, context, { slug }) => {
   const s = await scope(context, slug!);
   const fields: Record<string, unknown> = { ...NEW_PROJECT_FEATURES, ...fieldsFor(request.body, PROJECT_FIELDS) };
   if (typeof fields.identifier === "string") fields.identifier = fields.identifier.toUpperCase();
   const id = context.newId();
-  try {
-    // The server adds the creator as admin and the default states; wait for them.
-    await write(context, s.copy, "project", "create", id, fields, Math.max(context.writeWaitMs, 10_000));
-  } catch (error) {
-    // The form shows its own message for a taken identifier, keyed like Django's error.
-    if (error instanceof EdgeHttpError && error.data.error === "name_taken") {
-      throw new EdgeHttpError(409, { identifier: ["PROJECT_IDENTIFIER_ALREADY_EXIST"] });
-    }
-    throw error;
-  }
+  // The server adds the creator as admin and the default states; wait for them.
+  await writeProject(context, s.copy, "project", "create", id, fields, Math.max(context.writeWaitMs, 10_000));
   return projectView(s, id);
 });
 
@@ -92,7 +95,7 @@ route("PATCH", "/api/workspaces/:slug/projects/:projectId", async (request, cont
   const s = await scope(context, slug!);
   const fields = fieldsFor(request.body, PROJECT_FIELDS);
   if (typeof fields.identifier === "string") fields.identifier = fields.identifier.toUpperCase();
-  if (Object.keys(fields).length > 0) await write(context, s.copy, "project", "update", projectId!, fields);
+  if (Object.keys(fields).length > 0) await writeProject(context, s.copy, "project", "update", projectId!, fields);
   return projectView(s, projectId!);
 });
 

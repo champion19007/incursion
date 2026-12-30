@@ -43,6 +43,7 @@ export const RelationActionButton = observer(function RelationActionButton(props
   return (
     <CustomMenu
       customButton={customButtonElement}
+      ariaLabel={customButton ? undefined : t("issue.add.relation")}
       placement="bottom-start"
       disabled={disabled}
       maxHeight="lg"

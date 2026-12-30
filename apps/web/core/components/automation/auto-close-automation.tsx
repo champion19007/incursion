@@ -88,6 +88,7 @@ export const AutoCloseAutomation = observer(function AutoCloseAutomation(props: 
         description={t("project_settings.automations.auto-close.description")}
         control={
           <ToggleSwitch
+            label="Auto-close work items"
             value={autoCloseStatus}
             onChange={() => {
               if (currentProjectDetails?.close_in === 0) {
@@ -117,7 +118,7 @@ export const AutoCloseAutomation = observer(function AutoCloseAutomation(props: 
                 >
                   <>
                     {PROJECT_AUTOMATION_MONTHS.map((month) => (
-                      <CustomSelect.Option key={month.i18n_label} value={month.value}>
+                      <CustomSelect.Option key={month.value} value={month.value}>
                         {t(month.i18n_label, { months: month.value })}
                       </CustomSelect.Option>
                     ))}

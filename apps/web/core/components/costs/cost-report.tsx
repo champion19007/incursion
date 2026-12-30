@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import { cn } from "@plane/utils";
+import { cn, renderFormattedDate } from "@plane/utils";
 import { LineChart } from "@plane/propel/charts/line-chart";
+import { StatTile } from "@/components/common/stat-tile";
 import {
+  BarList,
   CHART,
   CHART_HEIGHT,
   CHART_MARGIN,
@@ -15,6 +17,7 @@ import {
 import { formatProjectAmount as amount } from "@/helpers/project-money";
 import type { ProjectBudget, ProjectExpense } from "@/services/costs.service";
 import {
+  byMonth,
   categoryPlan,
   cumulativeSpend,
   fromCents,
@@ -39,13 +42,18 @@ export function HealthCards({ budget, health }: { budget: ProjectBudget; health:
     [
       "Budget",
       money(health.plannedCents),
-      budget.end_date ? `${budget.start_date ?? "…"} to ${budget.end_date}` : undefined,
+      budget.end_date
+        ? [budget.start_date, budget.end_date]
+            .filter(Boolean)
+            .map((date) => renderFormattedDate(date))
+            .join(" – ")
+        : undefined,
     ],
     ["Spent", money(health.spentCents), `${health.usedPct}% of the budget`],
     [
       remaining < 0 ? "Over by" : "Remaining",
       money(Math.abs(remaining)),
-      health.runOutDate ? `Runs out about ${health.runOutDate} at this pace` : undefined,
+      health.runOutDate ? `Runs out about ${renderFormattedDate(health.runOutDate)} at this pace` : undefined,
     ],
     health.forecastCents !== null
       ? [
@@ -61,11 +69,7 @@ export function HealthCards({ budget, health }: { budget: ProjectBudget; health:
     <section aria-label="Budget health" className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map(([label, value, note]) => (
-          <div key={label} className="min-w-0 rounded-lg border border-subtle bg-surface-1 p-4 dark:bg-layer-2">
-            <h2 className="text-12 text-secondary">{label}</h2>
-            <p className="mt-1 text-20 font-semibold break-words text-primary tabular-nums">{value}</p>
-            {note && <p className="mt-1 text-12 text-tertiary">{note}</p>}
-          </div>
+          <StatTile key={label} title={label} value={value} note={note} />
         ))}
       </div>
       {health.plannedCents > 0 && (
@@ -244,7 +248,7 @@ export function LargestExpenses({ budget, expenses }: { budget: ProjectBudget; e
               <span className="min-w-0">
                 <span className="block truncate text-primary">{expense.description}</span>
                 <span className="text-12 text-tertiary">
-                  {expense.spent_on}
+                  {renderFormattedDate(expense.spent_on)}
                   {expense.category && ` · ${expense.category}`}
                 </span>
               </span>
@@ -253,6 +257,26 @@ export function LargestExpenses({ budget, expenses }: { budget: ProjectBudget; e
           ))}
         </ul>
       )}
+    </ChartCard>
+  );
+}
+
+/** What each month cost, oldest first. */
+export function MonthBars({ budget, expenses }: { budget: ProjectBudget; expenses: ProjectExpense[] }) {
+  const months = byMonth(expenses);
+  return (
+    <ChartCard title="Spending by month" empty={months.length === 0 ? "No expenses in these dates." : undefined}>
+      <BarList
+        rows={months.map((month) => ({
+          key: month.label,
+          label: new Date(`${month.label}-01T00:00:00`).toLocaleDateString(undefined, {
+            month: "short",
+            year: "numeric",
+          }),
+          value: month.cents,
+          text: amount(budget.currency, fromCents(month.cents)),
+        }))}
+      />
     </ChartCard>
   );
 }

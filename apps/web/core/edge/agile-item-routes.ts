@@ -9,6 +9,7 @@
 // kanban lists, item details, history, votes, epics, sprint planning, reordering and board
 // moves. The server checks every change (apps/edge/src/workspace/sync/agile-items.ts).
 
+import { groupBy } from "lodash-es";
 import { agileTotals, type TRow } from "@plane/edge-sync";
 import { recordSnapshot } from "./agile-report-routes";
 import { agileConfig, type TAgileOption } from "./agile-routes";
@@ -73,7 +74,7 @@ const ITEM_SELECT = `
     a.client_requirement, a.team_requirement, a.is_iocaine, a.lane, a.role_points, a.attributes, a.epic_ids,
     a.backlog_order, a.sprint_order, a.kanban_order, a.version AS agile_version,
     p.identifier AS project_identifier, s.name AS state_name, s.state_group, s.color AS state_color,
-    c.name AS cycle_name, par.name AS parent_name, par.sequence_id AS parent_sequence, par.project_id AS parent_project
+    c.name AS cycle_name, c.end_date AS cycle_end, par.name AS parent_name, par.sequence_id AS parent_sequence, par.project_id AS parent_project
   FROM work_items w
   JOIN projects p ON p.id = w.project_id
   LEFT JOIN agile_items a ON a.id = w.id
@@ -87,6 +88,25 @@ const kindOf = (row: TRow) => (typeof row.kind === "string" ? row.kind : row.par
 const rankOf = (row: TRow, order: TOrder) => {
   const own = row[`${order}_order`];
   return typeof own === "number" ? own : Number(row.sort_order);
+};
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Where a sprint is in time: still going, to come, without dates, or over. */
+const sprintStatus = (cycle: TRow) => {
+  const start = String(cycle.start_date ?? "").slice(0, 10);
+  const end = String(cycle.end_date ?? "").slice(0, 10);
+  if (end && end < today()) return "ended";
+  if (!start) return "draft";
+  return start > today() ? "upcoming" : "current";
+};
+
+/** Each task straight after the work item it belongs to, where that item is in the list too. */
+const underParents = (list: TRow[]) => {
+  const ids = new Set(list.map((row) => row.id));
+  const children = groupBy(list, (row) => (ids.has(row.parent_id!) ? row.parent_id : "top"));
+  const withChildren = (row: TRow): TRow[] => [row, ...(children[String(row.id)] ?? []).flatMap(withChildren)];
+  return (children.top ?? []).flatMap(withChildren);
 };
 
 type TContext = {
@@ -222,10 +242,16 @@ const filtered = async (s: TScope, projectId: string, p: Record<string, string |
     if (!cycle) throw new EdgeHttpError(404, { detail: "Not found." });
   }
   const priority = p.priority ? config.priorities.find((option) => option.id === p.priority) : undefined;
+  // The backlog to plan from: open work, with what an ended sprint left unfinished back in it. Epics have their own page.
+  const open = p.open === "true";
+  const closed = (row: TRow) => row.state_group === "completed" || row.state_group === "cancelled";
+  const planned = (row: TRow) =>
+    Boolean(row.cycle_id) && !(open && row.cycle_end && String(row.cycle_end).slice(0, 10) < today());
   const list = (await itemRows(s, projectId)).filter((row) => {
+    if (open && (closed(row) || (kindOf(row) === "epic" && p.kind !== "epic"))) return false;
     if (p.issue_type && row.issue_type !== p.issue_type) return false;
     if (p.kind && kindOf(row) !== p.kind) return false;
-    if (p.cycle === "backlog" && row.cycle_id) return false;
+    if (p.cycle === "backlog" && planned(row)) return false;
     if (p.cycle && p.cycle !== "backlog" && row.cycle_id !== p.cycle) return false;
     if (p.search && !searchMatches(row, p.search)) return false;
     if (p.lane === "_unassigned" && row.lane) return false;
@@ -238,7 +264,7 @@ const filtered = async (s: TScope, projectId: string, p: Record<string, string |
     return true;
   });
   list.sort((a, b) => rankOf(a, order) - rankOf(b, order) || String(a.id).localeCompare(String(b.id)));
-  return { list, config };
+  return { list: order === "kanban" ? list : underParents(list), config };
 };
 
 /** A cell for a spreadsheet: text that a spreadsheet would run as a formula is quoted. */
@@ -507,10 +533,12 @@ route("GET", `${A}/cycles`, async (request, context, { slug, projectId }) => {
   const cycles = (
     await rows(s.copy, "SELECT * FROM cycles WHERE project_id = ? AND archived_at IS NULL", projectId)
   ).filter((cycle) => String(cycle.name).toLocaleLowerCase().includes(search));
-  // Newest start first; cycles without dates first, as in Postgres.
+  // The sprint being worked on, then the next ones, then those without dates, then the ended ones, newest first.
+  const place = { current: 0, upcoming: 1, draft: 2, ended: 3 };
   cycles.sort(
     (a, b) =>
-      String(b.start_date ?? "￿").localeCompare(String(a.start_date ?? "￿")) ||
+      place[sprintStatus(a)] - place[sprintStatus(b)] ||
+      String(a.start_date ?? "").localeCompare(String(b.start_date ?? "")) * (sprintStatus(a) === "ended" ? -1 : 1) ||
       Number(b.created_at) - Number(a.created_at) ||
       String(a.id).localeCompare(String(b.id))
   );
@@ -524,6 +552,7 @@ route("GET", `${A}/cycles`, async (request, context, { slug, projectId }) => {
       return {
         id: String(cycle.id),
         name: String(cycle.name),
+        status: sprintStatus(cycle),
         start_date: (cycle.start_date as string | null) ?? null,
         end_date: (cycle.end_date as string | null) ?? null,
         total: inside.length,
@@ -577,7 +606,7 @@ route("POST", `${A}/assign`, async (request, context, { slug, projectId }) => {
       projectId
     );
     if (!cycle) throw new EdgeHttpError(400, { cycle_id: [MESSAGES.fields.cycle_id] });
-    if (typeof cycle.end_date === "string" && cycle.end_date < new Date().toISOString().slice(0, 10)) {
+    if (typeof cycle.end_date === "string" && cycle.end_date.slice(0, 10) < today()) {
       throw new EdgeHttpError(400, { cycle_id: [MESSAGES.codes.cycle_completed] });
     }
   }

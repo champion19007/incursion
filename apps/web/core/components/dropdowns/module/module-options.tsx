@@ -15,6 +15,7 @@ import { useTranslation } from "@plane/i18n";
 import { CheckIcon, SearchIcon, ModuleIcon } from "@plane/propel/icons";
 import type { IModule } from "@plane/types";
 import { cn, sortBySelectedFirst } from "@plane/utils";
+import { ON_SCREEN } from "@plane/ui";
 
 type DropdownOptions =
   | {
@@ -60,14 +61,7 @@ export const ModuleOptions = observer(function ModuleOptions(props: Props) {
   // popper-js init
   const { styles, attributes } = usePopper(referenceElement, popperElement, {
     placement: placement ?? "bottom-start",
-    modifiers: [
-      {
-        name: "preventOverflow",
-        options: {
-          padding: 12,
-        },
-      },
-    ],
+    modifiers: ON_SCREEN,
   });
 
   const onOpen = () => {

@@ -1,265 +1,201 @@
-import { useTranslation } from "@plane/i18n";
 import { useState } from "react";
 import useSWR from "swr";
-import type { GoalMetric, GoalMetricInput } from "@/services/planning.service";
+import { useTranslation } from "@plane/i18n";
+import { Button } from "@plane/propel/button";
+import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { CustomMenu } from "@plane/ui";
+import { AgileDialog, FormEnd, ProgressBar, agileField, agileHint, agileInput } from "@/components/agile/primitives";
+import { askFirst } from "@/components/common/confirm";
+import type { GoalMetric } from "@/services/planning.service";
 import { planningService } from "@/services/planning.service";
-import { planningButton, planningError, planningInput } from "./styles";
+import { planningError } from "./styles";
+import { useSave } from "./use-save";
+
+const MOST_METRICS = 20;
 
 type Props = { workspaceSlug: string; projectId: string; goalId: string; canEdit: boolean };
 
-function measure(value: string): string {
-  return value.includes(".") ? value.replace(/0+$/, "").replace(/\.$/, "") : value;
-}
+/** "12.5000" as "12.5". */
+const plain = (value: string) => (value.includes(".") ? value.replace(/\.?0+$/, "") : value);
 
+/** The numbers a goal should move, from where they started to the target. */
 export function GoalMetrics({ workspaceSlug, projectId, goalId, canEdit }: Props) {
   const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(false);
-  const [editing, setEditing] = useState<GoalMetric | null | undefined>();
-  const [deleting, setDeleting] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
-  const metrics = useSWR(expanded ? ["goal-metrics", workspaceSlug, projectId, goalId] : null, () =>
+  const [editing, setEditing] = useState<GoalMetric | "new" | null>(null);
+  const metrics = useSWR(["goal-metrics", workspaceSlug, projectId, goalId], () =>
     planningService.metrics(workspaceSlug, projectId, goalId)
   );
-  async function remove(id: string) {
-    setBusy(true);
-    setError(null);
+  const list = metrics.data ?? [];
+
+  const remove = async (metric: GoalMetric) => {
+    const yes = await askFirst({
+      title: t("agile.planning.delete_metric"),
+      content: t("agile.planning.delete_metric_body", { name: metric.name }),
+      action: t("agile.planning.delete"),
+    });
+    if (!yes) return;
     try {
-      await planningService.removeMetric(workspaceSlug, projectId, goalId, id);
-      setDeleting(null);
-      setNotice(t("agile.planning.metric_deleted"));
-      void metrics.mutate();
+      await planningService.removeMetric(workspaceSlug, projectId, goalId, metric.id);
+      await metrics.mutate();
     } catch (cause) {
-      setError(planningError(cause));
-    } finally {
-      setBusy(false);
+      setToast({ type: TOAST_TYPE.ERROR, title: t("agile.planning.not_deleted"), message: planningError(cause) });
     }
-  }
+  };
+
   return (
-    <details className="border-t border-subtle pt-3" onToggle={(event) => setExpanded(event.currentTarget.open)}>
-      <summary className="cursor-pointer text-13 font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2">
-        Measured key results{metrics.data ? ` (${metrics.data.length})` : ""}
-      </summary>
-      {expanded && (
-        <div className="mt-3 space-y-4">
-          <p className="text-13 text-secondary">{t("agile.planning.metrics_intro")}</p>
-          {notice && (
-            <p role="status" className="text-13 text-primary">
-              {notice}
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="text-13 text-primary">
-              {error}
-            </p>
-          )}
-          {metrics.isLoading && (
-            <p role="status" className="text-13 text-secondary">
-              {t("agile.planning.loading_metrics")}
-            </p>
-          )}
-          {metrics.error ? (
-            <div role="alert" className="space-y-2 text-13 text-primary">
-              <p>{t("agile.planning.metrics_failed")}</p>
-              <button type="button" className={planningButton} onClick={() => void metrics.mutate()}>
-                {t("agile.planning.retry_metrics")}
-              </button>
-            </div>
-          ) : (
-            metrics.data && (
-              <>
-                {metrics.data.length === 0 && (
-                  <p className="text-13 text-secondary">{t("agile.planning.no_metrics")}</p>
-                )}
-                {metrics.data.map((metric) => (
-                  <section
-                    key={metric.id}
-                    aria-label={t("agile.planning.metric_named", { name: metric.name })}
-                    className="space-y-2 rounded border border-strong p-3"
-                  >
-                    <h3 className="font-medium break-words text-primary">{metric.name}</h3>
-                    <p className="text-13 text-primary">
-                      {measure(metric.current_value)} {metric.unit} · Target {measure(metric.target_value)}{" "}
-                      {metric.unit} · {metric.progress_percent}%
-                    </p>
-                    <p className="text-13 text-secondary">
-                      Starting value: {measure(metric.start_value)} {metric.unit}
-                    </p>
-                    <progress
-                      aria-label={t("agile.planning.metric_progress", { name: metric.name })}
-                      value={metric.progress_percent}
-                      max={100}
-                      className="h-1.5 w-full appearance-none overflow-hidden rounded-full bg-layer-2 [&::-moz-progress-bar]:bg-accent-primary [&::-webkit-progress-bar]:bg-layer-2 [&::-webkit-progress-value]:bg-accent-primary"
-                    />
-                    {canEdit &&
-                      editing === undefined &&
-                      (deleting === metric.id ? (
-                        <div className="flex flex-wrap items-center gap-2 text-13 text-primary">
-                          <p>{t("agile.planning.delete_metric_confirm")}</p>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            className={planningButton}
-                            onClick={() => void remove(metric.id)}
-                          >
-                            {t("agile.planning.confirm_delete")}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            className={planningButton}
-                            onClick={() => setDeleting(null)}
-                          >
-                            {t("agile.planning.cancel_delete")}
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            className={planningButton}
-                            aria-label={t("agile.planning.edit_metric_named", { name: metric.name })}
-                            onClick={() => {
-                              setEditing(metric);
-                              setNotice("");
-                            }}
-                          >
-                            {t("agile.planning.edit")}
-                          </button>
-                          <button
-                            type="button"
-                            className={planningButton}
-                            aria-label={t("agile.planning.delete_metric_named", { name: metric.name })}
-                            onClick={() => setDeleting(metric.id)}
-                          >
-                            {t("agile.planning.delete")}
-                          </button>
-                        </div>
-                      ))}
-                  </section>
-                ))}
-                {canEdit && editing === undefined && metrics.data.length < 20 && (
-                  <button
-                    type="button"
-                    className={planningButton}
-                    onClick={() => {
-                      setEditing(null);
-                      setNotice("");
-                    }}
-                  >
-                    {t("agile.planning.add_metric")}
-                  </button>
-                )}
-              </>
-            )
-          )}
-          {canEdit && editing !== undefined && (
-            <GoalMetricForm
-              key={editing?.id ?? "new"}
-              workspaceSlug={workspaceSlug}
-              projectId={projectId}
-              goalId={goalId}
-              initial={editing ?? undefined}
-              onCancel={() => setEditing(undefined)}
-              onSaved={() => {
-                setEditing(undefined);
-                setNotice(t("agile.planning.metric_saved"));
-                void metrics.mutate();
-              }}
-            />
-          )}
-        </div>
+    <section aria-label={t("agile.planning.key_results")} className="flex min-w-0 flex-col gap-2 px-4 py-3">
+      <h3 className="flex h-5 items-center justify-between gap-2 text-13 font-medium text-primary">
+        {t("agile.planning.key_results")}
+        {canEdit && metrics.data && list.length < MOST_METRICS && (
+          <Button variant="ghost" size="sm" onClick={() => setEditing("new")}>
+            {t("agile.planning.add_metric")}
+          </Button>
+        )}
+      </h3>
+      {metrics.error && !metrics.data && (
+        <p role="alert" className="text-13 text-secondary">
+          {t("agile.planning.metrics_failed")}{" "}
+          <button type="button" className="underline hover:text-primary" onClick={() => void metrics.mutate()}>
+            {t("agile.planning.retry")}
+          </button>
+        </p>
       )}
-    </details>
+      {metrics.data && list.length === 0 && (
+        <p className="text-13 text-tertiary">{t("agile.planning.metrics_intro")}</p>
+      )}
+      <ul className="flex flex-col gap-3">
+        {list.map((metric) => (
+          <li key={metric.id} className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <p className="flex items-baseline justify-between gap-3 text-13">
+                <span className="truncate text-primary">{metric.name}</span>
+                <span className="shrink-0 text-12 text-secondary tabular-nums">
+                  {t("agile.planning.metric_now", {
+                    current: plain(metric.current_value),
+                    target: `${plain(metric.target_value)} ${metric.unit}`.trim(),
+                  })}
+                </span>
+              </p>
+              <ProgressBar
+                label={t("agile.planning.metric_progress", { name: metric.name })}
+                percent={metric.progress_percent}
+              />
+            </div>
+            {canEdit && (
+              <CustomMenu
+                ellipsis
+                closeOnSelect
+                placement="bottom-end"
+                ariaLabel={t("agile.planning.actions_for", { title: metric.name })}
+              >
+                <CustomMenu.MenuItem onClick={() => setEditing(metric)}>{t("agile.planning.edit")}</CustomMenu.MenuItem>
+                <CustomMenu.MenuItem onClick={() => void remove(metric)}>
+                  {t("agile.planning.delete")}
+                </CustomMenu.MenuItem>
+              </CustomMenu>
+            )}
+          </li>
+        ))}
+      </ul>
+      {editing && (
+        <AgileDialog
+          title={t(editing === "new" ? "agile.planning.new_metric" : "agile.planning.edit_metric")}
+          onClose={() => setEditing(null)}
+        >
+          <MetricForm
+            workspaceSlug={workspaceSlug}
+            projectId={projectId}
+            goalId={goalId}
+            initial={editing === "new" ? undefined : editing}
+            onCancel={() => setEditing(null)}
+            onSaved={async () => {
+              await metrics.mutate();
+              setEditing(null);
+            }}
+          />
+        </AgileDialog>
+      )}
+    </section>
   );
 }
 
-function GoalMetricForm({
+function MetricForm({
   workspaceSlug,
   projectId,
   goalId,
   initial,
   onCancel,
   onSaved,
-}: Omit<Props, "canEdit"> & { initial?: GoalMetric; onCancel: () => void; onSaved: () => void }) {
+}: Omit<Props, "canEdit"> & { initial?: GoalMetric; onCancel: () => void; onSaved: () => Promise<void> }) {
   const { t } = useTranslation();
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  async function save(event: React.FormEvent<HTMLFormElement>) {
+  const { saving, error, save } = useSave(onSaved);
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const data: GoalMetricInput = {
-      name: String(form.get("name") ?? "").trim(),
-      unit: String(form.get("unit") ?? "").trim(),
-      start_value: String(form.get("start_value") ?? ""),
-      target_value: String(form.get("target_value") ?? ""),
-      current_value: String(form.get("current_value") ?? ""),
-    };
-    setSaving(true);
-    setError(null);
-    try {
-      await planningService.saveMetric(workspaceSlug, projectId, goalId, data, initial?.id);
-      onSaved();
-    } catch (cause) {
-      setError(planningError(cause));
-    } finally {
-      setSaving(false);
-    }
-  }
+    const text = (name: string) => String(form.get(name) ?? "").trim();
+    void save(() =>
+      planningService.saveMetric(
+        workspaceSlug,
+        projectId,
+        goalId,
+        {
+          name: text("name"),
+          unit: text("unit"),
+          start_value: text("start_value"),
+          target_value: text("target_value"),
+          current_value: text("current_value"),
+        },
+        initial?.id
+      )
+    );
+  };
+  const values = [
+    { key: "start_value", value: plain(initial?.start_value ?? "0") },
+    { key: "current_value", value: plain(initial?.current_value ?? "0") },
+    { key: "target_value", value: plain(initial?.target_value ?? "") },
+  ] as const;
+
   return (
-    <form
-      onSubmit={save}
-      aria-label={initial ? t("agile.planning.edit_metric") : t("agile.planning.new_metric")}
-      className="space-y-3 rounded border border-strong p-3"
-    >
-      <fieldset disabled={saving} className="space-y-3">
-        <label className="block space-y-1 text-13 text-primary">
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+        <label className={agileField}>
           {t("agile.planning.measure_name")}
-          <input name="name" required maxLength={255} defaultValue={initial?.name ?? ""} className={planningInput} />
+          <input
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- the first thing to fill in once the dialog opens
+            autoFocus
+            name="name"
+            required
+            pattern=".*\S.*"
+            maxLength={255}
+            placeholder={t("agile.planning.measure_example")}
+            defaultValue={initial?.name ?? ""}
+            className={agileInput}
+          />
         </label>
-        <label className="block space-y-1 text-13 text-primary">
+        <label className={agileField}>
           {t("agile.planning.unit")}
-          <input name="unit" maxLength={40} defaultValue={initial?.unit ?? ""} className={planningInput} />
+          <input name="unit" maxLength={40} placeholder="%" defaultValue={initial?.unit ?? ""} className={agileInput} />
         </label>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {(
-            [
-              { key: "start_value", label: t("agile.planning.start_value"), value: initial?.start_value ?? "0" },
-              { key: "target_value", label: t("agile.planning.target_value"), value: initial?.target_value ?? "" },
-              { key: "current_value", label: t("agile.planning.current_value"), value: initial?.current_value ?? "0" },
-            ] as const
-          ).map((field) => (
-            <label key={field.key} className="block min-w-0 space-y-1 text-13 text-primary">
-              {field.label}
-              <input
-                name={field.key}
-                type="number"
-                step="0.0001"
-                min={-1e12}
-                max={1e12}
-                required
-                defaultValue={field.value}
-                className={planningInput}
-              />
-            </label>
-          ))}
-        </div>
-        <p className="text-13 text-secondary">{t("agile.planning.metric_hint")}</p>
-        {error && (
-          <p role="alert" className="text-13 text-primary">
-            {error}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <button type="submit" className={planningButton}>
-            {saving ? t("agile.config.saving") : t("agile.planning.save_metric")}
-          </button>
-          <button type="button" className={planningButton} onClick={onCancel}>
-            {t("agile.planning.cancel")}
-          </button>
-        </div>
-      </fieldset>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {values.map((field) => (
+          <label key={field.key} className={agileField}>
+            {t(`agile.planning.${field.key}`)}
+            <input
+              name={field.key}
+              type="number"
+              step="0.0001"
+              min={-1e12}
+              max={1e12}
+              required
+              defaultValue={field.value}
+              className={agileInput}
+            />
+          </label>
+        ))}
+      </div>
+      <p className={agileHint}>{t("agile.planning.metric_hint")}</p>
+      <FormEnd error={error} saving={saving} label={t("agile.planning.save_metric")} onCancel={onCancel} />
     </form>
   );
 }

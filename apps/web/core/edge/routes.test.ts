@@ -54,18 +54,21 @@ describe("edge routes: projects", () => {
     });
   });
 
-  it("reports a taken identifier the way the create form expects", async () => {
-    const { context, server } = await withProject();
-    server.refuseNext = { status: 409, code: "name_taken" };
+  it("reports a taken identifier the way the forms expect", async () => {
+    const { context, server, projectId } = await withProject();
+    server.refuseNext = { status: 409, code: "identifier_taken" };
     const response = await call(context, "POST", `${P}/`, { name: "Other", identifier: "LCH" });
-    expect(response).toEqual({ status: 409, data: { identifier: ["PROJECT_IDENTIFIER_ALREADY_EXIST"] } });
+    const taken = { status: 409, data: { identifier: ["PROJECT_IDENTIFIER_ALREADY_EXIST"] } };
+    expect(response).toEqual(taken);
+    server.refuseNext = { status: 409, code: "identifier_taken" };
+    expect(await call(context, "PATCH", `${P}/${projectId}/`, { identifier: "OTH" })).toEqual(taken);
   });
 
   it("refuses an update that only touches features edge does not have", async () => {
     const { context, projectId } = await withProject();
     const response = await call(context, "PATCH", `${P}/${projectId}/`, { cover_image_url: "https://x.test/a.png" });
     expect(response.status).toBe(400);
-    expect(response.data.error).toBe("not_available_yet");
+    expect(response.data.code).toBe("not_available_yet");
   });
 
   it("keeps where you drag a project in the sidebar, a state's description and a view's icon", async () => {

@@ -65,13 +65,10 @@ export const SpreadsheetView = observer(function SpreadsheetView(props: Props) {
 
   const isEstimateEnabled: boolean = currentProjectDetails?.estimate !== null;
 
-  const spreadsheetColumnsList = isWorkspaceLevel
-    ? SPREADSHEET_PROPERTY_LIST
-    : SPREADSHEET_PROPERTY_LIST.filter((property) => {
-        if (property === "cycle" && !currentProjectDetails?.cycle_view) return false;
-        if (property === "modules" && !currentProjectDetails?.module_view) return false;
-        return true;
-      });
+  const spreadsheetColumnsList =
+    isWorkspaceLevel || currentProjectDetails?.cycle_view
+      ? SPREADSHEET_PROPERTY_LIST
+      : SPREADSHEET_PROPERTY_LIST.filter((property) => property !== "cycle");
 
   if (!issueIds || issueIds.length === 0) return <></>;
   return (

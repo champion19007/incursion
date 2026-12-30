@@ -69,7 +69,13 @@ export const AutoArchiveAutomation = observer(function AutoArchiveAutomation(pro
         title={t("project_settings.automations.auto-archive.title")}
         description={t("project_settings.automations.auto-archive.description")}
         control={
-          <ToggleSwitch value={autoArchiveStatus} onChange={handleToggleArchive} size="sm" disabled={!isAdmin} />
+          <ToggleSwitch
+            label="Auto-archive closed work items"
+            value={autoArchiveStatus}
+            onChange={handleToggleArchive}
+            size="sm"
+            disabled={!isAdmin}
+          />
         }
       />
       {currentProjectDetails && autoArchiveStatus && (
@@ -87,7 +93,7 @@ export const AutoArchiveAutomation = observer(function AutoArchiveAutomation(pro
               >
                 <>
                   {PROJECT_AUTOMATION_MONTHS.map((month) => (
-                    <CustomSelect.Option key={month.i18n_label} value={month.value}>
+                    <CustomSelect.Option key={month.value} value={month.value}>
                       {t(month.i18n_label, { months: month.value })}
                     </CustomSelect.Option>
                   ))}

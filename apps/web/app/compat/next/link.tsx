@@ -8,7 +8,7 @@ import React from "react";
 import { Link as RRLink } from "react-router";
 import { ensureTrailingSlash } from "./helper";
 
-type NextLinkProps = React.ComponentProps<"a"> & {
+type NextLinkProps = React.ComponentPropsWithoutRef<"a"> & {
   href: string;
   replace?: boolean;
   prefetch?: boolean; // next.js prop, ignored: every link prefetches its screen's code on hover or focus
@@ -16,8 +16,11 @@ type NextLinkProps = React.ComponentProps<"a"> & {
   shallow?: boolean; // next.js prop, ignored
 };
 
-function Link({ href, replace, prefetch: _prefetch, scroll: _scroll, shallow: _shallow, ...rest }: NextLinkProps) {
-  return <RRLink to={ensureTrailingSlash(href)} replace={replace} prefetch="intent" {...rest} />;
-}
+const Link = React.forwardRef<HTMLAnchorElement, NextLinkProps>(function Link(
+  { href, replace, prefetch: _prefetch, scroll: _scroll, shallow: _shallow, ...rest },
+  ref
+) {
+  return <RRLink ref={ref} to={ensureTrailingSlash(href)} replace={replace} prefetch="intent" {...rest} />;
+});
 
 export default Link;

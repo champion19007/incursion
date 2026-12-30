@@ -75,7 +75,7 @@ describe("epics page data", () => {
       groupEpics(epics, by, names).map((group) => [group.label, group.epics.map((item) => item.id)]);
     expect(summary("none")).toEqual([["All epics", ["a", "b"]]]);
     expect(summary("state")).toEqual([
-      ["To Do", ["b"]],
+      ["To do", ["b"]],
       ["Done", ["a"]],
     ]);
     expect(summary("team")).toEqual([["Launch", ["a", "b"]]]);

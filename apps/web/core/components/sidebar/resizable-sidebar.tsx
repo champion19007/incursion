@@ -4,278 +4,78 @@
  * See the LICENSE file for details.
  */
 
-/* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/interactive-supports-focus, jsx-a11y/no-noninteractive-element-interactions --
-   the wrappers are labelled landmarks, and the resize handles are for the mouse only */
-
-import type { Dispatch, ReactElement, SetStateAction } from "react";
-import React, { useCallback, useEffect, useState, useRef } from "react";
-// helpers
-import { usePlatformOS } from "@plane/hooks";
+import { useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { SIDEBAR_WIDTH } from "@plane/constants";
+import { useLocalStorage, usePlatformOS } from "@plane/hooks";
 import { cn } from "@plane/utils";
 
-interface ResizableSidebarProps {
-  showPeek?: boolean;
-  togglePeek: (value?: boolean) => void;
+const MIN_WIDTH = SIDEBAR_WIDTH;
+const MAX_WIDTH = 350;
+
+type Props = {
+  /** Phones only: wider screens always show the sidebar. */
   isCollapsed?: boolean;
-  width: number;
-  setWidth: Dispatch<SetStateAction<number>>;
-  defaultWidth?: number;
-  minWidth?: number;
-  maxWidth?: number;
-  defaultCollapsed?: boolean;
-  peekDuration?: number;
-  toggleCollapsed: (value?: boolean) => void;
-  onWidthChange?: (width: number) => void;
-  onCollapsedChange?: (collapsed: boolean) => void;
-  className?: string;
-  children?: ReactElement;
-  extendedSidebar?: ReactElement;
-  isAnyExtendedSidebarExpanded?: boolean;
-  isAnySidebarDropdownOpen?: boolean;
-}
+  children: ReactNode;
+};
 
-export function ResizableSidebar({
-  showPeek = false,
-  togglePeek,
-  peekDuration = 500,
-  isCollapsed = false,
-  toggleCollapsed: toggleCollapsedProp,
-  onCollapsedChange,
-  width,
-  setWidth,
-  onWidthChange,
-  minWidth = 236,
-  maxWidth = 350,
-  className = "",
-  children,
-  extendedSidebar,
-  isAnyExtendedSidebarExpanded = false,
-  isAnySidebarDropdownOpen = false,
-}: ResizableSidebarProps) {
-  // states
+/** The app's sidebar: its width can be dragged, and on phones it slides over the page. */
+export function ResizableSidebar({ isCollapsed = false, children }: Props) {
+  const { storedValue, setValue } = useLocalStorage("sidebarWidth:v2", SIDEBAR_WIDTH);
+  const [width, setWidth] = useState<number>(storedValue ?? SIDEBAR_WIDTH);
   const [isResizing, setIsResizing] = useState(false);
-  const [isHoveringTrigger, setIsHoveringTrigger] = useState(false);
-  // refs
-  const peekTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
-  const initialWidthRef = useRef<number>(0);
-  const initialMouseXRef = useRef<number>(0);
-  // hooks
+  // The pointer's place minus the width, from where the drag began.
+  const offset = useRef(0);
   const { isMobile } = usePlatformOS();
-  // handlers
-  const setShowPeek = useCallback(
-    (value: boolean) => {
-      togglePeek(value);
-    },
-    [togglePeek]
-  );
 
-  const handleResize = useCallback(
-    (e: MouseEvent) => {
-      if (!isResizing) return;
-
-      const deltaX = e.clientX - initialMouseXRef.current;
-      const newWidth = Math.min(Math.max(initialWidthRef.current + deltaX, minWidth), maxWidth);
-      setWidth(newWidth);
-    },
-    [isResizing, minWidth, maxWidth, setWidth]
-  );
-
-  const startResizing = useCallback(
-    (e: React.MouseEvent) => {
-      setIsResizing(true);
-      initialWidthRef.current = width;
-      initialMouseXRef.current = e.clientX;
-    },
-    [width]
-  );
-
-  const stopResizing = useCallback(() => {
+  const stopResizing = () => {
+    if (!isResizing) return;
     setIsResizing(false);
-  }, []);
-
-  const toggleCollapsed = useCallback(() => {
-    toggleCollapsedProp();
-    setShowPeek(false);
-    setIsHoveringTrigger(false);
-    if (peekTimeoutRef.current) {
-      clearTimeout(peekTimeoutRef.current);
-    }
-  }, [toggleCollapsedProp, setShowPeek]);
-
-  const handlePeekEnter = useCallback(() => {
-    if (isCollapsed && showPeek) {
-      if (peekTimeoutRef.current) {
-        clearTimeout(peekTimeoutRef.current);
-      }
-    }
-  }, [isCollapsed, showPeek]);
-
-  const handlePeekLeave = useCallback(() => {
-    if (isCollapsed && !isAnyExtendedSidebarExpanded && !isAnySidebarDropdownOpen) {
-      peekTimeoutRef.current = setTimeout(() => {
-        setShowPeek(false);
-      }, peekDuration);
-    }
-  }, [isCollapsed, peekDuration, setShowPeek, isAnyExtendedSidebarExpanded, isAnySidebarDropdownOpen]);
-
-  // Set up event listeners for resizing
-  useEffect(() => {
-    if (isResizing) {
-      document.addEventListener("mousemove", handleResize);
-      document.addEventListener("mouseup", stopResizing);
-      document.body.style.cursor = "col-resize";
-      document.body.style.userSelect = "none";
-    }
-
-    return () => {
-      document.removeEventListener("mousemove", handleResize);
-      document.removeEventListener("mouseup", stopResizing);
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-    };
-  }, [isResizing, handleResize, stopResizing]);
-
-  // Clean up timeout on unmount
-  useEffect(
-    () => () => {
-      if (peekTimeoutRef.current) {
-        clearTimeout(peekTimeoutRef.current);
-      }
-    },
-    []
-  );
-
-  // These two run only when a dropdown or the extended sidebar closes. Listing the hover state
-  // as a dependency would also run them on every hover change and close the peek mid-use.
-  useEffect(() => {
-    if (!isAnySidebarDropdownOpen && isCollapsed && isHoveringTrigger) {
-      handlePeekLeave();
-    }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies -- see the comment above
-  }, [isAnySidebarDropdownOpen]);
-
-  useEffect(() => {
-    if (!isAnyExtendedSidebarExpanded && isCollapsed && isHoveringTrigger) {
-      handlePeekLeave();
-    }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies -- see the comment above
-  }, [isAnyExtendedSidebarExpanded]);
-
-  // Reset peek when sidebar is expanded
-  useEffect(() => {
-    if (!isCollapsed) {
-      setShowPeek(false);
-      // oxlint-disable-next-line react/set-state-in-effect
-      setIsHoveringTrigger(false);
-      if (peekTimeoutRef.current) {
-        clearTimeout(peekTimeoutRef.current);
-      }
-    }
-  }, [isCollapsed, setShowPeek]);
-
-  // Call external handlers when state changes
-  useEffect(() => {
-    onWidthChange?.(width);
-  }, [width, onWidthChange]);
-
-  useEffect(() => {
-    onCollapsedChange?.(isCollapsed);
-  }, [isCollapsed, onCollapsedChange]);
+    setValue(width);
+  };
 
   return (
     <>
       {/* On phones the sidebar slides over the whole page; a tap beside it closes it (SidebarWrapper). */}
       {!isCollapsed && <div className="fixed inset-0 z-40 bg-backdrop md:hidden" />}
-      {/* Main Sidebar */}
-      <div
+      <aside
         id="main-sidebar"
+        aria-label="Main sidebar"
         className={cn(
-          "z-20 h-full bg-canvas max-md:border-r max-md:border-subtle",
+          "z-20 h-full shrink-0 bg-canvas max-md:border-r max-md:border-subtle",
           !isResizing && "transition-all duration-150 ease-in-out",
-          isCollapsed ? "w-0 translate-x-[-100%] opacity-0" : "translate-x-0 opacity-100",
+          // "invisible" also takes a closed sidebar out of the Tab order and away from screen readers.
+          // The open one keeps its zero shift: menus inside are placed from its corner.
+          isCollapsed ? "invisible -translate-x-full opacity-0" : "translate-x-0",
           // Overlay the page on any narrow window, not only on touch devices.
           !isCollapsed && "max-md:!w-[300px] max-md:!max-w-[85vw]",
-          "max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)]",
-          className
+          "max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)]"
         )}
-        style={{
-          width: `${isCollapsed ? 0 : width}px`,
-          minWidth: `${isCollapsed ? 0 : width}px`,
-          maxWidth: `${isCollapsed ? 0 : width}px`,
-        }}
-        role="complementary"
-        aria-label="Main sidebar"
+        style={{ width: isCollapsed ? 0 : width }}
         data-prevent-outside-click={isMobile}
       >
-        <aside
-          className={cn(
-            "group/sidebar relative flex h-full w-full flex-col overflow-hidden bg-canvas pt-1",
-            isAnyExtendedSidebarExpanded && "rounded-none"
-          )}
-        >
+        <div className="group/sidebar relative flex h-full w-full flex-col overflow-hidden pt-1">
           {children}
-
-          {/* Resize Handle */}
+          {/* Drag to resize. For the mouse only. */}
           <div
             className={cn(
-              "absolute z-[20] h-full w-1 cursor-ew-resize transition-all duration-200",
-              !isResizing && "hover:bg-surface-2",
-              isResizing && "w-1.5 bg-layer-1",
-              "top-0 right-0"
+              "absolute top-0 right-0 z-20 h-full w-1 cursor-ew-resize touch-none transition-all duration-200 max-md:hidden",
+              isResizing ? "w-1.5 bg-layer-1" : "hover:bg-surface-2"
             )}
-            // onDoubleClick toggle sidebar
-            onDoubleClick={() => toggleCollapsed()}
-            onMouseDown={(e) => startResizing(e)}
-            role="separator"
-            aria-label="Resize sidebar"
+            onPointerDown={(event) => {
+              event.preventDefault();
+              event.currentTarget.setPointerCapture(event.pointerId);
+              offset.current = event.clientX - width;
+              setIsResizing(true);
+            }}
+            onPointerMove={(event) => {
+              if (isResizing) setWidth(Math.min(Math.max(event.clientX - offset.current, MIN_WIDTH), MAX_WIDTH));
+            }}
+            onPointerUp={stopResizing}
+            onPointerCancel={stopResizing}
           />
-        </aside>
-      </div>
-      {/* Peek View */}
-      <div
-        className={cn(
-          "shadow-sm absolute left-0 z-20 h-full bg-surface-1",
-          !isResizing && "transition-all duration-150 ease-in-out",
-          isCollapsed && showPeek ? "translate-x-0 opacity-100" : "translate-x-[-100%] opacity-0",
-          "pointer-events-none",
-          isCollapsed && showPeek && "pointer-events-auto",
-          !showPeek ? "w-0" : "w-full"
-        )}
-        style={{
-          width: `${width}px`,
-        }}
-        onMouseEnter={handlePeekEnter}
-        onMouseLeave={handlePeekLeave}
-        role="complementary"
-        aria-label="Sidebar peek view"
-      >
-        <aside
-          className={cn(
-            "group/sidebar relative z-20 flex h-full w-full flex-col overflow-hidden bg-surface-1 pt-4",
-            "self-center rounded-md rounded-tl-none rounded-bl-none border-r border-subtle",
-            isAnyExtendedSidebarExpanded && "rounded-none"
-          )}
-        >
-          {children}
-          {/* Resize Handle */}
-          <div
-            className={cn(
-              "absolute z-[20] h-full w-1 cursor-ew-resize transition-all duration-200",
-              !isResizing && "hover:bg-surface-2",
-              isResizing && "bg-layer-1",
-              "top-0 right-0"
-            )}
-            // onDoubleClick toggle sidebar
-            onDoubleClick={() => toggleCollapsed()}
-            onMouseDown={(e) => startResizing(e)}
-            role="separator"
-            aria-label="Resize sidebar"
-          />
-        </aside>
-      </div>
-
-      {/* Extended Sidebar */}
-      {extendedSidebar}
+        </div>
+      </aside>
     </>
   );
 }

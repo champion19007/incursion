@@ -5,6 +5,7 @@
 // next to the workspace and project pages. /settings/profile/<tab> sends people here.
 
 import { observer } from "mobx-react";
+import { Navigate } from "react-router";
 import { PROFILE_SETTINGS, PROFILE_SETTINGS_TABS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import type { TProfileSettingsTabs } from "@plane/types";
@@ -20,7 +21,9 @@ function AccountSettingsPage({ params }: Route.ComponentProps) {
   const { data: currentUser } = useUser();
   const { t } = useTranslation();
 
-  if (!currentUser || !PROFILE_SETTINGS_TABS.includes(tab))
+  // An old or mistyped address.
+  if (!PROFILE_SETTINGS_TABS.includes(tab)) return <Navigate to="../general/" relative="path" replace />;
+  if (!currentUser)
     return (
       <div className="grid size-full place-items-center px-4">
         <LogoSpinner />

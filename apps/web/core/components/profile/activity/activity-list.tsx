@@ -60,7 +60,7 @@ export const ActivityList = observer(function ActivityList(props: Props) {
                         </div>
                       )}
 
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-layer-1 text-secondary ring-6 ring-white">
+                      <span className="ring-surface-1 flex h-6 w-6 items-center justify-center rounded-full bg-layer-1 text-secondary ring-6">
                         <MessageSquare className="h-6 w-6 !text-20 text-secondary" aria-hidden="true" />
                       </span>
                     </div>

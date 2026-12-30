@@ -10,6 +10,8 @@ import type { MutableRefObject, ReactNode } from "react";
 export type TPopoverButtonDefaultOptions = {
   // button and button styling
   button?: ReactNode;
+  /** What the button does, for one that shows only an icon. */
+  ariaLabel?: string;
   buttonClassName?: string;
   buttonRefClassName?: string;
   disabled?: boolean;

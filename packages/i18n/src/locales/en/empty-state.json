@@ -12,9 +12,9 @@
   },
   "project_empty_state": {
     "no_access": {
-      "title": "Seems like you don’t have access to this Project",
-      "restricted_description": "Contact admin to request for access and you can continue here.",
-      "join_description": "Click the button below to join it.",
+      "title": "You are not in this project",
+      "restricted_description": "Ask one of its admins to add you.",
+      "join_description": "Join it to see its work and take part.",
       "cta_primary": "Join project",
       "cta_loading": "Joining project"
     },

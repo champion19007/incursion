@@ -9,6 +9,7 @@ import useSWR from "swr";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { copyTextToClipboard } from "@plane/utils";
+import { askFirst } from "@/components/common/confirm";
 import { SettingsControlItem } from "@/components/settings/control-item";
 
 type Props = { workspaceSlug: string; projectId: string };
@@ -55,8 +56,13 @@ export function ProjectInboundWebhook({ workspaceSlug, projectId }: Props) {
   };
 
   const turnOff = async () => {
-    if (!window.confirm("Turn this off? Anything sent to the project's addresses will stop creating work items."))
-      return;
+    const yes = await askFirst({
+      title: "Turn off work items from other tools",
+      content:
+        "Anything sent to the project's addresses stops creating work items. Turning it on again makes new addresses.",
+      action: "Turn off",
+    });
+    if (!yes) return;
     await fetch(base, { method: "DELETE", credentials: "same-origin" });
     setMade(null);
     await state.mutate();

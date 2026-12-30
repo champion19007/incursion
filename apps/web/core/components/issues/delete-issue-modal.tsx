@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // types
-import { PROJECT_ERROR_MESSAGES, EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
+import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { TDeDupeIssue, TIssue } from "@plane/types";
@@ -72,16 +72,15 @@ export const DeleteIssueModal = observer(function DeleteIssueModal(props: Props)
 
     if (!authorized) {
       setToast({
-        title: t(PROJECT_ERROR_MESSAGES.permissionError.i18n_title),
+        title: t("workspace_projects.error.permission"),
         type: TOAST_TYPE.ERROR,
-        message:
-          PROJECT_ERROR_MESSAGES.permissionError.i18n_message && t(PROJECT_ERROR_MESSAGES.permissionError.i18n_message),
       });
       onClose();
       return;
     }
     if (onSubmit)
       await onSubmit()
+        // oxlint-disable-next-line promise/always-return -- nothing waits for a value
         .then(() => {
           setToast({
             type: TOAST_TYPE.SUCCESS,
@@ -92,19 +91,13 @@ export const DeleteIssueModal = observer(function DeleteIssueModal(props: Props)
           });
           onClose();
         })
-        .catch((errors) => {
-          const isPermissionError =
-            errors?.error ===
-            `Only admin or creator can delete the ${isSubIssue ? "sub-work item" : isEpic ? "epic" : "work item"}`;
-          const currentError = isPermissionError
-            ? PROJECT_ERROR_MESSAGES.permissionError
-            : PROJECT_ERROR_MESSAGES.issueDeleteError;
+        .catch((error) =>
           setToast({
-            title: t(currentError.i18n_title),
             type: TOAST_TYPE.ERROR,
-            message: currentError.i18n_message && t(currentError.i18n_message),
-          });
-        })
+            title: t("toast.error"),
+            message: error?.error ?? t("workspace_projects.error.issue_delete"),
+          })
+        )
         .finally(() => onClose());
   };
 

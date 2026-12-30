@@ -17,7 +17,7 @@ import { Tooltip } from "@plane/propel/tooltip";
 import { PopoverMenu } from "@plane/ui";
 // local imports
 import { NotificationFilterOptionItem } from "./menu-option-item";
-import { IconButton } from "@plane/propel/icon-button";
+import { getIconButtonStyling } from "@plane/propel/icon-button";
 
 export const NotificationFilter = observer(function NotificationFilter() {
   // hooks
@@ -34,9 +34,12 @@ export const NotificationFilter = observer(function NotificationFilter() {
       data={translatedFilterTypeOptions}
       button={
         <Tooltip tooltipContent={t("notification.options.filters")} isMobile={isMobile} position="bottom">
-          <IconButton size="base" variant="ghost" icon={ListFilter} />
+          <span className={getIconButtonStyling("ghost", "base")}>
+            <ListFilter className="size-4" />
+          </span>
         </Tooltip>
       }
+      ariaLabel={t("notification.options.filters")}
       keyExtractor={(item: { label: string; value: ENotificationFilterType }) => item.value}
       render={(item) => <NotificationFilterOptionItem {...item} />}
     />

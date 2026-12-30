@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// The workspace Status page, after Shortcut's: people across workflow states, as Swimlanes (a
+// The Status page: people across workflow states, as Swimlanes (a
 // row per person, cards in state columns), Columns (a column per person, stacked by state) or
 // Compact (a row per person, one small mark per story).
 
 import { useMemo, useState } from "react";
+import { format } from "date-fns";
 import { Link } from "react-router";
 import useSWR from "swr";
 import {
@@ -23,9 +24,12 @@ import {
   Columns3,
   Wrench,
 } from "lucide-react";
+import { Button } from "@plane/propel/button";
 import { cn, renderFormattedDate } from "@plane/utils";
+import { saveFile } from "@/components/agile/download-csv";
+import { AgileHeading, AgilePage, EmptyState, ListLoading, LoadFailed } from "@/components/agile/primitives";
 import { ChecklistFilter } from "@/components/common/checklist-filter";
-import { planningButton, planningInput } from "@/components/planning/styles";
+import { ToolbarSelect, ToolbarViews } from "@/components/common/labelled-control";
 import { csvCell } from "@/edge/personal-routes";
 import { agileService } from "@/services/agile.service";
 import {
@@ -50,6 +54,11 @@ const TYPES: { id: TStoryType; name: string }[] = [
   { id: "feature", name: "Feature" },
   { id: "bug", name: "Bug" },
   { id: "chore", name: "Chore" },
+];
+const COLORS: { value: TCardColor; label: string }[] = [
+  { value: "type", label: "Story type" },
+  { value: "team", label: "Project" },
+  { value: "priority", label: "Priority" },
 ];
 const PRIORITIES = ["urgent", "high", "medium", "low", "none"].map((id) => ({
   id,
@@ -88,7 +97,7 @@ export function StatusPage({ workspaceSlug, projectId }: { workspaceSlug: string
   const [view, setView] = useState<TView>("swimlanes");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
-  const { data, error } = useSWR(["workspace-status", workspaceSlug], () =>
+  const { data, error, mutate } = useSWR(["workspace-status", workspaceSlug], () =>
     agileService.workspaceStatus(workspaceSlug)
   );
   const names = useMemo(
@@ -116,12 +125,7 @@ export function StatusPage({ workspaceSlug, projectId }: { workspaceSlug: string
 
   const exportCsv = () => {
     const rows = statusCsvRows(items, names);
-    const blob = new Blob([rows.map((row) => row.map(csvCell).join(",")).join("\n")], { type: "text/csv" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "status.csv";
-    link.click();
-    URL.revokeObjectURL(link.href);
+    saveFile(new Blob([rows.map((row) => row.map(csvCell).join(",")).join("\n")], { type: "text/csv" }), "status.csv");
   };
   const toggleLane = (id: string) => {
     const next = new Set(collapsed);
@@ -130,8 +134,10 @@ export function StatusPage({ workspaceSlug, projectId }: { workspaceSlug: string
     setCollapsed(next);
   };
 
+  // oxlint-disable-next-line react/purity -- today's date, read again on every draw
+  const today = format(new Date(), "yyyy-MM-dd");
   const card = (item: TStatusItem) => {
-    const overdue = item.target_date !== null && item.state_group !== "completed" && item.target_date < todayIso();
+    const overdue = item.target_date !== null && item.state_group !== "completed" && item.target_date < today;
     const edge = cardColor(item, color, projectIds);
     return (
       <Link
@@ -178,43 +184,39 @@ export function StatusPage({ workspaceSlug, projectId }: { workspaceSlug: string
   };
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto bg-surface-1 px-page-x py-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="text-13 text-secondary">
-          {projectId
-            ? "Who is working on what in this project, by workflow state."
-            : "Who is working on what, across every team's workflow."}
-        </p>
-        <button
-          type="button"
-          className={cn(planningButton, "inline-flex items-center gap-1.5")}
+    <AgilePage>
+      <AgileHeading
+        title="Status"
+        description={
+          projectId
+            ? "Who is working on what in this project, by state."
+            : "Who is working on what, across every project."
+        }
+      >
+        <Button
+          variant="secondary"
+          size="xl"
+          prependIcon={<Download />}
           onClick={exportCsv}
           disabled={items.length === 0}
         >
-          <Download className="size-3.5" />
-          Export Stories as CSV
-        </button>
-      </div>
+          Download CSV
+        </Button>
+      </AgileHeading>
 
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1">
-            <span className="text-12 text-secondary">Workflow</span>
-            <select
-              className={cn(planningInput, "h-8 min-h-8 w-44")}
-              value={filter.workflow}
-              onChange={(event) => setFilter({ ...filter, workflow: event.target.value, columns: [] })}
-            >
-              <option value="standard">Standard</option>
-              {data?.projects
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <ToolbarSelect
+            label="Workflow"
+            value={filter.workflow}
+            options={[
+              { value: "standard", label: "Standard" },
+              ...(data?.projects ?? [])
                 .filter((project) => !projectId || project.id === projectId)
-                .map((project) => (
-                  <option key={project.id} value={project.id}>
-                    {project.name}
-                  </option>
-                ))}
-            </select>
-          </label>
+                .map((project) => ({ value: project.id, label: project.name })),
+            ]}
+            onChange={(workflow) => setFilter({ ...filter, workflow, columns: [] })}
+          />
           <ChecklistFilter
             label="Epics"
             icon={<Flag className="size-3.5" />}
@@ -254,53 +256,46 @@ export function StatusPage({ workspaceSlug, projectId }: { workspaceSlug: string
               })
             }
           />
-          <label className="flex h-8 cursor-pointer items-center gap-2 rounded-md border border-subtle px-2.5 text-13 text-primary hover:bg-layer-1-hover">
-            <input type="checkbox" checked={onlyWithStories} onChange={(e) => setOnlyWithStories(e.target.checked)} />
-            Only Users With Stories
+          <label className="flex h-8 cursor-pointer items-center gap-2 px-1 text-13 text-secondary hover:text-primary">
+            <input
+              type="checkbox"
+              checked={onlyWithStories}
+              onChange={(event) => setOnlyWithStories(event.target.checked)}
+              className="accent-(--bg-accent-primary)"
+            />
+            Hide people without work
           </label>
         </div>
-        <div className="flex items-end gap-2">
-          <label className="flex flex-col gap-1">
-            <span className="text-12 text-secondary">Card Color</span>
-            <select
-              className={cn(planningInput, "h-8 min-h-8 w-32")}
-              value={color}
-              onChange={(event) => setColor(event.target.value as TCardColor)}
-            >
-              <option value="type">Story type</option>
-              <option value="team">Team</option>
-              <option value="priority">Priority</option>
-            </select>
-          </label>
-          <div className="flex flex-col gap-1">
-            <span className="text-12 text-secondary">View</span>
-            <span className="flex h-8 rounded-md border border-subtle p-0.5">
-              {VIEWS.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  title={item.label}
-                  aria-label={item.label}
-                  aria-pressed={view === item.key}
-                  onClick={() => setView(item.key)}
-                  className="inline-flex w-8 items-center justify-center rounded-sm text-tertiary hover:text-primary aria-pressed:bg-accent-subtle aria-pressed:text-accent-primary"
-                >
-                  <item.icon className="size-4" />
-                </button>
-              ))}
-            </span>
-          </div>
+        <div className="flex items-center gap-2">
+          <ToolbarSelect label="Colour" value={color} options={COLORS} onChange={setColor} />
+          <ToolbarViews views={VIEWS} value={view} onChange={setView} />
         </div>
       </div>
 
-      {error && <p className="mt-6 text-13 text-danger-primary">Could not load status. Check your connection.</p>}
-      {!data && !error && <p className="mt-6 text-13 text-secondary">Loading status…</p>}
+      {error && !data && <LoadFailed message="Status could not be loaded." onRetry={() => void mutate()} />}
+      {!data && !error && <ListLoading />}
       {data && lanes.length === 0 && (
-        <p className="mt-6 text-13 text-secondary">No stories match these filters. Clear a filter to see more.</p>
+        <EmptyState
+          title="No matching work"
+          action={
+            <Button
+              variant="secondary"
+              size="xl"
+              onClick={() => {
+                setFilter({ ...EMPTY_STATUS_FILTER, workflow: filter.workflow });
+                setOnlyWithStories(false);
+              }}
+            >
+              Clear filters
+            </Button>
+          }
+        >
+          Nothing matches these filters.
+        </EmptyState>
       )}
 
       {data && lanes.length > 0 && view === "swimlanes" && (
-        <div className="mt-6 flex flex-col gap-3 overflow-x-auto">
+        <div className="flex flex-col gap-3 overflow-x-auto">
           {lanes.map((lane) => (
             <section key={lane.id} className="flex min-w-max rounded-lg border border-subtle">
               <div className="flex w-56 shrink-0 items-start justify-between gap-2 border-r border-subtle p-3">
@@ -334,14 +329,14 @@ export function StatusPage({ workspaceSlug, projectId }: { workspaceSlug: string
       )}
 
       {data && lanes.length > 0 && view === "columns" && (
-        <div className="mt-6 flex items-start gap-3 overflow-x-auto">
+        <div className="flex items-start gap-3 overflow-x-auto">
           {lanes.map((lane) => (
             <section key={lane.id} className="flex w-72 shrink-0 flex-col gap-3 rounded-lg border border-subtle p-3">
               <span className="flex items-center justify-between gap-2">
                 <Person name={lane.name} />
                 <span className="rounded-sm bg-layer-2 px-1.5 text-12 text-secondary">{lane.items.length}</span>
               </span>
-              {/* Done at the top, as in Shortcut: the column reads from finished work down to what is waiting. */}
+              {/* Done at the top: the column reads from finished work down to what is waiting. */}
               {/* A copy, so reversing in place is fine (no toReversed in web code). */}
               {/* oxlint-disable-next-line unicorn/no-array-reverse */}
               {[...columns].reverse().map((column) => {
@@ -364,7 +359,7 @@ export function StatusPage({ workspaceSlug, projectId }: { workspaceSlug: string
       )}
 
       {data && lanes.length > 0 && view === "compact" && (
-        <div className="mt-6 overflow-x-auto">
+        <div className="overflow-x-auto">
           <table className="min-w-max border-collapse rounded-lg border border-subtle text-13">
             <tbody>
               {lanes.map((lane) => (
@@ -406,8 +401,6 @@ export function StatusPage({ workspaceSlug, projectId }: { workspaceSlug: string
           </table>
         </div>
       )}
-    </div>
+    </AgilePage>
   );
 }
-
-const todayIso = () => new Date().toISOString().slice(0, 10);

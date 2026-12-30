@@ -27,6 +27,8 @@ export function MultipleSelectGroupAction(props: Props) {
 
   return (
     <Checkbox
+      aria-label="Select this group"
+      readOnly
       className={cn("size-3.5 !outline-none", className)}
       iconClassName="size-3"
       onClick={() => selectionHelpers.handleGroupClick(groupID)}

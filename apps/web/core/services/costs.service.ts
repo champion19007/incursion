@@ -13,16 +13,7 @@ export type ProjectBudget = {
 };
 export type ProjectExpense = { id: string; spent_on: string; amount: string; category: string; description: string };
 export type CostRange = { start_date?: string; end_date?: string };
-export type ExpenseFilter = CostRange & { search?: string; category?: string };
-export type CostReport = {
-  budget: ProjectBudget | null;
-  summary: null | {
-    expense_cost: string;
-    remaining: string;
-    start_date: string | null;
-    end_date: string | null;
-  };
-};
+export type CostReport = { budget: ProjectBudget | null };
 
 class CostsService extends APIService {
   constructor() {
@@ -31,19 +22,14 @@ class CostsService extends APIService {
   private path(slug: string, projectId: string) {
     return `/api/workspaces/${slug}/projects/${projectId}/`;
   }
-  async report(slug: string, projectId: string, range: CostRange): Promise<CostReport> {
-    return (await this.get(`${this.path(slug, projectId)}budget/`, { params: range })).data;
+  async report(slug: string, projectId: string): Promise<CostReport> {
+    return (await this.get(`${this.path(slug, projectId)}budget/`)).data;
   }
   async budget(slug: string, projectId: string, data: Omit<ProjectBudget, "id">): Promise<ProjectBudget> {
     return (await this.post(`${this.path(slug, projectId)}budget/`, data)).data;
   }
-  async expenses(
-    slug: string,
-    projectId: string,
-    page: number,
-    range: ExpenseFilter
-  ): Promise<PlanningPage<ProjectExpense>> {
-    return (await this.get(`${this.path(slug, projectId)}expenses/`, { params: { page, ...range } })).data;
+  async expenses(slug: string, projectId: string, page: number): Promise<PlanningPage<ProjectExpense>> {
+    return (await this.get(`${this.path(slug, projectId)}expenses/`, { params: { page } })).data;
   }
   async saveExpense(
     slug: string,

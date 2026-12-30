@@ -106,7 +106,6 @@
       "workspace_invites": "Arbeitsbereich-Einladungen"
     },
     "miscellaneous_actions": {
-      "toggle_app_sidebar": "App-Seitenleiste umschalten",
       "copy_current_page_url": "Aktuelle Seiten-URL kopieren",
       "copy_current_page_url_toast_success": "Aktuelle Seiten-URL in die Zwischenablage kopiert.",
       "copy_current_page_url_toast_error": "Fehler beim Kopieren der aktuellen Seiten-URL in die Zwischenablage.",

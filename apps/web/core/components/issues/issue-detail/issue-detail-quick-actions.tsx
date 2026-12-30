@@ -168,7 +168,13 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
               </Tooltip>
             )}
             <Tooltip tooltipContent={t("common.actions.copy_link")} isMobile={isMobile}>
-              <IconButton variant="secondary" size="lg" onClick={handleCopyText} icon={CopyLinkIcon} />
+              <IconButton
+                variant="secondary"
+                size="lg"
+                aria-label={t("common.actions.copy_link")}
+                onClick={handleCopyText}
+                icon={CopyLinkIcon}
+              />
             </Tooltip>
             <WorkItemDetailQuickActions
               parentRef={parentRef}

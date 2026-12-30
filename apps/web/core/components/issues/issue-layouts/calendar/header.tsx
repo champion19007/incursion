@@ -9,10 +9,12 @@ import { observer } from "mobx-react";
 // components
 import type { TSupportedFilterTypeForUpdate } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
+import { getIconButtonStyling } from "@plane/propel/icon-button";
 import { ChevronLeftIcon, ChevronRightIcon } from "@plane/propel/icons";
 import type { TSupportedFilterForUpdate } from "@plane/types";
 import { Row } from "@plane/ui";
 // icons
+import { toolbarButton } from "@/components/common/labelled-control";
 import { useCalendarView } from "@/hooks/store/use-calendar-view";
 import type { ICycleIssuesFilter } from "@/store/issue/cycle";
 import type { IModuleIssuesFilter } from "@/store/issue/module";
@@ -103,20 +105,26 @@ export const CalendarHeader = observer(function CalendarHeader(props: ICalendarH
   return (
     <Row className="mb-4 flex items-center justify-between gap-2">
       <div className="flex items-center gap-1.5">
-        <button type="button" className="grid place-items-center" onClick={handlePrevious}>
+        <button
+          type="button"
+          aria-label={calendarLayout === "month" ? "Previous month" : "Previous week"}
+          className={getIconButtonStyling("ghost", "lg")}
+          onClick={handlePrevious}
+        >
           <ChevronLeftIcon height={16} width={16} strokeWidth={2} />
         </button>
-        <button type="button" className="grid place-items-center" onClick={handleNext}>
+        <button
+          type="button"
+          aria-label={calendarLayout === "month" ? "Next month" : "Next week"}
+          className={getIconButtonStyling("ghost", "lg")}
+          onClick={handleNext}
+        >
           <ChevronRightIcon height={16} width={16} strokeWidth={2} />
         </button>
         <CalendarMonthsDropdown issuesFilterStore={issuesFilterStore} />
       </div>
       <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          className="rounded-sm bg-layer-transparent px-2.5 py-1 text-11 font-medium text-secondary hover:bg-layer-transparent-hover hover:text-primary"
-          onClick={handleToday}
-        >
+        <button type="button" className={toolbarButton()} onClick={handleToday}>
           {t("common.today")}
         </button>
         <CalendarOptionsDropdown issuesFilterStore={issuesFilterStore} updateFilters={updateFilters} />

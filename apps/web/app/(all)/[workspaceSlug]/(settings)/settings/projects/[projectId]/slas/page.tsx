@@ -8,12 +8,16 @@ import { MAX_SLA_HOURS, SLA_AT_RISK_SHARE, SLA_PRIORITIES, type TSlaHours, type 
 import { PriorityIcon } from "@plane/propel/icons";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { ToggleSwitch } from "@plane/ui";
+import { cn } from "@plane/utils";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { PageHead } from "@/components/core/page-title";
 import { SettingsBoxedControlItem } from "@/components/settings/boxed-control-item";
 import { ProOnly } from "@/components/pro/pro-only";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
+import { agileInput } from "@/components/agile/primitives";
+import { SettingsControlItem } from "@/components/settings/control-item";
 import { SettingsHeading } from "@/components/settings/heading";
+import { SettingsSection } from "@/components/settings/section";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
 import type { Route } from "./+types/page";
@@ -53,15 +57,15 @@ const RuleRow = observer(function RuleRow(props: {
   };
 
   return (
-    <tr className="border-t border-subtle">
-      <td className="py-2.5 pr-4">
-        <span className="flex items-center gap-2 text-body-sm-medium capitalize">
+    <SettingsControlItem
+      title={
+        <span className="flex items-center gap-2 capitalize">
           <PriorityIcon priority={priority} size={14} />
           {priority}
         </span>
-      </td>
-      <td className="py-2.5">
-        <span className="flex items-center gap-2 text-body-sm-regular text-secondary">
+      }
+      control={
+        <span className="flex items-center gap-2 text-13 text-secondary">
           within
           <input
             type="number"
@@ -75,21 +79,21 @@ const RuleRow = observer(function RuleRow(props: {
             onKeyDown={(e) => {
               if (e.key === "Enter") e.currentTarget.blur();
             }}
-            className="w-24 rounded-sm border border-subtle bg-surface-1 px-2 py-1 text-primary"
+            className={cn(agileInput, "w-24")}
           />
           <select
             aria-label={`${priority} SLA unit`}
             value={draft.unit}
             disabled={disabled}
             onChange={(e) => void save({ ...draft, unit: e.target.value as TDraft["unit"] })}
-            className="rounded-sm border border-subtle bg-surface-1 px-2 py-1 text-primary"
+            className={cn(agileInput, "w-24")}
           >
             <option value="hours">hours</option>
             <option value="days">days</option>
           </select>
         </span>
-      </td>
-    </tr>
+      }
+    />
   );
 });
 
@@ -141,41 +145,35 @@ function SlaSettingsPage({ params }: Route.ComponentProps) {
           />
           {enabled && (
             <>
-              <section className="flex flex-col gap-2">
-                <SettingsHeading
-                  variant="section"
-                  title="SLA per priority"
-                  description="Leave a priority empty for no SLA. Changing a work item's priority restarts its clock."
+              <SettingsSection
+                title="Time to finish, by priority"
+                description="Leave a priority empty for no SLA. Changing a work item's priority restarts its clock."
+              >
+                {SLA_PRIORITIES.map((priority) => (
+                  <RuleRow
+                    // Remount when the saved value changes, so the inputs show it.
+                    key={`${priority}-${rules[priority] ?? ""}`}
+                    priority={priority}
+                    hours={rules[priority]}
+                    disabled={!isAdmin}
+                    onSave={saveRule(priority)}
+                  />
+                ))}
+              </SettingsSection>
+              <SettingsSection title="What happens when time runs out">
+                <SettingsControlItem
+                  title={`At ${SLA_AT_RISK_SHARE * 100}% of the time: at risk`}
+                  description="The badge on boards and lists turns to at risk."
                 />
-                <table className="w-full max-w-xl">
-                  <tbody>
-                    {SLA_PRIORITIES.map((priority) => (
-                      <RuleRow
-                        // Remount when the saved value changes, so the inputs show it.
-                        key={`${priority}-${rules[priority] ?? ""}`}
-                        priority={priority}
-                        hours={rules[priority]}
-                        disabled={!isAdmin}
-                        onSave={saveRule(priority)}
-                      />
-                    ))}
-                  </tbody>
-                </table>
-              </section>
-              <section className="flex flex-col gap-2">
-                <SettingsHeading variant="section" title="Alerts" />
-                <ul className="flex list-disc flex-col gap-1 pl-5 text-body-xs-regular text-secondary">
-                  <li>
-                    At {SLA_AT_RISK_SHARE * 100}% of the time a work item is <strong>at risk</strong>; at 100% it has{" "}
-                    <strong>missed its SLA</strong>. Its badge shows this on boards and lists.
-                  </li>
-                  <li>
-                    Each time, its creator, assignees and followers get a notification, and an email if they get
-                    notification emails.
-                  </li>
-                  <li>The project&apos;s connected Slack channels get a message.</li>
-                </ul>
-              </section>
+                <SettingsControlItem
+                  title="At 100%: missed its SLA"
+                  description="The badge shows the work item is late."
+                />
+                <SettingsControlItem
+                  title="Who hears about it, both times"
+                  description="Its creator, assignees and followers get a notification, and an email if they get notification emails. The project's connected Slack channels get a message."
+                />
+              </SettingsSection>
             </>
           )}
         </ProOnly>

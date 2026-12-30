@@ -54,7 +54,7 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
       <PhoneBarButton />
       {/* Workspace Menu */}
       <div className="flex min-w-0 shrink md:w-[195px] md:shrink-0">
-        <WorkspaceMenuRoot variant="top-navigation" />
+        <WorkspaceMenuRoot />
       </div>
       {/* Search: a wide field on desktop (opens Power-K; "/" opens it too). Phones search from the tab bar. */}
       <div data-tour="search" className="hidden min-w-0 flex-1 items-center gap-1.5 md:flex md:max-w-[440px]">

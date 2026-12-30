@@ -185,21 +185,21 @@ export class CycleIssues extends BaseIssuesStore implements ICycleIssues {
     cycleId: string,
     isExistingPaginationOptions: boolean = false
   ) => {
+    const signal = this.beginFetch(loadType, !isExistingPaginationOptions);
     try {
-      // A background refresh keeps the lists on screen; other loads clear and show the loader.
-      this.beginFetch(loadType, !isExistingPaginationOptions);
-
       // get params from pagination options
       const params = this.issueFilterStore?.getFilterParams(options, cycleId, undefined, undefined, undefined);
       // call the fetch issues API with the params
       const response = await this.issueService.getIssues(workspaceSlug, projectId, params, {
-        signal: this.controller.signal,
+        signal,
       });
 
       // after fetching issues, call the base method to process the response further
       this.onfetchIssues(response, options, workspaceSlug, projectId, cycleId, !isExistingPaginationOptions);
       return response;
     } catch (error) {
+      // A newer fetch took over: the list and its loader are that one's now.
+      if (signal.aborted) return undefined;
       // set loader to undefined once errored out
       this.setLoader(undefined);
       throw error;

@@ -53,7 +53,9 @@ export const CustomTooltip = React.memo(function CustomTooltip(props: Props) {
               )}
               <span className="truncate text-tertiary">{itemLabels[item?.dataKey]}:</span>
             </div>
-            <span className="flex-shrink-0 font-medium text-secondary">{item?.value}</span>
+            <span className="flex-shrink-0 font-medium text-secondary">
+              {typeof item.value === "number" ? Math.round(item.value * 100) / 100 : item.value}
+            </span>
           </div>
         );
       })}

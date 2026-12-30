@@ -118,7 +118,7 @@
     "empty_state": {
       "sidebar": {
         "in_active": "This module isn't active yet.",
-        "invalid_date": "Invalid date. Please enter valid date."
+        "dates_needed": "Set a start and an end date to see progress."
       }
     }
   },

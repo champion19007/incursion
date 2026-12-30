@@ -16,6 +16,7 @@ import { cn } from "../utils";
 import { DropdownButton } from "./common";
 import { DropdownOptions } from "./common/options";
 import type { ISingleSelectDropdown } from "./dropdown";
+import { ON_SCREEN } from "../dropdowns/on-screen";
 
 export function Dropdown(props: ISingleSelectDropdown) {
   const {
@@ -58,14 +59,7 @@ export function Dropdown(props: ISingleSelectDropdown) {
   // popper-js init
   const { styles, attributes } = usePopper(referenceElement, popperElement, {
     placement: placement ?? "bottom-start",
-    modifiers: [
-      {
-        name: "preventOverflow",
-        options: {
-          padding: 12,
-        },
-      },
-    ],
+    modifiers: ON_SCREEN,
   });
 
   // handlers
@@ -93,8 +87,8 @@ export function Dropdown(props: ISingleSelectDropdown) {
     if (!options) return undefined;
 
     const filteredOptions = queryArray
-      ? (options || []).filter((options) => {
-          const queryString = queryArray.map((query) => options.data[query]).join(" ");
+      ? options.filter((option) => {
+          const queryString = queryArray.map((key) => option.data[key]).join(" ");
           return queryString.toLowerCase().includes(query.toLowerCase());
         })
       : options;
@@ -106,7 +100,7 @@ export function Dropdown(props: ISingleSelectDropdown) {
       (option) => !(value ?? []).includes(option.data[option.value]),
       () => sortByKey && sortByKey.toLowerCase(),
     ]);
-  }, [query, options]);
+  }, [query, options, queryArray, disableSorting, sortByKey, firstItem, value]);
 
   // hooks
   const handleKeyDown = useDropdownKeyPressed(toggleDropdown, handleClose);
@@ -114,6 +108,7 @@ export function Dropdown(props: ISingleSelectDropdown) {
   useOutsideClickDetector(dropdownRef, handleClose, true);
 
   return (
+    // oxlint-disable-next-line jsx_a11y/no-static-element-interactions
     <Combobox
       as="div"
       ref={dropdownRef}

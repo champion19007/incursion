@@ -197,13 +197,13 @@ route("POST", `${P}/ideas/:id/convert`, async (_r, context, { slug, projectId, i
   return answer(s, projectId!, "ideas", id!, role);
 });
 
-/** Work items to link to a goal: newest first, by name or number. */
+/** Work items to link to a goal: newest first, by name or identifier (WEB-12, or just 12). */
 route("GET", `${P}/planning/work-items`, async (request, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
   await planningRole(s, projectId!);
   const search = request.params.search ?? "";
   const items = [...(await workItemsById(s, projectId!)).values()].filter(
-    (item) => matches(item.name, search) || (/^\d+$/.test(search) && item.identifier.endsWith(`-${search}`))
+    (item) => matches(item.name, search) || matches(item.identifier, search)
   );
   const { results, count } = page(items, request.params);
   return { results, count };

@@ -19,7 +19,7 @@ import { CheckIcon, PriorityIcon, ChevronDownIcon, SearchIcon } from "@plane/pro
 import { Tooltip } from "@plane/propel/tooltip";
 import type { TIssuePriorities } from "@plane/types";
 // ui
-import { ComboDropDown } from "@plane/ui";
+import { ComboDropDown, ON_SCREEN } from "@plane/ui";
 // helpers
 import { cn } from "@plane/utils";
 // hooks
@@ -355,14 +355,7 @@ export function PriorityDropdown(props: Props) {
   // popper-js init
   const { styles, attributes } = usePopper(referenceElement, popperElement, {
     placement: placement ?? "bottom-start",
-    modifiers: [
-      {
-        name: "preventOverflow",
-        options: {
-          padding: 12,
-        },
-      },
-    ],
+    modifiers: ON_SCREEN,
   });
 
   const options = ISSUE_PRIORITIES.map((priority) => ({
@@ -400,12 +393,15 @@ export function PriorityDropdown(props: Props) {
       ? BackgroundButton
       : TransparentButton;
 
+  const buttonName = `${t("priority")}: ${ISSUE_PRIORITIES.find((item) => item.key === value)?.title ?? t("common.none")}`;
+
   const comboButton = (
     <>
       {button ? (
         <button
           ref={setReferenceElement}
           type="button"
+          aria-label={buttonName}
           className={cn("clickable block h-full w-full outline-none", buttonContainerClassName)}
           onClick={handleOnClick}
           disabled={disabled}
@@ -417,6 +413,7 @@ export function PriorityDropdown(props: Props) {
         <button
           ref={setReferenceElement}
           type="button"
+          aria-label={buttonName}
           className={cn(
             "clickable block h-full max-w-full outline-none",
             {

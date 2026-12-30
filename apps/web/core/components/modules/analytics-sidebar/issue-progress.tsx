@@ -170,7 +170,7 @@ export const ModuleAnalyticsProgress = observer(function ModuleAnalyticsProgress
                   <span className="text-11 text-secondary italic">
                     {moduleDetails?.start_date && moduleDetails?.target_date
                       ? t("project_module.empty_state.sidebar.in_active")
-                      : t("project_module.empty_state.sidebar.invalid_date")}
+                      : t("project_module.empty_state.sidebar.dates_needed")}
                   </span>
                 </div>
               </div>

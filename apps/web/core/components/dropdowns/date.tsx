@@ -14,7 +14,7 @@ import { Combobox } from "@headlessui/react";
 import type { Matcher } from "@plane/propel/calendar";
 import { Calendar } from "@plane/propel/calendar";
 import { CloseIcon } from "@plane/propel/icons";
-import { ComboDropDown } from "@plane/ui";
+import { ComboDropDown, ON_SCREEN } from "@plane/ui";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import { cn, renderFormattedDate, getDate } from "@plane/utils";
@@ -88,14 +88,7 @@ export const DateDropdown = observer(function DateDropdown(props: Props) {
   // popper-js init
   const { styles, attributes } = usePopper(referenceElement, popperElement, {
     placement: placement ?? "bottom-start",
-    modifiers: [
-      {
-        name: "preventOverflow",
-        options: {
-          padding: 12,
-        },
-      },
-    ],
+    modifiers: ON_SCREEN,
   });
 
   const isDateSelected = value && value.toString().trim() !== "";

@@ -106,7 +106,6 @@
       "workspace_invites": "Inviti allo spazio di lavoro"
     },
     "miscellaneous_actions": {
-      "toggle_app_sidebar": "Alterna la barra laterale dell'app",
       "copy_current_page_url": "Copia l'URL della pagina corrente",
       "copy_current_page_url_toast_success": "URL della pagina corrente copiato negli appunti.",
       "copy_current_page_url_toast_error": "Si è verificato un errore durante la copia dell'URL della pagina corrente negli appunti.",

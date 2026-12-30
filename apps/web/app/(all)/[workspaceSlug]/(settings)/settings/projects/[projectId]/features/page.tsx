@@ -7,83 +7,15 @@
 // Every optional feature of a project, as switches on one page. Turning one off hides it and keeps its data.
 
 import { observer } from "mobx-react";
-import { Kanban, Target, Wallet } from "lucide-react";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { CycleIcon, IntakeIcon, PageIcon, ViewsIcon } from "@plane/propel/icons";
-import type { IProject } from "@plane/types";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { PageHead } from "@/components/core/page-title";
+import { ProjectFeatures } from "@/components/project/settings/features";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
-import { SettingsSection } from "@/components/settings/section";
-import { ProjectSettingsFeatureControlItem } from "@/components/settings/project/content/feature-control-item";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
 import type { Route } from "./+types/page";
-
-type TFeature = {
-  property: keyof IProject;
-  title: string;
-  description: string;
-  icon: React.ComponentType<{ className?: string }>;
-};
-
-const GROUPS: { title: string; description: string; features: TFeature[] }[] = [
-  {
-    title: "Everyday",
-    description: "What most teams turn on.",
-    features: [
-      {
-        property: "cycle_view",
-        title: "Cycles",
-        description: "Adds a Cycles tab: plan what gets done in each time box and track progress.",
-        icon: CycleIcon,
-      },
-      {
-        property: "page_view",
-        title: "Pages",
-        description: "Adds a Pages tab with a shared editor for documents.",
-        icon: PageIcon,
-      },
-      {
-        property: "inbox_view",
-        title: "Intake",
-        description: "Adds an Intake queue where requests wait to be accepted or declined.",
-        icon: IntakeIcon,
-      },
-    ],
-  },
-  {
-    title: "Advanced",
-    description: "For bigger projects and teams that need more.",
-    features: [
-      {
-        property: "issue_views_view",
-        title: "Views",
-        description: "Adds saved filters for work items that anyone in the project can open.",
-        icon: ViewsIcon,
-      },
-      {
-        property: "agile_view",
-        title: "Agile planning",
-        description: "A backlog, sprints with story points, a board with WIP limits, and reports.",
-        icon: Kanban,
-      },
-      {
-        property: "planning_view",
-        title: "Goals & ideas",
-        description: "Goals with measurable key results, plus an ideas list.",
-        icon: Target,
-      },
-      {
-        property: "costs_view",
-        title: "Budget & costs",
-        description: "A planned budget and recorded expenses, seen only by project admins.",
-        icon: Wallet,
-      },
-    ],
-  },
-];
 
 function FeaturesSettingsPage({ params }: Route.ComponentProps) {
   const { workspaceSlug, projectId } = params;
@@ -102,26 +34,7 @@ function FeaturesSettingsPage({ params }: Route.ComponentProps) {
         title="Features"
         description="Turn on only what this project needs. Turning a feature off hides it again without deleting anything."
       />
-      {GROUPS.map((group) => (
-        <SettingsSection key={group.title} title={group.title} description={group.description}>
-          {group.features.map(({ property, title, description, icon: Icon }) => (
-            <ProjectSettingsFeatureControlItem
-              key={property}
-              title={
-                <span className="flex items-center gap-2">
-                  <Icon className="size-4 text-tertiary" />
-                  {title}
-                </span>
-              }
-              description={description}
-              featureProperty={property}
-              projectId={projectId}
-              value={!!currentProjectDetails?.[property]}
-              workspaceSlug={workspaceSlug}
-            />
-          ))}
-        </SettingsSection>
-      ))}
+      <ProjectFeatures workspaceSlug={workspaceSlug} projectId={projectId} />
     </SettingsContentWrapper>
   );
 }

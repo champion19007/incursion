@@ -6,6 +6,7 @@
 
 import type { TEntity, TOpType, TRow } from "@plane/edge-sync";
 import type { ILocalCopy } from "./local-copy";
+import { refusalText } from "./refusals";
 import { EdgeHttpError, type IEdgeApi, type IPrefs } from "./session";
 
 export type TEdgeRequest = {
@@ -82,20 +83,6 @@ export const one = async (copy: ILocalCopy, sql: string, ...bindings: unknown[])
   (await rows(copy, sql, ...bindings))[0];
 
 /**
- * Makes an edit through the sync engine. While online it waits briefly for the server so a
- * refusal (permissions, validation, a taken name) reaches the UI as an error, as the API did.
- * Offline, the edit stays queued and the UI gets the optimistic result.
- */
-/** A custom project role's refusal (role_forbids_<capability>) in Django's words, else undefined. */
-export const roleRefusal = (code: string) =>
-  code.startsWith("role_forbids_")
-    ? `Your project role does not permit ${code.slice("role_forbids_".length).replaceAll("_", " ")}.`
-    : {
-        approval_required: "This needs an approver. They have been asked, and can move it there.",
-        license_required: "Your workspace's plan does not include this.",
-      }[code];
-
-/**
  * write() for the fork's feature screens, which show Django's messages: a refusal with a known
  * code becomes {detail: message}, and a refused field becomes {field: [message]}.
  */
@@ -107,12 +94,12 @@ export const writeExplained = async (
     await write(...args);
   } catch (error) {
     if (!(error instanceof EdgeHttpError) || typeof error.data.error !== "string") throw error;
-    const code = typeof error.data.code === "string" ? error.data.code : error.data.error;
+    const code = error.data.error;
     const field = typeof error.data.field === "string" ? error.data.field : undefined;
     if (code === "invalid_field" && field) {
       throw new EdgeHttpError(400, { [field]: [messages.fields?.[field] ?? "This value is not valid."] });
     }
-    const message = messages.codes[code] ?? roleRefusal(code);
+    const message = messages.codes[code] ?? refusalText(code);
     if (message) throw new EdgeHttpError(error.status, { detail: message });
     throw error;
   }
@@ -143,6 +130,11 @@ const awaited = new Set<string>();
 /** Whether a screen is still waiting for the server's answer to this change. */
 export const isAwaited = (opId: string) => awaited.has(opId);
 
+/**
+ * Makes an edit through the sync engine. While online it waits briefly for the server so a
+ * refusal (permissions, validation, a taken name) reaches the UI as an error, as the API did.
+ * Offline, the edit stays queued and the UI gets the optimistic result.
+ */
 export const write = async (
   context: TEdgeContext,
   copy: ILocalCopy,
@@ -164,13 +156,10 @@ export const write = async (
   }
   if (outcome.state === "rejected") {
     const { status, code, field } = outcome.rejection;
-    // The screens show `error`: a role refusal gives a sentence there, with the code apart.
-    const refusal = roleRefusal(code);
-    throw new EdgeHttpError(
-      status,
-      refusal
-        ? { error: refusal, code, detail: refusal }
-        : { error: code, detail: field ? `${field}: ${code}` : code, ...(field ? { field } : {}) }
-    );
+    throw new EdgeHttpError(status, {
+      error: code,
+      detail: field ? `${field}: ${code}` : code,
+      ...(field ? { field } : {}),
+    });
   }
 };

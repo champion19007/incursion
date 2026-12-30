@@ -5,6 +5,7 @@
  */
 
 import { useState } from "react";
+import { format } from "date-fns";
 import { observer } from "mobx-react";
 import { useSearchParams } from "react-router";
 import useSWR from "swr";
@@ -21,19 +22,20 @@ import {
   Map as MapIcon,
   Plus,
   Rows3,
-  Search,
   User,
   Users,
   X,
 } from "lucide-react";
 import { Avatar, CustomMenu, EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
 import { cn, getFileURL, renderFormattedPayloadDate } from "@plane/utils";
+import { askFirst } from "@/components/common/confirm";
+import { AgileHeading, EmptyState, ListLoading, LoadFailed } from "@/components/agile/primitives";
 import { ChecklistFilter, type TChecklistOption } from "@/components/common/checklist-filter";
 import { DisplayColumnsMenu, useDisplayColumns, type TDisplayColumn } from "@/components/common/display-columns";
 import { FieldColumn, FieldTile, FieldTileGroup } from "@/components/common/field-tile";
+import { ToolbarSearch, ToolbarSelect, ToolbarViews } from "@/components/common/labelled-control";
 import { DateDropdown } from "@/components/dropdowns/date";
 import { MemberDropdown } from "@/components/dropdowns/member/dropdown";
-import { planningInput } from "@/components/planning/styles";
 import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
@@ -85,27 +87,33 @@ type TObjectiveColumn =
   | "target"
   | "created"
   | "updated";
-/** Shortcut's objective columns that our data has, with Shortcut's defaults. */
+const GROUPS: { value: TObjectiveGroupBy; label: string }[] = [
+  { value: "none", label: "None" },
+  { value: "state", label: "State" },
+  { value: "health", label: "Health" },
+  { value: "owner", label: "Owner" },
+];
+/** The table's columns, in order. */
 const TABLE_COLUMNS: TDisplayColumn<TObjectiveColumn>[] = [
   { key: "name", label: "Name", locked: true },
   { key: "owners", label: "Owners", shown: true },
   { key: "health", label: "Health", shown: true },
-  { key: "latest", label: "Latest Health Update", shown: true },
-  { key: "teams", label: "Teams", shown: true },
+  { key: "latest", label: "Latest update", shown: true },
+  { key: "teams", label: "Projects", shown: true },
   { key: "state", label: "State" },
-  { key: "milestones", label: "Milestone Progress", shown: true },
-  { key: "progress", label: "Epic Progress", shown: true },
+  { key: "milestones", label: "Milestones done", shown: true },
+  { key: "progress", label: "Progress", shown: true },
   { key: "epics", label: "Epics" },
   { key: "stories", label: "Stories" },
   { key: "target", label: "Target", shown: true },
-  { key: "created", label: "Created On", shown: true },
-  { key: "updated", label: "Last Updated", shown: true },
+  { key: "created", label: "Created", shown: true },
+  { key: "updated", label: "Last updated", shown: true },
 ];
 
 const HEALTH: Record<THealth, { label: string; className: string }> = {
-  on_track: { label: "On Track", className: "bg-success-subtle text-success-primary" },
-  at_risk: { label: "At Risk", className: "bg-warning-subtle text-warning-primary" },
-  off_track: { label: "Off Track", className: "bg-danger-subtle text-danger-primary" },
+  on_track: { label: "On track", className: "bg-success-subtle text-success-primary" },
+  at_risk: { label: "At risk", className: "bg-warning-subtle text-warning-primary" },
+  off_track: { label: "Off track", className: "bg-danger-subtle text-danger-primary" },
 };
 
 /** "Sep 30, 2024", from a YYYY-MM-DD date or Unix seconds. */
@@ -117,7 +125,7 @@ const longDate = (value: string | number) =>
 const overdue = (initiative: TInitiative) =>
   !!initiative.target_date &&
   initiative.status !== "completed" &&
-  initiative.target_date < new Date().toISOString().slice(0, 10);
+  initiative.target_date < format(new Date(), "yyyy-MM-dd");
 
 function HealthBadge({ health }: { health: THealthKey }) {
   return (
@@ -196,7 +204,7 @@ const showError = (title: string, error: unknown) =>
 const DAY = 24 * 60 * 60 * 1000;
 const time = (date: string) => Date.parse(`${date.slice(0, 10)}T00:00:00Z`);
 
-/** Workspace > Objectives (Shortcut's name; initiatives here): goals above epics from any project, with health updates and milestones. */
+/** Workspace > Objectives (initiatives in the code): goals above epics from any project, with health updates and milestones. */
 export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug }: { workspaceSlug: string }) {
   const base = `/api/workspaces/${encodeURIComponent(workspaceSlug)}/initiatives`;
   const data = useSWR(["initiatives", workspaceSlug], async () => (await api(base)) as unknown as TData);
@@ -221,7 +229,7 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
 
   const refresh = () => data.mutate();
   const member = (userId: string | null) => (userId ? getWorkspaceMemberDetails(userId)?.member : undefined);
-  const nameOf = (userId: string | null) => member(userId)?.display_name || "No Owner";
+  const nameOf = (userId: string | null) => member(userId)?.display_name || "No owner";
 
   const setView = (next: TView) => {
     const copy = new URLSearchParams(params);
@@ -308,10 +316,12 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
     });
 
   const remove = async (id: string) => {
-    if (
-      !window.confirm("Delete this objective with its updates and milestones? Its epics stay. This cannot be undone.")
-    )
-      return;
+    const yes = await askFirst({
+      title: "Delete objective",
+      content: "Its updates and milestones go with it. Its epics stay. This cannot be undone.",
+      action: "Delete",
+    });
+    if (!yes) return;
     try {
       await api(`${base}/${id}`, "DELETE");
       await refresh();
@@ -332,13 +342,13 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
     id,
     name: getProjectById(id)?.name ?? epics.find((epic) => epic.project_id === id)?.identifier ?? id,
   }));
-  // Shortcut lists you first, then everyone else under "Other Members".
+  // You first, then everyone else under "Other members".
   const ownerOptions: TChecklistOption[] = [
-    { id: "none", name: "No Owner" },
+    { id: "none", name: "No owner" },
     ...(me ? [{ id: me.id, name: me.display_name || "Me" }] : []),
     ...(workspaceMemberIds ?? [])
       .filter((id) => id !== me?.id)
-      .map((id) => ({ id, name: nameOf(id), group: "Other Members" })),
+      .map((id) => ({ id, name: nameOf(id), group: "Other members" })),
   ];
   const actions = (initiative: TInitiative) => (
     <CustomMenu ellipsis placement="bottom-end" ariaLabel={`${initiative.name} actions`}>
@@ -438,28 +448,24 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
-      <header className="flex shrink-0 flex-col gap-3 px-5 pt-4 pb-3">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-18 font-bold">Objectives</h1>
-          <Button variant="primary" size="lg" onClick={() => setEditing({ status: "planned", epic_ids: [] })}>
-            Create Objective
+      <header className="shrink-0 px-page-x pt-4">
+        <AgileHeading title="Objectives" description="The big goals, each made of epics from any project.">
+          <Button
+            variant="primary"
+            size="xl"
+            prependIcon={<Plus />}
+            onClick={() => setEditing({ status: "planned", epic_ids: [] })}
+          >
+            New objective
           </Button>
-        </div>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="flex flex-col gap-1">
-              <span className="text-12 text-secondary">Filter</span>
-              <span className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-tertiary" />
-                <input
-                  type="search"
-                  placeholder="Search Objectives..."
-                  className={cn(planningInput, "h-8 min-h-8 w-56 pl-8")}
-                  value={filter.search}
-                  onChange={(event) => setFilter({ ...filter, search: event.target.value })}
-                />
-              </span>
-            </label>
+        </AgileHeading>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <ToolbarSearch
+              value={filter.search}
+              onChange={(search) => setFilter({ ...filter, search })}
+              placeholder="Search objectives"
+            />
             <ChecklistFilter
               label="States"
               icon={<LayoutGrid className="size-3.5" />}
@@ -475,7 +481,7 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
               onChange={(healths) => setFilter({ ...filter, healths })}
             />
             <ChecklistFilter
-              label="Teams"
+              label="Projects"
               icon={<Users className="size-3.5" />}
               options={teamOptions}
               selected={filter.teams}
@@ -490,93 +496,54 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
               onChange={(owners) => setFilter({ ...filter, owners })}
               searchable
             />
-            <button
-              type="button"
-              onClick={() => setFilter(EMPTY_OBJECTIVE_FILTER)}
-              className="h-8 rounded-md border border-subtle bg-surface-1 px-3 text-13 font-medium text-primary hover:bg-layer-1-hover"
-            >
-              Clear Filters
-            </button>
+            {Object.values(filter).some((value) => value.length > 0) && (
+              <Button variant="ghost" size="xl" onClick={() => setFilter(EMPTY_OBJECTIVE_FILTER)}>
+                Clear filters
+              </Button>
+            )}
           </div>
-          <div className="flex items-end gap-2">
+          <div className="flex items-center gap-2">
             {view === "table" && (
-              <div className="flex flex-col gap-1">
-                <span className="text-12 text-secondary">Group By</span>
-                <span className="flex h-8 items-center gap-1 rounded-md border border-accent-strong bg-surface-1 pr-1 pl-2.5 text-13 font-medium">
-                  <select
-                    aria-label="Group by"
-                    className="bg-transparent focus:outline-none"
-                    value={groupBy}
-                    onChange={(event) => setGroupBy(event.target.value as TObjectiveGroupBy)}
-                  >
-                    <option value="none">None</option>
-                    <option value="state">State</option>
-                    <option value="health">Health</option>
-                    <option value="owner">Owner</option>
-                  </select>
-                  {groupBy !== "none" && (
-                    <button
-                      type="button"
-                      aria-label="Stop grouping"
-                      onClick={() => setGroupBy("none")}
-                      className="text-tertiary hover:text-primary"
-                    >
-                      <X className="size-3.5" />
-                    </button>
-                  )}
-                </span>
-              </div>
+              <>
+                <ToolbarSelect label="Group" value={groupBy} options={GROUPS} onChange={setGroupBy} />
+                <DisplayColumnsMenu columns={TABLE_COLUMNS} isShown={display.isShown} toggle={display.toggle} />
+              </>
             )}
-            {view === "table" && (
-              <DisplayColumnsMenu columns={TABLE_COLUMNS} isShown={display.isShown} toggle={display.toggle} />
-            )}
-            <div className="flex flex-col gap-1">
-              <span className="text-12 text-secondary">View</span>
-              <span className="flex h-8 rounded-md border border-subtle p-0.5">
-                {VIEWS.map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    title={item.label}
-                    aria-label={item.label}
-                    aria-pressed={view === item.key}
-                    onClick={() => setView(item.key)}
-                    className="inline-flex w-8 items-center justify-center rounded-sm text-tertiary hover:text-primary aria-pressed:bg-accent-subtle aria-pressed:text-accent-primary"
-                  >
-                    <item.icon className="size-4" />
-                  </button>
-                ))}
-              </span>
-            </div>
+            <ToolbarViews views={VIEWS} value={view} onChange={setView} />
           </div>
         </div>
       </header>
 
-      <div className="flex-1 overflow-auto px-5 pb-5">
-        {data.error && (
-          <p role="alert" className="text-13 text-secondary">
-            Could not load objectives. Check your connection.{" "}
-            <button type="button" className="font-medium text-primary underline" onClick={() => void data.mutate()}>
-              Try again
-            </button>
-          </p>
+      <div className="flex-1 overflow-auto px-page-x pb-10">
+        {data.error && !data.data && (
+          <LoadFailed message="Objectives could not be loaded." onRetry={() => void data.mutate()} />
         )}
-        {!data.data && !data.error && <p className="text-13 text-secondary">Loading objectives…</p>}
+        {!data.data && !data.error && <ListLoading />}
         {view === "roadmap" ? (
           <Roadmap epics={epics} initiatives={shownObjectives} />
         ) : data.data && initiatives.length === 0 ? (
-          <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center">
-            <h2 className="text-18 font-bold text-primary">Plan the big goals</h2>
-            <p className="text-13 text-secondary">
-              An objective groups epics from any project under one goal, with an owner, a state, a target date, health
-              updates and milestones.
-            </p>
-            <Button variant="primary" size="lg" onClick={() => setEditing({ status: "planned", epic_ids: [] })}>
-              Create the first objective
-            </Button>
-          </div>
+          <EmptyState
+            title="No objectives yet"
+            action={
+              <Button variant="primary" size="xl" onClick={() => setEditing({ status: "planned", epic_ids: [] })}>
+                Create the first objective
+              </Button>
+            }
+          >
+            An objective groups epics from any project under one goal, with an owner, a target date, health updates and
+            milestones.
+          </EmptyState>
         ) : data.data && shownObjectives.length === 0 ? (
-          <p className="py-10 text-center text-13 text-secondary">No objectives match these filters.</p>
+          <EmptyState
+            title="No matching objectives"
+            action={
+              <Button variant="secondary" size="xl" onClick={() => setFilter(EMPTY_OBJECTIVE_FILTER)}>
+                Clear filters
+              </Button>
+            }
+          >
+            Nothing matches this search and these filters.
+          </EmptyState>
         ) : view === "table" ? (
           <div className="overflow-x-auto rounded-lg border border-subtle">
             <table className="w-full min-w-[960px] border-collapse text-13">
@@ -614,7 +581,7 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
               ))}
             </table>
             <p className="px-3 py-2.5 text-13 text-secondary">
-              Showing 1-{shownObjectives.length} of {shownObjectives.length} results
+              {shownObjectives.length === 1 ? "1 objective" : `${shownObjectives.length} objectives`}
             </p>
           </div>
         ) : (
@@ -638,7 +605,7 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
                   </button>
                   <div className="grid grid-cols-2 divide-x divide-subtle">
                     <div className="flex flex-col gap-1.5 pr-4">
-                      <span className="text-12 text-secondary">Milestone Progress</span>
+                      <span className="text-12 text-secondary">Milestones done</span>
                       {initiative.milestones.length === 0 ? (
                         <span className="text-12 text-tertiary">No Milestones</span>
                       ) : (
@@ -649,9 +616,9 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
                       )}
                     </div>
                     <div className="flex flex-col gap-1.5 pl-4">
-                      <span className="text-12 text-secondary">Epic Progress</span>
+                      <span className="text-12 text-secondary">Progress</span>
                       {initiative.epic_ids.length === 0 ? (
-                        <span className="text-12 text-tertiary">No Epics</span>
+                        <span className="text-12 text-tertiary">No epics</span>
                       ) : (
                         <Progress value={percent(initiative.done, initiative.total)} />
                       )}
@@ -760,14 +727,14 @@ export const InitiativesPage = observer(function InitiativesPage({ workspaceSlug
                         onClick={() => setEditing(initiative)}
                         className="flex items-center gap-1 rounded-md border border-subtle px-2 py-0.5 text-12 text-primary hover:bg-layer-1-hover"
                       >
-                        Add Epics <Plus className="size-3.5" />
+                        Add epics <Plus className="size-3.5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setAddingMilestone(addingMilestone === initiative.id ? null : initiative.id)}
                         className="flex items-center gap-1 rounded-md border border-subtle px-2 py-0.5 text-12 text-primary hover:bg-layer-1-hover"
                       >
-                        Add Milestone <Plus className="size-3.5" />
+                        Add milestone <Plus className="size-3.5" />
                       </button>
                     </span>
                     {actions(initiative)}

@@ -9,12 +9,12 @@ import { useTranslation } from "@plane/i18n";
 import type { TQuickAddIssueForm } from "../root";
 
 export const SpreadsheetQuickAddIssueForm = observer(function SpreadsheetQuickAddIssueForm(props: TQuickAddIssueForm) {
-  const { ref, projectDetail, register, onSubmit, isEpic } = props;
+  const { formRef, projectDetail, register, onSubmit, isEpic } = props;
   const { t } = useTranslation();
   return (
     <div className="pb-2">
       <form
-        ref={ref}
+        ref={formRef}
         onSubmit={onSubmit}
         className="z-10 flex items-center gap-x-5 border-[0.5px] border-t-0 border-subtle bg-surface-1 px-4 shadow-raised-200"
       >

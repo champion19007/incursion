@@ -33,28 +33,26 @@ export const PageEditorHeaderRoot = observer(function PageEditorHeaderRoot(props
       <div className="flex h-[48px] items-end text-left">
         {!isLogoSelected && (
           <div
-            className={cn("opacity-0 transition-all duration-200 group-hover/page-header:opacity-100", {
-              "opacity-100": isTitleEmpty,
-            })}
+            className={cn(
+              "opacity-0 transition-all duration-200 group-hover/page-header:opacity-100 focus-within:opacity-100",
+              {
+                "opacity-100": isTitleEmpty,
+              }
+            )}
           >
             <EmojiPicker
               isOpen={isLogoPickerOpen}
               handleToggle={(val) => setIsLogoPickerOpen(val)}
               className="flex items-center justify-center"
-              buttonClassName="flex items-center justify-center"
+              buttonClassName={cn(
+                "flex items-center gap-1 rounded-sm p-1 text-13 font-medium text-tertiary transition-colors hover:bg-layer-1",
+                { "bg-layer-1": isLogoPickerOpen }
+              )}
               label={
-                <button
-                  type="button"
-                  className={cn(
-                    "flex items-center gap-1 rounded-sm p-1 text-13 font-medium text-tertiary transition-colors outline-none hover:bg-layer-1",
-                    {
-                      "bg-layer-1": isLogoPickerOpen,
-                    }
-                  )}
-                >
+                <>
                   <SmilePlus className="size-4 flex-shrink-0" />
                   Icon
-                </button>
+                </>
               }
               onChange={updatePageLogo}
               defaultIconColor={

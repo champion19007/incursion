@@ -91,7 +91,7 @@ export const FavoriteRoot = observer(function FavoriteRoot(props: Props) {
         onDragStart: () => {
           setIsDragging(true);
         },
-        getData: ({ input, element }) => {
+        getData: ({ input, element: row }) => {
           const blockedStates: InstructionType[] = ["make-child"];
           if (!isLastChild) {
             blockedStates.push("reorder-below");
@@ -99,7 +99,7 @@ export const FavoriteRoot = observer(function FavoriteRoot(props: Props) {
 
           return attachInstruction(initialData, {
             input,
-            element,
+            element: row,
             currentLevel: 1,
             indentPerLevel: 0,
             mode: isLastChild ? "last-in-group" : "standard",
@@ -107,8 +107,7 @@ export const FavoriteRoot = observer(function FavoriteRoot(props: Props) {
           });
         },
         onDrag: ({ self, source, location }) => {
-          const instruction = getInstructionFromPayload(self, source, location);
-          setInstruction(instruction);
+          setInstruction(getInstructionFromPayload(self, source, location));
         },
         onDragLeave: () => {
           setInstruction(undefined);
@@ -132,7 +131,7 @@ export const FavoriteRoot = observer(function FavoriteRoot(props: Props) {
         <FavoriteItemTitle href={itemLink} icon={itemIcon} title={itemTitle} />
         <FavoriteItemQuickAction
           favorite={favorite}
-          ref={actionSectionRef}
+          menuRef={actionSectionRef}
           isMenuActive={isMenuActive}
           onChange={handleQuickAction}
           handleRemoveFromFavorites={handleRemoveFromFavorites}

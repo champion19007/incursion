@@ -8,6 +8,7 @@ import { Combobox } from "@headlessui/react";
 import { Check, ChevronDown } from "lucide-react";
 import useSWR from "swr";
 import { BrandLogo } from "@/components/common/brand-logo";
+import { agileButton, agileField, agileInput } from "./primitives";
 
 const PATH = "/api/users/me/repositories";
 const NAMES = { github: "GitHub", gitlab: "GitLab" };
@@ -70,7 +71,7 @@ export function RepositoryField({ provider, label, value, onChange, disabled = f
   };
 
   return (
-    <div className="qa-field">
+    <div className={agileField}>
       {label}
       <Combobox
         as="div"
@@ -89,7 +90,7 @@ export function RepositoryField({ provider, label, value, onChange, disabled = f
               required
               maxLength={255}
               autoComplete="off"
-              className="qa-input"
+              className={agileInput}
               style={repositories ? { paddingRight: 28 } : undefined}
               placeholder={repositories ? "Search your repositories, or type a path" : "owner/repository"}
               onClick={() => !open && button.current?.click()}
@@ -147,7 +148,7 @@ export function RepositoryField({ provider, label, value, onChange, disabled = f
       </Combobox>
       {available && account && !repositories && (
         <span className="flex flex-col items-start gap-2">
-          <button type="button" className="qa-button gap-2" onClick={connect}>
+          <button type="button" className={`${agileButton} gap-2`} onClick={connect}>
             <BrandLogo brand={account} className="size-4" />
             Choose from my repositories
           </button>

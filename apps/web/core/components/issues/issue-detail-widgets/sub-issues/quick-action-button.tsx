@@ -43,14 +43,14 @@ export const SubIssuesActionButton = observer(function SubIssuesActionButton(pro
   const handleIssueCrudState = (
     key: "create" | "existing",
     _parentIssueId: string | null,
-    issue: TIssue | null = null
+    subIssue: TIssue | null = null
   ) => {
     setIssueCrudOperationState({
       ...issueCrudOperationState,
       [key]: {
         toggle: !issueCrudOperationState[key].toggle,
         parentIssueId: _parentIssueId,
-        issue: issue,
+        issue: subIssue,
       },
     });
   };
@@ -83,10 +83,16 @@ export const SubIssuesActionButton = observer(function SubIssuesActionButton(pro
   const customButtonElement = customButton ? <>{customButton}</> : <PlusIcon className="h-4 w-4" />;
 
   return (
-    <CustomMenu customButton={customButtonElement} placement="bottom-start" disabled={disabled} closeOnSelect>
-      {optionItems.map((item, index) => (
+    <CustomMenu
+      customButton={customButtonElement}
+      ariaLabel={customButton ? undefined : t("issue.add.sub_issue")}
+      placement="bottom-start"
+      disabled={disabled}
+      closeOnSelect
+    >
+      {optionItems.map((item) => (
         <CustomMenu.MenuItem
-          key={index}
+          key={item.i18n_label}
           onClick={() => {
             item.onClick();
           }}

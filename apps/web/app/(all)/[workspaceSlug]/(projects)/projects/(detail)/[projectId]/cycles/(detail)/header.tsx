@@ -16,7 +16,7 @@ import {
   ISSUE_DISPLAY_FILTERS_BY_PAGE,
   WORK_ITEM_TRACKER_ELEMENTS,
 } from "@plane/constants";
-import { usePlatformOS, useLocalStorage } from "@plane/hooks";
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import { IconButton } from "@plane/propel/icon-button";
@@ -41,6 +41,7 @@ import { WorkItemFiltersToggle } from "@/components/work-item-filters/filters-to
 // hooks
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useCycle } from "@/hooks/store/use-cycle";
+import { useDetailsPanel } from "@/hooks/use-details-panel";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
@@ -70,12 +71,7 @@ export const CycleIssuesHeader = observer(function CycleIssuesHeader() {
 
   const activeLayout = issueFilters?.displayFilters?.layout;
 
-  const { setValue, storedValue } = useLocalStorage("cycle_sidebar_collapsed", false);
-
-  const isSidebarCollapsed = storedValue === true;
-  const toggleSidebar = () => {
-    setValue(!isSidebarCollapsed);
-  };
+  const panel = useDetailsPanel("cycle");
 
   const handleLayoutChange = useCallback(
     (layout: EIssueLayoutTypes) => {
@@ -181,7 +177,8 @@ export const CycleIssuesHeader = observer(function CycleIssuesHeader() {
           </div>
         </Header.LeftItem>
         <Header.RightItem className="items-center">
-          <div className="hidden items-center gap-2 md:flex">
+          {/* Nothing to lay out or change when the cycle does not exist. */}
+          <div className={cn("hidden items-center gap-2", { "md:flex": cycleDetails })}>
             <div className="hidden @4xl:flex">
               <LayoutSelection
                 layouts={[
@@ -255,9 +252,11 @@ export const CycleIssuesHeader = observer(function CycleIssuesHeader() {
               variant="tertiary"
               size="lg"
               icon={PanelRight}
-              onClick={toggleSidebar}
+              aria-label="Cycle details"
+              aria-pressed={panel.isOpen}
+              onClick={panel.toggle}
               className={cn({
-                "bg-accent-subtle text-accent-primary": !isSidebarCollapsed,
+                "bg-accent-subtle text-accent-primary": panel.isOpen,
               })}
             />
             <CycleQuickActions

@@ -99,22 +99,3 @@ export const PROJECT_DISPLAY_FILTER_OPTIONS: {
     i18n_label: "workspace_projects.scope.archived_projects",
   },
 ];
-
-export const PROJECT_ERROR_MESSAGES = {
-  permissionError: {
-    i18n_title: "workspace_projects.error.permission",
-    i18n_message: undefined,
-  },
-  cycleDeleteError: {
-    i18n_title: "error",
-    i18n_message: "workspace_projects.error.cycle_delete",
-  },
-  moduleDeleteError: {
-    i18n_title: "error",
-    i18n_message: "workspace_projects.error.module_delete",
-  },
-  issueDeleteError: {
-    i18n_title: "error",
-    i18n_message: "workspace_projects.error.issue_delete",
-  },
-};

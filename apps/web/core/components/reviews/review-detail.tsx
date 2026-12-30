@@ -15,7 +15,7 @@ import { Avatar, Loader } from "@plane/ui";
 import { cn, copyTextToClipboard, generateWorkItemLink, renderFormattedDate } from "@plane/utils";
 import { BrandLogo } from "@/components/common/brand-logo";
 import { ExistingIssuesListModal } from "@/components/core/modals/existing-issues-list-modal";
-import { planningButton, planningPrimaryButton } from "@/components/planning/styles";
+import { getButtonStyling } from "@plane/propel/button";
 import { IssueService } from "@/services/issue";
 import { ReviewAgent } from "./review-agent";
 import { CHECKS, DiffSize, getJson, StageIcon, VERDICTS } from "./review-marks";
@@ -257,7 +257,7 @@ export function ReviewDetail({
           href={review.url}
           target="_blank"
           rel="noopener noreferrer"
-          className={cn(planningPrimaryButton, "ml-auto flex shrink-0 items-center gap-1.5")}
+          className={cn(getButtonStyling("primary", "xl"), "ml-auto shrink-0")}
         >
           <span className="max-w-48 truncate max-md:hidden">Open on {hostName(review)}</span>
           <span className="md:hidden">Open</span>
@@ -372,8 +372,8 @@ export function ReviewDetail({
                     target="_blank"
                     rel="noopener noreferrer"
                     className={cn(
-                      planningButton,
-                      "mt-4 flex w-fit items-center gap-1.5 font-medium",
+                      getButtonStyling("secondary", "xl"),
+                      "mt-4 w-fit",
                       review.files === null && review.checks.length === 0 && "mt-0"
                     )}
                   >

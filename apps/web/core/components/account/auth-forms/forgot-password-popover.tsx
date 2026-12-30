@@ -9,6 +9,7 @@ import { usePopper } from "react-popper";
 import { Popover } from "@headlessui/react";
 import { useTranslation } from "@plane/i18n";
 import { CloseIcon } from "@plane/propel/icons";
+import { ON_SCREEN } from "@plane/ui";
 
 export function ForgotPasswordPopover() {
   // popper-js refs
@@ -17,14 +18,7 @@ export function ForgotPasswordPopover() {
   // popper-js init
   const { styles, attributes } = usePopper(referenceElement, popperElement, {
     placement: "right-start",
-    modifiers: [
-      {
-        name: "preventOverflow",
-        options: {
-          padding: 12,
-        },
-      },
-    ],
+    modifiers: ON_SCREEN,
   });
   const { t } = useTranslation();
 

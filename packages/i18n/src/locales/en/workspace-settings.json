@@ -2,7 +2,7 @@
   "workspace_settings": {
     "page_label": "{workspace} - General settings",
     "key_created": "Key created",
-    "copy_key": "Copy and save this secret key in Incursion Pages. You can't see this key after you hit Close. A CSV file containing the key has been downloaded.",
+    "copy_key": "Copy this key and keep it somewhere safe: it is not shown again after you close this. A CSV file with the key was downloaded too.",
     "token_copied": "Token copied to clipboard.",
     "settings": {
       "general": {
@@ -69,7 +69,7 @@
         },
         "secret_key": {
           "title": "Secret key",
-          "message": "Generate a token to sign-in to the webhook payload"
+          "message": "Use this key to check that a call really came from this webhook."
         },
         "options": {
           "all": "Send me everything",

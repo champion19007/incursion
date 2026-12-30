@@ -31,11 +31,11 @@ export type TEpicsResponse = {
   epics: TEpic[];
 };
 
-/** The three epic states, as Shortcut names them on the kanban and on the columns. */
+/** The three epic states, as named on the kanban and on the columns. */
 export type TEpicColumn = "todo" | "in_progress" | "done";
 export const EPIC_COLUMNS: { key: TEpicColumn; kanban: string; column: string }[] = [
-  { key: "todo", kanban: "To Do", column: "Unstarted" },
-  { key: "in_progress", kanban: "In Progress", column: "Started" },
+  { key: "todo", kanban: "To do", column: "Unstarted" },
+  { key: "in_progress", kanban: "In progress", column: "Started" },
   { key: "done", kanban: "Done", column: "Done" },
 ];
 
@@ -117,7 +117,7 @@ export function groupEpics(
   return nobody.length > 0 ? [...owned, { key: "none", label: "No owner", epics: nobody }] : owned;
 }
 
-/** One page of a list: Shortcut's columns show this many epics at a time. */
+/** One page of a list: the columns show this many epics at a time. */
 export function pageOf<T>(list: T[], page: number, size: number): { items: T[]; page: number; pages: number } {
   const pages = Math.max(1, Math.ceil(list.length / size));
   const current = Math.min(Math.max(1, page), pages);

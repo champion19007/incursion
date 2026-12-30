@@ -29,7 +29,7 @@ import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
 import { collectionsOf, docsForTab, standaloneDocs } from "./docs-data";
 import { NewDocMenu } from "./new-doc-menu";
-import { collectionHref, docHref, useWorkspaceDocs } from "./use-workspace-docs";
+import { collectionHref, docHref, useNewDocPlaces, useWorkspaceDocs } from "./use-workspace-docs";
 
 function Row({ href, icon, label, active }: { href: string; icon: ReactNode; label: string; active: boolean }) {
   return (
@@ -128,6 +128,7 @@ export const DocsSidebar = observer(function DocsSidebar() {
   const { toggleCreateProjectModal } = useCommandPalette();
   const { joinedProjectIds, getProjectById } = useProject();
   const { data } = useWorkspaceDocs(slug);
+  const { canWrite } = useNewDocPlaces();
   const docs = data ?? [];
   const projects = joinedProjectIds.map((id) => getProjectById(id)).filter((project) => project !== undefined);
   const collections = collectionsOf(
@@ -155,7 +156,9 @@ export const DocsSidebar = observer(function DocsSidebar() {
         <Row href={`/${slug}/docs`} icon={<Home />} label="Home" active={/\/docs\/?$/.test(pathname)} />
         <Row href={library} icon={<Library />} label="Library" active={pathname.startsWith(library)} />
         <Row href={following} icon={<Bell />} label="Following" active={pathname.startsWith(following)} />
-        <Row href={templates} icon={<LayoutTemplate />} label="Templates" active={pathname.startsWith(templates)} />
+        {canWrite && (
+          <Row href={templates} icon={<LayoutTemplate />} label="Templates" active={pathname.startsWith(templates)} />
+        )}
       </div>
       <Section title="Standalone" empty="No standalone pages">
         {pageRows(standaloneDocs(docs))}
@@ -168,15 +171,17 @@ export const DocsSidebar = observer(function DocsSidebar() {
             <Link href={library} aria-label="Library" title="Library" className="hover:text-primary">
               <Library className="size-3.5" />
             </Link>
-            <button
-              type="button"
-              onClick={() => toggleCreateProjectModal(true)}
-              aria-label="Create collection"
-              title="Create collection (a new project)"
-              className="hover:text-primary"
-            >
-              <Plus className="size-3.5" />
-            </button>
+            {canWrite && (
+              <button
+                type="button"
+                onClick={() => toggleCreateProjectModal(true)}
+                aria-label="Create collection"
+                title="Create collection (a new project)"
+                className="hover:text-primary"
+              >
+                <Plus className="size-3.5" />
+              </button>
+            )}
           </>
         }
       >

@@ -5,7 +5,10 @@
  */
 
 import useSWR from "swr";
+import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { docApi } from "@/components/pages/navigation-pane/tab-panels/doc-extras";
+import { useProject } from "@/hooks/store/use-project";
+import { useUserPermissions } from "@/hooks/store/user";
 import { ProjectPageService } from "@/services/page/project-page.service";
 
 const pageService = new ProjectPageService();
@@ -15,6 +18,18 @@ export const useWorkspaceDocs = (workspaceSlug: string) =>
   useSWR(workspaceSlug ? ["workspace-docs", workspaceSlug] : null, () =>
     pageService.fetchWorkspacePages(workspaceSlug)
   );
+
+/** Whether this person may write docs (guests only read them), and the projects they may put one in. */
+export const useNewDocPlaces = () => {
+  const { allowPermissions } = useUserPermissions();
+  const { joinedProjectIds, getProjectById } = useProject();
+  return {
+    canWrite: allowPermissions([EUserPermissions.ADMIN, EUserPermissions.MEMBER], EUserPermissionsLevel.WORKSPACE),
+    collections: joinedProjectIds
+      .map((id) => getProjectById(id))
+      .filter((project) => project?.page_view && (project.member_role ?? 0) >= EUserPermissions.MEMBER),
+  };
+};
 
 /** The address of a doc, in its project or in the workspace. */
 export const docHref = (workspaceSlug: string, page: { id?: string; project_ids?: string[] }) => {

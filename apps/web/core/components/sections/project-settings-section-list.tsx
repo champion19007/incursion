@@ -17,6 +17,7 @@ import { useSection } from "@/hooks/store/use-section";
 import { useUserPermissions } from "@/hooks/store/user";
 // local imports
 import { SettingsHeading } from "../settings/heading";
+import { SETTINGS_CARD } from "../settings/section";
 import type { TSectionOperationsCallbacks } from "./create-update-section-inline";
 import { CreateUpdateSectionInline } from "./create-update-section-inline";
 import { DeleteSectionModal } from "./delete-section-modal";
@@ -87,7 +88,7 @@ export const ProjectSettingsSectionList = observer(function ProjectSettingsSecti
               assetKey="work-item"
               title="No sections yet"
               description="Sections group a project's work items, for example Backlog, Planned and In review."
-              rootClassName="py-20"
+              rootClassName={`${SETTINGS_CARD} py-10`}
             />
           ) : (
             projectSections.map((section) => (

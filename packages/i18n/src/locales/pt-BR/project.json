@@ -117,8 +117,7 @@
     "create_module": "Criar Módulo",
     "empty_state": {
       "sidebar": {
-        "in_active": "Este módulo ainda não está ativo.",
-        "invalid_date": "Data inválida. Por favor, insira uma data válida."
+        "in_active": "Este módulo ainda não está ativo."
       }
     }
   },

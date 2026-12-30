@@ -1,298 +1,297 @@
-import { useTranslation } from "@plane/i18n";
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Incursion contributors
+
 import { useState } from "react";
+import { Link } from "react-router";
+import { mutate } from "swr";
+import { useTranslation } from "@plane/i18n";
+import { Button } from "@plane/propel/button";
+import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { planningError } from "@/components/planning/styles";
+import { SettingsSection } from "@/components/settings/section";
+import useReloadConfirmations from "@/hooks/use-reload-confirmation";
 import { agileService } from "@/services/agile.service";
-import type { AgileConfiguration, AgileField } from "@/services/agile.service";
-import { agileButton as planningButton, agileInput as planningInput } from "./primitives";
+import type { AgileConfiguration, AgileKind } from "@/services/agile.service";
+import { NamedList, PropertyList } from "./configuration-lists";
+import { AgileRoles } from "./configuration-roles";
 import { useAgileLabels } from "./labels";
-import { AgileConnections, AgilePortability, AgileRoles } from "./admin-tools";
+import { AgileHeading, AgilePage, StateLabel } from "./primitives";
 
-type Props = { workspaceSlug: string; projectId: string; config: AgileConfiguration; onSaved: () => void };
+type Props = { workspaceSlug: string; projectId: string; config: AgileConfiguration };
+type State = AgileConfiguration["states"][number];
 
-export function AgileSettings({ workspaceSlug, projectId, config, onSaved }: Props) {
+const cell = "px-4 py-2 text-left text-13 font-normal text-primary";
+const head = "px-4 py-2 text-left text-12 font-medium text-secondary";
+
+/** How planning works in this project. Changes wait in a bar at the bottom until they are saved. */
+export function AgileSettings({ workspaceSlug, projectId, config }: Props) {
   const { t } = useTranslation();
-  const { kinds: agileKinds } = useAgileLabels();
   const [draft, setDraft] = useState(config);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  async function save() {
+  const change = (part: Partial<AgileConfiguration>) => setDraft((previous) => ({ ...previous, ...part }));
+  const dirty = JSON.stringify(draft) !== JSON.stringify(config);
+  const { setShowAlert } = useReloadConfirmations(dirty);
+  const locked = !config.can_configure || saving;
+  // A finished state has no limit: work is meant to pile up there.
+  const active = draft.states.filter((state) => !["completed", "cancelled"].includes(state.group));
+
+  const save = async () => {
     setSaving(true);
-    setError("");
-    setNotice("");
     try {
-      setDraft(await agileService.saveConfig(workspaceSlug, projectId, draft));
-      setNotice(t("agile.config.saved"));
-      onSaved();
+      const saved = await agileService.saveConfig(workspaceSlug, projectId, draft);
+      setShowAlert(false);
+      setToast({ type: TOAST_TYPE.SUCCESS, title: t("agile.config.saved") });
+      await mutate(["agile-config", workspaceSlug, projectId], saved, { revalidate: false });
     } catch (cause) {
-      setError(planningError(cause));
+      setToast({ type: TOAST_TYPE.ERROR, title: t("agile.config.not_saved"), message: planningError(cause) });
     } finally {
       setSaving(false);
     }
-  }
-  function add(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formElement = event.currentTarget;
-    const data = new FormData(formElement);
-    const collection = String(data.get("collection")) as
-      | "lanes"
-      | "estimation_roles"
-      | "custom_fields"
-      | "severities"
-      | "issue_types";
-    const name = String(data.get("name")).trim();
-    const id = `p_${crypto.randomUUID().replaceAll("-", "").slice(0, 24)}`;
-    if (draft[collection].some((option) => option.id === id)) {
-      setError(t("agile.config.duplicate_id"));
-      return;
-    }
-    const option: AgileField = { id, name, type: String(data.get("type")) as AgileField["type"] };
-    if (option.type === "select")
-      option.options = String(data.get("options"))
-        .split("\n")
-        .map((value) => value.trim())
-        .filter(Boolean);
-    setDraft((previous) => ({
-      ...previous,
-      [collection]: [...previous[collection], collection === "custom_fields" ? option : { id, name }],
-    }));
-    setError("");
-    setNotice(t("agile.config.added_to_draft"));
-    formElement.reset();
-  }
+  };
+  // Lists hold what is saved already (it keeps its place, since work may use it) and what was added just now.
+  const list = (key: "lanes" | "estimation_roles" | "issue_types" | "severities") => ({
+    saved: config[key],
+    items: draft[key],
+    disabled: locked,
+    onChange: (items: AgileConfiguration[typeof key]) => change({ [key]: items }),
+  });
+
   return (
-    <section className="space-y-5" aria-label={t("agile.config.label")}>
-      <h2 className="font-semibold text-primary">{t("agile.config.heading")}</h2>
-      <p className="text-13 text-secondary">{t("agile.config.intro")}</p>
-      <fieldset disabled={!config.can_configure || saving} className="space-y-5">
-        {(["lanes", "estimation_roles", "custom_fields", "severities", "issue_types"] as const).map((collection) => (
-          <section key={collection} className="space-y-2">
-            <h3 className="font-medium text-primary">
-              {collection === "lanes"
-                ? t("agile.config.lanes")
-                : collection === "estimation_roles"
-                  ? t("agile.config.roles")
-                  : collection === "issue_types"
-                    ? t("agile.config.issue_types")
-                    : collection === "severities"
-                      ? t("agile.config.severities")
-                      : t("agile.config.custom_fields")}
-            </h3>
-            {draft[collection].length === 0 && (
-              <p className="text-13 text-secondary">{t("agile.config.none_configured")}</p>
-            )}
-            <div className="grid gap-2 sm:grid-cols-2">
-              {draft[collection].map((option, index) => (
-                <label key={option.id} className="block space-y-1 text-13 text-primary">
-                  <input
-                    aria-label={t("agile.config.name_for", { collection, id: option.id })}
-                    className={planningInput}
-                    value={option.name}
-                    maxLength={80}
-                    onChange={(event) =>
-                      setDraft((previous) => ({
-                        ...previous,
-                        [collection]: previous[collection].map((value, position) =>
-                          position === index ? { ...value, name: event.target.value } : value
-                        ),
-                      }))
-                    }
-                  />
-                  {"type" in option && (
-                    <span className="block text-12 text-secondary">
-                      Type: {String(option.type)}
-                      {option.options?.length ? ` · ${option.options.join(", ")}` : ""}
-                    </span>
-                  )}
-                </label>
-              ))}
-            </div>
-          </section>
-        ))}
-        <section className="space-y-3">
-          <h3 className="font-medium text-primary">{t("agile.config.wip_by_state")}</h3>
-          <p className="text-13 text-secondary">{t("agile.config.wip_hint")}</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {draft.states
-              .filter((state) => !["completed", "cancelled"].includes(state.group))
-              .map((state) => (
-                <label key={state.id} className="space-y-1 text-13 text-primary">
-                  {state.name}
-                  <input
-                    type="number"
-                    min="1"
-                    max="10000"
-                    value={draft.wip_limits[state.id] ?? ""}
-                    className={planningInput}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      setDraft((previous) => {
-                        const limits = { ...previous.wip_limits };
-                        if (value === "") delete limits[state.id];
-                        else limits[state.id] = Number(value);
-                        return { ...previous, wip_limits: limits };
-                      });
-                    }}
-                  />
-                </label>
-              ))}
-          </div>
-        </section>
-      </fieldset>
-      <AgileRoles
-        config={draft}
-        onChange={(roles) => setDraft((previous) => ({ ...previous, roles }))}
-        disabled={!config.can_configure || saving}
-      />
-      <fieldset disabled={!config.can_configure || saving} className="space-y-3">
-        <legend className="text-13 font-medium">{t("agile.config.workflow_by_kind")}</legend>
-        <p className="text-12 text-secondary">{t("agile.config.workflow_hint")}</p>
-        {Object.entries(agileKinds).map(([kind, name]) => (
-          <details key={kind} className="border-b border-subtle">
-            <summary className="min-h-8 cursor-pointer">{name}</summary>
-            <div className="flex flex-wrap gap-x-5 pb-3">
-              {draft.states.map((state) => (
-                <label key={state.id} className="flex min-h-8 items-center gap-2 text-13">
-                  <input
-                    type="checkbox"
-                    checked={draft.workflows[kind as keyof typeof draft.workflows]?.includes(state.id) ?? true}
-                    onChange={(event) =>
-                      setDraft((previous) => {
-                        const values =
-                          previous.workflows[kind as keyof typeof previous.workflows] ??
-                          previous.states.map((value) => value.id);
-                        return {
-                          ...previous,
-                          workflows: {
-                            ...previous.workflows,
-                            [kind]: event.target.checked
-                              ? [...values, state.id]
-                              : values.filter((id) => id !== state.id),
-                          },
-                        };
-                      })
-                    }
-                  />
-                  {state.name}
-                </label>
-              ))}
-            </div>
-          </details>
-        ))}
-      </fieldset>
-      {draft.lanes.length > 0 && (
-        <details className="space-y-3">
-          <summary className="min-h-8 cursor-pointer font-medium text-primary">{t("agile.config.wip_by_lane")}</summary>
-          <div className="space-y-4">
-            {[{ id: "_unassigned", name: t("agile.config.no_lane") }, ...draft.lanes].map((lane) => (
-              <fieldset key={lane.id} disabled={!config.can_configure || saving} className="space-y-2">
-                <legend className="text-13 font-medium text-primary">{lane.name}</legend>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {draft.states
-                    .filter((state) => !["completed", "cancelled"].includes(state.group))
-                    .map((state) => {
-                      const key = `${lane.id}:${state.id}`;
-                      return (
-                        <label key={state.id} className="space-y-1 text-13 text-primary">
-                          {state.name}
-                          <input
-                            type="number"
-                            min="1"
-                            max="10000"
-                            className={planningInput}
-                            value={draft.wip_limits[key] ?? ""}
-                            onChange={(event) => {
-                              const value = event.target.value;
-                              setDraft((previous) => {
-                                const limits = { ...previous.wip_limits };
-                                if (value === "") delete limits[key];
-                                else limits[key] = Number(value);
-                                return { ...previous, wip_limits: limits };
-                              });
-                            }}
-                          />
-                        </label>
-                      );
-                    })}
-                </div>
-              </fieldset>
-            ))}
-          </div>
-        </details>
-      )}
-      {config.can_configure && (
-        <form
-          onSubmit={add}
-          className="space-y-3 rounded border border-strong p-4"
-          aria-label={t("agile.config.add_setting_label")}
-        >
-          <h3 className="font-medium text-primary">{t("agile.config.add_setting")}</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="space-y-1 text-13 text-primary">
-              {t("agile.config.setting_group")}
-              <select className={planningInput} name="collection">
-                <option value="lanes">{t("agile.config.group_lanes")}</option>
-                <option value="estimation_roles">{t("agile.config.group_roles")}</option>
-                <option value="custom_fields">{t("agile.config.group_fields")}</option>
-                <option value="severities">{t("agile.config.group_severities")}</option>
-                <option value="issue_types">{t("agile.config.group_issue_types")}</option>
-              </select>
-            </label>
-            <label className="space-y-1 text-13 text-primary">
-              {t("agile.config.name")}
-              <input required name="name" maxLength={80} className={planningInput} />
-            </label>
-            <label className="space-y-1 text-13 text-primary">
-              {t("agile.config.property_type")}
-              <select name="type" className={planningInput}>
-                {["text", "multiline", "richtext", "number", "date", "url", "checkbox", "select"].map((type) => (
-                  <option key={type}>{type}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <label className="block space-y-1 text-13 text-primary">
-            {t("agile.config.choice_options")}
-            <textarea name="options" rows={3} className={planningInput} />
-            <span className="block text-12 text-secondary">{t("agile.config.options_hint")}</span>
-          </label>
-          <button type="submit" disabled={saving} className={planningButton}>
-            {t("agile.config.add_to_configuration")}
-          </button>
-        </form>
-      )}
-      {config.can_configure && (
-        <button type="button" disabled={saving} className={planningButton} onClick={() => void save()}>
-          {saving ? t("agile.config.saving") : t("agile.config.save")}
-        </button>
-      )}
-      {notice && (
-        <p role="status" className="text-13 text-primary">
-          {notice}
+    <AgilePage wide={false}>
+      <AgileHeading title={t("agile.workbench.view_settings")} description={t("agile.config.purpose")} />
+      {!config.can_configure && (
+        <p className="rounded-lg border border-subtle bg-layer-1 px-4 py-3 text-13 text-secondary">
+          {t("agile.config.read_only")}
         </p>
       )}
-      {error && (
-        <div role="alert" className="space-y-2 text-13 text-primary">
-          <p>{error}</p>
-          <button
-            type="button"
-            className={planningButton}
-            onClick={() => {
-              setDraft(config);
-              onSaved();
-              setError("");
-            }}
-          >
-            {t("agile.config.discard_draft")}
-          </button>
+
+      <SettingsSection className="mt-6" title={t("agile.config.lanes")} description={t("agile.config.lanes_hint")}>
+        <NamedList
+          {...list("lanes")}
+          addLabel={t("agile.config.add_lane")}
+          placeholder={t("agile.config.lane_example")}
+          onChange={(lanes) => {
+            // Limits set for a swimlane that was never saved leave with it.
+            const kept = new Set(["_unassigned", ...lanes.map((lane) => lane.id)]);
+            change({
+              lanes,
+              wip_limits: Object.fromEntries(
+                Object.entries(draft.wip_limits).filter(([key]) => !key.includes(":") || kept.has(key.split(":")[0]!))
+              ),
+            });
+          }}
+        />
+      </SettingsSection>
+
+      <SettingsSection title={t("agile.config.wip")} description={t("agile.config.wip_hint")}>
+        <LimitTable states={active} lanes={draft.lanes} limits={draft.wip_limits} disabled={locked} onChange={change} />
+      </SettingsSection>
+
+      <SettingsSection title={t("agile.config.roles")} description={t("agile.config.roles_hint")}>
+        <NamedList
+          {...list("estimation_roles")}
+          addLabel={t("agile.config.add_role")}
+          placeholder={t("agile.config.role_example")}
+        />
+      </SettingsSection>
+
+      <SettingsSection title={t("agile.config.issue_types")} description={t("agile.config.issue_types_hint")}>
+        <NamedList
+          {...list("issue_types")}
+          addLabel={t("agile.config.add_issue_type")}
+          placeholder={t("agile.config.issue_type_example")}
+        />
+      </SettingsSection>
+
+      <SettingsSection title={t("agile.config.severities")} description={t("agile.config.severities_hint")}>
+        <NamedList
+          {...list("severities")}
+          addLabel={t("agile.config.add_severity")}
+          placeholder={t("agile.config.severity_example")}
+        />
+      </SettingsSection>
+
+      <SettingsSection title={t("agile.config.custom_fields")} description={t("agile.config.custom_fields_hint")}>
+        <PropertyList
+          saved={config.custom_fields}
+          items={draft.custom_fields}
+          disabled={locked}
+          onChange={(custom_fields) => change({ custom_fields })}
+        />
+      </SettingsSection>
+
+      <SettingsSection title={t("agile.config.workflow_by_kind")} description={t("agile.config.workflow_hint")}>
+        <WorkflowTable
+          states={draft.states}
+          workflows={draft.workflows}
+          disabled={locked}
+          onChange={(workflows) => change({ workflows })}
+        />
+      </SettingsSection>
+
+      <SettingsSection title={t("agile.admin.roles_heading")} description={t("agile.admin.roles_hint")}>
+        <AgileRoles config={draft} disabled={locked} onChange={(roles) => change({ roles })} />
+      </SettingsSection>
+
+      <p className="mt-10 text-13 text-secondary">
+        {t("agile.config.elsewhere")}{" "}
+        <Link className="font-medium text-primary underline" to={`/${workspaceSlug}/settings/imports`}>
+          {t("agile.config.elsewhere_imports")}
+        </Link>
+        {" · "}
+        <Link className="font-medium text-primary underline" to={`/${workspaceSlug}/settings/integrations`}>
+          {t("agile.config.elsewhere_integrations")}
+        </Link>
+      </p>
+
+      {dirty && (
+        <div
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the plain tag cannot hold or look like this
+          role="status"
+          className="sticky bottom-0 z-10 mt-6 flex items-center justify-between gap-3 rounded-lg border border-strong bg-surface-1 px-4 py-3 shadow-raised-200"
+        >
+          <span className="text-13 font-medium text-primary">{t("agile.config.unsaved")}</span>
+          <span className="flex gap-2">
+            <Button variant="secondary" size="xl" disabled={saving} onClick={() => setDraft(config)}>
+              {t("agile.config.discard")}
+            </Button>
+            <Button variant="primary" size="xl" loading={saving} onClick={() => void save()}>
+              {t("agile.config.save")}
+            </Button>
+          </span>
         </div>
       )}
-      {config.can_configure && (
-        <div className="space-y-8 border-t border-subtle pt-8">
-          <AgilePortability workspaceSlug={workspaceSlug} projectId={projectId} onChanged={onSaved} />
-          <AgileConnections workspaceSlug={workspaceSlug} projectId={projectId} />
-        </div>
-      )}
-    </section>
+    </AgilePage>
+  );
+}
+
+/** A limit per state for the whole board, and one more per swimlane when there are any. */
+function LimitTable({
+  states,
+  lanes,
+  limits,
+  disabled,
+  onChange,
+}: {
+  states: State[];
+  lanes: AgileConfiguration["lanes"];
+  limits: AgileConfiguration["wip_limits"];
+  disabled: boolean;
+  onChange: (part: Partial<AgileConfiguration>) => void;
+}) {
+  const { t } = useTranslation();
+  const columns = [
+    { id: "", name: t("agile.config.whole_board") },
+    ...(lanes.length ? [{ id: "_unassigned", name: t("agile.config.no_lane") }, ...lanes] : []),
+  ];
+  const set = (key: string, value: string) => {
+    const { [key]: _old, ...rest } = limits;
+    onChange({ wip_limits: value === "" ? rest : { ...rest, [key]: Number(value) } });
+  };
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-max border-collapse">
+        <thead>
+          <tr className="border-b border-subtle">
+            <th className={head}>{t("agile.workbench.state")}</th>
+            {columns.map((column) => (
+              <th key={column.id} className={head}>
+                {column.name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {states.map((state) => (
+            <tr key={state.id} className="border-b border-subtle last:border-b-0">
+              <th scope="row" className={cell}>
+                <StateLabel name={state.name} color={state.color} />
+              </th>
+              {columns.map((column) => {
+                const key = column.id ? `${column.id}:${state.id}` : state.id;
+                return (
+                  <td key={column.id} className={cell}>
+                    <input
+                      type="number"
+                      min="1"
+                      max="10000"
+                      disabled={disabled}
+                      aria-label={`${state.name}, ${column.name}`}
+                      placeholder={t("agile.config.no_limit")}
+                      value={limits[key] ?? ""}
+                      onChange={(event) => set(key, event.target.value)}
+                      className="h-8 w-24 rounded-md border border-subtle bg-layer-1 px-2.5 text-13 tabular-nums placeholder:text-placeholder focus-visible:border-accent-strong focus-visible:outline-none disabled:opacity-60"
+                    />
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Which states each kind of work may go to. A kind nobody has narrowed may go anywhere. */
+function WorkflowTable({
+  states,
+  workflows,
+  disabled,
+  onChange,
+}: {
+  states: State[];
+  workflows: AgileConfiguration["workflows"];
+  disabled: boolean;
+  onChange: (workflows: AgileConfiguration["workflows"]) => void;
+}) {
+  const { t } = useTranslation();
+  const { kinds } = useAgileLabels();
+  const everywhere = states.map((state) => state.id);
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-max border-collapse">
+        <thead>
+          <tr className="border-b border-subtle">
+            <th className={head}>{t("agile.workbench.state")}</th>
+            {Object.entries(kinds).map(([kind, name]) => (
+              <th key={kind} className={head}>
+                {name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {states.map((state) => (
+            <tr key={state.id} className="border-b border-subtle last:border-b-0">
+              <th scope="row" className={cell}>
+                <StateLabel name={state.name} color={state.color} />
+              </th>
+              {(Object.keys(kinds) as AgileKind[]).map((kind) => {
+                const allowed = workflows[kind] ?? everywhere;
+                const on = allowed.includes(state.id);
+                return (
+                  <td key={kind} className={cell}>
+                    <input
+                      type="checkbox"
+                      aria-label={`${kinds[kind]}, ${state.name}`}
+                      className="size-4 accent-(--bg-accent-primary)"
+                      checked={on}
+                      // Work has to be able to go somewhere, so the last one stays.
+                      disabled={disabled || (on && allowed.length === 1)}
+                      onChange={() => {
+                        const next = everywhere.filter((id) => (id === state.id ? !on : allowed.includes(id)));
+                        const { [kind]: _old, ...rest } = workflows;
+                        onChange(next.length === everywhere.length ? rest : { ...rest, [kind]: next });
+                      }}
+                    />
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

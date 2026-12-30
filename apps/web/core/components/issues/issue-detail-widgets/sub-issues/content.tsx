@@ -83,23 +83,14 @@ export const SubIssuesCollapsibleContent = observer(function SubIssuesCollapsibl
     [issueCrudState]
   );
 
-  const handleFetchSubIssues = useCallback(async () => {
-    const currentSubIssueHelpers = subIssueHelpersByIssueId(`${parentIssueId}_root`);
-    if (!currentSubIssueHelpers.issue_visibility.includes(parentIssueId)) {
-      try {
-        setSubIssueHelpers(`${parentIssueId}_root`, "preview_loader", parentIssueId);
-        await subIssueOperations.fetchSubIssues(workspaceSlug, projectId, parentIssueId);
-        setSubIssueHelpers(`${parentIssueId}_root`, "issue_visibility", parentIssueId);
-      } catch (error) {
-        console.error("Error fetching sub-work items:", error);
-      } finally {
-        setSubIssueHelpers(`${parentIssueId}_root`, "preview_loader", "");
-      }
-    }
-  }, [parentIssueId, projectId, setSubIssueHelpers, subIssueHelpersByIssueId, subIssueOperations, workspaceSlug]);
-
   useEffect(() => {
-    handleFetchSubIssues();
+    const isShown = () => subIssueHelpersByIssueId(`${parentIssueId}_root`).issue_visibility.includes(parentIssueId);
+    if (isShown()) return;
+    // oxlint-disable-next-line promise/always-return -- nothing waits for a value
+    void subIssueOperations.fetchSubIssues(workspaceSlug, projectId, parentIssueId).then(() => {
+      // Setting it toggles it, so a second fetch that ends after the first one must not hide the list again.
+      if (!isShown()) setSubIssueHelpers(`${parentIssueId}_root`, "issue_visibility", parentIssueId);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parentIssueId]);
 

@@ -1,252 +1,290 @@
-import { useTranslation } from "@plane/i18n";
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Incursion contributors
+
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
 import { observer } from "mobx-react";
+import { Link, useSearchParams } from "react-router";
 import useSWR from "swr";
+import { useTranslation } from "@plane/i18n";
+import { Button, getButtonStyling } from "@plane/propel/button";
+import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { calculateTimeAgo, cn } from "@plane/utils";
+import { ToolbarSearch } from "@/components/common/labelled-control";
 import { RichTextEditor } from "@/components/editor/rich-text";
 import { planningError } from "@/components/planning/styles";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { agileService } from "@/services/agile.service";
-import { AgileDialog, EmptyState } from "./primitives";
+import type { AgileWikiPage } from "@/services/agile.service";
+import { useCanPlan } from "./planning-actions";
+import {
+  AgileDialog,
+  agileField,
+  AgileHeading,
+  agileHint,
+  agileInput,
+  AgilePage,
+  EmptyState,
+  ListLoading,
+  LoadFailed,
+  Pager,
+} from "./primitives";
 import { WikiLinks } from "./wiki-links";
 
+type Props = { workspaceSlug: string; projectId: string };
+
+/** The project's shared pages under short addresses, read here and written in the page editor. */
 export const AgileWiki = observer(function AgileWiki({
   workspaceSlug,
   projectId,
-}: {
-  workspaceSlug: string;
-  projectId: string;
-}) {
+  canConfigure,
+}: Props & { canConfigure: boolean }) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const selected = params.get("wiki") || "";
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const { getWorkspaceBySlug } = useWorkspace();
-  const workspace = getWorkspaceBySlug(workspaceSlug);
-  const pages = useSWR(["agile-wiki", workspaceSlug, projectId, page, search], () =>
-    agileService.wiki(workspaceSlug, projectId, { page, search })
+  const canPlan = useCanPlan(workspaceSlug, projectId);
+  const pages = useSWR(
+    ["agile-wiki", workspaceSlug, projectId, page, search],
+    () => agileService.wiki(workspaceSlug, projectId, { page, search }),
+    { keepPreviousData: true }
   );
+  const first = pages.data?.results[0];
+  // Without a page in the address, the first one is open.
+  const selected = params.get("wiki") || first?.slug || first?.id || "";
   const detail = useSWR(selected ? ["agile-wiki-detail", workspaceSlug, projectId, selected] : null, () =>
     agileService.wiki(workspaceSlug, projectId, { slug: selected })
   );
   const current = detail.data?.results[0];
+  const empty = pages.data?.count === 0 && !search && !params.get("wiki");
+  const open = (value: AgileWikiPage) => setParams({ view: "wiki", wiki: value.slug || value.id });
+  const newPage = canPlan && (
+    <Button variant="primary" size="xl" onClick={() => setCreating(true)}>
+      {t("agile.wiki.new_page")}
+    </Button>
+  );
+
   return (
-    <section aria-label={t("agile.wiki.label")}>
-      <div className="qa-section-heading mt-3">
-        <h2>{t("agile.wiki.label")}</h2>
-        <button
-          className="qa-button"
-          type="button"
-          onClick={() => {
-            setError("");
-            setCreating(true);
-          }}
-        >
-          {t("agile.wiki.new_page")}
-        </button>
-      </div>
-      <div className="qa-wiki-layout">
-        <aside className="min-w-0">
-          <WikiLinks workspaceSlug={workspaceSlug} projectId={projectId} />
-          <label className="qa-field mt-4">
-            <span className="sr-only">{t("agile.wiki.search_label")}</span>
-            <input
-              className="qa-input"
-              type="search"
+    <AgilePage>
+      <AgileHeading title={t("agile.workbench.view_wiki")} description={t("agile.wiki.purpose")}>
+        {/* An empty wiki has the button in the middle of the page. */}
+        {!empty && newPage}
+      </AgileHeading>
+      {pages.isLoading && !pages.data && <ListLoading />}
+      {pages.error && !pages.data && (
+        <LoadFailed message={planningError(pages.error)} onRetry={() => void pages.mutate()} />
+      )}
+      {empty && (
+        <EmptyState title={t("agile.wiki.home_title")} action={newPage}>
+          {t("agile.wiki.home_body")}
+        </EmptyState>
+      )}
+      {pages.data && !empty && (
+        <div className="grid items-start gap-6 md:grid-cols-[240px_minmax(0,1fr)]">
+          <aside className="flex min-w-0 flex-col gap-4">
+            <ToolbarSearch
               value={search}
               placeholder={t("agile.wiki.search_placeholder")}
-              onChange={(event) => {
-                setSearch(event.target.value);
+              onChange={(value) => {
+                setSearch(value);
                 setPage(1);
               }}
             />
-          </label>
-          {pages.isLoading && (
-            <p className="py-4 text-12" role="status">
-              {t("agile.wiki.loading_pages")}
-            </p>
-          )}
-          {pages.error && (
-            <div role="alert" className="mt-3 space-y-2">
-              <p className="text-13 text-secondary">{planningError(pages.error)}</p>
-              <button className="qa-button" onClick={() => void pages.mutate()}>
-                {t("agile.wiki.retry_pages")}
-              </button>
-            </div>
-          )}
-          <nav className="mt-3" aria-label={t("agile.wiki.pages_label")}>
-            {pages.data?.results.map((value) => (
-              <button
-                key={value.id}
-                type="button"
-                className="qa-wiki-link"
-                aria-current={selected === (value.slug || value.id) ? "page" : undefined}
-                onClick={() => setParams({ wiki: value.slug || value.id })}
-              >
-                {value.name || t("agile.wiki.untitled")}
-              </button>
-            ))}
-          </nav>
-          {pages.data?.count === 0 && <p className="py-4 text-12 text-secondary">{t("agile.wiki.no_matches")}</p>}
-          {(page > 1 || pages.data?.next_page) && (
-            <div className="qa-pagination">
-              <button className="qa-button" disabled={page === 1} onClick={() => setPage((value) => value - 1)}>
-                {t("agile.wiki.previous")}
-              </button>
-              <button
-                className="qa-button"
-                disabled={!pages.data?.next_page}
-                onClick={() => setPage((value) => value + 1)}
-              >
-                {t("agile.wiki.next")}
-              </button>
-            </div>
-          )}
-        </aside>
-        <article className="min-w-0 py-5">
-          {!selected && <EmptyState title={t("agile.wiki.home_title")}>{t("agile.wiki.home_body")}</EmptyState>}
-          {detail.isLoading && (
-            <p role="status" className="qa-empty">
-              {t("agile.wiki.loading_page")}
-            </p>
-          )}
-          {detail.error && (
-            <p role="alert">
-              Could not load this page.{" "}
-              <button className="qa-button" onClick={() => void detail.mutate()}>
-                {t("agile.wiki.retry")}
-              </button>
-            </p>
-          )}
-          {selected && detail.data && !current && (
-            <EmptyState title={t("agile.wiki.not_found_title")}>{t("agile.wiki.not_found_body")}</EmptyState>
-          )}
-          {current && (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-18 font-semibold">{current.name || t("agile.wiki.untitled")}</h3>
-                <Link className="qa-button" to={`/${workspaceSlug}/projects/${projectId}/pages/${current.id}`}>
-                  {t("agile.wiki.open_editor")}
-                </Link>
-              </div>
-              <p className="my-4 text-12 text-secondary">Updated {new Date(current.updated_at).toLocaleString()}</p>
-              {workspace && (
-                <RichTextEditor
-                  key={`${current.id}-${current.updated_at}`}
-                  editable={false}
-                  id={`wiki-preview-${current.id}`}
-                  initialValue={current.html || "<p></p>"}
-                  workspaceSlug={workspaceSlug}
-                  workspaceId={workspace.id}
-                  projectId={projectId}
-                  containerClassName="min-h-48"
-                />
-              )}
-              <details className="mt-6 border-t border-subtle pt-3">
-                <summary className="min-h-8 cursor-pointer text-12 text-secondary">{t("agile.wiki.address")}</summary>
-                <form
-                  className="mt-2 flex flex-wrap gap-2"
-                  onSubmit={async (event) => {
-                    event.preventDefault();
-                    const data = new FormData(event.currentTarget);
-                    setBusy(true);
-                    setError("");
-                    try {
-                      const slug = String(data.get("slug"));
-                      await agileService.renameWiki(workspaceSlug, projectId, current.id, slug);
-                      setParams({ wiki: slug });
-                      await pages.mutate();
-                    } catch (cause) {
-                      setError(planningError(cause));
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  <input
-                    name="slug"
-                    aria-label={t("agile.wiki.address")}
-                    className="qa-input max-w-sm"
-                    defaultValue={current.slug || ""}
-                    required
-                    pattern="[-a-zA-Z0-9_]+"
-                    maxLength={255}
-                  />
-                  <button type="submit" className="qa-button" disabled={busy}>
-                    {t("agile.wiki.save_address")}
+            <nav aria-label={t("agile.wiki.pages_label")} className="flex flex-col">
+              {pages.data.results.map((value) => {
+                const active = selected === value.slug || selected === value.id;
+                return (
+                  <button
+                    key={value.id}
+                    type="button"
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => open(value)}
+                    className={cn(
+                      "min-h-8 cursor-pointer truncate rounded-md px-2 text-left text-13",
+                      active
+                        ? "bg-layer-transparent-active font-medium text-primary"
+                        : "text-secondary hover:bg-layer-transparent-hover hover:text-primary"
+                    )}
+                  >
+                    {value.name || t("agile.wiki.untitled")}
                   </button>
-                </form>
-              </details>
-            </>
-          )}
-          {error && !creating && (
-            <p className="qa-blocked mt-3 text-13" role="alert">
-              {error}
-            </p>
-          )}
-        </article>
-      </div>
-      {creating && (
-        <AgileDialog
-          title={t("agile.wiki.create")}
-          onClose={() => {
-            if (!busy) setCreating(false);
-          }}
-        >
-          <form
-            className="space-y-4"
-            onSubmit={async (event) => {
-              event.preventDefault();
-              const data = new FormData(event.currentTarget);
-              setBusy(true);
-              setError("");
-              try {
-                const created = await agileService.createWiki(
-                  workspaceSlug,
-                  projectId,
-                  String(data.get("name")),
-                  String(data.get("slug"))
                 );
-                setCreating(false);
-                setParams({ wiki: created.slug || created.id });
-                await pages.mutate();
-              } catch (cause) {
-                setError(planningError(cause));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            <label className="qa-field">
-              {t("agile.wiki.page_title")}
-              <input name="name" className="qa-input" required maxLength={255} />
-            </label>
-            <label className="qa-field">
-              {t("agile.wiki.address")}
-              <input
-                name="slug"
-                className="qa-input"
-                placeholder="getting-started"
-                pattern="[-a-zA-Z0-9_]+"
-                maxLength={255}
-              />
-              <span className="text-12 text-secondary">{t("agile.wiki.address_hint")}</span>
-            </label>
-            {error && (
-              <p role="alert" className="qa-blocked text-13">
-                {error}
-              </p>
+              })}
+              {pages.data.count === 0 && <p className="px-2 text-13 text-secondary">{t("agile.wiki.no_matches")}</p>}
+              <Pager page={page} next={pages.data.next_page} onPage={setPage} />
+            </nav>
+            <WikiLinks workspaceSlug={workspaceSlug} projectId={projectId} canEdit={canConfigure} />
+          </aside>
+          <div className="min-w-0">
+            {detail.isLoading && <ListLoading rows={4} />}
+            {detail.error && !detail.data && (
+              <LoadFailed message={t("agile.wiki.page_failed")} onRetry={() => void detail.mutate()} />
             )}
-            <button type="submit" className="qa-button qa-button-primary" disabled={busy}>
-              {busy ? t("agile.workbench.creating") : t("agile.wiki.create")}
-            </button>
-          </form>
-        </AgileDialog>
+            {selected && detail.data && !current && (
+              <EmptyState title={t("agile.wiki.not_found_title")}>{t("agile.wiki.not_found_body")}</EmptyState>
+            )}
+            {current && (
+              <WikiPage
+                key={`${current.id}-${current.updated_at}`}
+                workspaceSlug={workspaceSlug}
+                projectId={projectId}
+                page={current}
+                canEdit={canPlan}
+                onRenamed={(slug) => {
+                  setParams({ view: "wiki", wiki: slug });
+                  void pages.mutate();
+                }}
+              />
+            )}
+          </div>
+        </div>
       )}
-    </section>
+      {empty && (
+        <div className="mt-6 max-w-80">
+          <WikiLinks workspaceSlug={workspaceSlug} projectId={projectId} canEdit={canConfigure} />
+        </div>
+      )}
+      {creating && (
+        <CreateDialog
+          workspaceSlug={workspaceSlug}
+          projectId={projectId}
+          onClose={() => setCreating(false)}
+          onCreated={(created) => {
+            setCreating(false);
+            open(created);
+            void pages.mutate();
+          }}
+        />
+      )}
+    </AgilePage>
   );
 });
+
+/** One page as it reads, with the way to the editor and its address. */
+const WikiPage = observer(function WikiPage({
+  workspaceSlug,
+  projectId,
+  page,
+  canEdit,
+  onRenamed,
+}: Props & { page: AgileWikiPage; canEdit: boolean; onRenamed: (slug: string) => void }) {
+  const { t } = useTranslation();
+  const { getWorkspaceBySlug } = useWorkspace();
+  const workspace = getWorkspaceBySlug(workspaceSlug);
+  const [busy, setBusy] = useState(false);
+  const rename = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const slug = String(new FormData(event.currentTarget).get("slug"));
+    setBusy(true);
+    try {
+      await agileService.renameWiki(workspaceSlug, projectId, page.id, slug);
+      onRenamed(slug);
+    } catch (cause) {
+      setToast({ type: TOAST_TYPE.ERROR, title: t("agile.wiki.address_not_saved"), message: planningError(cause) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <article className="rounded-lg border border-subtle p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-20 font-semibold text-primary">{page.name || t("agile.wiki.untitled")}</h2>
+          <p className="text-12 text-secondary">
+            {t("agile.wiki.updated", { time: calculateTimeAgo(page.updated_at) })}
+          </p>
+        </div>
+        <Link
+          className={getButtonStyling("secondary", "xl")}
+          to={`/${workspaceSlug}/projects/${projectId}/pages/${page.id}`}
+        >
+          {canEdit ? t("agile.wiki.open_editor") : t("agile.wiki.open_page")}
+        </Link>
+      </div>
+      <div className="mt-4">
+        {workspace && (
+          <RichTextEditor
+            editable={false}
+            id={`wiki-preview-${page.id}`}
+            initialValue={page.html || "<p></p>"}
+            workspaceSlug={workspaceSlug}
+            workspaceId={workspace.id}
+            projectId={projectId}
+            containerClassName="min-h-40 !p-0"
+          />
+        )}
+      </div>
+      {canEdit && (
+        <form onSubmit={rename} className="mt-6 flex items-end gap-2 border-t border-subtle pt-4">
+          <label className={`${agileField} w-72`}>
+            {t("agile.wiki.address")}
+            <input
+              name="slug"
+              className={agileInput}
+              defaultValue={page.slug || ""}
+              required
+              pattern="[\-a-zA-Z0-9_]+"
+              maxLength={255}
+            />
+          </label>
+          <Button type="submit" variant="secondary" size="xl" disabled={busy}>
+            {t("agile.wiki.save_address")}
+          </Button>
+        </form>
+      )}
+    </article>
+  );
+});
+
+function CreateDialog({
+  workspaceSlug,
+  projectId,
+  onClose,
+  onCreated,
+}: Props & { onClose: () => void; onCreated: (page: AgileWikiPage) => void }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const create = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setBusy(true);
+    try {
+      onCreated(
+        await agileService.createWiki(workspaceSlug, projectId, String(data.get("name")), String(data.get("slug")))
+      );
+    } catch (cause) {
+      setToast({ type: TOAST_TYPE.ERROR, title: t("agile.wiki.not_created"), message: planningError(cause) });
+      setBusy(false);
+    }
+  };
+  return (
+    <AgileDialog title={t("agile.wiki.create")} onClose={() => !busy && onClose()}>
+      <form className="flex flex-col gap-4" onSubmit={create}>
+        <label className={agileField}>
+          {t("agile.wiki.page_title")}
+          {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens because someone asked to type */}
+          <input name="name" className={agileInput} required maxLength={255} autoFocus />
+        </label>
+        <label className={agileField}>
+          {t("agile.wiki.address")}
+          <input
+            name="slug"
+            className={agileInput}
+            placeholder="getting-started"
+            pattern="[\-a-zA-Z0-9_]+"
+            maxLength={255}
+          />
+          <span className={agileHint}>{t("agile.wiki.address_hint")}</span>
+        </label>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="secondary" size="xl" disabled={busy} onClick={onClose}>
+            {t("agile.workbench.cancel")}
+          </Button>
+          <Button type="submit" variant="primary" size="xl" loading={busy}>
+            {t("agile.wiki.create")}
+          </Button>
+        </div>
+      </form>
+    </AgileDialog>
+  );
+}

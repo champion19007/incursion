@@ -22,6 +22,7 @@ import { getTabIndex } from "@plane/utils";
 // hooks
 import { useLabel } from "@/hooks/store/use-label";
 import { useUserPermissions } from "@/hooks/store/user";
+import { ON_SCREEN } from "@plane/ui";
 //constants
 export interface IIssueLabelSelect {
   workspaceSlug: string;
@@ -80,14 +81,7 @@ export const IssueLabelSelect = observer(function IssueLabelSelect(props: IIssue
 
   const { styles, attributes } = usePopper(referenceElement, popperElement, {
     placement: "bottom-start",
-    modifiers: [
-      {
-        name: "preventOverflow",
-        options: {
-          padding: 12,
-        },
-      },
-    ],
+    modifiers: ON_SCREEN,
   });
 
   const issueLabels = values ?? [];

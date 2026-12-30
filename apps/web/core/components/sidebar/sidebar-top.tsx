@@ -9,6 +9,7 @@ import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import useSWR from "swr";
+import { PanelLeft } from "lucide-react";
 import { IconButton } from "@plane/propel/icon-button";
 import {
   AgentIcon,
@@ -23,10 +24,10 @@ import { TopNavCreateButton } from "@/components/navigation/top-nav-create-butto
 import { WorkspaceMenuRoot } from "@/components/workspace/sidebar/workspace-menu-root";
 import { UnreadBadge } from "@/components/navigation/unread-badge";
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
+import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { usePowerK } from "@/hooks/store/use-power-k";
 import { useWorkspacePaths } from "@/hooks/use-workspace-paths";
 import { SidebarNavItem } from "./sidebar-navigation";
-import { AppSidebarToggleButton } from "./sidebar-toggle-button";
 
 const isMac = typeof navigator !== "undefined" && navigator.platform.toUpperCase().includes("MAC");
 
@@ -35,6 +36,7 @@ export const SidebarTop = observer(function SidebarTop({ onCustomize }: { onCust
   const slug = workspaceSlug?.toString() ?? "";
   const pathname = usePathname() ?? "";
   const { togglePowerKModal } = usePowerK();
+  const { toggleSidebar } = useAppTheme();
   const { isDocsPath, isAgentPath, isNotificationsPath, isReviewsPath } = useWorkspacePaths();
   const { unreadNotificationsCount, getUnreadNotificationsCount } = useWorkspaceNotifications();
   useSWR(slug ? "WORKSPACE_UNREAD_NOTIFICATION_COUNT" : null, () => getUnreadNotificationsCount(slug));
@@ -52,7 +54,7 @@ export const SidebarTop = observer(function SidebarTop({ onCustomize }: { onCust
     <div className="flex flex-col gap-2 px-3 pt-2">
       <div className="flex items-center gap-1">
         <div className="min-w-0 flex-1">
-          <WorkspaceMenuRoot variant="top-navigation" />
+          <WorkspaceMenuRoot />
         </div>
         {/* On wider screens these two sit at the foot of the rail. */}
         <span className="flex items-center gap-1 md:hidden">
@@ -63,7 +65,13 @@ export const SidebarTop = observer(function SidebarTop({ onCustomize }: { onCust
             onClick={onCustomize}
             aria-label="Sidebar preferences"
           />
-          <AppSidebarToggleButton />
+          <IconButton
+            size="base"
+            variant="ghost"
+            icon={PanelLeft}
+            onClick={() => toggleSidebar(true)}
+            aria-label="Close menu"
+          />
         </span>
       </div>
       <TopNavCreateButton variant="compact" />

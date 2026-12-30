@@ -5,8 +5,6 @@
  */
 
 import { observer } from "mobx-react";
-import { useLocalStorage } from "@plane/hooks";
-import { cn } from "@plane/utils";
 // components
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHead } from "@/components/core/page-title";
@@ -15,6 +13,7 @@ import { CycleDetailsSidebar } from "@/components/cycles/analytics-sidebar";
 import { CycleLayoutRoot } from "@/components/issues/issue-layouts/roots/cycle-layout-root";
 // hooks
 import { useCycle } from "@/hooks/store/use-cycle";
+import { useDetailsPanel } from "@/hooks/use-details-panel";
 import { useProject } from "@/hooks/store/use-project";
 import { useAppRouter } from "@/hooks/use-app-router";
 import type { Route } from "./+types/page";
@@ -28,7 +27,7 @@ function CycleDetailPage({ params }: Route.ComponentProps) {
   const { getProjectById } = useProject();
   // const { issuesFilter } = useIssues(EIssuesStoreType.CYCLE);
   // hooks
-  const { setValue, storedValue } = useLocalStorage("cycle_sidebar_collapsed", false);
+  const panel = useDetailsPanel("cycle");
 
   useCyclesDetails({
     workspaceSlug,
@@ -36,15 +35,9 @@ function CycleDetailPage({ params }: Route.ComponentProps) {
     cycleId,
   });
   // derived values
-  const isSidebarCollapsed = storedValue === true;
   const cycle = getCycleById(cycleId);
   const project = getProjectById(projectId);
   const pageTitle = project?.name && cycle?.name ? `${project?.name} - ${cycle?.name}` : undefined;
-
-  /**
-   * Toggles the sidebar
-   */
-  const toggleSidebar = () => setValue(!isSidebarCollapsed);
 
   // const activeLayout = issuesFilter?.issueFilters?.displayFilters?.layout;
   return (
@@ -63,17 +56,16 @@ function CycleDetailPage({ params }: Route.ComponentProps) {
       ) : (
         <>
           <div className="flex h-full w-full">
-            <div className="h-full w-full overflow-hidden">
+            <div className="h-full min-w-0 flex-1 overflow-hidden">
               <CycleLayoutRoot />
             </div>
-            {!isSidebarCollapsed && (
+            {panel.isOpen && (
               <div
-                className={cn(
-                  "vertical-scrollbar absolute right-0 z-13 flex scrollbar-sm h-full w-[21.5rem] flex-shrink-0 flex-col gap-3.5 overflow-y-auto border-l border-subtle bg-surface-1 px-4 shadow-raised-200 duration-300"
-                )}
+                // Beside the work on a wide screen; over it where there is no room for both.
+                className="vertical-scrollbar z-13 flex scrollbar-sm h-full w-[21.5rem] shrink-0 flex-col gap-3.5 overflow-y-auto border-l border-subtle bg-surface-1 px-4 max-lg:absolute max-lg:right-0 max-lg:shadow-raised-200"
               >
                 <CycleDetailsSidebar
-                  handleClose={toggleSidebar}
+                  handleClose={panel.toggle}
                   cycleId={cycleId}
                   projectId={projectId}
                   workspaceSlug={workspaceSlug}

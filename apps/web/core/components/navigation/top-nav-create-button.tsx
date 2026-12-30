@@ -65,6 +65,9 @@ export const TopNavCreateButton = observer(function TopNavCreateButton({ variant
     project: canCreateInProject ? getPartialProjectById(projectId) : undefined,
   });
 
+  // Guests can create nothing here.
+  if (primary.disabled && items.length === 0) return null;
+
   const create = (kind: TTopNavCreateKind) => {
     if (kind === "cycle") return toggleCreateCycleModal(true);
     if (kind === "module") return toggleCreateModuleModal(true);

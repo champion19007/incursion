@@ -4,10 +4,10 @@
  * See the LICENSE file for details.
  */
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react";
 import { stringToEmoji } from "@plane/propel/emoji-icon-picker";
-import { EmojiReactionGroup, EmojiReactionPicker } from "@plane/propel/emoji-reaction";
+import { EmojiReactionGroup } from "@plane/propel/emoji-reaction";
 import type { EmojiReactionType } from "@plane/propel/emoji-reaction";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { IUser } from "@plane/types";
@@ -30,8 +30,6 @@ export type TIssueReaction = {
 
 export const IssueReaction = observer(function IssueReaction(props: TIssueReaction) {
   const { workspaceSlug, projectId, issueId, currentUser, disabled = false, className = "" } = props;
-  // state
-  const [isPickerOpen, setIsPickerOpen] = useState(false);
   // hooks
   const {
     reaction: { getReactionsByIssueId, reactionsByUser, getReactionById },
@@ -101,18 +99,14 @@ export const IssueReaction = observer(function IssueReaction(props: TIssueReacti
   };
 
   // Transform reactions data to Propel EmojiReactionType format
-  const reactions: EmojiReactionType[] = useMemo(() => {
-    if (!reactionIds) return [];
-
-    return Object.keys(reactionIds)
-      .filter((reaction) => reactionIds[reaction]?.length > 0)
-      .map((reaction) => ({
-        emoji: stringToEmoji(reaction),
-        count: reactionIds[reaction].length,
-        reacted: userReactions.includes(reaction),
-        users: getReactionUsers(reaction),
-      }));
-  }, [reactionIds, userReactions]);
+  const reactions: EmojiReactionType[] = Object.keys(reactionIds ?? {})
+    .filter((reaction) => (reactionIds?.[reaction]?.length ?? 0) > 0)
+    .map((reaction) => ({
+      emoji: stringToEmoji(reaction),
+      count: reactionIds?.[reaction]?.length ?? 0,
+      reacted: userReactions.includes(reaction),
+      users: getReactionUsers(reaction),
+    }));
 
   const handleReactionClick = (emoji: string) => {
     if (disabled) return;
@@ -122,27 +116,12 @@ export const IssueReaction = observer(function IssueReaction(props: TIssueReacti
     issueReactionOperations.react(reactionString);
   };
 
-  const handleEmojiSelect = (emoji: string) => {
-    // emoji is already in decimal string format from EmojiReactionPicker
-    issueReactionOperations.react(emoji);
-  };
-
   return (
     <div className={cn("relative mt-4", className)}>
-      <EmojiReactionPicker
-        isOpen={isPickerOpen}
-        handleToggle={setIsPickerOpen}
-        onChange={handleEmojiSelect}
-        disabled={disabled}
-        label={
-          <EmojiReactionGroup
-            reactions={reactions}
-            onReactionClick={handleReactionClick}
-            showAddButton={!disabled}
-            onAddReaction={() => setIsPickerOpen(true)}
-          />
-        }
-        placement="bottom-start"
+      <EmojiReactionGroup
+        reactions={reactions}
+        onReactionClick={handleReactionClick}
+        onAddReaction={disabled ? undefined : issueReactionOperations.react}
       />
     </div>
   );

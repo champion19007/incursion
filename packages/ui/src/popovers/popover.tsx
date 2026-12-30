@@ -21,6 +21,7 @@ export function Popover(props: TPopover) {
     buttonClassName = "",
     popoverClassName = "",
     button,
+    ariaLabel = button ? undefined : "More actions",
     disabled = false,
     panelClassName = "",
     children,
@@ -57,6 +58,7 @@ export function Popover(props: TPopover) {
             buttonClassName
           )}
           disabled={disabled}
+          aria-label={ariaLabel}
         >
           {button ? button : <EllipsisVertical className="h-3 w-3" />}
         </HeadlessReactPopover.Button>

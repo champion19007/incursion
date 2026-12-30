@@ -2291,7 +2291,7 @@ export class WorkspaceDO extends DurableObject<Env> {
    * Insights (as in Linear, and a little more): weekly created and completed work, cycle and lead
    * times (median and 85th percentile, last 90 days), open work by state, priority and assignee,
    * cycle velocity, stale work, cumulative flow and time in state. Projects the person is in;
-   * optionally one project.
+   * optionally one project. Counts only the work items this person may see.
    */
   insights(actorId: string, projectId: string | null, nowSeconds = now()) {
     if (this.roleOf(actorId) === null) return fail(403, "not_a_member");
@@ -2313,14 +2313,21 @@ export class WorkspaceDO extends DurableObject<Env> {
         assignee_ids: string;
         cycle_id: string | null;
         state_group: string;
+        created_by: string;
+        guest_view_all_features: number;
+        role: TRole;
       }>(
         `SELECT w.id, w.name, w.project_id, p.identifier, w.sequence_id, w.created_at, w.updated_at, w.priority,
-           w.assignee_ids, w.cycle_id, s.state_group
+           w.assignee_ids, w.cycle_id, s.state_group, w.created_by, p.guest_view_all_features, m.role
          FROM work_items w JOIN states s ON s.id = w.state_id JOIN projects p ON p.id = w.project_id
+           JOIN project_members m ON m.project_id = w.project_id AND m.user_id = ?
          WHERE w.project_id IN (${marks})`,
+        actorId,
         ...projects
       )
-      .toArray();
+      .toArray()
+      .filter((item) => canSeeWorkItem(item.role, item.guest_view_all_features === 1, item.created_by === actorId));
+    const visible = new Set(items.map((item) => item.id));
     // When each item entered a started and a completed state (from its history).
     // The same single pass also keeps every change for cumulative flow and time in state.
     const entered = new Map<string, { started?: number; completed?: number }>();
@@ -2340,6 +2347,7 @@ export class WorkspaceDO extends DurableObject<Env> {
         ...projects
       )
       .toArray()) {
+      if (!visible.has(row.work_item_id)) continue;
       changes.push(row);
       const times = entered.get(row.work_item_id) ?? {};
       if (row.state_group === "started" && times.started === undefined) times.started = row.created_at;

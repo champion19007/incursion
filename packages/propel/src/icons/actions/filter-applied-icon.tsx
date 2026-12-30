@@ -4,16 +4,12 @@
  * See the LICENSE file for details.
  */
 
-import * as React from "react";
-
 import { IconWrapper } from "../icon-wrapper";
 import type { ISvgIcons } from "../type";
 
 export function FilterAppliedIcon({ color = "text-icon-brand", ...rest }: ISvgIcons) {
-  const clipPathId = React.useId();
-
   return (
-    <IconWrapper color={color} clipPathId={clipPathId} {...rest}>
+    <IconWrapper color={color} {...rest}>
       <path
         d="M15.3 3.65C15.3 5.11355 14.1136 6.3 12.65 6.3C11.1864 6.3 10 5.11355 10 3.65C10 2.18645 11.1864 1 12.65 1C14.1136 1 15.3 2.18645 15.3 3.65Z"
         fill={color}

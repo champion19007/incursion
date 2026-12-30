@@ -106,7 +106,6 @@
       "workspace_invites": "工作区邀请"
     },
     "miscellaneous_actions": {
-      "toggle_app_sidebar": "切换应用侧边栏",
       "copy_current_page_url": "复制当前页面 URL",
       "copy_current_page_url_toast_success": "当前页面 URL 已复制到剪贴板。",
       "copy_current_page_url_toast_error": "复制当前页面 URL 到剪贴板时出错。",

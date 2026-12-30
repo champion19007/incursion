@@ -106,7 +106,6 @@
       "workspace_invites": "ワークスペースの招待"
     },
     "miscellaneous_actions": {
-      "toggle_app_sidebar": "アプリのサイドバーを切り替え",
       "copy_current_page_url": "現在のページのURLをコピー",
       "copy_current_page_url_toast_success": "現在のページのURLをクリップボードにコピーしました。",
       "copy_current_page_url_toast_error": "現在のページのURLのコピー中にエラーが発生しました。",

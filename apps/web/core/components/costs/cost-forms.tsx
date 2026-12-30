@@ -1,147 +1,186 @@
-import { useTranslation } from "@plane/i18n";
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Incursion contributors
+
 import { useState } from "react";
 import { format } from "date-fns";
-import type { CategoryBudget, ProjectBudget, ProjectExpense } from "@/services/costs.service";
+import { Plus, Trash2 } from "lucide-react";
+import { useTranslation } from "@plane/i18n";
+import { Button } from "@plane/propel/button";
+import { CustomSearchSelect } from "@plane/ui";
+import { cn } from "@plane/utils";
+import { FormEnd, agileField, agileHint, agileInput } from "@/components/agile/primitives";
+import { useSave } from "@/components/planning/use-save";
+import { formatProjectAmount } from "@/helpers/project-money";
 import { costsService } from "@/services/costs.service";
-import { planningButton, planningPrimaryButton, planningError, planningInput } from "@/components/planning/styles";
+import type { CategoryBudget, ProjectBudget, ProjectExpense } from "@/services/costs.service";
+import { fromCents, toCents } from "./cost-breakdown";
 
-type Props = { workspaceSlug: string; projectId: string; onSaved: () => void };
+type Props = { workspaceSlug: string; projectId: string; onSaved: () => Promise<void>; onCancel: () => void };
 
-export function BudgetForm({ workspaceSlug, projectId, onSaved, budget }: Props & { budget: ProjectBudget | null }) {
+const MOST = { min: 0, max: 1e12, step: "0.01", type: "number", inputMode: "decimal" } as const;
+
+/** "EUR · Euro" for every currency the browser knows. */
+const currencyOptions = () => {
+  const names = new Intl.DisplayNames(undefined, { type: "currency" });
+  return Intl.supportedValuesOf("currency").map((code) => ({
+    value: code,
+    query: `${code} ${names.of(code)}`,
+    content: `${code} · ${names.of(code)}`,
+  }));
+};
+
+export function BudgetForm({
+  workspaceSlug,
+  projectId,
+  onSaved,
+  onCancel,
+  budget,
+  currencyLocked,
+}: Props & { budget: ProjectBudget | null; currencyLocked: boolean }) {
   const { t } = useTranslation();
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [categories, setCategories] = useState<CategoryBudget[]>(budget?.category_budgets ?? []);
-  const setCategory = (index: number, change: Partial<CategoryBudget>) =>
-    setCategories((list) => list.map((item, i) => (i === index ? { ...item, ...change } : item)));
-  async function save(event: React.FormEvent<HTMLFormElement>) {
+  const { saving, error, save } = useSave(onSaved);
+  const [options] = useState(currencyOptions);
+  const [currency, setCurrency] = useState(budget?.currency ?? "");
+  const [planned, setPlanned] = useState(budget?.planned_amount ?? "");
+  const [start, setStart] = useState(budget?.start_date ?? "");
+  // Rows get a key of their own: they have no id, and removing one must not move the others' text.
+  const [categories, setCategories] = useState(() =>
+    // oxlint-disable-next-line oxc/no-map-spread -- the budget it reads from must not change
+    (budget?.category_budgets ?? []).map((item, key) => ({ ...item, key }))
+  );
+  const change = (key: number, next: Partial<CategoryBudget>) =>
+    setCategories((list) => list.map((item) => (item.key === key ? { ...item, ...next } : item)));
+  const shared = categories.reduce((sum, item) => sum + toCents(item.amount), 0);
+
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    setSaving(true);
-    setError(null);
-    try {
-      await costsService.budget(workspaceSlug, projectId, {
-        currency: String(form.get("currency") ?? "").trim(),
-        planned_amount: String(form.get("planned_amount") ?? ""),
-        start_date: String(form.get("start_date") ?? "") || null,
+    void save(() =>
+      costsService.budget(workspaceSlug, projectId, {
+        currency,
+        planned_amount: planned,
+        start_date: start || null,
         end_date: String(form.get("end_date") ?? "") || null,
-        category_budgets: categories
-          .map((item) => ({ category: item.category.trim(), amount: item.amount || "0" }))
-          .filter((item) => item.category),
-      });
-      onSaved();
-    } catch (cause) {
-      setError(planningError(cause));
-    } finally {
-      setSaving(false);
-    }
-  }
+        category_budgets: categories.map((item) => ({ category: item.category.trim(), amount: item.amount || "0" })),
+      })
+    );
+  };
+
   return (
-    <form
-      onSubmit={save}
-      aria-label={t("agile.costs.budget_label")}
-      className="space-y-3 rounded border border-strong p-4"
-    >
-      <fieldset disabled={saving} className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block space-y-1 text-13 text-primary">
-            {t("agile.costs.currency")}
-            <input
-              name="currency"
-              required
-              minLength={3}
-              maxLength={3}
-              pattern="[A-Za-z]{3}"
-              placeholder="e.g. INR"
-              defaultValue={budget?.currency ?? ""}
-              className={planningInput}
-            />
-          </label>
-          <label className="block space-y-1 text-13 text-primary">
-            {t("agile.costs.planned_budget")}
-            <input
-              name="planned_amount"
-              type="number"
-              min={0}
-              max={1e12}
-              step="0.01"
-              required
-              defaultValue={budget?.planned_amount ?? "0"}
-              className={planningInput}
-            />
-          </label>
+    <form onSubmit={submit} aria-label={t("agile.costs.budget_label")} className="flex flex-col gap-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className={agileField}>
+          {t("agile.costs.planned_budget")}
+          <input
+            {...MOST}
+            required
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- the first thing to fill in once the dialog opens
+            autoFocus
+            placeholder="25000"
+            value={planned}
+            onChange={(event) => setPlanned(event.target.value)}
+            className={agileInput}
+          />
+        </label>
+        <div className={agileField}>
+          {t("agile.costs.currency")}
+          <CustomSearchSelect
+            value={currency}
+            onChange={setCurrency}
+            options={options}
+            disabled={currencyLocked}
+            label={
+              <span className={cn("truncate", !currency && "text-placeholder")}>
+                {options.find((option) => option.value === currency)?.content ??
+                  (currency || t("agile.costs.choose_currency"))}
+              </span>
+            }
+            buttonClassName="h-8 rounded-md border border-subtle bg-layer-1 px-2.5 text-13 font-normal"
+            optionsClassName="w-64"
+          />
         </div>
-        <p className="text-13 text-secondary">One currency per project. It is locked while any expenses exist.</p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block space-y-1 text-13 text-primary">
-            Budget starts (optional)
-            <input name="start_date" type="date" defaultValue={budget?.start_date ?? ""} className={planningInput} />
-          </label>
-          <label className="block space-y-1 text-13 text-primary">
-            Budget ends (optional)
-            <input name="end_date" type="date" defaultValue={budget?.end_date ?? ""} className={planningInput} />
-          </label>
-        </div>
-        <p className="text-13 text-secondary">
-          With both dates, the report draws the planned spend line and forecasts the end.
+        <p className={cn(agileHint, "-mt-2 sm:col-span-2")}>
+          {t(currencyLocked ? "agile.costs.currency_locked" : "agile.costs.currency_hint")}
         </p>
-        <fieldset className="space-y-2">
-          <legend className="text-13 font-medium text-primary">Budget per category (optional)</legend>
-          {categories.map((item, index) => (
-            // oxlint-disable-next-line react/no-array-index-key -- rows have no id and are edited in place
-            <div key={index} className="grid grid-cols-[1fr_9rem_auto] items-end gap-2">
-              <label className="block min-w-0 space-y-1 text-12 text-secondary">
-                Category
-                <input
-                  value={item.category}
-                  maxLength={80}
-                  required
-                  onChange={(event) => setCategory(index, { category: event.target.value })}
-                  className={planningInput}
-                />
-              </label>
-              <label className="block min-w-0 space-y-1 text-12 text-secondary">
-                Amount
-                <input
-                  value={item.amount}
-                  type="number"
-                  min={0}
-                  max={1e12}
-                  step="0.01"
-                  required
-                  onChange={(event) => setCategory(index, { amount: event.target.value })}
-                  className={planningInput}
-                />
-              </label>
-              <button
-                type="button"
-                className={planningButton}
-                aria-label={`Remove ${item.category || "category"}`}
-                onClick={() => setCategories((list) => list.filter((_, i) => i !== index))}
-              >
-                Remove
-              </button>
-            </div>
-          ))}
-          {categories.length < 30 && (
+        <label className={agileField}>
+          {t("agile.costs.starts")}
+          <input type="date" value={start} onChange={(event) => setStart(event.target.value)} className={agileInput} />
+        </label>
+        <label className={agileField}>
+          {t("agile.costs.ends")}
+          <input
+            name="end_date"
+            type="date"
+            min={start || undefined}
+            defaultValue={budget?.end_date ?? ""}
+            className={agileInput}
+          />
+        </label>
+        <p className={cn(agileHint, "-mt-2 sm:col-span-2")}>{t("agile.costs.dates_hint")}</p>
+      </div>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-13 font-medium text-primary">{t("agile.costs.split_title")}</legend>
+        <p className={agileHint}>{t("agile.costs.split_hint")}</p>
+        {categories.map((item) => (
+          <div key={item.key} className="grid grid-cols-[minmax(0,1fr)_9rem_2rem] items-center gap-2">
+            <input
+              aria-label={t("agile.costs.category")}
+              placeholder={t("agile.costs.category_example")}
+              value={item.category}
+              maxLength={80}
+              pattern=".*\S.*"
+              required
+              onChange={(event) => change(item.key, { category: event.target.value })}
+              className={agileInput}
+            />
+            <input
+              {...MOST}
+              aria-label={t("agile.costs.category_amount", { category: item.category })}
+              placeholder="0"
+              value={item.amount}
+              required
+              onChange={(event) => change(item.key, { amount: event.target.value })}
+              className={cn(agileInput, "text-right tabular-nums")}
+            />
             <button
               type="button"
-              className={planningButton}
-              onClick={() => setCategories((list) => [...list, { category: "", amount: "" }])}
+              aria-label={t("agile.costs.remove_category", { category: item.category })}
+              onClick={() => setCategories((list) => list.filter((other) => other.key !== item.key))}
+              className="grid size-8 cursor-pointer place-items-center rounded-md text-secondary hover:bg-layer-transparent-hover hover:text-danger-primary"
             >
-              Add category
+              <Trash2 className="size-3.5" />
             </button>
+          </div>
+        ))}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {categories.length < 30 && (
+            <Button
+              variant="ghost"
+              size="lg"
+              className="-ml-2"
+              prependIcon={<Plus />}
+              onClick={() =>
+                setCategories((list) => [
+                  ...list,
+                  { category: "", amount: "", key: Math.max(-1, ...list.map((item) => item.key)) + 1 },
+                ])
+              }
+            >
+              {t("agile.costs.add_category")}
+            </Button>
           )}
-        </fieldset>
-        {error && (
-          <p role="alert" className="text-13 text-primary">
-            {error}
-          </p>
-        )}
-        <button type="submit" className={planningPrimaryButton}>
-          {saving ? t("agile.config.saving") : t("agile.costs.save_budget")}
-        </button>
+          {categories.length > 0 && currency && (
+            <span className={cn("text-12 text-secondary", shared > toCents(planned) && "text-danger-primary")}>
+              {t("agile.costs.split_total", {
+                amount: formatProjectAmount(currency, fromCents(shared)),
+                budget: formatProjectAmount(currency, planned || 0),
+              })}
+            </span>
+          )}
+        </div>
       </fieldset>
+      <FormEnd error={error} saving={saving} label={t("agile.costs.save_budget")} onCancel={onCancel} />
     </form>
   );
 }
@@ -153,108 +192,82 @@ export function ExpenseForm({
   onCancel,
   currency,
   initial,
-  categories = [],
-}: Props & { onCancel: () => void; currency: string; initial?: ProjectExpense; categories?: string[] }) {
+  categories,
+}: Props & { currency: string; initial?: ProjectExpense; categories: string[] }) {
   const { t } = useTranslation();
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  async function save(event: React.FormEvent<HTMLFormElement>) {
+  const { saving, error, save } = useSave(onSaved);
+  // oxlint-disable-next-line react/purity -- today's date, read again on every draw
+  const today = format(new Date(), "yyyy-MM-dd");
+
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    setSaving(true);
-    setError(null);
-    try {
-      await costsService.saveExpense(
+    const read = (name: string) => String(form.get(name) ?? "").trim();
+    void save(() =>
+      costsService.saveExpense(
         workspaceSlug,
         projectId,
         {
-          spent_on: String(form.get("spent_on") ?? ""),
-          amount: String(form.get("amount") ?? ""),
-          category: String(form.get("category") ?? "").trim(),
-          description: String(form.get("description") ?? "").trim(),
+          spent_on: read("spent_on"),
+          amount: read("amount"),
+          category: read("category"),
+          description: read("description"),
         },
         initial?.id
-      );
-      onSaved();
-    } catch (cause) {
-      setError(planningError(cause));
-    } finally {
-      setSaving(false);
-    }
-  }
+      )
+    );
+  };
+
   return (
-    <form
-      onSubmit={save}
-      aria-label={initial ? t("agile.costs.edit_expense") : t("agile.costs.new_expense")}
-      className="space-y-3 rounded border border-strong p-4"
-    >
-      <fieldset disabled={saving} className="space-y-3">
-        <label className="block space-y-1 text-13 text-primary">
-          {t("agile.costs.expense_description")}
-          <textarea
-            name="description"
-            rows={2}
-            maxLength={2000}
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <label className={agileField}>
+        {t("agile.costs.expense_description")}
+        <input
+          name="description"
+          maxLength={2000}
+          pattern=".*\S.*"
+          required
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- the first thing to fill in once the dialog opens
+          autoFocus
+          placeholder={t("agile.costs.expense_example")}
+          defaultValue={initial?.description ?? ""}
+          className={agileInput}
+        />
+      </label>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <label className={agileField}>
+          {t("agile.costs.amount_in", { currency })}
+          <input {...MOST} name="amount" min="0.01" required defaultValue={initial?.amount} className={agileInput} />
+        </label>
+        <label className={agileField}>
+          {t("agile.costs.expense_date")}
+          <input
+            name="spent_on"
+            type="date"
             required
-            defaultValue={initial?.description ?? ""}
-            className={planningInput}
+            max={today}
+            defaultValue={initial?.spent_on ?? today}
+            className={agileInput}
           />
         </label>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="block min-w-0 space-y-1 text-13 text-primary">
-            {t("agile.costs.amount", { currency })}
-            <input
-              name="amount"
-              type="number"
-              min="0.01"
-              max={1e12}
-              step="0.01"
-              required
-              defaultValue={initial?.amount ?? ""}
-              className={planningInput}
-            />
-          </label>
-          <label className="block min-w-0 space-y-1 text-13 text-primary">
-            {t("agile.costs.expense_date")}
-            <input
-              name="spent_on"
-              type="date"
-              required
-              max={format(new Date(), "yyyy-MM-dd")}
-              defaultValue={initial?.spent_on ?? format(new Date(), "yyyy-MM-dd")}
-              className={planningInput}
-            />
-          </label>
-          <label className="block min-w-0 space-y-1 text-13 text-primary">
-            {t("agile.costs.category")}
-            <input
-              name="category"
-              maxLength={80}
-              list="expense-categories"
-              defaultValue={initial?.category ?? ""}
-              className={planningInput}
-            />
-            <datalist id="expense-categories">
-              {categories.map((category) => (
-                <option key={category} value={category} />
-              ))}
-            </datalist>
-          </label>
-        </div>
-        {error && (
-          <p role="alert" className="text-13 text-primary">
-            {error}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <button type="submit" className={planningPrimaryButton}>
-            {saving ? t("agile.config.saving") : t("agile.costs.save_expense")}
-          </button>
-          <button type="button" className={planningButton} onClick={onCancel}>
-            {t("agile.costs.cancel")}
-          </button>
-        </div>
-      </fieldset>
+        <label className={agileField}>
+          {t("agile.costs.category_optional")}
+          <input
+            name="category"
+            maxLength={80}
+            list="expense-categories"
+            defaultValue={initial?.category ?? ""}
+            className={agileInput}
+          />
+          <datalist id="expense-categories">
+            {categories.map((category) => (
+              // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- it has a text; the rule does not look that deep
+              <option key={category} value={category} />
+            ))}
+          </datalist>
+        </label>
+      </div>
+      <FormEnd error={error} saving={saving} label={t("agile.costs.save_expense")} onCancel={onCancel} />
     </form>
   );
 }

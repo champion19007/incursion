@@ -8,7 +8,6 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams, useSearchParams } from "next/navigation";
 // types
-import { PROJECT_ERROR_MESSAGES } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { ICycle } from "@plane/types";
@@ -45,6 +44,7 @@ export const CycleDeleteModal = observer(function CycleDeleteModal(props: ICycle
     setLoader(true);
     try {
       await deleteCycle(workspaceSlug, projectId, cycle.id)
+        // oxlint-disable-next-line promise/always-return -- nothing waits for a value
         .then(() => {
           if (cycleId || peekCycle) router.push(`/${workspaceSlug}/projects/${projectId}/cycles`);
           setToast({
@@ -53,17 +53,13 @@ export const CycleDeleteModal = observer(function CycleDeleteModal(props: ICycle
             message: "Cycle deleted successfully.",
           });
         })
-        .catch((errors) => {
-          const isPermissionError = errors?.error === "You don't have the required permissions.";
-          const currentError = isPermissionError
-            ? PROJECT_ERROR_MESSAGES.permissionError
-            : PROJECT_ERROR_MESSAGES.cycleDeleteError;
+        .catch((error) =>
           setToast({
-            title: t(currentError.i18n_title),
             type: TOAST_TYPE.ERROR,
-            message: currentError.i18n_message && t(currentError.i18n_message),
-          });
-        })
+            title: t("toast.error"),
+            message: error?.error ?? t("workspace_projects.error.cycle_delete"),
+          })
+        )
         .finally(() => handleClose());
     } catch {
       setToast({

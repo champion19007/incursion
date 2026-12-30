@@ -41,16 +41,18 @@ class PlanningService extends APIService {
     return `/api/workspaces/${slug}/projects/${projectId}/`;
   }
 
-  async goals(
-    slug: string,
-    projectId: string,
-    params: { page?: number; search?: string } = {}
-  ): Promise<PlanningPage<ProjectGoal>> {
-    return (await this.get(`${this.path(slug, projectId)}goals/`, { params })).data;
+  async goals(slug: string, projectId: string, page: number): Promise<PlanningPage<ProjectGoal>> {
+    return (await this.get(`${this.path(slug, projectId)}goals/`, { params: { page } })).data;
+  }
+
+  /** Every goal to choose from. */
+  // ponytail: the newest 200; add a search if a project ever has more goals.
+  async allGoals(slug: string, projectId: string): Promise<ProjectGoal[]> {
+    return (await this.get(`${this.path(slug, projectId)}goals/`, { params: { page_size: 200 } })).data.results;
   }
 
   async ideas(slug: string, projectId: string, page: number): Promise<PlanningPage<ProjectIdea>> {
-    return (await this.get(`${this.path(slug, projectId)}ideas/`, { params: { page } })).data;
+    return (await this.get(`${this.path(slug, projectId)}ideas/`, { params: { page, page_size: 200 } })).data;
   }
 
   async workItems(slug: string, projectId: string, search: string): Promise<PlanningPage<PlanningWorkItem>> {
@@ -65,6 +67,10 @@ class PlanningService extends APIService {
   async saveIdea(slug: string, projectId: string, data: IdeaInput, id?: string): Promise<ProjectIdea> {
     const path = `${this.path(slug, projectId)}ideas/`;
     return (id ? await this.patch(`${path}${id}/`, data) : await this.post(path, data)).data;
+  }
+
+  async remove(slug: string, projectId: string, kind: "goals" | "ideas", id: string): Promise<void> {
+    await this.delete(`${this.path(slug, projectId)}${kind}/${id}/`);
   }
 
   async convert(slug: string, projectId: string, id: string): Promise<ProjectIdea> {

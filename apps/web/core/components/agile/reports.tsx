@@ -1,98 +1,138 @@
-import { useTranslation } from "@plane/i18n";
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Incursion contributors
+
 import { useState } from "react";
 import { Link } from "react-router";
 import useSWR from "swr";
-import { calculateTimeAgo } from "@plane/utils";
+import { useTranslation } from "@plane/i18n";
+import { Avatar } from "@plane/ui";
+import { calculateTimeAgo, renderFormattedDate } from "@plane/utils";
 import { agileService } from "@/services/agile.service";
-import { EmptyState } from "./primitives";
+import type { AgileActivity, AgileConfiguration } from "@/services/agile.service";
+import { useAgileLabels } from "./labels";
+import { AgileHeading, AgilePage, EmptyState, ListLoading, LoadFailed, Pager } from "./primitives";
 import { readableValue } from "./readable-value";
 
-type Props = { workspaceSlug: string; projectId: string };
+/** The stored names of fields that do not read as words. */
+const FIELDS: Record<string, string> = {
+  state: "status",
+  state_id: "status",
+  estimate_point: "estimate",
+  cycles: "sprint",
+  cycle: "sprint",
+  cycle_id: "sprint",
+  modules: "module",
+  parent: "parent",
+  parent_id: "parent",
+  description_html: "description",
+  assignees: "assignees",
+  target_date: "due date",
+  role_points: "points",
+  is_iocaine: "team under pressure",
+  lane: "swimlane",
+  kind: "type",
+  epic_ids: "epics",
+  blocked_note: "blocked reason",
+  attributes: "custom properties",
+};
+const LONG_TEXT = new Set(["description", "description_html", "comment"]);
+const day = (event: AgileActivity) => renderFormattedDate(event.created_at) ?? "";
 
-export function AgileTimeline({ workspaceSlug, projectId }: Props) {
+/** Everything that happened in the project, newest first, under the day it happened. */
+export function AgileTimeline({
+  workspaceSlug,
+  projectId,
+  config,
+}: {
+  workspaceSlug: string;
+  projectId: string;
+  config: AgileConfiguration;
+}) {
   const { t } = useTranslation();
+  const { kinds, severities } = useAgileLabels();
+  // What the project calls the ids that are stored: its swimlanes, roles, types, fields and their choices.
+  const named = [
+    ...config.lanes,
+    ...config.estimation_roles,
+    ...config.issue_types,
+    ...config.severities,
+    ...config.custom_fields,
+  ];
+  const names = { ...kinds, ...severities, ...Object.fromEntries(named.map((entry) => [entry.id, entry.name])) };
   const [page, setPage] = useState(1);
   const timeline = useSWR(["agile-timeline", workspaceSlug, projectId, page], () =>
     agileService.timeline(workspaceSlug, projectId, page)
   );
+  const events = timeline.data?.results ?? [];
+  const days = [...new Set(events.map(day))];
   return (
-    <section aria-label={t("agile.reports.activity")}>
-      <div className="qa-section-heading mt-3">
-        <h2>
-          {t("agile.reports.activity")}
-          <span className="qa-count">{t("agile.reports.events", { count: timeline.data?.count ?? 0 })}</span>
-        </h2>
-      </div>
-      {timeline.isLoading && (
-        <p className="qa-empty" role="status">
-          {t("agile.reports.loading_activity")}
-        </p>
+    <AgilePage wide={false}>
+      <AgileHeading title={t("agile.workbench.view_timeline")} description={t("agile.reports.purpose")} />
+      {timeline.isLoading && <ListLoading />}
+      {timeline.error && !timeline.data && (
+        <LoadFailed message={t("agile.reports.activity_failed")} onRetry={() => void timeline.mutate()} />
       )}
-      {timeline.error && (
-        <p className="qa-alert" role="alert">
-          {t("agile.reports.activity_failed")}{" "}
-          <button className="qa-button" onClick={() => void timeline.mutate()}>
-            {t("agile.reports.retry")}
-          </button>
-        </p>
-      )}
-      {timeline.data?.results.map((event) => {
-        const before = readableValue(event.old_value);
-        const after = readableValue(event.new_value);
-        const showChange = (before || after) && !["description", "description_html"].includes(event.field);
-        return (
-          <article key={event.id} className="flex gap-3 border-b border-subtle py-3">
-            <span className="qa-avatar shrink-0" aria-hidden="true">
-              {event.actor.slice(0, 2).toUpperCase()}
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="min-w-0 text-13">
-                  <strong className="font-medium">{event.actor}</strong> {event.verb}{" "}
-                  {event.field?.replaceAll("_", " ") || "work item"}
-                </p>
-                <time
-                  className="shrink-0 text-12 text-secondary"
-                  dateTime={event.created_at}
-                  title={new Date(event.created_at).toLocaleString()}
-                >
-                  {calculateTimeAgo(event.created_at)}
-                </time>
-              </div>
-              <Link
-                className="text-13 text-secondary hover:text-accent-primary hover:underline"
-                to={`/${workspaceSlug}/browse/${event.identifier}/`}
-              >
-                {event.identifier} · {event.name}
-              </Link>
-              {showChange && (
-                <p className="mt-1 line-clamp-2 text-12 break-words text-secondary">
-                  {before ? `${before} → ` : ""}
-                  {after || t("agile.reports.removed")}
-                </p>
-              )}
-            </div>
-          </article>
-        );
-      })}
       {timeline.data?.count === 0 && (
         <EmptyState title={t("agile.reports.no_activity_title")}>{t("agile.reports.no_activity_body")}</EmptyState>
       )}
-      {(page > 1 || timeline.data?.next_page) && (
-        <div className="qa-pagination">
-          <span className="text-12 text-secondary">{t("agile.workbench.page_number", { page })}</span>
-          <button className="qa-button" disabled={page === 1} onClick={() => setPage((value) => value - 1)}>
-            {t("agile.reports.previous")}
-          </button>
-          <button
-            className="qa-button"
-            disabled={!timeline.data?.next_page}
-            onClick={() => setPage((value) => value + 1)}
+      {days.map((date) => (
+        <section key={date} className="mb-5">
+          <h2 className="mb-1.5 text-12 font-medium text-secondary">{date}</h2>
+          <ul className="divide-y divide-subtle rounded-lg border border-subtle">
+            {events
+              .filter((event) => day(event) === date)
+              .map((event) => (
+                <Event key={event.id} event={event} names={names} workspaceSlug={workspaceSlug} />
+              ))}
+          </ul>
+        </section>
+      ))}
+      <Pager page={page} next={timeline.data?.next_page} onPage={setPage} />
+    </AgilePage>
+  );
+}
+
+function Event({
+  event,
+  names,
+  workspaceSlug,
+}: {
+  event: AgileActivity;
+  names: Record<string, string>;
+  workspaceSlug: string;
+}) {
+  const { t } = useTranslation();
+  const before = readableValue(event.old_value, names);
+  const after = readableValue(event.new_value, names);
+  const field = event.field ? (FIELDS[event.field] ?? event.field.replaceAll("_", " ")) : "";
+  return (
+    <li className="flex items-start gap-3 px-4 py-3">
+      <Avatar name={event.actor} size={24} showTooltip={false} />
+      <div className="min-w-0 flex-1 text-13 leading-5">
+        <p className="text-secondary">
+          <span className="font-medium text-primary">{event.actor}</span> {event.verb}
+          {field && ` ${field}`}{" "}
+          <Link
+            className="font-medium text-primary hover:underline"
+            to={`/${workspaceSlug}/browse/${event.identifier}/`}
           >
-            {t("agile.reports.next")}
-          </button>
-        </div>
-      )}
-    </section>
+            {event.identifier} {event.name}
+          </Link>
+        </p>
+        {(before || after) && !LONG_TEXT.has(event.field) && (
+          <p className="line-clamp-2 text-12 break-words text-secondary">
+            {before && `${before} → `}
+            {after || t("agile.reports.removed")}
+          </p>
+        )}
+      </div>
+      <time
+        className="shrink-0 text-12 leading-5 text-secondary"
+        dateTime={event.created_at}
+        title={new Date(event.created_at).toLocaleString()}
+      >
+        {calculateTimeAgo(event.created_at)}
+      </time>
+    </li>
   );
 }

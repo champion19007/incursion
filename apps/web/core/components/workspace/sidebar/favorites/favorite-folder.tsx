@@ -29,7 +29,7 @@ import { useTranslation } from "@plane/i18n";
 import { DraftIcon, FavoriteFolderIcon, ChevronRightIcon } from "@plane/propel/icons";
 import { Tooltip } from "@plane/propel/tooltip";
 import type { IFavorite, InstructionType } from "@plane/types";
-import { CustomMenu, DropIndicator, DragHandle } from "@plane/ui";
+import { CustomMenu, DropIndicator } from "@plane/ui";
 // helpers
 import { cn } from "@plane/utils";
 // hooks
@@ -190,8 +190,7 @@ export function FavoriteFolder(props: Props) {
                         position="top-end"
                         disabled={isDragging}
                       >
-                        <button
-                          type="button"
+                        <span
                           className={cn(
                             "absolute top-1/2 -left-3 hidden -translate-y-1/2 cursor-grab items-center justify-center rounded-sm text-placeholder group-hover/project-item:flex",
                             {
@@ -200,8 +199,8 @@ export function FavoriteFolder(props: Props) {
                             }
                           )}
                         >
-                          <DragHandle className="bg-transparent" />
-                        </button>
+                          <GripVertical className="size-3.5" />
+                        </span>
                       </Tooltip>
                       <div className="grid size-5 flex-shrink-0 place-items-center">
                         <FavoriteFolderIcon />

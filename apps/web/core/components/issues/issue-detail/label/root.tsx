@@ -58,6 +58,7 @@ export const IssueLabel = observer(function IssueLabel(props: TIssueLabel) {
 
   const labelOperations: TLabelOperations = useMemo(
     () => ({
+      // oxlint-disable-next-line no-shadow
       updateIssue: async (workspaceSlug: string, projectId: string, issueId: string, data: Partial<TIssue>) => {
         try {
           if (onLabelUpdate) onLabelUpdate(data.label_ids || []);
@@ -70,6 +71,7 @@ export const IssueLabel = observer(function IssueLabel(props: TIssueLabel) {
           });
         }
       },
+      // oxlint-disable-next-line no-shadow
       createLabel: async (workspaceSlug: string, projectId: string, data: Partial<IIssueLabel>) => {
         try {
           const labelResponse = await createLabel(workspaceSlug, projectId, data);
@@ -80,21 +82,17 @@ export const IssueLabel = observer(function IssueLabel(props: TIssueLabel) {
               message: t("label.create.success"),
             });
           return labelResponse;
-        } catch (error) {
-          let errMessage = t("label.create.failed");
-          if (error && (error as any).error === "Label with the same name already exists in the project")
-            errMessage = t("label.create.already_exists");
-
+        } catch (error: any) {
           setToast({
             title: t("toast.error"),
             type: TOAST_TYPE.ERROR,
-            message: errMessage,
+            message: error?.error ?? t("label.create.failed"),
           });
           throw error;
         }
       },
     }),
-    [updateIssue, createLabel, onLabelUpdate]
+    [updateIssue, createLabel, onLabelUpdate, isInboxIssue, t]
   );
 
   return (

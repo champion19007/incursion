@@ -44,6 +44,7 @@ function easeOutQuadAnimation(t: number) {
 const createDragHandleElement = (): HTMLElement => {
   const dragHandleElement = document.createElement("button");
   dragHandleElement.type = "button";
+  dragHandleElement.ariaLabel = "Drag to move this block";
   dragHandleElement.id = "drag-handle";
   dragHandleElement.draggable = true;
   dragHandleElement.dataset.dragHandle = "";

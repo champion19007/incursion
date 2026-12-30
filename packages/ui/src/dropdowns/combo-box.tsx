@@ -56,9 +56,10 @@ const ComboDropDown = forwardRef(function ComboDropDown(props: Props, ref) {
   }
 
   return (
+    // Never undefined: then the list would keep a choice of its own beside the one it is given.
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-expect-error
-    <Combobox {...rest} ref={ref}>
+    <Combobox {...rest} value={rest.value ?? (rest.multiple ? [] : null)} ref={ref}>
       <Combobox.Button as={Fragment}>{button}</Combobox.Button>
       {children}
     </Combobox>

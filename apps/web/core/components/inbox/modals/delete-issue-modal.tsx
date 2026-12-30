@@ -7,7 +7,6 @@
 import React, { useState } from "react";
 import { observer } from "mobx-react";
 // types
-import { PROJECT_ERROR_MESSAGES } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { TIssue } from "@plane/types";
@@ -46,6 +45,7 @@ export const DeleteInboxIssueModal = observer(function DeleteInboxIssueModal({
   const handleDelete = async () => {
     setIsDeleting(true);
     await onSubmit()
+      // oxlint-disable-next-line promise/always-return -- nothing waits for a value
       .then(() => {
         setToast({
           type: TOAST_TYPE.SUCCESS,
@@ -53,17 +53,13 @@ export const DeleteInboxIssueModal = observer(function DeleteInboxIssueModal({
           message: `${t("inbox_issue.modals.delete.success")}`,
         });
       })
-      .catch((errors) => {
-        const isPermissionError = errors?.error === "Only admin or creator can delete the work item";
-        const currentError = isPermissionError
-          ? PROJECT_ERROR_MESSAGES.permissionError
-          : PROJECT_ERROR_MESSAGES.issueDeleteError;
+      .catch((error) =>
         setToast({
-          title: t(currentError.i18n_title),
           type: TOAST_TYPE.ERROR,
-          message: currentError.i18n_message && t(currentError.i18n_message),
-        });
-      })
+          title: t("toast.error"),
+          message: error?.error ?? t("workspace_projects.error.issue_delete"),
+        })
+      )
       .finally(() => handleClose());
   };
 

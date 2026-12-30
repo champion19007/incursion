@@ -117,8 +117,7 @@
     "create_module": "Vytvořit modul",
     "empty_state": {
       "sidebar": {
-        "in_active": "Modul není aktivní.",
-        "invalid_date": "Neplatné datum. Zadejte platné."
+        "in_active": "Modul není aktivní."
       }
     }
   },

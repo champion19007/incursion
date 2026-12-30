@@ -21,6 +21,7 @@ import { CheckIcon, CycleGroupIcon, CycleIcon, SearchIcon } from "@plane/propel/
 import type { TCycleGroups } from "@plane/types";
 // store hooks
 import { useCycle } from "@/hooks/store/use-cycle";
+import { ON_SCREEN } from "@plane/ui";
 
 type DropdownOptions =
   | {
@@ -64,14 +65,7 @@ export const CycleOptions = observer(function CycleOptions(props: CycleOptionsPr
   // popper-js init
   const { styles, attributes } = usePopper(referenceElement, popperElement, {
     placement: placement ?? "bottom-start",
-    modifiers: [
-      {
-        name: "preventOverflow",
-        options: {
-          padding: 12,
-        },
-      },
-    ],
+    modifiers: ON_SCREEN,
   });
 
   const cycleIds = (getProjectCycleIds(projectId) ?? [])?.filter((cycleId) => {

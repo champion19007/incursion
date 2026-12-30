@@ -5,6 +5,7 @@
  */
 
 //
+import { forwardRef } from "react";
 import { cn } from "@plane/utils";
 
 type TCountChip = {
@@ -12,11 +13,14 @@ type TCountChip = {
   className?: string;
 };
 
-export function CountChip(props: TCountChip) {
-  const { count, className = "" } = props;
+export const CountChip = forwardRef<HTMLDivElement, TCountChip>(function CountChip(props, ref) {
+  // The rest is what a tooltip around the chip puts on it.
+  const { count, className = "", ...rest } = props;
 
   return (
     <div
+      ref={ref}
+      {...rest}
       className={cn(
         "relative flex flex-shrink-0 items-center justify-center rounded-xl bg-accent-subtle px-2.5 py-0.5 text-caption-sm-semibold text-accent-primary",
         className
@@ -25,4 +29,4 @@ export function CountChip(props: TCountChip) {
       {count}
     </div>
   );
-}
+});

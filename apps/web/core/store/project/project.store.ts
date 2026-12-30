@@ -17,6 +17,7 @@ import { IssueLabelService, IssueService } from "@/services/issue";
 import { ProjectService, ProjectStateService, ProjectArchiveService } from "@/services/project";
 // store
 import type { CoreRootStore } from "../root.store";
+import { forgetMissing } from "@/store/forget-missing";
 
 export interface IProjectStore {
   // observables
@@ -274,6 +275,8 @@ export class ProjectStore implements IProjectStore {
       }
       const projectsResponse = await this.projectService.getProjects(workspaceSlug);
       runInAction(() => {
+        const workspaceId = this.rootStore.workspaceRoot.currentWorkspace?.id;
+        forgetMissing(this.projectMap, projectsResponse, (project) => project.workspace === workspaceId);
         projectsResponse.forEach((project) => {
           update(this.projectMap, [project.id], (p) => ({ ...p, ...project, ...this.unsaved[project.id] }));
         });

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { CustomMenu } from "@plane/ui";
 import { cn } from "@plane/utils";
+import { askFirst } from "@/components/common/confirm";
 import { ExistingIssuesListModal } from "@/components/core/modals/existing-issues-list-modal";
 import { useProject } from "@/hooks/store/use-project";
 import type { AgentChat } from "./agent-chat";
@@ -58,9 +59,13 @@ export const OpenChats = observer(function OpenChats({ bench }: { bench: Workben
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (chat.status === "done" || window.confirm("End this chat? The agent stops and the chat is gone."))
-                    bench.remove(chat);
+                onClick={async () => {
+                  const question = {
+                    title: "End this chat",
+                    content: "The agent stops and the chat is gone.",
+                    action: "End chat",
+                  };
+                  if (chat.status === "done" || (await askFirst(question))) bench.remove(chat);
                 }}
                 aria-label={`End ${chat.title}`}
                 className="grid size-8 shrink-0 place-items-center rounded-md text-tertiary hover:bg-layer-transparent-hover hover:text-primary"

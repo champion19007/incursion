@@ -76,7 +76,6 @@ export const DisplayFiltersSelection = observer(function DisplayFiltersSelection
                 : []
             }
             cycleViewDisabled={cycleViewDisabled}
-            moduleViewDisabled={moduleViewDisabled}
             isEpic={isEpic}
           />
         </div>

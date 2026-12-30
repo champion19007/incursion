@@ -48,6 +48,18 @@ describe("insights", () => {
       (await callJson<TInsights>(`${path}?project=${p.projectId}`, { token: p.member.token })).body.open.total
     ).toBe(2);
     expect((await call(`${path}?project=${p.projectId}`, { token: p.admin.token })).status).toBe(404);
+
+    // A guest who sees only their own work items learns nothing about the others.
+    const guest = (
+      await callJson<TInsights & { flow: { completed: number }[]; time_in_state: unknown[] }>(path, {
+        token: p.guest.token,
+      })
+    ).body;
+    expect(guest.completed_items).toEqual([]);
+    expect(guest.open.total).toBe(0);
+    expect(guest.weeks.at(-1)).toMatchObject({ created: 0, completed: 0 });
+    expect(guest.flow.at(-1)!.completed).toBe(0);
+    expect(guest.time_in_state).toEqual([]);
   });
 
   it("draws cumulative flow and time in state from the state history", async () => {

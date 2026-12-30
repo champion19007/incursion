@@ -36,7 +36,7 @@ export function WebhooksListItem(props: IWebhookListItem) {
         {webhook.url}
       </Link>
       <span className="text-12 text-tertiary">{webhook.is_active ? "On" : "Off"}</span>
-      <ToggleSwitch value={webhook.is_active} onChange={handleToggle} />
+      <ToggleSwitch label={`Send events to ${webhook.url}`} value={webhook.is_active} onChange={handleToggle} />
     </div>
   );
 }

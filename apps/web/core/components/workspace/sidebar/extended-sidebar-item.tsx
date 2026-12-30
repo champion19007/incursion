@@ -61,7 +61,7 @@ export const ExtendedSidebarItem = observer(function ExtendedSidebarItem(props: 
   // derived values
   const isPinned = workspacePreferences.items[item.key]?.is_pinned ?? true;
 
-  const handleLinkClick = () => toggleExtendedSidebar(true);
+  const handleLinkClick = () => toggleExtendedSidebar(false);
 
   useEffect(() => {
     const element = navigationIemRef.current;
@@ -176,19 +176,17 @@ export const ExtendedSidebarItem = observer(function ExtendedSidebarItem(props: 
             position="top-start"
             disabled={isDragging}
           >
-            <button
-              type="button"
+            <DragHandle
+              aria-label={t("drag_to_rearrange")}
               className={cn(
-                "absolute top-1/2 -left-3 flex -translate-y-1/2 cursor-grab items-center justify-center rounded text-placeholder opacity-0 group-hover/project-item:opacity-100",
+                "absolute top-1/2 -left-3 flex -translate-y-1/2 cursor-grab items-center justify-center rounded bg-transparent text-placeholder opacity-0 group-hover/project-item:opacity-100",
                 {
                   "cursor-grabbing": isDragging,
                   "opacity-100": isDragging,
                 }
               )}
               ref={dragHandleRef}
-            >
-              <DragHandle className="bg-transparent" />
-            </button>
+            />
           </Tooltip>
         )}
         <SidebarNavItem isActive={isActive}>

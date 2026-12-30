@@ -106,7 +106,6 @@
       "workspace_invites": "Zaproszenia do przestrzeni roboczej"
     },
     "miscellaneous_actions": {
-      "toggle_app_sidebar": "Przełącz pasek boczny aplikacji",
       "copy_current_page_url": "Kopiuj URL bieżącej strony",
       "copy_current_page_url_toast_success": "URL bieżącej strony skopiowano do schowka.",
       "copy_current_page_url_toast_error": "Wystąpił błąd podczas kopiowania URL bieżącej strony do schowka.",

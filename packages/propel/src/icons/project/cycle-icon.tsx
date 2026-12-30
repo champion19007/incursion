@@ -4,16 +4,12 @@
  * See the LICENSE file for details.
  */
 
-import * as React from "react";
-
 import { IconWrapper } from "../icon-wrapper";
 import type { ISvgIcons } from "../type";
 
 export function CycleIcon({ color = "currentColor", ...rest }: ISvgIcons) {
-  const clipPathId = React.useId();
-
   return (
-    <IconWrapper color={color} clipPathId={clipPathId} {...rest}>
+    <IconWrapper color={color} {...rest}>
       <path
         d="M14.041 8C14.041 4.66339 11.3365 1.95818 8 1.95801C4.66328 1.95801 1.95801 4.66328 1.95801 8C1.95818 11.3365 4.66339 14.041 8 14.041C11.3364 14.0408 14.0408 11.3364 14.041 8ZM15.291 8C15.2908 12.0268 12.0268 15.2908 8 15.291C3.97303 15.291 0.708184 12.0269 0.708008 8C0.708008 3.97292 3.97292 0.708008 8 0.708008C12.0269 0.708184 15.291 3.97303 15.291 8Z"
         fill={color}

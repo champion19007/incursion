@@ -105,8 +105,8 @@ await check("alice creates a project", async () => {
   const a = alice.page;
   await a.goto(`${base}/${slug}/projects/`);
   await a.click("button:has-text('Add Project')");
-  await a.fill("input[name=name]", "Launch");
-  await a.fill("input[name=identifier]", "LCH");
+  await a.fill("#name", "Launch");
+  await a.fill("#identifier", "LCH");
   await a.click("button:has-text('Create project')");
   await a.getByText("Open project", { exact: true }).click();
   await a.waitForURL((url) => url.pathname.includes("/issues"), { timeout: 15_000 });
@@ -170,14 +170,15 @@ await check("alice's new goal shows live for bob; bob's idea becomes a work item
   await bob.page.getByRole("button", { name: "New goal" }).first().waitFor({ timeout: 15_000 });
   await openLive(alice.page, planning);
   await alice.page.getByRole("button", { name: "New goal" }).first().click();
-  await alice.page.getByLabel("Goal title").fill("Launch publicly");
+  await alice.page.getByRole("dialog").getByLabel("Title").fill("Launch publicly");
   await alice.page.getByRole("button", { name: "Save goal" }).click();
   await bob.page.getByText("Launch publicly").first().waitFor({ timeout: 10_000 });
 
-  await bob.page.getByRole("button", { name: "Idea board" }).click();
+  await bob.page.getByRole("button", { name: "Ideas", exact: true }).click();
   await bob.page.getByRole("button", { name: "New idea" }).click();
-  await bob.page.getByLabel("Idea title").fill("Referral scheme");
-  await bob.page.getByLabel("Linked goal").selectOption({ label: "Launch publicly" });
+  await bob.page.getByRole("dialog").getByLabel("Title").fill("Referral scheme");
+  await bob.page.getByRole("button", { name: "No goal" }).click();
+  await bob.page.getByRole("option", { name: "Launch publicly" }).click();
   await bob.page.getByRole("button", { name: "Save idea" }).click();
   await bob.page.getByRole("button", { name: "Create work item" }).click();
   await bob.page.getByText("Work item LCH-2 created").waitFor({ timeout: 10_000 });
@@ -189,25 +190,26 @@ await check("alice sets a budget, records an expense, and the report shows what 
   const a = alice.page;
   await a.goto(`${projectUrl.split("/issues")[0]}/costs`);
   await a.getByRole("button", { name: "Set budget" }).first().click();
-  await a.locator("input[name=currency]").fill("EUR");
-  await a.locator("input[name=planned_amount]").fill("1000");
+  await a.getByPlaceholder("25000").fill("1000");
+  await a.getByRole("button", { name: "Choose a currency" }).click();
+  // The open list's own search box, not the one in the top bar.
+  await a.getByPlaceholder("Search", { exact: true }).last().fill("EUR");
+  await a.getByRole("option", { name: /^EUR/ }).click();
   await a.getByRole("button", { name: "Save budget" }).click();
-  await a.getByText("Project budget saved.").waitFor({ timeout: 10_000 });
-  await a.getByRole("button", { name: "Expenses", exact: true }).click();
-  await a.getByRole("button", { name: "New expense" }).click();
-  await a.locator("textarea[name=description]").fill("Venue deposit");
+  await a.getByText("Budget saved.").waitFor({ timeout: 10_000 });
+  // The header's button; an empty page also offers one in its empty state.
+  await a.getByRole("button", { name: "New expense" }).first().click();
+  await a.locator("input[name=description]").fill("Venue deposit");
   await a.locator("input[name=amount]").fill("250");
   await a.getByRole("button", { name: "Save expense" }).click();
   await a.getByText("Expense saved.").waitFor({ timeout: 10_000 });
-  await a.getByRole("button", { name: "Cost report", exact: true }).click();
   // 1,000 budget less the 250 expense.
-  await a.getByText("EUR 750.00").first().waitFor({ timeout: 10_000 });
+  await a.getByText("€750.00").first().waitFor({ timeout: 10_000 });
 });
 
 await check("the portfolio adds up alice's project", async () => {
   await alice.page.goto(`${base}/${slug}/portfolio`);
-  await alice.page.getByRole("link", { name: "Launch", exact: true }).first().waitFor({ timeout: 10_000 });
-  await alice.page.getByText("LCH", { exact: true }).first().waitFor({ timeout: 5_000 });
+  await alice.page.getByRole("link", { name: /^Launch\s*LCH$/ }).waitFor({ timeout: 10_000 });
 });
 
 await check("alice adds stories in the agile backlog; bob sees them live", async () => {
@@ -238,16 +240,17 @@ await check("alice records today's progress in the agile reports", async () => {
 await check("alice gives bob a view-only role", async () => {
   const a = alice.page;
   await a.goto(`${projectUrl.split("/issues")[0]}/agile`);
-  await a.getByRole("button", { name: "Agile settings" }).click();
+  await a.getByRole("link", { name: "Agile settings" }).click();
+  // Enter adds it: "Add role" is also a button under estimation roles.
   await a.getByPlaceholder("New role name").fill("Viewers");
-  await a.getByRole("button", { name: "Add role" }).click();
+  await a.getByPlaceholder("New role name").press("Enter");
   await a.getByText("Viewers").first().click();
   await a.getByRole("checkbox", { name: /bob/ }).check();
-  await a.getByRole("button", { name: "Save configuration" }).click();
+  await a.getByRole("button", { name: "Save changes" }).click();
   // After a reload, the saved role has Bob in it.
   await a.waitForTimeout(1_500);
   await a.reload();
-  await a.getByRole("button", { name: "Agile settings" }).click();
+  await a.getByRole("link", { name: "Agile settings" }).click();
   await a.getByText("Viewers").first().waitFor({ timeout: 10_000 });
   await a
     .getByText(/1 member/)

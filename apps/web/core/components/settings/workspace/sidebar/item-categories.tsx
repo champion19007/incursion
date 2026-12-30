@@ -45,6 +45,8 @@ export const WorkspaceSettingsSidebarItemCategories = observer(function Workspac
   // params
   const { workspaceSlug = "", projectId: projectIdInPath } = useParams();
   const pathname = usePathname();
+  // An address typed without its last slash is the same page.
+  const here = pathname.endsWith("/") ? pathname : `${pathname}/`;
   const navigate = useNavigate();
   // store hooks
   const { allowPermissions } = useUserPermissions();
@@ -112,7 +114,7 @@ export const WorkspaceSettingsSidebarItemCategories = observer(function Workspac
                 {group.items.map((item) => {
                   const href = getSettingsNavHref(item, workspaceSlug, projectId);
                   // A General page is the root of its section, so it must match exactly.
-                  const isActive = item.tab === "general" ? pathname === href : pathname.startsWith(href);
+                  const isActive = item.tab === "general" ? here === href : here.startsWith(href);
                   const Icon = iconOf(item);
 
                   return (

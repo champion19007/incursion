@@ -31,11 +31,12 @@ export function LinearProgressIndicator({
 
   const bars = data.map((item: any) => {
     const width = `${(item.value / total) * 100}%`;
-    if (width === "0%") return <></>;
+    if (item.value === 0) return null;
     const style = {
       width,
       backgroundColor: item.color,
     };
+    // oxlint-disable-next-line react/immutability -- a running total inside one draw
     progress += item.value;
     if (noTooltip) return <div style={style} key={item.id} />;
     else

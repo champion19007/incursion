@@ -54,7 +54,7 @@ describe("objectives", () => {
     objective("launched", { status: "completed" }),
   ];
 
-  it("opens on to do and in progress, like Shortcut", () => {
+  it("opens on to do and in progress", () => {
     expect(ids(filterObjectives(all, DEFAULT_OBJECTIVE_FILTER, epics))).toEqual(["billing", "docs"]);
     expect(filterObjectives(all, EMPTY_OBJECTIVE_FILTER, epics)).toHaveLength(3);
   });
@@ -72,12 +72,12 @@ describe("objectives", () => {
   it("groups in option order and leaves out empty groups", () => {
     const groups = groupObjectives(all, "state", () => "");
     expect(groups.map((g) => [g.label, ids(g.items)])).toEqual([
-      ["To Do", ["docs"]],
-      ["In Progress", ["billing"]],
+      ["To do", ["docs"]],
+      ["In progress", ["billing"]],
       ["Done", ["launched"]],
     ]);
-    expect(groupObjectives(all, "health", () => "").map((g) => g.label)).toEqual(["No Health", "On Track", "At Risk"]);
-    expect(groupObjectives(all, "owner", (id) => id ?? "No Owner").map((g) => g.label)).toEqual(["u1", "No Owner"]);
+    expect(groupObjectives(all, "health", () => "").map((g) => g.label)).toEqual(["No health", "On track", "At risk"]);
+    expect(groupObjectives(all, "owner", (id) => id ?? "No owner").map((g) => g.label)).toEqual(["u1", "No owner"]);
   });
 });
 

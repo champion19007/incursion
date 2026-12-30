@@ -94,21 +94,21 @@ export class ArchivedIssues extends BaseIssuesStore implements IArchivedIssues {
     options: IssuePaginationOptions,
     isExistingPaginationOptions: boolean = false
   ) => {
+    const signal = this.beginFetch(loadType, !isExistingPaginationOptions);
     try {
-      // set loader and clear store
-      this.beginFetch(loadType, !isExistingPaginationOptions);
-
       // get params from pagination options
       const params = this.issueFilterStore?.getFilterParams(options, projectId, undefined, undefined, undefined);
       // call the fetch issues API with the params
       const response = await this.issueArchiveService.getArchivedIssues(workspaceSlug, projectId, params, {
-        signal: this.controller.signal,
+        signal,
       });
 
       // after fetching issues, call the base method to process the response further
       this.onfetchIssues(response, options, workspaceSlug, projectId, undefined, !isExistingPaginationOptions);
       return response;
     } catch (error) {
+      // A newer fetch took over: the list and its loader are that one's now.
+      if (signal.aborted) return undefined;
       // set loader to undefined if errored out
       this.setLoader(undefined);
       throw error;

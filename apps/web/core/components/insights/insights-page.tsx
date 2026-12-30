@@ -15,8 +15,10 @@ import { PriorityIcon, StateGroupIcon } from "@plane/propel/icons";
 import type { TIssuePriorities, TStateGroups } from "@plane/types";
 import { Loader } from "@plane/ui";
 import { cn } from "@plane/utils";
+import { saveFile } from "@/components/agile/download-csv";
+import { AgileHeading, EmptyState, LoadFailed } from "@/components/agile/primitives";
+import { ToolbarSelect } from "@/components/common/labelled-control";
 import { StatTile } from "@/components/common/stat-tile";
-import { planningButton } from "@/components/planning/styles";
 import { getJson } from "@/components/reviews/review-marks";
 import { useProject } from "@/hooks/store/use-project";
 import { agileService } from "@/services/agile.service";
@@ -207,7 +209,7 @@ const stateIcon = (key: string) =>
 const priorityIcon = (key: string) => <PriorityIcon priority={key as TIssuePriorities} className="size-3.5 shrink-0" />;
 
 /**
- * Reports: how fast work moves, what is open, and how sprints are going, as in Shortcut's Reports.
+ * Reports: how fast work moves, what is open, and how sprints are going.
  * Which charts show, and in what order, is a per-browser choice (report-charts.ts). Opened from a
  * project, the project is fixed; from the workspace sidebar, it can be any one project or all of
  * them. Burndown, burnup, points velocity and forecast need one project with agile planning on.
@@ -237,12 +239,7 @@ export const InsightsPage = observer(function InsightsPage({
   const download = () => {
     if (!insights) return;
     const rows = insightsCsvRows(insights);
-    const blob = new Blob([rows.map((row) => row.map(csvCell).join(",")).join("\n")], { type: "text/csv" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "reports.csv";
-    link.click();
-    URL.revokeObjectURL(link.href);
+    saveFile(new Blob([rows.map((row) => row.map(csvCell).join(",")).join("\n")], { type: "text/csv" }), "reports.csv");
   };
 
   const doneIn = (weeks: TInsights["weeks"]) => weeks.reduce((sum, week) => sum + week.completed, 0);
@@ -296,64 +293,45 @@ export const InsightsPage = observer(function InsightsPage({
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
-      <header className="flex shrink-0 flex-wrap items-center gap-3 px-5 pt-4 pb-4">
-        {/* Inside a project the agile screen already shows the "Reports" title. */}
-        {!projectId && <h1 className="mr-2 text-20 font-semibold">Reports</h1>}
-        <div className="flex flex-1 flex-wrap items-center gap-2 max-md:contents">
+      <div className="shrink-0 px-page-x pt-4">
+        <AgileHeading title="Reports" description="How fast work gets done, what is still open, and where it waits.">
+          <CustomizeCharts />
+          <Button variant="secondary" size="xl" onClick={download} disabled={!insights}>
+            Download CSV
+          </Button>
+        </AgileHeading>
+        <div className="flex flex-wrap items-center gap-2 pb-4 empty:hidden">
           {!projectId && (
-            <label>
-              <select
-                value={chosenProject}
-                onChange={(event) => {
-                  setChosenProject(event.target.value);
-                  setSprint("project");
-                }}
-                aria-label="Project"
-                className={`${planningButton} font-normal max-w-48 min-w-0 truncate`}
-              >
-                <option value="">All my projects</option>
-                {(joinedProjectIds ?? []).map((id) => (
-                  <option key={id} value={id}>
-                    {getProjectById(id)?.name ?? id}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <ToolbarSelect
+              label="Project"
+              value={chosenProject}
+              options={[
+                { value: "", label: "All my projects" },
+                ...(joinedProjectIds ?? []).map((id) => ({ value: id, label: getProjectById(id)?.name ?? id })),
+              ]}
+              onChange={(id) => {
+                setChosenProject(id);
+                setSprint("project");
+              }}
+            />
           )}
           {agile.data && agile.data.velocity.length > 0 && (
-            <label>
-              <select
-                value={sprint}
-                onChange={(event) => setSprint(event.target.value)}
-                aria-label="Sprint"
-                className={`${planningButton} font-normal max-w-48 min-w-0 truncate`}
-              >
-                <option value="project">All sprints</option>
-                {agile.data.velocity.map((cycle) => (
-                  <option key={cycle.id} value={cycle.id}>
-                    {cycle.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <ToolbarSelect
+              label="Sprint"
+              value={sprint}
+              options={[
+                { value: "project", label: "All sprints" },
+                ...agile.data.velocity.map(({ id, name }) => ({ value: id, label: name })),
+              ]}
+              onChange={setSprint}
+            />
           )}
-          <div className="ml-auto flex items-center gap-2 max-md:ml-0 max-md:basis-full">
-            <CustomizeCharts />
-            <Button variant="secondary" size="lg" onClick={download} disabled={!insights}>
-              Download CSV
-            </Button>
-          </div>
         </div>
-      </header>
+      </div>
 
-      <div className="flex-1 overflow-auto px-5 pb-5">
+      <div className="flex-1 overflow-auto px-page-x pb-10">
         {data.error && !insights ? (
-          <div className="flex h-full flex-col items-center justify-center text-center">
-            <p className="text-14 text-secondary">Reports could not be loaded. Check your connection.</p>
-            <button type="button" className={cn(planningButton, "mt-4")} onClick={() => void data.mutate()}>
-              Try again
-            </button>
-          </div>
+          <LoadFailed message="Reports could not be loaded." onRetry={() => void data.mutate()} />
         ) : !insights || !cards ? (
           <Loader className="grid gap-4 lg:grid-cols-2">
             <Loader.Item height="340px" />
@@ -389,9 +367,7 @@ export const InsightsPage = observer(function InsightsPage({
               <StatTile title="Stale" value={String(insights.open.stale)} note="open, untouched for 30+ days" />
             </div>
             {shown.length === 0 && (
-              <p className="rounded-xl border border-subtle p-8 text-center text-13 text-secondary">
-                No charts here yet. Use Customize above to choose some.
-              </p>
+              <EmptyState title="No charts chosen">Use Customize above to choose some.</EmptyState>
             )}
             <div className="grid gap-4 lg:grid-cols-2">
               {ready.map((chart, index) => (

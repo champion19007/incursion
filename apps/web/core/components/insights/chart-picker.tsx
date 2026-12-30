@@ -24,7 +24,7 @@ export function CustomizeCharts() {
   const charts = useArrangeCharts();
   return (
     <>
-      <Button variant="secondary" size="lg" prependIcon={<SlidersHorizontal />} onClick={() => setIsOpen(true)}>
+      <Button variant="secondary" size="xl" prependIcon={<SlidersHorizontal />} onClick={() => setIsOpen(true)}>
         Customize
       </Button>
       <ArrangeDialog

@@ -117,8 +117,7 @@
     "create_module": "建立模組",
     "empty_state": {
       "sidebar": {
-        "in_active": "此模組尚未啟用。",
-        "invalid_date": "日期無效。請輸入有效日期。"
+        "in_active": "此模組尚未啟用。"
       }
     }
   },

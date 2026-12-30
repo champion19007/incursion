@@ -15,7 +15,7 @@ import { Combobox } from "@headlessui/react";
 import { useTranslation } from "@plane/i18n";
 import { Logo } from "@plane/propel/emoji-icon-picker";
 import { CheckIcon, SearchIcon, ProjectIcon, ChevronDownIcon } from "@plane/propel/icons";
-import { ComboDropDown } from "@plane/ui";
+import { ComboDropDown, ON_SCREEN } from "@plane/ui";
 import { cn, sortBySelectedFirst } from "@plane/utils";
 // components
 // hooks
@@ -88,14 +88,7 @@ export const ProjectDropdownBase = observer(function ProjectDropdownBase(props: 
   // popper-js init
   const { styles, attributes } = usePopper(referenceElement, popperElement, {
     placement: placement ?? "bottom-start",
-    modifiers: [
-      {
-        name: "preventOverflow",
-        options: {
-          padding: 12,
-        },
-      },
-    ],
+    modifiers: ON_SCREEN,
   });
   // store hooks
   const options = projectIds?.map((projectId) => {

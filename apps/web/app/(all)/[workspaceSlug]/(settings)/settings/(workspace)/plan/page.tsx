@@ -10,7 +10,7 @@ import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { WorkspacePageHead } from "@/components/core/page-title";
-import { planningInput } from "@/components/planning/styles";
+import { agileInput } from "@/components/agile/primitives";
 import { attempt, PRO_FEATURES, usePlan, workspaceApi, type TProFeature } from "@/components/pro/plan";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
@@ -151,7 +151,7 @@ function PlanPage() {
                         setKey(event.target.value);
                         setRefusal("");
                       }}
-                      className={planningInput}
+                      className={agileInput}
                     />
                     <Button type="submit" variant="secondary" size="xl" loading={busy}>
                       Save key

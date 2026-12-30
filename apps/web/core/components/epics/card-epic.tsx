@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 // The epic a board card belongs to, named above its title; hovering shows the epic's progress,
-// dates, state, stories, points and owners, as Shortcut's story cards do.
+// dates, state, stories, points and owners.
 
 import { FileText, Flag, MoveRight, SignalHigh } from "lucide-react";
 import useSWR from "swr";

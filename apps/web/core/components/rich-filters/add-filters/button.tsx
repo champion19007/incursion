@@ -73,7 +73,7 @@ export const AddFilterButton = observer(function AddFilterButton<P extends TFilt
       customButton={
         <div className="flex items-center gap-1">
           {iconConfig.shouldShowIcon && <FilterIcon className="size-4 text-secondary" />}
-          {label}
+          {label ?? <span className="sr-only">Add filter</span>}
         </div>
       }
     />

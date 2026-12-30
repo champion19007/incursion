@@ -7,7 +7,6 @@
 /* oxlint-disable react/memo-dependencies -- kept as it was; check the screen when changing what this depends on */
 
 import { useCallback } from "react";
-import { PanelLeft } from "lucide-react";
 import { useTranslation } from "@plane/i18n";
 import { LinkIcon, SearchIcon } from "@plane/propel/icons";
 // plane imports
@@ -16,13 +15,11 @@ import { copyTextToClipboard } from "@plane/utils";
 // components
 import type { TPowerKCommandConfig } from "@/components/power-k/core/types";
 // hooks
-import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { usePowerK } from "@/hooks/store/use-power-k";
 
 /** Commands that fit no other group. */
 export const usePowerKMiscellaneousCommands = (): TPowerKCommandConfig[] => {
   // store hooks
-  const { toggleSidebar } = useAppTheme();
   const { topNavInputRef, topNavSearchInputRef } = usePowerK();
   // translation
   const { t } = useTranslation();
@@ -55,18 +52,6 @@ export const usePowerKMiscellaneousCommands = (): TPowerKCommandConfig[] => {
   }, [topNavInputRef, topNavSearchInputRef]);
 
   return [
-    {
-      id: "toggle_app_sidebar",
-      group: "miscellaneous",
-      type: "action",
-      i18n_title: "power_k.miscellaneous_actions.toggle_app_sidebar",
-      icon: PanelLeft,
-      action: () => toggleSidebar(),
-      modifierShortcut: "cmd+b",
-      isEnabled: () => true,
-      isVisible: () => true,
-      closeOnSelect: true,
-    },
     {
       id: "copy_current_page_url",
       group: "miscellaneous",

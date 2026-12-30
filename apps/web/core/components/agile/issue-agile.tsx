@@ -3,10 +3,10 @@ import { Link } from "react-router";
 import useSWR from "swr";
 import { useTranslation } from "@plane/i18n";
 import { ChevronRightIcon } from "@plane/propel/icons";
-import { planningButton } from "@/components/planning/styles";
 import { agileService } from "@/services/agile.service";
 import { AgileItemEditor } from "./item-editor";
 import { AgileHistory } from "./history";
+import { agileButton } from "./primitives";
 import { useAgileLabels } from "./labels";
 import { AgileVote } from "./vote";
 
@@ -35,16 +35,14 @@ export function IssueAgile({ workspaceSlug, projectId, issueId, disabled }: Prop
       {expanded && (
         <div className="space-y-3 pt-3">
           {(item.isLoading || config.isLoading) && (
-            <p role="status" className="text-13 text-secondary">
-              {t("agile.issue.loading")}
-            </p>
+            <output className="block text-13 text-secondary">{t("agile.issue.loading")}</output>
           )}
           {(item.error || config.error) && (
             <p role="alert" className="text-13 text-primary">
               {t("agile.issue.load_failed")}{" "}
               <button
                 type="button"
-                className={planningButton}
+                className={agileButton}
                 onClick={() => {
                   void item.mutate();
                   void config.mutate();
@@ -86,10 +84,10 @@ export function IssueAgile({ workspaceSlug, projectId, issueId, disabled }: Prop
                     </p>
                   )}
                   <div className="flex flex-wrap gap-2">
-                    <button className={planningButton} type="button" onClick={() => setEditing(true)}>
+                    <button className={agileButton} type="button" onClick={() => setEditing(true)}>
                       {t("agile.issue.edit")}
                     </button>
-                    <Link className={planningButton} to={`/${workspaceSlug}/projects/${projectId}/agile`}>
+                    <Link className={agileButton} to={`/${workspaceSlug}/projects/${projectId}/agile`}>
                       {t("agile.workbench.agile_planning")}
                     </Link>
                   </div>

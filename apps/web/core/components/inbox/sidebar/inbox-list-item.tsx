@@ -93,7 +93,9 @@ export const InboxIssueListItem = observer(function InboxIssueListItem(props: In
 
               {issue.priority && (
                 <Tooltip tooltipHeading="Priority" tooltipContent={`${issue.priority ?? "None"}`}>
-                  <PriorityIcon priority={issue.priority} withContainer className="h-3 w-3" />
+                  <span>
+                    <PriorityIcon priority={issue.priority} withContainer className="h-3 w-3" />
+                  </span>
                 </Tooltip>
               )}
 

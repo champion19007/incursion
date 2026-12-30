@@ -6,9 +6,13 @@
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** A logged activity value as a person reads it: JSON objects as "key value" pairs, ids dropped. */
-export function readableValue(value?: string | null): string {
+/**
+ * A logged activity value as a person reads it: JSON objects as "key value" pairs, ids dropped.
+ * `names` has the words for ids that are not dropped, such as a swimlane's.
+ */
+export function readableValue(value?: string | null, names: Record<string, string> = {}): string {
   if (!value) return "";
+  const named = (entry: unknown) => names[String(entry)] ?? String(entry);
   let parsed: unknown = value;
   try {
     parsed = JSON.parse(value);
@@ -17,13 +21,13 @@ export function readableValue(value?: string | null): string {
   }
   if (Array.isArray(parsed))
     return parsed
-      .map(String)
-      .filter((entry) => !UUID.test(entry))
+      .filter((entry) => !UUID.test(String(entry)))
+      .map(named)
       .join(", ");
   if (parsed && typeof parsed === "object")
     return Object.entries(parsed)
-      .map(([key, entry]) => `${key} ${String(entry)}`)
+      .filter(([, entry]) => entry !== null && entry !== "")
+      .map(([key, entry]) => `${named(key)} ${named(entry)}`)
       .join(", ");
-  const text = String(parsed);
-  return UUID.test(text) ? "" : text;
+  return UUID.test(String(parsed)) ? "" : named(parsed);
 }

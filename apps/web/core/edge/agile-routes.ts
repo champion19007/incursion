@@ -67,9 +67,24 @@ const configOf = (s: TScope, projectId: string) =>
 
 export type TAgileOption = { id: string; name: string; level?: string; type?: string; options?: string[] };
 
+/** Limits and allowed states without the ones for states that were deleted since. */
+const forStates = (config: TRow, stateIds: Set<string>) => {
+  const limits = Object.entries(parsed<Record<string, number>>(config.wip_limits ?? "{}", {}));
+  const allowed = Object.entries(parsed<Record<string, string[]>>(config.workflows ?? "{}", {}));
+  return {
+    wip_limits: Object.fromEntries(limits.filter(([key]) => stateIds.has(key.split(":").at(-1)!))),
+    workflows: Object.fromEntries(
+      allowed
+        .map(([kind, ids]): [string, string[]] => [kind, ids.filter((id) => stateIds.has(id))])
+        .filter(([, ids]) => ids.length > 0)
+    ),
+  };
+};
+
 /** The project's agile configuration, parsed; empty lists when it has none yet. */
 export const agileConfig = async (s: TScope, projectId: string) => {
   const row: TRow = (await configOf(s, projectId)) ?? {};
+  const states = await rows(s.copy, "SELECT id FROM states WHERE project_id = ?", projectId);
   const list = (key: string) => parsed<TAgileOption[]>(row[key] ?? "[]", []);
   return {
     lanes: list("lanes"),
@@ -78,7 +93,7 @@ export const agileConfig = async (s: TScope, projectId: string) => {
     severities: list("severities"),
     priorities: list("priorities"),
     types: list("issue_types"),
-    workflows: parsed<Record<string, string[]>>(row.workflows ?? "{}", {}),
+    workflows: forStates(row, new Set(states.map((state) => String(state.id)))).workflows,
   };
 };
 
@@ -98,15 +113,19 @@ const configuration = async (context: Parameters<typeof scope>[0], s: TScope, pr
     name: names.get(String(row.user_id))?.displayName ?? "",
     role: Number(row.role),
   }));
-  const counts = new Map(
-    (
-      await rows(
-        s.copy,
-        "SELECT state_id, count(*) AS n FROM work_items WHERE project_id = ? GROUP BY state_id",
-        projectId
-      )
-    ).map((row) => [String(row.state_id), Number(row.n)])
-  );
+  // Work items in each state, in all and per swimlane ("" is no swimlane), for the WIP limits.
+  const counts = new Map<string, number>();
+  const laneCounts: Record<string, Record<string, number>> = {};
+  for (const row of await rows(
+    s.copy,
+    `SELECT w.state_id, coalesce(a.lane, '') AS lane, count(*) AS n FROM work_items w LEFT JOIN agile_items a ON a.id = w.id
+     WHERE w.project_id = ? AND w.archived_at IS NULL GROUP BY w.state_id, 2`,
+    projectId
+  )) {
+    const state = String(row.state_id);
+    counts.set(state, (counts.get(state) ?? 0) + Number(row.n));
+    (laneCounts[String(row.lane)] ??= {})[state] = Number(row.n);
+  }
   const states = await rows(
     s.copy,
     "SELECT * FROM states WHERE project_id = ? AND is_triage = 0 ORDER BY sort_order, id",
@@ -115,11 +134,9 @@ const configuration = async (context: Parameters<typeof scope>[0], s: TScope, pr
   return {
     version: Number(config.version ?? 0),
     ...Object.fromEntries(LISTS.map((key) => [key, parsed(config[key] ?? "[]", [])])),
-    ...Object.fromEntries(MAPS.map((key) => [key, parsed(config[key] ?? "{}", {})])),
+    ...forStates(config, new Set(states.map((state) => String(state.id)))),
     members,
-    // Swimlanes per work item arrive with the agile work items (phase 4g); until then every item
-    // is in no lane.
-    lane_counts: { "": Object.fromEntries(counts) },
+    lane_counts: laneCounts,
     can_configure: role >= ADMIN,
     states: states.map((state) => ({
       id: String(state.id),

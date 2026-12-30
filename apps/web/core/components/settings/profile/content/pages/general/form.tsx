@@ -14,14 +14,14 @@ import { TOAST_TYPE, setPromiseToast, setToast } from "@plane/propel/toast";
 import { EFileAssetType } from "@plane/types";
 import type { IUser, TUserProfile } from "@plane/types";
 import { Input } from "@plane/ui";
-import { getFileURL } from "@plane/utils";
+import { cn, getFileURL } from "@plane/utils";
 // components
 import { DeactivateAccountModal } from "@/components/account/deactivate-account-modal";
 import { ImagePickerPopover } from "@/components/core/image-picker-popover";
 import { UserImageUploadModal } from "@/components/core/modals/user-image-upload-modal";
 import { CoverImage } from "@/components/common/cover-image";
 import { SettingsControlItem } from "@/components/settings/control-item";
-import { SettingsSection } from "@/components/settings/section";
+import { SETTINGS_CARD, SettingsSection } from "@/components/settings/section";
 // helpers
 import { handleCoverImageChange } from "@/helpers/cover-image.helper";
 // hooks
@@ -60,7 +60,8 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
     watch,
     control,
     setValue,
-    formState: { errors },
+    reset,
+    formState: { errors, isDirty },
   } = useForm<TUserProfileForm>({
     defaultValues: {
       avatar_url: user.avatar_url || "",
@@ -159,6 +160,8 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
         if (values.some((v) => v === undefined)) {
           throw new Error("Failed to update profile");
         }
+        // What is on screen is what is saved now, so there is nothing left to save.
+        reset(formData);
         return values;
       })
       .finally(() => setIsLoading(false));
@@ -196,127 +199,120 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
           />
         )}
       />
-      <form onSubmit={handleSubmit(onSubmit)} className="w-full">
-        <div className="flex w-full flex-col gap-7">
-          <div className="relative h-44 w-full">
-            <CoverImage
-              src={userCover}
-              className="h-44 w-full rounded-lg"
-              alt={currentUser?.display_name ?? "Cover image"}
-            />
-            <div className="absolute -bottom-6 left-6 flex items-end justify-between">
-              <div className="flex gap-3">
-                <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-surface-2">
-                  <button type="button" onClick={() => setIsImageUploadModalOpen(true)}>
-                    {!userAvatar || userAvatar === "" ? (
-                      <div className="h-16 w-16 rounded-md bg-layer-1 p-2">
-                        <CircleUserRound className="h-full w-full text-secondary" />
-                      </div>
-                    ) : (
-                      <div className="relative h-16 w-16 overflow-hidden">
-                        <img
-                          src={getFileURL(userAvatar)}
-                          className="absolute top-0 left-0 h-full w-full rounded-lg object-cover"
-                          alt={currentUser?.display_name}
-                        />
-                      </div>
-                    )}
-                  </button>
+      <form onSubmit={handleSubmit(onSubmit)} className={cn(SETTINGS_CARD, "w-full")}>
+        <div className="relative h-36 w-full">
+          <CoverImage
+            src={userCover}
+            className="h-36 w-full rounded-t-xl"
+            alt={currentUser?.display_name ?? "Cover image"}
+          />
+          <div className="absolute -bottom-8 left-4 rounded-lg bg-layer-2 p-0.5">
+            <button
+              type="button"
+              aria-label="Change profile picture"
+              className="block rounded-lg"
+              onClick={() => setIsImageUploadModalOpen(true)}
+            >
+              {!userAvatar || userAvatar === "" ? (
+                <div className="h-16 w-16 rounded-md bg-layer-1 p-2">
+                  <CircleUserRound className="h-full w-full text-secondary" />
                 </div>
-              </div>
-            </div>
-            <div className="absolute right-3 bottom-3 flex">
+              ) : (
+                <div className="relative h-16 w-16 overflow-hidden">
+                  <img
+                    src={getFileURL(userAvatar)}
+                    className="absolute top-0 left-0 h-full w-full rounded-lg object-cover"
+                    alt={currentUser?.display_name}
+                  />
+                </div>
+              )}
+            </button>
+          </div>
+          <div className="absolute right-3 bottom-3 flex">
+            <Controller
+              control={control}
+              name="cover_image_url"
+              render={({ field: { value, onChange } }) => (
+                <ImagePickerPopover
+                  label={t("change_cover")}
+                  onChange={(imageUrl) => onChange(imageUrl)}
+                  value={value}
+                  isProfileCover
+                />
+              )}
+            />
+          </div>
+        </div>
+        <div className="flex flex-col gap-4 border-t-0 px-4 pt-12 pb-4">
+          <div className="flex flex-col">
+            <span className="text-16 font-semibold text-primary">{watch("display_name")}</span>
+            <span className="text-13 text-secondary">{watch("email")}</span>
+          </div>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="display_name" className="text-13 font-medium text-primary">
+                {t("display_name")}
+              </label>
               <Controller
                 control={control}
-                name="cover_image_url"
-                render={({ field: { value, onChange } }) => (
-                  <ImagePickerPopover
-                    label={t("change_cover")}
-                    onChange={(imageUrl) => onChange(imageUrl)}
+                name="display_name"
+                rules={{
+                  required: "Display name is required.",
+                  validate: validateDisplayName,
+                }}
+                render={({ field: { value, onChange, ref } }) => (
+                  <Input
+                    id="display_name"
+                    name="display_name"
+                    type="text"
                     value={value}
-                    isProfileCover
+                    onChange={onChange}
+                    ref={ref}
+                    hasError={Boolean(errors?.display_name)}
+                    placeholder="Enter your display name"
+                    className={`w-full ${errors?.display_name ? "border-danger-strong" : ""}`}
+                    maxLength={50}
+                  />
+                )}
+              />
+              {errors?.display_name && (
+                <span className="text-11 text-danger-primary">{errors?.display_name?.message}</span>
+              )}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="email" className="text-13 font-medium text-primary">
+                {t("auth.common.email.label")}
+              </label>
+              <Controller
+                control={control}
+                name="email"
+                rules={{
+                  required: "Email is required.",
+                }}
+                render={({ field: { value, ref } }) => (
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    value={value}
+                    ref={ref}
+                    hasError={Boolean(errors.email)}
+                    placeholder="Enter your email"
+                    className={`w-full cursor-not-allowed rounded-md !bg-surface-2 ${
+                      errors.email ? "border-danger-strong" : ""
+                    }`}
+                    autoComplete="on"
+                    disabled
                   />
                 )}
               />
             </div>
           </div>
-          <div className="item-center mt-6 flex justify-between">
-            <div className="flex flex-col">
-              <div className="item-center flex text-16 font-medium text-secondary">
-                <span>{watch("display_name")}</span>
-              </div>
-              <span className="text-13 tracking-tight text-tertiary">{watch("email")}</span>
-            </div>
-          </div>
-          <div className="flex flex-col gap-2">
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <div className="flex flex-col gap-1">
-                <h4 className="text-13 font-medium text-secondary">
-                  {t("display_name")}&nbsp;
-                  <span className="text-danger-primary">*</span>
-                </h4>
-                <Controller
-                  control={control}
-                  name="display_name"
-                  rules={{
-                    required: "Display name is required.",
-                    validate: validateDisplayName,
-                  }}
-                  render={({ field: { value, onChange, ref } }) => (
-                    <Input
-                      id="display_name"
-                      name="display_name"
-                      type="text"
-                      value={value}
-                      onChange={onChange}
-                      ref={ref}
-                      hasError={Boolean(errors?.display_name)}
-                      placeholder="Enter your display name"
-                      className={`w-full ${errors?.display_name ? "border-danger-strong" : ""}`}
-                      maxLength={50}
-                    />
-                  )}
-                />
-                {errors?.display_name && (
-                  <span className="text-11 text-danger-primary">{errors?.display_name?.message}</span>
-                )}
-              </div>
-              <div className="flex flex-col gap-1">
-                <h4 className="text-13 font-medium text-secondary">
-                  {t("auth.common.email.label")}&nbsp;
-                  <span className="text-danger-primary">*</span>
-                </h4>
-                <Controller
-                  control={control}
-                  name="email"
-                  rules={{
-                    required: "Email is required.",
-                  }}
-                  render={({ field: { value, ref } }) => (
-                    <Input
-                      id="email"
-                      name="email"
-                      type="email"
-                      value={value}
-                      ref={ref}
-                      hasError={Boolean(errors.email)}
-                      placeholder="Enter your email"
-                      className={`w-full cursor-not-allowed rounded-md !bg-surface-2 ${
-                        errors.email ? "border-danger-strong" : ""
-                      }`}
-                      autoComplete="on"
-                      disabled
-                    />
-                  )}
-                />
-              </div>
-            </div>
-          </div>
-          <div>
-            <Button variant="primary" type="submit" loading={isLoading}>
-              {isLoading ? t("saving") : t("save_changes")}
-            </Button>
-          </div>
+        </div>
+        <div className="flex justify-end px-4 py-3">
+          <Button variant="primary" size="lg" type="submit" loading={isLoading} disabled={!isDirty}>
+            {isLoading ? t("saving") : t("save_changes")}
+          </Button>
         </div>
       </form>
       <SettingsSection title="Danger zone">

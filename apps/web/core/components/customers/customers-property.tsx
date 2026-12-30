@@ -7,7 +7,7 @@ import useSWR from "swr";
 import { Building2, Plus, X } from "lucide-react";
 import { Button } from "@plane/propel/button";
 import { SidebarPropertyListItem } from "@/components/common/layout/sidebar/property-list-item";
-import { planningInput } from "@/components/planning/styles";
+import { agileInput } from "@/components/agile/primitives";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import {
   customersApi,
@@ -105,7 +105,7 @@ export const CustomersProperty = observer(function CustomersProperty({ workspace
               placeholder="Choose or type a new name"
               value={draft.name}
               onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-              className={planningInput}
+              className={agileInput}
             />
             <datalist id={`customers-${issueId}`}>
               {others.map((customer) => (
@@ -118,7 +118,7 @@ export const CustomersProperty = observer(function CustomersProperty({ workspace
               placeholder="Note (optional)"
               value={draft.note}
               onChange={(event) => setDraft({ ...draft, note: event.target.value })}
-              className={planningInput}
+              className={agileInput}
             />
             <div className="flex gap-1.5">
               <Button type="submit" variant="primary" disabled={saving}>

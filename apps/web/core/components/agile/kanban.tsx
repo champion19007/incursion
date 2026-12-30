@@ -1,10 +1,12 @@
 import { useTranslation } from "@plane/i18n";
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { draggable, dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { attachClosestEdge, extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
 import { Ban, ChevronDown, ChevronRight } from "lucide-react";
+import { cn } from "@plane/utils";
+import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
 import type { AgileConfiguration, AgileItem } from "@/services/agile.service";
 import { EmptyState, StateLabel } from "./primitives";
 
@@ -66,35 +68,52 @@ function Card({
     );
   }, [projectId, item, busy, onReorder, groupBy]);
   return (
-    <article className="qa-card" data-drop-edge={edge} ref={ref} aria-label={`${item.identifier}: ${item.name}`}>
+    <article
+      ref={ref}
+      aria-label={`${item.identifier}: ${item.name}`}
+      className={cn(
+        "relative flex flex-col gap-2 rounded-lg border border-subtle bg-layer-2 p-3 text-13 hover:border-strong",
+        !busy && "cursor-grab"
+      )}
+    >
+      {edge && (
+        <span
+          aria-hidden
+          className={cn("absolute inset-x-0 h-0.5 bg-accent-primary", edge === "top" ? "-top-1.5" : "-bottom-1.5")}
+        />
+      )}
       <div className="flex items-center justify-between gap-2">
-        <span className="qa-item-ref">{item.identifier}</span>
-        {item.blocked_note && <Ban size={13} className="qa-blocked" aria-label={t("agile.kanban.blocked")} />}
+        <span className="text-12 text-tertiary tabular-nums">{item.identifier}</span>
+        {item.blocked_note && <Ban className="size-3.5 text-danger-primary" aria-label={t("agile.kanban.blocked")} />}
       </div>
-      <button type="button" disabled={busy} onClick={() => onEdit(item)}>
+      <button
+        type="button"
+        onClick={() => onEdit(item)}
+        className="cursor-pointer text-left leading-5 font-medium break-words text-primary hover:underline"
+      >
         {item.name}
       </button>
       {zoom === "comfortable" && item.labels.length > 0 && (
-        <div className="qa-item-meta">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-12 text-secondary">
           {item.labels.map((label) => (
-            <span key={label.id} className="qa-tag">
-              <span className="qa-state-dot" style={{ backgroundColor: label.color }} />
+            <span key={label.id} className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full" style={{ backgroundColor: label.color }} aria-hidden />
               {label.name}
             </span>
           ))}
         </div>
       )}
-      {zoom === "comfortable" && item.blocked_note && <p className="qa-item-meta qa-blocked">{item.blocked_note}</p>}
+      {zoom === "comfortable" && item.blocked_note && (
+        <p className="line-clamp-2 text-12 text-danger-primary">{item.blocked_note}</p>
+      )}
       {(item.assignees.length > 0 || item.total_role_points) && (
-        <footer className="qa-card-footer">
-          <div className="qa-people">
-            {item.assignees.slice(0, 4).map((person) => (
-              <span key={person.id} className="qa-avatar" title={person.name}>
-                {person.name.slice(0, 2).toUpperCase()}
-              </span>
-            ))}
-          </div>
-          {item.total_role_points && <span>{item.total_role_points} pts</span>}
+        <footer className="flex items-center justify-between gap-2 text-12 text-secondary">
+          {item.assignees.length > 0 ? (
+            <ButtonAvatars showTooltip={false} userIds={item.assignees.map((person) => person.id)} />
+          ) : (
+            <span />
+          )}
+          {item.total_role_points && <span>{t("agile.backlog.points", { points: item.total_role_points })}</span>}
         </footer>
       )}
     </article>
@@ -136,9 +155,29 @@ function Cell({
     });
   }, [projectId, stateId, lane, groupBy, items, onMove, busy]);
   return (
-    <div ref={ref} className="qa-board-cell" data-over={over}>
+    <div
+      ref={ref}
+      className={cn(
+        "flex h-full min-h-24 flex-col gap-2.5 rounded-lg bg-layer-1 p-2",
+        over && "ring-2 ring-accent-strong"
+      )}
+    >
       {children}
     </div>
+  );
+}
+
+const BOARD_GRID = "grid w-full gap-2.5";
+
+/** How many are in a column, and in red with a word when that is over the limit set for it. */
+function Limit({ count, limit }: { count: number; limit?: number }) {
+  const { t } = useTranslation();
+  const over = !!limit && count > limit;
+  return (
+    <span className={cn("shrink-0 text-12 tabular-nums", over ? "font-medium text-danger-primary" : "text-secondary")}>
+      {limit ? `${count} / ${limit}` : count}
+      {over && ` ${t("agile.backlog.over_limit")}`}
+    </span>
   );
 }
 
@@ -155,6 +194,8 @@ export function AgileKanban({ projectId, config, items: source, onEdit, onMove, 
   const lanes =
     groupBy === "parent" ? [...parentGroups.values()] : [{ id: "", name: t("agile.editor.no_lane") }, ...config.lanes];
   const states = config.states;
+  const width = zoom === "compact" ? 180 : 230;
+  const columns = { gridTemplateColumns: `repeat(${states.length}, minmax(${width}px, 1fr))` };
   if (!states.length)
     return <EmptyState title={t("agile.kanban.no_states_title")}>{t("agile.kanban.no_states_body")}</EmptyState>;
   if (!items.length)
@@ -165,20 +206,14 @@ export function AgileKanban({ projectId, config, items: source, onEdit, onMove, 
     );
   return (
     <div
-      className="qa-board"
+      className="overflow-x-auto pb-2"
       aria-label={groupBy === "parent" ? t("agile.kanban.taskboard_label") : t("agile.kanban.swimlanes_label")}
-      style={
-        { "--qa-columns": states.length, "--qa-column-width": zoom === "compact" ? "180px" : "210px" } as CSSProperties
-      }
     >
-      <div className="qa-board-grid qa-board-head">
+      <div className={cn(BOARD_GRID, "mb-1")} style={columns}>
         {states.map((state) => (
-          <div className="qa-column-title" key={state.id}>
+          <div className="flex min-w-0 items-center justify-between gap-2 px-2 py-1.5" key={state.id}>
             <StateLabel name={state.name} color={state.color} />
-            <span className="text-12 text-secondary">
-              {state.count}
-              {config.wip_limits[state.id] ? ` / ${config.wip_limits[state.id]}` : ""}
-            </span>
+            <Limit count={state.count} limit={config.wip_limits[state.id]} />
           </div>
         ))}
       </div>
@@ -192,7 +227,7 @@ export function AgileKanban({ projectId, config, items: source, onEdit, onMove, 
           <section key={lane.id}>
             <button
               type="button"
-              className="qa-lane-heading"
+              className="sticky left-0 flex min-h-9 cursor-pointer items-center gap-1.5 text-13 font-medium text-primary"
               aria-expanded={!closed}
               onClick={() =>
                 setCollapsed((previous) => (closed ? previous.filter((id) => id !== lane.id) : [...previous, lane.id]))
@@ -200,10 +235,10 @@ export function AgileKanban({ projectId, config, items: source, onEdit, onMove, 
             >
               {closed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
               {lane.name}
-              <span className="qa-count">{laneItems.length}</span>
+              <span className="font-normal text-secondary">{laneItems.length}</span>
             </button>
             {!closed && (
-              <div className="qa-board-grid">
+              <div className={cn(BOARD_GRID, "mb-3")} style={columns}>
                 {states.map((state) => {
                   const cards = laneItems.filter((item) => item.state_id === state.id);
                   const limit = config.wip_limits[`${lane.id || "_unassigned"}:${state.id}`];
@@ -238,13 +273,11 @@ export function AgileKanban({ projectId, config, items: source, onEdit, onMove, 
                             }}
                           />
                         ))}
-                        {limit && (
-                          <p className={`mt-3 text-12 ${count > limit ? "qa-blocked" : "text-secondary"}`}>
-                            WIP {count} / {limit}
-                            {count > limit ? " · Limit exceeded" : ""}
+                        {limit && groupBy === "lane" && (
+                          <p className="px-1">
+                            <Limit count={count} limit={limit} />
                           </p>
                         )}
-                        {!cards.length && <p className="qa-drop-hint">{t("agile.kanban.drop_here")}</p>}
                       </Cell>
                     </section>
                   );

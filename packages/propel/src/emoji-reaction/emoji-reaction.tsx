@@ -50,7 +50,9 @@ const EmojiReaction = React.forwardRef(function EmojiReaction(
   }: EmojiReactionProps,
   ref: React.ForwardedRef<HTMLButtonElement>
 ) {
-  const handleClick = () => {
+  const handleClick = (event: React.MouseEvent) => {
+    // The reactions sit inside the button that opens the emoji list; keep it closed.
+    event.stopPropagation();
     onReactionClick?.(emoji);
   };
 

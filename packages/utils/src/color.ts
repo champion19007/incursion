@@ -16,28 +16,6 @@ export type TRgb = { r: number; g: number; b: number };
 export type THsl = { h: number; s: number; l: number };
 
 /**
- * @description Validates and clamps color values to RGB range (0-255)
- * @param {number} value - The color value to validate
- * @returns {number} Clamped and floored value between 0-255
- * @example
- * validateColor(-10) // returns 0
- * validateColor(300) // returns 255
- * validateColor(128) // returns 128
- */
-export const validateColor = (value: number) => {
-  if (value < 0) return 0;
-  if (value > 255) return 255;
-  return Math.floor(value);
-};
-
-/**
- * Converts a decimal color value to two-character hex
- * @param {number} value - Decimal color value (0-255)
- * @returns {string} Two-character hex value with leading zero if needed
- */
-export const toHex = (value: number) => validateColor(value).toString(16).padStart(2, "0");
-
-/**
  * Converts a hexadecimal color code to RGB values
  * @param {string} hex - The hexadecimal color code (e.g., "#ff0000" for red)
  * @returns {RGB} An object containing the RGB values
@@ -56,20 +34,6 @@ export const hexToRgb = (hex: string): TRgb => {
       }
     : { r: 0, g: 0, b: 0 };
 };
-
-/**
- * Converts RGB values to a hexadecimal color code
- * @param {RGB} rgb - An object containing RGB values
- * @param {number} rgb.r - Red component (0-255)
- * @param {number} rgb.g - Green component (0-255)
- * @param {number} rgb.b - Blue component (0-255)
- * @returns {string} The hexadecimal color code (e.g., "#ff0000" for red)
- * @example
- * rgbToHex({ r: 255, g: 0, b: 0 }) // returns "#ff0000"
- * rgbToHex({ r: 0, g: 255, b: 0 }) // returns "#00ff00"
- * rgbToHex({ r: 0, g: 0, b: 255 }) // returns "#0000ff"
- */
-export const rgbToHex = ({ r, g, b }: TRgb): string => `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 
 /**
  * Converts Hex values to HSL values
@@ -183,95 +147,6 @@ export function getContrastRatio(rgb1: { r: number; g: number; b: number }, rgb2
   const darker = Math.min(luminance1, luminance2);
 
   return (lighter + 0.05) / (darker + 0.05);
-}
-
-/**
- * Lighten a color by a specified amount
- * @param {Object} rgb - RGB color object
- * @param {number} amount - Amount to lighten (0-1)
- * @returns {Object} Lightened RGB color
- */
-export function lightenColor(rgb: { r: number; g: number; b: number }, amount: number) {
-  return {
-    r: rgb.r + (255 - rgb.r) * amount,
-    g: rgb.g + (255 - rgb.g) * amount,
-    b: rgb.b + (255 - rgb.b) * amount,
-  };
-}
-
-/**
- * Darken a color by a specified amount
- * @param {Object} rgb - RGB color object
- * @param {number} amount - Amount to darken (0-1)
- * @returns {Object} Darkened RGB color
- */
-export function darkenColor(rgb: { r: number; g: number; b: number }, amount: number) {
-  return {
-    r: rgb.r * (1 - amount),
-    g: rgb.g * (1 - amount),
-    b: rgb.b * (1 - amount),
-  };
-}
-
-/**
- * Generate appropriate foreground and background colors based on input color
- * @param {string} color - Input color in hex format
- * @returns {Object} Object containing foreground and background colors in hex format
- */
-export function generateIconColors(color: string) {
-  // Parse input color
-  const rgbColor = hexToRgb(color);
-  const luminance = getLuminance(rgbColor);
-
-  // Initialize output colors
-  let foregroundColor = rgbColor;
-
-  // Constants for color adjustment
-  const MIN_CONTRAST_RATIO = 3.0; // Minimum acceptable contrast ratio
-
-  // For light colors, use as foreground and darken for background
-  if (luminance > 0.5) {
-    // Make sure the foreground color is dark enough for visibility
-    let adjustedForeground = foregroundColor;
-    const whiteContrast = getContrastRatio(foregroundColor, { r: 255, g: 255, b: 255 });
-
-    if (whiteContrast < MIN_CONTRAST_RATIO) {
-      // Darken the foreground color until it has enough contrast
-      let darkenAmount = 0.1;
-      while (darkenAmount <= 0.9) {
-        adjustedForeground = darkenColor(foregroundColor, darkenAmount);
-        if (getContrastRatio(adjustedForeground, { r: 255, g: 255, b: 255 }) >= MIN_CONTRAST_RATIO) {
-          break;
-        }
-        darkenAmount += 0.1;
-      }
-      foregroundColor = adjustedForeground;
-    }
-  }
-  // For dark colors, use as foreground and lighten for background
-  else {
-    // Make sure the foreground color is light enough for visibility
-    let adjustedForeground = foregroundColor;
-    const blackContrast = getContrastRatio(foregroundColor, { r: 0, g: 0, b: 0 });
-
-    if (blackContrast < MIN_CONTRAST_RATIO) {
-      // Lighten the foreground color until it has enough contrast
-      let lightenAmount = 0.1;
-      while (lightenAmount <= 0.9) {
-        adjustedForeground = lightenColor(foregroundColor, lightenAmount);
-        if (getContrastRatio(adjustedForeground, { r: 0, g: 0, b: 0 }) >= MIN_CONTRAST_RATIO) {
-          break;
-        }
-        lightenAmount += 0.1;
-      }
-      foregroundColor = adjustedForeground;
-    }
-  }
-
-  return {
-    foreground: rgbToHex({ r: foregroundColor.r, g: foregroundColor.g, b: foregroundColor.b }),
-    background: `rgba(${foregroundColor.r}, ${foregroundColor.g}, ${foregroundColor.b}, 0.25)`,
-  };
 }
 
 /**

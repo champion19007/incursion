@@ -12,7 +12,7 @@
 import type { TRow } from "@plane/edge-sync";
 import { planningRole } from "./planning-tools";
 import { one, route, rows, writeExplained } from "./router";
-import { bodyOf, scope } from "./routes";
+import { bodyOf, scope } from "./scope";
 import { EdgeHttpError } from "./session";
 
 const A = "/api/workspaces/:slug/projects/:projectId/agile";

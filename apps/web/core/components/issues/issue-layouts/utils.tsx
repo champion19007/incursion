@@ -90,6 +90,7 @@ export type IssueUpdates = {
   };
 };
 
+/** Whether a list covers the whole workspace instead of one project. */
 export const isWorkspaceLevel = (type: EIssuesStoreType) =>
   // oxlint-disable-next-line no-unneeded-ternary
   [
@@ -137,9 +138,8 @@ export const getGroupByColumns = ({
   if (!groupBy) return undefined;
 
   // Map of group by options to their corresponding column getter functions
-  const groupByColumnMap: Record<
-    GroupByColumnTypes,
-    ({ isWorkspaceLevel, projectId }: TGetColumns) => IGroupByColumn[] | undefined
+  const groupByColumnMap: Partial<
+    Record<GroupByColumnTypes, ({ isWorkspaceLevel, projectId }: TGetColumns) => IGroupByColumn[] | undefined>
   > = {
     project: getProjectColumns,
     cycle: getCycleColumns,
@@ -150,7 +150,6 @@ export const getGroupByColumns = ({
     labels: getLabelsColumns,
     assignees: getAssigneeColumns,
     created_by: getCreatedByColumns,
-    team_project: getTeamProjectColumns,
   };
 
   // Get and return the columns for the specified group by option
@@ -345,6 +344,7 @@ const getCreatedByColumns = (): IGroupByColumn[] | undefined => {
   });
 };
 
+/** How many properties a list shows. */
 export const getDisplayPropertiesCount = (
   displayProperties: IIssueDisplayProperties,
   ignoreFields?: (keyof IIssueDisplayProperties)[]
@@ -524,6 +524,7 @@ const handleSortOrder = (
   return currentIssueState;
 };
 
+/** The element id of a work item in a group, to scroll to it. */
 export const getIssueBlockId = (issueId: string | undefined, groupId: string | undefined, subGroupId?: string) =>
   `issue_${issueId}_${groupId}_${subGroupId}`;
 
@@ -537,6 +538,7 @@ const getGroupId = (groupId: string) => {
   return [groupId];
 };
 
+/** Changes a work item to fit the group it was dropped in, such as its state or assignee. */
 export const handleGroupDragDrop = async (
   source: GroupDropLocation,
   destination: GroupDropLocation,
@@ -830,8 +832,6 @@ export const getScopeMemberIds = ({ isWorkspaceLevel, projectId }: TGetColumns):
 
   return { memberIds: [], includeNone: true };
 };
-
-export const getTeamProjectColumns = (): IGroupByColumn[] | undefined => undefined;
 
 export const SpreadSheetPropertyIconMap: Record<string, FC<ISvgIcons>> = {
   MembersPropertyIcon: MembersPropertyIcon,

@@ -20,8 +20,6 @@ export interface INotification extends TNotification {
   // computed functions
   // helper functions
   mutateNotification: (notification: Partial<TNotification>) => void;
-  // actions
-  updateNotification: (workspaceSlug: string, payload: Partial<TNotification>) => Promise<TNotification | undefined>;
   markNotificationAsRead: (workspaceSlug: string) => Promise<TNotification | undefined>;
   markNotificationAsUnRead: (workspaceSlug: string) => Promise<TNotification | undefined>;
   archiveNotification: (workspaceSlug: string) => Promise<TNotification | undefined>;
@@ -88,8 +86,6 @@ export class Notification implements INotification {
       updated_by: observable.ref,
       // computed
       asJson: computed,
-      // actions
-      updateNotification: action,
       markNotificationAsRead: action,
       markNotificationAsUnRead: action,
       archiveNotification: action,
@@ -162,28 +158,6 @@ export class Notification implements INotification {
         set(this, key, value);
       }
     });
-  };
-
-  // actions
-  /**
-   * @description update notification
-   * @param { string } workspaceSlug
-   * @param { Partial<TNotification> } payload
-   * @returns { TNotification | undefined }
-   */
-  updateNotification = async (
-    workspaceSlug: string,
-    payload: Partial<TNotification>
-  ): Promise<TNotification | undefined> => {
-    try {
-      const notification = await workspaceNotificationService.updateNotificationById(workspaceSlug, this.id, payload);
-      if (notification) {
-        runInAction(() => this.mutateNotification(notification));
-      }
-      return notification;
-    } catch (error) {
-      throw error;
-    }
   };
 
   /**

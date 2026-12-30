@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/memo-dependencies -- kept as it was; check the screen when changing what this depends on */
+
 import { useCallback } from "react";
 import { useParams } from "next/navigation";
 import { Star, StarOff, Users } from "lucide-react";
@@ -21,6 +23,7 @@ import type { TPowerKCommandConfig } from "@/components/power-k/core/types";
 import { useModule } from "@/hooks/store/use-module";
 import { useUser } from "@/hooks/store/user";
 
+/** Commands for the open module. */
 export const usePowerKModuleContextBasedActions = (): TPowerKCommandConfig[] => {
   // navigation
   const { workspaceSlug, projectId, moduleId } = useParams();
@@ -84,12 +87,12 @@ export const usePowerKModuleContextBasedActions = (): TPowerKCommandConfig[] => 
   const copyModuleUrlToClipboard = useCallback(() => {
     const url = new URL(window.location.href);
     copyTextToClipboard(url.href)
-      .then(() => {
+      .then(() =>
         setToast({
           type: TOAST_TYPE.SUCCESS,
           title: t("power_k.contextual_actions.module.copy_url_toast_success"),
-        });
-      })
+        })
+      )
       .catch(() => {
         setToast({
           type: TOAST_TYPE.ERROR,

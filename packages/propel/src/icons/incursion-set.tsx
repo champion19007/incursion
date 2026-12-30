@@ -346,15 +346,6 @@ export function TimelineLayoutIcon(props: ISvgIcons) {
   );
 }
 
-export function CardLayoutIcon(props: ISvgIcons) {
-  return (
-    <Glyph {...props}>
-      <rect x="2.25" y="2.5" width="11.5" height="5" rx="2" />
-      <rect x="2.25" y="9.5" width="11.5" height="4" rx="2" />
-    </Glyph>
-  );
-}
-
 export function GridLayoutIcon(props: ISvgIcons) {
   return (
     <Glyph {...props}>
@@ -400,15 +391,6 @@ export function MembersPropertyIcon(props: ISvgIcons) {
       <circle cx="6" cy="5.25" r="2.25" />
       <path d="M1.75 13.25c.5-2 2.1-3.25 4.25-3.25s3.75 1.25 4.25 3.25" />
       <path d="M10.5 3.2a2.25 2.25 0 0 1 0 4.1M12 10.25c1.1.45 1.9 1.5 2.25 3" />
-    </Glyph>
-  );
-}
-
-export function UserPropertyIcon(props: ISvgIcons) {
-  return (
-    <Glyph {...props}>
-      <circle cx="8" cy="5.25" r="2.75" />
-      <path d="M2.75 13.75c.7-2.4 2.7-3.75 5.25-3.75s4.55 1.35 5.25 3.75" />
     </Glyph>
   );
 }

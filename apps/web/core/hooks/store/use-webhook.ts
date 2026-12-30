@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IWebhookStore } from "@/store/workspace/webhook.store";
 
+/** The workspace's webhooks. */
 export const useWebhook = (): IWebhookStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useWebhook must be used within StoreProvider");

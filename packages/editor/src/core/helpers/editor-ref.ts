@@ -26,6 +26,7 @@ type TArgs = Pick<IEditorProps, "getEditorMetaData"> & {
   provider: HocuspocusProvider | undefined;
 };
 
+/** What a page can ask of the editor it shows: read or replace its text, move the cursor, run a command. */
 export const getEditorRefHelpers = (args: TArgs): EditorRefApi => {
   const { editor, getEditorMetaData, provider } = args;
 

@@ -47,8 +47,6 @@ export interface IBaseProjectMemberStore {
   filters: IProjectMemberFiltersStore;
   // computed
   projectMemberIds: string[] | null;
-  // computed actions
-  getProjectMemberFetchStatus: (projectId: string) => boolean;
   getProjectMemberDetails: (userId: string, projectId: string) => IProjectMemberDetails | null;
   getProjectMemberIds: (projectId: string, includeGuestUsers: boolean) => string[] | null;
   getFilteredProjectMemberDetails: (userId: string, projectId: string) => IProjectMemberDetails | null;
@@ -156,12 +154,6 @@ export class BaseProjectMemberStore implements IBaseProjectMemberStore {
 
     return sortedMembers.map((member) => member.member);
   }
-
-  /**
-   * @description get the fetch status of a project member
-   * @param projectId
-   */
-  getProjectMemberFetchStatus = computedFn((projectId: string) => this.projectMemberFetchStatusMap?.[projectId]);
 
   /**
    * @description get the project memberships

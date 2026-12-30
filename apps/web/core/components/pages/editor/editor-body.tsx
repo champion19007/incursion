@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable jsx_a11y/interactive-supports-focus -- known gap: parts of this only work with a mouse, or have no name for a screen reader */
+
 import { useEffect, useMemo, useRef } from "react";
 import { observer } from "mobx-react";
 // plane imports
@@ -31,12 +33,9 @@ import { useMember } from "@/hooks/store/use-member";
 import { useUser } from "@/hooks/store/user";
 import { usePageFilters } from "@/hooks/use-page-filters";
 import { useParseEditorContent } from "@/hooks/use-parse-editor-content";
-// plane web imports
 import type { TCustomEventHandlers } from "@/hooks/use-realtime-page-events";
 import { useRealtimePageEvents } from "@/hooks/use-realtime-page-events";
-import type { TExtendedEditorExtensionsConfig } from "@/hooks/pages";
 import type { EPageStoreType } from "@/hooks/store";
-import { useEditorFlagging } from "@/hooks/use-editor-flagging";
 // store
 import type { TPageInstance } from "@/store/pages/base-page";
 // local imports
@@ -68,7 +67,6 @@ type Props = {
   workspaceSlug: string;
   storeType: EPageStoreType;
   customRealtimeEventHandlers?: TCustomEventHandlers;
-  extendedEditorProps: TExtendedEditorExtensionsConfig;
   isFetchingFallbackBinary?: boolean;
   onCollaborationStateChange?: (state: CollaborationState) => void;
 };
@@ -86,7 +84,6 @@ export const PageEditorBody = observer(function PageEditorBody(props: Props) {
     webhookConnectionParams,
     projectId,
     workspaceSlug,
-    extendedEditorProps,
     isFetchingFallbackBinary,
     onCollaborationStateChange,
   } = props;
@@ -104,14 +101,7 @@ export const PageEditorBody = observer(function PageEditorBody(props: Props) {
   } = page;
   // use editor mention
   const { fetchMentions } = useEditorMention({
-    enableAdvancedMentions: true,
     searchEntity: handlers.fetchEntity,
-  });
-  // editor flaggings
-  const { document: documentEditorExtensions } = useEditorFlagging({
-    workspaceSlug,
-    projectId,
-    storeType,
   });
   // parse content
   const { getEditorMetaData } = useParseEditorContent({
@@ -288,10 +278,7 @@ export const PageEditorBody = observer(function PageEditorBody(props: Props) {
             realtimeConfig={realtimeConfig}
             serverHandler={serverHandler}
             user={userConfig}
-            disabledExtensions={documentEditorExtensions.disabled}
-            flaggedExtensions={documentEditorExtensions.flagged}
             onAssetChange={updateAssetsList}
-            extendedEditorProps={extendedEditorProps}
             isFetchingFallbackBinary={isFetchingFallbackBinary}
           />
         </div>

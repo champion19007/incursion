@@ -22,7 +22,7 @@ import {
   authErrorHandler,
 } from "@/helpers/authentication.helper";
 // hooks
-import { useOAuthConfig } from "@/hooks/oauth";
+import { useOAuthConfig } from "@/hooks/use-oauth-config";
 import { useInstance } from "@/hooks/store/use-instance";
 // local imports
 import { TermsAndConditions } from "../terms-and-conditions";

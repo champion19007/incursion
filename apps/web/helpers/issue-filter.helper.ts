@@ -9,6 +9,7 @@ import type { IIssueDisplayProperties } from "@plane/types";
 // lib
 import { store } from "@/lib/store-context";
 
+/** Whether a table shows a column; estimates only when the project uses them. */
 export const shouldRenderColumn = (key: keyof IIssueDisplayProperties): boolean => {
   const isEstimateEnabled: boolean = store.projectRoot.project.currentProjectDetails?.estimate !== null;
   switch (key) {

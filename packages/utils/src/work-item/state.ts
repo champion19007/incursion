@@ -7,17 +7,13 @@
 // plane imports
 import type { TDraggableData } from "@plane/constants";
 import { STATE_GROUPS } from "@plane/constants";
-import type { IState, IStateResponse } from "@plane/types";
-
-export const orderStateGroups = (unorderedStateGroups: IStateResponse | undefined): IStateResponse | undefined => {
-  if (!unorderedStateGroups) return undefined;
-  return Object.assign({ backlog: [], unstarted: [], started: [], completed: [], cancelled: [] }, unorderedStateGroups);
-};
+import type { IState } from "@plane/types";
 
 export const sortStates = (states: IState[]) => {
   if (!states || states.length === 0) return;
 
-  return states.sort((stateA, stateB) => {
+  // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is newer than some browsers we support
+  return [...states].sort((stateA, stateB) => {
     if (stateA.group === stateB.group) {
       return stateA.sequence - stateB.sequence;
     }

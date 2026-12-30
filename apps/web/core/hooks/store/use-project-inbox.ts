@@ -9,6 +9,7 @@ import { useContext } from "react";
 import { StoreContext } from "@/lib/store-context";
 import type { IProjectInboxStore } from "@/store/inbox/project-inbox.store";
 
+/** Requests waiting in a project's intake. */
 export const useProjectInbox = (): IProjectInboxStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useProjectInbox must be used within StoreProvider");

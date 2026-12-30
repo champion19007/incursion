@@ -119,14 +119,3 @@ export const getFileMetaDataForUpload = async (file: File): Promise<TFileMetaDat
     type: fileType,
   };
 };
-
-/**
- * @description this function returns the assetId from the asset source
- * @param {string} src
- * @returns {string} assetId
- */
-export const getAssetIdFromUrl = (src: string): string => {
-  const sourcePaths = src.split("/");
-  const assetUrl = sourcePaths[sourcePaths.length - 1];
-  return assetUrl ?? "";
-};

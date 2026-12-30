@@ -42,6 +42,12 @@ describe("addressFiles", () => {
     expect(addressFiles(manifest, "/a/b/c")).toEqual(["/root.js", "/missing.js"]);
     expect(addressFiles(undefined, "/")).toEqual([]);
   });
+
+  it("adds the files those need when asked", () => {
+    const routes = { root: { id: "root", path: "", module: "/root.js", imports: ["/shared.js"] } };
+    expect(addressFiles({ routes }, "/")).toEqual(["/root.js"]);
+    expect(addressFiles({ routes }, "/", true)).toEqual(["/root.js", "/shared.js"]);
+  });
 });
 
 describe("canOpenAfterReload", () => {

@@ -10,7 +10,7 @@
 import type { TRow } from "@plane/edge-sync";
 import { projectLogo } from "./mappers";
 import { notFound, one, route, rows, write } from "./router";
-import { bodyOf, scope, type TScope } from "./routes";
+import { bodyOf, scope, type TScope } from "./scope";
 
 const F = "/api/workspaces/:slug/user-favorites";
 

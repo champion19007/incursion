@@ -23,6 +23,7 @@ export type TPageExtras = {
   nested_pages: number;
 };
 
+/** Who has viewed a doc, and the rest of what its side panel shows. */
 export const pageExtras = (sql: SqlStorage, actorId: string, pageId: string): TResult<TPageExtras> => {
   const access = pageAccess(sql, actorId, pageId);
   if (!access) return fail(404, "page_not_found");

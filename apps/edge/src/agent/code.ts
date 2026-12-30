@@ -50,6 +50,7 @@ export const KEY_HOLDERS = {
   },
 };
 export type TKeyHolder = keyof typeof KEY_HOLDERS;
+/** Whether this names something a person can save an AI key for. */
 export const isKeyHolder = (id: unknown): id is TKeyHolder => typeof id === "string" && Object.hasOwn(KEY_HOLDERS, id);
 
 // Calls to GitHub

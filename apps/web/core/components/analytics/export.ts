@@ -7,6 +7,7 @@
 import type { ColumnDef, Row } from "@tanstack/react-table";
 import { download, generateCsv, mkConfig } from "export-to-csv";
 
+/** How analytics CSV files are written and named. */
 export const csvConfig = (workspaceSlug: string) =>
   mkConfig({
     fieldSeparator: ",",
@@ -15,6 +16,7 @@ export const csvConfig = (workspaceSlug: string) =>
     useKeysAsHeaders: true,
   });
 
+/** Downloads a table as a CSV file. */
 export const exportCSV = <T>(rows: Row<T>[], columns: ColumnDef<T>[], workspaceSlug: string) => {
   const rowData = rows.map((row) => {
     const exportColumns = columns.map((col) => col.meta?.export);

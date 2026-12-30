@@ -60,16 +60,16 @@ function addSpacesToCheckboxes() {
               // Extract text content from the div, unwrapping any paragraph tags
               const textContent: ElementContent[] = [];
               if (contentDiv.children) {
-                for (const child of contentDiv.children) {
-                  if (child.type === "element" && child.tagName === "p") {
+                for (const part of contentDiv.children) {
+                  if (part.type === "element" && part.tagName === "p") {
                     // Unwrap paragraph - add its children directly
-                    const pElement = child;
+                    const pElement = part;
                     if (pElement.children) {
                       textContent.push(...pElement.children);
                     }
                   } else {
                     // Keep other elements as-is
-                    textContent.push(child);
+                    textContent.push(part);
                   }
                 }
               }
@@ -112,6 +112,7 @@ function sanitizeHTML(str: string): string {
     .replace(/'/g, "&#x27;");
 }
 
+/** A doc or description as Markdown, with its name as the heading when given. */
 export function convertHTMLToMarkdown(args: TArgs): string {
   const { description_html, metaData, name } = args;
 

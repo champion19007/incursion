@@ -4,6 +4,10 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/capitalized-calls -- editor extensions, not components */
+/* oxlint-disable react/immutability -- kept as it was; check the screen when changing what this depends on */
+/* oxlint-disable jsx_a11y/control-has-associated-label -- known gap: parts of this only work with a mouse, or have no name for a screen reader */
+
 import { isNodeSelection } from "@tiptap/core";
 import type { Editor } from "@tiptap/core";
 import { BubbleMenu, useEditorState } from "@tiptap/react";
@@ -31,7 +35,7 @@ import { CORE_EXTENSIONS } from "@/constants/extension";
 // extensions
 import { isCellSelection } from "@/extensions/table/table/utilities/helpers";
 // types
-import type { IEditorPropsExtended, TEditorCommands, TExtensions } from "@/types";
+import type { TEditorCommands } from "@/types";
 // local imports
 import { TextAlignmentSelector } from "./alignment-selector";
 import { BubbleMenuLinkSelector } from "./link-selector";
@@ -66,10 +70,7 @@ export type EditorStateType = {
 };
 
 type Props = {
-  disabledExtensions: TExtensions[];
   editor: Editor;
-  extendedEditorProps: IEditorPropsExtended;
-  flaggedExtensions: TExtensions[];
 };
 
 export function EditorBubbleMenu(props: Props) {
@@ -92,7 +93,7 @@ export function EditorBubbleMenu(props: Props) {
 
   const editorState: EditorStateType = useEditorState({
     editor,
-    selector: ({ editor }) => ({
+    selector: () => ({
       code: formattingItems.code.isActive(),
       bold: formattingItems.bold.isActive(),
       italic: formattingItems.italic.isActive(),
@@ -112,7 +113,7 @@ export function EditorBubbleMenu(props: Props) {
 
   const bubbleMenuProps: EditorBubbleMenuProps = {
     editor,
-    shouldShow: ({ state, editor }) => {
+    shouldShow: ({ state }) => {
       const { selection } = state;
       const { empty } = selection;
 

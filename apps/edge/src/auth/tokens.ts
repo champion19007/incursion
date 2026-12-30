@@ -21,19 +21,23 @@ export type TSessionClaims = {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+/** Bytes as text that is safe in an address or cookie. */
 export const base64url = (bytes: Uint8Array): string => {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 };
 
+/** The bytes behind base64url text. */
 export const fromBase64url = (value: string): Uint8Array => {
   const padded = value.replaceAll("-", "+").replaceAll("_", "/") + "===".slice((value.length + 3) % 4);
   return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
 };
 
+/** A random secret, 256 bits unless told otherwise. */
 export const randomToken = (bytes = 32) => base64url(crypto.getRandomValues(new Uint8Array(bytes)));
 
+/** The SHA-256 of a text, as hex. Tokens are stored this way, never as they are. */
 export const sha256Hex = async (value: string) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)))]
     .map((byte) => byte.toString(16).padStart(2, "0"))

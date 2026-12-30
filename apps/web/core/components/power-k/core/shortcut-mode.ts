@@ -14,6 +14,7 @@ export type TShortcutMode = "hold" | "sticky";
 const KEY = "qq-shortcut-mode";
 const listeners = new Set<() => void>();
 
+/** This person's choice for keyboard shortcuts, kept in this browser. */
 export const getShortcutMode = (): TShortcutMode => {
   try {
     return localStorage.getItem(KEY) === "sticky" ? "sticky" : "hold";
@@ -22,6 +23,7 @@ export const getShortcutMode = (): TShortcutMode => {
   }
 };
 
+/** Saves this person's choice for keyboard shortcuts. */
 export const setShortcutMode = (mode: TShortcutMode) => {
   try {
     localStorage.setItem(KEY, mode);

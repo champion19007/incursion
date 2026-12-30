@@ -33,7 +33,6 @@ import {
   TableRow,
   UtilityExtension,
 } from "@/extensions";
-import { CoreEditorAdditionalExtensions } from "@/ce/extensions";
 // types
 import type { IEditorProps } from "@/types";
 // local imports
@@ -46,7 +45,6 @@ import { UniqueID } from "./unique-id/extension";
 type TArguments = Pick<
   IEditorProps,
   | "disabledExtensions"
-  | "flaggedExtensions"
   | "fileHandler"
   | "getEditorMetaData"
   | "isTouchDevice"
@@ -54,7 +52,6 @@ type TArguments = Pick<
   | "placeholder"
   | "showPlaceholderOnEmpty"
   | "tabIndex"
-  | "extendedEditorProps"
 > & {
   enableHistory: boolean;
   editable: boolean;
@@ -66,7 +63,6 @@ export const CoreEditorExtensions = (args: TArguments): Extensions => {
     disabledExtensions,
     enableHistory,
     fileHandler,
-    flaggedExtensions,
     getEditorMetaData,
     isTouchDevice = false,
     mentionHandler,
@@ -74,7 +70,6 @@ export const CoreEditorExtensions = (args: TArguments): Extensions => {
     showPlaceholderOnEmpty,
     tabIndex,
     editable,
-    extendedEditorProps,
     provider,
   } = args;
 
@@ -121,25 +116,17 @@ export const CoreEditorExtensions = (args: TArguments): Extensions => {
     CustomTextAlignExtension,
     CustomCalloutExtension,
     UtilityExtension({
-      disabledExtensions,
-      flaggedExtensions,
       fileHandler,
       getEditorMetaData,
       isEditable: editable,
       isTouchDevice,
-    }),
-    ...CoreEditorAdditionalExtensions({
-      disabledExtensions,
-      flaggedExtensions,
-      fileHandler,
-      extendedEditorProps,
     }),
     UniqueID.configure({
       provider,
     }),
   ];
 
-  if (!disabledExtensions.includes("image")) {
+  if (!disabledExtensions?.includes("image")) {
     extensions.push(
       ImageExtension({
         fileHandler,

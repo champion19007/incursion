@@ -4,37 +4,12 @@
  * See the LICENSE file for details.
  */
 
-import { useState, useEffect } from "react";
+const NAMES = { Win: "Windows", Mac: "MacOS", Linux: "Linux" };
 
+/** Whether this is a phone or tablet, and otherwise which system the computer runs. */
 export const usePlatformOS = () => {
-  const [platformData, setPlatformData] = useState({
-    isMobile: false,
-    platform: "",
-  });
-
-  useEffect(() => {
-    const detectPlatform = () => {
-      const userAgent = window.navigator.userAgent;
-      const isMobile = /iPhone|iPad|iPod|Android/i.test(userAgent);
-      let platform = "";
-
-      if (!isMobile) {
-        if (userAgent.indexOf("Win") !== -1) {
-          platform = "Windows";
-        } else if (userAgent.indexOf("Mac") !== -1) {
-          platform = "MacOS";
-        } else if (userAgent.indexOf("Linux") !== -1) {
-          platform = "Linux";
-        } else {
-          platform = "Unknown";
-        }
-      }
-
-      setPlatformData({ isMobile, platform });
-    };
-
-    detectPlatform();
-  }, []);
-
-  return platformData;
+  const { userAgent } = window.navigator;
+  if (/iPhone|iPad|iPod|Android/i.test(userAgent)) return { isMobile: true, platform: "" };
+  const name = Object.entries(NAMES).find(([mark]) => userAgent.includes(mark))?.[1];
+  return { isMobile: false, platform: name ?? "Unknown" };
 };

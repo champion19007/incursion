@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { FormProvider, useForm } from "react-hook-form";
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 // components
@@ -17,7 +18,6 @@ import ProjectCreateButtons from "@/components/project/create/project-create-but
 import { useProject } from "@/hooks/store/use-project";
 import { useLayoutMode } from "@/lib/layout-choice";
 import { newProjectFeatures } from "@/lib/workspace-mode";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 import type { TProject } from "@plane/types";
 import { ProjectAttributes } from "./attributes";
 import { getProjectFormValues } from "./utils";

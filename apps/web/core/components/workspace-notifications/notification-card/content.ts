@@ -44,5 +44,3 @@ export const shouldShowConnector = (notificationField: string | undefined) =>
     "parent",
     "intake_request",
   ].includes(notificationField || "");
-
-export const shouldRender = (notificationField: string | undefined, verb: string | undefined) => verb !== "deleted";

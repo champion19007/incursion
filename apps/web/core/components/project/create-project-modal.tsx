@@ -10,9 +10,7 @@ import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
 // helpers
 // hooks
 import useKeypress from "@/hooks/use-keypress";
-// plane web components
 import { CreateProjectForm } from "@/components/projects/create/root";
-// plane web types
 import type { TProject } from "@plane/types";
 import { ProjectFeatureUpdate } from "./project-feature-update";
 

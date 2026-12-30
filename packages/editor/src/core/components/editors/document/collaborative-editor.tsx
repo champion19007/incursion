@@ -22,7 +22,6 @@ import type { EditorRefApi, ICollaborativeDocumentEditorProps } from "@/types";
 // Inner component that has access to collaboration context
 function CollaborativeDocumentEditorInner(props: ICollaborativeDocumentEditorProps) {
   const {
-    aiHandler,
     bubbleMenuEnabled = true,
     containerClassName,
     documentLoaderClassName,
@@ -32,9 +31,7 @@ function CollaborativeDocumentEditorInner(props: ICollaborativeDocumentEditorPro
     editable,
     editorClassName = "",
     editorProps,
-    extendedEditorProps,
     fileHandler,
-    flaggedExtensions,
     forwardedRef,
     getEditorMetaData,
     handleEditorReady,
@@ -48,8 +45,6 @@ function CollaborativeDocumentEditorInner(props: ICollaborativeDocumentEditorPro
     onTransaction,
     placeholder,
     tabIndex,
-    user,
-    extendedDocumentEditorProps,
     titleRef,
     afterTitleSlot,
     updatePageProperties,
@@ -66,10 +61,8 @@ function CollaborativeDocumentEditorInner(props: ICollaborativeDocumentEditorPro
     editable,
     editorClassName,
     editorProps,
-    extendedEditorProps,
     extensions,
     fileHandler,
-    flaggedExtensions,
     getEditorMetaData,
     forwardedRef,
     handleEditorReady,
@@ -85,7 +78,6 @@ function CollaborativeDocumentEditorInner(props: ICollaborativeDocumentEditorPro
     tabIndex,
     titleRef,
     updatePageProperties,
-    user,
     actions,
   });
 
@@ -114,18 +106,13 @@ function CollaborativeDocumentEditorInner(props: ICollaborativeDocumentEditorPro
         )}
       >
         <PageRenderer
-          aiHandler={aiHandler}
           bubbleMenuEnabled={bubbleMenuEnabled}
           displayConfig={displayConfig}
           documentLoaderClassName={documentLoaderClassName}
-          disabledExtensions={disabledExtensions}
-          extendedDocumentEditorProps={extendedDocumentEditorProps}
           editor={editor}
-          flaggedExtensions={flaggedExtensions}
           titleEditor={titleEditor}
           afterTitleSlot={afterTitleSlot}
           editorContainerClassName={cn(editorContainerClassNames, "document-editor")}
-          extendedEditorProps={extendedEditorProps}
           id={id}
           isLoading={isLoading}
           isTouchDevice={!!isTouchDevice}

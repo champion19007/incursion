@@ -16,6 +16,7 @@ const fromBase32 = (text: string) => {
   return Uint8Array.from(bits.match(/.{8}/g) ?? [], (byte) => Number.parseInt(byte, 2));
 };
 
+/** The number of the 30-second step a two-factor code belongs to. */
 export const totpStepAt = (seconds: number) => Math.floor(seconds / STEP_SECONDS);
 
 /** The code an authenticator app shows during one 30-second step. */

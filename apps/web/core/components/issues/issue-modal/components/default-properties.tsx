@@ -10,6 +10,7 @@ import type { Control } from "react-hook-form";
 import { Controller } from "react-hook-form";
 import { Briefcase } from "lucide-react";
 import { ETabIndices, EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import {
   CycleIcon,
@@ -44,7 +45,6 @@ import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifi
 import { useProjectEstimates } from "@/hooks/store/estimates";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 // local imports
 import { IssueProjectSelect } from "./project-select";
 

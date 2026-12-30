@@ -73,6 +73,19 @@ describe("sync client", () => {
   beforeEach(() => vi.useRealTimers());
   afterEach(() => vi.useRealTimers());
 
+  it("sets a new copy up in one save to disk", async () => {
+    const db = await memoryDb();
+    const ran: string[] = [];
+    await setup({
+      exec: (query, ...bindings) => {
+        ran.push(query);
+        return db.exec(query, ...bindings);
+      },
+    });
+    expect(ran.filter((query) => /^(BEGIN|COMMIT)$/.test(query))).toEqual(["BEGIN", "COMMIT"]);
+    expect([ran.at(0), ran.at(-1)]).toEqual(["BEGIN", "COMMIT"]);
+  });
+
   it("says hello with its last seq and goes live", async () => {
     const t = await setup();
     const socket = await goLive(t);
@@ -138,6 +151,24 @@ describe("sync client", () => {
     });
     expect(t.client.query("SELECT project_id, title FROM work_item_links")).toEqual([
       { project_id: PROJECT, title: "" },
+    ]);
+  });
+
+  it("shows a new reaction at once, as its maker's, on a work item and on a comment", async () => {
+    const t = await setup();
+    const socket = await goLive(t);
+    await seed(t, socket);
+
+    t.client.mutate("work_item", "create", "item-0001", { project_id: PROJECT, name: "Task" });
+    t.client.mutate("reaction", "create", "reaction-0001", { work_item_id: "item-0001", reaction: "128077" });
+    t.client.mutate("reaction", "create", "reaction-0002", {
+      work_item_id: "item-0001",
+      comment_id: "comment-0001",
+      reaction: "127881",
+    });
+    expect(t.client.query("SELECT id, project_id, comment_id, user_id FROM reactions ORDER BY id")).toEqual([
+      { id: "reaction-0001", project_id: PROJECT, comment_id: null, user_id: USER },
+      { id: "reaction-0002", project_id: PROJECT, comment_id: "comment-0001", user_id: USER },
     ]);
   });
 

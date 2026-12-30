@@ -19,7 +19,6 @@ import { cn } from "@plane/utils";
 import { ExistingIssuesListModal } from "@/components/core/modals/existing-issues-list-modal";
 import { MultipleSelectGroupAction } from "@/components/core/multiple-select";
 import { CreateUpdateIssueModal } from "@/components/issues/issue-modal/modal";
-import { CreateUpdateEpicModal } from "@/components/epic-modal";
 // constants
 import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
 import type { TSelectionHelper } from "@/hooks/use-multiple-select";
@@ -166,9 +165,7 @@ export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHea
             </div>
           ))}
 
-        {isEpic ? (
-          <CreateUpdateEpicModal isOpen={isOpen} onClose={() => setIsOpen(false)} data={issuePayload} />
-        ) : (
+        {!isEpic && (
           <CreateUpdateIssueModal
             isOpen={isOpen}
             onClose={() => setIsOpen(false)}

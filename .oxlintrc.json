@@ -23,15 +23,13 @@
     ".cache/**",
     ".next/**",
     ".react-router/**",
-    ".storybook/**",
     ".turbo/**",
     ".vite/**",
     "*.config.{js,mjs,cjs,ts}",
     "build/**",
     "coverage/**",
     "dist/**",
-    "**/public/**",
-    "storybook-static/**"
+    "**/public/**"
   ],
   "rules": {
     "react/react-in-jsx-scope": "off",

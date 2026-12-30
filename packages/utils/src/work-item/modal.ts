@@ -8,6 +8,7 @@ import { set } from "lodash-es";
 import { DEFAULT_WORK_ITEM_FORM_VALUES } from "@plane/constants";
 import type { IPartialProject, ISearchIssueResponse, IState, TIssue } from "@plane/types";
 
+/** What the create form keeps when its project changes. */
 export const getUpdateFormDataForReset = (projectId: string | null | undefined, formData: Partial<TIssue>) => ({
   ...DEFAULT_WORK_ITEM_FORM_VALUES,
   project_id: projectId,
@@ -18,6 +19,7 @@ export const getUpdateFormDataForReset = (projectId: string | null | undefined, 
   target_date: formData.target_date,
 });
 
+/** A work item in the shape search results have, for the pickers. */
 export const convertWorkItemDataToSearchResponse = (
   workspaceSlug: string,
   workItem: TIssue,

@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // mobx store
 import type { IEstimate } from "@/store/estimates/estimate";
 
+/** One estimate scale. */
 export const useEstimate = (estimateId: string | undefined): IEstimate => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useEstimate must be used within StoreProvider");

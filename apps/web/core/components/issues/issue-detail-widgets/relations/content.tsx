@@ -12,8 +12,7 @@ import { EIssueServiceType } from "@plane/types";
 import { Collapsible } from "@plane/ui";
 // components
 import { CreateUpdateIssueModal } from "@/components/issues/issue-modal/modal";
-import { useTimeLineRelationOptions } from "@/components/relations";
-import { CreateUpdateEpicModal } from "@/components/epic-modal";
+import { ISSUE_RELATION_OPTIONS } from "@/components/relations";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 // helper
@@ -79,7 +78,6 @@ export const RelationsCollapsibleContent = observer(function RelationsCollapsibl
 
   // derived values
   const relations = getRelationsByIssueId(issueId);
-  const ISSUE_RELATION_OPTIONS = useTimeLineRelationOptions();
 
   const handleIssueCrudState = (
     key: "update" | "delete" | "removeRelation",
@@ -203,20 +201,7 @@ export const RelationsCollapsibleContent = observer(function RelationsCollapsibl
 
       {shouldRenderIssueUpdateModal && (
         <>
-          {issueCrudState?.update?.issue?.is_epic ? (
-            <CreateUpdateEpicModal
-              isOpen={issueCrudState?.update?.toggle}
-              onClose={() => {
-                handleIssueCrudState("update", null, null);
-                toggleCreateIssueModal(false);
-              }}
-              data={issueCrudState?.update?.issue ?? undefined}
-              onSubmit={async (_issue: TIssue) => {
-                if (!_issue.id || !_issue.project_id) return;
-                await epicOperations.update(workspaceSlug, _issue.project_id, _issue.id, _issue);
-              }}
-            />
-          ) : (
+          {!issueCrudState?.update?.issue?.is_epic && (
             <CreateUpdateIssueModal
               isOpen={issueCrudState?.update?.toggle}
               onClose={() => {

@@ -36,6 +36,7 @@ function coerceToString(key: string, value: unknown): string {
   return key;
 }
 
+/** t("some.key") gives a text in this person's language. */
 export function useTranslation(): TTranslationStore {
   // No namespace arg — fallbackNS in the i18next config ensures all namespaces
   // are searched for any key. Passing NAMESPACES here would trigger concurrent

@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { Loader } from "lucide-react";
+import { usePlatformOS } from "@plane/hooks";
 import { TrashIcon } from "@plane/propel/icons";
 // plane imports
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
@@ -14,8 +15,6 @@ import { Tooltip } from "@plane/propel/tooltip";
 import type { IState, TStateOperationsCallbacks } from "@plane/types";
 import { AlertModalCore } from "@plane/ui";
 import { cn } from "@plane/utils";
-// hooks
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type TStateDelete = {
   totalStates: number;

@@ -53,6 +53,7 @@ const getAdjacentCellPositions = (
   };
 };
 
+/** Which edges of a cell lie on the outline of the selection. */
 export const getCellBorderClasses = (cellStart: number, selectedCells: number[], tableMap: TableMap): string[] => {
   const adjacent = getAdjacentCellPositions(cellStart, tableMap);
   const classes: string[] = [];

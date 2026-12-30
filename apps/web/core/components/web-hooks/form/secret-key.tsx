@@ -10,6 +10,7 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // icons
 import { Eye, EyeOff, RefreshCw } from "lucide-react";
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import { CopyIcon } from "@plane/propel/icons";
@@ -21,11 +22,8 @@ import { csvDownload, copyTextToClipboard } from "@plane/utils";
 // hooks
 import { useWebhook } from "@/hooks/store/use-webhook";
 import { useWorkspace } from "@/hooks/store/use-workspace";
-// types
-import { usePlatformOS } from "@/hooks/use-platform-os";
 // utils
 import { getCurrentHookAsCSV } from "../utils";
-// hooks
 
 type Props = {
   data: Partial<IWebhook>;
@@ -80,6 +78,7 @@ export const WebhookSecretKey = observer(function WebhookSecretKey(props: Props)
           const csvData = getCurrentHookAsCSV(currentWorkspace, currentWebhook, webhookSecretKey);
           csvDownload(csvData, `webhook-secret-key-${Date.now()}`);
         }
+        return undefined;
       })
       .catch((err) =>
         setToast({
@@ -123,7 +122,12 @@ export const WebhookSecretKey = observer(function WebhookSecretKey(props: Props)
                 <div className="flex items-center gap-2">
                   {SECRET_KEY_OPTIONS.map((option) => (
                     <Tooltip key={option.key} tooltipContent={option.label} isMobile={isMobile}>
-                      <button type="button" className="grid flex-shrink-0 place-items-center" onClick={option.onClick}>
+                      <button
+                        type="button"
+                        aria-label={option.label}
+                        className="grid flex-shrink-0 place-items-center"
+                        onClick={option.onClick}
+                      >
                         <option.Icon className="h-3 w-3 text-placeholder" />
                       </button>
                     </Tooltip>

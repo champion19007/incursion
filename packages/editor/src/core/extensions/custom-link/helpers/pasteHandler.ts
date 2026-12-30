@@ -14,6 +14,7 @@ type PasteHandlerOptions = {
   type: MarkType;
 };
 
+/** Makes the selected text a link when a web address is pasted over it. */
 export function pasteHandler(options: PasteHandlerOptions): Plugin {
   return new Plugin({
     key: new PluginKey("handlePasteLink"),

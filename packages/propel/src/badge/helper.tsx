@@ -34,7 +34,6 @@ export type BadgeProps = Omit<React.HTMLAttributes<HTMLSpanElement>, "className"
     prependIcon?: React.ReactElement;
   };
 
-export type TBadgeVariant = NonNullable<BadgeProps["variant"]>;
 export type TBadgeSize = NonNullable<BadgeProps["size"]>;
 
 const badgeIconStyling: Record<TBadgeSize, string> = {
@@ -45,8 +44,4 @@ const badgeIconStyling: Record<TBadgeSize, string> = {
 
 export function getBadgeIconStyling(size: TBadgeSize): string {
   return badgeIconStyling[size];
-}
-
-export function getBadgeStyling(variant: TBadgeVariant, size: TBadgeSize): string {
-  return badgeVariants({ variant, size });
 }

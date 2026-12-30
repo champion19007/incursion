@@ -165,4 +165,4 @@ Breadcrumbs.Label = BreadcrumbLabel;
 Breadcrumbs.Separator = BreadcrumbSeparator;
 Breadcrumbs.ItemWrapper = BreadcrumbItemWrapper;
 
-export { Breadcrumbs, BreadcrumbItem, BreadcrumbIcon, BreadcrumbLabel, BreadcrumbSeparator, BreadcrumbItemWrapper };
+export { Breadcrumbs };

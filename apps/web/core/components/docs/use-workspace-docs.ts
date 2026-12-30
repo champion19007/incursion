@@ -16,6 +16,7 @@ export const useWorkspaceDocs = (workspaceSlug: string) =>
     pageService.fetchWorkspacePages(workspaceSlug)
   );
 
+/** The address of a doc, in its project or in the workspace. */
 export const docHref = (workspaceSlug: string, page: { id?: string; project_ids?: string[] }) => {
   const projectId = page.project_ids?.[0];
   return projectId
@@ -25,6 +26,7 @@ export const docHref = (workspaceSlug: string, page: { id?: string; project_ids?
 
 export { pageService };
 
+/** The address of a project's docs. */
 export const collectionHref = (workspaceSlug: string, projectId: string) =>
   `/${workspaceSlug}/docs/collections/${projectId}`;
 

@@ -6,10 +6,10 @@
 
 import type { ReactNode } from "react";
 import { Network } from "lucide-react";
+import { usePlatformOS } from "@plane/hooks";
 import { Tooltip } from "@plane/propel/tooltip";
 import { renderFormattedTime, renderFormattedDate, calculateTimeAgo } from "@plane/utils";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 // local imports
 import { IssueUser } from "../";
 import { IssueCreatorDisplay } from "./issue-creator";

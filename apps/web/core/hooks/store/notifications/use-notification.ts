@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // mobx store
 import type { INotification } from "@/store/notifications/notification";
 
+/** One notification in the inbox. */
 export const useNotification = (notificationId: string | undefined): INotification => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useNotification must be used within StoreProvider");

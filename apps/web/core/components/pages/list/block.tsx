@@ -6,6 +6,7 @@
 
 import { useRef } from "react";
 import { observer } from "mobx-react";
+import { usePlatformOS } from "@plane/hooks";
 import { Logo } from "@plane/propel/emoji-icon-picker";
 import { PageIcon } from "@plane/propel/icons";
 import { getPageName } from "@plane/utils";
@@ -13,7 +14,6 @@ import { getPageName } from "@plane/utils";
 import { ListItem } from "@/components/core/list";
 import { BlockItemAction } from "@/components/pages/list/block-item-action";
 // hooks
-import { usePlatformOS } from "@/hooks/use-platform-os";
 import type { EPageStoreType } from "@/hooks/store";
 import { usePage } from "@/hooks/store";
 

@@ -12,14 +12,12 @@ import type {
   IWorkspaceMemberInvitation,
   IWorkspaceSearchResults,
   IWorkspaceBulkInviteFormData,
-  IWorkspaceViewProps,
   IUserProjectsRole,
   IWorkspaceView,
   TIssuesResponse,
   TLink,
   TSearchResponse,
   TSearchEntityRequestPayload,
-  TWidgetEntityData,
   TActivityEntityData,
   IWorkspaceSidebarNavigationItem,
   IWorkspaceSidebarNavigation,
@@ -38,14 +36,6 @@ export class WorkspaceService extends APIService {
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
-      });
-  }
-
-  async getWorkspace(workspaceSlug: string): Promise<IWorkspace> {
-    return this.get(`/api/workspaces/${workspaceSlug}/`)
-      .then((response) => response?.data)
-      .catch((error) => {
-        throw error?.response;
       });
   }
 
@@ -86,14 +76,6 @@ export class WorkspaceService extends APIService {
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response;
-      });
-  }
-
-  async updateWorkspaceView(workspaceSlug: string, data: { view_props: IWorkspaceViewProps }): Promise<any> {
-    return this.post(`/api/workspaces/${workspaceSlug}/workspace-views/`, data)
-      .then((response) => response?.data)
-      .catch((error) => {
-        throw error?.response?.data;
       });
   }
 
@@ -155,14 +137,6 @@ export class WorkspaceService extends APIService {
 
   async deleteWorkspaceInvitations(workspaceSlug: string, invitationId: string): Promise<any> {
     return this.delete(`/api/workspaces/${workspaceSlug}/invitations/${invitationId}/`)
-      .then((response) => response?.data)
-      .catch((error) => {
-        throw error?.response?.data;
-      });
-  }
-
-  async workspaceSlugCheck(slug: string): Promise<any> {
-    return this.get(`/api/workspace-slug-check/?slug=${slug}`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -304,27 +278,6 @@ export class WorkspaceService extends APIService {
         entity_name,
       },
     })
-      .then((response) => response?.data)
-      .catch((error) => {
-        throw error?.response;
-      });
-  }
-
-  // widgets
-  async fetchWorkspaceWidgets(workspaceSlug: string): Promise<TWidgetEntityData[]> {
-    return this.get(`/api/workspaces/${workspaceSlug}/home-preferences/`)
-      .then((response) => response?.data)
-      .catch((error) => {
-        throw error?.response;
-      });
-  }
-
-  async updateWorkspaceWidget(
-    workspaceSlug: string,
-    widgetKey: string,
-    data: Partial<TWidgetEntityData>
-  ): Promise<TWidgetEntityData> {
-    return this.patch(`/api/workspaces/${workspaceSlug}/home-preferences/${widgetKey}/`, data)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response;

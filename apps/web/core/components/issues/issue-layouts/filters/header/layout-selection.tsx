@@ -5,14 +5,13 @@
  */
 
 import { ISSUE_LAYOUTS } from "@plane/constants";
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { Tooltip } from "@plane/propel/tooltip";
 import type { EIssueLayoutTypes } from "@plane/types";
 import { cn } from "@plane/utils";
 // components
 import { IssueLayoutIcon } from "@/components/issues/issue-layouts/layout-icon";
-// hooks
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type Props = {
   layouts: EIssueLayoutTypes[];
@@ -36,6 +35,7 @@ export function LayoutSelection(props: Props) {
         <Tooltip key={layout.key} tooltipContent={t(layout.i18n_title)} isMobile={isMobile}>
           <button
             type="button"
+            data-tour={`layout-${layout.key}`}
             aria-label={t(layout.i18n_title)}
             aria-pressed={selectedLayout === layout.key}
             className={cn(

@@ -14,6 +14,7 @@ import type { UniqueIDOptions } from "./extension";
 // utils
 import { createIdsForView } from "./utils";
 
+/** Gives every new block an id of its own. */
 export const createUniqueIDPlugin = (options: UniqueIDOptions) => {
   let dragSourceElement: Element | null = null;
   let transformPasted = false;

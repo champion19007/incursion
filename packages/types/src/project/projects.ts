@@ -92,17 +92,6 @@ export interface IProjectLite {
   logo_props: TLogoProps;
 }
 
-export interface IProjectMap {
-  [id: string]: IProject;
-}
-
-export interface IProjectMemberLite {
-  id: string;
-  member__avatar_url: string;
-  member__display_name: string;
-  member_id: string;
-}
-
 export type TProjectMembership = {
   member: string;
   role: TUserPermissions | EUserProjectRoles;
@@ -127,34 +116,6 @@ export type IProjectMemberNavigationPreferences = {
   default_tab: string;
   hide_in_more_menu: string[];
 };
-
-export type IProjectMemberPreferencesUpdate = {
-  navigation: IProjectMemberNavigationPreferences;
-};
-
-export type IProjectMemberPreferencesResponse = {
-  preferences: {
-    navigation: IProjectMemberNavigationPreferences;
-  };
-};
-
-export type IProjectMemberPreferencesFullResponse = IProjectMemberPreferencesResponse & {
-  project_id: string;
-  member_id: string;
-  workspace_id: string;
-};
-
-export interface IGithubRepository {
-  id: string;
-  full_name: string;
-  html_url: string;
-  url: string;
-}
-
-export interface GithubRepositoriesResponse {
-  repositories: IGithubRepository[];
-  total_count: number;
-}
 
 export type TProjectIssuesSearchParams = {
   search: string;

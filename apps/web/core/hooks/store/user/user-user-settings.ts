@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IUserSettingsStore } from "@/store/user/settings.store";
 
+/** This person's account settings: their workspaces and the one last opened. */
 export const useUserSettings = (): IUserSettingsStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useUserSettings must be used within StoreProvider");

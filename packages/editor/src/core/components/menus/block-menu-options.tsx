@@ -82,6 +82,7 @@ const setTableToFullWidth = (editor: Editor): void => {
   }
 };
 
+/** The extra entries of a block's menu that depend on the kind of block. */
 export const getNodeOptions = (editor: Editor): BlockMenuOption[] => [
   {
     icon: MoveHorizontal,

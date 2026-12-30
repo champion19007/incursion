@@ -46,6 +46,7 @@ export interface LocaleData {
   allKeys: Set<string>;
 }
 
+/** Every language that has a folder. */
 export function listLocales(): string[] {
   const entries = fs.readdirSync(LOCALES_DIR, { withFileTypes: true });
   return entries
@@ -54,6 +55,7 @@ export function listLocales(): string[] {
     .toSorted();
 }
 
+/** One language's texts, by group. */
 export function loadLocale(locale: string): LocaleData {
   const localeDir = path.join(LOCALES_DIR, locale);
   const files = fs.readdirSync(localeDir).filter((f) => f.endsWith(".json"));

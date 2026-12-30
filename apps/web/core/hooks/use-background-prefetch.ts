@@ -22,6 +22,7 @@ const prefetchedProjects = new Set<string>();
 
 const quietly = (promise: Promise<unknown> | undefined) => void promise?.catch(() => undefined);
 
+/** Loads the projects' iterations, modules and views ahead of time, so opening them is instant. */
 export const useBackgroundPrefetch = (workspaceSlug: string | undefined) => {
   const { workspaceProjectIds, getPartialProjectById, fetchStatus } = useProject();
   const { fetchAllCycles } = useCycle();
@@ -36,7 +37,7 @@ export const useBackgroundPrefetch = (workspaceSlug: string | undefined) => {
   const isLoaded = !!fetchStatus;
   useEffect(() => {
     if (!isLoaded) return;
-    const id = requestIdle(preloadPages, { timeout: 2000 });
+    const id = requestIdle(() => void preloadPages(), { timeout: 2000 });
     return () => cancelIdle(id);
   }, [isLoaded]);
 

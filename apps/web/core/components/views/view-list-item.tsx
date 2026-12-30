@@ -7,14 +7,13 @@
 import { useRef } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
+import { usePlatformOS } from "@plane/hooks";
 import { Logo } from "@plane/propel/emoji-icon-picker";
 import { ViewsIcon } from "@plane/propel/icons";
 // types
 import type { IProjectView } from "@plane/types";
 // components
 import { ListItem } from "@/components/core/list";
-// hooks
-import { usePlatformOS } from "@/hooks/use-platform-os";
 // local imports
 import { ViewQuickActions } from "./quick-actions";
 import { ViewListItemAction } from "./view-list-item-action";

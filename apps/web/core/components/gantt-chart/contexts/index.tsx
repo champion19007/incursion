@@ -9,6 +9,7 @@ import type { TTimelineType } from "@plane/types";
 
 export const TimeLineTypeContext = createContext<TTimelineType | undefined>(undefined);
 
+/** Which kind of timeline this component is inside. */
 export const useTimeLineType = () => {
   const timelineType = useContext(TimeLineTypeContext);
   return timelineType;

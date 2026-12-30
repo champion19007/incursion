@@ -7,6 +7,7 @@
 import type { ETabIndices } from "@plane/constants";
 import { TAB_INDEX_MAP } from "@plane/constants";
 
+/** The Tab key order of a form's fields. On phones there is none. */
 export const getTabIndex = (type?: ETabIndices, isMobile: boolean = false) => {
   const getIndex = (key: string) =>
     isMobile ? undefined : type && TAB_INDEX_MAP[type].findIndex((tabIndex) => tabIndex === key) + 1;

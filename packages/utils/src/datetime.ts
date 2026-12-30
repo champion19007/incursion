@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { differenceInDays, format, formatDistanceToNow, isAfter, isEqual, isValid, parseISO } from "date-fns";
+import { differenceInDays, format, formatDistanceToNow, isValid, parseISO } from "date-fns";
 import { isNumber } from "lodash-es";
 
 // Format Date Helpers
@@ -179,6 +179,7 @@ export const calculateTimeAgo = (time: string | number | Date | null): string =>
   return distance;
 };
 
+/** How long ago, in short: "5m", "3h", "2d". */
 export function calculateTimeAgoShort(date: string | number | Date | null): string {
   if (!date) {
     return "";
@@ -216,25 +217,6 @@ export function calculateTimeAgoShort(date: string | number | Date | null): stri
   return `${Math.floor(diffInYears)}y`;
 }
 
-// Date Validation Helpers
-/**
- * @returns {string} boolean value depending on whether the date is greater than today
- * @description Returns boolean value depending on whether the date is greater than today
- * @param {string} dateStr
- * @example isDateGreaterThanToday("2024-01-01") // true
- */
-export const isDateGreaterThanToday = (dateStr: string): boolean => {
-  // Return false if dateStr is not present
-  if (!dateStr) return false;
-  // Parse the date to check if it is valid
-  const date = parseISO(dateStr);
-  const today = new Date();
-  // Check if the parsed date is valid
-  if (!isValid(date)) return false; // Return false for invalid dates
-  // Return true if the date is greater than today
-  return isAfter(date, today);
-};
-
 // Week Related Helpers
 /**
  * @returns {number} week number of date
@@ -254,27 +236,6 @@ export const getWeekNumberOfDate = (date: Date): number => {
 };
 
 /**
- * @returns {boolean} boolean value depending on whether the dates are equal
- * @description Returns boolean value depending on whether the dates are equal
- * @param date1
- * @param date2
- * @example checkIfDatesAreEqual("2024-01-01", "2024-01-01") // true
- * @example checkIfDatesAreEqual("2024-01-01", "2024-01-02") // false
- */
-export const checkIfDatesAreEqual = (
-  date1: Date | string | null | undefined,
-  date2: Date | string | null | undefined
-): boolean => {
-  const parsedDate1 = getDate(date1);
-  const parsedDate2 = getDate(date2);
-  // return if undefined
-  if (!parsedDate1 && !parsedDate2) return true;
-  if (!parsedDate1 || !parsedDate2) return false;
-
-  return isEqual(parsedDate1, parsedDate2);
-};
-
-/**
  * This method returns a date from string of type yyyy-mm-dd
  * This method is recommended to use instead of new Date() as this does not introduce any timezone offsets
  * @param date
@@ -284,7 +245,7 @@ export const getDate = (date: string | Date | undefined | null): Date | undefine
   try {
     if (!date || date === "") return;
 
-    if (typeof date !== "string" && !(date instanceof String)) return date;
+    if (typeof date !== "string") return date;
 
     const [yearString, monthString, dayString] = date.substring(0, 10).split("-");
     const year = parseInt(yearString);
@@ -298,6 +259,7 @@ export const getDate = (date: string | Date | undefined | null): Date | undefine
   }
 };
 
+/** Whether a text looks like 2026-01-31. */
 export const isInDateFormat = (date: string) => {
   const datePattern = /^\d{4}-\d{2}-\d{2}$/;
   return datePattern.test(date);
@@ -337,15 +299,6 @@ export const getCurrentDateTimeInISO = () => {
 };
 
 /**
- * @description converts hours and minutes to minutes
- * @param { number } hours
- * @param { number } minutes
- * @returns { number } minutes
- * @example convertHoursMinutesToMinutes(2, 30) // Output: 150
- */
-export const convertHoursMinutesToMinutes = (hours: number, minutes: number): number => hours * 60 + minutes;
-
-/**
  * @description converts minutes to hours and minutes
  * @param { number } mins
  * @returns { number, number } hours and minutes
@@ -381,35 +334,6 @@ export const getReadTimeFromWordsCount = (wordsCount: number): number => {
   const wordsPerMinute = 200;
   const minutes = wordsCount / wordsPerMinute;
   return minutes * 60;
-};
-
-/**
- * @description generates an array of dates between the start and end dates
- * @param startDate
- * @param endDate
- * @returns
- */
-export const generateDateArray = (startDate: string | Date, endDate: string | Date) => {
-  // Convert the start and end dates to Date objects if they aren't already
-  const start = new Date(startDate);
-  // start.setDate(start.getDate() + 1);
-  const end = new Date(endDate);
-  end.setDate(end.getDate() + 2);
-
-  // Create an empty array to store the dates
-  const dateArray = [];
-
-  // Use a while loop to generate dates between the range
-  while (start <= end) {
-    // Push the current date (converted to ISO string for consistency)
-    dateArray.push({
-      date: new Date(start).toISOString().split("T")[0],
-    });
-    // Increment the date by 1 day (86400000 milliseconds)
-    start.setDate(start.getDate() + 1);
-  }
-
-  return dateArray;
 };
 
 /**
@@ -536,54 +460,6 @@ export const formatDateRange = (
   }
 
   return "";
-};
-
-// Duration Helpers
-/**
- * @returns {string} formatted duration in human readable format
- * @description Converts seconds to human readable duration format (e.g., "1 hr 20 min 5 sec" or "122.30 ms")
- * @param {number} seconds - The duration in seconds
- * @example formatDuration(3665) // "1 hr 1 min 5 sec"
- * @example formatDuration(125) // "2 min 5 sec"
- * @example formatDuration(45) // "45 sec"
- * @example formatDuration(0.1223094) // "122.31 ms"
- */
-export const formatDuration = (seconds: number | undefined | null): string => {
-  // Return "N/A" if seconds is not a valid number
-  if (seconds == null || typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) {
-    return "N/A";
-  }
-
-  // If less than 1 second, show in ms (2 decimal places)
-  if (seconds > 0 && seconds < 1) {
-    const ms = seconds * 1000;
-    return `${ms.toFixed(2)} ms`;
-  }
-
-  // Round to nearest second
-  const totalSeconds = Math.round(seconds);
-
-  // Calculate hours, minutes, and seconds
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const remainingSeconds = totalSeconds % 60;
-
-  // Build the formatted string
-  const parts: string[] = [];
-
-  if (hours > 0) {
-    parts.push(`${hours} hr`);
-  }
-
-  if (minutes > 0) {
-    parts.push(`${minutes} min`);
-  }
-
-  if (remainingSeconds > 0 || parts.length === 0) {
-    parts.push(`${remainingSeconds} sec`);
-  }
-
-  return parts.join(" ");
 };
 
 /**

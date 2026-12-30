@@ -18,6 +18,7 @@ export type TReturnType = {
   [EPageStoreType.PROJECT]: IProjectPageStore;
 };
 
+/** Docs of one kind, such as a project's: read, create and delete them. */
 export const usePageStore = <T extends EPageStoreType>(storeType: T): TReturnType[T] => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("usePageStore must be used within StoreProvider");

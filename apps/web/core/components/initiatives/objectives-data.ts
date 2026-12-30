@@ -41,6 +41,7 @@ export type TInitiative = {
 };
 export type TData = { initiatives: TInitiative[] };
 
+/** An epic as an objective lists it. */
 export const toLinkedEpic = (epic: TEpic): TLinkedEpic => ({
   id: epic.id,
   name: epic.name,
@@ -88,9 +89,12 @@ export const HEALTH_LABEL = Object.fromEntries(HEALTHS.map((health) => [health.k
   THealthKey,
   string
 >;
+/** How an objective is going, from its latest update. */
 export const healthOf = (initiative: TInitiative): THealthKey => initiative.latest_update?.health ?? "none";
 
+/** The share done, in whole percent. */
 export const percent = (done: number, total: number) => (total === 0 ? 0 : Math.round((done / total) * 100));
+/** How many of an objective's milestones are done. */
 export const milestonesDone = (initiative: TInitiative) => initiative.milestones.filter((m) => m.done === 1).length;
 
 /** The projects (Shortcut's teams) of an objective's epics. */

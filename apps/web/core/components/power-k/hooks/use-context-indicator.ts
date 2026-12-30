@@ -17,6 +17,7 @@ type TArgs = {
   activeContext: TPowerKContextType | null;
 };
 
+/** The name of what the command menu will act on. */
 export const useContextIndicator = (args: TArgs): string | null => {
   const { activeContext } = args;
   // navigation

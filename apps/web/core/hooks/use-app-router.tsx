@@ -7,4 +7,5 @@
 // router from n-progress-bar
 import { useRouter } from "next/navigation";
 
+/** Moves to another page. */
 export const useAppRouter = () => useRouter();

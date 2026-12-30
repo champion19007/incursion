@@ -11,6 +11,7 @@ import { useMember } from "./store/use-member";
 import { useModule } from "./store/use-module";
 import { useProjectState } from "./store/use-project-state";
 
+/** Loads what a project's work item form offers: states, members, labels, iterations, modules and estimates. */
 export const useProjectIssueProperties = () => {
   const { fetchProjectStates } = useProjectState();
   const {

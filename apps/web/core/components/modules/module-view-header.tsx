@@ -10,6 +10,7 @@ import { useParams } from "next/navigation";
 import { ListFilter } from "lucide-react";
 import { MODULE_VIEW_LAYOUTS } from "@plane/constants";
 // types
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { Tooltip } from "@plane/propel/tooltip";
 import type { TModuleFilters } from "@plane/types";
@@ -18,12 +19,9 @@ import { cn, calculateTotalFilters } from "@plane/utils";
 // components
 import { FiltersDropdown } from "@/components/issues/issue-layouts/filters";
 import { ModuleFiltersSelection, ModuleOrderByDropdown } from "@/components/modules/dropdowns";
-// constants
-// helpers
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 import { useModuleFilter } from "@/hooks/store/use-module-filter";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 import { LabelledControl, ToolbarSearch } from "@/components/common/labelled-control";
 import { PHONE_CHIP } from "@/components/common/phone-toolbar";
 import { useIsPhone } from "@/hooks/use-is-phone";

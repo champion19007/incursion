@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react-hooks/exhaustive-deps, react/memo-dependencies -- kept as it was; check the screen when changing what this depends on */
+
 import { useMemo } from "react";
 import { useTranslation } from "@plane/i18n";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
@@ -15,10 +17,8 @@ export type TLinkOperations = {
   update: (linkId: string, data: Partial<TProjectLink>) => Promise<void>;
   remove: (linkId: string) => Promise<void>;
 };
-export type TProjectLinkRoot = {
-  workspaceSlug: string;
-};
 
+/** Home's quick links: add, change and remove them. */
 export const useLinks = (workspaceSlug: string) => {
   // hooks
   const {

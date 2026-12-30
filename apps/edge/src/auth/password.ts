@@ -38,6 +38,7 @@ const derive = async (password: string, salt: string, iterations: number) => {
   return new Uint8Array(bits);
 };
 
+/** Compares two secrets without the time taken showing how much of them matched. */
 export const timingSafeEqual = (a: string, b: string) => {
   if (a.length !== b.length) return false;
   let difference = 0;
@@ -45,9 +46,11 @@ export const timingSafeEqual = (a: string, b: string) => {
   return difference === 0;
 };
 
+/** Whether a new password has an allowed length. */
 export const isAcceptablePassword = (password: string) =>
   password.length >= MIN_PASSWORD_LENGTH && password.length <= MAX_PASSWORD_LENGTH;
 
+/** The salted hash to store for a password. */
 export const hashPassword = async (password: string, iterations = DEFAULT_PBKDF2_ITERATIONS): Promise<string> => {
   const salt = randomSalt();
   let rounds = Math.min(iterations, MAX_PBKDF2_ITERATIONS);

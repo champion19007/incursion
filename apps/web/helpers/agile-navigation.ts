@@ -20,11 +20,13 @@ export const agileViewLabel = (view: (typeof agileViews)[number], t: (key: strin
   return text && text !== view.i18nKey ? text : view.name;
 };
 
+/** The planning view named in the address, or the backlog. */
 export function getAgileView(params: URLSearchParams): AgileView {
   if (params.has("wiki")) return "wiki";
   return agileViews.find((view) => view.id === params.get("view"))?.id ?? "backlog";
 }
 
+/** The address's query with another planning view chosen. */
 export function agileViewParams(params: URLSearchParams, view: AgileView): URLSearchParams {
   const next = new URLSearchParams(params);
   next.set("view", view);

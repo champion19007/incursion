@@ -32,6 +32,7 @@ export const getTimelineStore = (
   throw new Error(`Unknown timeline type: ${timelineType}`);
 };
 
+/** The timeline of one kind, such as work items or modules. */
 export const useTimeLineChart = (timelineType: TTimelineType): IBaseTimelineStore => {
   const context = useContext(StoreContext);
   if (!context) throw new Error("useTimeLineChart must be used within StoreProvider");
@@ -39,6 +40,7 @@ export const useTimeLineChart = (timelineType: TTimelineType): IBaseTimelineStor
   return getTimelineStore(context.timelineStore, timelineType);
 };
 
+/** The timeline this component is inside. */
 export const useTimeLineChartStore = (): IBaseTimelineStore => {
   const context = useContext(StoreContext);
   const timelineType = useTimeLineType();

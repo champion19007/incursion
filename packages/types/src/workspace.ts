@@ -4,10 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TPaginationInfo } from "./common";
-import type { ICycle } from "./cycle";
 import type { TUserPermissions } from "./enums";
-import type { TProjectMembership } from "./project";
 import type { IUser, IUserLite } from "./users";
 import type { TLoginMediums } from "./instance";
 import type { IWorkspaceViewProps } from "./view-props";
@@ -65,22 +62,6 @@ export interface IWorkspaceBulkInviteFormData {
   emails: { email: string; role: TUserPermissions }[];
 }
 
-export type Properties = {
-  assignee: boolean;
-  start_date: boolean;
-  due_date: boolean;
-  labels: boolean;
-  key: boolean;
-  priority: boolean;
-  state: boolean;
-  sub_issue_count: boolean;
-  link: boolean;
-  attachment_count: boolean;
-  estimate: boolean;
-  created_on: boolean;
-  updated_on: boolean;
-};
-
 export interface IWorkspaceMember {
   id: string;
   member: IUserLite;
@@ -109,11 +90,6 @@ export interface IWorkspaceMemberMe {
   view_props: IWorkspaceViewProps;
   workspace: string;
   draft_issue_count: number;
-}
-
-export interface ILastActiveWorkspaceDetails {
-  workspace_details: IWorkspace;
-  project_details?: TProjectMembership[];
 }
 
 export interface IWorkspaceDefaultSearchResult {
@@ -166,32 +142,6 @@ export interface IWorkspaceSearchResults {
   };
 }
 
-export interface IWorkspaceActiveCyclesResponse {
-  count: number;
-  extra_stats: null;
-  next_cursor: string;
-  next_page_results: boolean;
-  prev_cursor: string;
-  prev_page_results: boolean;
-  results: ICycle[];
-  total_pages: number;
-}
-
-export interface IWorkspaceProgressResponse {
-  completed_issues: number;
-  total_issues: number;
-  started_issues: number;
-  cancelled_issues: number;
-  unstarted_issues: number;
-}
-export interface IWorkspaceAnalyticsResponse {
-  completion_chart: Record<string, unknown>;
-}
-
-export type TWorkspacePaginationInfo = TPaginationInfo & {
-  results: IWorkspace[];
-};
-
 export interface IWorkspaceSidebarNavigationItem {
   key?: string;
   is_pinned: boolean;
@@ -200,19 +150,4 @@ export interface IWorkspaceSidebarNavigationItem {
 
 export interface IWorkspaceSidebarNavigation {
   [key: string]: IWorkspaceSidebarNavigationItem;
-}
-
-export enum EOnboardingSteps {
-  PROFILE_SETUP = "PROFILE_SETUP",
-  ROLE_SETUP = "ROLE_SETUP",
-  USE_CASE_SETUP = "USE_CASE_SETUP",
-  WORKSPACE_CREATE_OR_JOIN = "WORKSPACE_CREATE_OR_JOIN",
-  INVITE_MEMBERS = "INVITE_MEMBERS",
-}
-
-export type TOnboardingStep = EOnboardingSteps;
-
-export enum ECreateOrJoinWorkspaceViews {
-  WORKSPACE_CREATE = "WORKSPACE_CREATE",
-  WORKSPACE_JOIN = "WORKSPACE_JOIN",
 }

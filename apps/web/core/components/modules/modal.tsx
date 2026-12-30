@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { useForm } from "react-hook-form";
+import { usePlatformOS } from "@plane/hooks";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { IModule } from "@plane/types";
 import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
@@ -17,7 +18,6 @@ import { ModuleForm } from "@/components/modules";
 import { useModule } from "@/hooks/store/use-module";
 import { useProject } from "@/hooks/store/use-project";
 import useKeypress from "@/hooks/use-keypress";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type Props = {
   isOpen: boolean;

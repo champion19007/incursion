@@ -11,12 +11,11 @@ import { Clock } from "lucide-react";
 import { Popover, Transition } from "@headlessui/react";
 // plane imports
 import { NOTIFICATION_SNOOZE_OPTIONS } from "@plane/constants";
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { Tooltip } from "@plane/propel/tooltip";
 import { cn } from "@plane/utils";
-// hooks
-import { usePlatformOS } from "@/hooks/use-platform-os";
 // store
 import type { INotification } from "@/store/notifications/notification";
 // local imports

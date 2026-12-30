@@ -18,7 +18,7 @@ import {
   EUserPermissionsLevel,
   IS_FAVORITE_MENU_OPEN,
 } from "@plane/constants";
-import { useLocalStorage } from "@plane/hooks";
+import { useLocalStorage, usePlatformOS } from "@plane/hooks";
 import { WorkItemsIcon } from "@plane/propel/icons";
 import { TOAST_TYPE, setPromiseToast, setToast } from "@plane/propel/toast";
 import { Tooltip } from "@plane/propel/tooltip";
@@ -35,7 +35,6 @@ import { useMember } from "@/hooks/store/use-member";
 import { useModule } from "@/hooks/store/use-module";
 import { useUserPermissions } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type Props = {
   moduleId: string;
@@ -71,13 +70,12 @@ export const ModuleCardItem = observer(function ModuleCardItem(props: Props) {
     e.preventDefault();
     if (!workspaceSlug || !projectId) return;
 
-    const addToFavoritePromise = addModuleToFavorites(workspaceSlug.toString(), projectId.toString(), moduleId).then(
-      () => {
-        if (!storedValue) toggleFavoriteMenu(true);
-      }
-    );
+    const addToFavorites = async () => {
+      await addModuleToFavorites(workspaceSlug.toString(), projectId.toString(), moduleId);
+      if (!storedValue) toggleFavoriteMenu(true);
+    };
 
-    setPromiseToast(addToFavoritePromise, {
+    setPromiseToast(addToFavorites(), {
       loading: "Adding module to favorites...",
       success: {
         title: "Success!",
@@ -123,13 +121,13 @@ export const ModuleCardItem = observer(function ModuleCardItem(props: Props) {
     if (!workspaceSlug || !projectId) return;
 
     await updateModuleDetails(workspaceSlug.toString(), projectId.toString(), moduleId, payload)
-      .then(() => {
+      .then(() =>
         setToast({
           type: TOAST_TYPE.SUCCESS,
           title: "Success!",
           message: "Module updated successfully.",
-        });
-      })
+        })
+      )
       .catch((err) => {
         setToast({
           type: TOAST_TYPE.ERROR,
@@ -192,7 +190,7 @@ export const ModuleCardItem = observer(function ModuleCardItem(props: Props) {
               <Tooltip tooltipContent={moduleDetails.name} position="top" isMobile={isMobile}>
                 <span className="truncate text-14 font-medium">{moduleDetails.name}</span>
               </Tooltip>
-              <div className="flex items-center gap-2" onClick={handleEventPropagation}>
+              <div role="presentation" className="flex items-center gap-2" onClick={handleEventPropagation}>
                 {moduleStatus && (
                   <ModuleStatusDropdown
                     isDisabled={isDisabled}
@@ -223,7 +221,11 @@ export const ModuleCardItem = observer(function ModuleCardItem(props: Props) {
               )}
             </div>
             <LinearProgressIndicator size="lg" data={progressIndicatorData} />
-            <div className="flex items-center justify-between py-0.5" onClick={handleEventPropagation}>
+            <div
+              role="presentation"
+              className="flex items-center justify-between py-0.5"
+              onClick={handleEventPropagation}
+            >
               <DateRangeDropdown
                 buttonContainerClassName={`h-6 w-full flex ${isDisabled ? "cursor-not-allowed" : "cursor-pointer"} items-center gap-1.5 text-tertiary border-[0.5px] border-strong rounded-sm text-11`}
                 buttonVariant="transparent-with-text"

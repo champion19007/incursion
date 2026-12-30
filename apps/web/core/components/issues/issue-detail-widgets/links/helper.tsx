@@ -13,6 +13,7 @@ import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 // local imports
 import type { TLinkOperations } from "../../issue-detail/links";
 
+/** Adding, changing and removing a work item's links, with a message for each result. */
 export const useLinkOperations = (
   workspaceSlug: string,
   projectId: string,

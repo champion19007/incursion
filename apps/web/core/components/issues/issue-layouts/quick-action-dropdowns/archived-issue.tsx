@@ -9,11 +9,8 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // ui
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { EIssuesStoreType } from "@plane/types";
 import { ContextMenu, CustomMenu } from "@plane/ui";
 import { cn } from "@plane/utils";
-// hooks
-import { useIssues } from "@/hooks/store/use-issues";
 import { useUserPermissions } from "@/hooks/store/user";
 // local imports
 import { DeleteIssueModal } from "../../delete-issue-modal";
@@ -39,9 +36,7 @@ export const ArchivedIssueQuickActions = observer(function ArchivedIssueQuickAct
   // store hooks
   const { allowPermissions } = useUserPermissions();
 
-  const { issuesFilter } = useIssues(EIssuesStoreType.ARCHIVED);
   // derived values
-  const activeLayout = `${issuesFilter.issueFilters?.displayFilters?.layout} layout`;
   // auth
   const isEditingAllowed =
     allowPermissions([EUserPermissions.ADMIN, EUserPermissions.MEMBER], EUserPermissionsLevel.PROJECT) && !readOnly;
@@ -52,7 +47,6 @@ export const ArchivedIssueQuickActions = observer(function ArchivedIssueQuickAct
   const menuItemProps: MenuItemFactoryProps = {
     issue,
     workspaceSlug: workspaceSlug?.toString(),
-    activeLayout,
     isEditingAllowed,
     isDeletingAllowed: isEditingAllowed,
     isRestoringAllowed: !!isRestoringAllowed,

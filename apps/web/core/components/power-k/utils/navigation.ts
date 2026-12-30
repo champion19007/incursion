@@ -8,6 +8,7 @@ import { joinUrlPath } from "@plane/utils";
 // local imports
 import type { TPowerKContext } from "../core/types";
 
+/** Goes to a page inside the workspace. */
 export const handlePowerKNavigate = (context: TPowerKContext, routerSegments: (string | undefined)[]) => {
   const validRouterSegments = routerSegments.filter((segment) => segment !== undefined);
 

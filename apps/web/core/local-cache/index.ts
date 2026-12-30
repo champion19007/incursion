@@ -8,8 +8,6 @@ import { isEdgeBackend } from "@/edge/config";
 import type { IIssueCache } from "./types";
 import { createWorkerIssueCache } from "./worker-client";
 
-export type { IIssueCache, TCacheScope, TCachedIssue } from "./types";
-
 /** Set this localStorage key to "1" to turn the cache off in one browser (support/debugging). */
 export const ISSUE_CACHE_DISABLE_KEY = "qwertyqas:disable-issue-cache";
 

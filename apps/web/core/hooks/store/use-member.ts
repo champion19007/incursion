@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types;
 import type { IMemberRootStore } from "@/store/member";
 
+/** People: who is in the workspace, who is in each project, and their roles. */
 export const useMember = (): IMemberRootStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useMember must be used within StoreProvider");

@@ -7,6 +7,7 @@
 import type React from "react";
 import { useEffect } from "react";
 
+/** Calls back when someone clicks outside an element. */
 export const useOutsideClickDetector = (
   ref: React.RefObject<HTMLElement> | any,
   callback: () => void,

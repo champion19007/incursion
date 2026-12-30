@@ -4,8 +4,6 @@
  * See the LICENSE file for details.
  */
 
-export const THEMES = ["light", "dark", "light-contrast", "dark-contrast", "custom"];
-
 export interface I_THEME_OPTION {
   key: string;
   value: string;

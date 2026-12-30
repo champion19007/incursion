@@ -1,8 +1,5 @@
 {
   "power_k": {
-    "actions_commands": {
-      "bulk_delete_work_items": "Arbeitselemente massenweise löschen"
-    },
     "contextual_actions": {
       "work_item": {
         "title": "Arbeitselement-Aktionen",
@@ -72,8 +69,7 @@
       "create_cycle": "Neuer Zyklus",
       "create_module": "Neues Modul",
       "create_project": "Neues Projekt",
-      "create_workspace": "Neuer Arbeitsbereich",
-      "create_project_automation": "Neue Automatisierung"
+      "create_workspace": "Neuer Arbeitsbereich"
     },
     "navigation_actions": {
       "open_workspace": "Arbeitsbereich öffnen",
@@ -103,9 +99,7 @@
       "nav_project_intake": "Zum Intake",
       "nav_project_archives": "Zu Projektarchiven",
       "open_project_setting": "Projekteinstellung öffnen",
-      "nav_project_settings": "Zu Projekteinstellungen",
-      "nav_workspace_active_cycle": "Zu allen aktiven Zyklen",
-      "nav_project_overview": "Zur Projektübersicht"
+      "nav_project_settings": "Zu Projekteinstellungen"
     },
     "account_actions": {
       "sign_out": "Abmelden",
@@ -125,7 +119,6 @@
       "update_language": "Sprache der Benutzeroberfläche ändern",
       "toast": {
         "theme": {
-          "success": "Erscheinungsbild erfolgreich aktualisiert.",
           "error": "Erscheinungsbild konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut."
         },
         "timezone": {
@@ -140,9 +133,7 @@
     },
     "help_actions": {
       "open_keyboard_shortcuts": "Tastenkombinationen öffnen",
-      "join_forum": "Forum beitreten",
-      "report_bug": "Fehler melden",
-      "chat_with_us": "Chat mit uns"
+      "report_bug": "Fehler melden"
     },
     "page_placeholders": {
       "default": "Befehl eingeben oder suchen",
@@ -168,15 +159,12 @@
       "update_language": "Sprache ändern"
     },
     "search_menu": {
-      "no_results": "Keine Ergebnisse gefunden",
-      "clear_search": "Suche löschen",
-      "go_to_advanced_search": "Zur erweiterten Suche"
+      "clear_search": "Suche löschen"
     },
     "footer": {
       "workspace_level": "Arbeitsbereich-Ebene"
     },
     "group_titles": {
-      "actions": "Aktionen",
       "contextual": "Kontextbezogen",
       "navigation": "Navigieren",
       "create": "Erstellen",

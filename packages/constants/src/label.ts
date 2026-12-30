@@ -17,6 +17,7 @@ export const LABEL_COLOR_OPTIONS = [
   "#9900EF",
 ];
 
+/** A color for a new label. */
 export const getRandomLabelColor = () => {
   const randomIndex = Math.floor(Math.random() * LABEL_COLOR_OPTIONS.length);
   return LABEL_COLOR_OPTIONS[randomIndex];

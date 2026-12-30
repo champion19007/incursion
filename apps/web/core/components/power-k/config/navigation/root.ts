@@ -10,6 +10,7 @@ import type { TPowerKCommandConfig } from "@/components/power-k/core/types";
 import type { TPowerKNavigationCommandKeys } from "./commands";
 import { usePowerKNavigationCommandsRecord } from "./commands";
 
+/** The "go to" commands. */
 export const usePowerKNavigationCommands = (): TPowerKCommandConfig[] => {
   const optionsList: Record<TPowerKNavigationCommandKeys, TPowerKCommandConfig> = usePowerKNavigationCommandsRecord();
 

@@ -4,16 +4,12 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/exhaustive-effect-dependencies, react/refs -- kept as it was; check the screen when changing what this depends on */
+
 import type { RefObject } from "react";
 import { useEffect } from "react";
 
-export type UseIntersectionObserverProps = {
-  containerRef: RefObject<HTMLDivElement | null> | undefined;
-  elementRef: HTMLElement | null;
-  callback: () => void;
-  rootMargin?: string;
-};
-
+/** Calls back when an element scrolls into view, to load the next page of a list. */
 export const useIntersectionObserver = (
   containerRef: RefObject<HTMLDivElement | null>,
   elementRef: HTMLElement | null,
@@ -25,7 +21,7 @@ export const useIntersectionObserver = (
       const observer = new IntersectionObserver(
         (entries) => {
           if (entries[entries.length - 1].isIntersecting) {
-            callback && callback();
+            callback?.();
           }
         },
         {

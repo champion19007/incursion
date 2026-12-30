@@ -6,7 +6,6 @@
       "mark_all_as_read": "Označit vše jako přečtené",
       "mark_read": "Označit jako přečtené",
       "mark_unread": "Označit jako nepřečtené",
-      "refresh": "Obnovit",
       "filters": "Filtry schránky",
       "show_unread": "Zobrazit nepřečtené",
       "show_snoozed": "Zobrazit odložené",
@@ -23,19 +22,6 @@
       "unarchived": "Zrušena archivace",
       "snoozed": "Odloženo",
       "unsnoozed": "Zrušeno odložení"
-    },
-    "empty_state": {
-      "detail": {
-        "title": "Vyberte pro podrobnosti."
-      },
-      "all": {
-        "title": "Žádné přiřazené položky",
-        "description": "Zobrazí se zde aktualizace přiřazených položek."
-      },
-      "mentions": {
-        "title": "Žádné zmínky",
-        "description": "Zobrazí se zde zmínky o vás."
-      }
     },
     "tabs": {
       "all": "Vše",

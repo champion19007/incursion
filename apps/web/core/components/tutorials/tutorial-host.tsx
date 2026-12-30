@@ -11,7 +11,6 @@ import { EIssuesStoreType } from "@plane/types";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useIssues } from "@/hooks/store/use-issues";
-import { useModule } from "@/hooks/store/use-module";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
@@ -40,6 +39,18 @@ const visibleTarget = (target?: string) => {
   });
 };
 
+/** The layout switch on screen, which phones and project types without that layout do not have. */
+const layoutButton = (layout: string) => visibleTarget(`layout-${layout}`);
+const showLayout = (layout?: string) => {
+  const button = layout && layoutButton(layout);
+  if (button && button.getAttribute("aria-pressed") !== "true") button.click();
+};
+const currentLayout = () =>
+  document.querySelector<HTMLElement>('[data-tour^="layout-"][aria-pressed="true"]')?.dataset.tour?.slice(7);
+
+/** An opening is still playing over the app (startup-intro.tsx, workspace-intro.tsx). */
+const isOpening = () => document.querySelector(".qq-intro, .wi") !== null;
+
 const footerButton = (label: string, className: string, onClick: () => void) => {
   const button = document.createElement("button");
   button.type = "button";
@@ -61,12 +72,11 @@ export const TutorialHost = observer(function TutorialHost() {
   const router = useAppRouter();
   const { data: user } = useUser();
   const userId = user?.id;
-  const { createProject, joinedProjectIds, getPartialProjectById } = useProject();
+  const { createProject, joinedProjectIds, getPartialProjectById, fetchStatus } = useProject();
   const {
     issues: { createIssue },
   } = useIssues(EIssuesStoreType.PROJECT);
   const { createCycle } = useCycle();
-  const { createModule } = useModule();
   const running = useRef(false);
   const activeTour = useRef<ReturnType<typeof driver> | null>(null);
   // The answer to "Have you used a tool like this before?", read once the person is known.
@@ -86,7 +96,6 @@ export const TutorialHost = observer(function TutorialHost() {
         createProject: (data) => createProject(slug, data),
         createWorkItem: (id, data) => createIssue(slug, id, data),
         createCycle: (id, data) => createCycle(slug, id, data),
-        createModule: (id, data) => createModule(slug, id, data),
       });
       setToast({
         type: TOAST_TYPE.SUCCESS,
@@ -97,16 +106,20 @@ export const TutorialHost = observer(function TutorialHost() {
     } catch {
       setToast({ type: TOAST_TYPE.ERROR, title: "Could not create the practice project", message: "Try again." });
     }
-  }, [slug, joinedProjectIds, getPartialProjectById, createProject, createIssue, createCycle, createModule, router]);
+  }, [slug, joinedProjectIds, getPartialProjectById, createProject, createIssue, createCycle, router]);
 
   const run = useCallback(
     (tour: TTour) => {
       if (!userId || running.current) return;
       running.current = true;
-      const last = tour.steps.length - 1;
+      const steps = tour.steps.filter(
+        (step) => (!step.onlyIfShown || visibleTarget(step.target)) && (!step.layout || layoutButton(step.layout))
+      );
+      const last = steps.length - 1;
+      const startLayout = currentLayout();
       const tourDriver = driver({
         popoverClass: "qq-tour",
-        showProgress: tour.steps.length > 1,
+        showProgress: steps.length > 1,
         progressText: "{{current}} of {{total}}",
         nextBtnText: "Next",
         prevBtnText: "Back",
@@ -116,8 +129,9 @@ export const TutorialHost = observer(function TutorialHost() {
         overlayClickBehavior: "nextStep",
         stagePadding: 6,
         stageRadius: 10,
-        steps: tour.steps.map((step, index) => ({
+        steps: steps.map((step, index) => ({
           element: () => visibleTarget(step.target) as Element,
+          onHighlightStarted: () => showLayout(step.layout),
           // No Back on the first step: there is nothing before it.
           popover: {
             title: step.title,
@@ -149,6 +163,7 @@ export const TutorialHost = observer(function TutorialHost() {
         },
         onDestroyed: () => {
           markTourDone(userId, tour.id);
+          if (steps.some((step) => step.layout)) showLayout(startLayout);
           running.current = false;
           activeTour.current = null;
         },
@@ -161,15 +176,22 @@ export const TutorialHost = observer(function TutorialHost() {
 
   // First visit to a page with a tour: start it once the page has drawn. Not in automated browsers
   // (Playwright, Selenium set navigator.webdriver): the overlay would block every scripted click.
-  // Not before the workspace has a project either: the tours point at things a project fills in.
+  // Before the workspace has a project only the welcome tour runs: the others point at things a project fills in.
   const hasProject = joinedProjectIds.length > 0;
+  // Until the projects are known, Home cannot say whether it shows its panels or the project setup.
+  const isLoaded = Boolean(fetchStatus);
   useEffect(() => {
-    if (!userId || !slug || !hasProject || !experience || navigator.webdriver) return;
+    if (!userId || !slug || !experience || !isLoaded || navigator.webdriver) return;
     const tour = tourForPath(workspacePath(pathname, slug));
-    if (!tour || !shouldAutoStart(readProgress(userId), tour.id)) return;
-    const timer = window.setTimeout(() => run(tour), 1200);
+    if (!tour || (!hasProject && tour.id !== "welcome")) return;
+    if (!shouldAutoStart(readProgress(userId), tour.id)) return;
+    const start = () => {
+      if (isOpening()) timer = window.setTimeout(start, 500);
+      else run(tour);
+    };
+    let timer = window.setTimeout(start, 1200);
     return () => window.clearTimeout(timer);
-  }, [pathname, slug, userId, hasProject, experience, run]);
+  }, [pathname, slug, userId, isLoaded, hasProject, experience, run]);
 
   // A tour belongs to its page: leaving the page ends it (and counts as seen), so its popup does not
   // float over the next one.

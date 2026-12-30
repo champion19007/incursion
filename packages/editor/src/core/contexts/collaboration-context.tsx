@@ -29,6 +29,7 @@ export function CollaborationProvider({ fallback = null, children, ...args }: Co
   return <CollabContext.Provider value={setup}>{children}</CollabContext.Provider>;
 }
 
+/** The live connection of the open doc. */
 export function useCollaboration(): TCollabValue {
   const ctx = useContext(CollabContext);
   if (!ctx) {

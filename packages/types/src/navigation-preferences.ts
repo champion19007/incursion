@@ -6,24 +6,12 @@
 
 export type TPersonalNavigationItemKey = "your_work" | "drafts";
 
-export interface TPersonalNavigationItem {
-  key: TPersonalNavigationItemKey;
-  labelTranslationKey: string;
-  enabled: boolean;
-}
-
 export interface TPersonalNavigationItemState {
   enabled: boolean;
   sort_order: number;
 }
 
 export type TProjectNavigationMode = "ACCORDION" | "TABBED";
-
-export interface TProjectDisplaySettings {
-  navigationMode: TProjectNavigationMode;
-  showLimitedProjects: boolean;
-  limitedProjectsCount: number;
-}
 
 export interface TPersonalNavigationPreferences {
   items: Record<TPersonalNavigationItemKey, TPersonalNavigationItemState>;
@@ -42,12 +30,6 @@ export interface TWorkspaceNavigationItemState {
 
 export interface TWorkspaceNavigationPreferences {
   items: Record<string, TWorkspaceNavigationItemState>;
-}
-
-export interface TNavigationPreferences {
-  personal: TPersonalNavigationPreferences;
-  workspace: TWorkspaceNavigationPreferences;
-  projects: TProjectNavigationPreferences;
 }
 
 export const DEFAULT_PERSONAL_PREFERENCES: TPersonalNavigationPreferences = {

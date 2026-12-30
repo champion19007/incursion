@@ -9,6 +9,7 @@ import { useContext } from "react";
 import { StoreContext } from "@/lib/store-context";
 import type { IUserPermissionStore } from "@/store/user/base-permissions.store";
 
+/** What this person may do in the workspace and its projects. */
 export const useUserPermissions = (): IUserPermissionStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useUserPermissions must be used within StoreProvider");

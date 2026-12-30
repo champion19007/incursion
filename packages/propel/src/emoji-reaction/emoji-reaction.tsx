@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/no-array-index-key, react/no-object-type-as-default-prop -- kept as it was; check the screen when changing what this depends on */
+
 import * as React from "react";
 import { AnimatedCounter } from "../animated-counter";
 import { stringToEmoji } from "../emoji-icon-picker";
@@ -56,7 +58,9 @@ const EmojiReaction = React.forwardRef(function EmojiReaction(
   }: EmojiReactionProps,
   ref: React.ForwardedRef<HTMLButtonElement>
 ) {
-  const handleClick = () => {
+  const handleClick = (event: React.MouseEvent) => {
+    // The reactions sit inside the button that opens the emoji list; keep it closed.
+    event.stopPropagation();
     onReactionClick?.(emoji);
   };
 
@@ -154,4 +158,4 @@ EmojiReaction.displayName = "EmojiReaction";
 EmojiReactionButton.displayName = "EmojiReactionButton";
 EmojiReactionGroup.displayName = "EmojiReactionGroup";
 
-export { EmojiReaction, EmojiReactionButton, EmojiReactionGroup };
+export { EmojiReactionButton, EmojiReactionGroup };

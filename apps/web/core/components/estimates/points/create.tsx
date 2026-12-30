@@ -20,7 +20,6 @@ import { EstimateInputRoot } from "@/components/estimates/inputs/root";
 // helpers
 // hooks
 import { useEstimate } from "@/hooks/store/estimates/use-estimate";
-// plane web constants
 
 type TEstimatePointCreate = {
   workspaceSlug: string;
@@ -57,13 +56,13 @@ export const EstimatePointCreate = observer(function EstimatePointCreate(props: 
   const [loader, setLoader] = useState(false);
 
   const handleSuccess = (value: string) => {
-    handleEstimatePointValue && handleEstimatePointValue(value);
+    handleEstimatePointValue?.(value);
     setEstimateInputValue("");
     closeCallBack();
   };
 
   const handleClose = () => {
-    handleEstimatePointError && handleEstimatePointError(estimateInputValue, undefined, "delete");
+    handleEstimatePointError?.(estimateInputValue, undefined, "delete");
     setEstimateInputValue("");
     closeCallBack();
   };
@@ -71,7 +70,7 @@ export const EstimatePointCreate = observer(function EstimatePointCreate(props: 
   const handleEstimateInputValue = (value: string) => {
     if (value.length <= MAX_ESTIMATE_POINT_INPUT_LENGTH) {
       setEstimateInputValue(value);
-      if (handleEstimatePointError) handleEstimatePointError(value, undefined);
+      handleEstimatePointError?.(value, undefined);
     }
   };
 
@@ -80,7 +79,7 @@ export const EstimatePointCreate = observer(function EstimatePointCreate(props: 
 
     if (!workspaceSlug || !projectId) return;
 
-    if (handleEstimatePointError) handleEstimatePointError(estimateInputValue, undefined, "delete");
+    handleEstimatePointError?.(estimateInputValue, undefined, "delete");
 
     if (estimateInputValue) {
       const currentEstimateType: EEstimateSystem | undefined = estimateType;
@@ -97,8 +96,7 @@ export const EstimatePointCreate = observer(function EstimatePointCreate(props: 
         if (currentEstimateType && [EEstimateSystem.TIME, EEstimateSystem.POINTS].includes(currentEstimateType)) {
           if (estimateInputValue && !isNaN(Number(estimateInputValue))) {
             if (Number(estimateInputValue) <= 0) {
-              if (handleEstimatePointError)
-                handleEstimatePointError(estimateInputValue, t("project_settings.estimates.validation.min_length"));
+              handleEstimatePointError?.(estimateInputValue, t("project_settings.estimates.validation.min_length"));
               return;
             } else {
               isEstimateValid = true;
@@ -122,7 +120,7 @@ export const EstimatePointCreate = observer(function EstimatePointCreate(props: 
               await creteEstimatePoint(workspaceSlug, projectId, payload);
 
               setLoader(false);
-              handleEstimatePointError && handleEstimatePointError(estimateInputValue, undefined, "delete");
+              handleEstimatePointError?.(estimateInputValue, undefined, "delete");
               setToast({
                 type: TOAST_TYPE.SUCCESS,
                 title: t("project_settings.estimates.toasts.created.success.title"),
@@ -131,11 +129,10 @@ export const EstimatePointCreate = observer(function EstimatePointCreate(props: 
               handleClose();
             } catch {
               setLoader(false);
-              handleEstimatePointError &&
-                handleEstimatePointError(
-                  estimateInputValue,
-                  t("project_settings.estimates.validation.unable_to_process")
-                );
+              handleEstimatePointError?.(
+                estimateInputValue,
+                t("project_settings.estimates.validation.unable_to_process")
+              );
               setToast({
                 type: TOAST_TYPE.ERROR,
                 title: t("project_settings.estimates.toasts.created.error.title"),
@@ -150,20 +147,15 @@ export const EstimatePointCreate = observer(function EstimatePointCreate(props: 
           }
         } else {
           setLoader(false);
-          handleEstimatePointError &&
-            handleEstimatePointError(
-              estimateInputValue,
-              [EEstimateSystem.POINTS, EEstimateSystem.TIME].includes(estimateType)
-                ? t("project_settings.estimates.validation.numeric")
-                : t("project_settings.estimates.validation.character")
-            );
+          handleEstimatePointError?.(
+            estimateInputValue,
+            [EEstimateSystem.POINTS, EEstimateSystem.TIME].includes(estimateType)
+              ? t("project_settings.estimates.validation.numeric")
+              : t("project_settings.estimates.validation.character")
+          );
         }
-      } else
-        handleEstimatePointError &&
-          handleEstimatePointError(estimateInputValue, t("project_settings.estimates.validation.already_exists"));
-    } else
-      handleEstimatePointError &&
-        handleEstimatePointError(estimateInputValue, t("project_settings.estimates.validation.empty"));
+      } else handleEstimatePointError?.(estimateInputValue, t("project_settings.estimates.validation.already_exists"));
+    } else handleEstimatePointError?.(estimateInputValue, t("project_settings.estimates.validation.empty"));
   };
 
   return (

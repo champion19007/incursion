@@ -7,7 +7,6 @@
 // types
 import { API_BASE_URL } from "@plane/constants";
 import type { TDocumentPayload, TPage } from "@plane/types";
-// helpers
 // services
 import { APIService } from "@/services/api.service";
 import { FileUploadService } from "@/services/file-upload.service";
@@ -89,14 +88,6 @@ export class ProjectPageService extends APIService {
       });
   }
 
-  async fetchFavorites(workspaceSlug: string, projectId: string): Promise<TPage[]> {
-    return this.get(`/api/workspaces/${workspaceSlug}/projects/${projectId}/favorite-pages/`)
-      .then((response) => response?.data)
-      .catch((error) => {
-        throw error?.response?.data;
-      });
-  }
-
   async addToFavorites(workspaceSlug: string, projectId: string, pageId: string): Promise<void> {
     const path = projectId
       ? `/api/workspaces/${workspaceSlug}/projects/${projectId}/favorite-pages/${pageId}/`
@@ -113,14 +104,6 @@ export class ProjectPageService extends APIService {
       ? `/api/workspaces/${workspaceSlug}/projects/${projectId}/favorite-pages/${pageId}/`
       : `/api/workspaces/${workspaceSlug}/favorite-pages/${pageId}/`;
     return this.delete(path)
-      .then((response) => response?.data)
-      .catch((error) => {
-        throw error?.response?.data;
-      });
-  }
-
-  async fetchArchived(workspaceSlug: string, projectId: string): Promise<TPage[]> {
-    return this.get(`/api/workspaces/${workspaceSlug}/projects/${projectId}/archived-pages/`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

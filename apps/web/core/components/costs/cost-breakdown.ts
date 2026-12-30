@@ -5,6 +5,7 @@ import type { ProjectExpense } from "@/services/costs.service";
 
 /** Amounts arrive as decimal strings ("12.50"); add them as whole cents so totals stay exact. */
 export const toCents = (value: string) => Math.round(Number(value) * 100) || 0;
+/** Cents as an amount: 1250 is "12.50". */
 export const fromCents = (cents: number) => (cents / 100).toFixed(2);
 
 export type TCostRow = { label: string; cents: number };

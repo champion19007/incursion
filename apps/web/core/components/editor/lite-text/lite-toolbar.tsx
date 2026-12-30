@@ -27,5 +27,3 @@ export function LiteToolbar({ onSubmit, isSubmitting, isEmpty }: LiteToolbarProp
     </div>
   );
 }
-
-export type { LiteToolbarProps };

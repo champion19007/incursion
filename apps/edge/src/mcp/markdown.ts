@@ -12,6 +12,7 @@ import * as Y from "yjs";
 // images stay as text: the page writer below does not build them.
 const md = new MarkdownIt({ html: false }).disable(["table", "image"]);
 
+/** Markdown from an app or the AI, as the HTML the editor stores. */
 export const markdownToHtml = (text: string) => md.render(text).trim() || "<p></p>";
 
 /** Markdown as HTML; text that already starts with a tag is kept as it is. */

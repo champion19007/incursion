@@ -46,9 +46,7 @@ export interface IIssueRelationStore extends IIssueRelationStoreActions {
     issueId: string,
     ISSUE_RELATION_OPTIONS: { [key in TIssueRelationTypes]?: TRelationObject }
   ) => number;
-  getRelationByIssueIdRelationType: (issueId: string, relationType: TIssueRelationTypes) => string[] | undefined;
   extractRelationsFromIssues: (issues: TIssue[]) => void;
-  createCurrentRelation: (issueId: string, relationType: TIssueRelationTypes, relatedIssueId: string) => Promise<void>;
 }
 
 export class IssueRelationStore implements IIssueRelationStore {
@@ -68,7 +66,6 @@ export class IssueRelationStore implements IIssueRelationStore {
       // actions
       fetchRelations: action,
       createRelation: action,
-      createCurrentRelation: action,
       removeRelation: action,
       extractRelationsFromIssues: action,
     });
@@ -102,11 +99,6 @@ export class IssueRelationStore implements IIssueRelationStore {
       return issueRelationKeys.reduce((acc, curr) => acc + (issueRelations?.[curr]?.length ?? 0), 0);
     }
   );
-
-  getRelationByIssueIdRelationType = (issueId: string, relationType: TIssueRelationTypes) => {
-    if (!issueId || !relationType) return undefined;
-    return this.relationMap?.[issueId]?.[relationType] ?? undefined;
-  };
 
   // actions
   fetchRelations = async (workspaceSlug: string, projectId: string, issueId: string) => {
@@ -164,61 +156,6 @@ export class IssueRelationStore implements IIssueRelationStore {
     // fetching activity
     this.rootIssueDetailStore.activity.fetchActivities(workspaceSlug, projectId, issueId);
     return response;
-  };
-
-  /**
-   * create Relation in current project optimistically
-   * @param issueId
-   * @param relationType
-   * @param relatedIssueId
-   * @returns
-   */
-  createCurrentRelation = async (issueId: string, relationType: TIssueRelationTypes, relatedIssueId: string) => {
-    const workspaceSlug = this.rootIssueDetailStore.rootIssueStore.workspaceSlug;
-    const projectId = this.rootIssueDetailStore.issue.getIssueById(issueId)?.project_id;
-
-    if (!workspaceSlug || !projectId) return;
-
-    const reverseRelatedType = REVERSE_RELATIONS[relationType];
-
-    const issuesOfRelation = get(this.relationMap, [issueId, relationType]);
-    const issuesOfRelated = get(this.relationMap, [relatedIssueId, reverseRelatedType]);
-
-    try {
-      // update relations before API call
-      runInAction(() => {
-        if (!issuesOfRelation) {
-          set(this.relationMap, [issueId, relationType], [relatedIssueId]);
-        } else {
-          set(this.relationMap, [issueId, relationType], uniq([...issuesOfRelation, relatedIssueId]));
-        }
-
-        if (!issuesOfRelated) {
-          set(this.relationMap, [relatedIssueId, reverseRelatedType], [issueId]);
-        } else {
-          set(this.relationMap, [relatedIssueId, reverseRelatedType], uniq([...issuesOfRelated, issueId]));
-        }
-      });
-
-      // perform API call
-      await this.issueRelationService.createIssueRelations(workspaceSlug, projectId, issueId, {
-        relation_type: relationType,
-        issues: [relatedIssueId],
-      });
-    } catch (e) {
-      // Revert back store changes if API fails
-      runInAction(() => {
-        if (issuesOfRelation) {
-          set(this.relationMap, [issueId, relationType], issuesOfRelation);
-        }
-
-        if (issuesOfRelated) {
-          set(this.relationMap, [relatedIssueId, reverseRelatedType], issuesOfRelated);
-        }
-      });
-
-      throw e;
-    }
   };
 
   removeRelation = async (

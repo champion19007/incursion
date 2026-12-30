@@ -124,6 +124,7 @@ export const mergeActivity = <T extends TActivityEntry>(...lists: T[][]) => {
   return [...byId.values()].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
 };
 
+/** The part of Home's activity that a tab shows. */
 export const filterActivity = <T extends TActivityEntry>(entries: T[], tab: TActivityTab) =>
   entries.filter((entry) =>
     tab === "mentions"

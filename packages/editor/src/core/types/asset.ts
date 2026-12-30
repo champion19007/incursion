@@ -6,7 +6,6 @@
 
 // constants
 import type { CORE_EXTENSIONS } from "@/constants/extension";
-import type { TAdditionalEditorAsset } from "@/ce/types/asset";
 
 export type TEditorImageAsset = {
   href: string;
@@ -16,4 +15,4 @@ export type TEditorImageAsset = {
   type: CORE_EXTENSIONS.IMAGE | CORE_EXTENSIONS.CUSTOM_IMAGE;
 };
 
-export type TEditorAsset = TEditorImageAsset | TAdditionalEditorAsset;
+export type TEditorAsset = TEditorImageAsset;

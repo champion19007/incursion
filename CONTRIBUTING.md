@@ -165,8 +165,6 @@ Before submitting your contribution, please ensure the following:
 - Ensure dynamic values (e.g., `{name}`) are correctly interpolated.
 - Double-check that nested key access paths are accurate.
 
-Happy translating! 🌍✨
-
 ## Questions
 
 Open an [issue](https://github.com/champion19007/incursion/issues) and ask.

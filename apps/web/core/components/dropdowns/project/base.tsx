@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable jsx-a11y/no-static-element-interactions -- ComboDropDown is a combobox and sets its own role */
+
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { observer } from "mobx-react";
@@ -18,7 +20,6 @@ import { cn, sortBySelectedFirst } from "@plane/utils";
 // components
 // hooks
 import { useDropdown } from "@/hooks/use-dropdown";
-// plane web imports
 import type { TProject } from "@plane/types";
 // local imports
 import { DropdownButton } from "../buttons";
@@ -139,7 +140,7 @@ export const ProjectDropdownBase = observer(function ProjectDropdownBase(props: 
     if (!multiple) handleClose();
   };
 
-  const getDisplayName = (value: string | string[] | null, placeholder: string = "") => {
+  const getDisplayName = () => {
     if (Array.isArray(value)) {
       const firstProject = getProjectById(value[0]);
       return value.length ? (value.length === 1 ? firstProject?.name : `${value.length} projects`) : placeholder;
@@ -148,7 +149,7 @@ export const ProjectDropdownBase = observer(function ProjectDropdownBase(props: 
     }
   };
 
-  const getProjectIcon = (value: string | string[] | null) => {
+  const getProjectIcon = () => {
     const renderIcon = (logoProps: TProject["logo_props"]) => (
       <span className="grid h-4 w-4 flex-shrink-0 place-items-center">
         <Logo logo={logoProps} size={14} />
@@ -210,9 +211,9 @@ export const ProjectDropdownBase = observer(function ProjectDropdownBase(props: 
             variant={buttonVariant}
             renderToolTipByDefault={renderByDefault}
           >
-            {!hideIcon && getProjectIcon(value)}
+            {!hideIcon && getProjectIcon()}
             {BUTTON_VARIANTS_WITH_TEXT.includes(buttonVariant) && (
-              <span className="max-w-40 truncate">{getDisplayName(value, placeholder)}</span>
+              <span className="max-w-40 truncate">{getDisplayName()}</span>
             )}
             {dropdownArrow && (
               <ChevronDownIcon className={cn("h-2.5 w-2.5 flex-shrink-0", dropdownArrowClassName)} aria-hidden="true" />

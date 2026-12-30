@@ -52,13 +52,6 @@ export interface IUser extends IUserLite {
   theme: IUserTheme;
 }
 
-export interface IUserAccount {
-  provider_account_id: string;
-  provider: string;
-  created_at: Date;
-  updated_at: Date;
-}
-
 export type TUserProfile = {
   id: string | undefined;
   user: string | undefined;
@@ -109,15 +102,6 @@ export interface IUserTheme {
   darkPalette?: boolean | undefined;
 }
 
-export interface IUserMemberLite extends IUserLite {
-  email?: string;
-}
-
-export interface IUserActivity {
-  created_date: string;
-  activity_count: number;
-}
-
 export interface IUserPriorityDistribution {
   priority: TIssuePriorities;
   priority_count: number;
@@ -139,12 +123,6 @@ export interface IUserActivityResponse {
   total_pages: number;
   total_results: number;
 }
-
-export type UserAuth = {
-  isMember: boolean;
-  isOwner: boolean;
-  isGuest: boolean;
-};
 
 export type TOnboardingSteps = {
   profile_complete: boolean;
@@ -190,13 +168,6 @@ export interface IUserEmailNotificationSettings {
 }
 
 export type TProfileViews = "assigned" | "created" | "subscribed" | "voted";
-
-export type TPublicMember = {
-  id: string;
-  member: string;
-  member__display_name: string;
-  member__avatar: string;
-};
 
 // export interface ICurrentUser {
 //   id: readonly string;

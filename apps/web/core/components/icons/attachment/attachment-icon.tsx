@@ -24,6 +24,7 @@ import {
   ZipIcon,
 } from "@/components/icons/attachment";
 
+/** The icon for a kind of file. */
 export const getFileIcon = (fileType: string, size: number = 28) => {
   switch (fileType) {
     case "pdf":

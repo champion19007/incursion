@@ -50,6 +50,7 @@ const columnsOf = (sql: SqlStorage, table: string): string[] =>
     .toArray()
     .map((row) => row.name);
 
+/** How many rows each table has, to compare a backup with its restore. */
 export const countRows = (sql: SqlStorage): Record<string, number> =>
   Object.fromEntries(
     backupTables(sql).map((table) => [
@@ -73,6 +74,7 @@ const decodeValue = (value: unknown) => {
   return value;
 };
 
+/** Every table of a database as one backup; `filter` can leave rows out. */
 export const exportDatabase = (
   sql: SqlStorage,
   meta: { kind: TBackupKind; id: string; schemaVersion: number; now?: Date },
@@ -140,9 +142,11 @@ export const countMismatches = (expected: Record<string, number>, actual: Record
 const pipe = async (bytes: BufferSource, transform: CompressionStream | DecompressionStream) =>
   new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(transform)).arrayBuffer());
 
+/** A backup as compressed bytes. */
 export const encodeBackup = (backup: TBackup) =>
   pipe(new TextEncoder().encode(JSON.stringify(backup)), new CompressionStream("gzip"));
 
+/** Reads compressed bytes back, refusing anything that is not a backup in this format. */
 export const decodeBackup = async (bytes: ArrayBuffer | Uint8Array): Promise<TBackup> => {
   const parsed = JSON.parse(new TextDecoder().decode(await pipe(bytes, new DecompressionStream("gzip")))) as TBackup;
   if (parsed?.format !== BACKUP_FORMAT || typeof parsed.tables !== "object")
@@ -150,10 +154,13 @@ export const decodeBackup = async (bytes: ArrayBuffer | Uint8Array): Promise<TBa
   return parsed;
 };
 
+/** The date in UTC, as 2026-01-31. */
 export const utcDay = (date: Date) => date.toISOString().slice(0, 10);
 
+/** Where a workspace's backup for one day is stored. */
 export const workspaceBackupKey = (workspaceId: string, day: string) =>
   `backups/workspaces/${workspaceId}/${day}.json.gz`;
+/** Where the accounts' backup for one day is stored. */
 export const authBackupKey = (day: string) => `backups/auth/${day}.json.gz`;
 /** A project export, downloadable at /api/exports/<workspace>/<token> for EXPORT_DAYS. */
 export const exportKey = (workspaceId: string, token: string) => `exports/${workspaceId}/${token}.json.gz`;
@@ -178,6 +185,7 @@ export const storeBackup = async (
   return { key, bytes: body.byteLength, counts: backup.counts };
 };
 
+/** A stored backup, or null when there is none. */
 export const loadBackup = async (bucket: R2Bucket, key: string): Promise<TBackup | null> => {
   const object = await bucket.get(key);
   return object ? decodeBackup(await object.arrayBuffer()) : null;
@@ -187,6 +195,7 @@ export const loadBackup = async (bucket: R2Bucket, key: string): Promise<TBackup
 export const readMeta = (sql: SqlStorage, key: string): string | undefined =>
   sql.exec<{ value: string }>("SELECT value FROM _meta WHERE key = ?", key).toArray()[0]?.value;
 
+/** Saves one of the database's own settings. */
 export const writeMeta = (sql: SqlStorage, key: string, value: string) => {
   sql.exec(
     "INSERT INTO _meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",

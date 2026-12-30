@@ -11,7 +11,7 @@ import type { TDocumentPayload, TPage, TPageVersion, TWebhookConnectionQueryPara
 // hooks
 import { usePageFallback } from "@/hooks/use-page-fallback";
 import type { PageUpdateHandler, TCustomEventHandlers } from "@/hooks/use-realtime-page-events";
-import { usePagesPaneExtensions, useExtendedEditorProps } from "@/hooks/pages";
+import { usePageNavigationPane } from "@/hooks/use-page-navigation-pane";
 import type { EPageStoreType } from "@/hooks/store";
 // store
 import type { TPageInstance } from "@/store/pages/base-page";
@@ -84,17 +84,7 @@ export const PageRoot = observer(function PageRoot(props: TPageRootProps) {
     return () => clearTimeout(timer);
   }, [editorReady, isContentEditable, setEditorRef]);
 
-  // Get extensions and navigation logic from hook
-  const {
-    editorExtensionHandlers,
-    navigationPaneExtensions,
-    handleOpenNavigationPane,
-    handleCloseNavigationPane,
-    isNavigationPaneOpen,
-  } = usePagesPaneExtensions({
-    page,
-    editorRef,
-  });
+  const { handleOpenNavigationPane, handleCloseNavigationPane, isNavigationPaneOpen } = usePageNavigationPane();
 
   // Type-safe error handler for content too large errors
   const errorHandler: PageUpdateHandler<"error"> = (params) => {
@@ -113,17 +103,6 @@ export const PageRoot = observer(function PageRoot(props: TPageRootProps) {
     ...customRealtimeEventHandlers,
     error: errorHandler,
   };
-
-  // Get extended editor extensions configuration
-  const extendedEditorProps = useExtendedEditorProps({
-    workspaceSlug,
-    page,
-    storeType,
-    fetchEntity: handlers.fetchEntity,
-    getRedirectionLink: handlers.getRedirectionLink,
-    extensionHandlers: editorExtensionHandlers,
-    projectId,
-  });
 
   const handleRestoreVersion = useCallback(
     async (descriptionHTML: string) => {
@@ -172,13 +151,11 @@ export const PageRoot = observer(function PageRoot(props: TPageRootProps) {
           storeType={storeType}
           webhookConnectionParams={webhookConnectionParams}
           workspaceSlug={workspaceSlug}
-          extendedEditorProps={extendedEditorProps}
           isFetchingFallbackBinary={isFetchingFallbackBinary}
           onCollaborationStateChange={setCollaborationState}
         />
       </div>
       <PageNavigationPaneRoot
-        storeType={storeType}
         handleClose={handleCloseNavigationPane}
         isNavigationPaneOpen={isNavigationPaneOpen}
         page={page}
@@ -186,7 +163,6 @@ export const PageRoot = observer(function PageRoot(props: TPageRootProps) {
           fetchAllVersions: handlers.fetchAllVersions,
           fetchVersionDetails: handlers.fetchVersionDetails,
         }}
-        extensions={navigationPaneExtensions}
       />
     </div>
   );

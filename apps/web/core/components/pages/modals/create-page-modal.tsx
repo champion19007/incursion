@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/set-state-in-effect -- kept as it was; check the screen when changing what this depends on */
+
 import { useEffect, useState } from "react";
 // constants
 import type { EPageAccess } from "@plane/constants";
@@ -12,7 +14,6 @@ import type { TPage } from "@plane/types";
 import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
 // hooks
 import { useAppRouter } from "@/hooks/use-app-router";
-// plane web hooks
 import type { EPageStoreType } from "@/hooks/store";
 import { usePageStore } from "@/hooks/store";
 // local imports

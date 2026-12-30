@@ -22,8 +22,7 @@
         },
         "version_history": {
           "label": "Version history",
-          "current_version": "Current version",
-          "highlight_changes": "Highlight changes"
+          "current_version": "Current version"
         }
       },
       "assets": {
@@ -35,51 +34,11 @@
         }
       },
       "comments": {
-        "label": "Comments",
-        "empty_state": {
-          "title": "No comments",
-          "description": "Add comments to see them here."
-        }
+        "label": "Comments"
       }
     },
     "open_button": "Open navigation pane",
     "close_button": "Close navigation pane",
     "outline_floating_button": "Open outline"
-  },
-  "page_actions": {
-    "move_page": {
-      "submit_button": {
-        "default": "Move",
-        "loading": "Moving"
-      },
-      "cannot_move_to_teamspace": "Private and shared pages cannot be moved to a teamspace.",
-      "placeholders": {
-        "workspace_to_all": "Search for projects and teamspaces",
-        "workspace_to_project": "Search for projects",
-        "project_to_all": "Search for projects and teamspaces",
-        "project_to_project": "Search for projects",
-        "project_to_all_with_wiki": "Search for wiki collections, projects, and teamspaces",
-        "project_to_project_with_wiki": "Search for wiki collections and projects"
-      },
-      "toasts": {
-        "success": {
-          "title": "Success!",
-          "message": "Page moved successfully."
-        },
-        "error": {
-          "title": "Error!",
-          "message": "Page could not be moved. Please try again later."
-        },
-        "collection_error": {
-          "title": "Moved to wiki",
-          "message": "Page was moved to wiki, but could not be added to the selected collection. It remains in General."
-        }
-      }
-    },
-    "remove_from_collection": {
-      "label": "Remove from collection",
-      "success_message": "Page removed from collection.",
-      "error_message": "Page could not be removed from the collection. Please try again."
-    }
   }
 }

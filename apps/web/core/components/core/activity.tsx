@@ -7,7 +7,6 @@
 import { useEffect } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-// store hooks
 // icons
 import {
   TagIcon,
@@ -33,13 +32,12 @@ import {
   RelatedIcon,
   WorkItemsIcon,
 } from "@plane/propel/icons";
+import { usePlatformOS } from "@plane/hooks";
 import { Tooltip } from "@plane/propel/tooltip";
 import type { IIssueActivity } from "@plane/types";
 import { renderFormattedDate, generateWorkItemLink, capitalizeFirstLetter } from "@plane/utils";
 // helpers
 import { useLabel } from "@/hooks/store/use-label";
-import { usePlatformOS } from "@/hooks/use-platform-os";
-// types
 
 export function IssueLink({ activity }: { activity: IIssueActivity }) {
   // router params
@@ -116,6 +114,65 @@ const LabelPill = observer(function LabelPill({ labelId, workspaceSlug }: { labe
   );
 });
 
+/** " to ABC-12 Title" at the end of a message, on pages that show more than one work item. */
+function WorkItemPart({ word, activity, shown }: { word: string; activity: IIssueActivity; shown: boolean }) {
+  if (!shown) return null;
+  return (
+    <>
+      {" "}
+      {word} <IssueLink activity={activity} />
+    </>
+  );
+}
+
+/** The work item a message is about: named where the page shows several, "this work item" on its own page. */
+function Subject({ activity, shown }: { activity: IIssueActivity; shown: boolean }) {
+  return shown ? <IssueLink activity={activity} /> : "this work item";
+}
+
+/** The other work item in a message, such as a parent or a duplicate. */
+function Name({ children }: { children: React.ReactNode }) {
+  return <span className="font-medium whitespace-nowrap text-primary">{children}</span>;
+}
+
+/** The word "link", opening the web address that was added to a work item. */
+function AddedLink({ href }: { href: string | null | undefined }) {
+  return (
+    <a
+      href={`${href}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+    >
+      link
+    </a>
+  );
+}
+
+/** Opens the iteration or module a work item was put in ("new") or taken out of ("old"). */
+function GroupLink({
+  kind,
+  value,
+  activity,
+  workspaceSlug,
+}: {
+  kind: "cycles" | "modules";
+  value: "new" | "old";
+  activity: IIssueActivity;
+  workspaceSlug: string;
+}) {
+  return (
+    <a
+      href={`/${workspaceSlug}/projects/${activity.project}/${kind}/${activity[`${value}_identifier`]}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline items-center gap-1 font-medium text-primary hover:underline"
+    >
+      <span className="break-all">{activity[`${value}_value`]}</span>
+    </a>
+  );
+}
+
 const inboxActivityMessage = {
   declined: {
     showIssue: "declined work item",
@@ -150,6 +207,7 @@ const getInboxUserActivityMessage = (activity: IIssueActivity, showIssue: boolea
   }
 };
 
+/** One entry per field that can change: the sentence for the change and its icon. Add a field here to give it a message. */
 const activityDetails: {
   [key: string]: {
     message: (activity: IIssueActivity, showIssue: boolean, workspaceSlug: string) => React.ReactNode;
@@ -162,24 +220,14 @@ const activityDetails: {
         return (
           <>
             added a new assignee <UserLink activity={activity} />
-            {showIssue && (
-              <>
-                {" "}
-                to <IssueLink activity={activity} />
-              </>
-            )}
+            <WorkItemPart word="to" activity={activity} shown={showIssue} />
           </>
         );
       else
         return (
           <>
             removed the assignee <UserLink activity={activity} />
-            {showIssue && (
-              <>
-                {" "}
-                from <IssueLink activity={activity} />
-              </>
-            )}
+            <WorkItemPart word="from" activity={activity} shown={showIssue} />
           </>
         );
     },
@@ -208,24 +256,14 @@ const activityDetails: {
         return (
           <>
             uploaded a new attachment
-            {showIssue && (
-              <>
-                {" "}
-                to <IssueLink activity={activity} />
-              </>
-            )}
+            <WorkItemPart word="to" activity={activity} shown={showIssue} />
           </>
         );
       else
         return (
           <>
             removed an attachment
-            {showIssue && (
-              <>
-                {" "}
-                from <IssueLink activity={activity} />
-              </>
-            )}
+            <WorkItemPart word="from" activity={activity} shown={showIssue} />
           </>
         );
     },
@@ -235,12 +273,7 @@ const activityDetails: {
     message: (activity, showIssue) => (
       <>
         updated the description
-        {showIssue && (
-          <>
-            {" "}
-            of <IssueLink activity={activity} />
-          </>
-        )}
+        <WorkItemPart word="of" activity={activity} shown={showIssue} />
       </>
     ),
     icon: <MessageSquareIcon size={12} className="text-secondary" aria-hidden="true" />,
@@ -251,24 +284,14 @@ const activityDetails: {
         return (
           <>
             removed the estimate point
-            {showIssue && (
-              <>
-                {" "}
-                from <IssueLink activity={activity} />
-              </>
-            )}
+            <WorkItemPart word="from" activity={activity} shown={showIssue} />
           </>
         );
       else
         return (
           <>
             set the estimate point to {activity.new_value}
-            {showIssue && (
-              <>
-                {" "}
-                for <IssueLink activity={activity} />
-              </>
-            )}
+            <WorkItemPart word="for" activity={activity} shown={showIssue} />
           </>
         );
     },
@@ -362,61 +385,22 @@ const activityDetails: {
       if (activity.verb === "created")
         return (
           <>
-            added this{" "}
-            <a
-              href={`${activity.new_value}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-            >
-              link
-            </a>
-            {showIssue && (
-              <>
-                {" "}
-                to <IssueLink activity={activity} />
-              </>
-            )}
+            added this <AddedLink href={activity.new_value} />
+            <WorkItemPart word="to" activity={activity} shown={showIssue} />
           </>
         );
       else if (activity.verb === "updated")
         return (
           <>
-            updated the{" "}
-            <a
-              href={`${activity.old_value}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-            >
-              link
-            </a>
-            {showIssue && (
-              <>
-                {" "}
-                from <IssueLink activity={activity} />
-              </>
-            )}
+            updated the <AddedLink href={activity.old_value} />
+            <WorkItemPart word="from" activity={activity} shown={showIssue} />
           </>
         );
       else
         return (
           <>
-            removed this{" "}
-            <a
-              href={`${activity.old_value}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-            >
-              link
-            </a>
-            {showIssue && (
-              <>
-                {" "}
-                from <IssueLink activity={activity} />
-              </>
-            )}
+            removed this <AddedLink href={activity.old_value} />
+            <WorkItemPart word="from" activity={activity} shown={showIssue} />
           </>
         );
     },
@@ -428,45 +412,24 @@ const activityDetails: {
         return (
           <>
             <span className="flex-shrink-0">
-              added {showIssue ? <IssueLink activity={activity} /> : "this work item"}{" "}
+              added <Subject activity={activity} shown={showIssue} />{" "}
               <span className="whitespace-nowrap">to the cycle</span>{" "}
             </span>
-            <a
-              href={`/${workspaceSlug}/projects/${activity.project}/cycles/${activity.new_identifier}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline items-center gap-1 font-medium text-primary hover:underline"
-            >
-              <span className="break-all">{activity.new_value}</span>
-            </a>
+            <GroupLink kind="cycles" value="new" activity={activity} workspaceSlug={workspaceSlug} />
           </>
         );
       else if (activity.verb === "updated")
         return (
           <>
             <span className="flex-shrink-0 whitespace-nowrap">set the cycle to </span>
-            <a
-              href={`/${workspaceSlug}/projects/${activity.project}/cycles/${activity.new_identifier}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline items-center gap-1 font-medium text-primary hover:underline"
-            >
-              <span className="break-all">{activity.new_value}</span>
-            </a>
+            <GroupLink kind="cycles" value="new" activity={activity} workspaceSlug={workspaceSlug} />
           </>
         );
       else
         return (
           <>
             removed <IssueLink activity={activity} /> from the cycle{" "}
-            <a
-              href={`/${workspaceSlug}/projects/${activity.project}/cycles/${activity.old_identifier}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline items-center gap-1 font-medium text-primary hover:underline"
-            >
-              <span className="break-all">{activity.old_value}</span>
-            </a>
+            <GroupLink kind="cycles" value="old" activity={activity} workspaceSlug={workspaceSlug} />
           </>
         );
     },
@@ -477,43 +440,21 @@ const activityDetails: {
       if (activity.verb === "created")
         return (
           <>
-            added {showIssue ? <IssueLink activity={activity} /> : "this work item"} to the module{" "}
-            <a
-              href={`/${workspaceSlug}/projects/${activity.project}/modules/${activity.new_identifier}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline items-center gap-1 font-medium text-primary hover:underline"
-            >
-              <span className="break-all">{activity.new_value}</span>
-            </a>
+            added <Subject activity={activity} shown={showIssue} /> to the module{" "}
+            <GroupLink kind="modules" value="new" activity={activity} workspaceSlug={workspaceSlug} />
           </>
         );
       else if (activity.verb === "updated")
         return (
           <>
-            set the module to{" "}
-            <a
-              href={`/${workspaceSlug}/projects/${activity.project}/modules/${activity.new_identifier}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline items-center gap-1 font-medium text-primary hover:underline"
-            >
-              <span className="break-all">{activity.new_value}</span>
-            </a>
+            set the module to <GroupLink kind="modules" value="new" activity={activity} workspaceSlug={workspaceSlug} />
           </>
         );
       else
         return (
           <>
             removed <IssueLink activity={activity} /> from the module{" "}
-            <a
-              href={`/${workspaceSlug}/projects/${activity.project}/modules/${activity.old_identifier}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline items-center gap-1 font-medium text-primary hover:underline"
-            >
-              <span className="break-all">{activity.old_value}</span>
-            </a>
+            <GroupLink kind="modules" value="old" activity={activity} workspaceSlug={workspaceSlug} />
           </>
         );
     },
@@ -523,12 +464,7 @@ const activityDetails: {
     message: (activity, showIssue) => (
       <>
         set the title to <span className="break-all">{activity.new_value}</span>
-        {showIssue && (
-          <>
-            {" "}
-            of <IssueLink activity={activity} />
-          </>
-        )}
+        <WorkItemPart word="of" activity={activity} shown={showIssue} />
       </>
     ),
     icon: <MessageSquareIcon size={12} className="text-secondary" aria-hidden="true" />,
@@ -538,25 +474,15 @@ const activityDetails: {
       if (!activity.new_value)
         return (
           <>
-            removed the parent <span className="font-medium whitespace-nowrap text-primary">{activity.old_value}</span>
-            {showIssue && (
-              <>
-                {" "}
-                from <IssueLink activity={activity} />
-              </>
-            )}
+            removed the parent <Name>{activity.old_value}</Name>
+            <WorkItemPart word="from" activity={activity} shown={showIssue} />
           </>
         );
       else
         return (
           <>
-            set the parent to <span className="font-medium whitespace-nowrap text-primary">{activity.new_value}</span>
-            {showIssue && (
-              <>
-                {" "}
-                for <IssueLink activity={activity} />
-              </>
-            )}
+            set the parent to <Name>{activity.new_value}</Name>
+            <WorkItemPart word="for" activity={activity} shown={showIssue} />
           </>
         );
     },
@@ -569,12 +495,7 @@ const activityDetails: {
         <span className="font-medium text-primary">
           {activity.new_value ? capitalizeFirstLetter(activity.new_value) : "None"}
         </span>
-        {showIssue && (
-          <>
-            {" "}
-            for <IssueLink activity={activity} />
-          </>
-        )}
+        <WorkItemPart word="for" activity={activity} shown={showIssue} />
       </>
     ),
     icon: <SignalMediumIcon size={12} className="text-secondary" aria-hidden="true" />,
@@ -584,15 +505,13 @@ const activityDetails: {
       if (activity.old_value === "")
         return (
           <>
-            marked that {showIssue ? <IssueLink activity={activity} /> : "this work item"} relates to{" "}
-            <span className="font-medium whitespace-nowrap text-primary">{activity.new_value}</span>.
+            marked that <Subject activity={activity} shown={showIssue} /> relates to <Name>{activity.new_value}</Name>.
           </>
         );
       else
         return (
           <>
-            removed the relation from{" "}
-            <span className="font-medium whitespace-nowrap text-primary">{activity.old_value}</span>.
+            removed the relation from <Name>{activity.old_value}</Name>.
           </>
         );
     },
@@ -603,15 +522,13 @@ const activityDetails: {
       if (activity.old_value === "")
         return (
           <>
-            marked {showIssue ? <IssueLink activity={activity} /> : "this work item"} as blocking{" "}
-            <span className="font-medium whitespace-nowrap text-primary">{activity.new_value}</span>.
+            marked <Subject activity={activity} shown={showIssue} /> as blocking <Name>{activity.new_value}</Name>.
           </>
         );
       else
         return (
           <>
-            removed the blocking work item{" "}
-            <span className="font-medium whitespace-nowrap text-primary">{activity.old_value}</span>.
+            removed the blocking work item <Name>{activity.old_value}</Name>.
           </>
         );
     },
@@ -622,15 +539,14 @@ const activityDetails: {
       if (activity.old_value === "")
         return (
           <>
-            marked {showIssue ? <IssueLink activity={activity} /> : "this work item"} as blocked by{" "}
-            <span className="font-medium whitespace-nowrap text-primary">{activity.new_value}</span>.
+            marked <Subject activity={activity} shown={showIssue} /> as blocked by <Name>{activity.new_value}</Name>.
           </>
         );
       else
         return (
           <>
-            marked {showIssue ? <IssueLink activity={activity} /> : "this work item"} as no longer blocked by{" "}
-            <span className="font-medium whitespace-nowrap text-primary">{activity.old_value}</span>.
+            marked <Subject activity={activity} shown={showIssue} /> as no longer blocked by{" "}
+            <Name>{activity.old_value}</Name>.
           </>
         );
     },
@@ -641,15 +557,14 @@ const activityDetails: {
       if (activity.old_value === "")
         return (
           <>
-            marked {showIssue ? <IssueLink activity={activity} /> : "this work item"} as duplicate of{" "}
-            <span className="font-medium whitespace-nowrap text-primary">{activity.new_value}</span>.
+            marked <Subject activity={activity} shown={showIssue} /> as duplicate of <Name>{activity.new_value}</Name>.
           </>
         );
       else
         return (
           <>
-            removed {showIssue ? <IssueLink activity={activity} /> : "this work item"} as a duplicate of{" "}
-            <span className="font-medium whitespace-nowrap text-primary">{activity.old_value}</span>.
+            removed <Subject activity={activity} shown={showIssue} /> as a duplicate of{" "}
+            <Name>{activity.old_value}</Name>.
           </>
         );
     },
@@ -659,12 +574,7 @@ const activityDetails: {
     message: (activity, showIssue) => (
       <>
         set the state to <span className="font-medium break-all text-primary">{activity.new_value}</span>
-        {showIssue && (
-          <>
-            {" "}
-            for <IssueLink activity={activity} />
-          </>
-        )}
+        <WorkItemPart word="for" activity={activity} shown={showIssue} />
       </>
     ),
     icon: <LayoutGridIcon size={12} className="text-secondary" aria-hidden="true" />,
@@ -675,12 +585,7 @@ const activityDetails: {
         return (
           <>
             removed the start date
-            {showIssue && (
-              <>
-                {" "}
-                from <IssueLink activity={activity} />
-              </>
-            )}
+            <WorkItemPart word="from" activity={activity} shown={showIssue} />
           </>
         );
       else
@@ -690,12 +595,7 @@ const activityDetails: {
             <span className="font-medium whitespace-nowrap text-primary">
               {renderFormattedDate(activity.new_value)}
             </span>
-            {showIssue && (
-              <>
-                {" "}
-                for <IssueLink activity={activity} />
-              </>
-            )}
+            <WorkItemPart word="for" activity={activity} shown={showIssue} />
           </>
         );
     },
@@ -707,12 +607,7 @@ const activityDetails: {
         return (
           <>
             removed the due date
-            {showIssue && (
-              <>
-                {" "}
-                from <IssueLink activity={activity} />
-              </>
-            )}
+            <WorkItemPart word="from" activity={activity} shown={showIssue} />
           </>
         );
       else

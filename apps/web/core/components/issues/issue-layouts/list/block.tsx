@@ -11,6 +11,7 @@ import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { draggable } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
+import { usePlatformOS } from "@plane/hooks";
 import { ChevronRightIcon } from "@plane/propel/icons";
 // types
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
@@ -34,7 +35,6 @@ import { useProjectState } from "@/hooks/store/use-project-state";
 import { preferences } from "@/edge/preferences";
 import { useIsPhone } from "@/hooks/use-is-phone";
 import type { TSelectionHelper } from "@/hooks/use-multiple-select";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 import { staleness } from "../properties/card-signals";
 import { calculateIdentifierWidth } from "../utils";
 import type { TRenderQuickActions } from "./list-view-types";

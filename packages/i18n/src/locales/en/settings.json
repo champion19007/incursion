@@ -1,57 +1,12 @@
 {
   "account_settings": {
-    "profile": {
-      "change_email_modal": {
-        "title": "Change email",
-        "description": "Enter a new email address to receive a verification link.",
-        "toasts": {
-          "success_title": "Success!",
-          "success_message": "Email updated successfully. Please sign in again."
-        },
-        "form": {
-          "email": {
-            "label": "New email",
-            "placeholder": "Enter your email",
-            "errors": {
-              "required": "Email is required",
-              "invalid": "Email is invalid",
-              "exists": "Email already exists. Please use a different one.",
-              "validation_failed": "Email validation failed. Please try again."
-            }
-          },
-          "code": {
-            "label": "Unique code",
-            "placeholder": "123456",
-            "helper_text": "Verification code sent to your new email.",
-            "errors": {
-              "required": "Unique code is required",
-              "invalid": "Invalid verification code. Please try again."
-            }
-          }
-        },
-        "actions": {
-          "continue": "Continue",
-          "confirm": "Confirm",
-          "cancel": "Cancel"
-        },
-        "states": {
-          "sending": "Sending"
-        }
-      }
-    },
     "preferences": {
       "heading": "Preferences",
       "description": "How Incursion looks and behaves for you."
     },
     "notifications": {
       "heading": "Notifications",
-      "description": "What you hear about on work items you follow.",
-      "select_default_view": "Select default view",
-      "compact": "Compact",
-      "full": "Full Screen"
-    },
-    "security": {
-      "heading": "Security"
+      "description": "What you hear about on work items you follow."
     },
     "api_tokens": {
       "title": "API tokens",
@@ -95,19 +50,9 @@
       "copy": "Copy",
       "copied": "Copied",
       "copy_failed": "Copy failed: select the text and copy it yourself"
-    },
-    "activity": {
-      "heading": "Activity",
-      "description": "Track your recent actions and changes across all projects and work items."
-    },
-    "connections": {
-      "title": "Connections",
-      "heading": "Connections",
-      "description": "Manage your workspace connections settings."
     }
   },
   "profile": {
-    "label": "Profile",
     "page_label": "Your work",
     "work": "Work",
     "details": {
@@ -121,16 +66,13 @@
       "assigned": "Work items assigned",
       "subscribed": "Work items subscribed",
       "state_distribution": {
-        "title": "Work items by state",
-        "empty": "Create work items to view the them by states in the graph for better analysis."
+        "title": "Work items by state"
       },
       "priority_distribution": {
-        "title": "Work items by Priority",
-        "empty": "Create work items to view the them by priority in the graph for better analysis."
+        "title": "Work items by Priority"
       },
       "recent_activity": {
         "title": "Recent activity",
-        "empty": "We couldn't find data. Kindly view your inputs",
         "button": "Download today's activity",
         "button_loading": "Downloading"
       }
@@ -138,12 +80,10 @@
     "actions": {
       "profile": "Profile",
       "security": "Security",
-      "activity": "Activity",
       "preferences": "Preferences",
       "notifications": "Notifications",
       "ai": "AI agent",
-      "api-tokens": "API tokens",
-      "connections": "Connections"
+      "api-tokens": "API tokens"
     },
     "tabs": {
       "summary": "Summary",
@@ -168,28 +108,6 @@
       "subscribed": {
         "title": "No work items yet",
         "description": "Subscribe to work items you are interested in, track all of them here."
-      }
-    }
-  },
-  "themes": {
-    "theme_options": {
-      "system_preference": {
-        "label": "System preference"
-      },
-      "light": {
-        "label": "Light"
-      },
-      "dark": {
-        "label": "Dark"
-      },
-      "light_contrast": {
-        "label": "Light high contrast"
-      },
-      "dark_contrast": {
-        "label": "Dark high contrast"
-      },
-      "custom": {
-        "label": "Custom theme"
       }
     }
   }

@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/memo-dependencies, react/purity -- kept as it was; check the screen when changing what this depends on */
+
 import { useMemo } from "react";
 import {
   XCircle,
@@ -52,7 +54,6 @@ import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { useUser } from "@/hooks/store/user";
-import { createCopyMenuWithDuplication } from "./copy-menu-helper";
 import { workItemMarkdown } from "./work-item-markdown";
 
 // Generic helper function to handle optional function calls gracefully
@@ -94,7 +95,6 @@ export interface MenuItemFactoryProps {
   issue: TIssue;
   workspaceSlug?: string;
   projectIdentifier?: string;
-  activeLayout?: string;
   isEditingAllowed: boolean;
   isArchivingAllowed?: boolean;
   isDeletingAllowed: boolean;
@@ -106,7 +106,6 @@ export interface MenuItemFactoryProps {
   setCreateUpdateIssueModal: (open: boolean) => void;
   setDeleteIssueModal: (open: boolean) => void;
   setArchiveIssueModal?: (open: boolean) => void;
-  setDuplicateWorkItemModal?: (open: boolean) => void;
   handleRemoveFromView?: () => void;
   handleRestore?: () => Promise<void>;
   // External handlers
@@ -180,13 +179,13 @@ export const useIssueActionHandlers = (props: MenuItemFactoryProps) => {
 /** The yyyy-mm-dd part of a date string, for comparing days as text. */
 const day = (date: string | null | undefined) => date?.slice(0, 10) ?? "";
 
+/** Every entry a work item's menu can have. The menus below choose from these. */
 export const useMenuItemFactory = (props: MenuItemFactoryProps) => {
   const { t } = useTranslation();
   const actionHandlers = useIssueActionHandlers(props);
 
   const {
     issue,
-    activeLayout = "",
     isEditingAllowed,
     isArchivingAllowed = false,
     isDeletingAllowed,
@@ -197,7 +196,6 @@ export const useMenuItemFactory = (props: MenuItemFactoryProps) => {
     setCreateUpdateIssueModal,
     setDeleteIssueModal,
     setArchiveIssueModal,
-    setDuplicateWorkItemModal,
     handleRemoveFromView,
     handleUpdate,
     projectIdentifier,
@@ -227,25 +225,15 @@ export const useMenuItemFactory = (props: MenuItemFactoryProps) => {
     shouldRender: isEditingAllowed,
   });
 
-  const createCopyMenuItem = (workspaceSlug?: string): TContextMenuItem => {
-    const baseItem = {
-      key: "make-a-copy",
-      title: t("common.actions.make_a_copy"),
-      icon: CopyIcon,
-      action: () => {
-        setCreateUpdateIssueModal(true);
-      },
-      shouldRender: isEditingAllowed && (issueTypeDetail?.is_active ?? true),
-    };
-
-    return createCopyMenuWithDuplication({
-      baseItem,
-      activeLayout,
-      setCreateUpdateIssueModal,
-      setDuplicateWorkItemModal,
-      workspaceSlug,
-    });
-  };
+  const createCopyMenuItem = (): TContextMenuItem => ({
+    key: "make-a-copy",
+    title: t("common.actions.make_a_copy"),
+    icon: CopyIcon,
+    action: () => {
+      setCreateUpdateIssueModal(true);
+    },
+    shouldRender: isEditingAllowed && (issueTypeDetail?.is_active ?? true),
+  });
 
   const createOpenInNewTabMenuItem = (): TContextMenuItem => ({
     key: "open-in-new-tab",
@@ -548,12 +536,13 @@ export const useProjectIssueMenuItems = (props: MenuItemFactoryProps): TContextM
   );
 };
 
+/** The menu on a work item's own page. */
 export const useWorkItemDetailMenuItems = (props: MenuItemFactoryProps): TContextMenuItem[] => {
   const factory = useMenuItemFactory(props);
 
   return useMemo(
     () => [
-      factory.createCopyMenuItem(props.workspaceSlug),
+      factory.createCopyMenuItem(),
       factory.createOpenInNewTabMenuItem(),
       factory.createCopyMarkdownMenuItem(),
       factory.createArchiveMenuItem(),
@@ -565,6 +554,7 @@ export const useWorkItemDetailMenuItems = (props: MenuItemFactoryProps): TContex
   );
 };
 
+/** The menu in workspace lists. */
 export const useAllIssueMenuItems = (props: MenuItemFactoryProps): TContextMenuItem[] => {
   const factory = useMenuItemFactory(props);
 
@@ -584,6 +574,7 @@ export const useAllIssueMenuItems = (props: MenuItemFactoryProps): TContextMenuI
   );
 };
 
+/** The menu in an iteration. */
 export const useCycleIssueMenuItems = (props: MenuItemFactoryProps): TContextMenuItem[] => {
   const factory = useMenuItemFactory(props);
 
@@ -612,6 +603,7 @@ export const useCycleIssueMenuItems = (props: MenuItemFactoryProps): TContextMen
   );
 };
 
+/** The menu in a module. */
 export const useModuleIssueMenuItems = (props: MenuItemFactoryProps): TContextMenuItem[] => {
   const factory = useMenuItemFactory(props);
 
@@ -640,6 +632,7 @@ export const useModuleIssueMenuItems = (props: MenuItemFactoryProps): TContextMe
   );
 };
 
+/** The menu of an archived work item. */
 export const useArchivedIssueMenuItems = (props: MenuItemFactoryProps): TContextMenuItem[] => {
   const factory = useMenuItemFactory(props);
 

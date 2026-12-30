@@ -9,7 +9,7 @@
 import type { TRow } from "@plane/edge-sync";
 import type { ILocalCopy } from "./local-copy";
 import { route, rows } from "./router";
-import { scope } from "./routes";
+import { scope } from "./scope";
 import type { TSearchHit } from "./search-index";
 import { loadOperatorContext, matchesSearchOperators, parseSearchOperators } from "./search-operators";
 

@@ -51,17 +51,13 @@ export const findParentNodeOfType = (
   return null;
 };
 
+/** The table an element is inside, if any. */
 export const findTableAncestor = (node: Node | null): HTMLTableElement | null => {
   while (node !== null && node.nodeName !== "TABLE") {
     node = node.parentNode;
   }
   return node as HTMLTableElement;
 };
-
-export const getTrimmedHTML = (html: string) =>
-  html
-    .replace(/^(?:<p><\/p>)+/g, "") // Remove from beginning
-    .replace(/(?:<p><\/p>)+$/g, ""); // Remove from end
 
 export const isValidHttpUrl = (string: string): { isValid: boolean; url: string } => {
   // List of potentially dangerous protocols to block
@@ -94,9 +90,8 @@ export const isValidHttpUrl = (string: string): { isValid: boolean; url: string 
   // Try again with https:// prefix
   try {
     const urlWithHttps = `https://${string}`;
-    new URL(urlWithHttps);
     return {
-      isValid: true,
+      isValid: Boolean(new URL(urlWithHttps)), // throws when it is not an address
       url: urlWithHttps,
     };
   } catch {
@@ -107,6 +102,7 @@ export const isValidHttpUrl = (string: string): { isValid: boolean; url: string 
   }
 };
 
+/** How many paragraphs with text a doc has. */
 export const getParagraphCount = (editorState: EditorState | undefined) => {
   if (!editorState) return 0;
   let paragraphCount = 0;

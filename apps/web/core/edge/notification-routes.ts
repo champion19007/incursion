@@ -10,7 +10,7 @@
 import type { TRow } from "@plane/edge-sync";
 import { iso } from "./mappers";
 import { route, rows, write } from "./router";
-import { bodyOf, scope, type TScope } from "./routes";
+import { bodyOf, scope, type TScope } from "./scope";
 import { EdgeHttpError } from "./session";
 
 const N = "/api/workspaces/:slug/users/notifications";

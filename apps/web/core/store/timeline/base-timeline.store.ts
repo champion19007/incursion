@@ -17,12 +17,7 @@ import type {
 } from "@plane/types";
 import { renderFormattedPayloadDate } from "@plane/utils";
 import { currentViewDataWithView } from "@/components/gantt-chart/data";
-import {
-  getDateFromPositionOnGantt,
-  getItemPositionWidth,
-  getPositionFromDate,
-} from "@/components/gantt-chart/views/helpers";
-// helpers
+import { getDateFromPositionOnGantt, getItemPositionWidth } from "@/components/gantt-chart/views/helpers";
 // store
 import type { RootStore } from "@/store/root.store";
 
@@ -43,7 +38,6 @@ export interface IBaseTimelineStore {
   activeBlockId: string | null;
   renderView: any;
   isDragging: boolean;
-  isDependencyEnabled: boolean;
   //
   setBlockIds: (ids: string[]) => void;
   getBlockById: (blockId: string) => IGanttBlock;
@@ -67,7 +61,6 @@ export interface IBaseTimelineStore {
   initGantt: () => void;
 
   getDateFromPositionOnGantt: (position: number, offsetDays: number) => Date | undefined;
-  getPositionFromDateOnGantt: (date: string | Date, offSetWidth: number) => number | undefined;
 }
 
 export class BaseTimeLineStore implements IBaseTimelineStore {
@@ -81,8 +74,6 @@ export class BaseTimeLineStore implements IBaseTimelineStore {
   renderView: any = [];
 
   rootStore: RootStore;
-
-  isDependencyEnabled = false;
 
   constructor(_rootStore: RootStore) {
     makeObservable(this, {
@@ -252,15 +243,6 @@ export class BaseTimeLineStore implements IBaseTimelineStore {
 
     return Math.round(position / this.currentViewData.data.dayWidth);
   };
-
-  /**
-   * returns position of the date on chart
-   */
-  getPositionFromDateOnGantt = computedFn((date: string | Date, offSetWidth: number) => {
-    if (!this.currentViewData) return;
-
-    return getPositionFromDate(this.currentViewData, date, offSetWidth);
-  });
 
   /**
    * returns the date at which the position corresponds to on the timeline chart

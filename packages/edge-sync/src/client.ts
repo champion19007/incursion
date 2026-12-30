@@ -98,7 +98,9 @@ export class SyncClient {
     this.sql = options.sql;
     this.newId = options.newId ?? (() => crypto.randomUUID());
     this.now = options.now ?? (() => Date.now());
-    ensureClientSchema(this.sql);
+    // One transaction, so one save to disk. Saved one by one, the 140 or so tables and indexes kept a
+    // new workspace's first screen waiting for seconds.
+    this.transaction(() => ensureClientSchema(this.sql));
   }
 
   // Public API
@@ -533,6 +535,7 @@ export class SyncClient {
         };
       }
       case "work_item_subscription":
+      case "reaction":
       case "vote": {
         const projectId = this.sql
           .exec("SELECT project_id FROM work_items WHERE id = ?", fields.work_item_id)

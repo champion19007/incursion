@@ -17,6 +17,7 @@ export type TSearchKind = "project" | "work_item" | "cycle" | "module" | "view";
 
 export type TSearchHit = { kind: TSearchKind; id: string; project_id: string | null };
 
+/** Creates the search index if this copy has none. */
 export const ensureSearchIndex = (run: TRun) => {
   // unicode61 with diacritics removed: "cafe" finds "Café".
   run(`CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(
@@ -96,6 +97,7 @@ export const toMatchQuery = (text: string): string | null => {
   return words.map((word) => `"${word.replaceAll('"', '""')}"*`).join(" ");
 };
 
+/** The best matches for some words, titles before text. */
 export const searchIndex = (
   run: TRun,
   text: string,

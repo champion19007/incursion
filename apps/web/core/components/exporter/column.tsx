@@ -16,6 +16,7 @@ const checkExpiry = (inputDateString: string) => {
   expiryDate.setDate(expiryDate.getDate() + 7);
   return expiryDate > currentDate;
 };
+/** The columns of the list of past exports. */
 export const useExportColumns = () => {
   const columns = [
     {

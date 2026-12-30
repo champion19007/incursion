@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import { CopyIcon } from "@plane/propel/icons";
@@ -12,10 +13,6 @@ import { Tooltip } from "@plane/propel/tooltip";
 import type { IApiToken } from "@plane/types";
 // ui
 import { renderFormattedDate, renderFormattedTime, copyTextToClipboard } from "@plane/utils";
-// helpers
-// types
-import { usePlatformOS } from "@/hooks/use-platform-os";
-// hooks
 
 type Props = {
   handleClose: () => void;

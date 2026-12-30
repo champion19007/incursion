@@ -25,6 +25,7 @@ export type TGoogleConfig = { GOOGLE_CLIENT_ID?: string | undefined; GOOGLE_CLIE
 /** A configured client (see googleEnabled). */
 export type TGoogleClient = { GOOGLE_CLIENT_ID: string; GOOGLE_CLIENT_SECRET: string };
 
+/** Whether this server has the keys for Google sign-in. */
 export const googleEnabled = (env: TGoogleConfig) => Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 
 /** New accounts through Google: open when sign-up is open, or when Google sign-up alone is. */
@@ -33,6 +34,7 @@ export const googleSignupAllowed = (env: {
   ALLOW_GOOGLE_SIGNUP?: string | undefined;
 }) => env.ALLOW_SIGNUP === "1" || env.ALLOW_GOOGLE_SIGNUP === "1";
 
+/** Where Google sends the browser back to. */
 export const redirectUri = (appOrigin: string) => `${new URL(appOrigin).origin}/api/auth/google/callback`;
 
 /** Only a path on this site may be returned to after sign-in: never another origin. */
@@ -43,12 +45,14 @@ export const safeNextPath = (value: unknown) =>
 export const oauthCookieValue = (state: string, purpose: TOauthPurpose, next: string) =>
   [state, purpose, encodeURIComponent(next)].join("|");
 
+/** Reads the cookie set before leaving for the provider; null when it is missing or damaged. */
 export const parseOauthCookie = (value: string | undefined) => {
   const [state, purpose, next] = (value ?? "").split("|");
   if (!state || !PURPOSES.has(purpose)) return null;
   return { state, purpose: purpose as TOauthPurpose, next: safeNextPath(decodeURIComponent(next ?? "")) };
 };
 
+/** The Google page that asks for approval, to sign in or to send mail with Gmail. */
 export const googleAuthUrl = (env: TGoogleClient, appOrigin: string, purpose: TGooglePurpose, state: string) => {
   const url = new URL(GOOGLE_AUTH_URL);
   url.searchParams.set("client_id", env.GOOGLE_CLIENT_ID);
@@ -80,9 +84,11 @@ const tokenRequest = async (env: TGoogleClient, fields: Record<string, string>, 
   return (await response.json()) as TTokens;
 };
 
+/** Swaps the code Google sent back for tokens. */
 export const exchangeCode = (env: TGoogleClient, appOrigin: string, code: string, fetcher = fetch) =>
   tokenRequest(env, { code, grant_type: "authorization_code", redirect_uri: redirectUri(appOrigin) }, fetcher);
 
+/** A new short-lived access token from a saved refresh token. */
 export const refreshAccessToken = async (env: TGoogleClient, refreshToken: string, fetcher = fetch) => {
   const tokens = await tokenRequest(env, { refresh_token: refreshToken, grant_type: "refresh_token" }, fetcher);
   if (!tokens.access_token) throw new Error("google_no_access_token");

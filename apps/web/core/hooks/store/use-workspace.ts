@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IWorkspaceRootStore } from "@/store/workspace";
 
+/** Workspaces: the one that is open, the others, and sidebar preferences. */
 export const useWorkspace = (): IWorkspaceRootStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useWorkspace must be used within StoreProvider");

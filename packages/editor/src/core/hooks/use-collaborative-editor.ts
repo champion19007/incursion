@@ -14,12 +14,11 @@ import { useEffect, useMemo } from "react";
 import { HeadingListExtension, SideMenuExtension } from "@/extensions";
 // hooks
 import { useEditor } from "@/hooks/use-editor";
-import { DocumentEditorAdditionalExtensions } from "@/ce/extensions";
+import { SlashCommands } from "@/extensions/slash-commands/root";
 // types
 import type {
   TCollaborativeEditorHookProps,
   ICollaborativeDocumentEditorProps,
-  IEditorPropsExtended,
   IEditorProps,
   TEditorHookProps,
   EditorTitleRefApi,
@@ -30,12 +29,12 @@ import { useTitleEditor } from "./use-title-editor";
 
 type UseCollaborativeEditorArgs = Omit<TCollaborativeEditorHookProps, "realtimeConfig" | "serverHandler" | "user"> & {
   provider: HocuspocusProvider;
-  user: TCollaborativeEditorHookProps["user"];
   actions: {
     signalForcedClose: (value: boolean) => void;
   };
 };
 
+/** The two editors of a doc, title and text, both kept in step with other people. */
 export const useCollaborativeEditor = (props: UseCollaborativeEditorArgs) => {
   const {
     provider,
@@ -46,10 +45,8 @@ export const useCollaborativeEditor = (props: UseCollaborativeEditorArgs) => {
     editable,
     editorClassName = "",
     editorProps = {},
-    extendedEditorProps,
     extensions = [],
     fileHandler,
-    flaggedExtensions,
     forwardedRef,
     getEditorMetaData,
     handleEditorReady,
@@ -63,7 +60,6 @@ export const useCollaborativeEditor = (props: UseCollaborativeEditorArgs) => {
     tabIndex,
     titleRef,
     updatePageProperties,
-    user,
   } = props;
 
   const { mainNavigationExtension, titleNavigationExtension, setMainEditor, setTitleEditor } = useEditorNavigation();
@@ -73,7 +69,6 @@ export const useCollaborativeEditor = (props: UseCollaborativeEditorArgs) => {
     () => [
       // oxlint-disable-next-line react/capitalized-calls -- an editor extension, not a component
       SideMenuExtension({
-        aiEnabled: !disabledExtensions?.includes("ai"),
         dragDropEnabled,
       }),
       HeadingListExtension,
@@ -83,36 +78,16 @@ export const useCollaborativeEditor = (props: UseCollaborativeEditorArgs) => {
       }),
       ...extensions,
       // oxlint-disable-next-line react/capitalized-calls -- an editor extension, not a component
-      ...DocumentEditorAdditionalExtensions({
-        disabledExtensions,
-        extendedEditorProps,
-        fileHandler,
-        flaggedExtensions,
-        isEditable: editable,
-        provider,
-        userDetails: user,
-      }),
+      ...(disabledExtensions?.includes("slash-commands") ? [] : [SlashCommands()]),
       mainNavigationExtension,
     ],
-    [
-      provider,
-      disabledExtensions,
-      dragDropEnabled,
-      extensions,
-      extendedEditorProps,
-      fileHandler,
-      flaggedExtensions,
-      editable,
-      user,
-      mainNavigationExtension,
-    ]
+    [provider, disabledExtensions, dragDropEnabled, extensions, mainNavigationExtension]
   );
 
   // Editor configuration
   const editorConfig = useMemo<TEditorHookProps>(
     () => ({
       disabledExtensions,
-      extendedEditorProps,
       id,
       editable,
       editorProps,
@@ -120,7 +95,6 @@ export const useCollaborativeEditor = (props: UseCollaborativeEditorArgs) => {
       enableHistory: false,
       extensions: editorExtensions,
       fileHandler,
-      flaggedExtensions,
       forwardedRef,
       getEditorMetaData,
       handleEditorReady,
@@ -138,14 +112,12 @@ export const useCollaborativeEditor = (props: UseCollaborativeEditorArgs) => {
     [
       provider,
       disabledExtensions,
-      extendedEditorProps,
       id,
       editable,
       editorProps,
       editorClassName,
       editorExtensions,
       fileHandler,
-      flaggedExtensions,
       forwardedRef,
       getEditorMetaData,
       handleEditorReady,
@@ -181,7 +153,6 @@ export const useCollaborativeEditor = (props: UseCollaborativeEditorArgs) => {
     titleRef?: React.MutableRefObject<EditorTitleRefApi | null>;
     updatePageProperties?: ICollaborativeDocumentEditorProps["updatePageProperties"];
     extensions: Extensions;
-    extendedEditorProps?: IEditorPropsExtended;
     getEditorMetaData?: IEditorProps["getEditorMetaData"];
   }>(
     () => ({
@@ -191,10 +162,9 @@ export const useCollaborativeEditor = (props: UseCollaborativeEditorArgs) => {
       titleRef,
       updatePageProperties,
       extensions: titleExtensions,
-      extendedEditorProps,
       getEditorMetaData,
     }),
-    [provider, id, editable, titleRef, updatePageProperties, titleExtensions, extendedEditorProps, getEditorMetaData]
+    [provider, id, editable, titleRef, updatePageProperties, titleExtensions, getEditorMetaData]
   );
 
   const titleEditor = useTitleEditor(titleEditorConfig as Parameters<typeof useTitleEditor>[0]);

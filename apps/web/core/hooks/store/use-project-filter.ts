@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IProjectFilterStore } from "@/store/project/project_filter.store";
 
+/** The search, filters and order of the projects page. */
 export const useProjectFilter = (): IProjectFilterStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useProjectFilter must be used within StoreProvider");

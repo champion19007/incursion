@@ -171,6 +171,7 @@ const pack = (
 
 export const isTrello = (raw: TJson) => Array.isArray(raw.cards) && Array.isArray(raw.lists);
 
+/** A Trello board export as the import format. Closed lists are left out. */
 export const trelloPack = (raw: TJson) => {
   const lists = list(raw.lists)
     .map(record)
@@ -225,6 +226,7 @@ const jiraKind = (type: string): TItem["kind"] => {
   return "story";
 };
 
+/** A Jira CSV export as the import format. */
 export const jiraPack = (rows: Record<string, string[]>[]) => {
   const idToKey = new Map(rows.map((row) => [first(row, "Issue id"), first(row, "Issue key")]));
   const sprints = new Map<string, { key: string; name: string; start_date: null; end_date: null }>();
@@ -306,6 +308,7 @@ const PIVOTAL_GROUPS: Record<string, TGroup> = {
   accepted: "completed",
 };
 
+/** A Pivotal Tracker CSV export as the import format. */
 export const pivotalPack = (rows: Record<string, string[]>[]) => {
   const cycles = new Map<string, { key: string; name: string; start_date: string | null; end_date: string | null }>();
   const stateName = (row: Record<string, string[]>) => first(row, "Current State") || "unstarted";

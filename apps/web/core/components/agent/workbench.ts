@@ -59,6 +59,7 @@ export class Workbench {
 
 const benches = new Map<string, Workbench>();
 
+/** This person's agent chats in a workspace, kept while they move between pages. */
 export const workbenchFor = (workspaceSlug: string, userId: string) => {
   const key = `${workspaceSlug}:${userId}`;
   const bench = benches.get(key) ?? new Workbench(workspaceSlug);

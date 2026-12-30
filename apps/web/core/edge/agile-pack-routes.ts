@@ -18,7 +18,7 @@ import type { TEntity, TOpType, TRow } from "@plane/edge-sync";
 import { csvPack, fetchGithubIssues, githubPack, isTrello, trelloPack } from "./importers";
 import { planningRole } from "./planning-tools";
 import { one, route, roleRefusal, rows, type TEdgeContext } from "./router";
-import { scope, type TScope } from "./routes";
+import { scope, type TScope } from "./scope";
 import { EdgeHttpError } from "./session";
 
 const A = "/api/workspaces/:slug/projects/:projectId/agile";
@@ -881,6 +881,3 @@ route("POST", `${A}/portability`, async (request, context, { slug, projectId }) 
   await send(context, s, [...writes, ...datesAfter]);
   return { imported: true, ...summary };
 });
-
-/** Exported for tests. */
-export const packInternals = { taigaPack, readPack };

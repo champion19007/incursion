@@ -11,7 +11,8 @@
 import { toFields, WORK_ITEM_FIELDS } from "./mappers";
 import { iso } from "./planning-tools";
 import { notFound, one, route, write } from "./router";
-import { bodyOf, scope, workItemView, type TScope } from "./routes";
+import { bodyOf, scope, type TScope } from "./scope";
+import { workItemView } from "./work-item-routes";
 import { EdgeHttpError } from "./session";
 
 const P = "/api/workspaces/:slug/projects/:projectId";

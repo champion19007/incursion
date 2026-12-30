@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/memo-dependencies -- kept as it was; check the screen when changing what this depends on */
+
 import { useCallback } from "react";
 import { useParams } from "next/navigation";
 import {
@@ -47,6 +49,7 @@ const copyWithToast = async (text: string, success: string, failure: string): Pr
   }
 };
 
+/** Commands for the open work item. */
 export const usePowerKWorkItemContextBasedCommands = (): TPowerKCommandConfig[] => {
   // params
   const { workspaceSlug } = useParams();

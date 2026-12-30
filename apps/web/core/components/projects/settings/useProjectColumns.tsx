@@ -25,6 +25,7 @@ type TUseProjectColumnsProps = {
   workspaceSlug: string;
 };
 
+/** The columns of the project members table. */
 export const useProjectColumns = (props: TUseProjectColumnsProps) => {
   const { projectId, workspaceSlug } = props;
   // states

@@ -6,6 +6,7 @@
 
 import type { TIssue } from "@plane/types";
 
+/** Changes a work item's due date after it is dropped on another day. */
 export const handleDragDrop = async (
   issueId: string,
   sourceDate: string,

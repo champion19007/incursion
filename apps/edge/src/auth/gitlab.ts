@@ -14,9 +14,11 @@ export type TGitLabConfig = {
 };
 export type TGitLabClient = { GITLAB_OAUTH_CLIENT_ID: string; GITLAB_OAUTH_CLIENT_SECRET: string };
 
+/** Whether this server has the keys for GitLab sign-in. */
 export const gitlabEnabled = (env: TGitLabConfig) =>
   Boolean(env.GITLAB_OAUTH_CLIENT_ID && env.GITLAB_OAUTH_CLIENT_SECRET);
 
+/** Where GitLab sends the browser back to. */
 export const gitlabRedirectUri = (appOrigin: string) => `${new URL(appOrigin).origin}/api/auth/gitlab/callback`;
 
 /** The default, read_user, is the profile and email: nothing that can change anything. */

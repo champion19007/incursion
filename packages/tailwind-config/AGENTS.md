@@ -17,39 +17,39 @@ This guide explains the semantic design system philosophy for building consisten
 
 **When NOT to use**:
 
-- ❌ Page-level backgrounds
-- ❌ Nested containers
-- ❌ Cards or components
-- ❌ Modals or dropdowns
-- ❌ Sidebars or panels
-- ❌ Anywhere else in the application
+- Page-level backgrounds
+- Nested containers
+- Cards or components
+- Modals or dropdowns
+- Sidebars or panels
+- Anywhere else in the application
 
 **Critical Rule**: Canvas should only appear **once** in your entire application - at the root level. All pages, routes, and components sit on top of this single canvas.
 
 **Example**:
 
 ```tsx
-// ✅ Correct: Canvas at application root (only place it should be)
+// Correct: Canvas at application root (only place it should be)
 // App.tsx or root layout
-<div className="bg-canvas min-h-screen">
+<div className="min-h-screen bg-canvas">
   {/* All application content goes here */}
   <Routes>
     <Route path="/" element={<Page />} />
   </Routes>
 </div>;
 
-// ✅ Correct: Pages use surfaces, not canvas
+// Correct: Pages use surfaces, not canvas
 function Page() {
   return <div className="bg-surface-1">{/* Page content */}</div>;
 }
 
-// ❌ Wrong: Canvas used for a page
+// Wrong: Canvas used for a page
 function Page() {
   return <div className="bg-canvas">{/* Don't use canvas here */}</div>;
 }
 
-// ❌ Wrong: Canvas used for a card
-<div className="bg-canvas p-4 rounded-md">{/* Card content */}</div>;
+// Wrong: Canvas used for a card
+<div className="rounded-md bg-canvas p-4">{/* Card content */}</div>;
 ```
 
 ### 2. Surface (`bg-surface-1`, `bg-surface-2`, `bg-surface-3`)
@@ -84,7 +84,7 @@ function Page() {
 **Example**:
 
 ```tsx
-// ✅ Correct: Surfaces as siblings
+// Correct: Surfaces as siblings
 <div className="bg-canvas">
   <div className="bg-surface-1">
     {/* Main content area */}
@@ -94,7 +94,7 @@ function Page() {
   </div>
 </div>
 
-// ✅ Correct: Page with header and main (same surface)
+// Correct: Page with header and main (same surface)
 <div className="bg-surface-1">
   <header className="border-b border-subtle">
     {/* Header is part of the surface, not a separate surface */}
@@ -104,14 +104,14 @@ function Page() {
   </main>
 </div>
 
-// ❌ Wrong: Surface nested in surface (same plane)
+// Wrong: Surface nested in surface (same plane)
 <div className="bg-surface-1">
   <div className="bg-surface-2">
     {/* This breaks the philosophy */}
   </div>
 </div>
 
-// ✅ Correct: Modal on different plane
+// Correct: Modal on different plane
 <div className="bg-canvas">
   {/* Main page content */}
   <div className="bg-surface-1">
@@ -165,28 +165,28 @@ In very rare cases, you may go one level above for visual separation when needed
 **Example**:
 
 ```tsx
-// ✅ Correct: Surface-1 with layer-1
+// Correct: Surface-1 with layer-1
 <div className="bg-surface-1 p-4">
   <div className="bg-layer-1 hover:bg-layer-1-hover rounded-md p-3">
     Card content
   </div>
 </div>
 
-// ✅ Correct: Surface-2 with layer-2
+// Correct: Surface-2 with layer-2
 <div className="bg-surface-2 p-4">
   <div className="bg-layer-2 hover:bg-layer-2-hover rounded-md p-3">
     Card content
   </div>
 </div>
 
-// ❌ Wrong: Surface-1 with layer-2 (for content boxes)
+// Wrong: Surface-1 with layer-2 (for content boxes)
 <div className="bg-surface-1 p-4">
   <div className="bg-layer-2">
     {/* Wrong layer for this surface - use layer-1 for content boxes */}
   </div>
 </div>
 
-// ✅ Correct: Rare exception - Input in modal for visual separation
+// Correct: Rare exception - Input in modal for visual separation
 <div className="bg-surface-1 rounded-lg p-6">
   <form>
     <input className="bg-layer-2 border border-subtle rounded-md px-3 py-2" />
@@ -214,17 +214,17 @@ Canvas
 **Example - Proper Stacking**:
 
 ```tsx
-// ✅ Correct: Proper layer stacking
+// Correct: Proper layer stacking
 <div className="bg-surface-1 p-4">
   {/* Layer 1: Card */}
-  <div className="bg-layer-1 hover:bg-layer-1-hover rounded-md p-4">
+  <div className="rounded-md bg-layer-1 p-4 hover:bg-layer-1-hover">
     <h3>Card Title</h3>
 
     {/* Layer 2: Nested section */}
-    <div className="bg-layer-2 hover:bg-layer-2-hover rounded p-2 mt-2">
+    <div className="mt-2 rounded bg-layer-2 p-2 hover:bg-layer-2-hover">
       Nested content
       {/* Layer 3: Deeply nested */}
-      <div className="bg-layer-3 hover:bg-layer-3-hover rounded p-1 mt-1">Deep content</div>
+      <div className="mt-1 rounded bg-layer-3 p-1 hover:bg-layer-3-hover">Deep content</div>
     </div>
   </div>
 </div>
@@ -247,7 +247,7 @@ Canvas
 **Examples**:
 
 ```tsx
-// ✅ Correct: Matching hover
+// Correct: Matching hover
 <div className="bg-layer-1 hover:bg-layer-1-hover">
   Hoverable element
 </div>
@@ -256,7 +256,7 @@ Canvas
   Hoverable element
 </div>
 
-// ❌ Wrong: Mismatched hover
+// Wrong: Mismatched hover
 <div className="bg-layer-1 hover:bg-layer-2-hover">
   {/* Never do this */}
 </div>
@@ -267,7 +267,7 @@ Canvas
 Use `-active` variants when an element is in an active/pressed state.
 
 ```tsx
-// ✅ Correct: Active state
+// Correct: Active state
 <button
   className={cn("bg-layer-1 hover:bg-layer-1-hover", {
     "bg-layer-1-active": isActive,
@@ -282,7 +282,7 @@ Use `-active` variants when an element is in an active/pressed state.
 Use `-selected` variants only when there's actual selection logic.
 
 ```tsx
-// ✅ Correct: Selected state with logic
+// Correct: Selected state with logic
 <div className={cn(
   "bg-layer-1 hover:bg-layer-1-hover",
   {
@@ -292,7 +292,7 @@ Use `-selected` variants only when there's actual selection logic.
   Selectable item
 </div>
 
-// ✅ Correct: With data attribute
+// Correct: With data attribute
 <div className="bg-layer-1 hover:bg-layer-1-hover data-[selected]:bg-layer-1-selected">
   Selectable item
 </div>
@@ -303,27 +303,27 @@ Use `-selected` variants only when there's actual selection logic.
 ### Pattern 1: Application Root Layout
 
 ```tsx
-// ✅ Correct: Application root (only place for canvas)
+// Correct: Application root (only place for canvas)
 // App.tsx or root layout
-<div className="bg-canvas min-h-screen">
+<div className="min-h-screen bg-canvas">
   <Routes>
     <Route path="/" element={<HomePage />} />
     <Route path="/dashboard" element={<DashboardPage />} />
   </Routes>
 </div>;
 
-// ✅ Correct: Individual page structure
+// Correct: Individual page structure
 function HomePage() {
   return (
     <div className="bg-surface-1">
       {/* Header - part of the page surface, uses layer for depth */}
       <header className="border-b border-subtle">
-        <div className="bg-layer-1 hover:bg-layer-1-hover px-4 py-2">Header content</div>
+        <div className="bg-layer-1 px-4 py-2 hover:bg-layer-1-hover">Header content</div>
       </header>
 
       {/* Main content - part of the page surface */}
       <main className="p-6">
-        <div className="bg-layer-1 hover:bg-layer-1-hover rounded-md p-4">Content card</div>
+        <div className="rounded-md bg-layer-1 p-4 hover:bg-layer-1-hover">Content card</div>
       </main>
     </div>
   );
@@ -333,13 +333,13 @@ function HomePage() {
 ### Pattern 2: Card with Nested Elements
 
 ```tsx
-// ✅ Correct: Card with proper layering
+// Correct: Card with proper layering
 <div className="bg-surface-1 p-4">
-  <div className="bg-layer-1 hover:bg-layer-1-hover rounded-md p-4">
-    <h3 className="text-primary font-semibold">Card Title</h3>
+  <div className="rounded-md bg-layer-1 p-4 hover:bg-layer-1-hover">
+    <h3 className="font-semibold text-primary">Card Title</h3>
 
     {/* Nested section */}
-    <div className="bg-layer-2 hover:bg-layer-2-hover rounded p-3 mt-3">
+    <div className="mt-3 rounded bg-layer-2 p-3 hover:bg-layer-2-hover">
       <p className="text-secondary">Nested content</p>
     </div>
   </div>
@@ -349,7 +349,7 @@ function HomePage() {
 ### Pattern 3: Dropdown/Modal
 
 ```tsx
-// ✅ Correct: Modal structure (different plane exception)
+// Correct: Modal structure (different plane exception)
 function PageWithModal() {
   return (
     <div className="bg-surface-1">
@@ -359,9 +359,9 @@ function PageWithModal() {
       {/* Modal - different plane, can use surface even with surface below */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50">
-          <div className="bg-backdrop fixed inset-0" />
-          <div className="bg-surface-1 rounded-lg shadow-lg p-6">
-            <div className="bg-layer-1 hover:bg-layer-1-hover rounded p-2">Modal content</div>
+          <div className="fixed inset-0 bg-backdrop" />
+          <div className="shadow-lg rounded-lg bg-surface-1 p-6">
+            <div className="rounded bg-layer-1 p-2 hover:bg-layer-1-hover">Modal content</div>
           </div>
         </div>
       )}
@@ -373,20 +373,20 @@ function PageWithModal() {
 ### Pattern 4: Sidebar Layout
 
 ```tsx
-// ✅ Correct: Sidebar with main content (page level, not app root)
+// Correct: Sidebar with main content (page level, not app root)
 // Both sidebar and main are siblings on the same surface
 // Sidebar menu items use transparent backgrounds with hover states
 function DashboardPage() {
   return (
-    <div className="bg-surface-1 flex">
+    <div className="flex bg-surface-1">
       {/* Sidebar - part of the page surface */}
-      <aside className="border-r border-subtle w-64">
-        <div className="hover:bg-layer-1-hover p-4">Sidebar item</div>
+      <aside className="w-64 border-r border-subtle">
+        <div className="p-4 hover:bg-layer-1-hover">Sidebar item</div>
       </aside>
 
       {/* Main content - part of the page surface */}
       <main className="flex-1 p-6">
-        <div className="bg-layer-1 hover:bg-layer-1-hover rounded-md p-4">Main content</div>
+        <div className="rounded-md bg-layer-1 p-4 hover:bg-layer-1-hover">Main content</div>
       </main>
     </div>
   );
@@ -396,18 +396,18 @@ function DashboardPage() {
 ### Pattern 5: List with Items
 
 ```tsx
-// ✅ Correct: List structure
+// Correct: List structure
 <div className="bg-surface-1 p-4">
-  <div className="bg-layer-1 hover:bg-layer-1-hover rounded-md mb-2 p-3">List item 1</div>
-  <div className="bg-layer-1 hover:bg-layer-1-hover rounded-md mb-2 p-3">List item 2</div>
-  <div className="bg-layer-1 hover:bg-layer-1-hover rounded-md p-3">List item 3</div>
+  <div className="mb-2 rounded-md bg-layer-1 p-3 hover:bg-layer-1-hover">List item 1</div>
+  <div className="mb-2 rounded-md bg-layer-1 p-3 hover:bg-layer-1-hover">List item 2</div>
+  <div className="rounded-md bg-layer-1 p-3 hover:bg-layer-1-hover">List item 3</div>
 </div>
 ```
 
 ### Pattern 6: Form with Inputs
 
 ```tsx
-// ✅ Correct: Form structure
+// Correct: Form structure
 <div className="bg-surface-1 p-6">
   <form className="bg-layer-1 rounded-md p-4 space-y-4">
     <div>
@@ -420,7 +420,7 @@ function DashboardPage() {
   </form>
 </div>
 
-// ✅ Correct: Input in modal (rare exception for visual separation)
+// Correct: Input in modal (rare exception for visual separation)
 <div className="bg-surface-1 rounded-lg p-6">
   <form>
     <label className="text-primary font-medium">Name</label>
@@ -475,9 +475,9 @@ Use semantic text colors that match the hierarchy:
 
 ```tsx
 <div className="bg-layer-1 p-4">
-  <h2 className="text-primary font-semibold">Title</h2>
+  <h2 className="font-semibold text-primary">Title</h2>
   <p className="text-secondary">Description text</p>
-  <span className="text-tertiary text-13">Metadata</span>
+  <span className="text-13 text-tertiary">Metadata</span>
   <input className="placeholder-(--text-color-placeholder)" placeholder="Enter text..." />
 </div>
 ```
@@ -494,52 +494,52 @@ Use semantic border colors:
 **Example**:
 
 ```tsx
-<div className="bg-layer-1 border border-subtle rounded-md p-4">
-  <div className="border-b border-subtle-1 pb-2 mb-2">Section with divider</div>
+<div className="rounded-md border border-subtle bg-layer-1 p-4">
+  <div className="mb-2 border-b border-subtle-1 pb-2">Section with divider</div>
 </div>
 ```
 
 ## Common Mistakes to Avoid
 
-### ❌ Mistake 1: Canvas for Pages or Cards
+### Mistake 1: Canvas for Pages or Cards
 
 ```tsx
-// ❌ Wrong: Canvas used for a page
+// Wrong: Canvas used for a page
 function Page() {
   return <div className="bg-canvas">Page content</div>;
 }
 
-// ❌ Wrong: Canvas used for a card
-<div className="bg-canvas rounded-md p-4">Card content</div>;
+// Wrong: Canvas used for a card
+<div className="rounded-md bg-canvas p-4">Card content</div>;
 
-// ✅ Correct: Pages use surfaces
+// Correct: Pages use surfaces
 function Page() {
   return (
     <div className="bg-surface-1">
-      <div className="bg-layer-1 rounded-md p-4">Card content</div>
+      <div className="rounded-md bg-layer-1 p-4">Card content</div>
     </div>
   );
 }
 ```
 
-### ❌ Mistake 2: Nested Surfaces (Same Plane)
+### Mistake 2: Nested Surfaces (Same Plane)
 
 ```tsx
-// ❌ Wrong: Nested surfaces in same plane
+// Wrong: Nested surfaces in same plane
 <div className="bg-surface-1">
   <div className="bg-surface-2">
     Nested surface
   </div>
 </div>
 
-// ✅ Correct: Use layer instead
+// Correct: Use layer instead
 <div className="bg-surface-1">
   <div className="bg-layer-1">
     Nested layer
   </div>
 </div>
 
-// ✅ Correct: Exception - Modal on different plane
+// Correct: Exception - Modal on different plane
 <div className="bg-canvas">
   <div className="bg-surface-1">Page content</div>
   <div className="fixed inset-0 z-50">
@@ -548,24 +548,24 @@ function Page() {
 </div>
 ```
 
-### ❌ Mistake 3: Wrong Layer for Surface
+### Mistake 3: Wrong Layer for Surface
 
 ```tsx
-// ❌ Wrong: surface-1 with layer-2 (for content boxes)
+// Wrong: surface-1 with layer-2 (for content boxes)
 <div className="bg-surface-1">
   <div className="bg-layer-2">
     Content box
   </div>
 </div>
 
-// ✅ Correct: surface-1 with layer-1 (for content boxes)
+// Correct: surface-1 with layer-1 (for content boxes)
 <div className="bg-surface-1">
   <div className="bg-layer-1">
     Content box
   </div>
 </div>
 
-// ✅ Correct: Rare exception - Input/button for visual separation
+// Correct: Rare exception - Input/button for visual separation
 <div className="bg-surface-1">
   <input className="bg-layer-2" />
   {/* Input uses layer-2 for visual separation - very rare exception */}
@@ -574,29 +574,29 @@ function Page() {
 
 **Note**: Going one level above (e.g., `bg-layer-2` with `bg-surface-1`) is only valid in very rare cases for interactive form elements (inputs, buttons, switches) that need extra visual separation. For content boxes, cards, and normal nested elements, always match the layer number to the surface number.
 
-### ❌ Mistake 4: Mismatched Hover
+### Mistake 4: Mismatched Hover
 
 ```tsx
-// ❌ Wrong
+// Wrong
 <div className="bg-layer-1 hover:bg-layer-2-hover">
   Content
 </div>
 
-// ✅ Correct
+// Correct
 <div className="bg-layer-1 hover:bg-layer-1-hover">
   Content
 </div>
 ```
 
-### ❌ Mistake 5: Missing Hover Prefix
+### Mistake 5: Missing Hover Prefix
 
 ```tsx
-// ❌ Wrong
+// Wrong
 <div className="bg-layer-1-hover">
   Content
 </div>
 
-// ✅ Correct
+// Correct
 <div className="bg-layer-1 hover:bg-layer-1-hover">
   Content
 </div>

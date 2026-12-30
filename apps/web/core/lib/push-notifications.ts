@@ -54,6 +54,7 @@ export const turnPushOn = async (publicKey: string): Promise<boolean> => {
   return true;
 };
 
+/** Stops notifications to this device. */
 export const turnPushOff = async () => {
   await send("DELETE");
   const { pushManager } = await navigator.serviceWorker.ready;

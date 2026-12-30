@@ -48,6 +48,7 @@ export const orderJoinedProjects = (
   return updatedSortOrder;
 };
 
+/** Leaves only the letters and digits a project key may have. */
 export const projectIdentifierSanitizer = (identifier: string): string =>
   identifier.replace(/[^ÇŞĞIİÖÜA-Za-z0-9]/g, "");
 
@@ -100,10 +101,12 @@ export const orderProjects = (projects: TProject[], orderByKey: TProjectOrderByO
 
   if (orderByKey === "sort_order") orderedProjects = sortBy(projects, [(p) => p.sort_order]);
   if (orderByKey === "name") orderedProjects = sortBy(projects, [(p) => p.name.toLowerCase()]);
+  // oxlint-disable-next-line unicorn/no-array-reverse -- a fresh array; toReversed is newer than some browsers we support
   if (orderByKey === "-name") orderedProjects = sortBy(projects, [(p) => p.name.toLowerCase()]).reverse();
   if (orderByKey === "created_at") orderedProjects = sortBy(projects, [(p) => p.created_at]);
   if (orderByKey === "-created_at") orderedProjects = sortBy(projects, [(p) => !p.created_at]);
   if (orderByKey === "members_length") orderedProjects = sortBy(projects, [(p) => p.members?.length]);
+  // oxlint-disable-next-line unicorn/no-array-reverse -- a fresh array; toReversed is newer than some browsers we support
   if (orderByKey === "-members_length") orderedProjects = sortBy(projects, [(p) => p.members?.length]).reverse();
 
   return orderedProjects;

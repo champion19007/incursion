@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable import/no-named-as-default -- the suggestion plugin is exported under both names */
+
 import { Extension } from "@tiptap/core";
 import type { Editor } from "@tiptap/core";
 import { ReactRenderer } from "@tiptap/react";
@@ -15,8 +17,6 @@ import { CORE_EXTENSIONS } from "@/constants/extension";
 import { updateFloatingUIFloaterPosition } from "@/helpers/floating-ui";
 import type { CommandListInstance } from "@/helpers/tippy";
 import { DROPDOWN_NAVIGATION_KEYS } from "@/helpers/tippy";
-// types
-import type { IEditorProps, ISlashCommandItem, TEditorCommands, TSlashCommandSectionKeys } from "@/types";
 // components
 import { getSlashCommandFilteredSections } from "./command-items-list";
 import type { SlashCommandsMenuProps } from "./command-menu";
@@ -24,11 +24,6 @@ import { SlashCommandsMenu } from "./command-menu";
 
 export type SlashCommandOptions = {
   suggestion: Omit<SuggestionOptions, "editor">;
-};
-
-export type TSlashCommandAdditionalOption = ISlashCommandItem & {
-  section: TSlashCommandSectionKeys;
-  pushAfter: TEditorCommands;
 };
 
 const Command = Extension.create<SlashCommandOptions>({
@@ -123,14 +118,10 @@ const Command = Extension.create<SlashCommandOptions>({
   },
 });
 
-export type TExtensionProps = Pick<IEditorProps, "disabledExtensions" | "flaggedExtensions"> & {
-  additionalOptions?: TSlashCommandAdditionalOption[];
-};
-
-export function SlashCommands(props: TExtensionProps) {
+export function SlashCommands() {
   return Command.configure({
     suggestion: {
-      items: getSlashCommandFilteredSections(props),
+      items: getSlashCommandFilteredSections,
     },
   });
 }

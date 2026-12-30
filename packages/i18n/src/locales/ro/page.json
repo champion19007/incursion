@@ -22,8 +22,7 @@
         },
         "version_history": {
           "label": "Istoricul versiunilor",
-          "current_version": "Versiunea curentă",
-          "highlight_changes": "Evidențiază modificările"
+          "current_version": "Versiunea curentă"
         }
       },
       "assets": {
@@ -35,51 +34,11 @@
         }
       },
       "comments": {
-        "label": "Comentarii",
-        "empty_state": {
-          "title": "Niciun comentariu",
-          "description": "Adaugă comentarii pentru a le vedea aici."
-        }
+        "label": "Comentarii"
       }
     },
     "open_button": "Deschide panoul de navigare",
     "close_button": "Închide panoul de navigare",
     "outline_floating_button": "Deschide conturul"
-  },
-  "page_actions": {
-    "move_page": {
-      "submit_button": {
-        "default": "Mută",
-        "loading": "Se mută"
-      },
-      "cannot_move_to_teamspace": "Paginile private și partajate nu pot fi mutate într-un spațiu de echipă.",
-      "placeholders": {
-        "workspace_to_all": "Caută proiecte și spații de echipă",
-        "workspace_to_project": "Caută proiecte",
-        "project_to_all": "Caută proiecte și spații de echipă",
-        "project_to_project": "Caută proiecte",
-        "project_to_all_with_wiki": "Caută colecții wiki, proiecte și spații de echipă",
-        "project_to_project_with_wiki": "Caută colecții wiki și proiecte"
-      },
-      "toasts": {
-        "success": {
-          "title": "Succes!",
-          "message": "Pagină mutată cu succes."
-        },
-        "error": {
-          "title": "Eroare!",
-          "message": "Pagina nu a putut fi mutată. Te rugăm să încerci din nou mai târziu."
-        },
-        "collection_error": {
-          "title": "Mutată în wiki",
-          "message": "Pagina a fost mutată în wiki, dar nu a putut fi adăugată la colecția selectată. Rămâne în General."
-        }
-      }
-    },
-    "remove_from_collection": {
-      "label": "Elimină din colecție",
-      "success_message": "Pagina a fost eliminată din colecție.",
-      "error_message": "Pagina nu a putut fi eliminată din colecție. Te rugăm să încerci din nou."
-    }
   }
 }

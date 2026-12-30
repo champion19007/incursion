@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react-hooks/exhaustive-deps, react/memo-dependencies -- kept as it was; check the screen when changing what this depends on */
+
 import { useCallback } from "react";
 
 type TUseDropdownKeyDown = {
@@ -15,6 +17,7 @@ type TUseDropdownKeyDown = {
   ): (event: React.KeyboardEvent<HTMLElement>) => void;
 };
 
+/** Enter opens a dropdown or picks its item; Escape closes it. */
 export const useDropdownKeyDown: TUseDropdownKeyDown = (onOpen, onClose, isOpen, selectActiveItem?) => {
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
@@ -23,7 +26,7 @@ export const useDropdownKeyDown: TUseDropdownKeyDown = (onOpen, onClose, isOpen,
           event.stopPropagation();
           onOpen();
         } else {
-          selectActiveItem && selectActiveItem();
+          selectActiveItem?.();
         }
       } else if (event.key === "Escape" && isOpen) {
         event.stopPropagation();

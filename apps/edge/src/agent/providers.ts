@@ -282,8 +282,10 @@ const google: TProvider = {
 export const PROVIDERS = { anthropic, openai, google };
 export type TProviderId = keyof typeof PROVIDERS;
 
+/** Whether this names an AI company the agent can use. */
 export const isProvider = (id: unknown): id is TProviderId => typeof id === "string" && Object.hasOwn(PROVIDERS, id);
 
+/** The model with this id and the company that offers it. */
 export const findModel = (id: unknown) => {
   for (const [provider, { models }] of Object.entries(PROVIDERS)) {
     const model = models.find((one) => one.id === id);

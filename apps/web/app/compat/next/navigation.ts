@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { useLocation, useNavigate, useParams as useParamsRR, useSearchParams as useSearchParamsRR } from "react-router";
 import { ensureTrailingSlash } from "./helper";
 
+/** Moves to another page. */
 export function useRouter() {
   const navigate = useNavigate();
   return useMemo(
@@ -37,16 +38,19 @@ export function useRouter() {
   );
 }
 
+/** The current address, without its query. */
 export function usePathname(): string {
   const { pathname } = useLocation();
   return pathname;
 }
 
+/** The query of the current address. */
 export function useSearchParams(): URLSearchParams {
   const [searchParams] = useSearchParamsRR();
   return searchParams;
 }
 
+/** The ids in the current address, such as workspaceSlug. */
 export function useParams() {
   return useParamsRR();
 }

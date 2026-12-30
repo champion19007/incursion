@@ -7,8 +7,8 @@
 import React, { useMemo } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
+import { usePlatformOS } from "@plane/hooks";
 import { Breadcrumbs } from "@plane/ui";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type Props = {
   label?: string;

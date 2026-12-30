@@ -21,9 +21,11 @@ export type TModeKind = "simple" | "agile";
 export const SIMPLE_MODE: TWorkspaceMode = "startup";
 export const AGILE_MODE: TWorkspaceMode = "enterprise";
 
+/** A workspace's mode as saved, or "combined" when nothing valid is. */
 export const workspaceModeOf = (value: unknown): TWorkspaceMode =>
   value === "startup" || value === "enterprise" ? value : "combined";
 
+/** Which of the two layouts a mode uses. */
 export const modeKind = (value: unknown): TModeKind => (workspaceModeOf(value) === "startup" ? "simple" : "agile");
 
 /**
@@ -40,6 +42,7 @@ const OFF_IN_NEW_SIMPLE_PROJECTS = {
   costs_view: false,
 } as const;
 
+/** Which features a new project starts without. */
 export const newProjectFeatures = (mode: unknown) => (modeKind(mode) === "simple" ? OFF_IN_NEW_SIMPLE_PROJECTS : {});
 
 /**

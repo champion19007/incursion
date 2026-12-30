@@ -3,11 +3,14 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  * See the LICENSE file for details.
  */
+/* oxlint-disable react/set-state-in-effect -- kept as it was; check the screen when changing what this depends on */
+
 /* oxlint-disable promise/always-return -- Plane's existing submit chains; behaviour unchanged */
 
 import { useEffect, useState } from "react";
 import { mutate } from "swr";
 // types
+import { useLocalStorage, usePlatformOS } from "@plane/hooks";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { CycleDateCheckData, ICycle, TCycleTabOptions } from "@plane/types";
 // ui
@@ -17,8 +20,6 @@ import { renderFormattedPayloadDate } from "@plane/utils";
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useProject } from "@/hooks/store/use-project";
 import useKeypress from "@/hooks/use-keypress";
-import useLocalStorage from "@/hooks/use-local-storage";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 // services
 import { CycleService } from "@/services/cycle.service";
 // local imports

@@ -1,8 +1,5 @@
 {
   "power_k": {
-    "actions_commands": {
-      "bulk_delete_work_items": "İş öğelerini toplu sil"
-    },
     "contextual_actions": {
       "work_item": {
         "title": "İş öğesi eylemleri",
@@ -72,8 +69,7 @@
       "create_cycle": "Yeni döngü",
       "create_module": "Yeni modül",
       "create_project": "Yeni proje",
-      "create_workspace": "Yeni çalışma alanı",
-      "create_project_automation": "Yeni otomasyon"
+      "create_workspace": "Yeni çalışma alanı"
     },
     "navigation_actions": {
       "open_workspace": "Bir çalışma alanı aç",
@@ -103,9 +99,7 @@
       "nav_project_intake": "Talebe git",
       "nav_project_archives": "Proje arşivlerine git",
       "open_project_setting": "Bir proje ayarı aç",
-      "nav_project_settings": "Proje ayarlarına git",
-      "nav_workspace_active_cycle": "Tüm aktif döngülere git",
-      "nav_project_overview": "Proje genel bakışına git"
+      "nav_project_settings": "Proje ayarlarına git"
     },
     "account_actions": {
       "sign_out": "Çıkış yap",
@@ -125,7 +119,6 @@
       "update_language": "Arayüz dilini değiştir",
       "toast": {
         "theme": {
-          "success": "Tema başarıyla güncellendi.",
           "error": "Tema güncellenemedi. Lütfen tekrar deneyin."
         },
         "timezone": {
@@ -140,9 +133,7 @@
     },
     "help_actions": {
       "open_keyboard_shortcuts": "Klavye kısayollarını aç",
-      "join_forum": "Forumumuza katılın",
-      "report_bug": "Hata bildir",
-      "chat_with_us": "Bizimle sohbet edin"
+      "report_bug": "Hata bildir"
     },
     "page_placeholders": {
       "default": "Bir komut yazın veya arayın",
@@ -168,15 +159,12 @@
       "update_language": "Dili değiştir"
     },
     "search_menu": {
-      "no_results": "Sonuç bulunamadı",
-      "clear_search": "Aramayı temizle",
-      "go_to_advanced_search": "Gelişmiş aramaya git"
+      "clear_search": "Aramayı temizle"
     },
     "footer": {
       "workspace_level": "Çalışma alanı seviyesi"
     },
     "group_titles": {
-      "actions": "Eylemler",
       "contextual": "Bağlamsal",
       "navigation": "Gezin",
       "create": "Oluştur",

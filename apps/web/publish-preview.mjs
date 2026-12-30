@@ -1,6 +1,7 @@
 import { cp, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { withEarlyFiles } from "./early-files.mjs";
 import { replacePreviewIndex } from "./preview-publication.mjs";
 import { scriptPolicy } from "./script-policy.mjs";
 
@@ -9,6 +10,15 @@ const staged = join(webDirectory, "build-staging", "client");
 const served = join(webDirectory, "build", "client");
 if (!(await stat(join(staged, "index.html"))).isFile()) throw new Error("Build the web client before publishing.");
 await mkdir(served, { recursive: true });
+
+// Before the policy below, which has to allow this script too.
+const start = join(staged, "index.html");
+const manifest = (await readdir(join(staged, "assets"))).find((name) => /^manifest-.*\.js$/.test(name));
+if (!manifest) throw new Error("The build has no route manifest.");
+await writeFile(
+  start,
+  withEarlyFiles(await readFile(start, "utf8"), await readFile(join(staged, "assets", manifest), "utf8"))
+);
 
 // Which scripts may run is known only now: it names the inline scripts of these very pages.
 const pages = (await readdir(staged, { recursive: true })).filter((name) => name.endsWith(".html"));

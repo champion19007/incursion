@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IBaseAnalyticsStore as IAnalyticsStore } from "@/store/analytics.store";
 
+/** What the analytics page is filtered to. */
 export const useAnalytics = (): IAnalyticsStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useAnalytics must be used within StoreProvider");

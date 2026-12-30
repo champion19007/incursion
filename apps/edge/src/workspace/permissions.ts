@@ -8,6 +8,7 @@
 export const ROLE = { ADMIN: 20, MEMBER: 15, GUEST: 5 } as const;
 export type TRole = (typeof ROLE)[keyof typeof ROLE];
 
+/** Whether this is one of the three roles: admin, member or guest. */
 export const isRole = (value: unknown): value is TRole =>
   value === ROLE.ADMIN || value === ROLE.MEMBER || value === ROLE.GUEST;
 

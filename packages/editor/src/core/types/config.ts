@@ -4,8 +4,6 @@
  * See the LICENSE file for details.
  */
 
-import type { TExtendedFileHandler } from "@/ce/types/config";
-
 export type TFileHandler = {
   assetsUploadStatus: Record<string, number>; // blockId => progress percentage
   cancel: () => void;
@@ -23,7 +21,7 @@ export type TFileHandler = {
      */
     maxFileSize: number;
   };
-} & TExtendedFileHandler;
+};
 
 export type TEditorFontStyle = "sans-serif" | "serif" | "monospace";
 

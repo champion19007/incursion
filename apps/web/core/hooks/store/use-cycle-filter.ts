@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { ICycleFilterStore } from "@/store/cycle_filter.store";
 
+/** The search, filters and order of the iterations page. */
 export const useCycleFilter = (): ICycleFilterStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useCycleFilter must be used within StoreProvider");

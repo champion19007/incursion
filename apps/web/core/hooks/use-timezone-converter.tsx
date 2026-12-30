@@ -9,6 +9,7 @@ import { format } from "date-fns";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
 
+/** Shows a project's dates in the project's time zone and in this person's. */
 export const useTimeZoneConverter = (projectId: string) => {
   const { data: user } = useUser();
   const { getProjectById } = useProject();

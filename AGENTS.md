@@ -7,11 +7,29 @@ Notes for people and coding agents. What is here is what runs; anything not list
 | Path                           | What it is                                                                                                                                                                                                              |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/edge`                    | The whole backend: one Cloudflare Worker with Durable Objects. `AuthDO` (one, global) holds accounts, sessions and the workspace list; `WorkspaceDO` (one per workspace) holds that workspace's data in its own SQLite. |
-| `apps/web`                     | The browser app (Vite). It talks only to `apps/edge`. **Instance admin screens live here** (Help menu, Home banner), backed by `/api/admin/*` in `apps/edge/src/index.ts`. There is no separate admin app.              |
+| `apps/web`                     | The browser app (Vite). It talks only to `apps/edge`. **Instance admin screens live here** (Help menu, Home banner), backed by `/api/admin/*` in `apps/edge/src/routes/instance.ts`. There is no separate admin app.    |
 | `apps/android`                 | The website as an Android app, configuration only and outside the pnpm workspace. To build it: `apps/android/README.md`.                                                                                                |
 | `packages/edge-sync`           | The sync client, run in a Web Worker (`apps/web/core/edge/sync.worker.ts`) over `/api/workspaces/:slug/ws`.                                                                                                             |
 | `apps/edge/selfhost`           | The same Worker on `workerd` for self-hosting: files on disk instead of R2, a timer object instead of Cron. Not a second backend.                                                                                       |
 | `deploy/docker`, `deploy/helm` | The self-hosted install around that image. Guide: `docs/self-hosting.md`.                                                                                                                                               |
+
+## Where to change things
+
+| To change                                       | Look in                                                                                                                                                                    |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A server address (`/api/...`)                   | `apps/edge/src/routes/`, one file per area. `router.ts` holds the table, `caller.ts` answers who is asking and what they may do. A new file is imported in `src/index.ts`. |
+| Accounts, sign-in, sessions                     | `apps/edge/src/auth/`                                                                                                                                                      |
+| What a workspace stores, its rules and its sync | `apps/edge/src/workspace/`                                                                                                                                                 |
+| The AI agent, and tools for other AI apps       | `apps/edge/src/agent/`, `apps/edge/src/mcp/`                                                                                                                               |
+| Backups, alerts, hourly jobs                    | `apps/edge/src/ops/`                                                                                                                                                       |
+| How a screen's call is answered in the browser  | `apps/web/core/edge/*-routes.ts`, from the synced copy. A new file is imported in `adapter.ts`.                                                                            |
+| A page and its address                          | `apps/web/app/` (pages), `apps/web/app/routes/` (addresses)                                                                                                                |
+| What a page is made of                          | `apps/web/core/components/`, one folder per feature                                                                                                                        |
+| Data the screens share                          | `apps/web/core/store/`, read through the hooks in `apps/web/core/hooks/store/`                                                                                             |
+| Buttons, dialogs and other shared parts         | `packages/propel`; older ones are in `packages/ui`                                                                                                                         |
+| The text editor                                 | `packages/editor`                                                                                                                                                          |
+| Text on screen                                  | `packages/i18n/src/locales/<language>/`: change `en` first, then the others                                                                                                |
+| Colors, fonts and sizes                         | `packages/tailwind-config`                                                                                                                                                 |
 
 Operating the hosted version: `docs/operations.md`.
 

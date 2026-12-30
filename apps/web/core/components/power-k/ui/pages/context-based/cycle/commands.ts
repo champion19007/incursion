@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/memo-dependencies -- kept as it was; check the screen when changing what this depends on */
+
 import { useCallback } from "react";
 import { useParams } from "next/navigation";
 import { Star, StarOff } from "lucide-react";
@@ -19,6 +21,7 @@ import type { TPowerKCommandConfig } from "@/components/power-k/core/types";
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useUser } from "@/hooks/store/user";
 
+/** Commands for the open iteration. */
 export const usePowerKCycleContextBasedActions = (): TPowerKCommandConfig[] => {
   // navigation
   const { workspaceSlug, cycleId } = useParams();
@@ -53,12 +56,12 @@ export const usePowerKCycleContextBasedActions = (): TPowerKCommandConfig[] => {
   const copyCycleUrlToClipboard = useCallback(() => {
     const url = new URL(window.location.href);
     copyTextToClipboard(url.href)
-      .then(() => {
+      .then(() =>
         setToast({
           type: TOAST_TYPE.SUCCESS,
           title: t("power_k.contextual_actions.cycle.copy_url_toast_success"),
-        });
-      })
+        })
+      )
       .catch(() => {
         setToast({
           type: TOAST_TYPE.ERROR,

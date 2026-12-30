@@ -5,12 +5,7 @@
  */
 
 import type { TFilterValue } from "../expression";
-import type {
-  TDateFilterFieldConfig,
-  TDateRangeFilterFieldConfig,
-  TSingleSelectFilterFieldConfig,
-  TMultiSelectFilterFieldConfig,
-} from "../field-types";
+import type { TDateFilterFieldConfig, TDateRangeFilterFieldConfig } from "../field-types";
 import type { TCoreOperatorSpecificConfigs } from "../operator-configs";
 import type { TFilterOperatorHelper } from "./shared";
 
@@ -49,35 +44,3 @@ export type TCoreAllAvailableDateFilterOperatorsForDisplay<V extends TFilterValu
   TCoreSupportedDateFilterOperators<V>;
 
 // SELECT FILTER OPERATORS --------
-
-/**
- * Union type representing all core operators that support single select filter types.
- */
-export type TCoreSupportedSingleSelectFilterOperators<V extends TFilterValue = TFilterValue> = {
-  [K in keyof TCoreOperatorSpecificConfigs]: TFilterOperatorHelper<
-    TCoreOperatorSpecificConfigs,
-    K,
-    TSingleSelectFilterFieldConfig<V>
-  >;
-}[keyof TCoreOperatorSpecificConfigs];
-
-/**
- * Union type representing all core operators that support multi select filter types.
- */
-export type TCoreSupportedMultiSelectFilterOperators<V extends TFilterValue = TFilterValue> = {
-  [K in keyof TCoreOperatorSpecificConfigs]: TFilterOperatorHelper<
-    TCoreOperatorSpecificConfigs,
-    K,
-    TMultiSelectFilterFieldConfig<V>
-  >;
-}[keyof TCoreOperatorSpecificConfigs];
-
-/**
- * Union type representing all core operators that support any select filter types.
- */
-export type TCoreSupportedSelectFilterOperators<V extends TFilterValue = TFilterValue> =
-  | TCoreSupportedSingleSelectFilterOperators<V>
-  | TCoreSupportedMultiSelectFilterOperators<V>;
-
-export type TCoreAllAvailableSelectFilterOperatorsForDisplay<V extends TFilterValue = TFilterValue> =
-  TCoreSupportedSelectFilterOperators<V>;

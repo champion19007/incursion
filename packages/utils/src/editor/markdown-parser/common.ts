@@ -6,6 +6,7 @@
 
 import type { Text as MDASTText } from "mdast";
 
+/** A piece of plain text in a Markdown tree. */
 export const createTextNode = (value: string): MDASTText => ({
   type: "text",
   value,

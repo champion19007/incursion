@@ -16,7 +16,7 @@ import { useCollaborativePageActions } from "@/hooks/use-collaborative-page-acti
 // store types
 import type { TPageInstance } from "@/store/pages/base-page";
 // local storage
-import useLocalStorage from "./use-local-storage";
+import { useLocalStorage } from "@plane/hooks";
 
 export type TPageOperations = {
   toggleLock: () => void;
@@ -32,6 +32,7 @@ type Props = {
   page: TPageInstance;
 };
 
+/** What the menu of a doc can do. */
 export const usePageOperations = (
   props: Props
 ): {

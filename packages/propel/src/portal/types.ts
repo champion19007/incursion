@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { ReactNode, MouseEvent as ReactMouseEvent } from "react";
+import type { ReactNode } from "react";
 import type { EPortalWidth, EPortalPosition } from "./constants";
 
 export interface BasePortalProps {
@@ -32,7 +32,3 @@ export interface ModalPortalProps extends BasePortalProps {
   closeOnOverlayClick?: boolean;
   closeOnEscape?: boolean;
 }
-
-export type PortalEventHandler = () => void;
-export type PortalKeyboardHandler = (event: KeyboardEvent) => void;
-export type PortalMouseHandler = (event: ReactMouseEvent) => void;

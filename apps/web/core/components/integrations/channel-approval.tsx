@@ -10,7 +10,7 @@ import { agileService } from "@/services/agile.service";
 
 type TOffers = { connect?: { slack?: boolean; discord?: boolean }; slackAppUrl?: string | null };
 
-/** What this server can connect with one approval (apps/edge/src/index.ts, /api/auth/config). */
+/** What this server can connect with one approval (apps/edge/src/routes/sign-in.ts, /api/auth/config). */
 export const useIntegrationOffers = () =>
   useSWR<TOffers>("/api/auth/config", async (path: string) => {
     const response = await fetch(path, { credentials: "same-origin" });

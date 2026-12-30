@@ -10,7 +10,7 @@ import { observable, action, makeObservable, runInAction, computed, reaction } f
 import { computedFn } from "mobx-utils";
 import type { ICalendarPayload, ICalendarWeek } from "@plane/types";
 import { EStartOfTheWeek } from "@plane/types";
-import { generateCalendarData, getWeekNumberOfDate } from "@plane/utils";
+import { generateCalendarData } from "@plane/utils";
 // types
 import type { IIssueRootStore } from "./root.store";
 
@@ -32,7 +32,6 @@ export interface ICalendarStore {
         [weekNumber: string]: ICalendarWeek;
       }
     | undefined;
-  activeWeekNumber: number;
   allDaysOfActiveWeek: ICalendarWeek | undefined;
   getStartAndEndDate: (layout: "week" | "month") => { startDate: string; endDate: string } | undefined;
 }
@@ -67,7 +66,6 @@ export class CalendarStore implements ICalendarStore {
 
       //computed
       allWeeksOfActiveMonth: computed,
-      activeWeekNumber: computed,
       allDaysOfActiveWeek: computed,
     });
 
@@ -112,10 +110,6 @@ export class CalendarStore implements ICalendarStore {
     });
 
     return reorderedWeeks;
-  }
-
-  get activeWeekNumber() {
-    return getWeekNumberOfDate(this.calendarFilters.activeWeekDate);
   }
 
   get allDaysOfActiveWeek() {

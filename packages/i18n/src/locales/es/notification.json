@@ -6,7 +6,6 @@
       "mark_all_as_read": "Marcar todo como leído",
       "mark_read": "Marcar como leído",
       "mark_unread": "Marcar como no leído",
-      "refresh": "Actualizar",
       "filters": "Filtros de bandeja de entrada",
       "show_unread": "Mostrar no leídos",
       "show_snoozed": "Mostrar pospuestos",
@@ -23,19 +22,6 @@
       "unarchived": "Notificación marcada como no archivada",
       "snoozed": "Notificación pospuesta",
       "unsnoozed": "Notificación posposición cancelada"
-    },
-    "empty_state": {
-      "detail": {
-        "title": "Selecciona para ver detalles."
-      },
-      "all": {
-        "title": "No hay elementos de trabajo asignados",
-        "description": "Las actualizaciones de elementos de trabajo asignados a ti se pueden\n ver aquí"
-      },
-      "mentions": {
-        "title": "No hay elementos de trabajo asignados",
-        "description": "Las actualizaciones de elementos de trabajo asignados a ti se pueden\n ver aquí"
-      }
     },
     "tabs": {
       "all": "Todo",

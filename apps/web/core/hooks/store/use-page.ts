@@ -15,6 +15,7 @@ export type TArgs = {
   storeType: EPageStoreType;
 };
 
+/** One doc. */
 export const usePage = (args: TArgs) => {
   const { pageId, storeType } = args;
   // context

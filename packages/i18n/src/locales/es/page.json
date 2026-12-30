@@ -22,8 +22,7 @@
         },
         "version_history": {
           "label": "Historial de versiones",
-          "current_version": "Versión actual",
-          "highlight_changes": "Resaltar cambios"
+          "current_version": "Versión actual"
         }
       },
       "assets": {
@@ -35,51 +34,11 @@
         }
       },
       "comments": {
-        "label": "Comentarios",
-        "empty_state": {
-          "title": "Sin comentarios",
-          "description": "Agrega comentarios para verlos aquí."
-        }
+        "label": "Comentarios"
       }
     },
     "open_button": "Abrir panel de navegación",
     "close_button": "Cerrar panel de navegación",
     "outline_floating_button": "Abrir esquema"
-  },
-  "page_actions": {
-    "move_page": {
-      "submit_button": {
-        "default": "Mover",
-        "loading": "Moviendo"
-      },
-      "cannot_move_to_teamspace": "Las páginas privadas y compartidas no se pueden mover a un espacio de equipo.",
-      "placeholders": {
-        "workspace_to_all": "Buscar proyectos y espacios de equipo",
-        "workspace_to_project": "Buscar proyectos",
-        "project_to_all": "Buscar proyectos y espacios de equipo",
-        "project_to_project": "Buscar proyectos",
-        "project_to_all_with_wiki": "Buscar colecciones de wiki, proyectos y espacios de equipo",
-        "project_to_project_with_wiki": "Buscar colecciones de wiki y proyectos"
-      },
-      "toasts": {
-        "success": {
-          "title": "¡Éxito!",
-          "message": "Página movida correctamente."
-        },
-        "error": {
-          "title": "¡Error!",
-          "message": "No se pudo mover la página. Por favor, inténtalo de nuevo más tarde."
-        },
-        "collection_error": {
-          "title": "Movida al wiki",
-          "message": "La página se movió al wiki, pero no pudo añadirse a la colección seleccionada. Permanece en General."
-        }
-      }
-    },
-    "remove_from_collection": {
-      "label": "Quitar de la colección",
-      "success_message": "Página quitada de la colección.",
-      "error_message": "No se pudo quitar la página de la colección. Inténtalo de nuevo."
-    }
   }
 }

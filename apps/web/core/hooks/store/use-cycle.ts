@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { ICycleStore } from "@/store/cycle.store";
 
+/** Iterations: read, create, change and delete them. */
 export const useCycle = (): ICycleStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useCycle must be used within StoreProvider");

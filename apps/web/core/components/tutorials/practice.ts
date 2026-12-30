@@ -40,12 +40,11 @@ export const PRACTICE_WORK_ITEMS: TLesson[] = [
     ],
   },
   {
-    name: "Break work down into sub-items, cycles and modules",
+    name: "Break work down into sub-items and cycles",
     intro: "Big work gets easier in small pieces.",
     steps: [
       "<strong>Sub-items</strong>: add one to this work item, like the ones under Get started with Incursion.",
       "<strong>Cycles</strong> are time boxes, like sprints. Add this work item to the Practice cycle.",
-      "<strong>Modules</strong> group the work for one feature. Add it to the Practice module.",
     ],
   },
   {
@@ -71,7 +70,7 @@ export const PRACTICE_WORK_ITEMS: TLesson[] = [
       "<strong>States and workflows</strong> and <strong>Labels</strong> for how your team works.",
       "<strong>Estimates</strong> for points or hours, and <strong>Templates</strong> for work you repeat.",
       "<strong>SLAs</strong> to promise how soon urgent work gets done.",
-      "<strong>Features</strong> turns cycles, modules, pages, intake and more on or off.",
+      "<strong>Features</strong> turns cycles, views, pages, intake and more on or off.",
     ],
   },
   {
@@ -129,7 +128,6 @@ type TDeps = {
     data: { name: string; description_html: string; parent_id?: string }
   ) => Promise<{ id: string } | undefined>;
   createCycle: (projectId: string, data: { name: string; start_date: string; end_date: string }) => Promise<unknown>;
-  createModule: (projectId: string, data: { name: string; description: string }) => Promise<unknown>;
   now?: () => number;
 };
 
@@ -162,10 +160,6 @@ export async function createPracticeProject(deps: TDeps): Promise<string> {
     name: "Practice cycle",
     start_date: isoDay(now),
     end_date: isoDay(now + 13 * DAY),
-  });
-  await deps.createModule(project.id, {
-    name: "Practice module",
-    description: "A module groups the work for one feature. Add some of the practice work items to it.",
   });
   return project.id;
 }

@@ -12,6 +12,7 @@ type ClickHandlerOptions = {
   type: MarkType;
 };
 
+/** Opens a link when it is clicked. */
 export function clickHandler(options: ClickHandlerOptions): Plugin {
   return new Plugin({
     key: new PluginKey("handleClickLink"),

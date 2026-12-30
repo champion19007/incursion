@@ -9,6 +9,7 @@ import type { IWorkItemFilterStore } from "@plane/shared-state";
 // context
 import { StoreContext } from "@/lib/store-context";
 
+/** The filters of every list opened so far. */
 export const useWorkItemFilters = (): IWorkItemFilterStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useWorkItemFilters must be used within StoreProvider");

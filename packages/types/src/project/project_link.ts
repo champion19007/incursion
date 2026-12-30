@@ -18,11 +18,3 @@ export type TProjectLink = TProjectLinkEditableFields & {
   //need
   created_at: Date;
 };
-
-export type TProjectLinkMap = {
-  [project_id: string]: TProjectLink;
-};
-
-export type TProjectLinkIdMap = {
-  [project_id: string]: string[];
-};

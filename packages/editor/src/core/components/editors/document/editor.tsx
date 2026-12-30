@@ -18,7 +18,7 @@ import { HeadingListExtension, SideMenuExtension } from "@/extensions";
 import { getEditorClassNames } from "@/helpers/common";
 // hooks
 import { useEditor } from "@/hooks/use-editor";
-import { DocumentEditorAdditionalExtensions } from "@/ce/extensions";
+import { SlashCommands } from "@/extensions/slash-commands/root";
 // types
 import type { EditorRefApi, IDocumentEditorProps } from "@/types";
 
@@ -30,9 +30,7 @@ function DocumentEditor(props: IDocumentEditorProps) {
     displayConfig = DEFAULT_DISPLAY_CONFIG,
     editable,
     editorClassName = "",
-    extendedEditorProps,
     fileHandler,
-    flaggedExtensions,
     forwardedRef,
     getEditorMetaData,
     handleEditorReady,
@@ -40,7 +38,6 @@ function DocumentEditor(props: IDocumentEditorProps) {
     isTouchDevice,
     mentionHandler,
     onChange,
-    user,
     value,
   } = props;
   const extensions: Extensions = useMemo(() => {
@@ -48,36 +45,22 @@ function DocumentEditor(props: IDocumentEditorProps) {
     additionalExtensions.push(
       // oxlint-disable-next-line react/capitalized-calls -- an editor extension, not a component
       SideMenuExtension({
-        aiEnabled: !disabledExtensions?.includes("ai"),
         dragDropEnabled: true,
       }),
       HeadingListExtension,
       // oxlint-disable-next-line react/capitalized-calls -- an editor extension, not a component
-      ...DocumentEditorAdditionalExtensions({
-        disabledExtensions,
-        extendedEditorProps,
-        flaggedExtensions,
-        isEditable: editable,
-        fileHandler,
-        userDetails: user ?? {
-          id: "",
-          name: "",
-          color: "",
-        },
-      })
+      ...(disabledExtensions?.includes("slash-commands") ? [] : [SlashCommands()])
     );
     return additionalExtensions;
-  }, [disabledExtensions, editable, extendedEditorProps, fileHandler, flaggedExtensions, user]);
+  }, [disabledExtensions]);
 
   const editor = useEditor({
     disabledExtensions,
     editable,
     editorClassName,
     enableHistory: true,
-    extendedEditorProps,
     extensions,
     fileHandler,
-    flaggedExtensions,
     forwardedRef,
     getEditorMetaData,
     handleEditorReady,
@@ -99,10 +82,7 @@ function DocumentEditor(props: IDocumentEditorProps) {
       displayConfig={displayConfig}
       editor={editor}
       editorContainerClassName={cn(editorContainerClassName, "document-editor")}
-      extendedEditorProps={extendedEditorProps}
       id={id}
-      flaggedExtensions={flaggedExtensions}
-      disabledExtensions={disabledExtensions}
       isTouchDevice={!!isTouchDevice}
     />
   );

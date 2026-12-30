@@ -42,7 +42,6 @@ export interface IWorkspaceDraftIssues {
   getIssueById: (issueId: string) => TWorkspaceDraftIssue | undefined;
   // helper actions
   addIssue: (issues: TWorkspaceDraftIssue[]) => void;
-  mutateIssue: (issueId: string, data: Partial<TWorkspaceDraftIssue>) => void;
   removeIssue: (issueId: string) => Promise<void>;
   // actions
   fetchIssues: (
@@ -107,7 +106,6 @@ export interface IWorkspaceDraftIssues {
     removeModuleIds: string[]
   ): Promise<void>;
   archiveIssue: (workspaceSlug: string, projectId: string, issueId: string) => Promise<void>;
-  archiveBulkIssues: (workspaceSlug: string, projectId: string, issueIds: string[]) => Promise<void>;
   removeBulkIssues: (workspaceSlug: string, projectId: string, issueIds: string[]) => Promise<void>;
   bulkUpdateProperties: (workspaceSlug: string, projectId: string, data: TBulkOperationsPayload) => Promise<void>;
 }
@@ -173,16 +171,6 @@ export class WorkspaceDraftIssues implements IWorkspaceDraftIssues {
     });
   };
 
-  mutateIssue = (issueId: string, issue: Partial<TWorkspaceDraftIssue>) => {
-    if (!issue || !issueId || !this.issuesMap[issueId]) return;
-    runInAction(() => {
-      set(this.issuesMap, [issueId, "updated_at"], getCurrentDateTimeInISO());
-      Object.keys(issue).forEach((key) => {
-        set(this.issuesMap, [issueId, key], issue[key as keyof TWorkspaceDraftIssue]);
-      });
-    });
-  };
-
   removeIssue = async (issueId: string) => {
     if (!issueId || !this.issuesMap[issueId]) return;
     runInAction(() => unset(this.issuesMap, issueId));
@@ -237,7 +225,7 @@ export class WorkspaceDraftIssues implements IWorkspaceDraftIssues {
           const newIssueIds = issueIds.filter((issueId) => !existingIssueIds.includes(issueId));
           this.addIssue(results);
           // issue map update
-          update(this.issueMapIds, [workspaceSlug], (existingIssueIds = []) => [...newIssueIds, ...existingIssueIds]);
+          update(this.issueMapIds, [workspaceSlug], (ids = []) => [...newIssueIds, ...ids]);
           this.loader = undefined;
         } else {
           this.loader = "empty-state";
@@ -292,7 +280,7 @@ export class WorkspaceDraftIssues implements IWorkspaceDraftIssues {
         set(this.issuesMap, [issueId], {
           ...issueBeforeUpdate,
           ...payload,
-          ...{ updated_at: getCurrentDateTimeInISO() },
+          updated_at: getCurrentDateTimeInISO(),
         });
       });
       const response = await workspaceDraftService.updateIssue(workspaceSlug, issueId, payload);
@@ -423,7 +411,6 @@ export class WorkspaceDraftIssues implements IWorkspaceDraftIssues {
     _removeModuleIds: string[]
   ) => {};
   archiveIssue = async (_workspaceSlug: string, _projectId: string, _issueId: string) => {};
-  archiveBulkIssues = async (_workspaceSlug: string, _projectId: string, _issueIds: string[]) => {};
   removeBulkIssues = async (_workspaceSlug: string, _projectId: string, _issueIds: string[]) => {};
   bulkUpdateProperties = async (_workspaceSlug: string, _projectId: string, _data: TBulkOperationsPayload) => {};
 }

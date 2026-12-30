@@ -10,6 +10,7 @@ import type { TPowerKCommandConfig } from "@/components/power-k/core/types";
 import { usePowerKCreationCommandsRecord } from "./command";
 import type { TPowerKCreationCommandKeys } from "./command";
 
+/** The "create" commands. */
 export const usePowerKCreationCommands = (): TPowerKCommandConfig[] => {
   const optionsList: Record<TPowerKCreationCommandKeys, TPowerKCommandConfig> = usePowerKCreationCommandsRecord();
   return [

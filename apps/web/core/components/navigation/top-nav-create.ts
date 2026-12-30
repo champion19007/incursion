@@ -34,6 +34,7 @@ export type TTopNavCreateInput = {
   project?: TProjectFeatures;
 };
 
+/** What the Create button offers on this page. */
 export const topNavCreateMenu = (input: TTopNavCreateInput) => {
   const { isWorkspaceMember, isWorkspaceAdmin, hasJoinedProjects, project } = input;
   // Workspace admins and members who have joined at least one project.

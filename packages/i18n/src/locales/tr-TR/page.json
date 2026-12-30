@@ -22,8 +22,7 @@
         },
         "version_history": {
           "label": "Sürüm geçmişi",
-          "current_version": "Mevcut sürüm",
-          "highlight_changes": "Değişiklikleri vurgula"
+          "current_version": "Mevcut sürüm"
         }
       },
       "assets": {
@@ -35,51 +34,11 @@
         }
       },
       "comments": {
-        "label": "Yorumlar",
-        "empty_state": {
-          "title": "Yorum yok",
-          "description": "Burada görmek için yorum ekleyin."
-        }
+        "label": "Yorumlar"
       }
     },
     "open_button": "Navigasyon panelini aç",
     "close_button": "Navigasyon panelini kapat",
     "outline_floating_button": "Ana hatları aç"
-  },
-  "page_actions": {
-    "move_page": {
-      "submit_button": {
-        "default": "Taşı",
-        "loading": "Taşınıyor"
-      },
-      "cannot_move_to_teamspace": "Özel ve paylaşılan sayfalar takım alanına taşınamaz.",
-      "placeholders": {
-        "workspace_to_all": "Projeleri ve takım alanlarını ara",
-        "workspace_to_project": "Projeleri ara",
-        "project_to_all": "Projeleri ve takım alanlarını ara",
-        "project_to_project": "Projeleri ara",
-        "project_to_all_with_wiki": "Wiki koleksiyonlarını, projeleri ve takım alanlarını ara",
-        "project_to_project_with_wiki": "Wiki koleksiyonlarını ve projeleri ara"
-      },
-      "toasts": {
-        "success": {
-          "title": "Başarılı!",
-          "message": "Sayfa başarıyla taşındı."
-        },
-        "error": {
-          "title": "Hata!",
-          "message": "Sayfa taşınamadı. Lütfen daha sonra tekrar deneyin."
-        },
-        "collection_error": {
-          "title": "Wiki'ye taşındı",
-          "message": "Sayfa wiki'ye taşındı, ancak seçilen koleksiyona eklenemedi. General içinde kalır."
-        }
-      }
-    },
-    "remove_from_collection": {
-      "label": "Koleksiyondan kaldır",
-      "success_message": "Sayfa koleksiyondan kaldırıldı.",
-      "error_message": "Sayfa koleksiyondan kaldırılamadı. Lütfen tekrar deneyin."
-    }
   }
 }

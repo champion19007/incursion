@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { handleEdgeRequest, toEdgeRequest } from "./adapter";
 import { exportFile } from "./personal-routes";
 import type { TEdgeContext } from "./router";
-import { scope } from "./routes";
+import { scope } from "./scope";
 import { createTestEdge } from "./test-utils";
 
 const call = async (context: TEdgeContext, method: string, url: string, body?: unknown) => {

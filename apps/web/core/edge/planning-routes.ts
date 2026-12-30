@@ -21,7 +21,8 @@ import {
   type TWorkItem,
 } from "./mappers";
 import { favoriteIds, notFound, one, route, rows, write, type TEdgeContext } from "./router";
-import { bodyOf, fieldsFor, OUT_OF_INTAKE, scope, toItem, workItemsOf, type TScope } from "./routes";
+import { bodyOf, fieldsFor, scope, type TScope } from "./scope";
+import { OUT_OF_INTAKE, toItem, workItemsOf } from "./work-item-routes";
 import { EdgeHttpError } from "./session";
 
 const today = () => new Date().toISOString().slice(0, 10);

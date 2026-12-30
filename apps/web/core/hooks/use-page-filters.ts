@@ -5,9 +5,8 @@
  */
 
 import { useCallback, useMemo } from "react";
+import { useLocalStorage } from "@plane/hooks";
 import type { TEditorFontSize, TEditorFontStyle } from "@plane/editor";
-// hooks
-import useLocalStorage from "@/hooks/use-local-storage";
 
 export type TPagesPersonalizationConfig = {
   full_width: boolean;
@@ -23,6 +22,7 @@ const DEFAULT_PERSONALIZATION_VALUES: TPagesPersonalizationConfig = {
   sticky_toolbar: true,
 };
 
+/** How this person likes docs to look: font, text size, width and toolbar. Kept in this browser. */
 export const usePageFilters = () => {
   // local storage
   const { storedValue: pagesConfig, setValue: setPagesConfig } = useLocalStorage<TPagesPersonalizationConfig>(

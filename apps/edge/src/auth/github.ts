@@ -17,14 +17,17 @@ export type TGitHubConfig = {
 };
 export type TGitHubClient = { GITHUB_OAUTH_CLIENT_ID: string; GITHUB_OAUTH_CLIENT_SECRET: string };
 
+/** Whether this server has the keys for GitHub sign-in. */
 export const githubEnabled = (env: TGitHubConfig) =>
   Boolean(env.GITHUB_OAUTH_CLIENT_ID && env.GITHUB_OAUTH_CLIENT_SECRET);
 
+/** Where GitHub sends the browser back to. */
 export const githubRedirectUri = (appOrigin: string) => `${new URL(appOrigin).origin}/api/auth/github/callback`;
 
 // read:user for the name, user:email for private addresses; nothing that can change anything.
 const SIGN_IN_SCOPE = "read:user user:email";
 
+/** The GitHub page that asks for approval. */
 export const githubAuthUrl = (env: TGitHubClient, appOrigin: string, state: string, scope = SIGN_IN_SCOPE) => {
   const url = new URL(GITHUB_AUTHORIZE_URL);
   url.searchParams.set("client_id", env.GITHUB_OAUTH_CLIENT_ID);

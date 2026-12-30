@@ -65,6 +65,7 @@ const encoder = new TextEncoder();
 const hex = (bytes: ArrayBuffer) =>
   Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
 
+/** The signature of a message with a shared secret, as hex. */
 export const hmacHex = async (key: string, message: BufferSource) => {
   const imported = await crypto.subtle.importKey("raw", encoder.encode(key), { name: "HMAC", hash: "SHA-256" }, false, [
     "sign",
@@ -72,6 +73,7 @@ export const hmacHex = async (key: string, message: BufferSource) => {
   return hex(await crypto.subtle.sign("HMAC", imported, message));
 };
 
+/** The SHA-256 of bytes or text, as hex. */
 export const sha256Hex = async (value: BufferSource | string) =>
   hex(await crypto.subtle.digest("SHA-256", typeof value === "string" ? encoder.encode(value) : value));
 

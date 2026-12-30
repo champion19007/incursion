@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // mobx store
 import type { IEstimatePoint } from "@/store/estimates/estimate-point";
 
+/** One value of an estimate scale. */
 export const useEstimatePoint = (
   estimateId: string | undefined,
   estimatePointId: string | undefined

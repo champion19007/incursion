@@ -4,4 +4,5 @@
  * See the LICENSE file for details.
  */
 
-export type TExtensions = "ai" | "collaboration-cursor" | "issue-embed" | "slash-commands" | "enter-key" | "image";
+/** What a screen can switch off in its editor. */
+export type TExtensions = "slash-commands" | "enter-key" | "image";

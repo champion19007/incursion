@@ -5,18 +5,16 @@
 // done, each with what it needs from the reader. The data comes from the repositories' webhooks.
 
 import { useState } from "react";
-import { observer } from "mobx-react";
 import Link from "next/link";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import { UserRound } from "lucide-react";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { setToast, TOAST_TYPE } from "@plane/propel/toast";
 import { Avatar, Loader } from "@plane/ui";
 import { calculateTimeAgoShort, cn } from "@plane/utils";
 import { BrandLogo } from "@/components/common/brand-logo";
+import { ConnectDialog } from "@/components/integrations/connect-dialog";
 import { planningButton, planningInput } from "@/components/planning/styles";
-import { useProject } from "@/hooks/store/use-project";
-import { useUserPermissions } from "@/hooks/store/user";
+import { ConnectFirst } from "./connect-first";
 import { ReviewDetail } from "./review-detail";
 import { CHECKS, DiffSize, getJson, HostLogos, StageIcon, VERDICTS } from "./review-marks";
 import {
@@ -43,61 +41,6 @@ const SCOPES: { key: TScope; label: string }[] = [
 ];
 /** Cards a lane shows before "Show more". */
 const LANE_START = 12;
-
-/** No repository is connected in any project this person can see. */
-const ConnectFirst = observer(function ConnectFirst({ workspaceSlug }: { workspaceSlug: string }) {
-  const { joinedProjectIds, getProjectById } = useProject();
-  const { allowPermissions } = useUserPermissions();
-  const projects = (joinedProjectIds ?? []).flatMap((id) => {
-    const project = getProjectById(id);
-    const isAdmin = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.PROJECT, workspaceSlug, id);
-    return project && isAdmin ? [project] : [];
-  });
-  return (
-    <div className="grid h-full place-items-center overflow-y-auto p-6">
-      <div className="max-w-md text-center">
-        <div className="mb-5 flex justify-center gap-2">
-          {(Object.keys(HOSTS) as TReviewHost[]).flatMap((host) =>
-            HOSTS[host].logos.map((brand) => <BrandLogo key={brand} brand={brand} />)
-          )}
-        </div>
-        <h1 className="text-20 font-semibold text-primary">See pull requests next to the work</h1>
-        <p className="mt-2 text-14 leading-6 text-secondary">
-          Connect a repository, and its pull requests show up here with their reviewers and the work items they belong
-          to.
-        </p>
-        {projects.length > 0 ? (
-          <>
-            <p className="mt-6 mb-2 text-12 text-tertiary">Connect a repository to</p>
-            <div className="flex flex-wrap justify-center gap-2">
-              {projects.map((project) => (
-                <Link
-                  key={project.id}
-                  // Connections are part of Agile planning, which a project may still have to switch on.
-                  href={
-                    project.agile_view
-                      ? `/${workspaceSlug}/projects/${project.id}/agile?view=settings`
-                      : `/${workspaceSlug}/settings/projects/${project.id}/features`
-                  }
-                  className={cn(planningButton, "max-w-60 truncate")}
-                >
-                  {project.name}
-                </Link>
-              ))}
-            </div>
-            {projects.some((project) => !project.agile_view) && (
-              <p className="mt-4 text-12 leading-5 text-tertiary">
-                Connections are in Agile planning. Where it is off, switch it on first in the project&apos;s features.
-              </p>
-            )}
-          </>
-        ) : (
-          <p className="mt-4 text-13 text-tertiary">Ask an admin of one of your projects to connect one.</p>
-        )}
-      </div>
-    </div>
-  );
-});
 
 /** Asks for the reader's own name on each connected host, which is what tells their pull requests apart. */
 function UsernameForm({
@@ -268,7 +211,9 @@ const EMPTY: Record<TScope, string> = {
 const PANEL =
   "flex h-full w-full flex-col overflow-hidden rounded-xl border border-subtle bg-surface-1 max-md:rounded-none max-md:border-0";
 
-export function ReviewsPage({ workspaceSlug, reviewId }: { workspaceSlug: string; reviewId: string | undefined }) {
+type TPage = { workspaceSlug: string; reviewId: string | undefined };
+
+function Reviews({ workspaceSlug, reviewId, onConnect }: TPage & { onConnect: (host: TReviewHost) => void }) {
   const base = `/api/workspaces/${encodeURIComponent(workspaceSlug)}`;
   const { data, error, mutate } = useSWR(["reviews", workspaceSlug], () => getJson<TReviews>(`${base}/pull-requests`), {
     refreshInterval: 60_000,
@@ -289,7 +234,7 @@ export function ReviewsPage({ workspaceSlug, reviewId }: { workspaceSlug: string
   if (data?.connected.length === 0)
     return (
       <div className={PANEL}>
-        <ConnectFirst workspaceSlug={workspaceSlug} />
+        <ConnectFirst onConnect={onConnect} />
       </div>
     );
 
@@ -440,5 +385,28 @@ export function ReviewsPage({ workspaceSlug, reviewId }: { workspaceSlug: string
         )}
       </div>
     </div>
+  );
+}
+
+export function ReviewsPage(props: TPage) {
+  const { mutate } = useSWRConfig();
+  const [host, setHost] = useState<TReviewHost>();
+  return (
+    <>
+      <Reviews {...props} onConnect={setHost} />
+      {/* Beside the page, not in it: the page changes as soon as a repository is connected, while the
+          dialog may still be showing the address and secret to paste. */}
+      {host && (
+        <ConnectDialog
+          workspaceSlug={props.workspaceSlug}
+          name={HOSTS[host].name}
+          setup={host}
+          onClose={() => {
+            setHost(undefined);
+            void mutate(["reviews", props.workspaceSlug]);
+          }}
+        />
+      )}
+    </>
   );
 }

@@ -6,7 +6,6 @@
       "mark_all_as_read": "Tandai semua sebagai dibaca",
       "mark_read": "Tandai sebagai dibaca",
       "mark_unread": "Tandai sebagai tidak dibaca",
-      "refresh": "Segarkan",
       "filters": "Filter Kotak Masuk",
       "show_unread": "Tampilkan yang belum dibaca",
       "show_snoozed": "Tampilkan yang ditunda",
@@ -23,19 +22,6 @@
       "unarchived": "Notifikasi ditandai sebagai dihapus arsip",
       "snoozed": "Notifikasi ditunda",
       "unsnoozed": "Notifikasi dihapus tunda"
-    },
-    "empty_state": {
-      "detail": {
-        "title": "Pilih untuk melihat detail."
-      },
-      "all": {
-        "title": "Tidak ada item kerja yang ditugaskan",
-        "description": "Pembaruan untuk item kerja yang ditugaskan kepada Anda dapat dilihat di sini"
-      },
-      "mentions": {
-        "title": "Tidak ada item kerja yang ditugaskan",
-        "description": "Pembaruan untuk item kerja yang ditugaskan kepada Anda dapat dilihat di sini"
-      }
     },
     "tabs": {
       "all": "Semua",

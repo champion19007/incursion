@@ -6,6 +6,7 @@
 
 import type { ChartDataType, IBlockUpdateData, IGanttBlock } from "@plane/types";
 
+/** The new order after a row of the timeline is dropped somewhere else. */
 export const handleOrderChange = (
   draggingBlockId: string | undefined,
   droppedBlockId: string | undefined,

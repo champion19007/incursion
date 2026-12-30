@@ -10,7 +10,7 @@
 import type { TRow } from "@plane/edge-sync";
 import { iso } from "./mappers";
 import { notFound, one, route, rows, write } from "./router";
-import { bodyOf, scope } from "./routes";
+import { bodyOf, scope } from "./scope";
 
 const CHECKLIST = "/api/workspaces/:slug/projects/:projectId/issues/:issueId/checklist-items";
 

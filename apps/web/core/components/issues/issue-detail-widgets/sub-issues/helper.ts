@@ -13,6 +13,7 @@ import { copyUrlToClipboard } from "@plane/utils";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 
+/** What can be done to a sub-item, with a message for each result. */
 export const useSubIssueOperations = (issueServiceType: TIssueServiceType): TSubIssueOperations => {
   // translation
   const { t } = useTranslation();

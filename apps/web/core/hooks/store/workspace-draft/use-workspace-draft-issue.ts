@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IWorkspaceDraftIssues } from "@/store/issue/workspace-draft";
 
+/** This person's draft work items. */
 export const useWorkspaceDraftIssues = (): IWorkspaceDraftIssues => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useWorkspaceDraftIssues must be used within StoreProvider");

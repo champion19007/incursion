@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 
+import { usePlatformOS } from "@plane/hooks";
 import { SearchIcon, CloseIcon } from "@plane/propel/icons";
 import type { TViewFilterProps, TViewFilters } from "@plane/types";
 import { EViewAccess } from "@plane/types";
@@ -14,8 +15,6 @@ import { EViewAccess } from "@plane/types";
 import { FilterCreatedDate } from "@/components/common/filters/created-at";
 import { FilterCreatedBy } from "@/components/common/filters/created-by";
 import { FilterOption } from "@/components/issues/issue-layouts/filters";
-// hooks
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type Props = {
   filters: TViewFilters;

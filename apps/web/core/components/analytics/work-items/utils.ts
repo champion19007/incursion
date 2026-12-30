@@ -13,6 +13,7 @@ interface ParamsProps {
   group_by?: ChartXAxisProperty;
 }
 
+/** A bar's color: the state's or priority's own, or the next of the chart's colors. */
 export const generateBarColor = (
   value: string | null | undefined,
   params: ParamsProps,

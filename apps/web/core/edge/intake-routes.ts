@@ -5,14 +5,15 @@
  */
 
 // Intake (triage) on edge, from the synced copy. A request is a work item with an intake record:
-// pending, declined or snoozed ones stay out of the project's lists (routes.ts OUT_OF_INTAKE)
+// pending, declined or snoozed ones stay out of the project's lists (work-item-routes.ts OUT_OF_INTAKE)
 // until someone accepts them. The screens address a request by its work item's id.
 // Edge has no separate Triage state: requests use the project's default state.
 
 import type { TRow } from "@plane/edge-sync";
 import { toState, WORK_ITEM_FIELDS } from "./mappers";
 import { notFound, one, route, rows, write } from "./router";
-import { bodyOf, createWorkItem, fieldsFor, scope, toItem, WORK_ITEM_SELECT, type TScope } from "./routes";
+import { bodyOf, fieldsFor, scope, type TScope } from "./scope";
+import { createWorkItem, toItem, WORK_ITEM_SELECT } from "./work-item-routes";
 import { EdgeHttpError } from "./session";
 
 const P = "/api/workspaces/:slug/projects/:projectId";

@@ -24,7 +24,6 @@ export interface IBaseAnalyticsStore {
 
   //actions
   updateSelectedProjects: (projects: string[]) => void;
-  updateSelectedDuration: (duration: DurationType) => void;
   updateSelectedCycle: (cycle: string) => void;
   updateSelectedModule: (module: string) => void;
   updateIsPeekView: (isPeekView: boolean) => void;
@@ -54,7 +53,6 @@ export class BaseAnalyticsStore implements IBaseAnalyticsStore {
       selectedDurationLabel: computed,
       // actions
       updateSelectedProjects: action,
-      updateSelectedDuration: action,
       updateSelectedCycle: action,
       updateSelectedModule: action,
       updateIsPeekView: action,
@@ -73,17 +71,6 @@ export class BaseAnalyticsStore implements IBaseAnalyticsStore {
       });
     } catch (error) {
       console.error("Failed to update selected project");
-      throw error;
-    }
-  };
-
-  updateSelectedDuration = (duration: DurationType) => {
-    try {
-      runInAction(() => {
-        this.selectedDuration = duration;
-      });
-    } catch (error) {
-      console.error("Failed to update selected duration");
       throw error;
     }
   };

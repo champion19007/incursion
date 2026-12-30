@@ -4,8 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { Dispatch, SetStateAction } from "react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { observer } from "mobx-react";
 import { Controller, useForm } from "react-hook-form";
 import { RESTRICTED_URLS } from "@plane/constants";
@@ -13,217 +12,224 @@ import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { IWorkspace } from "@plane/types";
-// ui
-import { Input } from "@plane/ui";
-import { validateWorkspaceName, validateSlug } from "@plane/utils";
+import { cn, validateSlug, validateWorkspaceName } from "@plane/utils";
+import { AppDemo } from "@/components/common/app-demo";
+import { ChoiceList } from "@/components/common/choice-list";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useAppRouter } from "@/hooks/use-app-router";
-import { WorkspaceService } from "@/services/workspace.service";
-import { SprintQuestion } from "@/components/workspace/sprint-question";
-import { SIMPLE_MODE } from "@/lib/workspace-mode";
+import { kindTools } from "@/lib/project-kinds";
+import { AGILE_MODE, SIMPLE_MODE, modeKind } from "@/lib/workspace-mode";
 
-type Props = {
-  onSubmit?: (res: IWorkspace) => Promise<void>;
-  defaultValues: {
-    name: string;
-    slug: string;
-  };
-  setDefaultValues: Dispatch<SetStateAction<Pick<IWorkspace, "name" | "slug">>>;
-  secondaryButton?: React.ReactNode;
-  primaryButtonText?: {
-    loading: string;
-    default: string;
-  };
+const WAYS = [
+  { key: SIMPLE_MODE, title: "Keep it simple", about: "New projects start with work items, pages and intake." },
+  { key: AGILE_MODE, title: "Plan in sprints", about: "They also start with cycles, epics, goals and budget." },
+];
+
+const FIELD =
+  "h-11 w-full rounded-lg border bg-layer-1 px-3.5 text-16 text-primary outline-none placeholder:text-placeholder focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong";
+
+const slugFrom = (name: string) => name.toLocaleLowerCase().trim().replace(/\s+/g, "-").slice(0, 48);
+
+/** What the server refused, on the address field; anything else is said in a toast. */
+const ADDRESS_REFUSALS: Record<string, string> = {
+  slug_taken: "workspace_creation.errors.validation.url_already_taken",
+  slug_reserved: "workspace_creation.errors.validation.url_already_taken",
+  invalid_slug: "workspace_creation.errors.validation.url_alphanumeric",
 };
 
-const workspaceService = new WorkspaceService();
-
-export const CreateWorkspaceForm = observer(function CreateWorkspaceForm(props: Props) {
+/** Names a workspace, beside the app at work under the name they type. */
+export const CreateWorkspaceForm = observer(function CreateWorkspaceForm({
+  onCreated,
+}: {
+  onCreated: (workspace: IWorkspace) => void;
+}) {
   const { t } = useTranslation();
-  const {
-    onSubmit,
-    defaultValues,
-    setDefaultValues,
-    secondaryButton,
-    primaryButtonText = {
-      loading: "workspace_creation.button.loading",
-      default: "workspace_creation.button.default",
-    },
-  } = props;
-  const [slugError, setSlugError] = useState(false);
-  const [invalidSlug, setInvalidSlug] = useState(false);
   const router = useAppRouter();
-  // store hooks
   const { createWorkspace, workspaces } = useWorkspace();
-  // A brand-new account has nowhere to go back to, so Go back shows only to people already in a workspace.
-  const canGoBack = Object.keys(workspaces).length > 0;
-  // form info
+  // Stays set once the workspace exists: the page is on its way out, so the button must not come back.
+  const [isCreated, setIsCreated] = useState(false);
+  // An address they typed themselves is not replaced when the name changes.
+  const [isOwnAddress, setIsOwnAddress] = useState(false);
   const {
     handleSubmit,
     control,
     setValue,
-    getValues,
-    formState: { errors, isSubmitting, isValid },
-  } = useForm<IWorkspace>({ defaultValues, mode: "onChange" });
+    setError,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm<Pick<IWorkspace, "name" | "slug" | "mode">>({
+    defaultValues: { name: "", slug: "", mode: SIMPLE_MODE },
+    mode: "onTouched",
+  });
+  const [name, slug, mode] = watch(["name", "slug", "mode"]);
+  const isBusy = isSubmitting || isCreated;
+  // A brand-new account has nowhere to go back to, so Go back shows only to people already in a workspace.
+  const canGoBack = Object.keys(workspaces).length > 0;
+  const host = window.location.host;
 
-  const handleCreateWorkspace = async (formData: IWorkspace) => {
+  const create = handleSubmit(async (values) => {
     try {
-      const res = (await workspaceService.workspaceSlugCheck(formData.slug)) as { status: boolean };
-      if (res.status === true && !RESTRICTED_URLS.includes(formData.slug)) {
-        setSlugError(false);
-        try {
-          const workspaceResponse = await createWorkspace(formData);
-          setToast({
-            type: TOAST_TYPE.SUCCESS,
-            title: t("workspace_creation.toast.success.title"),
-            message: t("workspace_creation.toast.success.message"),
-          });
-
-          if (onSubmit) await onSubmit(workspaceResponse);
-        } catch (error) {
-          const code = (error as { error?: string } | undefined)?.error;
-          setToast({
-            type: TOAST_TYPE.ERROR,
-            title: t("workspace_creation.toast.error.title"),
-            message:
-              code === "workspace_creation_admins_only"
-                ? "Only instance admins can create workspaces on this server. Ask one to create it for you."
-                : t("workspace_creation.toast.error.message"),
-          });
-        }
-      } else {
-        setSlugError(true);
-      }
-    } catch {
+      const workspace = await createWorkspace(values);
+      setIsCreated(true);
+      onCreated(workspace);
+    } catch (error) {
+      const code = (error as { error?: string } | undefined)?.error ?? "";
+      const refusal = ADDRESS_REFUSALS[code];
+      if (refusal) return setError("slug", { message: t(refusal) }, { shouldFocus: true });
       setToast({
         type: TOAST_TYPE.ERROR,
         title: t("workspace_creation.toast.error.title"),
-        message: t("workspace_creation.toast.error.message"),
+        message:
+          code === "workspace_creation_admins_only"
+            ? "Only instance admins can create workspaces on this server. Ask one to create it for you."
+            : t("workspace_creation.toast.error.message"),
       });
     }
-  };
-
-  useEffect(
-    () => () => {
-      // when the component unmounts set the default values to whatever user typed in
-      setDefaultValues(getValues());
-    },
-    [getValues, setDefaultValues]
-  );
+  });
 
   return (
-    <form
-      className="space-y-6 sm:space-y-9"
-      onSubmit={(e) => {
-        void handleSubmit(handleCreateWorkspace)(e);
-      }}
-    >
-      <div className="space-y-6 sm:space-y-7">
-        <div className="flex flex-col gap-2 text-13">
-          <label htmlFor="workspaceName">
+    <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="flex overflow-y-auto px-6 pt-4 pb-10 sm:px-10">
+        <form
+          className="m-auto w-full max-w-[27rem]"
+          noValidate
+          onSubmit={(event) => {
+            void create(event);
+          }}
+        >
+          <h1 className="text-32 leading-10 font-semibold tracking-tight text-balance text-primary">
+            {t("workspace_creation.heading")}
+          </h1>
+          <p className="mt-2 text-16 leading-7 text-pretty text-secondary">
+            One place for your team&apos;s projects, work and documents.
+          </p>
+
+          <label htmlFor="workspaceName" className="mt-9 block text-14 font-semibold text-primary">
             {t("workspace_creation.form.name.label")}
-            <span className="ml-0.5 text-danger-primary">*</span>
           </label>
-          <div className="flex flex-col gap-1">
-            <Controller
-              control={control}
-              name="name"
-              rules={{
-                required: t("common.errors.required"),
-                validate: (value) => validateWorkspaceName(value, true),
-                maxLength: {
-                  value: 80,
-                  message: t("workspace_creation.errors.validation.name_length"),
-                },
-              }}
-              render={({ field: { value, ref, onChange } }) => (
-                <Input
-                  id="workspaceName"
-                  type="text"
-                  value={value}
-                  onChange={(e) => {
-                    onChange(e.target.value);
-                    setValue("name", e.target.value);
-                    setValue("slug", e.target.value.toLocaleLowerCase().trim().replace(/ /g, "-"), {
-                      shouldValidate: true,
-                    });
-                  }}
-                  ref={ref}
-                  hasError={Boolean(errors.name)}
-                  placeholder={t("workspace_creation.form.name.placeholder")}
-                  className="w-full"
-                />
-              )}
-            />
-            <span className="text-11 text-danger-primary">{errors?.name?.message}</span>
-          </div>
-        </div>
-        <div className="flex flex-col gap-2 text-13">
-          <label htmlFor="workspaceUrl">
+          <Controller
+            control={control}
+            name="name"
+            rules={{ validate: (value) => validateWorkspaceName(value, true) }}
+            render={({ field }) => (
+              <input
+                {...field}
+                id="workspaceName"
+                type="text"
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- the page's one question
+                autoFocus
+                autoComplete="organization"
+                maxLength={80}
+                placeholder="Acme"
+                disabled={isBusy}
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby="workspaceName-error"
+                onChange={(event) => {
+                  field.onChange(event);
+                  if (!isOwnAddress)
+                    setValue("slug", slugFrom(event.target.value), { shouldValidate: Boolean(errors.slug) });
+                }}
+                className={cn(FIELD, "mt-2", errors.name ? "border-danger-strong" : "border-subtle-1")}
+              />
+            )}
+          />
+          <p id="workspaceName-error" className="mt-1.5 min-h-5 text-13 text-danger-primary">
+            {errors.name?.message}
+          </p>
+
+          <label htmlFor="workspaceUrl" className="mt-2 block text-14 font-semibold text-primary">
             {t("workspace_creation.form.url.label")}
-            <span className="ml-0.5 text-danger-primary">*</span>
           </label>
-          <div className="flex w-full items-center rounded-md border border-subtle bg-layer-2 px-3">
-            <span className="text-12 whitespace-nowrap text-secondary">{window && window.location.host}/</span>
+          <div
+            className={cn(
+              FIELD,
+              "mt-2 flex items-center",
+              errors.slug ? "border-danger-strong" : "border-subtle-1",
+              isBusy && "opacity-60"
+            )}
+          >
+            <span className="max-w-[55%] shrink-0 truncate text-14 text-tertiary">{host}/</span>
             <Controller
               control={control}
               name="slug"
               rules={{
-                required: t("common.errors.required"),
-                maxLength: {
-                  value: 48,
-                  message: t("workspace_creation.errors.validation.url_length"),
-                },
+                validate: (value) =>
+                  RESTRICTED_URLS.includes(value)
+                    ? t("workspace_creation.errors.validation.url_already_taken")
+                    : validateSlug(value) === true ||
+                      (value.length > 48
+                        ? t("workspace_creation.errors.validation.url_length")
+                        : t("workspace_creation.errors.validation.url_alphanumeric")),
               }}
-              render={({ field: { onChange, value, ref } }) => (
-                <Input
+              render={({ field }) => (
+                <input
+                  {...field}
                   id="workspaceUrl"
                   type="text"
-                  value={value.toLocaleLowerCase().trim().replace(/ /g, "-")}
-                  onChange={(e) => {
-                    const validation = validateSlug(e.target.value);
-                    if (validation === true) setInvalidSlug(false);
-                    else setInvalidSlug(true);
-                    onChange(e.target.value.toLowerCase());
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="acme"
+                  disabled={isBusy}
+                  aria-invalid={Boolean(errors.slug)}
+                  aria-describedby="workspaceUrl-error"
+                  onChange={(event) => {
+                    setIsOwnAddress(event.target.value !== "");
+                    field.onChange(event.target.value.toLowerCase().replace(/\s/g, "-"));
                   }}
-                  ref={ref}
-                  hasError={Boolean(errors.slug)}
-                  placeholder={t("workspace_creation.form.url.placeholder")}
-                  className="block w-full rounded-md border-none bg-transparent !px-0 py-2 text-12"
+                  className="h-full min-w-0 flex-1 bg-transparent text-14 font-medium text-primary outline-none placeholder:font-regular placeholder:text-placeholder max-md:text-16"
                 />
               )}
             />
           </div>
-          {slugError && (
-            <p className="-mt-3 text-13 text-danger-primary">
-              {t("workspace_creation.errors.validation.url_already_taken")}
-            </p>
-          )}
-          {invalidSlug && (
-            <p className="text-13 text-danger-primary">{t("workspace_creation.errors.validation.url_alphanumeric")}</p>
-          )}
-          {errors.slug && <span className="text-11 text-danger-primary">{errors.slug.message}</span>}
-        </div>
-        <Controller
-          name="mode"
-          control={control}
-          defaultValue={SIMPLE_MODE}
-          render={({ field: { value, onChange } }) => (
-            <SprintQuestion value={value ?? SIMPLE_MODE} onChange={onChange} />
-          )}
+          <p id="workspaceUrl-error" className="mt-1.5 mb-3 min-h-5 text-13 text-danger-primary">
+            {errors.slug?.message}
+          </p>
+
+          <Controller
+            name="mode"
+            control={control}
+            render={({ field }) => (
+              <ChoiceList
+                name="workspace-mode"
+                legend="How does your team work?"
+                options={WAYS}
+                value={modeKind(field.value) === "simple" ? SIMPLE_MODE : AGILE_MODE}
+                onChange={field.onChange}
+                disabled={isBusy}
+              />
+            )}
+          />
+          <p className="mt-2 text-13 text-tertiary">Not sure? Keep it simple. You can change it in Settings.</p>
+
+          <div className="mt-8 flex items-center gap-3">
+            <Button
+              variant="primary"
+              type="submit"
+              size="xl"
+              className="h-11 flex-1 text-14"
+              disabled={isBusy || name.trim() === ""}
+              loading={isBusy}
+            >
+              {isBusy ? t("workspace_creation.button.loading") : t("workspace_creation.button.default")}
+            </Button>
+            {canGoBack && !isCreated && (
+              <Button variant="secondary" size="xl" className="h-11 px-5 text-14" onClick={() => router.back()}>
+                {t("common.go_back")}
+              </Button>
+            )}
+          </div>
+        </form>
+      </div>
+      <div className="hidden min-w-0 items-center border-l border-subtle bg-layer-1 px-6 lg:flex xl:px-10">
+        <AppDemo
+          className="mx-auto max-w-[56rem]"
+          workspace={name.trim() || "Your workspace"}
+          address={`${host}/${slug}`}
+          project="Your first project"
+          tools={kindTools(modeKind(mode) === "simple" ? "list" : "all")}
         />
       </div>
-      <div className="flex items-center gap-4">
-        {secondaryButton}
-        <Button variant="primary" type="submit" size="xl" disabled={!isValid} loading={isSubmitting}>
-          {isSubmitting ? t(primaryButtonText.loading) : t(primaryButtonText.default)}
-        </Button>
-        {!secondaryButton && canGoBack && (
-          <Button variant="secondary" type="button" size="xl" onClick={() => router.back()}>
-            {t("common.go_back")}
-          </Button>
-        )}
-      </div>
-    </form>
+    </div>
   );
 });

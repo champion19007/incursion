@@ -14,6 +14,7 @@ export interface IMemberFilters {
 }
 
 // Helper function to parse order key and direction
+/** "-joining_date" as a field and a direction. */
 export const parseOrderKey = (orderKey?: TMemberOrderByOptions): { field: string; direction: "asc" | "desc" } => {
   // Default to sorting by display_name in ascending order when no order key is provided
   if (!orderKey) {
@@ -72,6 +73,7 @@ export const filterProjectMembersByRole = (
   });
 };
 
+/** The members with one of the chosen roles. */
 export const filterWorkspaceMembersByRole = <T extends { role: string | EUserPermissions; is_active?: boolean }>(
   members: T[],
   roleFilters: string[]
@@ -109,6 +111,7 @@ export const sortMembers = <T>(
 
   const { field, direction } = parseOrderKey(orderBy);
 
+  // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is newer than some browsers we support
   return [...members].sort((a, b) => {
     const aKey = getMemberKey(a);
     const bKey = getMemberKey(b);
@@ -170,6 +173,7 @@ export const sortProjectMembers = (
   );
 };
 
+/** Members filtered and in the chosen order. */
 export const sortWorkspaceMembers = <T extends { role: string | EUserPermissions; is_active?: boolean }>(
   members: T[],
   memberDetailsMap: Record<string, IUserLite>,

@@ -9,9 +9,7 @@ import type { RootStore } from "@/store/root.store";
 import { BaseTimeLineStore } from "@/store/timeline/base-timeline.store";
 import type { IBaseTimelineStore } from "@/store/timeline/base-timeline.store";
 
-export interface IModulesTimeLineStore extends IBaseTimelineStore {
-  isDependencyEnabled: boolean;
-}
+export interface IModulesTimeLineStore extends IBaseTimelineStore {}
 
 export class ModulesTimeLineStore extends BaseTimeLineStore implements IModulesTimeLineStore {
   constructor(_rootStore: RootStore) {

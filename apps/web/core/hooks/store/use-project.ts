@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IProjectStore } from "@/store/project/project.store";
 
+/** Projects: read, create, change and delete them. */
 export const useProject = (): IProjectStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useProject must be used within StoreProvider");

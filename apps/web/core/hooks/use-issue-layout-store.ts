@@ -11,6 +11,7 @@ import { useIssues } from "./store/use-issues";
 
 export const IssuesStoreContext = createContext<EIssuesStoreType | undefined>(undefined);
 
+/** Which list of work items this page shows, from its surroundings or its address. */
 export const useIssueStoreType = () => {
   const storeType = useContext(IssuesStoreContext);
   const { globalViewId, viewId, projectId, cycleId, moduleId, userId, epicId, teamspaceId } = useParams();
@@ -42,6 +43,7 @@ export const useIssueStoreType = () => {
   return EIssuesStoreType.PROJECT;
 };
 
+/** The work items and filters of the list this page shows. */
 export const useIssuesStore = () => {
   const storeType = useIssueStoreType();
 

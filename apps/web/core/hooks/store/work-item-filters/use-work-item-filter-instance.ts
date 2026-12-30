@@ -9,6 +9,7 @@ import type { EIssuesStoreType } from "@plane/types";
 // local imports
 import { useWorkItemFilters } from "./use-work-item-filters";
 
+/** The filters of one list, such as one project's. */
 export const useWorkItemFilterInstance = (
   entityType: EIssuesStoreType,
   entityId: string | undefined

@@ -7,7 +7,6 @@
 // services
 import { API_BASE_URL } from "@plane/constants";
 import type {
-  TIssue,
   IUser,
   IUserActivityResponse,
   IInstanceAdminStatus,
@@ -17,39 +16,12 @@ import type {
   IUserEmailNotificationSettings,
   TIssuesResponse,
   TUserProfile,
-  IEmailCheckResponse,
 } from "@plane/types";
 import { APIService } from "@/services/api.service";
-// types
-// helpers
 
 export class UserService extends APIService {
   constructor() {
     super(API_BASE_URL);
-  }
-
-  currentUserConfig() {
-    return {
-      url: `${this.baseURL}/api/users/me/`,
-    };
-  }
-
-  async userIssues(
-    workspaceSlug: string,
-    params: any
-  ): Promise<
-    | {
-        [key: string]: TIssue[];
-      }
-    | TIssue[]
-  > {
-    return this.get(`/api/workspaces/${workspaceSlug}/my-issues/`, {
-      params,
-    })
-      .then((response) => response?.data)
-      .catch((error) => {
-        throw error?.response?.data;
-      });
   }
 
   async currentUser(): Promise<IUser> {
@@ -70,14 +42,6 @@ export class UserService extends APIService {
   }
   async updateCurrentUserProfile(data: any): Promise<any> {
     return this.patch("/api/users/me/profile/", data)
-      .then((response) => response?.data)
-      .catch((error) => {
-        throw error?.response;
-      });
-  }
-
-  async getCurrentUserAccounts(): Promise<any> {
-    return this.get("/api/users/me/accounts/")
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response;
@@ -232,22 +196,6 @@ export class UserService extends APIService {
 
   async leaveProject(workspaceSlug: string, projectId: string) {
     return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/members/leave/`)
-      .then((response) => response?.data)
-      .catch((error) => {
-        throw error?.response?.data;
-      });
-  }
-
-  async checkEmail(token: string, email: string): Promise<IEmailCheckResponse> {
-    return this.post(
-      "/auth/email-check/",
-      { email },
-      {
-        headers: {
-          "X-CSRFTOKEN": token,
-        },
-      }
-    )
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

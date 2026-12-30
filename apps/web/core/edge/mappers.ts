@@ -12,6 +12,7 @@ import type { TLogoProps } from "@plane/types";
 
 /** Seconds since the epoch to an ISO string. */
 export const iso = (seconds: unknown): string => new Date(Number(seconds) * 1000).toISOString();
+/** A stored time as an ISO date, or null when there is none. */
 export const isoOrNull = (seconds: unknown) => (seconds === null || seconds === undefined ? null : iso(seconds));
 const ids = (value: unknown): string[] => {
   if (Array.isArray(value)) return value.map(String);
@@ -40,6 +41,7 @@ export const projectLogo = (json: unknown): TLogoProps => {
   return DEFAULT_PROJECT_LOGO;
 };
 
+/** A stored project in the shape the screens read. */
 export const toProject = (
   row: TRow,
   context: TMapContext & {
@@ -100,6 +102,7 @@ export const toProject = (
   cover_image_url: null,
 });
 
+/** A stored state in the shape the screens read. */
 export const toState = (row: TRow, context: TMapContext) => ({
   id: String(row.id),
   name: String(row.name),
@@ -115,6 +118,7 @@ export const toState = (row: TRow, context: TMapContext) => ({
   workflow: String(row.workflow ?? "Default"),
 });
 
+/** A stored label in the shape the screens read. */
 export const toLabel = (row: TRow, context: TMapContext) => ({
   id: String(row.id),
   name: String(row.name),
@@ -125,6 +129,7 @@ export const toLabel = (row: TRow, context: TMapContext) => ({
   sort_order: Number(row.sort_order),
 });
 
+/** A stored section in the shape the screens read. */
 export const toSection = (row: TRow, context: TMapContext) => ({
   id: String(row.id),
   name: String(row.name),
@@ -133,6 +138,7 @@ export const toSection = (row: TRow, context: TMapContext) => ({
   sort_order: Number(row.sort_order),
 });
 
+/** A stored work item in the shape the screens read; `extra` holds the counts kept in other tables. */
 export const toWorkItem = (
   row: TRow,
   extra: {
@@ -194,6 +200,7 @@ export type TProgress = {
   cancelled_estimate_points: number;
 };
 
+/** The counts for an iteration or module without work items. */
 export const emptyProgress = (): TProgress => ({
   total_issues: 0,
   completed_issues: 0,
@@ -219,6 +226,7 @@ export const cycleStatus = (start: unknown, end: unknown, today: string) => {
 
 const dateOnly = (value: unknown) => (typeof value === "string" ? value.slice(0, 10) : null);
 
+/** A stored iteration in the shape the screens read. */
 export const toCycle = (row: TRow, context: TMapContext & { progress: TProgress; today: string }) => ({
   id: String(row.id),
   name: String(row.name),
@@ -266,6 +274,7 @@ export const moduleLinksOf = (row: TRow) => {
   }));
 };
 
+/** A stored module in the shape the screens read. */
 export const toModule = (row: TRow, context: TMapContext & { progress: TProgress }) => ({
   id: String(row.id),
   name: String(row.name),
@@ -301,6 +310,7 @@ const jsonObjectOf = (value: unknown): Record<string, unknown> => {
   }
 };
 
+/** A stored view in the shape the screens read. */
 export const toView = (row: TRow, context: TMapContext) => ({
   id: String(row.id),
   name: String(row.name),
@@ -342,6 +352,7 @@ const stripHtml = (html: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/** A stored comment in the shape the screens read. */
 export const toComment = (
   row: TRow,
   context: TMapContext & { actor?: { id: string; display_name: string } | undefined; reactions?: unknown[] }
@@ -485,6 +496,7 @@ const parseJson = <T>(val: unknown, fallback: T): T => {
   }
 };
 
+/** A stored automation in the shape the screens read. */
 export const toAutomationRule = (row: TRow) => ({
   id: String(row.id),
   project_id: String(row.project_id),

@@ -10,13 +10,13 @@ import type { Control } from "react-hook-form";
 import { Controller } from "react-hook-form";
 import { ETabIndices } from "@plane/constants";
 // types
+import { usePlatformOS } from "@plane/hooks";
 import type { TIssue } from "@plane/types";
 import { getTabIndex } from "@plane/utils";
 // components
 import { ProjectDropdown } from "@/components/dropdowns/project/dropdown";
 // hooks
 import { useIssueModal } from "@/hooks/context/use-issue-modal";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type TIssueProjectSelectProps = {
   control: Control<TIssue>;

@@ -43,9 +43,11 @@ export const docApi = async (path: string, method = "GET", body?: unknown) => {
   return data;
 };
 
+/** The address of a doc on the server. */
 export const docPath = (workspaceSlug: string, pageId: string) =>
   `/api/workspaces/${encodeURIComponent(workspaceSlug)}/pages/${pageId}`;
 
+/** Says that something about a doc went wrong, and why. */
 export const showDocError = (title: string, error: unknown) =>
   setToast({ type: TOAST_TYPE.ERROR, title, message: (error as Error).message });
 

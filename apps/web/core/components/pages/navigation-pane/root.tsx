@@ -15,13 +15,11 @@ import { Tooltip } from "@plane/propel/tooltip";
 import { useQueryParams } from "@/hooks/use-query-params";
 import type { TPageNavigationPaneTab } from "@/components/pages/navigation-pane/tab-panels";
 // store
-import type { EPageStoreType } from "@/hooks/store";
 import type { TPageInstance } from "@/store/pages/base-page";
 // local imports
 import type { TPageRootHandlers } from "../editor/page-root";
 import { PageNavigationPaneTabPanelsRoot } from "./tab-panels/root";
 import { PageNavigationPaneTabsList } from "./tabs-list";
-import type { INavigationPaneExtension } from "./types/extensions";
 
 import {
   PAGE_NAVIGATION_PANE_TABS_QUERY_PARAM,
@@ -34,13 +32,10 @@ type Props = {
   isNavigationPaneOpen: boolean;
   page: TPageInstance;
   versionHistory: Pick<TPageRootHandlers, "fetchAllVersions" | "fetchVersionDetails">;
-  // Generic extension system for additional navigation pane content
-  extensions?: INavigationPaneExtension[];
-  storeType: EPageStoreType;
 };
 
 export const PageNavigationPaneRoot = observer(function PageNavigationPaneRoot(props: Props) {
-  const { handleClose, isNavigationPaneOpen, page, versionHistory, extensions = [], storeType } = props;
+  const { handleClose, isNavigationPaneOpen, page, versionHistory } = props;
 
   // navigation
   const router = useRouter();
@@ -53,20 +48,6 @@ export const PageNavigationPaneRoot = observer(function PageNavigationPaneRoot(p
   ) as TPageNavigationPaneTab | null;
   const activeTab: TPageNavigationPaneTab = navigationPaneQueryParam || "outline";
 
-  // Check if any extension is currently active based on query parameters
-  const ActiveExtension = extensions.find((extension) => {
-    const paneTabValue = searchParams.get(PAGE_NAVIGATION_PANE_TABS_QUERY_PARAM);
-    const hasVersionParam = searchParams.get(PAGE_NAVIGATION_PANE_VERSION_QUERY_PARAM);
-
-    // Extension is active ONLY when paneTab matches AND no regular navigation params are present
-    return paneTabValue === extension.triggerParam && !hasVersionParam;
-  });
-
-  // Don't show tabs when an extension is active
-  const showNavigationTabs = !ActiveExtension && isNavigationPaneOpen;
-
-  // Use extension width if available, otherwise fall back to default
-  const paneWidth = ActiveExtension?.width ?? PAGE_NAVIGATION_PANE_WIDTH;
   // translation
   const { t } = useTranslation();
 
@@ -87,8 +68,8 @@ export const PageNavigationPaneRoot = observer(function PageNavigationPaneRoot(p
     <aside
       className="flex h-full shrink-0 flex-col border-l border-subtle bg-surface-1 pt-3.5 transition-all duration-150 ease-out"
       style={{
-        width: `${paneWidth}px`,
-        marginRight: isNavigationPaneOpen ? "0px" : `-${paneWidth}px`,
+        width: `${PAGE_NAVIGATION_PANE_WIDTH}px`,
+        marginRight: isNavigationPaneOpen ? "0px" : `-${PAGE_NAVIGATION_PANE_WIDTH}px`,
       }}
     >
       <div className="mb-3.5 px-3.5">
@@ -105,14 +86,12 @@ export const PageNavigationPaneRoot = observer(function PageNavigationPaneRoot(p
       </div>
 
       <div className="animate-slide-in-right flex flex-1 flex-col overflow-hidden">
-        {ActiveExtension ? (
-          <ActiveExtension.component page={page} extensionData={ActiveExtension.data} storeType={storeType} />
-        ) : showNavigationTabs ? (
+        {isNavigationPaneOpen && (
           <Tabs value={activeTab} onValueChange={handleTabChange}>
             <PageNavigationPaneTabsList />
             <PageNavigationPaneTabPanelsRoot page={page} versionHistory={versionHistory} />
           </Tabs>
-        ) : null}
+        )}
       </div>
     </aside>
   );

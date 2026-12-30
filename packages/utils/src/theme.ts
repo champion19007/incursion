@@ -90,12 +90,14 @@ const VARIABLE_NAMES = [
   ...new Set((["light", "dark"] as const).flatMap((mode) => Object.keys(customThemeVariables("#000", "#000", mode)))),
 ];
 
+/** Goes back to the built-in colours. */
 export const clearCustomTheme = (): void => {
   const root = document.documentElement;
   for (const name of VARIABLE_NAMES) root.style.removeProperty(name);
   delete root.dataset.palette;
 };
 
+/** Colours the app from two chosen colours, for light or dark. */
 export const applyCustomTheme = (brand: string, neutral: string, mode: TMode): void => {
   if (!valid(brand) || !valid(neutral)) return;
   clearCustomTheme();
@@ -106,5 +108,6 @@ export const applyCustomTheme = (brand: string, neutral: string, mode: TMode): v
   root.dataset.palette = mode;
 };
 
+/** "light" or "dark", whichever a theme is based on; "system" when it is neither. */
 export const resolveGeneralTheme = (resolvedTheme: string | undefined) =>
   resolvedTheme?.includes("light") ? "light" : resolvedTheme?.includes("dark") ? "dark" : "system";

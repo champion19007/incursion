@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable oxc/no-map-spread -- copies on purpose */
+
 import { getWeekOfMonth, isValid } from "date-fns";
 import { CHART_X_AXIS_DATE_PROPERTIES, ChartXAxisDateGrouping, TO_CAPITALIZE_PROPERTIES } from "@plane/constants";
 import type { ChartXAxisProperty, TChart, TChartDatum } from "@plane/types";
@@ -55,6 +57,7 @@ const getDateGroupingName = (date: string, dateGrouping: ChartXAxisDateGrouping)
   return parsedName ?? date;
 };
 
+/** The server's chart answer as the rows and series the charts draw. */
 export const parseChartData = (
   data: TChart | null | undefined,
   xAxisProperty: ChartXAxisProperty | null | undefined,
@@ -115,6 +118,7 @@ export const parseChartData = (
   };
 };
 
+/** More colors in the same style, for charts with more series than colors. */
 export const generateExtendedColors = (baseColorSet: string[], targetCount: number) => {
   const colors = [...baseColorSet];
   const baseCount = baseColorSet.length;
@@ -131,6 +135,7 @@ export const generateExtendedColors = (baseColorSet: string[], targetCount: numb
   const avgLight = baseHSL.reduce((sum, hsl) => sum + hsl.l, 0) / baseHSL.length;
 
   // Sort base colors by hue for better distribution
+  // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is newer than some browsers we support
   const sortedBaseHSL = [...baseHSL].sort((a, b) => a.h - b.h);
 
   // Generate additional colors for each base color

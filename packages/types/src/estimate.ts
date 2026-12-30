@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { EEstimateSystem, EEstimateUpdateStages } from "./enums";
+import type { EEstimateSystem } from "./enums";
 
 export interface IEstimatePoint {
   id: string | undefined;
@@ -74,12 +74,6 @@ export type TEstimateSystem = {
 export type TEstimateSystems = {
   [K in TEstimateSystemKeys]: TEstimateSystem;
 };
-
-// update estimates
-export type TEstimateUpdateStageKeys =
-  | EEstimateUpdateStages.CREATE
-  | EEstimateUpdateStages.EDIT
-  | EEstimateUpdateStages.SWITCH;
 
 export type TEstimateTypeErrorObject = {
   oldValue: string;

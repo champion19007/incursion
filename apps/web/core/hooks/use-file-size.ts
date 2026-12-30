@@ -12,6 +12,7 @@ type TReturnProps = {
   maxFileSize: number;
 };
 
+/** The largest file this server accepts. */
 export const useFileSize = (): TReturnProps => {
   // store hooks
   const { config } = useInstance();

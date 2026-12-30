@@ -70,7 +70,6 @@ export class ProjectPage extends BasePage implements TProjectPage {
     makeObservable(this, {
       // computed
       canCurrentUserAccessPage: computed,
-      canCurrentUserEditPage: computed,
       canCurrentUserDuplicatePage: computed,
       canCurrentUserLockPage: computed,
       canCurrentUserChangeAccess: computed,
@@ -110,18 +109,6 @@ export class ProjectPage extends BasePage implements TProjectPage {
   get canCurrentUserAccessPage() {
     const isPagePublic = this.access === EPageAccess.PUBLIC;
     return isPagePublic || this.isCurrentUserOwner;
-  }
-
-  /**
-   * @description returns true if the current logged in user can edit the page
-   */
-  get canCurrentUserEditPage() {
-    const highestRole = this.getHighestRoleAcrossProjects();
-    const isPagePublic = this.access === EPageAccess.PUBLIC;
-    return (
-      (isPagePublic && !!highestRole && highestRole >= EUserPermissions.MEMBER) ||
-      (!isPagePublic && (this.isCurrentUserOwner || this.shared_access === "edit"))
-    );
   }
 
   /**

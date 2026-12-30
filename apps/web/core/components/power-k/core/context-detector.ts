@@ -8,6 +8,7 @@ import type { Params } from "react-router";
 // local imports
 import type { TPowerKContextType } from "./types";
 
+/** What the open page is about, such as a work item, so the menu can offer actions for it. */
 export const detectContextFromURL = (params: Params): TPowerKContextType | null => {
   if (params.workItem) return "work-item";
   if (params.cycleId) return "cycle";

@@ -13,7 +13,8 @@ import { route, rows } from "./router";
 import { queryWorkItems } from "./issue-query";
 import { csvCell } from "./personal-routes";
 import { EdgeHttpError } from "./session";
-import { OUT_OF_INTAKE, scope, toActivity, toItem, WORK_ITEM_SELECT } from "./routes";
+import { OUT_OF_INTAKE, toActivity, toItem, WORK_ITEM_SELECT } from "./work-item-routes";
+import { scope } from "./scope";
 
 const PER_PAGE = 50;
 

@@ -4,10 +4,13 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies, react/set-state-in-effect -- kept as it was; check the screen when changing what this depends on */
+
 import { useEffect, useState, useRef } from "react";
 import { Rocket } from "lucide-react";
 import { Combobox } from "@headlessui/react";
 // i18n
+import { usePlatformOS } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 // types
 import { Button } from "@plane/propel/button";
@@ -18,10 +21,8 @@ import type { ISearchIssueResponse, TProjectIssuesSearchParams } from "@plane/ty
 // ui
 import { Loader, ToggleSwitch, EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
 import { generateWorkItemLink, getTabIndex } from "@plane/utils";
-// helpers
 // hooks
 import useDebounce from "@/hooks/use-debounce";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 // services
 import { ProjectService } from "@/services/project";
 // components

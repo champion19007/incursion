@@ -6,7 +6,6 @@
       "mark_all_as_read": "Alle als gelesen markieren",
       "mark_read": "Als gelesen markieren",
       "mark_unread": "Als ungelesen markieren",
-      "refresh": "Aktualisieren",
       "filters": "Posteingangsfilter",
       "show_unread": "Ungelesene anzeigen",
       "show_snoozed": "Verschobene anzeigen",
@@ -23,19 +22,6 @@
       "unarchived": "Archivierung aufgehoben",
       "snoozed": "Verschoben",
       "unsnoozed": "Wiederhergestellt"
-    },
-    "empty_state": {
-      "detail": {
-        "title": "Wählen Sie ein Element, um Details anzuzeigen."
-      },
-      "all": {
-        "title": "Keine zugewiesenen Elemente",
-        "description": "Hier sehen Sie Aktualisierungen zu Ihnen zugewiesenen Elementen."
-      },
-      "mentions": {
-        "title": "Keine Erwähnungen",
-        "description": "Hier sehen Sie Erwähnungen über Sie."
-      }
     },
     "tabs": {
       "all": "Alle",

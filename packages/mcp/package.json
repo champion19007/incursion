@@ -16,7 +16,6 @@
     "check:types": "tsc --noEmit"
   },
   "devDependencies": {
-    "@plane/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:"
   }

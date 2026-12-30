@@ -4,19 +4,10 @@
  * See the LICENSE file for details.
  */
 
-export const generateFileName = (fileName: string) => {
-  const date = new Date();
-  const timestamp = date.getTime();
-
-  const _fileName = getFileName(fileName);
-  const nameWithoutExtension = _fileName.length > 80 ? _fileName.substring(0, 80) : _fileName;
-  const extension = getFileExtension(fileName);
-
-  return `${nameWithoutExtension}-${timestamp}.${extension}`;
-};
-
+/** "png" for "photo.png"; empty when there is none. */
 export const getFileExtension = (filename: string) => filename.slice(((filename.lastIndexOf(".") - 1) >>> 0) + 2);
 
+/** "photo" for "photo.png". */
 export const getFileName = (fileName: string) => {
   const dotIndex = fileName.lastIndexOf(".");
 
@@ -25,6 +16,7 @@ export const getFileName = (fileName: string) => {
   return nameWithoutExtension;
 };
 
+/** A file's size for people, in KB or MB. */
 export const convertBytesToSize = (bytes: number) => {
   let size;
 

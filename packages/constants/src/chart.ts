@@ -7,7 +7,6 @@
 import type { TChartColorScheme } from "@plane/types";
 import { ChartXAxisProperty } from "@plane/types";
 
-export const LABEL_CLASSNAME = "text-tertiary text-12";
 export const AXIS_LABEL_CLASSNAME = "text-tertiary text-12";
 
 export enum ChartXAxisDateGrouping {

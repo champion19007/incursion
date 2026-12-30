@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IUserStore } from "@/store/user";
 
+/** The person signed in, and signing out. */
 export const useUser = (): IUserStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useUser must be used within StoreProvider");

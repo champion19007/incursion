@@ -10,7 +10,8 @@
 import { queryWorkItems } from "./issue-query";
 import { toView, VIEW_FIELDS } from "./mappers";
 import { favoriteIds, notFound, one, route, rows, write } from "./router";
-import { fieldsFor, scope, workItemsOf, type TScope } from "./routes";
+import { fieldsFor, scope, type TScope } from "./scope";
+import { workItemsOf } from "./work-item-routes";
 
 const P = "/api/workspaces/:slug/projects/:projectId";
 const IGNORED = ["project", "project_id", "workspace", "id", "query", "query_data", "filters", "is_locked", "owned_by"];

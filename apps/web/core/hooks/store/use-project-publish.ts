@@ -10,6 +10,7 @@ import { StoreContext } from "@/lib/store-context";
 // types
 import type { IProjectPublishStore } from "@/store/project/project-publish.store";
 
+/** A project's public board: whether it is on, and what it shows. */
 export const useProjectPublish = (): IProjectPublishStore => {
   const context = useContext(StoreContext);
   if (context === undefined) throw new Error("useProjectPublish must be used within StoreProvider");

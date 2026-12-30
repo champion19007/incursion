@@ -6,7 +6,6 @@
       "mark_all_as_read": "Marcar tudo como lido",
       "mark_read": "Marcar como lido",
       "mark_unread": "Marcar como não lido",
-      "refresh": "Atualizar",
       "filters": "Filtros da caixa de entrada",
       "show_unread": "Mostrar não lidos",
       "show_snoozed": "Mostrar adiados",
@@ -23,19 +22,6 @@
       "unarchived": "Notificação marcada como não arquivada",
       "snoozed": "Notificação adiada",
       "unsnoozed": "Notificação reativada"
-    },
-    "empty_state": {
-      "detail": {
-        "title": "Selecione para ver os detalhes."
-      },
-      "all": {
-        "title": "Nenhum item de trabalho atribuído",
-        "description": "As atualizações para itens de trabalho atribuídos a você podem ser\nvistas aqui"
-      },
-      "mentions": {
-        "title": "Nenhum item de trabalho atribuído",
-        "description": "As atualizações para itens de trabalho atribuídos a você podem ser\nvistas aqui"
-      }
     },
     "tabs": {
       "all": "Todos",

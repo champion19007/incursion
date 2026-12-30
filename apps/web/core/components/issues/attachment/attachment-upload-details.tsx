@@ -5,15 +5,12 @@
  */
 
 import { observer } from "mobx-react";
+import { usePlatformOS } from "@plane/hooks";
 import { Tooltip } from "@plane/propel/tooltip";
 import { CircularProgressIndicator } from "@plane/ui";
 import { getFileExtension, truncateText } from "@plane/utils";
-// ui
 // icons
 import { getFileIcon } from "@/components/icons";
-// helpers
-// hooks
-import { usePlatformOS } from "@/hooks/use-platform-os";
 // types
 import type { TAttachmentUploadStatus } from "@/store/issue/issue-details/attachment.store";
 

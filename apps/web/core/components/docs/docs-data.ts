@@ -17,10 +17,12 @@ export const DOCS_TABS: { key: TDocsTab; label: string }[] = [
   { key: "private", label: "Private" },
 ];
 
+/** The Docs tab named in the address, or the first one. */
 export const docsTabOf = (value: string | null): TDocsTab =>
   DOCS_TABS.some((tab) => tab.key === value) ? (value as TDocsTab) : "collections";
 
 const PRIVATE = 1;
+/** When a doc last changed, for sorting. */
 export const updatedAt = (page: TPage) => new Date(page.updated_at ?? 0).getTime();
 
 /**
@@ -32,6 +34,7 @@ export const docsForTab = (pages: TPage[], tab: TDocsTab, userId: string | undef
   const live = pages.filter((page) => !page.archived_at);
   if (tab === "recent")
     // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is not available in this target
+    // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is newer than some browsers we support
     return [...live].sort((a, b) => updatedAt(b) - updatedAt(a)).slice(0, 20);
   if (tab === "favorites") return live.filter((page) => page.is_favorite);
   if (tab === "private") return live.filter((page) => page.access === PRIVATE && page.owned_by === userId);
@@ -39,17 +42,21 @@ export const docsForTab = (pages: TPage[], tab: TDocsTab, userId: string | undef
   return live;
 };
 
+/** Docs that belong to no project, newest first; without private and archived ones. */
 export const standaloneDocs = (pages: TPage[]): TPage[] =>
   // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is not available in this target
   pages
     .filter((page) => !page.archived_at && !page.project_ids?.length && page.access !== PRIVATE)
+    // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is newer than some browsers we support
     .sort((a, b) => updatedAt(b) - updatedAt(a));
 
 /** A collection is a project's pages: its live docs, newest first, and when one last changed. */
 export type TCollection = { id: string; pages: TPage[]; lastActivity: number };
 
+/** Projects as collections of docs. */
 export const collectionsOf = (projectIds: string[], pages: TPage[]): TCollection[] => {
   // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is not available in this target
+  // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is newer than some browsers we support
   const live = pages.filter((page) => !page.archived_at).sort((a, b) => updatedAt(b) - updatedAt(a));
   return projectIds.map((id) => {
     const own = live.filter((page) => page.project_ids?.[0] === id);

@@ -4,15 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { IUserLite } from "../users";
-import type {
-  TInstanceAIConfigurationKeys,
-  TInstanceEmailConfigurationKeys,
-  TInstanceImageConfigurationKeys,
-  TInstanceAuthenticationKeys,
-  TInstanceWorkspaceConfigurationKeys,
-  TCoreLoginMediums,
-} from "./";
+import type { TCoreLoginMediums } from "./";
 import type { TExtendedLoginMediums } from "./auth-ee";
 
 export interface IInstanceInfo {
@@ -68,38 +60,5 @@ export interface IInstanceConfig {
   is_self_managed: boolean;
   instance_changelog_url?: string;
 }
-
-export interface IInstanceAdmin {
-  created_at: string;
-  created_by: string;
-  id: string;
-  instance: string;
-  role: string;
-  updated_at: string;
-  updated_by: string;
-  user: string;
-  user_detail: IUserLite;
-}
-
-export type TInstanceConfigurationKeys =
-  | TInstanceAIConfigurationKeys
-  | TInstanceEmailConfigurationKeys
-  | TInstanceImageConfigurationKeys
-  | TInstanceAuthenticationKeys
-  | TInstanceWorkspaceConfigurationKeys;
-
-export interface IInstanceConfiguration {
-  id: string;
-  created_at: string;
-  updated_at: string;
-  key: TInstanceConfigurationKeys;
-  value: string;
-  created_by: string | null;
-  updated_by: string | null;
-}
-
-export type IFormattedInstanceConfiguration = {
-  [key in TInstanceConfigurationKeys]: string;
-};
 
 export type TLoginMediums = TCoreLoginMediums | TExtendedLoginMediums;

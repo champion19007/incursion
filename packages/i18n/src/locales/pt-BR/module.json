@@ -1,7 +1,5 @@
 {
   "module": {
-    "label": "{count, plural, one {Módulo} other {Módulos}}",
-    "no_module": "Nenhum módulo",
-    "select": "Adicionar módulos"
+    "no_module": "Nenhum módulo"
   }
 }

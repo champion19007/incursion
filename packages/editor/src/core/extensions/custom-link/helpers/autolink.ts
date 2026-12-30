@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable oxc/no-map-spread -- copies on purpose */
+
 import type { NodeWithPos } from "@tiptap/core";
 import { combineTransactionSteps, findChildrenInRange, getChangedRanges, getMarksBetween } from "@tiptap/core";
 import type { MarkType } from "@tiptap/pm/model";
@@ -15,6 +17,7 @@ type AutolinkOptions = {
   validate?: (url: string) => boolean;
 };
 
+/** Turns a web address into a link as it is typed. */
 export function autolink(options: AutolinkOptions): Plugin {
   return new Plugin({
     key: new PluginKey("autolink"),

@@ -13,8 +13,6 @@ import type { TIssue } from "@plane/types";
 import { EIssuesStoreType } from "@plane/types";
 import { ContextMenu, CustomMenu } from "@plane/ui";
 import { cn } from "@plane/utils";
-// hooks
-import { useIssues } from "@/hooks/store/use-issues";
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { useUserPermissions } from "@/hooks/store/user";
@@ -44,10 +42,8 @@ export const CycleIssueQuickActions = observer(function CycleIssueQuickActions(p
   const [issueToEdit, setIssueToEdit] = useState<TIssue | undefined>(undefined);
   const [deleteIssueModal, setDeleteIssueModal] = useState(false);
   const [archiveIssueModal, setArchiveIssueModal] = useState(false);
-  const [_, setDuplicateWorkItemModal] = useState(false);
   // router
   const { workspaceSlug, cycleId } = useParams();
-  const { issuesFilter } = useIssues(EIssuesStoreType.CYCLE);
   const { allowPermissions } = useUserPermissions();
   const { getStateById } = useProjectState();
   const { getProjectIdentifierById } = useProject();
@@ -60,8 +56,6 @@ export const CycleIssueQuickActions = observer(function CycleIssueQuickActions(p
   const isArchivingAllowed = handleArchive && isEditingAllowed;
   const isInArchivableGroup = !!stateDetails && ARCHIVABLE_STATE_GROUPS.includes(stateDetails?.group);
   const isDeletingAllowed = isEditingAllowed;
-
-  const activeLayout = `${issuesFilter.issueFilters?.displayFilters?.layout} layout`;
 
   const duplicateIssuePayload = omit(
     {
@@ -77,7 +71,6 @@ export const CycleIssueQuickActions = observer(function CycleIssueQuickActions(p
     issue,
     workspaceSlug: workspaceSlug?.toString(),
     projectIdentifier,
-    activeLayout,
     isEditingAllowed,
     isArchivingAllowed,
     isDeletingAllowed,
@@ -86,7 +79,6 @@ export const CycleIssueQuickActions = observer(function CycleIssueQuickActions(p
     setCreateUpdateIssueModal,
     setDeleteIssueModal,
     setArchiveIssueModal,
-    setDuplicateWorkItemModal,
     handleRemoveFromView,
     cycleId: cycleId?.toString(),
     handleDelete,

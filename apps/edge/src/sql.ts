@@ -12,6 +12,7 @@ export type TMigration = {
 
 export const SCHEMA_VERSION_KEY = "schema_version";
 
+/** How many migrations this database has had. */
 export const readSchemaVersion = (sql: SqlStorage): number => {
   sql.exec("CREATE TABLE IF NOT EXISTS _meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT");
   const row = sql.exec<{ value: string }>("SELECT value FROM _meta WHERE key = ?", SCHEMA_VERSION_KEY).toArray()[0];
@@ -45,7 +46,9 @@ export const migrate = (storage: DurableObjectStorage, migrations: readonly TMig
 /** Result type for Durable Object RPC methods (class identity of thrown errors does not cross RPC). */
 export type TResult<T> = { ok: true; value: T } | { ok: false; status: number; code: string; field?: string };
 
+/** A successful result. */
 export const ok = <T>(value: T): TResult<T> => ({ ok: true, value });
+/** A refusal: the HTTP status and a code the screens can explain. */
 export const fail = (status: number, code: string): { ok: false; status: number; code: string } => ({
   ok: false,
   status,

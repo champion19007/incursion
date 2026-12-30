@@ -189,6 +189,7 @@ const evaluateOperator = (row: TRow, op: TSearchOperator, ctx: TSearchOperatorCo
   }
 };
 
+/** Whether a work item fits every operator in a search, such as is:done or -label:bug. */
 export const matchesSearchOperators = (row: TRow, operators: TSearchOperator[], ctx: TSearchOperatorContext): boolean =>
   operators.every((op) => {
     const matched = evaluateOperator(row, op, ctx);

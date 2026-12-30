@@ -19,6 +19,7 @@ function collectMessages(value: unknown, depth = 0): string[] {
   return Object.values(value).flatMap((nested) => collectMessages(nested, depth + 1));
 }
 
+/** What to tell someone when a planning change is refused. */
 export function planningError(error: unknown): string {
   if (isAxiosError(error)) {
     const data: unknown = error.response?.data;

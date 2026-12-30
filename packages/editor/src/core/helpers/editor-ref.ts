@@ -5,7 +5,7 @@
  */
 
 import type { HocuspocusProvider } from "@hocuspocus/provider";
-import type { Editor } from "@tiptap/core";
+import { createDocument, type Editor } from "@tiptap/core";
 import { DOMSerializer } from "@tiptap/pm/model";
 import * as Y from "yjs";
 import { convertHTMLToMarkdown } from "@plane/utils/markdown";
@@ -20,6 +20,7 @@ import type { EditorRefApi, IEditorProps, TEditorCommands } from "@/types";
 import { getParagraphCount } from "./common";
 import { insertContentAtSavedSelection } from "./insert-content-at-cursor-position";
 import { scrollSummary, scrollToNodeViaDOMCoordinates } from "./scroll-to-node";
+import { mergeDocuments } from "./yjs-utils";
 
 type TArgs = Pick<IEditorProps, "getEditorMetaData"> & {
   editor: Editor | null;
@@ -124,6 +125,26 @@ export const getEditorRefHelpers = (args: TArgs): EditorRefApi => {
     scrollSummary: (marking) => {
       if (!editor) return;
       scrollSummary(editor, marking);
+    },
+    mergeRemoteContent: (baseHTML, theirHTML) => {
+      if (!editor || editor.isDestroyed) return undefined;
+      const { doc, schema, tr } = editor.state;
+      const parse = (html: string) => createDocument(html, schema, { preserveWhitespace: true }).toJSON();
+      const merged = mergeDocuments(parse(baseHTML), doc.toJSON(), parse(theirHTML), schema);
+      const start = doc.content.findDiffStart(merged.content);
+      const end = doc.content.findDiffEnd(merged.content);
+      if (start !== null && end) {
+        // Replace only the part that differs, so the cursor stays where it is.
+        const overlap = Math.max(0, start - Math.min(end.a, end.b));
+        tr.replace(start, end.a + overlap, merged.slice(start, end.b + overlap));
+        if (!tr.doc.eq(merged)) tr.replaceWith(0, tr.doc.content.size, merged.content);
+        tr.setMeta(CORE_EDITOR_META.SKIP_FILE_DELETION, true)
+          .setMeta(CORE_EDITOR_META.INTENTIONAL_DELETION, true)
+          .setMeta("addToHistory", false)
+          .setMeta("preventUpdate", true);
+        editor.view.dispatch(tr);
+      }
+      return { html: editor.getHTML(), json: editor.getJSON() };
     },
     setEditorValue: (content, emitUpdate = false) => {
       editor

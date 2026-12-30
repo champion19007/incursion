@@ -176,7 +176,7 @@ export const toWorkItem = (
   start_date: (row.start_date as string | null) ?? null,
   target_date: (row.target_date as string | null) ?? null,
   completed_at: null,
-  archived_at: null,
+  archived_at: isoOrNull(row.archived_at),
   created_by: String(row.created_by),
   updated_by: String(row.created_by),
   is_draft: false,

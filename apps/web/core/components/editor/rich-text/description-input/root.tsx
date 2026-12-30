@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { debounce } from "lodash-es";
 import { observer } from "mobx-react";
 import { Controller, useForm } from "react-hook-form";
@@ -19,9 +19,11 @@ import { useEditorAsset } from "@/hooks/store/use-editor-asset";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { WorkspaceService } from "@/services/workspace.service";
 // local imports
-import { DescriptionInputLoader } from "./loader";
 // services init
 const workspaceService = new WorkspaceService();
+
+/** An empty description is stored as "" but edited as one empty line. */
+const toEditorHTML = (description: string | undefined) => description?.trim() || "<p></p>";
 
 type TFormData = {
   id: string;
@@ -86,10 +88,6 @@ type Props = {
    */
   setIsSubmitting: (initialValue: TNameDescriptionLoader) => void;
   /**
-   * @description SWR description, use it only if you want to sync changes in realtime(pseudo realtime)
-   */
-  swrDescription?: string | null | undefined;
-  /**
    * @description Workspace slug, this will be used to get the workspace details
    */
   workspaceSlug: string;
@@ -117,19 +115,15 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
     placeholder,
     projectId,
     setIsSubmitting,
-    swrDescription,
     workspaceSlug,
   } = props;
-  // states
-  const [localDescription, setLocalDescription] = useState<TFormData>({
-    id: entityId,
-    description_html: initialValue?.trim() ?? "",
-    isMigrationUpdate: false,
-  });
+  const savedDescription = toEditorHTML(initialValue);
+  const ownEditorRef = useRef<EditorRefApi>(null);
+  const currentEditorRef = editorRef ?? ownEditorRef;
   // ref to track if there are unsaved changes
   const hasUnsavedChanges = useRef(false);
-  // ref to track last saved content (to skip onChange when content hasn't actually changed)
-  const lastSavedContent = useRef(initialValue?.trim() === "" ? "<p></p>" : (initialValue ?? "<p></p>"));
+  // the last saved text this editor knows of: its own save, or one that came in from someone else
+  const lastSavedContent = useRef(savedDescription);
   // store hooks
   const { getWorkspaceBySlug } = useWorkspace();
   const { uploadEditorAsset, duplicateEditorAsset } = useEditorAsset();
@@ -141,7 +135,7 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
   const { handleSubmit, reset, control, setValue } = useForm<TFormData>({
     defaultValues: {
       id: entityId,
-      description_html: initialValue?.trim() ?? "",
+      description_html: savedDescription,
       isMigrationUpdate: false,
     },
   });
@@ -149,6 +143,9 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
   // submit handler
   const handleDescriptionFormSubmit = useCallback(
     async (formData: TFormData) => {
+      // Set before saving: the save changes initialValue, which must not look like someone else's edit.
+      lastSavedContent.current = formData.description_html;
+      hasUnsavedChanges.current = false;
       await onSubmit(
         {
           description_html: formData.description_html,
@@ -156,31 +153,23 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
         },
         formData.isMigrationUpdate
       );
-      // Update lastSavedContent after successful save
-      lastSavedContent.current = formData.description_html;
     },
     [onSubmit]
   );
 
-  // reset form values
+  // Someone else saved this description: put their text into the open editor, around anything typed
+  // here and not saved yet. The save already waiting then stores both.
+  // ponytail: two saves within the same moment (or one made offline) still go to the last one; the
+  // other stays in the version history. The server would have to compare versions to close that.
   useEffect(() => {
-    if (!entityId) return;
-    const normalizedValue = initialValue?.trim() === "" ? "<p></p>" : (initialValue ?? "<p></p>");
-    // Update last saved content when entity/initialValue changes
-    lastSavedContent.current = normalizedValue;
-    reset({
-      id: entityId,
-      description_html: normalizedValue,
-      isMigrationUpdate: false,
-    });
-    setLocalDescription({
-      id: entityId,
-      description_html: normalizedValue,
-      isMigrationUpdate: false,
-    });
-    // Reset unsaved changes flag when form is reset
-    hasUnsavedChanges.current = false;
-  }, [entityId, initialValue, reset]);
+    if (savedDescription === lastSavedContent.current) return;
+    const merged = currentEditorRef.current?.mergeRemoteContent(lastSavedContent.current, savedDescription);
+    lastSavedContent.current = savedDescription;
+    if (merged && hasUnsavedChanges.current) {
+      setValue("description_html", merged.html);
+      setValue("description_json", merged.json);
+    } else reset({ id: entityId, description_html: savedDescription, isMigrationUpdate: false });
+  }, [currentEditorRef, entityId, savedDescription, reset, setValue]);
 
   // ADDING handleDescriptionFormSubmit TO DEPENDENCY ARRAY PRODUCES ADVERSE EFFECTS
   // TODO: Verify the exhaustive-deps warning
@@ -189,10 +178,7 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
     debounce(async () => {
       handleSubmit(handleDescriptionFormSubmit)()
         .catch((error) => console.error(`Failed to save description for ${entityId}:`, error))
-        .finally(() => {
-          setIsSubmitting("submitted");
-          hasUnsavedChanges.current = false;
-        });
+        .finally(() => setIsSubmitting("submitted"));
     }, 1500),
     [entityId, handleSubmit]
   );
@@ -207,10 +193,7 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
           .catch((error) => {
             console.error("Failed to save description on unmount:", error);
           })
-          .finally(() => {
-            setIsSubmitting("submitted");
-            hasUnsavedChanges.current = false;
-          });
+          .finally(() => setIsSubmitting("submitted"));
       }
     },
     // since we don't want to save on unmount if there are no unsaved changes, no deps are needed
@@ -220,8 +203,6 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
 
   if (!workspaceDetails) return null;
 
-  if (!localDescription.description_html) return <DescriptionInputLoader />;
-
   return (
     <Controller
       name="description_html"
@@ -230,12 +211,12 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
         <RichTextEditor
           key={entityId}
           editable={!disabled}
-          ref={editorRef}
+          ref={currentEditorRef}
           id={entityId}
           issueSequenceId={issueSequenceId}
           disabledExtensions={disabledExtensions}
-          initialValue={localDescription.description_html ?? "<p></p>"}
-          value={swrDescription ?? null}
+          initialValue={savedDescription}
+          value={null}
           workspaceSlug={workspaceSlug}
           workspaceId={workspaceDetails.id}
           projectId={projectId}

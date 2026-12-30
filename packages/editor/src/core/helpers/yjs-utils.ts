@@ -8,7 +8,8 @@ import { Buffer } from "buffer";
 import type { JSONContent } from "@tiptap/core";
 import { getSchema } from "@tiptap/core";
 import { generateJSON } from "@tiptap/html";
-import { prosemirrorJSONToYDoc } from "y-prosemirror";
+import type { Node, Schema } from "@tiptap/pm/model";
+import { prosemirrorJSONToYDoc, updateYFragment, yXmlFragmentToProseMirrorRootNode } from "y-prosemirror";
 import * as Y from "yjs";
 import {
   CoreEditorExtensionsWithoutProps,
@@ -17,6 +18,31 @@ import {
 
 const DOCUMENT_EDITOR_EXTENSIONS = [...CoreEditorExtensionsWithoutProps, ...DocumentEditorExtensionsWithoutProps];
 const documentEditorSchema = getSchema(DOCUMENT_EDITOR_EXTENSIONS);
+
+/**
+ * Joins two people's edits of the same text: `mine` and `theirs` both started from `base`.
+ * ponytail: each side's change within one line counts as one block, so two edits spread over the
+ * same words can leave some of them twice. Nothing is ever dropped.
+ */
+export const mergeDocuments = (
+  base: JSONContent,
+  mine: JSONContent,
+  theirs: JSONContent,
+  schema: Schema = documentEditorSchema
+): Node => {
+  const merged = prosemirrorJSONToYDoc(schema, base, "default");
+  const start = Y.encodeStateAsUpdate(merged);
+  for (const side of [mine, theirs]) {
+    const copy = new Y.Doc();
+    Y.applyUpdate(copy, start);
+    updateYFragment(copy, copy.getXmlFragment("default"), schema.nodeFromJSON(side), {
+      mapping: new Map(),
+      isOMark: new Map(),
+    });
+    Y.applyUpdate(merged, Y.encodeStateAsUpdate(copy));
+  }
+  return yXmlFragmentToProseMirrorRootNode(merged.getXmlFragment("default"), schema);
+};
 
 /**
  * @description this function encodes binary data to base64 string

@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import { cn } from "@plane/utils";
 // components
 import { PageRenderer } from "@/components/editors";
@@ -80,6 +80,11 @@ function CollaborativeDocumentEditorInner(props: ICollaborativeDocumentEditorPro
     updatePageProperties,
     actions,
   });
+
+  // A new, blank doc opens with the cursor in its title.
+  useEffect(() => {
+    if (state.isDocReady && editable && editor?.isEmpty && titleEditor?.isEmpty) titleEditor.commands.focus();
+  }, [state.isDocReady, editable, editor, titleEditor]);
 
   const editorContainerClassNames = getEditorClassNames({
     noBorder: true,

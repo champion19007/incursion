@@ -13,7 +13,7 @@ import { useForm } from "react-hook-form";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import { PlusIcon } from "@plane/propel/icons";
-import { setPromiseToast } from "@plane/propel/toast";
+import { setPromiseToast, setToast, TOAST_TYPE } from "@plane/propel/toast";
 import type { IProject, TIssue, EIssueLayoutTypes } from "@plane/types";
 import { cn, createIssuePayload } from "@plane/utils";
 // local imports
@@ -99,6 +99,15 @@ export const QuickAddIssueRoot = observer(function QuickAddIssueRoot(props: TQui
 
   const onSubmitHandler = async (formData: TIssue) => {
     if (isSubmitting || !workspaceSlug || !projectId) return;
+    // The server refuses longer titles: say so and keep the text in the box.
+    if (formData.name.trim().length > 255) {
+      setToast({
+        type: TOAST_TYPE.ERROR,
+        title: t("common.error.label"),
+        message: t("title_should_be_less_than_255_characters"),
+      });
+      return;
+    }
 
     reset({ ...defaultValues });
 

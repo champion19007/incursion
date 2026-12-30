@@ -45,6 +45,9 @@ describe("archiving work items on edge", () => {
     expect(await names("issues")).toEqual(["Open"]);
     // Its own page still opens.
     expect((await call(context, "GET", `${P}/issues/${finished}/archive/`)).data).toMatchObject({ name: "Finished" });
+    // The archive list shows only items that carry their archive date.
+    const [listed] = (await call(context, "GET", `${P}/archived-issues/`)).data.results as { archived_at: unknown }[];
+    expect(typeof listed?.archived_at).toBe("string");
 
     expect((await call(context, "DELETE", `${P}/issues/${finished}/archive/`)).status).toBe(204);
     expect(await names("archived-issues")).toEqual([]);

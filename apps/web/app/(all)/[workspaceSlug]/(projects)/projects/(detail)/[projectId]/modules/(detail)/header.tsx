@@ -16,7 +16,7 @@ import {
   EUserPermissionsLevel,
   WORK_ITEM_TRACKER_ELEMENTS,
 } from "@plane/constants";
-import { useLocalStorage, usePlatformOS } from "@plane/hooks";
+import { usePlatformOS } from "@plane/hooks";
 import { Button } from "@plane/propel/button";
 import { ModuleIcon } from "@plane/propel/icons";
 import { Tooltip } from "@plane/propel/tooltip";
@@ -40,6 +40,7 @@ import { WorkItemFiltersToggle } from "@/components/work-item-filters/filters-to
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useModule } from "@/hooks/store/use-module";
+import { useDetailsPanel } from "@/hooks/use-details-panel";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
@@ -69,9 +70,8 @@ export const ModuleIssuesHeader = observer(function ModuleIssuesHeader() {
   const { allowPermissions } = useUserPermissions();
   const { currentProjectDetails, loader } = useProject();
   // local storage
-  const { setValue, storedValue } = useLocalStorage("module_sidebar_collapsed", "false");
+  const panel = useDetailsPanel("module");
   // derived values
-  const isSidebarCollapsed = storedValue ? storedValue === "true" : false;
   const activeLayout = issueFilters?.displayFilters?.layout;
   const moduleDetails = moduleId ? getModuleById(moduleId) : undefined;
   const canUserCreateIssue = allowPermissions(
@@ -79,10 +79,6 @@ export const ModuleIssuesHeader = observer(function ModuleIssuesHeader() {
     EUserPermissionsLevel.PROJECT
   );
   const workItemsCount = getGroupIssueCount(undefined, undefined, false);
-
-  const toggleSidebar = () => {
-    setValue(`${!isSidebarCollapsed}`);
-  };
 
   const handleLayoutChange = useCallback(
     (layout: EIssueLayoutTypes) => {
@@ -250,9 +246,11 @@ export const ModuleIssuesHeader = observer(function ModuleIssuesHeader() {
             variant="tertiary"
             size="lg"
             icon={PanelRight}
-            onClick={toggleSidebar}
+            aria-label="Module details"
+            aria-pressed={panel.isOpen}
+            onClick={panel.toggle}
             className={cn({
-              "bg-accent-subtle text-accent-primary": !isSidebarCollapsed,
+              "bg-accent-subtle text-accent-primary": panel.isOpen,
             })}
           />
           {moduleId && (

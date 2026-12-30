@@ -6,8 +6,6 @@
 
 import { observer } from "mobx-react";
 import useSWR from "swr";
-import { useLocalStorage } from "@plane/hooks";
-import { cn } from "@plane/utils";
 // components
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHead } from "@/components/core/page-title";
@@ -15,6 +13,7 @@ import { ModuleLayoutRoot } from "@/components/issues/issue-layouts/roots/module
 import { ModuleAnalyticsSidebar } from "@/components/modules";
 // hooks
 import { useModule } from "@/hooks/store/use-module";
+import { useDetailsPanel } from "@/hooks/use-details-panel";
 import { useProject } from "@/hooks/store/use-project";
 import { useAppRouter } from "@/hooks/use-app-router";
 import type { Route } from "./+types/page";
@@ -28,8 +27,7 @@ function ModuleIssuesPage({ params }: Route.ComponentProps) {
   const { getProjectById } = useProject();
   // const { issuesFilter } = useIssues(EIssuesStoreType.MODULE);
   // local storage
-  const { setValue, storedValue } = useLocalStorage("module_sidebar_collapsed", "false");
-  const isSidebarCollapsed = storedValue === "true";
+  const panel = useDetailsPanel("module");
   // fetching module details
   const { error } = useSWR(`CURRENT_MODULE_DETAILS_${moduleId}`, () =>
     fetchModuleDetails(workspaceSlug, projectId, moduleId)
@@ -38,10 +36,6 @@ function ModuleIssuesPage({ params }: Route.ComponentProps) {
   const projectModule = getModuleById(moduleId);
   const project = getProjectById(projectId);
   const pageTitle = project?.name && projectModule?.name ? `${project?.name} - ${projectModule?.name}` : undefined;
-
-  const toggleSidebar = () => {
-    setValue(`${!isSidebarCollapsed}`);
-  };
 
   // const activeLayout = issuesFilter?.issueFilters?.displayFilters?.layout;
   return (
@@ -59,16 +53,15 @@ function ModuleIssuesPage({ params }: Route.ComponentProps) {
         />
       ) : (
         <div className="flex h-full w-full">
-          <div className="h-full w-full overflow-hidden">
+          <div className="h-full min-w-0 flex-1 overflow-hidden">
             <ModuleLayoutRoot />
           </div>
-          {!isSidebarCollapsed && (
+          {panel.isOpen && (
             <div
-              className={cn(
-                "vertical-scrollbar absolute right-0 z-13 flex scrollbar-sm h-full w-[24rem] flex-shrink-0 flex-col gap-3.5 overflow-y-auto border-l border-subtle bg-surface-1 px-6 shadow-raised-200 duration-300"
-              )}
+              // Beside the work on a wide screen; over it where there is no room for both.
+              className="vertical-scrollbar z-13 flex scrollbar-sm h-full w-[24rem] shrink-0 flex-col gap-3.5 overflow-y-auto border-l border-subtle bg-surface-1 px-6 max-lg:absolute max-lg:right-0 max-lg:shadow-raised-200"
             >
-              <ModuleAnalyticsSidebar moduleId={moduleId} handleClose={toggleSidebar} />
+              <ModuleAnalyticsSidebar moduleId={moduleId} handleClose={panel.toggle} />
             </div>
           )}
         </div>

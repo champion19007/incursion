@@ -17,6 +17,8 @@ import { usePlan, workspaceApi } from "@/components/pro/plan";
 import { ProOnly } from "@/components/pro/pro-only";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
+import { saveFile } from "@/components/agile/download-csv";
+import { ToolbarSelect } from "@/components/common/labelled-control";
 import { SettingsLoading } from "@/components/settings/loading";
 import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
@@ -50,7 +52,6 @@ const KINDS = [
   "view",
   "estimate",
 ];
-const select = "h-8 rounded-md border border-subtle bg-layer-2 px-2 text-13 max-md:h-10";
 const CARD = "overflow-x-auto rounded-xl border border-subtle bg-layer-2";
 /** Stored names that would not read as the setting they are. */
 const NAMES: Record<string, string> = {
@@ -140,13 +141,10 @@ function AuditLogPage() {
           event.detail,
         ]),
       ];
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(
-        new Blob([csv.map((row) => row.map(csvCell).join(",")).join("\n")], { type: "text/csv" })
+      saveFile(
+        new Blob([csv.map((row) => row.map(csvCell).join(",")).join("\n")], { type: "text/csv" }),
+        `audit-log-${slug}.csv`
       );
-      link.download = `audit-log-${slug}.csv`;
-      link.click();
-      URL.revokeObjectURL(link.href);
     } catch (error) {
       notLoaded(error);
     } finally {
@@ -165,21 +163,17 @@ function AuditLogPage() {
           description="Who changed what in this workspace for the last 30 days, and every change to how people join and sign in for the last year."
         />
 
-        <section className="flex flex-col gap-2">
+        <section className="flex flex-col gap-3">
           <SettingsHeading
             variant="section"
             title="Security events"
             description="Changes to how people join and sign in."
           />
-          {(!security.data || !first.data) && (
-            <SettingsLoading
-              error={security.error ?? first.error}
-              onRetry={() => Promise.all([security.mutate(), first.mutate()])}
-              rows={2}
-            />
-          )}
+          {!security.data && <SettingsLoading error={security.error} onRetry={security.mutate} rows={2} />}
           {security.data?.length === 0 && (
-            <p className="text-13 text-secondary">No changes to approved domains, single sign-on or SCIM yet.</p>
+            <p className={`${CARD} px-4 py-3.5 text-13 text-secondary`}>
+              No changes to approved domains, single sign-on or SCIM yet.
+            </p>
           )}
           {!!security.data?.length && (
             <div className={CARD}>
@@ -199,54 +193,50 @@ function AuditLogPage() {
           )}
         </section>
 
-        <section className="flex flex-col gap-2">
+        <section className="flex flex-col gap-3">
+          <SettingsHeading
+            variant="section"
+            title="Changes to work"
+            description="Work items, projects, pages and everything in them."
+          />
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="mr-2 text-16 font-semibold text-primary">Changes to work</h2>
-            <select
-              aria-label="Who"
-              className={select}
+            <ToolbarSelect
+              label="Who"
               value={filter.actor}
-              onChange={(e) => changeFilter("actor", e.target.value)}
-            >
-              <option value="">Anyone</option>
-              {(workspaceMemberIds ?? []).map((id) => (
-                <option key={id} value={id}>
-                  {getWorkspaceMemberDetails(id)?.member?.display_name ?? id}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Kind"
-              className={select}
+              onChange={(value) => changeFilter("actor", value)}
+              options={[
+                { value: "", label: "Anyone" },
+                ...(workspaceMemberIds ?? []).map((id) => ({
+                  value: id,
+                  label: getWorkspaceMemberDetails(id)?.member?.display_name ?? id,
+                })),
+              ]}
+            />
+            <ToolbarSelect
+              label="Kind"
               value={filter.entity}
-              onChange={(e) => changeFilter("entity", e.target.value)}
-            >
-              <option value="">Everything</option>
-              {KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {words(kind)}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Project"
-              className={select}
+              onChange={(value) => changeFilter("entity", value)}
+              options={[
+                { value: "", label: "Everything" },
+                ...KINDS.map((kind) => ({ value: kind, label: words(kind) })),
+              ]}
+            />
+            <ToolbarSelect
+              label="Project"
               value={filter.project}
-              onChange={(e) => changeFilter("project", e.target.value)}
-            >
-              <option value="">All projects</option>
-              {(joinedProjectIds ?? []).map((id) => (
-                <option key={id} value={id}>
-                  {getProjectById(id)?.name ?? id}
-                </option>
-              ))}
-            </select>
+              onChange={(value) => changeFilter("project", value)}
+              options={[
+                { value: "", label: "All projects" },
+                ...(joinedProjectIds ?? []).map((id) => ({ value: id, label: getProjectById(id)?.name ?? id })),
+              ]}
+            />
             <div className="ml-auto">
               <Button variant="secondary" size="lg" loading={exporting} onClick={() => void download()}>
                 Download CSV
               </Button>
             </div>
           </div>
+          {!first.data && <SettingsLoading error={first.error} onRetry={first.mutate} />}
           {first.data && entries.length === 0 && (
             <p className={`${CARD} px-4 py-3.5 text-13 text-tertiary`}>No changes match.</p>
           )}

@@ -23,4 +23,9 @@ describe("readableValue", () => {
     expect(readableValue("8")).toBe("8");
     expect(readableValue("true")).toBe("true");
   });
+
+  it("uses the project's own names, and leaves out what is empty", () => {
+    expect(readableValue('{"dev":"8","ux":null}', { dev: "Development" })).toBe("Development 8");
+    expect(readableValue("backend", { backend: "Backend" })).toBe("Backend");
+  });
 });

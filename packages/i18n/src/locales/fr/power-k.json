@@ -106,7 +106,6 @@
       "workspace_invites": "Invitations à l’espace de travail"
     },
     "miscellaneous_actions": {
-      "toggle_app_sidebar": "Basculer la barre latérale de l’application",
       "copy_current_page_url": "Copier l’URL de la page actuelle",
       "copy_current_page_url_toast_success": "URL de la page actuelle copiée dans le presse-papiers.",
       "copy_current_page_url_toast_error": "Une erreur s’est produite lors de la copie de l’URL de la page actuelle dans le presse-papiers.",

@@ -19,7 +19,7 @@ import { LiteTextEditor } from "@/components/editor/lite-text";
 // local imports
 import { CommentReactions } from "../comment-reaction";
 import { CommentCardEditForm } from "./edit-form";
-import { EmojiReactionButton, EmojiReactionPicker } from "@plane/propel/emoji-reaction";
+import { EmojiReactionPicker } from "@plane/propel/emoji-reaction";
 import { Avatar, Tooltip } from "@plane/ui";
 import { useMember } from "@/hooks/store/use-member";
 
@@ -58,7 +58,6 @@ export const CommentCardDisplay = observer(function CommentCardDisplay(props: TC
   } = props;
   const [highlightClassName, setHighlightClassName] = useState("");
   // state
-  const [isPickerOpen, setIsPickerOpen] = useState(false);
   const { getUserDetails } = useMember();
   const userDetails = getUserDetails(comment?.actor);
   const displayName = comment?.actor_detail?.is_bot
@@ -143,14 +142,7 @@ export const CommentCardDisplay = observer(function CommentCardDisplay(props: TC
                 Reply
               </button>
             )}
-            <EmojiReactionPicker
-              isOpen={isPickerOpen}
-              handleToggle={setIsPickerOpen}
-              onChange={handleEmojiSelect}
-              disabled={disabled}
-              label={<EmojiReactionButton onAddReaction={() => setIsPickerOpen(true)} />}
-              placement="bottom-start"
-            />
+            <EmojiReactionPicker onChange={handleEmojiSelect} />
             {renderQuickActions ? renderQuickActions() : null}
           </div>
         )}

@@ -184,10 +184,12 @@ export const ModuleAnalyticsSidebar = observer(function ModuleAnalyticsSidebar(p
         <div className={`sticky top-0 z-10 flex items-center justify-between bg-surface-1 pt-5 pb-5`}>
           <div>
             <button
-              className="flex h-5 w-5 items-center justify-center rounded-full bg-layer-3"
-              onClick={() => handleClose()}
+              type="button"
+              aria-label="Close details"
+              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-layer-3 hover:bg-layer-3-hover"
+              onClick={handleClose}
             >
-              <ChevronRightIcon className="h-3 w-3 stroke-2 text-secondary" />
+              <ChevronRightIcon className="size-4 stroke-2 text-secondary" />
             </button>
           </div>
         </div>

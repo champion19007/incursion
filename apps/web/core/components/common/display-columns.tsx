@@ -1,21 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// Shortcut's Display menu for a table: "Display Columns" with a switch per column. The choice is
-// kept per person on this device, as on/off overrides of each column's default (the work-items
-// spreadsheet keeps its display properties the same way), so a column added later shows its default.
+// A table's "Columns" menu: a switch per column. The choice is kept per person on this device, as
+// on/off overrides of each column's default, so a column added later shows its default.
 
-import { ChevronDown, SlidersHorizontal } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useLocalStorage } from "@plane/hooks";
+import { Popover } from "@plane/propel/popover";
 import { ToggleSwitch } from "@plane/ui";
 import { useUser } from "@/hooks/store/user";
+import { toolbarButton } from "./labelled-control";
 
 export type TDisplayColumn<K extends string = string> = {
   key: K;
   label: string;
   /** Shown unless the person turns it off. */
   shown?: boolean;
-  /** Always shown, as Name is on Shortcut. */
+  /** Always shown. */
   locked?: boolean;
 };
 
@@ -50,34 +51,32 @@ export function DisplayColumnsMenu<K extends string>({
   toggle: (key: K) => void;
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-12 text-secondary">Display</span>
-      <details className="relative">
-        <summary
-          aria-label="Display columns"
-          className="flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-subtle bg-surface-1 px-2.5 text-tertiary hover:bg-layer-1-hover hover:text-primary"
-        >
-          <SlidersHorizontal className="size-3.5" />
-          <ChevronDown className="size-3.5" />
-        </summary>
-        <div className="absolute right-0 z-30 mt-1 max-h-96 w-64 overflow-y-auto rounded-lg border border-subtle bg-surface-1 p-1.5 shadow-raised-200">
-          <p className="px-2 py-1 text-12 font-medium text-tertiary">Display Columns</p>
-          {columns.map((column) => (
-            <div
-              key={column.key}
-              className="flex min-h-8 items-center justify-between gap-2 rounded-sm px-2 text-13 text-primary hover:bg-layer-1-hover"
-            >
-              <span className={column.locked ? "text-tertiary" : ""}>{column.label}</span>
-              <ToggleSwitch
-                label={`Show ${column.label}`}
-                value={isShown(column.key)}
-                disabled={column.locked}
-                onChange={() => toggle(column.key)}
-              />
-            </div>
-          ))}
-        </div>
-      </details>
-    </div>
+    <Popover>
+      <Popover.Button className={toolbarButton()}>
+        Columns
+        <ChevronDown className="size-3.5 text-secondary" aria-hidden />
+      </Popover.Button>
+      <Popover.Panel
+        side="bottom"
+        align="end"
+        positionerClassName="z-20"
+        className="max-h-96 w-60 overflow-y-auto rounded-lg border border-subtle bg-surface-1 p-1.5 shadow-raised-200 outline-none"
+      >
+        {columns.map((column) => (
+          <div
+            key={column.key}
+            className="flex min-h-8 items-center justify-between gap-2 rounded-sm px-2 text-13 text-primary hover:bg-layer-1-hover"
+          >
+            <span className={column.locked ? "text-tertiary" : ""}>{column.label}</span>
+            <ToggleSwitch
+              label={`Show ${column.label}`}
+              value={isShown(column.key)}
+              disabled={column.locked}
+              onChange={() => toggle(column.key)}
+            />
+          </div>
+        ))}
+      </Popover.Panel>
+    </Popover>
   );
 }

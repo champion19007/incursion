@@ -52,13 +52,20 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
   // hooks
   const { isMobile } = usePlatformOS();
   // derived values
-  const projectMembersIds = project.members;
-  const shouldRenderFavorite = allowPermissions(
+  const projectMembersIds = project.members ?? [];
+  // Only a project's members are told who is in it.
+  const memberCount =
+    projectMembersIds.length === 0
+      ? ""
+      : `${projectMembersIds.length} ${projectMembersIds.length === 1 ? "member" : "members"}`;
+  const isWorkspaceMember = allowPermissions(
     [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
     EUserPermissionsLevel.WORKSPACE
   );
   // auth
   const isMemberOfProject = !!project.member_role;
+  // Guests are added to projects by others.
+  const canJoin = !isMemberOfProject && !project.archived_at && isWorkspaceMember;
   const hasAdminRole = project.member_role === EUserPermissions.ADMIN;
   const hasMemberRole = project.member_role === EUserPermissions.MEMBER;
   // archive
@@ -132,7 +139,7 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
       action: () => setJoinProjectModal(true),
       title: "Join",
       icon: UserPlus,
-      shouldRender: !isMemberOfProject && !isArchived,
+      shouldRender: canJoin,
     },
     {
       key: "open-new-tab",
@@ -198,7 +205,7 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
           if (!isMemberOfProject || isArchived) {
             e.preventDefault();
             e.stopPropagation();
-            if (!isArchived) setJoinProjectModal(true);
+            if (canJoin) setJoinProjectModal(true);
           }
         }}
         data-prevent-progress={!isMemberOfProject || isArchived}
@@ -221,8 +228,8 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
                   <p className="text-11 font-medium text-tertiary">{project.identifier} </p>
                   {project.network === 0 && <LockIcon className="h-2.5 w-2.5 text-tertiary" />}
                   <span className="text-11 text-tertiary md:hidden">
-                    · {projectMembersIds?.length ?? 0} {projectMembersIds?.length === 1 ? "member" : "members"}
-                    {!isMemberOfProject && !isArchived && " · Tap to join"}
+                    {memberCount && `· ${memberCount}`}
+                    {canJoin && " · Tap to join"}
                   </span>
                 </span>
               </div>
@@ -231,6 +238,8 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
             {!isArchived && (
               <div data-prevent-progress className="flex h-full flex-shrink-0 items-center gap-2">
                 <button
+                  type="button"
+                  aria-label={`Copy the link to ${project.name}`}
                   className="flex h-6 w-6 items-center justify-center rounded-md text-tertiary hover:bg-layer-1 max-md:hidden"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -240,7 +249,7 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
                 >
                   <LinkIcon className="h-3 w-3" />
                 </button>
-                {shouldRenderFavorite && (
+                {isWorkspaceMember && (
                   <FavoriteStar
                     buttonClassName="h-6 w-6 rounded-md hover:bg-layer-2 max-md:size-11"
                     iconClassName={cn("h-3 w-3 max-md:size-5", { "text-tertiary": !project.is_favorite })}
@@ -272,17 +281,8 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
           )}
           <div className="item-center flex justify-between">
             <div className="flex items-center justify-center gap-2">
-              <Tooltip
-                isMobile={isMobile}
-                tooltipHeading="Members"
-                tooltipContent={
-                  project.members && project.members.length > 0
-                    ? `${project.members.length} ${project.members.length === 1 ? "member" : "members"}`
-                    : "No members yet"
-                }
-                position="top"
-              >
-                {projectMembersIds && projectMembersIds.length > 0 ? (
+              {memberCount && (
+                <Tooltip isMobile={isMobile} tooltipHeading="Members" tooltipContent={memberCount} position="top">
                   <div className="flex cursor-pointer items-center gap-2 text-secondary">
                     <AvatarGroup showTooltip={false}>
                       {projectMembersIds.map((memberId) => {
@@ -294,13 +294,11 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
                       })}
                     </AvatarGroup>
                   </div>
-                ) : (
-                  <span className="text-13 text-placeholder">No members yet</span>
-                )}
-              </Tooltip>
+                </Tooltip>
+              )}
               {/* Who is in it and who can see it, in words rather than only faces and a tiny lock. */}
               <span className="text-12 text-tertiary">
-                {projectMembersIds?.length ?? 0} {projectMembersIds?.length === 1 ? "member" : "members"} ·{" "}
+                {memberCount && `${memberCount} · `}
                 {project.network === 0 ? "Private" : "Public"}
               </span>
               {isArchived && <div className="text-11 font-medium text-placeholder">Archived</div>}
@@ -340,22 +338,29 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
               <>
                 {isMemberOfProject &&
                   (hasAdminRole || hasMemberRole ? (
-                    <Link
-                      className="flex items-center justify-center rounded-sm p-1 text-placeholder hover:bg-layer-1 hover:text-secondary"
+                    <button
+                      type="button"
+                      aria-label="Project settings"
+                      className="flex cursor-pointer items-center justify-center rounded-sm p-1 text-placeholder hover:bg-layer-1 hover:text-secondary"
                       onClick={(e) => {
+                        // The card itself is a link to the project's work.
+                        e.preventDefault();
                         e.stopPropagation();
+                        router.push(`/${workspaceSlug}/settings/projects/${project.id}`);
                       }}
-                      href={`/${workspaceSlug}/settings/projects/${project.id}`}
                     >
                       <Settings className="h-3.5 w-3.5" />
-                    </Link>
+                    </button>
                   ) : (
                     <span className="flex items-center gap-1 text-13 text-placeholder">
                       <CheckIcon className="h-3.5 w-3.5" />
                       Joined
                     </span>
                   ))}
-                {!isMemberOfProject && (
+                {!isMemberOfProject && !canJoin && (
+                  <span className="text-12 text-tertiary">Ask an admin to add you</span>
+                )}
+                {canJoin && (
                   <div className="flex items-center">
                     <Button
                       variant="link"

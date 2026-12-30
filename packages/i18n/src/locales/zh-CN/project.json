@@ -117,8 +117,7 @@
     "create_module": "创建模块",
     "empty_state": {
       "sidebar": {
-        "in_active": "此模块尚未激活。",
-        "invalid_date": "日期无效。请输入有效日期。"
+        "in_active": "此模块尚未激活。"
       }
     }
   },

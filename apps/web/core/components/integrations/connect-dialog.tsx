@@ -7,8 +7,8 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import { Link } from "react-router";
 import { EUserPermissions } from "@plane/constants";
-import { AgileConnections } from "@/components/agile/admin-tools";
-import { AgileDialog } from "@/components/agile/primitives";
+import { AgileConnections } from "@/components/agile/connections";
+import { AgileDialog, agileField, agileInput } from "@/components/agile/primitives";
 import { ChannelApproval } from "@/components/integrations/channel-approval";
 import { ProjectInboundWebhook } from "@/components/project/settings/inbound-webhook";
 import { useProject } from "@/hooks/store/use-project";
@@ -40,9 +40,9 @@ export const ConnectDialog = observer(function ConnectDialog({ workspaceSlug, na
         </p>
       ) : (
         <div className="space-y-6">
-          <label className="qa-field">
+          <label className={agileField}>
             Project
-            <select className="qa-input" value={projectId} onChange={(event) => setChosen(event.target.value)}>
+            <select className={agileInput} value={projectId} onChange={(event) => setChosen(event.target.value)}>
               {projects.map((project) => (
                 <option key={project.id} value={project.id}>
                   {project.name}
@@ -64,7 +64,7 @@ export const ConnectDialog = observer(function ConnectDialog({ workspaceSlug, na
                 key={projectId}
                 workspaceSlug={workspaceSlug}
                 projectId={projectId}
-                only={setup}
+                provider={setup}
                 name={name}
               />
             </>

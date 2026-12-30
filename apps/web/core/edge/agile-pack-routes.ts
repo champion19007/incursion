@@ -17,7 +17,8 @@
 import type { TEntity, TOpType, TRow } from "@plane/edge-sync";
 import { csvPack, fetchGithubIssues, githubPack, isTrello, trelloPack } from "./importers";
 import { planningRole } from "./planning-tools";
-import { one, route, roleRefusal, rows, type TEdgeContext } from "./router";
+import { refusalText } from "./refusals";
+import { one, route, rows, type TEdgeContext } from "./router";
 import { scope, type TScope } from "./scope";
 import { EdgeHttpError } from "./session";
 
@@ -620,7 +621,7 @@ const send = async (context: TEdgeContext, s: TScope, writes: TWrite[]) => {
       else {
         const { code, field } = outcome.rejection;
         fail(
-          `The import stopped at the ${what}: ${roleRefusal(code) ?? (field ? `${field} is not valid` : code)}. ` +
+          `The import stopped at the ${what}: ${refusalText(code) ?? (field ? `${field} is not valid` : code)}. ` +
             "Correct the archive and run the import again; what was already imported is skipped."
         );
       }

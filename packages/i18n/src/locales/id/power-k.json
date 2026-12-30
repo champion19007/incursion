@@ -106,7 +106,6 @@
       "workspace_invites": "Undangan ruang kerja"
     },
     "miscellaneous_actions": {
-      "toggle_app_sidebar": "Alihkan sidebar aplikasi",
       "copy_current_page_url": "Salin URL halaman saat ini",
       "copy_current_page_url_toast_success": "URL halaman saat ini disalin ke clipboard.",
       "copy_current_page_url_toast_error": "Terjadi kesalahan saat menyalin URL halaman saat ini ke clipboard.",

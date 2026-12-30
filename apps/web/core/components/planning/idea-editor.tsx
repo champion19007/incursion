@@ -1,9 +1,13 @@
-import { useTranslation } from "@plane/i18n";
 import { useState } from "react";
 import useSWR from "swr";
+import { useTranslation } from "@plane/i18n";
+import { CustomSearchSelect } from "@plane/ui";
+import { cn } from "@plane/utils";
+import { FormEnd, agileField, agileInput, agileTextarea } from "@/components/agile/primitives";
 import type { IdeaStatus, ProjectIdea } from "@/services/planning.service";
 import { planningService } from "@/services/planning.service";
-import { ideaStatuses, planningButton, planningError, planningInput } from "./styles";
+import { IDEA_STATUSES } from "./styles";
+import { useSave } from "./use-save";
 
 type Props = {
   workspaceSlug: string;
@@ -15,121 +19,97 @@ type Props = {
 
 export function IdeaEditor({ workspaceSlug, projectId, initial, onSaved, onCancel }: Props) {
   const { t } = useTranslation();
+  const { saving, error, save } = useSave(onSaved);
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [status, setStatus] = useState<IdeaStatus>(initial?.status ?? "inbox");
   const [goalId, setGoalId] = useState(initial?.goal_id ?? "");
-  const [search, setSearch] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const { data: goals, error: goalError } = useSWR(["idea-goal-options", workspaceSlug, projectId, search], () =>
-    planningService.goals(workspaceSlug, projectId, { search })
+  const goals = useSWR(["all-project-goals", workspaceSlug, projectId], () =>
+    planningService.allGoals(workspaceSlug, projectId)
   );
-
-  async function save(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSaving(true);
-    setError(null);
-    try {
-      await planningService.saveIdea(
-        workspaceSlug,
-        projectId,
-        { title: title.trim(), description, status, goal_id: goalId || null },
-        initial?.id
-      );
-      onSaved();
-    } catch (cause) {
-      setError(planningError(cause));
-    } finally {
-      setSaving(false);
-    }
-  }
+  const goalOptions = [
+    { value: "", query: t("agile.planning.no_goal"), content: t("agile.planning.no_goal") },
+    ...(goals.data ?? []).map((goal) => ({ value: goal.id, query: goal.title, content: goal.title })),
+  ];
 
   return (
     <form
-      onSubmit={save}
-      className="space-y-4 rounded border border-strong bg-surface-1 p-4"
+      className="flex flex-col gap-4"
       aria-label={initial ? t("agile.planning.edit_idea") : t("agile.planning.new_idea")}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save(() =>
+          planningService.saveIdea(
+            workspaceSlug,
+            projectId,
+            { title: title.trim(), description, status, goal_id: goalId || null },
+            initial?.id
+          )
+        );
+      }}
     >
-      <fieldset disabled={saving} className="space-y-4">
-        <label className="block space-y-1 text-13 text-primary">
-          {t("agile.planning.idea_title")}
-          <input
-            required
-            maxLength={255}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className={planningInput}
-          />
-        </label>
-        <label className="block space-y-1 text-13 text-primary">
-          {t("agile.planning.description")}
-          <textarea
-            maxLength={10000}
-            rows={3}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className={planningInput}
-          />
-        </label>
-        <label className="block space-y-1 text-13 text-primary">
+      <label className={agileField}>
+        {t("agile.planning.idea_title")}
+        <input
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- the first thing to fill in once the dialog opens
+          autoFocus
+          required
+          maxLength={255}
+          placeholder={t("agile.planning.idea_example")}
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          className={agileInput}
+        />
+      </label>
+      <label className={agileField}>
+        {t("agile.planning.description")}
+        <textarea
+          maxLength={10000}
+          rows={4}
+          placeholder={t("agile.planning.idea_description_example")}
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          className={agileTextarea}
+        />
+      </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className={agileField}>
           {t("agile.planning.status")}
-          <select value={status} onChange={(e) => setStatus(e.target.value as IdeaStatus)} className={planningInput}>
-            {Object.keys(ideaStatuses).map((value) => (
+          <select
+            value={status}
+            onChange={(event) => setStatus(event.target.value as IdeaStatus)}
+            className={agileInput}
+          >
+            {IDEA_STATUSES.map((value) => (
               <option key={value} value={value}>
                 {t(`agile.planning.idea_status.${value}`)}
               </option>
             ))}
           </select>
         </label>
-        <label className="block space-y-1 text-13 text-primary">
-          Find a goal (optional)
-          <input
-            type="search"
-            maxLength={255}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className={planningInput}
-          />
-        </label>
-        <label className="block space-y-1 text-13 text-primary">
+        <div className={agileField}>
           {t("agile.planning.linked_goal")}
-          <select value={goalId} onChange={(e) => setGoalId(e.target.value)} className={planningInput}>
-            <option value="">{t("agile.planning.no_goal")}</option>
-            {goalId && !goals?.results.some((goal) => goal.id === goalId) && (
-              <option value={goalId}>{t("agile.planning.current_goal")}</option>
-            )}
-            {goals?.results.map((goal) => (
-              <option key={goal.id} value={goal.id}>
-                {goal.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        {goals && goals.count > goals.results.length && (
-          <p className="text-13 text-secondary">
-            Search to find more goals beyond the newest {goals.results.length} matches.
-          </p>
-        )}
-        {goalError && (
-          <p role="alert" className="text-13 text-primary">
-            {t("agile.planning.goals_failed")}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="text-13 text-primary">
-            {error}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <button type="submit" disabled={!title.trim()} className={planningButton}>
-            {saving ? t("agile.config.saving") : t("agile.planning.save_idea")}
-          </button>
-          <button type="button" onClick={onCancel} className={planningButton}>
-            {t("agile.planning.cancel")}
-          </button>
+          <CustomSearchSelect
+            value={goalId}
+            onChange={setGoalId}
+            options={goalOptions}
+            label={
+              <span className={cn("truncate", !goalId && "text-placeholder")}>
+                {goalOptions.find((option) => option.value === goalId)?.content ?? t("agile.planning.current_goal")}
+              </span>
+            }
+            buttonClassName="h-8 rounded-md border border-subtle bg-layer-1 px-2.5 text-13 font-normal"
+            optionsClassName="w-64"
+          />
         </div>
-      </fieldset>
+      </div>
+      <FormEnd
+        error={error ?? (goals.error ? t("agile.planning.goals_failed") : null)}
+        saving={saving}
+        disabled={!title.trim()}
+        label={t("agile.planning.save_idea")}
+        onCancel={onCancel}
+      />
     </form>
   );
 }

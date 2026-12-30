@@ -183,7 +183,9 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
         <div className="p-4">
           <div className="grid w-full grid-cols-1 gap-5 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
-              <h4 className="text-body-sm-medium text-tertiary">{t("workspace_settings.settings.general.name")}</h4>
+              <label htmlFor="name" className="text-body-sm-medium text-tertiary">
+                {t("workspace_settings.settings.general.name")}
+              </label>
               <Controller
                 control={control}
                 name="name"
@@ -208,7 +210,9 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
               {errors.name && <p className="text-caption-sm-regular text-danger-primary">{errors.name.message}</p>}
             </div>
             <div className="flex flex-col gap-2">
-              <h4 className="text-body-sm-medium text-tertiary">{t("workspace_settings.settings.general.url")}</h4>
+              <label htmlFor="url" className="text-body-sm-medium text-tertiary">
+                {t("workspace_settings.settings.general.url")}
+              </label>
               <Controller
                 control={control}
                 name="url"

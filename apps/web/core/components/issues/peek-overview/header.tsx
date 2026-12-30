@@ -190,9 +190,10 @@ export const IssuePeekOverviewHeader = observer(function IssuePeekOverviewHeader
               onChange={(val: any) => setPeekMode(val)}
               customButton={
                 <Tooltip tooltipContent={t("common.toggle_peek_view_layout")} isMobile={isMobile}>
-                  <button type="button" aria-label={t("common.toggle_peek_view_layout")}>
+                  {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the plain tag cannot hold or look like this */}
+                  <span role="img" aria-label={t("common.toggle_peek_view_layout")}>
                     <currentMode.icon className="h-4 w-4 text-tertiary hover:text-secondary" />
-                  </button>
+                  </span>
                 </Tooltip>
               }
             >

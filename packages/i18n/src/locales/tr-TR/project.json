@@ -117,8 +117,7 @@
     "create_module": "Modül Oluştur",
     "empty_state": {
       "sidebar": {
-        "in_active": "Bu modül henüz aktif değil.",
-        "invalid_date": "Geçersiz tarih. Lütfen geçerli bir tarih girin."
+        "in_active": "Bu modül henüz aktif değil."
       }
     }
   },

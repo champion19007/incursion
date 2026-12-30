@@ -9,10 +9,9 @@
 import * as React from "react";
 import { AnimatedCounter } from "../animated-counter";
 import { stringToEmoji } from "../emoji-icon-picker";
-import { AddReactionIcon } from "../icons";
 import { Tooltip } from "../tooltip";
 import { cn } from "../utils";
-import { IconButton } from "../icon-button";
+import { EmojiReactionPicker } from "./emoji-reaction-picker";
 
 export interface EmojiReactionType {
   emoji: string;
@@ -31,18 +30,11 @@ export interface EmojiReactionProps extends React.ButtonHTMLAttributes<HTMLButto
   showCount?: boolean;
 }
 
-export interface EmojiReactionGroupProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface EmojiReactionGroupProps {
   reactions: EmojiReactionType[];
   onReactionClick?: (emoji: string) => void;
-  onAddReaction?: () => void;
-  className?: string;
-  showAddButton?: boolean;
-  maxDisplayUsers?: number;
-}
-
-export interface EmojiReactionButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  onAddReaction?: () => void;
-  className?: string;
+  /** Left out: no "Add reaction" button. */
+  onAddReaction?: (emoji: string) => void;
 }
 
 const EmojiReaction = React.forwardRef(function EmojiReaction(
@@ -104,56 +96,23 @@ const EmojiReaction = React.forwardRef(function EmojiReaction(
   return button;
 });
 
-const EmojiReactionButton = React.forwardRef(function EmojiReactionButton(
-  { onAddReaction, className, ...props }: EmojiReactionButtonProps,
-  ref: React.ForwardedRef<HTMLButtonElement>
-) {
+/** The reactions a thing has, then the button that adds one. */
+export function EmojiReactionGroup({ reactions, onReactionClick, onAddReaction }: EmojiReactionGroupProps) {
   return (
-    <Tooltip tooltipContent="Add reaction">
-      <IconButton
-        ref={ref}
-        icon={AddReactionIcon}
-        variant="ghost"
-        size="sm"
-        onClick={onAddReaction}
-        className={className}
-        {...props}
-      />
-    </Tooltip>
-  );
-});
-
-const EmojiReactionGroup = React.forwardRef(function EmojiReactionGroup(
-  {
-    reactions,
-    onReactionClick,
-    onAddReaction,
-    className,
-    showAddButton = true,
-    maxDisplayUsers = 5,
-    ...props
-  }: EmojiReactionGroupProps,
-  ref: React.ForwardedRef<HTMLDivElement>
-) {
-  return (
-    <div ref={ref} className={cn("flex flex-wrap items-center gap-2", className)} {...props}>
-      {reactions.map((reaction, index) => (
+    <div className="flex flex-wrap items-center gap-2">
+      {reactions.map((reaction) => (
         <EmojiReaction
-          key={`${reaction.emoji}-${index}`}
+          key={reaction.emoji}
           emoji={reaction.emoji}
           count={reaction.count}
           reacted={reaction.reacted}
-          users={reaction.users?.slice(0, maxDisplayUsers)}
+          users={reaction.users}
           onReactionClick={onReactionClick}
         />
       ))}
-      {showAddButton && <EmojiReactionButton onAddReaction={onAddReaction} />}
+      {onAddReaction && <EmojiReactionPicker onChange={onAddReaction} />}
     </div>
   );
-});
+}
 
 EmojiReaction.displayName = "EmojiReaction";
-EmojiReactionButton.displayName = "EmojiReactionButton";
-EmojiReactionGroup.displayName = "EmojiReactionGroup";
-
-export { EmojiReactionButton, EmojiReactionGroup };

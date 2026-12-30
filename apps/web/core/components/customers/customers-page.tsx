@@ -5,13 +5,25 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
 import useSWR from "swr";
-import { ChevronRight, X } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { Button } from "@plane/propel/button";
-import { CustomMenu, EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
+import { CustomMenu } from "@plane/ui";
 import { generateWorkItemLink } from "@plane/utils";
-import { LoadFailed } from "@/components/common/load-failed";
-import { planningInput } from "@/components/planning/styles";
+import {
+  AgileDialog,
+  AgileHeading,
+  AgilePage,
+  EmptyState,
+  FormEnd,
+  ListLoading,
+  LoadFailed,
+  agileField,
+  agileHint,
+  agileInput,
+} from "@/components/agile/primitives";
+import { askFirst } from "@/components/common/confirm";
+import { ToolbarSearch } from "@/components/common/labelled-control";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUserPermissions } from "@/hooks/store/user";
 import {
@@ -31,39 +43,62 @@ export const CustomersPage = observer(function CustomersPage({ workspaceSlug }: 
   const isAdmin = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.WORKSPACE, workspaceSlug);
   const { data, error, mutate } = useSWR(allowed ? ["customers", workspaceSlug] : null, () => customersApi(base));
   const [editing, setEditing] = useState<{ id?: string; name: string; domain: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
 
-  if (!allowed)
-    return <p className="p-5 text-13 text-secondary">Customers are not available to you in this workspace.</p>;
-  if (error) return <LoadFailed />;
-  if (data === undefined) return null;
+  const heading = {
+    title: "Customers",
+    description: "Who asked for which work items, so you can see what matters to whom.",
+  };
+  if (!allowed || data === undefined)
+    return (
+      <AgilePage>
+        <AgileHeading {...heading} />
+        {!allowed ? (
+          <EmptyState title="Customers are not available to you">
+            They are part of Incursion Pro, for the members of a workspace that has it.
+          </EmptyState>
+        ) : error ? (
+          <LoadFailed message="Customers could not be loaded." onRetry={() => void mutate()} />
+        ) : (
+          <ListLoading />
+        )}
+      </AgilePage>
+    );
 
   const change = async (path: string, method: string, body?: unknown) => {
+    setSaving(true);
     try {
       await customersApi(path, method, body);
       setEditing(null);
       await mutate();
     } catch (failure) {
       showCustomerError(failure);
+    } finally {
+      setSaving(false);
     }
   };
-  const remove = (customer: TCustomer) => {
-    if (window.confirm(`Delete ${customer.name} and its requests? The work items stay. This cannot be undone.`))
-      void change(`${base}/${customer.id}`, "DELETE");
+  const remove = async (customer: TCustomer) => {
+    const yes = await askFirst({
+      title: "Delete customer",
+      content: `${customer.name} and its requests go. The work items stay. This cannot be undone.`,
+      action: "Delete",
+    });
+    if (yes) void change(`${base}/${customer.id}`, "DELETE");
   };
 
+  const add = (
+    <Button variant="primary" size="xl" onClick={() => setEditing({ name: "", domain: "" })}>
+      Add customer
+    </Button>
+  );
+  const words = search.trim().toLowerCase();
+  const shown =
+    data?.customers.filter(({ name, domain }) => `${name} ${domain ?? ""}`.toLowerCase().includes(words)) ?? [];
+
   return (
-    <div className="flex h-full w-full flex-col overflow-y-auto">
-      <header className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
-        <div>
-          <h1 className="text-18 font-bold">Customers</h1>
-          <p className="text-13 text-secondary">Who asked for which work items, so you can see what matters to whom.</p>
-        </div>
-        {data && data.customers.length > 0 && (
-          <Button variant="primary" size="lg" onClick={() => setEditing({ name: "", domain: "" })}>
-            Add customer
-          </Button>
-        )}
-      </header>
+    <AgilePage>
+      <AgileHeading {...heading}>{!!data?.customers.length && add}</AgileHeading>
       {data === null ? (
         <License
           workspaceSlug={workspaceSlug}
@@ -71,94 +106,85 @@ export const CustomersPage = observer(function CustomersPage({ workspaceSlug }: 
           save={(key) => change(`${base}/license`, "PUT", { key })}
         />
       ) : data.customers.length === 0 ? (
-        <div className="mx-5 flex flex-col items-start gap-3 rounded-lg border border-subtle p-5">
-          <div>
-            <h2 className="text-14 font-semibold">No customers yet</h2>
-            <p className="max-w-prose text-13 text-secondary">
-              Add one here, or open a work item and choose Add customer. Each request then shows on both.
-            </p>
-          </div>
-          <Button variant="primary" onClick={() => setEditing({ name: "", domain: "" })}>
-            Add customer
-          </Button>
-        </div>
+        <EmptyState title="No customers yet" action={add}>
+          Add one here, or open a work item and choose Add customer. Each request then shows on both.
+        </EmptyState>
       ) : (
-        <ul className="mx-5 mb-5 divide-y divide-subtle rounded-lg border border-subtle">
-          {data.customers.map((customer) => (
-            <li key={customer.id} className="flex items-start gap-2 p-2">
-              <Requests workspaceSlug={workspaceSlug} customer={customer} data={data} />
-              <CustomMenu
-                ellipsis
-                closeOnSelect
-                className="flex min-h-8 items-center max-md:min-h-11"
-                placement="bottom-end"
-                ariaLabel={`${customer.name} actions`}
-              >
-                <CustomMenu.MenuItem onClick={() => setEditing({ ...customer, domain: customer.domain ?? "" })}>
-                  Edit
-                </CustomMenu.MenuItem>
-                {isAdmin && <CustomMenu.MenuItem onClick={() => remove(customer)}>Delete</CustomMenu.MenuItem>}
-              </CustomMenu>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className="mb-3">
+            <ToolbarSearch value={search} onChange={setSearch} placeholder="Find a customer" />
+          </div>
+          {shown.length === 0 ? (
+            <EmptyState title="No customer matches">Try another name or domain.</EmptyState>
+          ) : (
+            <ul className="divide-y divide-subtle rounded-lg border border-subtle">
+              {shown.map((customer) => (
+                <li key={customer.id} className="flex items-start gap-2 p-1.5">
+                  <Requests workspaceSlug={workspaceSlug} customer={customer} data={data} />
+                  <CustomMenu
+                    ellipsis
+                    closeOnSelect
+                    className="flex min-h-8 items-center max-md:min-h-11"
+                    placement="bottom-end"
+                    ariaLabel={`${customer.name} actions`}
+                  >
+                    <CustomMenu.MenuItem onClick={() => setEditing({ ...customer, domain: customer.domain ?? "" })}>
+                      Edit
+                    </CustomMenu.MenuItem>
+                    {isAdmin && <CustomMenu.MenuItem onClick={() => remove(customer)}>Delete</CustomMenu.MenuItem>}
+                  </CustomMenu>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
 
-      <ModalCore
-        isOpen={!!editing}
-        handleClose={() => setEditing(null)}
-        position={EModalPosition.TOP}
-        width={EModalWidth.XL}
-      >
-        {editing && (
+      {editing && (
+        <AgileDialog title={editing.id ? "Edit customer" : "Add customer"} onClose={() => setEditing(null)}>
           <form
-            className="relative flex flex-col gap-4 p-5"
-            aria-label={editing.id ? "Edit customer" : "Add customer"}
+            className="flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
               const { id, name, domain } = editing;
               void change(id ? `${base}/${id}` : base, id ? "PATCH" : "POST", { name, domain });
             }}
           >
-            <h3 className="text-[20px] font-bold text-primary">{editing.id ? "Edit customer" : "Add customer"}</h3>
-            <label className="flex flex-col gap-1">
-              <span className="text-14 font-bold text-primary">Name</span>
+            <label className={agileField}>
+              Name
               <input
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- the first thing to fill in once the dialog opens
+                autoFocus
                 required
                 maxLength={120}
                 value={editing.name}
                 onChange={(event) => setEditing({ ...editing, name: event.target.value })}
-                className={planningInput}
+                className={agileInput}
               />
             </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-14 font-bold text-primary">Email domain (optional)</span>
+            <label className={agileField}>
+              Email domain (optional)
               <input
                 placeholder="acme.com"
                 value={editing.domain}
                 onChange={(event) => setEditing({ ...editing, domain: event.target.value })}
-                className={planningInput}
+                className={agileInput}
               />
-              <span className="text-12 text-tertiary">
+              <span className={agileHint}>
                 A work item emailed from this domain offers to add this customer&apos;s request.
               </span>
             </label>
-            <Button variant="primary" size="xl" type="submit" className="w-full">
-              Save
-            </Button>
-            {/* Last, so the dialog opens with the name focused. */}
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={() => setEditing(null)}
-              className="absolute top-4 right-4 grid size-7 place-items-center rounded-md text-tertiary hover:bg-layer-1-hover hover:text-primary"
-            >
-              <X className="size-4" />
-            </button>
+            <FormEnd
+              error={null}
+              saving={saving}
+              disabled={!editing.name.trim()}
+              label={editing.id ? "Save customer" : "Add customer"}
+              onCancel={() => setEditing(null)}
+            />
           </form>
-        )}
-      </ModalCore>
-    </div>
+        </AgileDialog>
+      )}
+    </AgilePage>
   );
 });
 
@@ -173,6 +199,7 @@ function Requests({
   data: TCustomerData;
 }) {
   const requests = data.requests.filter((request) => request.customer_id === customer.id);
+  const hidden = requests.filter((request) => !data.items.some(({ id }) => id === request.work_item_id)).length;
   return (
     <details className="group min-w-0 flex-1">
       <summary className="flex min-h-8 cursor-pointer list-none items-center gap-x-3 rounded-md px-2 text-13 hover:bg-layer-1-hover max-md:min-h-11">
@@ -186,6 +213,11 @@ function Requests({
       <ul className="flex flex-col gap-1 py-1 pr-2 pl-9 text-13">
         {requests.length === 0 && (
           <li className="text-tertiary">No requests yet. Open a work item and choose Add customer.</li>
+        )}
+        {hidden > 0 && (
+          <li className="order-last text-12 text-tertiary">
+            {hidden === 1 ? "1 more is" : `${hidden} more are`} in projects you cannot open.
+          </li>
         )}
         {requests.map((request) => {
           const item = data.items.find(({ id }) => id === request.work_item_id);
@@ -229,7 +261,7 @@ const License = observer(function License({
   const { getWorkspaceBySlug } = useWorkspace();
   const [key, setKey] = useState("");
   return (
-    <div className="mx-5 flex max-w-xl flex-col gap-3 rounded-lg border border-subtle p-5">
+    <div className="flex max-w-xl flex-col gap-3 rounded-lg border border-subtle p-5">
       <div>
         <h2 className="text-14 font-semibold">Customers are part of Incursion Pro</h2>
         <p className="text-13 text-secondary">
@@ -254,9 +286,9 @@ const License = observer(function License({
               placeholder="License key"
               value={key}
               onChange={(event) => setKey(event.target.value)}
-              className={planningInput}
+              className={agileInput}
             />
-            <Button type="submit" variant="primary">
+            <Button type="submit" variant="primary" size="xl">
               Save key
             </Button>
           </form>

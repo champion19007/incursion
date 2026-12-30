@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import type { ProjectExpense } from "@/services/costs.service";
+import type { CostRange, ProjectExpense } from "@/services/costs.service";
 
 /** Amounts arrive as decimal strings ("12.50"); add them as whole cents so totals stay exact. */
 export const toCents = (value: string) => Math.round(Number(value) * 100) || 0;
@@ -15,6 +15,14 @@ const totals = (expenses: ProjectExpense[], keyOf: (expense: ProjectExpense) => 
   for (const expense of expenses) sums.set(keyOf(expense), (sums.get(keyOf(expense)) ?? 0) + toCents(expense.amount));
   return [...sums].map(([label, cents]) => ({ label, cents }));
 };
+
+/** The expenses between two days, both included; an open end has no limit. */
+export const spentWithin = (expenses: ProjectExpense[], range: CostRange) =>
+  expenses.filter(
+    (expense) =>
+      (!range.start_date || expense.spent_on >= range.start_date) &&
+      (!range.end_date || expense.spent_on <= range.end_date)
+  );
 
 /** Spending per category, largest first. */
 export const byCategory = (expenses: ProjectExpense[]) =>

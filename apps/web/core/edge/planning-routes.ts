@@ -20,6 +20,7 @@ import {
   type TProgress,
   type TWorkItem,
 } from "./mappers";
+import { ids } from "./planning-tools";
 import { favoriteIds, notFound, one, route, rows, write, type TEdgeContext } from "./router";
 import { bodyOf, fieldsFor, scope, type TScope } from "./scope";
 import { OUT_OF_INTAKE, toItem, workItemsOf } from "./work-item-routes";
@@ -53,30 +54,21 @@ const parseEstimate = (value: unknown): number => {
 
 type TPlannedItem = TWorkItem & { estimate_points_value: number };
 
+const STATE_GROUPS = ["completed", "cancelled", "started", "unstarted", "backlog"] as const;
+
+/** Adds one work item to the counts of its cycle or module. */
+const countItem = (progress: TProgress, stateGroup: unknown, points: number, assignees: string[]) => {
+  const group = STATE_GROUPS.find((name) => name === stateGroup) ?? "backlog";
+  progress.total_issues += 1;
+  progress.total_estimate_points += points;
+  progress[`${group}_issues`] += 1;
+  progress[`${group}_estimate_points`] += points;
+  progress.assignee_ids = [...new Set([...progress.assignee_ids, ...assignees])];
+};
+
 const progressOf = (items: TPlannedItem[]): TProgress => {
   const progress = emptyProgress();
-  for (const item of items) {
-    progress.total_issues += 1;
-    const points = item.estimate_points_value;
-    progress.total_estimate_points += points;
-    const group = item.state__group;
-    if (group === "completed") {
-      progress.completed_issues += 1;
-      progress.completed_estimate_points += points;
-    } else if (group === "cancelled") {
-      progress.cancelled_issues += 1;
-      progress.cancelled_estimate_points += points;
-    } else if (group === "started") {
-      progress.started_issues += 1;
-      progress.started_estimate_points += points;
-    } else if (group === "unstarted") {
-      progress.unstarted_issues += 1;
-      progress.unstarted_estimate_points += points;
-    } else {
-      progress.backlog_issues += 1;
-      progress.backlog_estimate_points += points;
-    }
-  }
+  for (const item of items) countItem(progress, item.state__group, item.estimate_points_value, item.assignee_ids);
   return progress;
 };
 
@@ -191,7 +183,7 @@ const batchedProgressByCycle = async (copy: ILocalCopy, cycleIds: string[]) => {
   if (cycleIds.length === 0) return byCycle;
   const rowsList = await rows(
     copy,
-    `SELECT w.cycle_id AS cid, s.state_group AS state_group, ep.value AS estimate_value
+    `SELECT w.cycle_id AS cid, w.assignee_ids, s.state_group AS state_group, ep.value AS estimate_value
      FROM work_items w
      LEFT JOIN states s ON s.id = w.state_id
      LEFT JOIN estimate_points ep ON ep.id = w.estimate_point
@@ -201,26 +193,7 @@ const batchedProgressByCycle = async (copy: ILocalCopy, cycleIds: string[]) => {
   for (const r of rowsList) {
     const cid = String(r.cid);
     const p = byCycle.get(cid) ?? emptyProgress();
-    const pts = parseEstimate(r.estimate_value);
-    p.total_issues += 1;
-    p.total_estimate_points += pts;
-    const g = String(r.state_group ?? "");
-    if (g === "completed") {
-      p.completed_issues += 1;
-      p.completed_estimate_points += pts;
-    } else if (g === "cancelled") {
-      p.cancelled_issues += 1;
-      p.cancelled_estimate_points += pts;
-    } else if (g === "started") {
-      p.started_issues += 1;
-      p.started_estimate_points += pts;
-    } else if (g === "unstarted") {
-      p.unstarted_issues += 1;
-      p.unstarted_estimate_points += pts;
-    } else {
-      p.backlog_issues += 1;
-      p.backlog_estimate_points += pts;
-    }
+    countItem(p, r.state_group, parseEstimate(r.estimate_value), ids(r.assignee_ids));
     byCycle.set(cid, p);
   }
   return byCycle;
@@ -408,7 +381,7 @@ const batchedProgressByModule = async (copy: ILocalCopy, moduleIds: Set<string>)
   if (moduleIds.size === 0) return byModule;
   const rowsList = await rows(
     copy,
-    `SELECT w.module_ids AS module_ids, s.state_group AS state_group, ep.value AS estimate_value
+    `SELECT w.module_ids, w.assignee_ids, s.state_group AS state_group, ep.value AS estimate_value
      FROM work_items w
      LEFT JOIN states s ON s.id = w.state_id
      LEFT JOIN estimate_points ep ON ep.id = w.estimate_point
@@ -422,30 +395,11 @@ const batchedProgressByModule = async (copy: ILocalCopy, moduleIds: Set<string>)
       continue;
     }
     if (!Array.isArray(mids) || mids.length === 0) continue;
-    const pts = parseEstimate(r.estimate_value);
-    const g = String(r.state_group ?? "");
     for (const rawId of mids) {
       const mid = String(rawId);
       if (!moduleIds.has(mid)) continue;
       const p = byModule.get(mid) ?? emptyProgress();
-      p.total_issues += 1;
-      p.total_estimate_points += pts;
-      if (g === "completed") {
-        p.completed_issues += 1;
-        p.completed_estimate_points += pts;
-      } else if (g === "cancelled") {
-        p.cancelled_issues += 1;
-        p.cancelled_estimate_points += pts;
-      } else if (g === "started") {
-        p.started_issues += 1;
-        p.started_estimate_points += pts;
-      } else if (g === "unstarted") {
-        p.unstarted_issues += 1;
-        p.unstarted_estimate_points += pts;
-      } else {
-        p.backlog_issues += 1;
-        p.backlog_estimate_points += pts;
-      }
+      countItem(p, r.state_group, parseEstimate(r.estimate_value), ids(r.assignee_ids));
       byModule.set(mid, p);
     }
   }

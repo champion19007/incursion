@@ -13,6 +13,7 @@ import type { TRow } from "@plane/edge-sync";
 import { planningRole } from "./planning-tools";
 import { one, route, rows, writeExplained } from "./router";
 import { bodyOf, scope } from "./scope";
+import type { TScope } from "./scope";
 import { EdgeHttpError } from "./session";
 
 const A = "/api/workspaces/:slug/projects/:projectId/agile";
@@ -66,16 +67,33 @@ route("GET", `${A}/wiki`, async (request, context, { slug, projectId }) => {
   };
 });
 
-/** A new wiki page: { name, slug }, a doc of the project with that address. */
+/** A free address made from the title: "How we ship!" is how-we-ship, and the next one how-we-ship-2. */
+const addressFor = async (s: TScope, projectId: string, name: string) => {
+  const base =
+    name
+      .normalize("NFKD")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 200) || "page";
+  const pages = await rows(s.copy, "SELECT slug FROM pages WHERE project_id = ? AND slug IS NOT NULL", projectId);
+  const taken = new Set(pages.map((page) => page.slug));
+  let address = base;
+  for (let n = 2; taken.has(address); n++) address = `${base}-${n}`;
+  return address;
+};
+
+/** A new wiki page: { name, slug }, a doc of the project with that address, or one made from its title. */
 route("POST", `${A}/wiki`, async (request, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
   await planningRole(s, projectId!);
   const body = bodyOf(request.body);
   const id = context.newId();
+  const name = String(body.name ?? "").trim();
   await writeExplained(REFUSALS, context, s.copy, "page", "create", id, {
     project_id: projectId,
-    name: String(body.name ?? "").trim(),
-    slug: String(body.slug ?? "").trim(),
+    name,
+    slug: String(body.slug ?? "").trim() || (await addressFor(s, projectId!, name)),
   });
   const row = await one(s.copy, "SELECT * FROM pages WHERE id = ?", id);
   return row ? toWikiPage(row, true) : { id };

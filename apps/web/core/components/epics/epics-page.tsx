@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// The workspace Epics page, after Shortcut's: Kanban (To Do / In Progress / Done), Column
+// The Epics page: Kanban (To Do / In Progress / Done), Column
 // (Unstarted / Started / Done, paged, each can be expanded) and Table, with one filter row.
 
 import { useMemo, useState } from "react";
@@ -16,17 +16,29 @@ import {
   LayoutGrid,
   Maximize2,
   Minimize2,
+  Plus,
   Rows3,
-  Search,
   SignalHigh,
   Tag,
   User,
   Users,
 } from "lucide-react";
+import { Button } from "@plane/propel/button";
 import { calculateTimeAgo, cn, renderFormattedDate } from "@plane/utils";
+import {
+  AgileDialog,
+  AgileHeading,
+  AgilePage,
+  EmptyState,
+  ListLoading,
+  LoadFailed,
+  agileField,
+  agileInput,
+} from "@/components/agile/primitives";
 import { ChecklistFilter } from "@/components/common/checklist-filter";
 import { DisplayColumnsMenu, useDisplayColumns, type TDisplayColumn } from "@/components/common/display-columns";
-import { planningError, planningInput } from "@/components/planning/styles";
+import { ToolbarSearch, ToolbarSelect, ToolbarViews } from "@/components/common/labelled-control";
+import { planningError } from "@/components/planning/styles";
 import { agileService } from "@/services/agile.service";
 import {
   EMPTY_EPIC_FILTER,
@@ -48,6 +60,12 @@ const VIEWS: { key: TView; label: string; icon: typeof Rows3 }[] = [
   { key: "column", label: "Column view", icon: Columns3 },
   { key: "kanban", label: "Kanban view", icon: LayoutGrid },
 ];
+const GROUPS: { value: TEpicGroupBy; label: string }[] = [
+  { value: "none", label: "None" },
+  { value: "state", label: "State" },
+  { value: "team", label: "Project" },
+  { value: "owner", label: "Owner" },
+];
 const COLUMN_PAGE = 10;
 
 type TEpicColumnKey =
@@ -62,22 +80,22 @@ type TEpicColumnKey =
   | "start"
   | "target"
   | "updated";
-/** The table's columns, in order; Start, Target and Last Updated are off until someone turns them on. */
+/** The table's columns, in order; Start, Target and Last updated are off until someone turns them on. */
 const TABLE_COLUMNS: TDisplayColumn<TEpicColumnKey>[] = [
   { key: "id", label: "ID", shown: true },
   { key: "name", label: "Name", locked: true },
   { key: "stories", label: "Stories", shown: true },
   { key: "points", label: "Points", shown: true },
-  { key: "teams", label: "Teams", shown: true },
+  { key: "teams", label: "Project", shown: true },
   { key: "owners", label: "Owners", shown: true },
   { key: "state", label: "State", shown: true },
   { key: "progress", label: "Progress", shown: true },
   { key: "start", label: "Start" },
   { key: "target", label: "Target" },
-  { key: "updated", label: "Last Updated" },
+  { key: "updated", label: "Last updated" },
 ];
 const RIGHT_ALIGNED = new Set<TEpicColumnKey>(["stories", "points"]);
-const date = (value: string | null) => (value ? renderFormattedDate(value) : "-");
+const date = (value: string | null) => (value ? renderFormattedDate(value) : "–");
 
 const initials = (name: string) =>
   name
@@ -197,7 +215,7 @@ function epicCell(
     case "stories":
       return epic.stories;
     case "points":
-      return epic.points || "-";
+      return epic.points || "–";
     case "teams":
       return <span className="text-secondary">{teams.get(epic.project_id)}</span>;
     case "owners":
@@ -220,88 +238,73 @@ function epicCell(
   }
 }
 
-/** "Add Epic +": a name and the project (team) it belongs to. */
-function AddEpic({
+/** A new epic: its name and the project it belongs to. */
+function EpicForm({
   slug,
   projects,
   defaultProject,
   onAdded,
+  onCancel,
 }: {
   slug: string;
   projects: TEpicsResponse["projects"];
   defaultProject?: string;
   onAdded: () => void;
+  onCancel: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const [project, setProject] = useState(defaultProject ?? projects[0]?.id ?? "");
+  const [project, setProject] = useState(defaultProject ?? projects[0]!.id);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  if (projects.length === 0) return null;
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="w-full rounded-lg border border-dashed border-subtle py-2.5 text-13 text-secondary hover:bg-layer-1-hover"
-      >
-        Add Epic +
-      </button>
-    );
-  }
-  const submit = async () => {
-    if (!name.trim() || !project) return;
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
     try {
       await agileService.create(slug, project, [name.trim()], "epic");
-      setName("");
-      setOpen(false);
-      setError("");
       onAdded();
     } catch (err) {
       setError(planningError(err));
+      setSaving(false);
     }
   };
   return (
-    <form
-      className="flex flex-col gap-2 rounded-lg border border-subtle bg-surface-1 p-3 dark:bg-layer-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
-      <input
-        // oxlint-disable-next-line jsx-a11y/no-autofocus -- the form opens because someone asked to type
-        autoFocus
-        aria-label="Epic name"
-        placeholder="Epic name"
-        className={planningInput}
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
-      />
-      <select
-        aria-label="Team"
-        className={planningInput}
-        value={project}
-        onChange={(event) => setProject(event.target.value)}
-      >
-        {projects.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.name}
-          </option>
-        ))}
-      </select>
-      {error && <p className="text-12 text-danger-primary">{error}</p>}
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          className="rounded-md bg-accent-primary px-3 py-1 text-13 font-semibold text-on-accent disabled:opacity-50"
-          disabled={!name.trim()}
-        >
-          Add epic
-        </button>
-        <button type="button" className="px-2 text-13 text-secondary" onClick={() => setOpen(false)}>
+    <form className="flex flex-col gap-4" onSubmit={submit}>
+      <label className={agileField}>
+        Name
+        <input
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens because someone asked to type
+          autoFocus
+          maxLength={255}
+          placeholder="For example, Checkout redesign"
+          className={agileInput}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </label>
+      {!defaultProject && (
+        <label className={agileField}>
+          Project
+          <select className={agileInput} value={project} onChange={(event) => setProject(event.target.value)}>
+            {projects.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {error && (
+        <p role="alert" className="text-13 text-danger-primary">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" size="xl" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
+        <Button type="submit" variant="primary" size="xl" loading={saving} disabled={!name.trim()}>
+          Create epic
+        </Button>
       </div>
     </form>
   );
@@ -314,6 +317,7 @@ export function EpicsPage({ workspaceSlug, projectId }: { workspaceSlug: string;
   const view: TView = layout === "kanban" || layout === "column" ? layout : "table";
   const [filter, setFilter] = useState(EMPTY_EPIC_FILTER);
   const [groupBy, setGroupBy] = useState<TEpicGroupBy>("none");
+  const [adding, setAdding] = useState(false);
   const [expanded, setExpanded] = useState<TEpicColumn | null>(null);
   const [pages, setPages] = useState<Record<string, number>>({});
   const display = useDisplayColumns("epics", TABLE_COLUMNS);
@@ -333,20 +337,13 @@ export function EpicsPage({ workspaceSlug, projectId }: { workspaceSlug: string;
   );
   const byColumn = (key: TEpicColumn) => epics.filter((epic) => epicColumn(epic.state_group) === key);
 
+  const isFiltered = Object.values(filter).some((value) => value.length > 0);
   const setView = (next: TView) => {
     const copy = new URLSearchParams(params);
     if (next === "table") copy.delete("layout");
     else copy.set("layout", next);
     setParams(copy, { replace: true });
   };
-  const add = (
-    <AddEpic
-      slug={workspaceSlug}
-      projects={data?.projects ?? []}
-      defaultProject={projectId ?? (filter.projects.length === 1 ? filter.projects[0] : undefined)}
-      onAdded={() => void mutate()}
-    />
-  );
   const card = (epic: TEpic) => (
     <EpicCard
       key={epic.id}
@@ -359,28 +356,29 @@ export function EpicsPage({ workspaceSlug, projectId }: { workspaceSlug: string;
   );
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto bg-surface-1 px-page-x py-4">
-      <p className="text-13 text-secondary">
-        {projectId
-          ? "Large pieces of work in this project, with how many of their stories are done."
-          : "Large pieces of work across your projects, with how many of their stories are done."}
-      </p>
+    <AgilePage>
+      <AgileHeading
+        title="Epics"
+        description={
+          projectId
+            ? "Large pieces of work in this project, and how much of each is done."
+            : "Large pieces of work across your projects, and how much of each is done."
+        }
+      >
+        {data && data.projects.length > 0 && (
+          <Button variant="primary" size="xl" prependIcon={<Plus />} onClick={() => setAdding(true)}>
+            New epic
+          </Button>
+        )}
+      </AgileHeading>
 
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1">
-            <span className="text-12 text-secondary">Filter</span>
-            <span className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-tertiary" />
-              <input
-                type="search"
-                placeholder="Search Epics..."
-                className={cn(planningInput, "h-8 min-h-8 w-56 pl-8")}
-                value={filter.search}
-                onChange={(event) => setFilter({ ...filter, search: event.target.value })}
-              />
-            </span>
-          </label>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <ToolbarSearch
+            value={filter.search}
+            onChange={(search) => setFilter({ ...filter, search })}
+            placeholder="Search epics"
+          />
           <ChecklistFilter
             label="Owners"
             icon={<User className="size-3.5" />}
@@ -390,7 +388,7 @@ export function EpicsPage({ workspaceSlug, projectId }: { workspaceSlug: string;
           />
           {!projectId && (
             <ChecklistFilter
-              label="Teams"
+              label="Projects"
               icon={<Users className="size-3.5" />}
               options={data?.projects ?? []}
               selected={filter.projects}
@@ -412,61 +410,52 @@ export function EpicsPage({ workspaceSlug, projectId }: { workspaceSlug: string;
             onChange={(labels) => setFilter({ ...filter, labels })}
           />
         </div>
-        <div className="flex items-end gap-2">
+        <div className="flex items-center gap-2">
           {view === "table" && (
-            <DisplayColumnsMenu columns={TABLE_COLUMNS} isShown={display.isShown} toggle={display.toggle} />
+            <>
+              <ToolbarSelect label="Group" value={groupBy} options={GROUPS} onChange={setGroupBy} />
+              <DisplayColumnsMenu columns={TABLE_COLUMNS} isShown={display.isShown} toggle={display.toggle} />
+            </>
           )}
-          {view === "table" && (
-            <label className="flex flex-col gap-1">
-              <span className="text-12 text-secondary">Group By</span>
-              <select
-                className={cn(planningInput, "h-8 min-h-8 w-32")}
-                value={groupBy}
-                onChange={(event) => setGroupBy(event.target.value as TEpicGroupBy)}
-              >
-                <option value="none">None</option>
-                <option value="state">State</option>
-                <option value="team">Team</option>
-                <option value="owner">Owner</option>
-              </select>
-            </label>
-          )}
-          <div className="flex flex-col gap-1">
-            <span className="text-12 text-secondary">View</span>
-            <span className="flex h-8 rounded-md border border-subtle p-0.5">
-              {VIEWS.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  title={item.label}
-                  aria-label={item.label}
-                  aria-pressed={view === item.key}
-                  onClick={() => setView(item.key)}
-                  className="inline-flex w-8 items-center justify-center rounded-sm text-tertiary hover:text-primary aria-pressed:bg-accent-subtle aria-pressed:text-accent-primary"
-                >
-                  <item.icon className="size-4" />
-                </button>
-              ))}
-            </span>
-          </div>
+          <ToolbarViews views={VIEWS} value={view} onChange={setView} />
         </div>
       </div>
 
-      {error && <p className="mt-6 text-13 text-danger-primary">Could not load epics. Check your connection.</p>}
-      {!data && !error && <p className="mt-6 text-13 text-secondary">Loading epics…</p>}
-      {data && data.epics.length === 0 && (
-        <div className="mt-6 max-w-md rounded-lg border border-dashed border-subtle p-6">
-          <p className="text-14 font-medium text-primary">No epics yet</p>
-          <p className="mt-1 text-13 text-secondary">
-            An epic groups the stories of one larger goal. Add one, then link stories to it from a work item&apos;s
-            Agile details.
-          </p>
-          <div className="mt-3">{add}</div>
-        </div>
+      {error && !data && <LoadFailed message="Epics could not be loaded." onRetry={() => void mutate()} />}
+      {!data && !error && <ListLoading />}
+      {data && epics.length === 0 && (
+        <EmptyState
+          title={isFiltered ? "No matching epics" : "No epics yet"}
+          action={
+            isFiltered && (
+              <Button variant="secondary" size="xl" onClick={() => setFilter(EMPTY_EPIC_FILTER)}>
+                Clear filters
+              </Button>
+            )
+          }
+        >
+          {isFiltered
+            ? "Nothing matches this search and these filters."
+            : "An epic groups the stories of one larger goal. Add one, then link stories to it from a work item's Agile details."}
+        </EmptyState>
+      )}
+      {adding && data && (
+        <AgileDialog title="New epic" onClose={() => setAdding(false)}>
+          <EpicForm
+            slug={workspaceSlug}
+            projects={data.projects}
+            defaultProject={projectId ?? (filter.projects.length === 1 ? filter.projects[0] : undefined)}
+            onAdded={() => {
+              void mutate();
+              setAdding(false);
+            }}
+            onCancel={() => setAdding(false)}
+          />
+        </AgileDialog>
       )}
 
-      {data && data.epics.length > 0 && view === "kanban" && (
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
+      {epics.length > 0 && view === "kanban" && (
+        <div className="grid gap-4 md:grid-cols-3">
           {EPIC_COLUMNS.map((column) => (
             <section key={column.key} className="flex flex-col gap-3">
               <h2 className="flex items-center gap-2 text-14 font-medium text-primary">
@@ -475,15 +464,14 @@ export function EpicsPage({ workspaceSlug, projectId }: { workspaceSlug: string;
                   {byColumn(column.key).length}
                 </span>
               </h2>
-              {column.key === "todo" && add}
               {byColumn(column.key).map(card)}
             </section>
           ))}
         </div>
       )}
 
-      {data && data.epics.length > 0 && view === "column" && (
-        <div className={cn("mt-6 grid gap-4", expanded ? "grid-cols-1" : "md:grid-cols-[1fr_2fr_1fr]")}>
+      {epics.length > 0 && view === "column" && (
+        <div className={cn("grid gap-4", expanded ? "grid-cols-1" : "md:grid-cols-[1fr_2fr_1fr]")}>
           {EPIC_COLUMNS.filter((column) => !expanded || expanded === column.key).map((column) => {
             const list = byColumn(column.key);
             const paged = pageOf(list, pages[column.key] ?? 1, COLUMN_PAGE);
@@ -543,37 +531,43 @@ export function EpicsPage({ workspaceSlug, projectId }: { workspaceSlug: string;
         </div>
       )}
 
-      {data && data.epics.length > 0 && view === "table" && (
-        <div className="mt-6 overflow-x-auto">
+      {epics.length > 0 && view === "table" && (
+        <div className="overflow-x-auto rounded-lg border border-subtle">
           <table className="w-full min-w-[880px] border-collapse text-13">
             <thead>
-              <tr className="border-b border-subtle text-left text-secondary">
+              <tr className="border-b border-subtle text-left text-12 text-secondary">
                 {display.shown.map((column) => (
                   <th
                     key={column.key}
-                    className={cn("py-2 pr-3 font-medium", RIGHT_ALIGNED.has(column.key) && "text-right")}
+                    className={cn("px-3 py-2.5 font-medium first:pl-4", RIGHT_ALIGNED.has(column.key) && "text-right")}
                   >
                     {column.label}
                   </th>
                 ))}
               </tr>
             </thead>
-            {groupEpics(epics, groupBy, data).map((group) => (
+            {groupEpics(epics, groupBy, data!).map((group) => (
               <tbody key={group.key}>
                 {groupBy !== "none" && (
                   <tr>
                     <th
                       colSpan={display.shown.length}
-                      className="bg-layer-1 py-1.5 pl-2 text-left text-12 font-semibold text-secondary"
+                      className="bg-layer-1 py-1.5 pl-4 text-left text-12 font-semibold text-secondary"
                     >
                       {group.label} <span className="font-normal text-tertiary">{group.epics.length}</span>
                     </th>
                   </tr>
                 )}
                 {group.epics.map((epic) => (
-                  <tr key={`${group.key}-${epic.id}`} className="border-b border-subtle hover:bg-layer-1-hover">
+                  <tr
+                    key={`${group.key}-${epic.id}`}
+                    className="border-b border-subtle last:border-b-0 hover:bg-layer-transparent-hover"
+                  >
                     {display.shown.map((column) => (
-                      <td key={column.key} className={cn("py-2.5 pr-3", RIGHT_ALIGNED.has(column.key) && "text-right")}>
+                      <td
+                        key={column.key}
+                        className={cn("px-3 py-2.5 first:pl-4", RIGHT_ALIGNED.has(column.key) && "text-right")}
+                      >
                         {epicCell(column.key, epic, workspaceSlug, names, teams)}
                       </td>
                     ))}
@@ -582,11 +576,11 @@ export function EpicsPage({ workspaceSlug, projectId }: { workspaceSlug: string;
               </tbody>
             ))}
           </table>
-          <p className="mt-3 text-13 text-secondary">
-            Showing {epics.length === 0 ? 0 : 1}–{epics.length} of {epics.length} results
-          </p>
         </div>
       )}
-    </div>
+      {epics.length > 0 && view === "table" && (
+        <p className="mt-2 text-12 text-secondary">{epics.length === 1 ? "1 epic" : `${epics.length} epics`}</p>
+      )}
+    </AgilePage>
   );
 }

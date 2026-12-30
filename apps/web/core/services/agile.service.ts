@@ -61,14 +61,15 @@ export type AgileItem = AgileProperties & {
   cycles: AgileOption[];
 };
 export type AgileCycle = AgileOption & {
+  status: "current" | "upcoming" | "draft" | "ended";
   start_date: string | null;
   end_date: string | null;
   total: number;
   completed: number;
   blocked: number;
   /** Planned points (stories and issues), and the points the team can take on, if set. */
-  points?: string;
-  availability?: number | null;
+  points: string;
+  availability: number | null;
 };
 export type AgileTeamMember = {
   user_id: string;
@@ -99,6 +100,8 @@ export type AgileFilters = {
   severity?: string;
   blocked?: boolean;
   state?: string;
+  /** Only work still to do, where what an ended sprint left unfinished counts as backlog again. */
+  open?: boolean;
 };
 export type AgileTotals = {
   total: number;
@@ -198,7 +201,13 @@ class AgileService extends APIService {
   async history(slug: string, projectId: string, id: string, page: number): Promise<AgilePage<AgileChange>> {
     return (await this.get(`${this.path(slug, projectId)}items/${id}/history/`, { params: { page } })).data;
   }
-  async saveItem(slug: string, projectId: string, id: string, data: AgileProperties): Promise<AgileItem> {
+  /** Saves the details given; the others stay as they are. */
+  async saveItem(
+    slug: string,
+    projectId: string,
+    id: string,
+    data: Partial<AgileProperties> & Pick<AgileProperties, "version">
+  ): Promise<AgileItem> {
     return (await this.patch(`${this.path(slug, projectId)}items/${id}/`, data)).data;
   }
   async create(

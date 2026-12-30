@@ -31,35 +31,7 @@ export function CircularProgressIndicator(props: ICircularProgressIndicator) {
           cy={size / 2}
           r={radius}
           strokeWidth={`${strokeWidth}px`}
-          style={{ filter: "url(#filter0_bi_377_19141)" }}
         />
-        {/* <defs>
-          <filter
-            id="filter0_bi_377_19141"
-            x="-3.57544"
-            y="-3.57422"
-            width="45.2227"
-            height="45.2227"
-            filterUnits="userSpaceOnUse"
-            colorInterpolationFilters="sRGB"
-          >
-            <feFlood floodOpacity="0" result="BackgroundImageFix" />
-            <feGaussianBlur in="BackgroundImageFix" stdDeviation="2" />
-            <feComposite in2="SourceAlpha" operator="in" result="effect1_backgroundBlur_377_19141" />
-            <feBlend mode="normal" in="SourceGraphic" in2="effect1_backgroundBlur_377_19141" result="shape" />
-            <feColorMatrix
-              in="SourceAlpha"
-              type="matrix"
-              values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
-              result="hardAlpha"
-            />
-            <feOffset dx="1" dy="1" />
-            <feGaussianBlur stdDeviation="2" />
-            <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
-            <feColorMatrix type="matrix" values="0 0 0 0 0.63125 0 0 0 0 0.6625 0 0 0 0 0.75 0 0 0 0.35 0" />
-            <feBlend mode="normal" in2="shape" result="effect2_innerShadow_377_19141" />
-          </filter>
-        </defs> */}
         <circle
           className={`fill-none ${strokeColor}`}
           cx={size / 2}

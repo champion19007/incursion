@@ -10,7 +10,6 @@ import type { ISvgIcons } from "./type";
 
 interface IIconWrapper extends ISvgIcons {
   children: React.ReactNode;
-  clipPathId?: string;
   viewBox?: string;
 }
 
@@ -19,7 +18,6 @@ export function IconWrapper({
   height = "16",
   className = "text-current",
   children,
-  clipPathId,
   viewBox = "0 0 16 16",
   ...rest
 }: IIconWrapper) {
@@ -33,18 +31,7 @@ export function IconWrapper({
       className={className}
       {...rest}
     >
-      {clipPathId ? (
-        <>
-          <g clipPath={`url(#${clipPathId})`}>{children}</g>
-          <defs>
-            <clipPath id={clipPathId}>
-              <rect width="16" height="16" fill="white" />
-            </clipPath>
-          </defs>
-        </>
-      ) : (
-        children
-      )}
+      {children}
     </svg>
   );
 }

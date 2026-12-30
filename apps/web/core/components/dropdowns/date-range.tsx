@@ -18,7 +18,7 @@ import { Button } from "@plane/propel/button";
 import type { DateRange, Matcher } from "@plane/propel/calendar";
 import { Calendar } from "@plane/propel/calendar";
 import { CloseIcon, DueDatePropertyIcon } from "@plane/propel/icons";
-import { ComboDropDown } from "@plane/ui";
+import { ComboDropDown, ON_SCREEN } from "@plane/ui";
 import { cn, renderFormattedDate } from "@plane/utils";
 // helpers
 // hooks
@@ -121,14 +121,7 @@ export const DateRangeDropdown = observer(function DateRangeDropdown(props: Prop
   // popper-js init
   const { styles, attributes } = usePopper(referenceElement, popperElement, {
     placement: placement ?? "bottom-start",
-    modifiers: [
-      {
-        name: "preventOverflow",
-        options: {
-          padding: 12,
-        },
-      },
-    ],
+    modifiers: ON_SCREEN,
   });
 
   const onOpen = () => {

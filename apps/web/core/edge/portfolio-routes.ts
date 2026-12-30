@@ -99,7 +99,11 @@ route("GET", "/api/workspaces/:slug/portfolio", async (request, context, { slug 
   const risks = items.filter(isOpen).filter((item) => ids(item.label_ids).some((id) => riskLabels.has(id)));
 
   const counts = {
-    items: countBy(items, "project_id"),
+    // Cancelled work is never going to be done, so it does not hold a project back from 100%.
+    items: countBy(
+      items.filter((item) => item.state_group !== "cancelled"),
+      "project_id"
+    ),
     completed: countBy(
       items.filter((item) => item.state_group === "completed"),
       "project_id"

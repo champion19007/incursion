@@ -1,8 +1,8 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { useTranslation } from "@plane/i18n";
-import { planningButton } from "@/components/planning/styles";
 import { agileService } from "@/services/agile.service";
+import { agileButton } from "./primitives";
 
 const fields = new Set([
   "kind",
@@ -32,15 +32,11 @@ export function AgileHistory({ workspaceSlug, projectId, issueId }: Props) {
       <summary className="min-h-8 cursor-pointer text-13 text-primary">{t("agile.history.title")}</summary>
       {open && (
         <div className="space-y-3">
-          {history.isLoading && (
-            <p role="status" className="text-13 text-secondary">
-              {t("agile.history.loading")}
-            </p>
-          )}
+          {history.isLoading && <output className="block text-13 text-secondary">{t("agile.history.loading")}</output>}
           {history.error && (
             <p role="alert" className="text-13 text-primary">
               {t("agile.history.load_failed")}{" "}
-              <button className={planningButton} type="button" onClick={() => void history.mutate()}>
+              <button className={agileButton} type="button" onClick={() => void history.mutate()}>
                 {t("agile.history.retry")}
               </button>
             </p>
@@ -60,24 +56,26 @@ export function AgileHistory({ workspaceSlug, projectId, issueId }: Props) {
               </p>
             </article>
           ))}
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className={planningButton}
-              disabled={page === 1}
-              onClick={() => setPage((value) => value - 1)}
-            >
-              {t("agile.history.previous")}
-            </button>
-            <button
-              type="button"
-              className={planningButton}
-              disabled={!history.data?.next_page}
-              onClick={() => setPage((value) => value + 1)}
-            >
-              {t("agile.history.next")}
-            </button>
-          </div>
+          {(page > 1 || history.data?.next_page) && (
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className={agileButton}
+                disabled={page === 1}
+                onClick={() => setPage((value) => value - 1)}
+              >
+                {t("agile.history.previous")}
+              </button>
+              <button
+                type="button"
+                className={agileButton}
+                disabled={!history.data?.next_page}
+                onClick={() => setPage((value) => value + 1)}
+              >
+                {t("agile.history.next")}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </details>

@@ -84,12 +84,15 @@ describe("cycles on edge", () => {
     expect((await call(context, "POST", `${base}/cycles/${cycleId}/cycle-issues/`, { issues: [a, b] })).status).toBe(
       201
     );
+    await call(context, "PATCH", `${base}/issues/${a}/`, { assignee_ids: ["user-alice"] });
     const list = await call(context, "GET", `${base}/cycles/${cycleId}/cycle-issues/?per_page=50`);
     expect(list.data.total_count).toBe(2);
     expect((await call(context, "GET", `${base}/cycles/${cycleId}/`)).data).toMatchObject({
       total_issues: 2,
       backlog_issues: 2,
+      assignee_ids: ["user-alice"],
     });
+    expect((await call(context, "GET", `${base}/cycles/`)).data[0]).toMatchObject({ assignee_ids: ["user-alice"] });
 
     await call(context, "DELETE", `${base}/cycles/${cycleId}/cycle-issues/${a}/`);
     expect((await call(context, "GET", `${base}/cycles/${cycleId}/progress/`)).data).toMatchObject({ total_issues: 1 });

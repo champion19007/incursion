@@ -20,11 +20,10 @@ type Props = {
   setToFavorite?: boolean;
   workspaceSlug: string;
   data?: Partial<TProject>;
-  templateId?: string;
 };
 
 export function CreateProjectModal(props: Props) {
-  const { isOpen, onClose, setToFavorite = false, workspaceSlug, data, templateId } = props;
+  const { isOpen, onClose, setToFavorite = false, workspaceSlug, data } = props;
   // states
   // The second step (its features) shows once the project exists; opening again starts over.
   const [createdProjectId, setCreatedProjectId] = useState<string | null>(null);
@@ -47,7 +46,6 @@ export function CreateProjectModal(props: Props) {
           onClose={onClose}
           handleNextStep={setCreatedProjectId}
           data={data}
-          templateId={templateId}
         />
       ) : (
         <ProjectFeatureUpdate projectId={createdProjectId} workspaceSlug={workspaceSlug} onClose={onClose} />

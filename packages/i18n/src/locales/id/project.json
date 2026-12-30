@@ -117,8 +117,7 @@
     "create_module": "Buat Modul",
     "empty_state": {
       "sidebar": {
-        "in_active": "Modul ini belum aktif.",
-        "invalid_date": "Tanggal tidak valid. Silakan masukkan tanggal yang valid."
+        "in_active": "Modul ini belum aktif."
       }
     }
   },

@@ -8,6 +8,7 @@ import type { FormEvent } from "react";
 import { CircleCheck, ExternalLink } from "lucide-react";
 import useSWR from "swr";
 import { Button } from "@plane/propel/button";
+import { askFirst } from "@/components/common/confirm";
 import type { TAiProvider } from "./agent-chat";
 
 const PATH = "/api/users/me/ai-keys";
@@ -79,9 +80,13 @@ function ProviderKey({ provider, onChange }: { provider: TAiProvider; onChange: 
               variant="secondary"
               size="lg"
               loading={busy}
-              onClick={() => {
-                if (window.confirm(`Remove your ${provider.name} ${word}? The agent stops using it.`))
-                  void request("DELETE");
+              onClick={async () => {
+                const yes = await askFirst({
+                  title: `Remove ${provider.name} ${word}`,
+                  content: "The agent stops using it. You can add it again at any time.",
+                  action: "Remove",
+                });
+                if (yes) void request("DELETE");
               }}
             >
               Remove

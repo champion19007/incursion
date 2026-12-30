@@ -46,7 +46,9 @@ export function GeneratedTokenDetails(props: Props) {
       >
         <span className="truncate pr-2">{tokenDetails.token}</span>
         <Tooltip tooltipContent="Copy secret key" isMobile={isMobile}>
-          <CopyIcon className="h-4 w-4 flex-shrink-0 text-placeholder" />
+          <span className="shrink-0">
+            <CopyIcon className="h-4 w-4 text-placeholder" />
+          </span>
         </Tooltip>
       </button>
       <div className="mt-6 flex items-center justify-between">

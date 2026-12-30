@@ -52,7 +52,7 @@ const EXPIRY_DATE_OPTIONS = [
 const defaultValues: Partial<IApiToken> = {
   label: "",
   description: "",
-  expired_at: null,
+  expired_at: "3_months",
 };
 
 const getExpiryDate = (val: string): Date | null | undefined => {
@@ -111,6 +111,7 @@ export function CreateApiTokenForm(props: Props) {
       if (expiryDate) payload.expired_at = expiryDate.toISOString();
     }
 
+    // oxlint-disable-next-line promise/always-return -- nothing waits for a value
     await onSubmit(payload).then(() => {
       reset(defaultValues);
       setCustomDate(null);
@@ -119,6 +120,7 @@ export function CreateApiTokenForm(props: Props) {
 
   const today = new Date();
   const tomorrow = add(today, { days: 1 });
+  // oxlint-disable-next-line react/incompatible-library
   const expiredAt = watch("expired_at");
   const expiryDate = getExpiryDate(expiredAt ?? "");
   const customDateFormatted = customDate && getFormattedDate(customDate);
@@ -238,11 +240,16 @@ export function CreateApiTokenForm(props: Props) {
         </div>
       </div>
       <div className="flex items-center justify-between gap-2 border-t-[0.5px] border-subtle px-5 py-4">
-        <div className="flex cursor-pointer items-center gap-1.5" onClick={toggleNeverExpires}>
-          <div className="flex cursor-pointer items-center justify-center">
-            <ToggleSwitch value={neverExpires} onChange={() => {}} size="sm" />
-          </div>
-          <span className="text-11">{t("workspace_settings.settings.api_tokens.never_expires")}</span>
+        <div className="flex items-center gap-2">
+          <ToggleSwitch
+            label={t("workspace_settings.settings.api_tokens.never_expires")}
+            value={neverExpires}
+            onChange={toggleNeverExpires}
+            size="sm"
+          />
+          <span className="text-13" aria-hidden="true">
+            {t("workspace_settings.settings.api_tokens.never_expires")}
+          </span>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="secondary" onClick={handleClose}>

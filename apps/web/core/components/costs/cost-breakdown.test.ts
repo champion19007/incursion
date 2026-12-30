@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   budgetHealth,
   byCategory,
+  spentWithin,
   byMonth,
   categoryPlan,
   cumulativeSpend,
@@ -33,6 +34,13 @@ describe("cost breakdown", () => {
   it("adds amounts exactly, in cents", () => {
     expect(toCents("0.1") + toCents("0.2")).toBe(30);
     expect(toCents("not a number")).toBe(0);
+  });
+
+  it("keeps the expenses between two days, both included", () => {
+    const days = (range: { start_date?: string; end_date?: string }) => spentWithin(list, range).length;
+    expect(days({})).toBe(list.length);
+    expect(days({ start_date: "2026-12-02", end_date: "2026-12-02" })).toBe(1);
+    expect(days({ end_date: "2026-11-30" })).toBe(list.filter((item) => item.spent_on < "2026-12-01").length);
   });
 
   it("groups by category (largest first) and by month (oldest first)", () => {

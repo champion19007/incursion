@@ -1,6 +1,7 @@
 import { useTranslation } from "@plane/i18n";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import useSWR from "swr";
+import { Button } from "@plane/propel/button";
 import { planningError } from "@/components/planning/styles";
 import { agileService } from "@/services/agile.service";
 import type {
@@ -11,10 +12,8 @@ import type {
   AgileSeverity,
 } from "@/services/agile.service";
 import { useAgileLabels } from "./labels";
-import { agileButton as planningButton, agileInput as planningInput } from "./primitives";
+import { agileButton, agileField, agileHint, agileInput, agileTextarea } from "./primitives";
 import { AgileRichProperty } from "./rich-property";
-// oxlint-disable-next-line import/no-unassigned-import -- side-effect font/style registration
-import "./workbench.css";
 
 type Props = {
   workspaceSlug: string;
@@ -28,10 +27,6 @@ type Props = {
 export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSaved, onCancel }: Props) {
   const { t } = useTranslation();
   const { kinds: agileKinds, severities: agileSeverities } = useAgileLabels();
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, []);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [epicSearch, setEpicSearch] = useState("");
@@ -89,24 +84,17 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
   return (
     <form
       onSubmit={save}
-      className="space-y-5 rounded border border-strong p-4"
+      className="flex flex-col gap-5"
       aria-label={t("agile.editor.label", { identifier: item.identifier })}
     >
-      <h2 ref={headingRef} tabIndex={-1} className="font-semibold text-primary">
-        <span className="whitespace-nowrap">{item.identifier}</span>: {item.name}
-      </h2>
       {item.parent_id && (kind === "story" || kind === "epic") && (
         <p className="text-13 text-primary">{t("agile.editor.promote_warning")}</p>
       )}
-      <fieldset disabled={saving} className="space-y-4">
+      <fieldset disabled={saving} className="flex flex-col gap-5">
         <div className="grid gap-4 sm:grid-cols-3">
-          <label className="space-y-1 text-13 text-primary">
+          <label className={agileField}>
             {t("agile.editor.classification")}
-            <select
-              value={kind}
-              onChange={(event) => setKind(event.target.value as AgileKind)}
-              className={planningInput}
-            >
+            <select value={kind} onChange={(event) => setKind(event.target.value as AgileKind)} className={agileInput}>
               {Object.entries(agileKinds).map(([value, name]) => (
                 <option key={value} value={value}>
                   {name}
@@ -115,9 +103,9 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
             </select>
           </label>
           {kind === "issue" && config.issue_types.length > 0 && (
-            <label className="space-y-1 text-13 text-primary">
+            <label className={agileField}>
               {t("agile.editor.issue_type")}
-              <select name="issue_type" defaultValue={item.issue_type} className={planningInput}>
+              <select name="issue_type" defaultValue={item.issue_type} className={agileInput}>
                 <option value="">{t("agile.editor.unspecified")}</option>
                 {config.issue_types.map((option) => (
                   <option key={option.id} value={option.id}>
@@ -127,9 +115,9 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
               </select>
             </label>
           )}
-          <label className="space-y-1 text-13 text-primary">
+          <label className={agileField}>
             {t("agile.editor.severity")}
-            <select name="severity" defaultValue={item.severity} className={planningInput}>
+            <select name="severity" defaultValue={item.severity} className={agileInput}>
               {Object.entries(agileSeverities).map(([value, name]) => (
                 <option key={value} value={value}>
                   {name}
@@ -142,9 +130,9 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
               ))}
             </select>
           </label>
-          <label className="space-y-1 text-13 text-primary">
+          <label className={agileField}>
             {t("agile.editor.swimlane")}
-            <select name="lane" defaultValue={item.lane} className={planningInput}>
+            <select name="lane" defaultValue={item.lane} className={agileInput}>
               <option value="">{t("agile.editor.no_lane")}</option>
               {config.lanes.map((lane) => (
                 <option key={lane.id} value={lane.id}>
@@ -154,16 +142,16 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
             </select>
           </label>
         </div>
-        <label className="block space-y-1 text-13 text-primary">
+        <label className={agileField}>
           {t("agile.editor.blocked_reason")}
           <textarea
             name="blocked_note"
             defaultValue={item.blocked_note}
             maxLength={5000}
             rows={2}
-            className={planningInput}
+            className={agileTextarea}
           />
-          <span className="block text-12 text-secondary">{t("agile.editor.blocked_hint")}</span>
+          <span className={agileHint}>{t("agile.editor.blocked_hint")}</span>
         </label>
         <div className="flex flex-wrap gap-5 text-13 text-primary">
           <label className="flex min-h-8 items-center gap-2">
@@ -181,11 +169,11 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
         </div>
         {config.estimation_roles.length > 0 && (
           <fieldset className="space-y-2">
-            <legend className="font-medium text-primary">{t("agile.editor.estimates")}</legend>
+            <legend className="mb-1 text-14 font-medium text-primary">{t("agile.editor.estimates")}</legend>
             <p className="text-12 text-secondary">{t("agile.editor.estimates_hint")}</p>
             <div className="grid gap-3 sm:grid-cols-2">
               {config.estimation_roles.map((role) => (
-                <label key={role.id} className="space-y-1 text-13 text-primary">
+                <label key={role.id} className={agileField}>
                   {role.name}
                   <input
                     name={`role_${role.id}`}
@@ -194,7 +182,7 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
                     max="10000"
                     step="0.01"
                     defaultValue={item.role_points[role.id] ?? ""}
-                    className={planningInput}
+                    className={agileInput}
                   />
                 </label>
               ))}
@@ -203,7 +191,7 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
         )}
         {kind !== "epic" && (
           <fieldset className="space-y-2">
-            <legend className="font-medium text-primary">{t("agile.editor.related_epics")}</legend>
+            <legend className="mb-1 text-14 font-medium text-primary">{t("agile.editor.related_epics")}</legend>
             <p className="text-12 text-secondary">{t("agile.editor.epics_hint")}</p>
             {epicIds.length > 0 && (
               <div className="space-y-1">
@@ -219,7 +207,7 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
                 ))}
               </div>
             )}
-            <label className="block space-y-1 text-13 text-primary">
+            <label className={agileField}>
               {t("agile.editor.find_epics")}
               <input
                 type="search"
@@ -228,7 +216,7 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
                   setEpicSearch(event.target.value);
                   setEpicPage(1);
                 }}
-                className={planningInput}
+                className={agileInput}
               />
             </label>
             {epics.isLoading && (
@@ -237,7 +225,7 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
             {epics.error && (
               <p role="alert" className="text-13 text-primary">
                 {t("agile.editor.epics_failed")}{" "}
-                <button type="button" className={planningButton} onClick={() => void epics.mutate()}>
+                <button type="button" className={agileButton} onClick={() => void epics.mutate()}>
                   {t("agile.editor.retry")}
                 </button>
               </p>
@@ -255,33 +243,35 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
                 </label>
               ))}
             {epics.data?.count === 0 && <p className="text-13 text-secondary">{t("agile.editor.no_epics")}</p>}
-            <div className="flex gap-2">
-              <button
-                className={planningButton}
-                type="button"
-                disabled={epicPage === 1}
-                onClick={() => setEpicPage((page) => page - 1)}
-              >
-                {t("agile.editor.previous_epics")}
-              </button>
-              <button
-                type="button"
-                className={planningButton}
-                disabled={!epics.data?.next_page}
-                onClick={() => setEpicPage((page) => page + 1)}
-              >
-                {t("agile.editor.next_epics")}
-              </button>
-            </div>
+            {(epicPage > 1 || epics.data?.next_page) && (
+              <div className="flex gap-2">
+                <button
+                  className={agileButton}
+                  type="button"
+                  disabled={epicPage === 1}
+                  onClick={() => setEpicPage((page) => page - 1)}
+                >
+                  {t("agile.editor.previous_epics")}
+                </button>
+                <button
+                  type="button"
+                  className={agileButton}
+                  disabled={!epics.data?.next_page}
+                  onClick={() => setEpicPage((page) => page + 1)}
+                >
+                  {t("agile.editor.next_epics")}
+                </button>
+              </div>
+            )}
           </fieldset>
         )}
         {config.custom_fields.length > 0 && (
           <fieldset className="space-y-3">
-            <legend className="font-medium text-primary">{t("agile.editor.custom_properties")}</legend>
+            <legend className="mb-1 text-14 font-medium text-primary">{t("agile.editor.custom_properties")}</legend>
             {config.custom_fields.map((field) => (
               <label
                 key={field.id}
-                className={`text-13 text-primary ${field.type === "checkbox" ? "flex min-h-8 items-center gap-2" : "block space-y-1"}`}
+                className={`text-13 text-primary ${field.type === "checkbox" ? "flex min-h-8 items-center gap-2" : "flex flex-col gap-1.5 font-medium"}`}
               >
                 {field.type === "checkbox" && (
                   <input
@@ -295,7 +285,7 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
                   <select
                     name={`field_${field.id}`}
                     defaultValue={String(item.attributes[field.id] ?? "")}
-                    className={planningInput}
+                    className={agileInput}
                   >
                     <option value="">{t("agile.editor.no_value")}</option>
                     {field.options?.map((option) => (
@@ -317,7 +307,7 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
                     rows={3}
                     maxLength={10000}
                     defaultValue={String(item.attributes[field.id] ?? "")}
-                    className={planningInput}
+                    className={agileTextarea}
                   />
                 ) : field.type !== "checkbox" ? (
                   <input
@@ -332,7 +322,7 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
                     name={`field_${field.id}`}
                     maxLength={field.type === "url" ? 2000 : 1000}
                     defaultValue={String(item.attributes[field.id] ?? "")}
-                    className={planningInput}
+                    className={agileInput}
                   />
                 ) : null}
               </label>
@@ -344,7 +334,7 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
             <p>{error}</p>
             <button
               type="button"
-              className={planningButton}
+              className={agileButton}
               onClick={async () => {
                 setSaving(true);
                 try {
@@ -360,13 +350,13 @@ export function AgileItemEditor({ workspaceSlug, projectId, item, config, onSave
             </button>
           </div>
         )}
-        <div className="flex flex-wrap gap-2">
-          <button className={planningButton} type="submit">
-            {saving ? t("agile.config.saving") : t("agile.editor.save")}
-          </button>
-          <button type="button" className={planningButton} onClick={onCancel}>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="secondary" size="xl" onClick={onCancel}>
             {t("agile.editor.cancel")}
-          </button>
+          </Button>
+          <Button type="submit" variant="primary" size="xl" loading={saving}>
+            {t("agile.editor.save")}
+          </Button>
         </div>
       </fieldset>
     </form>

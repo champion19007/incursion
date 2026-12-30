@@ -35,7 +35,14 @@ import type { TCollection, TDocsTab } from "./docs-data";
 import { DOCS_TABS, collectionsOf, docsForTab, docsTabOf, updatedAt } from "./docs-data";
 import { docApi } from "@/components/pages/navigation-pane/tab-panels/doc-extras";
 import { TemplateStrip } from "./docs-templates";
-import { collectionHref, docHref, pageService, useFollowedPages, useWorkspaceDocs } from "./use-workspace-docs";
+import {
+  collectionHref,
+  docHref,
+  pageService,
+  useFollowedPages,
+  useNewDocPlaces,
+  useWorkspaceDocs,
+} from "./use-workspace-docs";
 
 const PUBLIC_PROJECT = 2;
 const TAB_ICONS: Record<TDocsTab, ReactNode> = {
@@ -113,7 +120,9 @@ function Table({ heads, children }: { heads: string[]; children: ReactNode }) {
               {head}
             </th>
           ))}
-          <th className="w-10" />
+          <th className="w-10">
+            <span className="sr-only">Actions</span>
+          </th>
         </tr>
       </thead>
       <tbody>{children}</tbody>
@@ -203,6 +212,7 @@ const CollectionRow = observer(function CollectionRow({ slug, collection }: { sl
           <Access isPrivate={project?.network !== PUBLIC_PROJECT} publicLabel="Workspace" />
         </td>
         <td className="py-2 text-tertiary">{timeAgo(collection.lastActivity)}</td>
+        {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- it has a text; the rule does not look that deep */}
         <td className="py-2 text-right">
           <CustomMenu ellipsis placement="bottom-end" closeOnSelect>
             <CustomMenu.MenuItem onClick={() => window.open(href, "_blank", "noopener")}>
@@ -258,23 +268,36 @@ const dayGroup = (time: number) => {
 };
 
 /** A page heading with "Start a new doc" and the template row under it, as on Docs > Home and Following. */
-function DocsPageHead({ workspaceSlug, title, note }: { workspaceSlug: string; title: string; note?: string }) {
+const DocsPageHead = observer(function DocsPageHead({
+  workspaceSlug,
+  title,
+  note,
+}: {
+  workspaceSlug: string;
+  title: string;
+  note?: string;
+}) {
+  const { canWrite } = useNewDocPlaces();
   return (
     <div className="flex flex-col gap-3">
       <div>
         <h1 className="text-20 font-semibold text-primary">{title}</h1>
         {note && <p className="mt-1 text-13 text-secondary">{note}</p>}
       </div>
-      <p className="flex items-center gap-3 text-13">
-        <span className="font-medium text-primary">Start a new doc</span>
-        <Link to={`/${workspaceSlug}/docs/templates`} className="text-accent-primary hover:underline">
-          View all templates
-        </Link>
-      </p>
-      <TemplateStrip workspaceSlug={workspaceSlug} />
+      {canWrite && (
+        <>
+          <p className="flex items-center gap-3 text-13">
+            <span className="font-medium text-primary">Start a new doc</span>
+            <Link to={`/${workspaceSlug}/docs/templates`} className="text-accent-primary hover:underline">
+              View all templates
+            </Link>
+          </p>
+          <TemplateStrip workspaceSlug={workspaceSlug} />
+        </>
+      )}
     </div>
   );
-}
+});
 
 /** Docs > Home: start a doc from a template, then the docs you opened last, by day. */
 export const DocsHome = observer(function DocsHome({ workspaceSlug }: { workspaceSlug: string }) {
@@ -340,6 +363,7 @@ export const DocsLibrary = observer(function DocsLibrary({ workspaceSlug }: { wo
   const { data: me } = useUser();
   const { joinedProjectIds, getProjectById } = useProject();
   const { toggleCreateProjectModal } = useCommandPalette();
+  const { canWrite } = useNewDocPlaces();
   const needle = query.trim().toLowerCase();
   const projectName = (id: string) => getProjectById(id)?.name ?? "";
 
@@ -400,14 +424,16 @@ export const DocsLibrary = observer(function DocsLibrary({ workspaceSlug }: { wo
             <option value="activity">Sort by: Last activity</option>
             <option value="name">Sort by: Name</option>
           </select>
-          <button
-            type="button"
-            onClick={() => toggleCreateProjectModal(true)}
-            title="A collection is a project: its pages are the collection's pages."
-            className="flex h-7 items-center gap-1 rounded-md bg-accent-primary px-2.5 text-13 font-medium text-on-accent"
-          >
-            <Plus className="size-3.5" /> New collection
-          </button>
+          {canWrite && (
+            <button
+              type="button"
+              onClick={() => toggleCreateProjectModal(true)}
+              title="A collection is a project: its pages are the collection's pages."
+              className="flex h-7 items-center gap-1 rounded-md bg-accent-primary px-2.5 text-13 font-medium text-on-accent"
+            >
+              <Plus className="size-3.5" /> New collection
+            </button>
+          )}
         </div>
       </div>
       {tab === "collections" ? (

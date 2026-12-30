@@ -73,7 +73,7 @@ export const CreateWorkspaceForm = observer(function CreateWorkspaceForm({
       setIsCreated(true);
       onCreated(workspace);
     } catch (error) {
-      const code = (error as { error?: string } | undefined)?.error ?? "";
+      const code = (error as { code?: string } | undefined)?.code ?? "";
       const refusal = ADDRESS_REFUSALS[code];
       if (refusal) return setError("slug", { message: t(refusal) }, { shouldFocus: true });
       setToast({

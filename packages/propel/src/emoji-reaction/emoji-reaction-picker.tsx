@@ -4,83 +4,38 @@
  * See the LICENSE file for details.
  */
 
-import React, { useMemo, useCallback } from "react";
+import { useState } from "react";
 import { EmojiRoot } from "../emoji-icon-picker/emoji/emoji";
 import { emojiToString } from "../emoji-icon-picker/helper";
+import { getIconButtonStyling } from "../icon-button";
+import { AddReactionIcon } from "../icons";
 import { Popover } from "../popover";
-import { cn } from "../utils/classname";
-import { convertPlacementToSideAndAlign } from "../utils/placement";
-import type { TPlacement, TSide, TAlign } from "../utils/placement";
 
-export interface EmojiReactionPickerProps {
-  isOpen: boolean;
-  handleToggle: (value: boolean) => void;
-  buttonClassName?: string;
-  closeOnSelect?: boolean;
-  disabled?: boolean;
-  dropdownClassName?: string;
-  label: React.ReactNode;
-  onChange: (emoji: string) => void;
-  placement?: TPlacement;
-  searchDisabled?: boolean;
-  searchPlaceholder?: string;
-  side?: TSide;
-  align?: TAlign;
-}
-
-export function EmojiReactionPicker(props: EmojiReactionPickerProps) {
-  const {
-    isOpen,
-    handleToggle,
-    buttonClassName,
-    closeOnSelect = true,
-    disabled = false,
-    dropdownClassName,
-    label,
-    onChange,
-    placement = "bottom-start",
-    searchDisabled = false,
-    searchPlaceholder = "Search",
-    side = "bottom",
-    align = "start",
-  } = props;
-
-  // side and align calculations
-  const { finalSide, finalAlign } = useMemo(() => {
-    if (placement) {
-      const converted = convertPlacementToSideAndAlign(placement);
-      return { finalSide: converted.side, finalAlign: converted.align };
-    }
-    return { finalSide: side, finalAlign: align };
-  }, [placement, side, align]);
-
-  const handleEmojiChange = useCallback(
-    (value: string) => {
-      const emoji = emojiToString(value);
-      onChange(emoji);
-      if (closeOnSelect) handleToggle(false);
-    },
-    [onChange, closeOnSelect, handleToggle]
-  );
+/** The "Add reaction" button and the emoji list it opens. */
+export function EmojiReactionPicker({ onChange }: { onChange: (emoji: string) => void }) {
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <Popover open={isOpen} onOpenChange={handleToggle}>
-      <Popover.Button className={cn("outline-none", buttonClassName)} disabled={disabled}>
-        {label}
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <Popover.Button aria-label="Add reaction" title="Add reaction" className={getIconButtonStyling("ghost", "sm")}>
+        <AddReactionIcon className="size-3.5" />
       </Popover.Button>
       <Popover.Panel
         positionerClassName="z-50"
-        className={cn("w-80 overflow-hidden rounded-md border-[0.5px] border-strong bg-surface-1", dropdownClassName)}
-        side={finalSide}
-        align={finalAlign}
+        className="w-80 overflow-hidden rounded-md border-[0.5px] border-strong bg-surface-1"
+        side="bottom"
+        align="start"
         sideOffset={8}
         data-prevent-outside-click="true"
       >
         <div className="h-80 overflow-hidden overflow-y-auto">
           <EmojiRoot
-            onChange={handleEmojiChange}
-            searchPlaceholder={searchPlaceholder}
-            searchDisabled={searchDisabled}
+            onChange={(value: string) => {
+              onChange(emojiToString(value));
+              setIsOpen(false);
+            }}
+            searchPlaceholder="Search"
+            searchDisabled={false}
           />
         </div>
       </Popover.Panel>

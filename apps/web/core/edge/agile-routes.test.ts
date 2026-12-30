@@ -6,7 +6,8 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { handleEdgeRequest, toEdgeRequest } from "./adapter";
-import { roleRefusal, type TEdgeContext } from "./router";
+import { refusalText } from "./refusals";
+import type { TEdgeContext } from "./router";
 import { createTestEdge } from "./test-utils";
 
 const call = async (context: TEdgeContext, method: string, url: string, body?: unknown) => {
@@ -63,13 +64,25 @@ describe("agile configuration on edge", () => {
     expect(again.data.version).toBe(2);
   });
 
-  it("shows a stale save and a role's refusal in Django's words", async () => {
+  it("leaves out limits and allowed states of a deleted state, which could not be saved again", async () => {
+    const { context, base } = await setup();
+    const url = `${base}/agile/configuration/`;
+    const [backlog] = (await call(context, "GET", url)).data.states as { id: string }[];
+    await call(context, "PATCH", url, {
+      version: 0,
+      wip_limits: { [backlog!.id]: 5, gone: 2, "_unassigned:gone": 1 },
+      workflows: { task: [backlog!.id, "gone"], issue: ["gone"] },
+    });
+    const { data } = await call(context, "GET", url);
+    expect(data.wip_limits).toEqual({ [backlog!.id]: 5 });
+    expect(data.workflows).toEqual({ task: [backlog!.id] });
+  });
+
+  it("shows a stale save in a sentence", async () => {
     const { context, server, base } = await setup();
     server.refuseNext = { status: 409, code: "configuration_changed" };
     const stale = await call(context, "PATCH", `${base}/agile/configuration/`, { version: 0, lanes: [] });
     expect(stale).toEqual({ status: 409, data: { detail: "Configuration changed. Reload it before saving." } });
-    expect(roleRefusal("role_forbids_plan_sprints")).toBe("Your project role does not permit plan sprints.");
-    expect(roleRefusal("member_required")).toBeUndefined();
   });
 });
 
@@ -83,6 +96,6 @@ describe("role refusals on the project screens", () => {
       ((await call(context, "GET", `${base}/issues/`)).data.results as { name: string }[]).map((item) => item.name);
     await vi.waitFor(async () => expect(await names()).not.toContain("Not allowed"));
     // live-refresh shows this sentence in its "A change was not saved" toast.
-    expect(roleRefusal("role_forbids_create_work")).toBe("Your project role does not permit create work.");
+    expect(refusalText("role_forbids_create_work")).toBe("Your project role does not permit create work.");
   });
 });

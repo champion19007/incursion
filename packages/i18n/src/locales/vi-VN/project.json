@@ -117,8 +117,7 @@
     "create_module": "Tạo mô-đun",
     "empty_state": {
       "sidebar": {
-        "in_active": "Mô-đun này chưa được kích hoạt.",
-        "invalid_date": "Ngày không hợp lệ. Vui lòng nhập ngày hợp lệ."
+        "in_active": "Mô-đun này chưa được kích hoạt."
       }
     }
   },

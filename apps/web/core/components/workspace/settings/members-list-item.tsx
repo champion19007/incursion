@@ -4,126 +4,133 @@
  * See the LICENSE file for details.
  */
 
-import { isEmpty } from "lodash-es";
+import { useState } from "react";
 import { observer } from "mobx-react";
-import { useTranslation } from "@plane/i18n";
+import { useParams } from "next/navigation";
+import { EUserPermissions, EUserPermissionsLevel, ROLE } from "@plane/constants";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { IWorkspaceMember } from "@plane/types";
 import { Table } from "@plane/ui";
 // components
-import { MembersLayoutLoader } from "@/components/ui/loader/layouts/members-layout-loader";
+import { MemberActions, MemberName, MemberRole } from "@/components/common/member-cells";
+import { MemberHeaderColumn } from "@/components/project/member-header-column";
 import { ConfirmWorkspaceMemberRemove } from "@/components/workspace/confirm-workspace-member-remove";
-import type { RowData } from "@/components/workspace/settings/member-columns";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUser, useUserPermissions, useUserSettings } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
 import { useIsPhone } from "@/hooks/use-is-phone";
-import { useMemberColumns } from "@/components/workspace/settings/useMemberColumns";
+import type { IMemberFilters } from "@/store/member/utils";
 
-type Props = {
-  memberDetails: (IWorkspaceMember | null)[];
-};
+type TRow = { member: IWorkspaceMember; role: EUserPermissions };
+type Props = { memberDetails: (IWorkspaceMember | null)[] };
 
-export const WorkspaceMembersListItem = observer(function WorkspaceMembersListItem(props: Props) {
-  const { memberDetails } = props;
-  const { columns, workspaceSlug, removeMemberModal, setRemoveMemberModal } = useMemberColumns();
-  const isPhone = useIsPhone();
-  // router
+/** Everyone in the workspace. Admins change the role of others and remove them; anyone can leave. */
+export const WorkspaceMembersListItem = observer(function WorkspaceMembersListItem({ memberDetails }: Props) {
+  const { workspaceSlug } = useParams();
   const router = useAppRouter();
-  // store hooks
+  const isPhone = useIsPhone();
+  const [removing, setRemoving] = useState<IWorkspaceMember | null>(null);
   const { data: currentUser } = useUser();
   const {
-    workspace: { removeMemberFromWorkspace },
+    workspace: {
+      removeMemberFromWorkspace,
+      updateMember,
+      filtersStore: { filters, updateFilters },
+    },
   } = useMember();
-  const { leaveWorkspace } = useUserPermissions();
+  const { allowPermissions, leaveWorkspace } = useUserPermissions();
   const { getWorkspaceRedirectionUrl } = useWorkspace();
   const { fetchCurrentUserSettings } = useUserSettings();
-  const { t } = useTranslation();
-  // derived values
+  const isAdmin = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.WORKSPACE);
 
-  const handleLeaveWorkspace = async () => {
-    if (!workspaceSlug || !currentUser) return;
-
+  const remove = async (memberId: string) => {
     try {
-      await leaveWorkspace(workspaceSlug.toString());
-      await fetchCurrentUserSettings();
-      router.push(getWorkspaceRedirectionUrl());
-    } catch (err: unknown) {
-      const error = err as { error?: string };
+      if (memberId === currentUser?.id) {
+        await leaveWorkspace(workspaceSlug);
+        await fetchCurrentUserSettings();
+        router.push(getWorkspaceRedirectionUrl());
+      } else await removeMemberFromWorkspace(workspaceSlug, memberId);
+    } catch (error: any) {
       setToast({
         type: TOAST_TYPE.ERROR,
-        title: "Error!",
-        message: error?.error || t("something_went_wrong_please_try_again"),
+        title: memberId === currentUser?.id ? "You are still in this workspace" : "They were not removed",
+        message: error?.error ?? "Please try again.",
       });
     }
   };
 
-  const handleRemoveMember = async (memberId: string) => {
-    if (!workspaceSlug || !memberId) return;
-
-    try {
-      await removeMemberFromWorkspace(workspaceSlug.toString(), memberId);
-    } catch (err: unknown) {
-      const error = err as { error?: string };
-      setToast({
-        type: TOAST_TYPE.ERROR,
-        title: "Error!",
-        message: error?.error || t("something_went_wrong_please_try_again"),
-      });
-    }
-  };
-
-  const handleRemove = async (memberId: string) => {
-    if (memberId === currentUser?.id) await handleLeaveWorkspace();
-    else await handleRemoveMember(memberId);
-  };
-
-  // is the member current logged in user
-  // const isCurrentUser = memberDetails?.member.id === currentUser?.id;
-  // is the current logged in user admin
-  // role change access-
-  // 1. user cannot change their own role
-  // 2. only admin or member can change role
-  // 3. user cannot change role of higher role
-
-  if (isEmpty(columns)) return <MembersLayoutLoader />;
-
-  const members = (memberDetails?.filter((member): member is IWorkspaceMember => member !== null) ??
-    []) as unknown as RowData[];
-  // Not every server sends these two: leave a column out when nobody has a value for it.
-  const hidden = new Set<string>();
-  if (!members.some(({ member }) => member.last_login_medium)) hidden.add("Authentication");
-  if (!members.some(({ member }) => member.joining_date)) hidden.add("Joining date");
+  const heading = (property: "full_name" | "display_name" | "role") => () => (
+    <MemberHeaderColumn
+      property={property}
+      displayFilters={filters}
+      handleDisplayFilterUpdate={(changed: Partial<IMemberFilters>) => updateFilters(changed)}
+    />
+  );
+  // The table calls these as functions; they are not components.
+  /* oxlint-disable react/no-unstable-nested-components */
+  const columns = [
+    {
+      key: "name",
+      content: "",
+      thRender: heading("full_name"),
+      tdRender: ({ member }: TRow) => <MemberName member={member} workspaceSlug={workspaceSlug} />,
+    },
+    {
+      key: "display",
+      content: "",
+      thRender: heading("display_name"),
+      tdRender: ({ member }: TRow) => (
+        <span className="block w-32 truncate" title={member.display_name}>
+          {member.display_name}
+        </span>
+      ),
+    },
+    {
+      key: "role",
+      content: "",
+      thRender: heading("role"),
+      tdRender: ({ member, role }: TRow) => (
+        <MemberRole
+          role={role}
+          options={isAdmin && member.id !== currentUser?.id ? Object.keys(ROLE) : undefined}
+          onChange={(next) => updateMember(workspaceSlug, member.id, { role: next })}
+        />
+      ),
+    },
+    {
+      key: "actions",
+      content: "",
+      thRender: () => <span className="sr-only">Actions</span>,
+      tdRender: ({ member }: TRow) => (
+        <div className="flex justify-end">
+          <MemberActions member={member} canRemove={isAdmin} onRemove={() => setRemoving(member)} />
+        </div>
+      ),
+    },
+  ];
+  /* oxlint-enable react/no-unstable-nested-components */
 
   return (
     <div className="grid border-t border-subtle">
-      {removeMemberModal && (
+      {removing && (
         <ConfirmWorkspaceMemberRemove
-          isOpen={removeMemberModal.member.id.length > 0}
-          onClose={() => setRemoveMemberModal(null)}
-          userDetails={{
-            id: removeMemberModal.member.id,
-            display_name: removeMemberModal.member.display_name || "",
-          }}
-          onSubmit={() => handleRemove(removeMemberModal.member.id)}
+          isOpen
+          onClose={() => setRemoving(null)}
+          userDetails={{ id: removing.id, display_name: removing.display_name || "" }}
+          onSubmit={() => remove(removing.id)}
         />
       )}
-      <Table<RowData>
-        // Phones have room for the name and the role; the rest is on wider screens.
-        columns={
-          isPhone
-            ? columns.filter(({ key }) => ["Full name", "Account type"].includes(key))
-            : columns.filter(({ key }) => !hidden.has(key))
-        }
-        data={members}
-        keyExtractor={(rowData) => rowData?.member.id ?? ""}
+      <Table<TRow>
+        // A phone has room for the name and the role.
+        columns={isPhone ? columns.filter(({ key }) => key !== "display") : columns}
+        data={memberDetails.filter((row) => row !== null) as unknown as TRow[]}
+        keyExtractor={({ member }) => member.id}
         tHeadClassName="border-b border-subtle"
-        thClassName="text-left font-medium divide-x-0 text-placeholder"
-        tBodyClassName="divide-y-0"
-        tBodyTrClassName="divide-x-0 p-4 h-10 text-secondary"
+        thClassName="text-left font-medium"
         tHeadTrClassName="divide-x-0"
+        tBodyTrClassName="divide-x-0"
       />
     </div>
   );

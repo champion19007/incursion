@@ -110,6 +110,7 @@ export class ProjectIssues extends BaseIssuesStore implements IProjectIssues {
     const token = ++this.loadToken;
     const isCurrentLoad = () => token === this.loadToken;
     const params = this.issueFilterStore?.getFilterParams(options, projectId, undefined, undefined, undefined);
+    const signal = this.beginFetch(loadType, !isExistingPaginationOptions);
     try {
       const session = await this.openCacheSession(workspaceSlug, projectId);
       if (!isCurrentLoad()) return undefined;
@@ -131,11 +132,10 @@ export class ProjectIssues extends BaseIssuesStore implements IProjectIssues {
         // Something changed: regroup from the server below without blanking the screen.
       } else {
         // A background refresh keeps the lists on screen; other loads clear and show the loader.
-        this.beginFetch(loadType, !isExistingPaginationOptions);
       }
 
       const response = await this.issueService.getIssues(workspaceSlug, projectId, params, {
-        signal: this.controller.signal,
+        signal,
       });
       if (!isCurrentLoad()) return response;
 
@@ -151,6 +151,8 @@ export class ProjectIssues extends BaseIssuesStore implements IProjectIssues {
       }
       return response;
     } catch (error) {
+      // A newer fetch took over: the list and its loader are that one's now.
+      if (signal.aborted) return undefined;
       // A newer load cancelled this one (clear() aborts its request) and owns the loader now.
       if (!isCurrentLoad()) return undefined;
       this.setLoader(undefined);

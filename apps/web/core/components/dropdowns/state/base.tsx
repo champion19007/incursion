@@ -12,7 +12,7 @@ import { Combobox } from "@headlessui/react";
 import { useTranslation } from "@plane/i18n";
 import { SearchIcon, StateGroupIcon, ChevronDownIcon } from "@plane/propel/icons";
 import type { IState } from "@plane/types";
-import { ComboDropDown, Spinner } from "@plane/ui";
+import { ComboDropDown, Spinner, ON_SCREEN } from "@plane/ui";
 import { cn } from "@plane/utils";
 // components
 import { DropdownButton } from "@/components/dropdowns/buttons";
@@ -86,14 +86,7 @@ export const WorkItemStateDropdownBase = observer(function WorkItemStateDropdown
   // popper-js init
   const { styles, attributes } = usePopper(referenceElement, popperElement, {
     placement: placement ?? "bottom-start",
-    modifiers: [
-      {
-        name: "preventOverflow",
-        options: {
-          padding: 12,
-        },
-      },
-    ],
+    modifiers: ON_SCREEN,
   });
   // dropdown init
   const { handleClose, handleKeyDown, handleOnClick, searchInputKeyDown } = useDropdown({
@@ -184,9 +177,13 @@ export const WorkItemStateDropdownBase = observer(function WorkItemStateDropdown
                     percentage={selectedState?.order}
                   />
                 )}
-                {BUTTON_VARIANTS_WITH_TEXT.includes(buttonVariant) && (
-                  <span className="flex-grow truncate text-left">{selectedState?.name ?? t("state")}</span>
-                )}
+                <span
+                  className={
+                    BUTTON_VARIANTS_WITH_TEXT.includes(buttonVariant) ? "flex-grow truncate text-left" : "sr-only"
+                  }
+                >
+                  {selectedState?.name ?? t("state")}
+                </span>
                 {dropdownArrow && (
                   <ChevronDownIcon
                     className={cn("h-2.5 w-2.5 flex-shrink-0", dropdownArrowClassName)}

@@ -309,7 +309,7 @@ export const PublishProjectModal = observer(function PublishProjectModal(props: 
                     control={control}
                     name={toggle.name}
                     render={({ field: { onChange, value } }) => (
-                      <ToggleSwitch value={!!value} onChange={onChange} size="sm" />
+                      <ToggleSwitch label={toggle.label} value={!!value} onChange={onChange} size="sm" />
                     )}
                   />
                 </div>

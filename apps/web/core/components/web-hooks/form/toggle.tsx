@@ -24,6 +24,7 @@ export function WebhookToggle({ control }: IWebHookToggle) {
         name="is_active"
         render={({ field: { onChange, value } }) => (
           <ToggleSwitch
+            label="Enable webhook"
             value={value}
             onChange={(val: boolean) => {
               onChange(val);

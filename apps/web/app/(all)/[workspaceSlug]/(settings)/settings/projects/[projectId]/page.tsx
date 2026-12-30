@@ -9,7 +9,7 @@ import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 // components
 import { PageHead } from "@/components/core/page-title";
 import { ProjectDetailsForm } from "@/components/project/form";
-import { ProjectDetailsFormLoader } from "@/components/project/form-loader";
+import { SettingsLoading } from "@/components/settings/loading";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
 import { SettingsSection } from "@/components/settings/section";
@@ -49,7 +49,7 @@ function ProjectSettingsPage({ params }: Route.ComponentProps) {
             isAdmin={isAdmin}
           />
         ) : (
-          <ProjectDetailsFormLoader />
+          <SettingsLoading rows={4} />
         )}
       </div>
       {/* The first row is each member's own choice, so it is never dimmed for non-admins. */}

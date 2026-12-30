@@ -106,7 +106,6 @@
       "workspace_invites": "Приглашения в рабочее пространство"
     },
     "miscellaneous_actions": {
-      "toggle_app_sidebar": "Переключить боковую панель приложения",
       "copy_current_page_url": "Копировать URL текущей страницы",
       "copy_current_page_url_toast_success": "URL текущей страницы скопирован в буфер обмена.",
       "copy_current_page_url_toast_error": "Произошла ошибка при копировании URL текущей страницы в буфер обмена.",

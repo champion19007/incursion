@@ -53,6 +53,7 @@ import "./automation-routes";
 import "./recurrence-routes";
 // oxlint-enable import/no-unassigned-import
 import { match, type TEdgeContext, type TEdgeRequest } from "./router";
+import { explained } from "./refusals";
 import { EdgeHttpError } from "./session";
 
 const warned = new Set<string>();
@@ -114,7 +115,7 @@ export const handleEdgeRequest = async (request: TEdgeRequest, context: TEdgeCon
     const data = await found.handler(request, context, found.params);
     return [request.method === "POST" ? 201 : request.method === "DELETE" ? 204 : 200, data ?? null];
   } catch (error) {
-    if (error instanceof EdgeHttpError) return [error.status, error.data];
+    if (error instanceof EdgeHttpError) return [error.status, explained(error.data)];
     console.error("[edge]", request.method, request.path, error);
     return [500, { error: "internal_error", detail: error instanceof Error ? error.message : String(error) }];
   }

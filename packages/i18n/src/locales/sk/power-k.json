@@ -106,7 +106,6 @@
       "workspace_invites": "Pozvánky do pracovného priestoru"
     },
     "miscellaneous_actions": {
-      "toggle_app_sidebar": "Prepnúť bočný panel aplikácie",
       "copy_current_page_url": "Kopírovať URL aktuálnej stránky",
       "copy_current_page_url_toast_success": "URL aktuálnej stránky bola skopírovaná do schránky.",
       "copy_current_page_url_toast_error": "Pri kopírovaní URL aktuálnej stránky do schránky sa vyskytla chyba.",

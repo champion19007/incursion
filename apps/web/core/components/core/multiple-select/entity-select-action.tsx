@@ -29,6 +29,7 @@ export const MultipleSelectEntityAction = observer(function MultipleSelectEntity
 
   return (
     <Checkbox
+      aria-label="Select this work item"
       className={cn("size-3.5 !outline-none", className)}
       iconClassName="size-3"
       onClick={(e) => {

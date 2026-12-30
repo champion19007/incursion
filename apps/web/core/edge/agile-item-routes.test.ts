@@ -142,6 +142,49 @@ describe("agile work items on edge", () => {
     });
   });
 
+  it("offers only open, unplanned work to plan, with tasks under their story", async () => {
+    const { context, base, agile, items } = await setup();
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    const sprint = async (name: string, from?: number, to?: number) =>
+      String(
+        (
+          await call(context, "POST", `${base}/cycles/`, {
+            name,
+            ...(from === undefined ? {} : { start_date: day(from), end_date: day(to!) }),
+          })
+        ).data.id
+      );
+    await sprint("No dates");
+    const next = await sprint("Next", 10, 20);
+    const ended = await sprint("Ended", -20, -10);
+    await sprint("Now", -2, 5);
+    await call(context, "POST", `${agile}/backlog/`, {
+      names: ["Call caterer"],
+      kind: "task",
+      parent_id: items[0]!.id,
+    });
+    await call(context, "POST", `${agile}/backlog/`, { names: ["Conference"], kind: "epic" });
+    await call(context, "PATCH", `${base}/issues/${items[1]!.id}/`, { cycle_id: ended });
+    await call(context, "POST", `${agile}/assign/`, { issue_ids: [items[2]!.id], cycle_id: next });
+
+    const cycles = (await call(context, "GET", `${agile}/cycles/`)).data as unknown as {
+      results: { name: string; status: string }[];
+    };
+    expect(cycles.results.map((cycle) => [cycle.name, cycle.status])).toEqual([
+      ["Now", "current"],
+      ["Next", "upcoming"],
+      ["No dates", "draft"],
+      ["Ended", "ended"],
+    ]);
+    const toPlan = async () => names((await call(context, "GET", `${agile}/backlog/?cycle=backlog&open=true`)).data);
+    expect(await toPlan()).toEqual(["Book the venue", "Call caterer", "Print badges"]);
+
+    const done = await call(context, "POST", `${base}/states/`, { name: "Done", group: "completed", color: "#0a0" });
+    await call(context, "PATCH", `${base}/issues/${items[0]!.id}/`, { state_id: done.data.id });
+    // The task stays, on its own, when its story is done.
+    expect(await toPlan()).toEqual(["Print badges", "Call caterer"]);
+  });
+
   it("moves a card on the board, refusing a stale card", async () => {
     const { context, base, agile, items } = await setup();
     const states = (await call(context, "GET", `${base}/states/`)).data as unknown as { id: string }[];

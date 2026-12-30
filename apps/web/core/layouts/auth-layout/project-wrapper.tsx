@@ -73,6 +73,11 @@ export const ProjectAuthWrapper = observer(function ProjectAuthWrapper(props: IP
   );
   const currentProjectRole = getProjectRoleByWorkspaceSlugAndProjectId(workspaceSlug, projectId);
   const isWorkspaceAdmin = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.WORKSPACE, workspaceSlug);
+  const isWorkspaceMember = allowPermissions(
+    [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
+    EUserPermissionsLevel.WORKSPACE,
+    workspaceSlug
+  );
   // Initialize module timeline chart
   useEffect(() => {
     initGantt();
@@ -154,7 +159,8 @@ export const ProjectAuthWrapper = observer(function ProjectAuthWrapper(props: IP
   if (!isProjectLoading && hasPermissionToCurrentProject === false) {
     return (
       <ProjectAccessRestriction
-        errorStatusCode={projectDetailsError?.status}
+        // No error means a public project this person is not in: members may join it, guests may not.
+        errorStatusCode={projectDetailsError ? projectDetailsError.status : isWorkspaceMember ? 409 : 403}
         isWorkspaceAdmin={isWorkspaceAdmin}
         handleJoinProject={handleJoinProject}
         isJoinButtonDisabled={isJoiningProject}

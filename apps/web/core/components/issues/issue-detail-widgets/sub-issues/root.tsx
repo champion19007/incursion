@@ -12,6 +12,7 @@ import { Collapsible } from "@plane/ui";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 // local imports
 import { SubIssuesCollapsibleContent } from "./content";
+import { SubWorkItemTitleActions } from "./title-actions";
 import { SubIssuesCollapsibleTitle } from "./title";
 
 type Props = {
@@ -33,13 +34,13 @@ export const SubIssuesCollapsible = observer(function SubIssuesCollapsible(props
     <Collapsible
       isOpen={isCollapsibleOpen}
       onToggle={() => toggleOpenWidget("sub-work-items")}
-      title={
-        <SubIssuesCollapsibleTitle
-          isOpen={isCollapsibleOpen}
-          parentIssueId={issueId}
-          disabled={disabled}
+      title={<SubIssuesCollapsibleTitle isOpen={isCollapsibleOpen} parentIssueId={issueId} projectId={projectId} />}
+      actions={
+        <SubWorkItemTitleActions
           projectId={projectId}
-          workspaceSlug={workspaceSlug}
+          parentId={issueId}
+          disabled={disabled}
+          issueServiceType={issueServiceType}
         />
       }
       buttonClassName="w-full"

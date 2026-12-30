@@ -20,7 +20,13 @@ export function FavoriteStar(props: Props) {
   const { buttonClassName, iconClassName, onClick, selected } = props;
 
   return (
-    <button type="button" className={cn("grid h-4 w-4 place-items-center", buttonClassName)} onClick={onClick}>
+    <button
+      type="button"
+      aria-label={selected ? "Remove from favorites" : "Add to favorites"}
+      aria-pressed={selected}
+      className={cn("grid h-4 w-4 place-items-center", buttonClassName)}
+      onClick={onClick}
+    >
       <Star
         className={cn(
           "h-4 w-4 text-tertiary transition-all",

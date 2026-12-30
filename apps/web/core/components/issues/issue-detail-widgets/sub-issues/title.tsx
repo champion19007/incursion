@@ -14,19 +14,16 @@ import { CircularProgressIndicator, CollapsibleButton } from "@plane/ui";
 import { useProjectEstimates } from "@/hooks/store/estimates";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { sumPoints } from "./points";
-import { SubWorkItemTitleActions } from "./title-actions";
 
 type Props = {
   isOpen: boolean;
   parentIssueId: string;
-  disabled: boolean;
   issueServiceType?: TIssueServiceType;
   projectId: string;
-  workspaceSlug: string;
 };
 
 export const SubIssuesCollapsibleTitle = observer(function SubIssuesCollapsibleTitle(props: Props) {
-  const { isOpen, parentIssueId, disabled, issueServiceType = EIssueServiceType.ISSUES, projectId } = props;
+  const { isOpen, parentIssueId, issueServiceType = EIssueServiceType.ISSUES, projectId } = props;
   // translation
   const { t } = useTranslation();
   // store hooks
@@ -76,14 +73,6 @@ export const SubIssuesCollapsibleTitle = observer(function SubIssuesCollapsibleT
             </span>
           )}
         </div>
-      }
-      actionItemElement={
-        <SubWorkItemTitleActions
-          projectId={projectId}
-          parentId={parentIssueId}
-          disabled={disabled}
-          issueServiceType={issueServiceType}
-        />
       }
     />
   );

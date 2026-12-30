@@ -8,7 +8,8 @@ import { useState } from "react";
 import useSWR from "swr";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { planningInput } from "@/components/planning/styles";
+import { askFirst } from "@/components/common/confirm";
+import { agileInput } from "@/components/agile/primitives";
 import { SettingsControlItem } from "@/components/settings/control-item";
 import { SettingsSection } from "@/components/settings/section";
 
@@ -76,8 +77,12 @@ export function SingleSignOn({ workspaceSlug }: { workspaceSlug: string }) {
   };
 
   const remove = async () => {
-    if (!window.confirm("Turn single sign-on off? People will sign in with email links, Google or passwords again."))
-      return;
+    const yes = await askFirst({
+      title: "Turn single sign-on off",
+      content: "People sign in with email links, Google or passwords again.",
+      action: "Turn off",
+    });
+    if (!yes) return;
     setBusy(true);
     try {
       await send(api(workspaceSlug, "sso"), "DELETE");
@@ -114,7 +119,7 @@ export function SingleSignOn({ workspaceSlug }: { workspaceSlug: string }) {
         <label className="flex flex-col gap-1 text-12 text-secondary">
           Issuer URL
           <input
-            className={planningInput}
+            className={agileInput}
             value={issuer}
             onChange={(e) => setIssuer(e.target.value)}
             placeholder="https://acme.okta.com"
@@ -122,12 +127,12 @@ export function SingleSignOn({ workspaceSlug }: { workspaceSlug: string }) {
         </label>
         <label className="flex flex-col gap-1 text-12 text-secondary">
           Client ID
-          <input className={planningInput} value={clientId} onChange={(e) => setClientId(e.target.value)} />
+          <input className={agileInput} value={clientId} onChange={(e) => setClientId(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-12 text-secondary">
           Client secret
           <input
-            className={planningInput}
+            className={agileInput}
             type="password"
             autoComplete="off"
             value={secret}
@@ -170,8 +175,12 @@ export function ScimProvisioning({ workspaceSlug }: { workspaceSlug: string }) {
   const [busy, setBusy] = useState(false);
 
   const create = async () => {
-    if (saved.data && !window.confirm("Make a new token? The directory stops working until it has the new one."))
-      return;
+    const question = {
+      title: "Make a new token",
+      content: "The directory stops working until it has the new one.",
+      action: "Make a new token",
+    };
+    if (saved.data && !(await askFirst(question))) return;
     setBusy(true);
     try {
       const response = await send(api(workspaceSlug, "scim"), "POST");
@@ -184,7 +193,12 @@ export function ScimProvisioning({ workspaceSlug }: { workspaceSlug: string }) {
   };
 
   const remove = async () => {
-    if (!window.confirm("Turn SCIM off? Your directory will no longer add or remove people here.")) return;
+    const yes = await askFirst({
+      title: "Turn SCIM off",
+      content: "Your directory no longer adds or removes people here.",
+      action: "Turn off",
+    });
+    if (!yes) return;
     setBusy(true);
     try {
       await send(api(workspaceSlug, "scim"), "DELETE");

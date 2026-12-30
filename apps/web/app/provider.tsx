@@ -15,6 +15,7 @@ import { resolveGeneralTheme } from "@plane/utils";
 // mobx store provider
 import { StoreProvider } from "@/lib/store-context";
 import { AppLoader } from "@/components/common/app-loader";
+import { ConfirmHost } from "@/components/common/confirm";
 import StoreWrapper from "@/lib/wrappers/store-wrapper";
 import InstanceWrapper from "@/lib/wrappers/instance-wrapper";
 
@@ -32,6 +33,7 @@ export function AppProvider(props: IAppProvider) {
       <Suspense fallback={<AppLoader />}>
         <TranslationProvider>
           <Toast theme={resolveGeneralTheme(resolvedTheme)} />
+          <ConfirmHost />
           <StoreWrapper>
             <InstanceWrapper>
               <SWRConfig value={WEB_SWR_CONFIG}>{children}</SWRConfig>

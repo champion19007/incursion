@@ -10,10 +10,8 @@ import { IconWrapper } from "../icon-wrapper";
 import type { ISvgIcons } from "../type";
 
 export const CheckCircleFilledIcon: React.FC<ISvgIcons> = ({ color = "currentColor", ...rest }) => {
-  const clipPathId = React.useId();
-
   return (
-    <IconWrapper color={color} clipPathId={clipPathId} {...rest}>
+    <IconWrapper color={color} {...rest}>
       <path
         fillRule="evenodd"
         clipRule="evenodd"

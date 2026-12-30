@@ -11,6 +11,7 @@ import { usePopper } from "react-popper";
 import { Popover, Transition } from "@headlessui/react";
 // ui
 import { Button } from "@plane/propel/button";
+import { ON_SCREEN } from "@plane/ui";
 
 type Props = {
   children: React.ReactNode;
@@ -42,6 +43,7 @@ export function FiltersDropdown(props: Props) {
 
   const { styles, attributes } = usePopper(referenceElement, popperElement, {
     placement: placement ?? "auto",
+    modifiers: ON_SCREEN,
   });
 
   return (

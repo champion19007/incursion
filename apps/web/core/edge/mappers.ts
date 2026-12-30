@@ -198,6 +198,8 @@ export type TProgress = {
   started_estimate_points: number;
   unstarted_estimate_points: number;
   cancelled_estimate_points: number;
+  /** Everyone with work in it. */
+  assignee_ids: string[];
 };
 
 /** The counts for an iteration or module without work items. */
@@ -214,6 +216,7 @@ export const emptyProgress = (): TProgress => ({
   started_estimate_points: 0,
   unstarted_estimate_points: 0,
   cancelled_estimate_points: 0,
+  assignee_ids: [],
 });
 
 /** "Current", "upcoming", "completed" or "draft", from the dates (UTC days). */
@@ -245,7 +248,6 @@ export const toCycle = (row: TRow, context: TMapContext & { progress: TProgress;
   owned_by_id: String(row.created_by),
   is_favorite: Boolean(context.favorite),
   view_props: { filters: {} },
-  assignee_ids: [],
   progress: [],
   progress_snapshot: undefined,
   sub_issues: 0,

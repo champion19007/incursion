@@ -6,18 +6,28 @@
 
 import { observer } from "mobx-react";
 import { Link, Outlet, useLocation } from "react-router";
+import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { Header, Row } from "@plane/ui";
 import { cn } from "@plane/utils";
 // components
+import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { TabNavigationRoot } from "@/components/navigation/tab-navigation-root";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useProject } from "@/hooks/store/use-project";
+import { useUserPermissions } from "@/hooks/store/user";
 import { useProjectNavigationPreferences } from "@/hooks/use-navigation-preferences";
 // layouts
 import { ProjectAuthWrapper } from "@/layouts/auth-layout/project-wrapper";
 // local imports
 import type { Route } from "./+types/layout";
+
+/** Pages that get their title bar here, and who may open them. */
+const FEATURE_PAGES: Record<string, { title: string; access: EUserPermissions[] }> = {
+  planning: { title: "Goals & ideas", access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER] },
+  agile: { title: "Agile planning", access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER] },
+  costs: { title: "Budget & costs", access: [EUserPermissions.ADMIN] },
+};
 
 function ProjectLayout({ params }: Route.ComponentProps) {
   // router
@@ -25,15 +35,10 @@ function ProjectLayout({ params }: Route.ComponentProps) {
   const { pathname } = useLocation();
   const { getPartialProjectById } = useProject();
   const project = getPartialProjectById(projectId);
-  const feature = pathname.split(`/projects/${projectId}/`)[1]?.split("/")[0];
-  const featureNames: Record<string, string> = {
-    planning: "Goals & ideas",
-    agile: "Agile planning",
-    costs: "Budget & costs",
-  };
-  const featureTitle = feature ? featureNames[feature] : undefined;
+  const feature = FEATURE_PAGES[pathname.split(`/projects/${projectId}/`)[1]?.split("/")[0] ?? ""];
   // store hooks
   const { sidebarCollapsed } = useAppTheme();
+  const { allowPermissions } = useUserPermissions();
   // preferences
   const { preferences: projectPreferences } = useProjectNavigationPreferences();
 
@@ -56,7 +61,7 @@ function ProjectLayout({ params }: Route.ComponentProps) {
         </div>
       )}
       <ProjectAuthWrapper workspaceSlug={workspaceSlug} projectId={projectId}>
-        {featureTitle ? (
+        {feature ? (
           <div className="flex size-full min-h-0 min-w-0 flex-col">
             {projectPreferences.navigationMode !== "TABBED" && (
               // Phones get the page's own title bar.
@@ -71,12 +76,16 @@ function ProjectLayout({ params }: Route.ComponentProps) {
                   <span aria-hidden="true" className="text-tertiary">
                     /
                   </span>
-                  <span className="truncate font-medium text-primary">{featureTitle}</span>
+                  <span className="truncate font-medium text-primary">{feature.title}</span>
                 </nav>
               </header>
             )}
             <div className="min-h-0 min-w-0 flex-1">
-              <Outlet />
+              {allowPermissions(feature.access, EUserPermissionsLevel.PROJECT, workspaceSlug, projectId) ? (
+                <Outlet />
+              ) : (
+                <NotAuthorizedView />
+              )}
             </div>
           </div>
         ) : (

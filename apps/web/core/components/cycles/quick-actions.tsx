@@ -10,7 +10,7 @@ import { MoreHorizontal } from "lucide-react";
 // ui
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
-import { IconButton } from "@plane/propel/icon-button";
+import { getIconButtonStyling } from "@plane/propel/icon-button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { TContextMenuItem } from "@plane/ui";
 import { ContextMenu, CustomMenu } from "@plane/ui";
@@ -57,6 +57,7 @@ export const CycleQuickActions = observer(function CycleQuickActions(props: Prop
 
   const cycleLink = `${workspaceSlug}/projects/${projectId}/cycles/${cycleId}`;
   const handleCopyText = () =>
+    // oxlint-disable-next-line promise/always-return -- nothing waits for a value
     copyUrlToClipboard(cycleLink).then(() => {
       setToast({
         type: TOAST_TYPE.SUCCESS,
@@ -68,6 +69,7 @@ export const CycleQuickActions = observer(function CycleQuickActions(props: Prop
 
   const handleRestoreCycle = async () =>
     await restoreCycle(workspaceSlug, projectId, cycleId)
+      // oxlint-disable-next-line promise/always-return -- nothing waits for a value
       .then(() => {
         setToast({
           type: TOAST_TYPE.SUCCESS,
@@ -140,7 +142,9 @@ export const CycleQuickActions = observer(function CycleQuickActions(props: Prop
       )}
       <ContextMenu parentRef={parentRef} items={CONTEXT_MENU_ITEMS} />
       <CustomMenu
-        customButton={<IconButton variant="tertiary" size="lg" icon={MoreHorizontal} />}
+        customButton={<MoreHorizontal className="size-4" />}
+        customButtonClassName={getIconButtonStyling("tertiary", "lg")}
+        ariaLabel="Cycle actions"
         placement="bottom-end"
         closeOnSelect
         maxHeight="lg"

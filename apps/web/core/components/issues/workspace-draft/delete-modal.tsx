@@ -4,9 +4,9 @@
  * See the LICENSE file for details.
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 // types
-import { PROJECT_ERROR_MESSAGES, EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
+import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { TWorkspaceDraftIssue } from "@plane/types";
@@ -38,10 +38,6 @@ export function WorkspaceDraftIssueDeleteIssueModal(props: Props) {
   // derived values
   const canPerformProjectAdminActions = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.PROJECT);
 
-  useEffect(() => {
-    setIsDeleting(false);
-  }, [isOpen]);
-
   if (!dataId && !data) return null;
 
   // derived values
@@ -59,16 +55,15 @@ export function WorkspaceDraftIssueDeleteIssueModal(props: Props) {
 
     if (!authorized) {
       setToast({
-        title: t(PROJECT_ERROR_MESSAGES.permissionError.i18n_title),
+        title: t("workspace_projects.error.permission"),
         type: TOAST_TYPE.ERROR,
-        message:
-          PROJECT_ERROR_MESSAGES.permissionError.i18n_message && t(PROJECT_ERROR_MESSAGES.permissionError.i18n_message),
       });
       onClose();
       return;
     }
     if (onSubmit)
       await onSubmit()
+        // oxlint-disable-next-line promise/always-return -- nothing waits for a value
         .then(() => {
           setToast({
             type: TOAST_TYPE.SUCCESS,
@@ -77,17 +72,13 @@ export function WorkspaceDraftIssueDeleteIssueModal(props: Props) {
           });
           onClose();
         })
-        .catch((errors) => {
-          const isPermissionError = errors?.error === "Only admin or creator can delete the work item";
-          const currentError = isPermissionError
-            ? PROJECT_ERROR_MESSAGES.permissionError
-            : PROJECT_ERROR_MESSAGES.issueDeleteError;
+        .catch((error) =>
           setToast({
-            title: t(currentError.i18n_title),
             type: TOAST_TYPE.ERROR,
-            message: currentError.i18n_message && t(currentError.i18n_message),
-          });
-        })
+            title: t("toast.error"),
+            message: error?.data?.error ?? t("workspace_projects.error.issue_delete"),
+          })
+        )
         .finally(() => onClose());
   };
 

@@ -106,7 +106,6 @@
       "workspace_invites": "Çalışma alanı davetleri"
     },
     "miscellaneous_actions": {
-      "toggle_app_sidebar": "Uygulama kenar çubuğunu aç/kapat",
       "copy_current_page_url": "Geçerli sayfa URL'sini kopyala",
       "copy_current_page_url_toast_success": "Geçerli sayfa URL'si panoya kopyalandı.",
       "copy_current_page_url_toast_error": "Geçerli sayfa URL'si panoya kopyalanırken bir hata oluştu.",

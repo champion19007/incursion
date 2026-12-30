@@ -117,8 +117,7 @@
     "create_module": "모듈 생성",
     "empty_state": {
       "sidebar": {
-        "in_active": "이 모듈은 아직 활성화되지 않았습니다.",
-        "invalid_date": "유효하지 않은 날짜입니다. 유효한 날짜를 입력하세요."
+        "in_active": "이 모듈은 아직 활성화되지 않았습니다."
       }
     }
   },

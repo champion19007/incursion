@@ -55,11 +55,14 @@ const useTimezone = () => {
     );
   };
   const options = [
-    ...groupTimezones(timezones?.timezones || [])?.map((timezone) => ({
-      value: timezone.value,
-      query: `${timezone.value} ${timezone.label}, ${timezone.gmt_offset}, ${timezone.utc_offset}`,
-      content: getTimeZoneLabel(timezone),
-    })),
+    // The list may hold UTC too, which is added below so it is always there.
+    ...groupTimezones(timezones?.timezones || [])
+      .filter((timezone) => timezone.value !== "UTC")
+      .map((timezone) => ({
+        value: timezone.value,
+        query: `${timezone.value} ${timezone.label}, ${timezone.gmt_offset}, ${timezone.utc_offset}`,
+        content: getTimeZoneLabel(timezone),
+      })),
     {
       value: "UTC",
       query: "utc, coordinated universal time",

@@ -8,7 +8,8 @@ import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { ToggleSwitch } from "@plane/ui";
 import { cn } from "@plane/utils";
-import { planningInput } from "@/components/planning/styles";
+import { askFirst } from "@/components/common/confirm";
+import { agileTextarea } from "@/components/agile/primitives";
 import { SettingsControlItem } from "@/components/settings/control-item";
 import { SettingsSection } from "@/components/settings/section";
 import { attempt, usePlan, workspaceApi } from "./plan";
@@ -43,8 +44,13 @@ export function AccessRules({ workspaceSlug }: { workspaceSlug: string }) {
       setRequired(null);
       setToast({ type: TOAST_TYPE.SUCCESS, title: "Access rules saved" });
     });
-  const copy = () => {
-    if (!window.confirm("Replace the access rules of every other workspace you are an admin of with these?")) return;
+  const copy = async () => {
+    const yes = await askFirst({
+      title: "Copy to your other workspaces",
+      content: "This replaces the access rules of every other workspace you are an admin of with these.",
+      action: "Replace rules",
+    });
+    if (!yes) return;
     void run(async () => {
       const { workspaces } = await workspaceApi<{ workspaces: { name: string; error: string | null }[] }>(
         workspaceSlug,
@@ -97,7 +103,7 @@ export function AccessRules({ workspaceSlug }: { workspaceSlug: string }) {
             placeholder="203.0.113.0/24"
             value={text}
             onChange={(event) => setRanges(event.target.value)}
-            className={cn(planningInput, "font-mono py-2")}
+            className={cn(agileTextarea, "font-mono")}
           />
         </div>
       )}

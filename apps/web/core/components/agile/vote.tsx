@@ -1,8 +1,9 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { useTranslation } from "@plane/i18n";
-import { planningButton, planningError } from "@/components/planning/styles";
+import { planningError } from "@/components/planning/styles";
 import { agileService } from "@/services/agile.service";
+import { agileButton } from "./primitives";
 
 export function AgileVote({
   workspaceSlug,
@@ -37,7 +38,7 @@ export function AgileVote({
         <div className="flex flex-wrap items-center gap-3">
           <p>{t("agile.vote.count", { count: vote.data.votes })}</p>
           <button
-            className={planningButton}
+            className={agileButton}
             type="button"
             disabled={busy}
             aria-pressed={vote.data.voted}
@@ -47,9 +48,9 @@ export function AgileVote({
           </button>
         </div>
       )}
-      {vote.isLoading && <p role="status">{t("agile.vote.loading")}</p>}
+      {vote.isLoading && <output className="block">{t("agile.vote.loading")}</output>}
       {vote.error && (
-        <button className={planningButton} type="button" onClick={() => void vote.mutate()}>
+        <button className={agileButton} type="button" onClick={() => void vote.mutate()}>
           {t("agile.vote.retry")}
         </button>
       )}

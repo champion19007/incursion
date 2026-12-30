@@ -20,6 +20,8 @@ import { Tooltip } from "@plane/propel/tooltip";
 import type { IProject, IWorkspace } from "@plane/types";
 import { CustomSelect, Input, TextArea } from "@plane/ui";
 import { renderFormattedDate } from "@plane/utils";
+// components
+import { SETTINGS_CARD } from "@/components/settings/section";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 // services
@@ -53,7 +55,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
     setValue,
     setError,
     reset,
-    formState: { errors },
+    formState: { errors, isDirty },
     getValues,
   } = useForm<IProject>({
     defaultValues: {
@@ -79,68 +81,24 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
     const { value } = event.target;
     const alphanumericValue = value.replace(/[^a-zA-Z0-9]/g, "");
     const formattedValue = alphanumericValue.toUpperCase();
-    setValue("identifier", formattedValue);
+    setValue("identifier", formattedValue, { shouldDirty: true });
   };
 
   const handleUpdateChange = async (payload: Partial<IProject>) => {
     if (!workspaceSlug || !project) return;
     return updateProject(workspaceSlug.toString(), project.id, payload)
-      .then(() =>
+      .then(() => {
         setToast({
           type: TOAST_TYPE.SUCCESS,
           title: t("toast.success"),
           message: t("project_settings.general.toast.success"),
-        })
-      )
-      .catch((err) => {
-        try {
-          // Handle the new error format where codes are nested in arrays under field names
-          const errorData = err ?? {};
-
-          const nameError = errorData.name?.includes("PROJECT_NAME_ALREADY_EXIST");
-          const identifierError = errorData?.identifier?.includes("PROJECT_IDENTIFIER_ALREADY_EXIST");
-          const nameSpecialCharError = errorData?.name?.includes("PROJECT_NAME_CANNOT_CONTAIN_SPECIAL_CHARACTERS");
-
-          if (nameError || identifierError || nameSpecialCharError) {
-            if (nameError) {
-              setToast({
-                type: TOAST_TYPE.ERROR,
-                title: t("toast.error"),
-                message: t("project_name_already_taken"),
-              });
-            }
-
-            if (identifierError) {
-              setToast({
-                type: TOAST_TYPE.ERROR,
-                title: t("toast.error"),
-                message: t("project_identifier_already_taken"),
-              });
-            }
-
-            if (nameSpecialCharError) {
-              setToast({
-                type: TOAST_TYPE.ERROR,
-                title: t("toast.error"),
-                message: t("project_name_cannot_contain_special_characters"),
-              });
-            }
-          } else {
-            setToast({
-              type: TOAST_TYPE.ERROR,
-              title: t("toast.error"),
-              message: t("something_went_wrong"),
-            });
-          }
-        } catch (error) {
-          // Fallback error handling if the error processing fails
-          console.error("Error processing API error:", error);
-          setToast({
-            type: TOAST_TYPE.ERROR,
-            title: t("toast.error"),
-            message: t("something_went_wrong"),
-          });
-        }
+        });
+        return true;
+      })
+      .catch((error) => {
+        if (error?.identifier?.includes?.("PROJECT_IDENTIFIER_ALREADY_EXIST"))
+          setError("identifier", { message: t("project_identifier_already_taken") }, { shouldFocus: true });
+        else setToast({ type: TOAST_TYPE.ERROR, title: t("toast.error"), message: t("something_went_wrong") });
       });
   };
 
@@ -159,15 +117,19 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
       project.identifier !== formData.identifier &&
       (await projectService.checkProjectIdentifierAvailability(workspaceSlug, payload.identifier ?? "")).exists;
     if (identifierTaken) setError("identifier", { message: t("common.identifier_already_exists") });
-    else await handleUpdateChange(payload);
+    else {
+      const saved = await handleUpdateChange(payload);
+      // What is on screen is what is saved now, so there is nothing left to save.
+      if (saved) reset(formData);
+    }
     setTimeout(() => {
       setIsLoading(false);
     }, 300);
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <div className="flex w-full items-center gap-3">
+    <form onSubmit={handleSubmit(onSubmit)} className={SETTINGS_CARD}>
+      <div className="flex w-full items-center gap-3 p-4">
         <Controller
           control={control}
           name="logo_props"
@@ -207,7 +169,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
         <div className="flex flex-col gap-1 truncate">
           <span className="truncate text-16 font-semibold text-primary">{watch("name")}</span>
           <span className="flex items-center gap-2 text-13 text-secondary">
-            <span>{watch("identifier")} ·</span>
+            <span>{watch("identifier")}</span>
             <span className="flex items-center gap-1.5">
               {project.network === 0 && <LockIcon className="h-2.5 w-2.5" />}
               {currentNetwork && t(currentNetwork?.i18n_label)}
@@ -215,9 +177,11 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
           </span>
         </div>
       </div>
-      <div className="mt-5 flex flex-col gap-5">
-        <div className="flex flex-col gap-1">
-          <h4 className="text-13">{t("common.project_name")}</h4>
+      <div className="flex flex-col gap-5 p-4">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="name" className="text-13 font-medium text-primary">
+            {t("common.project_name")}
+          </label>
           <Controller
             control={control}
             name="name"
@@ -245,8 +209,10 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
           />
           <span className="text-11 text-danger-primary">{errors?.name?.message}</span>
         </div>
-        <div className="flex flex-col gap-1">
-          <h4 className="text-13">{t("description")}</h4>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="description" className="text-13 font-medium text-primary">
+            {t("description")}
+          </label>
           <Controller
             name="description"
             control={control}
@@ -265,8 +231,10 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
           />
         </div>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <div className="flex flex-col gap-1">
-            <h4 className="text-13">Project ID</h4>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="identifier" className="text-13 font-medium text-primary">
+              Project ID
+            </label>
             <div className="relative">
               <Controller
                 control={control}
@@ -311,8 +279,8 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
               <>{errors?.identifier?.message}</>
             </span>
           </div>
-          <div className="flex flex-col gap-1">
-            <h4 className="text-13">{t("workspace_projects.network.label")}</h4>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-13 font-medium text-primary">{t("workspace_projects.network.label")}</span>
             <Controller
               name="network"
               control={control}
@@ -323,7 +291,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
                     value={value}
                     onChange={onChange}
                     label={
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1.5">
                         {selectedNetwork ? (
                           <>
                             <ProjectNetworkIcon iconKey={selectedNetwork.iconKey} className="h-3.5 w-3.5" />
@@ -356,16 +324,16 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
             />
           </div>
         </div>
-        <div className="flex items-center justify-between py-2">
-          <>
-            <Button variant="primary" size="lg" type="submit" loading={isLoading} disabled={!isAdmin}>
-              {isLoading ? t("updating") : t("common.update_project")}
-            </Button>
-            <span className="text-12 text-tertiary">
-              {t("common.created_on")} {renderFormattedDate(project?.created_at)}
-            </span>
-          </>
-        </div>
+      </div>
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <span className="text-12 text-tertiary">
+          {t("common.created_on")} {renderFormattedDate(project?.created_at)}
+        </span>
+        {isAdmin && (
+          <Button variant="primary" size="lg" type="submit" loading={isLoading} disabled={!isDirty}>
+            {isLoading ? t("updating") : t("save_changes")}
+          </Button>
+        )}
       </div>
     </form>
   );

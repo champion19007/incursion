@@ -16,6 +16,7 @@ import { getValidatedViewFilters, getViewName, orderViews, shouldFilterView } fr
 import { ViewService } from "@/services/view.service";
 // store
 import type { CoreRootStore } from "./root.store";
+import { forgetMissing } from "@/store/forget-missing";
 
 export interface IProjectViewStore {
   //Loaders
@@ -164,9 +165,11 @@ export class ProjectViewStore implements IProjectViewStore {
    */
   fetchViews = async (workspaceSlug: string, projectId: string) => {
     try {
-      this.loader = true;
+      // Only the first time: a refresh must not blank a list that is on screen.
+      this.loader = !this.fetchedMap[projectId];
       await this.viewService.getViews(workspaceSlug, projectId).then((response) => {
         runInAction(() => {
+          forgetMissing(this.viewMap, response, (view) => view.project === projectId);
           response.forEach((view) => {
             set(this.viewMap, [view.id], view);
           });
@@ -246,11 +249,10 @@ export class ProjectViewStore implements IProjectViewStore {
    * @returns
    */
   deleteView = async (workspaceSlug: string, projectId: string, viewId: string): Promise<any> => {
-    await this.viewService.deleteView(workspaceSlug, projectId, viewId).then(() => {
-      runInAction(() => {
-        delete this.viewMap[viewId];
-        if (this.rootStore.favorite.entityMap[viewId]) this.rootStore.favorite.removeFavoriteFromStore(viewId);
-      });
+    await this.viewService.deleteView(workspaceSlug, projectId, viewId);
+    runInAction(() => {
+      delete this.viewMap[viewId];
+      if (this.rootStore.favorite.entityMap[viewId]) this.rootStore.favorite.removeFavoriteFromStore(viewId);
     });
   };
 

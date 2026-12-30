@@ -40,6 +40,14 @@ export function BreadcrumbNavigationSearchDropdown(props: TBreadcrumbNavigationS
   // state
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
+  /** The name opens what it names; only the arrow after it opens the list. */
+  const open = (e: React.SyntheticEvent) => {
+    if (isLast) return;
+    e.preventDefault();
+    e.stopPropagation();
+    handleOnClick?.();
+  };
+
   return (
     <CustomSearchSelect
       onOpen={() => {
@@ -58,14 +66,13 @@ export function BreadcrumbNavigationSearchDropdown(props: TBreadcrumbNavigationS
       customButton={
         <>
           <Tooltip tooltipContent={title} position="bottom">
-            <button
-              onClick={(e) => {
-                if (!isLast) {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleOnClick?.();
-                }
-              }}
+            {/* Not a <button>: it is drawn inside the dropdown's own, and HTML allows no button in a button. */}
+            <span
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the plain tag cannot hold or look like this
+              role="link"
+              tabIndex={isLast ? -1 : 0}
+              onClick={open}
+              onKeyDown={(e) => e.key === "Enter" && open(e)}
               className={cn(
                 "group flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 overflow-hidden rounded-sm rounded-r-none px-1.5 py-1 text-13 font-medium text-tertiary",
                 {
@@ -82,7 +89,7 @@ export function BreadcrumbNavigationSearchDropdown(props: TBreadcrumbNavigationS
                 {icon && <Breadcrumbs.Icon>{icon}</Breadcrumbs.Icon>}
                 <Breadcrumbs.Label className="min-w-0 flex-1">{title}</Breadcrumbs.Label>
               </div>
-            </button>
+            </span>
           </Tooltip>
           <Breadcrumbs.Separator
             className={cn("rounded-r-sm", {

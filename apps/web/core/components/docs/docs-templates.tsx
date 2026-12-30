@@ -29,10 +29,10 @@ import {
 } from "lucide-react";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { CustomMenu } from "@plane/ui";
+import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { pageTemplates, renderPageTemplate } from "@/helpers/page-templates";
 import type { PageTemplate } from "@/helpers/page-templates";
-import { useProject } from "@/hooks/store/use-project";
-import { docHref, pageService } from "./use-workspace-docs";
+import { docHref, pageService, useNewDocPlaces } from "./use-workspace-docs";
 
 const ICONS: Record<string, ComponentType<{ className?: string }>> = {
   prd: FileText,
@@ -53,8 +53,7 @@ const ICONS: Record<string, ComponentType<{ className?: string }>> = {
 /** Makes a doc, from a template or blank, as standalone ("None") by default or in a chosen collection, and opens it. */
 function useCreateDoc(workspaceSlug: string) {
   const navigate = useNavigate();
-  const { joinedProjectIds, getProjectById } = useProject();
-  const collections = joinedProjectIds.map((id) => getProjectById(id)).filter((project) => project?.page_view);
+  const { canWrite, collections } = useNewDocPlaces();
   const [chosen, setChosen] = useState("");
   const projectId = collections.some((project) => project?.id === chosen) ? chosen : "";
   const [creating, setCreating] = useState<string | null>(null);
@@ -81,7 +80,7 @@ function useCreateDoc(workspaceSlug: string) {
       setCreating(null);
     }
   };
-  return { collections, projectId, setChosen, creating, create };
+  return { canWrite, collections, projectId, setChosen, creating, create };
 }
 
 /** "Create in [None (Standalone) | collection]": where the next new doc goes. */
@@ -171,6 +170,7 @@ export const DocsTemplates = observer(function DocsTemplates({ workspaceSlug }: 
   const card =
     "flex min-h-24 items-start gap-3 rounded-md border border-subtle bg-surface-1 p-4 text-left transition-colors hover:border-strong hover:bg-layer-1 disabled:opacity-60";
 
+  if (!creator.canWrite) return <NotAuthorizedView />;
   return (
     <div className="mx-auto flex h-full w-full max-w-6xl flex-col gap-5 overflow-y-auto px-6 py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">

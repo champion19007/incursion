@@ -15,6 +15,7 @@ import { buildTree } from "@plane/utils";
 import { IssueLabelService } from "@/services/issue";
 // store
 import type { CoreRootStore } from "./root.store";
+import { forgetMissing } from "@/store/forget-missing";
 
 export interface ILabelStore {
   //Loaders
@@ -163,6 +164,7 @@ export class LabelStore implements ILabelStore {
   fetchProjectLabels = async (workspaceSlug: string, projectId: string) =>
     await this.issueLabelService.getProjectLabels(workspaceSlug, projectId).then((response) => {
       runInAction(() => {
+        forgetMissing(this.labelMap, response, (label) => label.project_id === projectId);
         response.forEach((label) => {
           set(this.labelMap, [label.id], label);
         });
@@ -300,10 +302,9 @@ export class LabelStore implements ILabelStore {
    */
   deleteLabel = async (workspaceSlug: string, projectId: string, labelId: string) => {
     if (!this.labelMap[labelId]) return;
-    await this.issueLabelService.deleteIssueLabel(workspaceSlug, projectId, labelId).then(() => {
-      runInAction(() => {
-        delete this.labelMap[labelId];
-      });
+    await this.issueLabelService.deleteIssueLabel(workspaceSlug, projectId, labelId);
+    runInAction(() => {
+      delete this.labelMap[labelId];
     });
   };
 }

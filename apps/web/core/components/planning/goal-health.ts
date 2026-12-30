@@ -5,15 +5,6 @@ import type { ProjectGoal } from "@/services/planning.service";
 
 export type TGoalHealth = "achieved" | "overdue" | "at_risk" | "on_track" | "no_date" | "archived";
 
-export const GOAL_HEALTH_LABEL: Record<TGoalHealth, string> = {
-  achieved: "Achieved",
-  overdue: "Overdue",
-  at_risk: "At risk",
-  on_track: "On track",
-  no_date: "No target date",
-  archived: "Archived",
-};
-
 const DAY = 86_400_000;
 
 /** Days from `today` to a "YYYY-MM-DD" date (negative once it has passed). */

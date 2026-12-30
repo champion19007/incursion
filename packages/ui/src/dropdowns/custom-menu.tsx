@@ -24,6 +24,7 @@ import type {
   ICustomSubMenuTriggerProps,
   ICustomSubMenuContentProps,
 } from "./helper";
+import { ON_SCREEN } from "./on-screen";
 
 interface PortalProps {
   children: React.ReactNode;
@@ -35,6 +36,7 @@ function Portal({ children, container, asChild = false }: PortalProps) {
   const [mounted, setMounted] = React.useState(false);
 
   React.useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- a portal needs the page to be there first
     setMounted(true);
     return () => setMounted(false);
   }, []);
@@ -60,7 +62,8 @@ const MenuContext = React.createContext<{
 
 function CustomMenu(props: ICustomMenuDropdownProps) {
   const {
-    ariaLabel,
+    // Only the dots are drawn, so a menu that gives no name still gets one.
+    ariaLabel = props.ellipsis || props.verticalEllipsis ? "More actions" : undefined,
     buttonClassName = "",
     customButtonClassName = "",
     customButtonTabIndex = 0,
@@ -95,6 +98,7 @@ function CustomMenu(props: ICustomMenuDropdownProps) {
 
   const { styles, attributes } = usePopper(referenceElement, popperElement, {
     placement: placement ?? "auto",
+    modifiers: ON_SCREEN,
   });
 
   const closeAllSubmenus = React.useCallback(() => {

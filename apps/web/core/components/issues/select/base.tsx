@@ -23,6 +23,7 @@ import { cn } from "@plane/utils";
 import { IssueLabelsList } from "@/components/ui/labels-list";
 // hooks
 import { useDropdownKeyDown } from "@/hooks/use-dropdown-key-down";
+import { ON_SCREEN } from "@plane/ui";
 
 export type TWorkItemLabelSelectBaseProps = {
   buttonClassName?: string;
@@ -72,6 +73,7 @@ export const WorkItemLabelSelectBase = observer(function WorkItemLabelSelectBase
   // popper-js init
   const { styles, attributes } = usePopper(referenceElement, popperElement, {
     placement: placement ?? "bottom-start",
+    modifiers: ON_SCREEN,
   });
   // derived values
   const labelsList = labelIds.map((labelId) => getLabelById(labelId)).filter((l) => !!l);

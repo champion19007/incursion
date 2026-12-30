@@ -25,6 +25,7 @@ export const PowerKModalFooter = observer(function PowerKModalFooter(props: Prop
       <div className="flex items-center gap-2">
         <span className="text-11 text-tertiary">{t("power_k.footer.workspace_level")}</span>
         <ToggleSwitch
+          label={t("power_k.footer.workspace_level")}
           value={isWorkspaceLevel}
           onChange={() => onWorkspaceLevelChange(!isWorkspaceLevel)}
           disabled={!projectId}

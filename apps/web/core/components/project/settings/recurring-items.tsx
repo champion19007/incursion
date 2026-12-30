@@ -6,14 +6,18 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { CalendarClock, Repeat, Trash2 } from "lucide-react";
+import { CalendarClock, Trash2 } from "lucide-react";
 import useSWR from "swr";
 import { API_BASE_URL } from "@plane/constants";
 import { Button } from "@plane/propel/button";
+import { PriorityIcon } from "@plane/propel/icons";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { CustomSelect } from "@plane/ui";
+import { renderFormattedDate } from "@plane/utils";
+import { askFirst } from "@/components/common/confirm";
 import { SettingsHeading } from "@/components/settings/heading";
 import { SettingsLoading } from "@/components/settings/loading";
+import { SETTINGS_CARD } from "@/components/settings/section";
 import { APIService } from "@/services/api.service";
 
 class RecurringItemsService extends APIService {
@@ -146,9 +150,15 @@ export const ProjectRecurringItems = observer(function ProjectRecurringItems(pro
     }
   };
 
-  const remove = async (id: string) => {
+  const remove = async (item: TRecurringItem) => {
+    const yes = await askFirst({
+      title: "Delete recurring work item",
+      content: `Stop creating "${item.name}"? Work items it already created stay.`,
+      action: "Delete",
+    });
+    if (!yes) return;
     try {
-      await recurringItemsService.deleteItem(`${base}/${encodeURIComponent(id)}`);
+      await recurringItemsService.deleteItem(`${base}/${encodeURIComponent(item.id)}`);
       await list.mutate();
     } catch (error) {
       setToast({
@@ -185,14 +195,22 @@ export const ProjectRecurringItems = observer(function ProjectRecurringItems(pro
         <CustomSelect
           value={priority}
           onChange={(val: TPriority) => setPriority(val)}
-          label={`Priority: ${priority}`}
+          label={
+            <span className="flex items-center gap-1.5 capitalize">
+              <PriorityIcon priority={priority} size={14} />
+              {priority === "none" ? "No priority" : priority}
+            </span>
+          }
           input
           buttonClassName="h-9 gap-2 rounded-lg border-subtle bg-surface-1 px-3 py-0 text-13 font-normal text-primary"
           optionsClassName="min-w-40 text-13"
         >
           {PRIORITIES.map((p) => (
             <CustomSelect.Option key={p} value={p} className="text-13">
-              Priority: {p}
+              <span className="flex items-center gap-1.5 capitalize">
+                <PriorityIcon priority={p} size={14} />
+                {p === "none" ? "No priority" : p}
+              </span>
             </CustomSelect.Option>
           ))}
         </CustomSelect>
@@ -206,18 +224,20 @@ export const ProjectRecurringItems = observer(function ProjectRecurringItems(pro
       ) : list.error ? (
         <SettingsLoading error={list.error} onRetry={list.mutate} />
       ) : items.length === 0 ? (
-        <p className="text-13 text-secondary">No recurring work items yet.</p>
+        <p className={`${SETTINGS_CARD} px-4 py-6 text-center text-13 text-secondary`}>
+          No recurring work items yet. Type a day and a title above to schedule the first one.
+        </p>
       ) : (
-        <div className="divide-y divide-subtle rounded-xl border border-subtle bg-layer-2">
+        <div className={SETTINGS_CARD}>
           {items.map((item) => (
             <div key={item.id} className="flex flex-col justify-between gap-3 px-4 py-3 sm:flex-row sm:items-center">
               <div className="flex min-w-0 items-center gap-2.5">
-                <Repeat className="size-4 shrink-0 text-tertiary" aria-hidden="true" />
+                <PriorityIcon priority={item.priority} size={14} className="shrink-0" />
                 <div className="min-w-0">
                   <div className="truncate text-13 font-medium text-primary">{item.name}</div>
                   <div className="mt-1 text-13 text-secondary">
-                    {describeSchedule(item)} · {item.priority} · Next run{" "}
-                    {new Date(item.next_run_at * 1000).toISOString().slice(0, 10)} UTC
+                    {describeSchedule(item)} ·{" "}
+                    {item.enabled ? `Next on ${renderFormattedDate(new Date(item.next_run_at * 1000))}` : "Paused"}
                   </div>
                 </div>
               </div>
@@ -227,7 +247,7 @@ export const ProjectRecurringItems = observer(function ProjectRecurringItems(pro
                 </Button>
                 <button
                   type="button"
-                  onClick={() => void remove(item.id)}
+                  onClick={() => void remove(item)}
                   aria-label={`Delete ${item.name}`}
                   className="grid size-8 place-items-center rounded-md text-tertiary transition-colors hover:bg-layer-1 hover:text-danger-primary"
                 >

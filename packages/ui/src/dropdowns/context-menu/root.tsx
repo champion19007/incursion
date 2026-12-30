@@ -4,12 +4,10 @@
  * See the LICENSE file for details.
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 // hooks
 import { usePlatformOS } from "../../hooks/use-platform-os";
-// helpers
-import { cn } from "../../utils";
 // components
 import { ContextMenuItem } from "./item";
 
@@ -38,6 +36,7 @@ export function Portal({ children, container }: PortalProps) {
   const [mounted, setMounted] = React.useState(false);
 
   React.useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- a portal needs the page to be there first
     setMounted(true);
     return () => setMounted(false);
   }, []);
@@ -63,21 +62,21 @@ type ContextMenuProps = {
   portalContainer?: Element | null;
 };
 
-function ContextMenuWithoutPortal(props: ContextMenuProps) {
-  const { parentRef, items, portalContainer } = props;
-  // states
-  const [isOpen, setIsOpen] = useState(false);
-  const [position, setPosition] = useState({
-    x: 0,
-    y: 0,
-  });
+type OpenMenuProps = Omit<ContextMenuProps, "parentRef"> & {
+  /** Where the pointer was. */
+  point: { x: number; y: number };
+  onClose: () => void;
+};
+
+/** The menu itself; it only exists while it is open, as every row of a list has one. */
+function OpenMenu({ items, portalContainer, point, onClose }: OpenMenuProps) {
+  const [position, setPosition] = useState(point);
   const [activeItemIndex, setActiveItemIndex] = useState<number>(0);
   // refs
   const contextMenuRef = useRef<HTMLDivElement>(null);
   const submenuClosersRef = useRef<Set<() => void>>(new Set());
   // derived values
   const renderedItems = items.filter((item) => item.shouldRender !== false);
-  const { isMobile } = usePlatformOS();
 
   const closeAllSubmenus = React.useCallback(() => {
     submenuClosersRef.current.forEach((closeSubmenu) => closeSubmenu());
@@ -90,60 +89,20 @@ function ContextMenuWithoutPortal(props: ContextMenuProps) {
     };
   }, []);
 
-  const handleClose = () => {
-    closeAllSubmenus();
-    setIsOpen(false);
-    setActiveItemIndex(0);
-  };
+  // Open towards the side of the pointer that has room.
+  useLayoutEffect(() => {
+    const menu = contextMenuRef.current;
+    if (!menu) return;
+    setPosition({
+      x: point.x + menu.clientWidth > window.innerWidth ? point.x - menu.clientWidth : point.x,
+      y: point.y + menu.clientHeight > window.innerHeight ? Math.max(0, point.y - menu.clientHeight) : point.y,
+    });
+  }, [point]);
 
-  // calculate position of context menu
-  useEffect(() => {
-    const parentElement = parentRef.current;
-    const contextMenu = contextMenuRef.current;
-    if (!parentElement || !contextMenu) return;
-
-    const handleContextMenu = (e: MouseEvent) => {
-      if (isMobile) return;
-
-      e.preventDefault();
-      e.stopPropagation();
-
-      const contextMenuWidth = contextMenu.clientWidth;
-      const contextMenuHeight = contextMenu.clientHeight;
-
-      const clickX = e?.pageX || 0;
-      const clickY = e?.pageY || 0;
-
-      // check if there's enough space at the bottom, otherwise show at the top
-      let top = clickY;
-      if (clickY + contextMenuHeight > window.innerHeight) top = clickY - contextMenuHeight;
-
-      // check if there's enough space on the right, otherwise show on the left
-      let left = clickX;
-      if (clickX + contextMenuWidth > window.innerWidth) left = clickX - contextMenuWidth;
-
-      setPosition({ x: left, y: top });
-      setIsOpen(true);
-    };
-
-    const hideContextMenu = (e: KeyboardEvent) => {
-      if (isOpen && e.key === "Escape") handleClose();
-    };
-
-    parentElement.addEventListener("contextmenu", handleContextMenu);
-    window.addEventListener("keydown", hideContextMenu);
-
-    return () => {
-      parentElement.removeEventListener("contextmenu", handleContextMenu);
-      window.removeEventListener("keydown", hideContextMenu);
-    };
-  }, [contextMenuRef, isMobile, isOpen, parentRef, setIsOpen, setPosition]);
-
-  // handle keyboard navigation
+  // keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen) return;
-
+      if (e.key === "Escape") onClose();
       if (e.key === "ArrowDown") {
         e.preventDefault();
         setActiveItemIndex((prev) => (prev + 1) % renderedItems.length);
@@ -155,61 +114,32 @@ function ContextMenuWithoutPortal(props: ContextMenuProps) {
       if (e.key === "Enter") {
         e.preventDefault();
         const item = renderedItems[activeItemIndex];
-        if (!item.disabled) {
-          renderedItems[activeItemIndex].action();
-          if (item.closeOnClick !== false) handleClose();
+        if (item && !item.disabled) {
+          item.action();
+          if (item.closeOnClick !== false) onClose();
         }
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeItemIndex, onClose, renderedItems]);
 
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [activeItemIndex, isOpen, renderedItems, setIsOpen]);
-
-  // Custom handler for nested menu portal clicks
-  React.useEffect(() => {
+  // A press outside the menu and its submenus closes it.
+  useEffect(() => {
     const handleDocumentClick = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
-
-      // Check if the click is on a nested menu element
-      const isNestedMenuClick = target.closest('[data-context-submenu="true"]');
-      const isMainMenuClick = contextMenuRef.current?.contains(target);
-
-      // Also check if the target itself has the data attribute
-      const isNestedMenuElement = target.hasAttribute("data-context-submenu");
-
-      // If it's a nested menu click, main menu click, or nested menu element, don't close
-      if (isNestedMenuClick || isMainMenuClick || isNestedMenuElement) {
-        return;
-      }
-
-      // If menu is open and it's an outside click, close it
-      if (isOpen) {
-        handleClose();
-      }
+      if (target.closest('[data-context-submenu="true"]') || contextMenuRef.current?.contains(target)) return;
+      onClose();
     };
 
-    if (isOpen) {
-      // Use capture phase to ensure we handle the event before other handlers
-      document.addEventListener("mousedown", handleDocumentClick, true);
-      return () => {
-        document.removeEventListener("mousedown", handleDocumentClick, true);
-      };
-    }
-  }, [isOpen, handleClose]);
+    // The capture phase, to hear of it before other handlers do.
+    document.addEventListener("mousedown", handleDocumentClick, true);
+    return () => document.removeEventListener("mousedown", handleDocumentClick, true);
+  }, [onClose]);
 
   return (
-    <div
-      className={cn(
-        "pointer-events-none fixed top-0 left-0 z-30 h-screen w-screen cursor-default opacity-0 transition-opacity",
-        {
-          "pointer-events-auto opacity-100": isOpen,
-        }
-      )}
-    >
+    <div className="fixed top-0 left-0 z-30 h-screen w-screen cursor-default">
       <div
         ref={contextMenuRef}
         className="vertical-scrollbar fixed scrollbar-sm max-h-72 min-w-[12rem] overflow-y-scroll rounded-md border-[0.5px] border-subtle-1 bg-surface-1 px-2 py-2.5"
@@ -219,12 +149,13 @@ function ContextMenuWithoutPortal(props: ContextMenuProps) {
         }}
         data-context-menu="true"
       >
+        {/* oxlint-disable-next-line react/jsx-no-constructed-context-values -- it only exists while the menu is open */}
         <ContextMenuContext.Provider value={{ closeAllSubmenus, registerSubmenu, portalContainer }}>
           {renderedItems.map((item, index) => (
             <ContextMenuItem
               key={item.key}
               handleActiveItem={() => setActiveItemIndex(index)}
-              handleClose={handleClose}
+              handleClose={onClose}
               isActive={index === activeItemIndex}
               item={item}
             />
@@ -233,6 +164,29 @@ function ContextMenuWithoutPortal(props: ContextMenuProps) {
       </div>
     </div>
   );
+}
+
+/** Opens the menu when the parent is right-clicked. */
+function ContextMenuWithoutPortal({ parentRef, ...menu }: ContextMenuProps) {
+  const [point, setPoint] = useState<OpenMenuProps["point"] | null>(null);
+  const { isMobile } = usePlatformOS();
+  const close = React.useCallback(() => setPoint(null), []);
+
+  useEffect(() => {
+    const parentElement = parentRef.current;
+    if (!parentElement || isMobile) return;
+
+    const handleContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setPoint({ x: e.pageX, y: e.pageY });
+    };
+
+    parentElement.addEventListener("contextmenu", handleContextMenu);
+    return () => parentElement.removeEventListener("contextmenu", handleContextMenu);
+  }, [isMobile, parentRef]);
+
+  return point && <OpenMenu {...menu} point={point} onClose={close} />;
 }
 
 export function ContextMenu(props: ContextMenuProps) {

@@ -17,6 +17,7 @@ import { ModuleArchiveService } from "@/services/module_archive.service";
 import { ProjectService } from "@/services/project";
 // store
 import type { CoreRootStore } from "./root.store";
+import { forgetMissing } from "@/store/forget-missing";
 
 export interface IModuleStore {
   //Loaders
@@ -281,9 +282,11 @@ export class ModulesStore implements IModuleStore {
    */
   fetchModules = async (workspaceSlug: string, projectId: string) => {
     try {
-      this.loader = true;
+      // Only the first time: a refresh must not blank a list that is on screen.
+      this.loader = !this.fetchedMap[projectId];
       await this.moduleService.getModules(workspaceSlug, projectId).then((response) => {
         runInAction(() => {
+          forgetMissing(this.moduleMap, response, (module) => module.project_id === projectId && !module.archived_at);
           response.forEach((module) => {
             set(this.moduleMap, [module.id], { ...this.moduleMap[module.id], ...module });
           });
@@ -306,7 +309,8 @@ export class ModulesStore implements IModuleStore {
    */
   fetchModulesSlim = async (workspaceSlug: string, projectId: string) => {
     try {
-      this.loader = true;
+      // Only the first time: a refresh must not blank a list that is on screen.
+      this.loader = !this.fetchedMap[projectId];
       await this.moduleService.getWorkspaceModules(workspaceSlug).then((response) => {
         const projectModules = response.filter((module) => module.project_id === projectId);
         runInAction(() => {

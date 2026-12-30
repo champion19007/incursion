@@ -198,7 +198,11 @@ export function ExistingIssuesListModal(props: Props) {
                   isWorkspaceLevel ? "text-primary" : "text-secondary"
                 }`}
               >
-                <ToggleSwitch value={isWorkspaceLevel} onChange={() => setIsWorkspaceLevel((prevData) => !prevData)} />
+                <ToggleSwitch
+                  label={t("common.workspace_level")}
+                  value={isWorkspaceLevel}
+                  onChange={() => setIsWorkspaceLevel((prevData) => !prevData)}
+                />
                 <button
                   type="button"
                   onClick={() => setIsWorkspaceLevel((prevData) => !prevData)}

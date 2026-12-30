@@ -106,7 +106,6 @@
       "workspace_invites": "Invitaciones del espacio de trabajo"
     },
     "miscellaneous_actions": {
-      "toggle_app_sidebar": "Alternar barra lateral de la aplicación",
       "copy_current_page_url": "Copiar URL de la página actual",
       "copy_current_page_url_toast_success": "URL de la página actual copiada al portapapeles.",
       "copy_current_page_url_toast_error": "Ocurrió un error al copiar la URL de la página actual al portapapeles.",

@@ -19,6 +19,7 @@ import type { ICycleIssuesFilter } from "@/store/issue/cycle";
 import type { IModuleIssuesFilter } from "@/store/issue/module";
 import type { IProjectIssuesFilter } from "@/store/issue/project";
 import type { IProjectViewIssuesFilter } from "@/store/issue/project-views";
+import { ON_SCREEN } from "@plane/ui";
 // helpers
 
 interface Props {
@@ -36,14 +37,7 @@ export const CalendarMonthsDropdown = observer(function CalendarMonthsDropdown(p
 
   const { styles, attributes } = usePopper(referenceElement, popperElement, {
     placement: "auto",
-    modifiers: [
-      {
-        name: "preventOverflow",
-        options: {
-          padding: 12,
-        },
-      },
-    ],
+    modifiers: ON_SCREEN,
   });
 
   const { activeMonthDate } = issueCalendarView.calendarFilters;
@@ -112,6 +106,7 @@ export const CalendarMonthsDropdown = observer(function CalendarMonthsDropdown(p
             <div className="flex items-center justify-between gap-2 pb-3">
               <button
                 type="button"
+                aria-label="Previous year"
                 className="grid place-items-center"
                 onClick={() => {
                   const previousYear = new Date(activeMonthDate.getFullYear() - 1, activeMonthDate.getMonth(), 1);
@@ -123,6 +118,7 @@ export const CalendarMonthsDropdown = observer(function CalendarMonthsDropdown(p
               <span className="text-11">{activeMonthDate.getFullYear()}</span>
               <button
                 type="button"
+                aria-label="Next year"
                 className="grid place-items-center"
                 onClick={() => {
                   const nextYear = new Date(activeMonthDate.getFullYear() + 1, activeMonthDate.getMonth(), 1);

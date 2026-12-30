@@ -310,6 +310,8 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
                     {subIssuesCount > 0 && !isEpic && (
                       <button
                         type="button"
+                        aria-label="Sub-items"
+                        aria-expanded={isExpanded}
                         className="grid size-4 place-items-center rounded-xs text-placeholder hover:text-tertiary"
                         onClick={handleToggleExpand}
                       >

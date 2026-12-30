@@ -8,12 +8,14 @@ import { useState } from "react";
 import Link from "next/link";
 import useSWR, { useSWRConfig } from "swr";
 import { UserRound } from "lucide-react";
+import { Button } from "@plane/propel/button";
 import { setToast, TOAST_TYPE } from "@plane/propel/toast";
 import { Avatar, Loader } from "@plane/ui";
 import { calculateTimeAgoShort, cn } from "@plane/utils";
 import { BrandLogo } from "@/components/common/brand-logo";
+import { AgileHeading, EmptyState, LoadFailed, PageTabs, agileButton, agileInput } from "@/components/agile/primitives";
+import { ToolbarSelect, toolbarButton } from "@/components/common/labelled-control";
 import { ConnectDialog } from "@/components/integrations/connect-dialog";
-import { planningButton, planningInput } from "@/components/planning/styles";
 import { ConnectFirst } from "./connect-first";
 import { ReviewDetail } from "./review-detail";
 import { CHECKS, DiffSize, getJson, HostLogos, StageIcon, VERDICTS } from "./review-marks";
@@ -80,13 +82,13 @@ function UsernameForm({
             autoComplete="off"
             aria-label={`Your ${HOSTS[host].name} username`}
             placeholder={`${HOSTS[host].name} username`}
-            className={planningInput}
+            className={agileInput}
           />
         </label>
       ))}
-      <button type="submit" disabled={busy} className={planningButton}>
-        {busy ? "Saving…" : "Save"}
-      </button>
+      <Button type="submit" variant="secondary" size="xl" loading={busy}>
+        Save
+      </Button>
     </form>
   );
 }
@@ -202,14 +204,22 @@ function Lane({ lane, usernames, workspaceSlug }: { lane: TLane; usernames: TUse
   );
 }
 
-const EMPTY: Record<TScope, string> = {
-  all: "No pull requests yet. Each one shows up the next time something happens on it: opened, updated, reviewed or merged.",
-  turn: "Nothing needs you right now.",
-  mine: "You have no pull requests here yet.",
+const EMPTY: Record<TScope, { title: string; text: string }> = {
+  all: {
+    title: "No pull requests yet",
+    text: "Each one shows up the next time something happens on it: opened, updated, reviewed or merged.",
+  },
+  turn: {
+    title: "Nothing needs you right now",
+    text: "A pull request that waits for your review or your fix shows here.",
+  },
+  mine: {
+    title: "You have no pull requests here yet",
+    text: "The next one you open in a connected repository shows here.",
+  },
 };
 
-const PANEL =
-  "flex h-full w-full flex-col overflow-hidden rounded-xl border border-subtle bg-surface-1 max-md:rounded-none max-md:border-0";
+const PANEL = "flex h-full w-full flex-col overflow-hidden bg-surface-1";
 
 type TPage = { workspaceSlug: string; reviewId: string | undefined };
 
@@ -225,10 +235,7 @@ function Reviews({ workspaceSlug, reviewId, onConnect }: TPage & { onConnect: (h
   if (error && !data)
     return (
       <div className={cn(PANEL, "items-center justify-center p-6 text-center")}>
-        <p className="text-14 text-secondary">Reviews could not be loaded. Check your connection.</p>
-        <button type="button" className={cn(planningButton, "mt-4")} onClick={() => void mutate()}>
-          Try again
-        </button>
+        <LoadFailed message="Reviews could not be loaded." onRetry={() => void mutate()} />
       </div>
     );
   if (data?.connected.length === 0)
@@ -265,7 +272,7 @@ function Reviews({ workspaceSlug, reviewId, onConnect }: TPage & { onConnect: (h
     return (
       <div className={cn(PANEL, "items-center justify-center p-6 text-center")}>
         <p className="text-14 text-secondary">This pull request is no longer here.</p>
-        <Link href={`/${workspaceSlug}/reviews/`} className={cn(planningButton, "mt-4")}>
+        <Link href={`/${workspaceSlug}/reviews/`} className={cn(agileButton, "mt-4")}>
           All reviews
         </Link>
       </div>
@@ -301,66 +308,41 @@ function Reviews({ workspaceSlug, reviewId, onConnect }: TPage & { onConnect: (h
 
   return (
     <div className={PANEL}>
-      <header className="shrink-0 px-6 pt-5 pb-4 max-md:px-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-20 font-semibold text-primary">Reviews</h1>
-            <p className="mt-1 text-13 text-secondary">Every pull request, and what each one is waiting for.</p>
-          </div>
-          {data && (
-            <div className="flex min-w-0 items-center gap-2">
-              {repositories.length > 1 && (
-                <select
-                  aria-label="Repository"
-                  value={repository}
-                  onChange={(event) => setRepository(event.target.value)}
-                  className={cn(planningButton, "max-w-44 min-w-0 truncate font-medium")}
-                >
-                  <option value="">All repositories</option>
-                  {repositories.map((name) => (
-                    <option key={name}>{name}</option>
-                  ))}
-                </select>
-              )}
-              <button
-                type="button"
-                aria-expanded={asksName}
-                onClick={() => setIsEditing(!isEditing)}
-                className={cn(planningButton, "flex max-w-52 min-w-0 items-center gap-1.5 font-medium")}
-              >
-                <UserRound className="size-3.5 shrink-0 text-tertiary" aria-hidden />
-                <span className="truncate">{names.join(", ") || "Add your username"}</span>
-              </button>
-            </div>
+      <div className="shrink-0 px-page-x pt-4">
+        <AgileHeading title="Reviews" description="Every pull request, and what each one is waiting for.">
+          {data && repositories.length > 1 && (
+            <ToolbarSelect
+              label="Repository"
+              value={repository}
+              options={[{ value: "", label: "All" }, ...repositories.map((name) => ({ value: name, label: name }))]}
+              onChange={setRepository}
+            />
           )}
-        </div>
-        <fieldset aria-label="Show" className="mt-4 inline-flex gap-1 rounded-lg bg-layer-1 p-1">
-          {SCOPES.map(({ key, label }) => {
-            const count = key === "turn" ? inScope(reviews, key, usernames).length : 0;
-            return (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={scope === key}
-                onClick={() => setScope(key)}
-                className={cn(
-                  "flex h-7 items-center gap-1.5 rounded-md px-3 text-13 font-medium text-secondary hover:text-primary",
-                  scope === key && "bg-surface-1 text-primary shadow-raised-100 dark:bg-layer-3"
-                )}
-              >
-                {label}
-                {count > 0 && (
-                  <span className="min-w-4 rounded-full bg-ember px-1 text-center text-10 leading-4 text-on-accent">
-                    {count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </fieldset>
-      </header>
+          {data && (
+            <button
+              type="button"
+              aria-expanded={asksName}
+              onClick={() => setIsEditing(!isEditing)}
+              className={cn(toolbarButton(), "max-w-52 min-w-0")}
+            >
+              <UserRound className="size-3.5 shrink-0 text-tertiary" aria-hidden />
+              <span className="truncate">{names.join(", ") || "Add your username"}</span>
+            </button>
+          )}
+        </AgileHeading>
+        <PageTabs
+          label="Show"
+          tabs={SCOPES.map(({ key, label }) => ({
+            key,
+            label,
+            count: key === "turn" ? inScope(reviews, key, usernames).length : undefined,
+          }))}
+          value={scope}
+          onChange={setScope}
+        />
+      </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pb-6 max-md:px-4 max-md:pb-24">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-page-x pb-6 max-md:pb-24">
         {asksName && (
           <div className="mb-5 w-full max-w-md shrink-0">
             <UsernameForm hosts={hosts} usernames={usernames} onSave={saveNames} />
@@ -379,9 +361,7 @@ function Reviews({ workspaceSlug, reviewId, onConnect }: TPage & { onConnect: (h
             ))}
           </div>
         ) : (
-          !(asksName && names.length === 0) && (
-            <p className="m-auto max-w-sm py-16 text-center text-14 leading-6 text-secondary">{EMPTY[scope]}</p>
-          )
+          !(asksName && names.length === 0) && <EmptyState title={EMPTY[scope].title}>{EMPTY[scope].text}</EmptyState>
         )}
       </div>
     </div>

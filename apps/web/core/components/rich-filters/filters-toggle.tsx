@@ -78,6 +78,8 @@ export const FiltersToggle = observer(function FiltersToggle<P extends TFilterPr
 
   return (
     <IconButton
+      aria-label="Filters"
+      title="Filters"
       size="lg"
       variant="secondary"
       icon={showFilterRowChangesPill ? FilterAppliedIcon : FilterIcon}

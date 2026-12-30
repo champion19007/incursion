@@ -23,6 +23,7 @@ import {
 import { WorkItemFiltersToggle } from "@/components/work-item-filters/filters-toggle";
 // hooks
 import { useCycle } from "@/hooks/store/use-cycle";
+import { useDetailsPanel } from "@/hooks/use-details-panel";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useProject } from "@/hooks/store/use-project";
 
@@ -31,6 +32,7 @@ export const CycleIssuesMobileHeader = observer(function CycleIssuesMobileHeader
   const { workspaceSlug, projectId, cycleId } = useParams();
   // states
   const [analyticsModal, setAnalyticsModal] = useState(false);
+  const panel = useDetailsPanel("cycle");
   const { t } = useTranslation();
   // store hooks
   const { currentProjectDetails } = useProject();
@@ -125,6 +127,9 @@ export const CycleIssuesMobileHeader = observer(function CycleIssuesMobileHeader
             moduleViewDisabled={!currentProjectDetails?.module_view}
           />
         </FiltersDropdown>
+        <button type="button" onClick={panel.toggle} aria-pressed={panel.isOpen} className={PHONE_CHIP}>
+          Details
+        </button>
         <button type="button" onClick={() => setAnalyticsModal(true)} className={PHONE_CHIP}>
           {t("common.analytics")}
         </button>

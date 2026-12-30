@@ -41,6 +41,10 @@ describe("agile wiki on edge", () => {
     const opened = (await call(context, "GET", `${agile}/wiki/?slug=home`)).data as unknown as { results: TPage[] };
     expect(opened.results[0]).toMatchObject({ name: "Home", html: "<p></p>" });
 
+    // Without an address, a free one is made from the title.
+    const made = async () => (await call(context, "POST", `${agile}/wiki/`, { name: "How we ship!", slug: "" })).data;
+    expect((await made()).slug).toBe("how-we-ship");
+    expect((await made()).slug).toBe("how-we-ship-2");
     await call(context, "PATCH", `${agile}/wiki/`, { id: String(home.data.id), slug: "start" });
     expect(((await call(context, "GET", `${agile}/wiki/?slug=start`)).data as unknown as { count: number }).count).toBe(
       1

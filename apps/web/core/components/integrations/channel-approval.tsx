@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import useSWR, { mutate } from "swr";
 import { planningError } from "@/components/planning/styles";
 import { agileService } from "@/services/agile.service";
+import { agileButton } from "@/components/agile/primitives";
 
 type TOffers = { connect?: { slack?: boolean; discord?: boolean }; slackAppUrl?: string | null };
 
@@ -66,7 +67,7 @@ export function ChannelApproval({
     <div className="space-y-2">
       <button
         type="button"
-        className="qa-button"
+        className={agileButton}
         disabled={status === "saving"}
         onClick={() => {
           asked.current = true;
@@ -81,7 +82,7 @@ export function ChannelApproval({
       </p>
       {status === "connected" && <output className="block text-13">Connected. The next change is posted there.</output>}
       {error && (
-        <p role="alert" className="qa-blocked text-13">
+        <p role="alert" className="text-13 text-danger-primary">
           {error}
         </p>
       )}

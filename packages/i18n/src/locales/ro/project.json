@@ -117,8 +117,7 @@
     "create_module": "Creează Modul",
     "empty_state": {
       "sidebar": {
-        "in_active": "Acest modul nu este încă activ.",
-        "invalid_date": "Dată invalidă. Te rugăm să introduci o dată validă."
+        "in_active": "Acest modul nu este încă activ."
       }
     }
   },

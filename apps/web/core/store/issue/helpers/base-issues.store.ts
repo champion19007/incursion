@@ -59,7 +59,7 @@ export interface IBaseIssuesStore {
   issuePaginationData: TIssuePaginationData; // map of groupId/subgroup and pagination Data of that particular group/subgroup
 
   removeIssue: (workspaceSlug: string, projectId: string, issueId: string) => Promise<void>;
-  beginFetch(loadType: TLoader, shouldClearPaginationOptions: boolean): void;
+  beginFetch(loadType: TLoader, shouldClearPaginationOptions: boolean): AbortSignal;
   clear(shouldClearPaginationOptions?: boolean): void;
   getIssueIds: (groupId?: string, subGroupId?: string) => string[] | undefined;
   issuesSortWithOrderBy(issueIds: string[], key: Partial<TIssueOrderByOptions>): string[];
@@ -1171,9 +1171,10 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
     if (shouldUpdateList) this.updateIssueList(issue, undefined, EIssueGroupedAction.ADD);
   }
 
-  /** Starts a list fetch; a background refresh keeps the lists on screen (see begin-fetch.ts). */
+  /** Starts a list fetch and gives its cancel signal; a background refresh keeps the lists on screen (see begin-fetch.ts). */
   beginFetch(loadType: TLoader, shouldClearPaginationOptions: boolean) {
     beginIssueFetch(this, loadType, shouldClearPaginationOptions);
+    return this.controller.signal;
   }
 
   /**

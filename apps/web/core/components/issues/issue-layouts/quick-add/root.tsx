@@ -21,7 +21,7 @@ import { QuickAddIssueFormRoot } from "./form";
 import { CreateIssueToastActionItems } from "../../create-issue-toast-action-items";
 
 export type TQuickAddIssueForm = {
-  ref: React.RefObject<HTMLFormElement>;
+  formRef: React.RefObject<HTMLFormElement>;
   isOpen: boolean;
   projectDetail: IProject;
   hasError: boolean;
@@ -115,6 +115,7 @@ export const QuickAddIssueRoot = observer(function QuickAddIssueRoot(props: TQui
         success: {
           title: t("common.success"),
           message: () => `${isEpic ? t("epic.create.success") : t("issue.create.success")}`,
+          // oxlint-disable-next-line react/no-unstable-nested-components -- the message calls it as a function
           actionItems: (data) => (
             // TODO: Translate here
             <CreateIssueToastActionItems

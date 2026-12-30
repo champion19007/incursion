@@ -18,11 +18,6 @@ import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { IIssueLabel } from "@plane/types";
 import { Input } from "@plane/ui";
 
-// error codes
-const errorCodes = {
-  LABEL_NAME_ALREADY_EXISTS: "LABEL_NAME_ALREADY_EXISTS",
-};
-
 export type TLabelOperationsCallbacks = {
   createLabel: (data: Partial<IIssueLabel>) => Promise<IIssueLabel>;
   updateLabel: (labelId: string, data: Partial<IIssueLabel>) => Promise<IIssueLabel>;
@@ -69,22 +64,13 @@ export const CreateUpdateLabelInline = observer(
       if (onClose) onClose();
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const getErrorMessage = (error: any, operation: "create" | "update"): string => {
-      const errorData = error ?? {};
-
-      const labelError = errorData.name?.includes(errorCodes.LABEL_NAME_ALREADY_EXISTS);
-      if (labelError) {
-        return t("label.create.already_exists");
-      }
-
-      // Fallback to general error messages
-      if (operation === "create") {
-        return errorData?.detail ?? errorData?.error ?? t("common.something_went_wrong");
-      }
-
-      return errorData?.error ?? t("project_settings.labels.toast.error");
-    };
+    /** Says why the label was not saved. The form keeps what was typed. */
+    const showError = (error: any) =>
+      setToast({
+        type: TOAST_TYPE.ERROR,
+        title: t("toast.error"),
+        message: error?.error ?? t("project_settings.labels.toast.error"),
+      });
 
     const handleLabelCreate: SubmitHandler<IIssueLabel> = async (formData) => {
       if (isSubmitting) return;
@@ -96,12 +82,7 @@ export const CreateUpdateLabelInline = observer(
           return undefined;
         })
         .catch((error) => {
-          const errorMessage = getErrorMessage(error, "create");
-          setToast({
-            title: "Error!",
-            type: TOAST_TYPE.ERROR,
-            message: errorMessage,
-          });
+          showError(error);
           reset(formData);
         });
     };
@@ -116,12 +97,7 @@ export const CreateUpdateLabelInline = observer(
           return undefined;
         })
         .catch((error) => {
-          const errorMessage = getErrorMessage(error, "update");
-          setToast({
-            title: "Oops!",
-            type: TOAST_TYPE.ERROR,
-            message: errorMessage,
-          });
+          showError(error);
           reset(formData);
         });
     };

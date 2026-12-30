@@ -10,8 +10,7 @@ import { useNavigate } from "react-router";
 import { Plus } from "lucide-react";
 import { CustomMenu } from "@plane/ui";
 import { cn } from "@plane/utils";
-import { useProject } from "@/hooks/store/use-project";
-import { docHref, pageService } from "./use-workspace-docs";
+import { docHref, pageService, useNewDocPlaces } from "./use-workspace-docs";
 
 /** "New page": a doc lives in a project (its collection), so the menu asks which one. */
 export const NewDocMenu = observer(function NewDocMenu({
@@ -22,8 +21,7 @@ export const NewDocMenu = observer(function NewDocMenu({
   className?: string;
 }) {
   const navigate = useNavigate();
-  const { joinedProjectIds, getProjectById } = useProject();
-  const projects = joinedProjectIds.map((id) => getProjectById(id)).filter((project) => project?.page_view);
+  const { canWrite, collections } = useNewDocPlaces();
 
   const create = async (projectId: string) => {
     const page = await pageService.create(workspaceSlug, projectId, { name: "", access: 0 });
@@ -32,6 +30,7 @@ export const NewDocMenu = observer(function NewDocMenu({
     void navigate(docHref(workspaceSlug, { id: page.id, project_ids: projectId ? [projectId] : [] }));
   };
 
+  if (!canWrite) return null;
   return (
     <CustomMenu
       placement="bottom-start"
@@ -51,7 +50,7 @@ export const NewDocMenu = observer(function NewDocMenu({
       }
     >
       <CustomMenu.MenuItem onClick={() => void create("")}>Standalone (none)</CustomMenu.MenuItem>
-      {projects.map((project) => (
+      {collections.map((project) => (
         <CustomMenu.MenuItem key={project!.id} onClick={() => void create(project!.id)}>
           In {project!.name}
         </CustomMenu.MenuItem>

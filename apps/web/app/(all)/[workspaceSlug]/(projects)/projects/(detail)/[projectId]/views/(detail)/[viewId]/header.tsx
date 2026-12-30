@@ -153,11 +153,11 @@ export const ProjectViewIssuesHeader = observer(function ProjectViewIssuesHeader
         </Breadcrumbs>
 
         {viewDetails?.access === EViewAccess.PRIVATE ? (
-          <div className="cursor-default text-tertiary">
-            <Tooltip tooltipContent={"Private"}>
+          <Tooltip tooltipContent="Private">
+            <div className="cursor-default text-tertiary">
               <LockIcon className="h-4 w-4" />
-            </Tooltip>
-          </div>
+            </div>
+          </Tooltip>
         ) : (
           <></>
         )}

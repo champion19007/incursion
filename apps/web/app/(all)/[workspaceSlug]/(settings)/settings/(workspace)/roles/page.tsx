@@ -8,10 +8,11 @@ import useSWR from "swr";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { Button } from "@plane/propel/button";
 import { EmptyStateCompact } from "@plane/propel/empty-state";
+import { Checkbox } from "@plane/ui";
+import { agileInput } from "@/components/agile/primitives";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { WorkspacePageHead } from "@/components/core/page-title";
 import { MemberDropdown } from "@/components/dropdowns/member/dropdown";
-import { planningInput } from "@/components/planning/styles";
 import { attempt, usePlan, workspaceApi } from "@/components/pro/plan";
 import { ProOnly } from "@/components/pro/pro-only";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
@@ -27,10 +28,10 @@ type TRole = { id: string; name: string; permissions: string[]; members: string[
 const PERMISSIONS = {
   create_work: "Create work items",
   edit_work: "Edit work items",
-  delete_work: "Delete",
+  delete_work: "Delete work items",
   comment: "Comment",
   vote: "Vote",
-  plan_sprints: "Plan cycles",
+  plan_sprints: "Plan cycles and sprints",
   manage_wiki: "Edit pages",
   view_reports: "See reports",
   export: "Export",
@@ -98,18 +99,22 @@ const WorkspaceRoles = observer(function WorkspaceRoles({ slug }: { slug: string
               maxLength={80}
               value={role.name}
               onChange={(event) => change(role.id, { name: event.target.value })}
-              className={planningInput}
+              className={agileInput}
             />
-            <Button variant="secondary" size="xl" onClick={() => setDraft(roles.filter((one) => one.id !== role.id))}>
+            <Button
+              variant="secondary"
+              size="xl"
+              className="shrink-0"
+              onClick={() => setDraft(roles.filter((one) => one.id !== role.id))}
+            >
               Remove
             </Button>
           </div>
           <p className="text-13 font-medium text-primary">People with this role can</p>
           <div className="grid gap-2 text-13 text-secondary sm:grid-cols-2">
             {Object.entries(PERMISSIONS).map(([permission, label]) => (
-              <label key={permission} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
+              <label key={permission} className="flex cursor-pointer items-center gap-2">
+                <Checkbox
                   checked={role.permissions.includes(permission)}
                   onChange={(event) =>
                     change(role.id, {

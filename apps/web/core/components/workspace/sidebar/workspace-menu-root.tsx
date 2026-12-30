@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { Fragment, useState, useEffect } from "react";
+import { Fragment } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
 // icons
@@ -15,8 +15,6 @@ import { useTranslation } from "@plane/i18n";
 import type { IWorkspace } from "@plane/types";
 import { Loader } from "@plane/ui";
 import { orderWorkspacesList, cn } from "@plane/utils";
-// helpers
-import { AppSidebarItem } from "@/components/sidebar/sidebar-item";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useWorkspace } from "@/hooks/store/use-workspace";
@@ -26,14 +24,9 @@ import { useInstance } from "@/hooks/store/use-instance";
 import { WorkspaceLogo } from "../logo";
 import SidebarDropdownItem from "./dropdown-item";
 
-type WorkspaceMenuRootProps = {
-  variant: "sidebar" | "top-navigation";
-};
-
-export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: WorkspaceMenuRootProps) {
-  const { variant } = props;
+export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot() {
   // store hooks
-  const { toggleSidebar, toggleAnySidebarDropdown } = useAppTheme();
+  const { toggleSidebar } = useAppTheme();
   const { config } = useInstance();
   const { data: currentUser } = useUser();
   const { updateUserProfile } = useUserProfile();
@@ -42,8 +35,6 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
   const isWorkspaceCreationDisabled = config?.is_workspace_creation_disabled ?? false;
   // translation
   const { t } = useTranslation();
-  // local state
-  const [isWorkspaceMenuOpen, setIsWorkspaceMenuOpen] = useState(false);
 
   const handleWorkspaceNavigation = (workspace: IWorkspace) => updateUserProfile({ last_workspace_id: workspace?.id });
 
@@ -55,71 +46,34 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
   const workspacesList = orderWorkspacesList(Object.values(workspaces ?? {}));
   // TODO: fix workspaces list scroll
 
-  // Toggle sidebar dropdown state when either menu is open
-  useEffect(() => {
-    toggleAnySidebarDropdown(isWorkspaceMenuOpen);
-  }, [isWorkspaceMenuOpen, toggleAnySidebarDropdown]);
-
   return (
     <Menu
       as="div"
-      className={cn("relative flex h-full w-fit max-w-48 truncate whitespace-nowrap", {
-        "w-full justify-center text-center": variant === "sidebar",
-        // Fill the slot it is given (capped by max-w-48) so a long name truncates instead of overflowing.
-        "w-full flex-grow justify-stretch truncate text-left": variant === "top-navigation",
-      })}
+      // Fills the slot it is given, up to a limit, so a long name is cut short instead of overflowing.
+      className="relative flex h-full w-full max-w-48 grow justify-stretch truncate text-left whitespace-nowrap"
     >
       {({ open }: { open: boolean }) => {
-        // Update local state directly
-        if (isWorkspaceMenuOpen !== open) {
-          setIsWorkspaceMenuOpen(open);
-        }
-
         return (
           <>
-            {variant === "sidebar" && (
-              <Menu.Button
-                className={cn("flex size-8 w-full items-center justify-center rounded-md", {
-                  "bg-layer-1": open,
-                })}
-              >
-                <AppSidebarItem
-                  variant="button"
-                  item={{
-                    icon: (
-                      <WorkspaceLogo
-                        logo={activeWorkspace?.logo_url}
-                        name={activeWorkspace?.name}
-                        classNames="size-8 rounded-md border border-subtle"
-                      />
-                    ),
-                  }}
+            <Menu.Button
+              className={cn(
+                "group/menu-button flex h-[30px] max-w-full items-center gap-1.5 truncate rounded-lg px-1.5 text-13 font-semibold text-primary hover:bg-layer-transparent-hover focus:outline-none",
+                {
+                  "bg-layer-transparent-hover": open,
+                }
+              )}
+              aria-label={t("aria_labels.projects_sidebar.open_workspace_switcher")}
+            >
+              <div className="flex min-w-0 items-center gap-2 truncate">
+                <WorkspaceLogo
+                  logo={activeWorkspace?.logo_url}
+                  name={activeWorkspace?.name}
+                  classNames="rounded-sm size-5 text-10"
                 />
-              </Menu.Button>
-            )}
-            {variant === "top-navigation" && (
-              <Menu.Button
-                className={cn(
-                  "group/menu-button flex h-[30px] max-w-full items-center gap-1.5 truncate rounded-lg px-1.5 text-13 font-semibold text-primary hover:bg-layer-transparent-hover focus:outline-none",
-                  {
-                    "bg-layer-transparent-hover": open,
-                  }
-                )}
-                aria-label={t("aria_labels.projects_sidebar.open_workspace_switcher")}
-              >
-                <div className="flex min-w-0 items-center gap-2 truncate">
-                  <WorkspaceLogo
-                    logo={activeWorkspace?.logo_url}
-                    name={activeWorkspace?.name}
-                    classNames="rounded-sm size-5 text-10"
-                  />
-                  <h4 className="truncate text-13 font-semibold text-primary">
-                    {activeWorkspace?.name ?? t("loading")}
-                  </h4>
-                </div>
-                <ChevronDown className="size-3.5 flex-shrink-0 text-tertiary" />
-              </Menu.Button>
-            )}
+                <h4 className="truncate text-13 font-semibold text-primary">{activeWorkspace?.name ?? t("loading")}</h4>
+              </div>
+              <ChevronDown className="size-3.5 flex-shrink-0 text-tertiary" />
+            </Menu.Button>
             <Transition
               as={Fragment}
               enter="transition ease-out duration-100"
@@ -130,15 +84,7 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
               leaveTo="transform opacity-0 scale-95"
             >
               <Menu.Items as={Fragment}>
-                <div
-                  className={cn(
-                    "fixed z-21 mt-1 flex w-[19rem] origin-top-left flex-col divide-y divide-subtle rounded-md border-[0.5px] border-strong bg-surface-1 shadow-raised-200 outline-none",
-                    {
-                      "top-11 left-14": variant === "sidebar",
-                      "top-10 left-4": variant === "top-navigation",
-                    }
-                  )}
-                >
+                <div className="fixed top-10 left-4 z-21 mt-1 flex w-[19rem] origin-top-left flex-col divide-y divide-subtle rounded-md border-[0.5px] border-strong bg-surface-1 shadow-raised-200 outline-none">
                   <div className="vertical-scrollbar flex scrollbar-sm max-h-96 flex-col items-start justify-start overflow-x-hidden overflow-y-scroll">
                     <span className="sticky top-0 z-21 h-full w-full flex-shrink-0 truncate rounded-md bg-surface-1 px-4 pt-3 pb-1 text-left text-13 font-medium text-placeholder">
                       {currentUser?.email}

@@ -75,21 +75,15 @@ export const PrevExports = observer(function PrevExports(props: Props) {
 
   return (
     <div>
-      <div className="flex items-center justify-between pb-3">
-        <div className="flex items-center gap-2">
-          <h2 className="text-16 font-semibold text-primary">
-            {t("workspace_settings.settings.exports.previous_exports")}
-          </h2>
-          <Button variant="tertiary" className="shrink-0" onClick={handleRefresh}>
-            <RefreshCw className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`} />
-            {refreshing ? t("refreshing") : t("refresh_status")}
-          </Button>
-        </div>
-        {Array.isArray(exporterServices?.results) && exporterServices.results.length > 0 && (
-          <div className="flex items-center gap-2 text-11">
+      <div className="flex items-center justify-between gap-3 pb-3">
+        <h2 className="min-w-0 flex-1 text-16 font-semibold text-primary">
+          {t("workspace_settings.settings.exports.previous_exports")}
+        </h2>
+        {(exporterServices?.prev_page_results || exporterServices?.next_page_results) && (
+          <div className="flex items-center gap-2">
             <Button
               variant="secondary"
-              size="sm"
+              size="lg"
               disabled={!exporterServices?.prev_page_results}
               onClick={() => exporterServices?.prev_page_results && setCursor(exporterServices?.prev_cursor)}
               prependIcon={<MoveLeft />}
@@ -98,7 +92,7 @@ export const PrevExports = observer(function PrevExports(props: Props) {
             </Button>
             <Button
               variant="secondary"
-              size="sm"
+              size="lg"
               disabled={!exporterServices?.next_page_results}
               onClick={() => exporterServices?.next_page_results && setCursor(exporterServices?.next_cursor)}
               appendIcon={<MoveRight />}
@@ -107,13 +101,22 @@ export const PrevExports = observer(function PrevExports(props: Props) {
             </Button>
           </div>
         )}
+        <Button
+          variant="secondary"
+          size="lg"
+          className="shrink-0"
+          onClick={handleRefresh}
+          prependIcon={<RefreshCw className={refreshing ? "animate-spin" : ""} />}
+        >
+          {refreshing ? t("refreshing") : t("refresh_status")}
+        </Button>
       </div>
       <div className="flex flex-col">
         {!exporterServices ? (
           <ImportExportSettingsLoader />
         ) : Array.isArray(exporterServices.results) && exporterServices.results.length > 0 ? (
           <div>
-            <div className="divide-y divide-subtle-1">
+            <div className={`${SETTINGS_CARD} overflow-x-auto`}>
               <Table
                 columns={columns}
                 data={exporterServices.results}

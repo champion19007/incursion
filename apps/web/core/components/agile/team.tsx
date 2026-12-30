@@ -1,54 +1,95 @@
-/**
- * Copyright (c) 2023-present Plane Software, Inc. and contributors
- * SPDX-License-Identifier: AGPL-3.0-only
- * See the LICENSE file for details.
- */
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026-present Incursion contributors
 
+import { observer } from "mobx-react";
+import { Link } from "react-router";
 import useSWR from "swr";
+import { Avatar } from "@plane/ui";
+import { cn, getFileURL } from "@plane/utils";
+import { useMember } from "@/hooks/store/use-member";
 import { agileService } from "@/services/agile.service";
-import { EmptyState } from "./primitives";
+import type { AgileTeamMember } from "@/services/agile.service";
+import { AgileHeading, AgilePage, EmptyState, ListLoading, LoadFailed } from "./primitives";
 
 const ROLE_NAMES: Record<number, string> = { 20: "Admin", 15: "Member", 5: "Guest" };
 
-/** Taiga's team page: who is in the project, and what each has done here. */
-export function AgileTeam({ workspaceSlug, projectId }: { workspaceSlug: string; projectId: string }) {
+const COLUMNS: { key: keyof AgileTeamMember; label: string; hint: string }[] = [
+  { key: "open", label: "Open", hint: "Assigned to them and not done yet" },
+  { key: "closed", label: "Done", hint: "Assigned to them and finished" },
+  { key: "created", label: "Created", hint: "Work items they added" },
+  { key: "iocaine", label: "Under pressure", hint: "Their work marked “Team under pressure”" },
+  { key: "comments", label: "Comments", hint: "Comments they wrote" },
+];
+
+/** Who is in the project, and how much each has open, done and written here. */
+export const AgileTeam = observer(function AgileTeam({
+  workspaceSlug,
+  projectId,
+}: {
+  workspaceSlug: string;
+  projectId: string;
+}) {
+  const { getUserDetails } = useMember();
   const team = useSWR(["agile-team", workspaceSlug, projectId], () => agileService.team(workspaceSlug, projectId));
-
-  if (team.isLoading) return <p className="py-4 text-12 text-secondary">Loading the team…</p>;
-  if (team.error) return <p className="py-4 text-12 text-danger-primary">Could not load the team.</p>;
-  if (!team.data?.length) return <EmptyState title="No members yet">Add people in the project's settings.</EmptyState>;
-
   return (
-    <div className="overflow-x-auto">
-      <table className="qa-table">
-        <thead className="text-11 text-secondary">
-          <tr>
-            <th className="py-2 pr-4 font-medium">Member</th>
-            <th className="py-2 pr-4 font-medium">Open</th>
-            <th className="py-2 pr-4 font-medium">Closed</th>
-            <th className="py-2 pr-4 font-medium">Created</th>
-            <th className="py-2 pr-4 font-medium" title="Hard or risky work they took on">
-              Iocaine
-            </th>
-            <th className="py-2 pr-4 font-medium">Comments</th>
-          </tr>
-        </thead>
-        <tbody>
-          {team.data.map((member) => (
-            <tr key={member.user_id} className="border-t border-subtle">
-              <td className="py-2 pr-4">
-                <span className="font-medium">{member.display_name || "Unknown"}</span>
-                <span className="ml-2 text-11 text-secondary">{ROLE_NAMES[member.role] ?? ""}</span>
-              </td>
-              <td className="py-2 pr-4">{member.open}</td>
-              <td className="py-2 pr-4">{member.closed}</td>
-              <td className="py-2 pr-4">{member.created}</td>
-              <td className="py-2 pr-4">{member.iocaine}</td>
-              <td className="py-2 pr-4">{member.comments}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <AgilePage>
+      <AgileHeading title="Team" description="Everyone in this project and the work each person has here." />
+      {team.isLoading && <ListLoading />}
+      {team.error && !team.data && <LoadFailed message="Could not load the team." onRetry={() => void team.mutate()} />}
+      {team.data?.length === 0 && (
+        <EmptyState title="No members yet">Add people in the project&apos;s settings, under Members.</EmptyState>
+      )}
+      {!!team.data?.length && (
+        <div className="overflow-x-auto rounded-lg border border-subtle">
+          <table className="w-full min-w-max border-collapse text-13">
+            <thead className="bg-layer-1 text-12 text-secondary">
+              <tr className="border-b border-subtle">
+                <th className="px-4 py-2 text-left font-medium">Member</th>
+                {COLUMNS.map((column) => (
+                  <th key={column.key} title={column.hint} className="px-4 py-2 text-right font-medium">
+                    {column.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {team.data.map((member) => (
+                <tr
+                  key={member.user_id}
+                  className="border-b border-subtle last:border-b-0 hover:bg-layer-transparent-hover"
+                >
+                  <td className="px-4 py-2">
+                    <Link
+                      to={`/${workspaceSlug}/profile/${member.user_id}`}
+                      className="flex w-fit items-center gap-2.5 text-primary hover:underline"
+                    >
+                      <Avatar
+                        name={member.display_name}
+                        src={getFileURL(getUserDetails(member.user_id)?.avatar_url ?? "")}
+                        size={24}
+                        showTooltip={false}
+                      />
+                      <span className="font-medium">{member.display_name || "Unknown"}</span>
+                      <span className="text-12 text-secondary">{ROLE_NAMES[member.role]}</span>
+                    </Link>
+                  </td>
+                  {COLUMNS.map(({ key }) => (
+                    <td
+                      key={key}
+                      className={cn(
+                        "px-4 py-2 text-right tabular-nums",
+                        member[key] === 0 ? "text-tertiary" : "text-primary"
+                      )}
+                    >
+                      {member[key]}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </AgilePage>
   );
-}
+});

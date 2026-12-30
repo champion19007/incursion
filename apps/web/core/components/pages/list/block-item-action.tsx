@@ -40,16 +40,20 @@ export const BlockItemAction = observer(function BlockItemAction(props: Props) {
   return (
     <>
       {/* page details */}
-      <div className="cursor-default">
-        <Tooltip tooltipHeading="Owned by" tooltipContent={ownerDetails?.display_name}>
-          <Avatar src={getFileURL(ownerDetails?.avatar_url ?? "")} name={ownerDetails?.display_name} />
-        </Tooltip>
-      </div>
-      <div className="cursor-default text-tertiary">
-        <Tooltip tooltipContent={access === 0 ? "Public" : "Private"}>
+      <Tooltip tooltipHeading="Owned by" tooltipContent={ownerDetails?.display_name}>
+        <div className="cursor-default">
+          <Avatar
+            src={getFileURL(ownerDetails?.avatar_url ?? "")}
+            name={ownerDetails?.display_name}
+            showTooltip={false}
+          />
+        </div>
+      </Tooltip>
+      <Tooltip tooltipContent={access === 0 ? "Public" : "Private"}>
+        <div className="cursor-default text-tertiary">
           {access === 0 ? <Earth className="h-4 w-4" /> : <LockIcon className="h-4 w-4" />}
-        </Tooltip>
-      </div>
+        </div>
+      </Tooltip>
       {/* vertical divider */}
       <Minus className="-mx-3 h-5 w-5 rotate-90 text-placeholder" strokeWidth={1} />
 

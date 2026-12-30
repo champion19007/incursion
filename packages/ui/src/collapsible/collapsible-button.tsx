@@ -14,7 +14,6 @@ type Props = {
   title: React.ReactNode;
   hideChevron?: boolean;
   indicatorElement?: React.ReactNode;
-  actionItemElement?: React.ReactNode;
   className?: string;
   titleClassName?: string;
   ChevronIcon?: React.FC<ISvgIcons>;
@@ -26,13 +25,12 @@ export function CollapsibleButton(props: Props) {
     title,
     hideChevron = false,
     indicatorElement,
-    actionItemElement,
     className = "",
     titleClassName = "",
     ChevronIcon = DropdownIcon,
   } = props;
   return (
-    <div className={cn("flex h-12 items-center justify-between gap-3 border-b border-subtle px-2.5 py-3", className)}>
+    <div className={cn("flex h-12 items-center px-2.5 py-3", className)}>
       <div className="flex items-center gap-3.5">
         <div className="flex items-center gap-3">
           {!hideChevron && (
@@ -46,7 +44,6 @@ export function CollapsibleButton(props: Props) {
         </div>
         {indicatorElement}
       </div>
-      {actionItemElement && isOpen && actionItemElement}
     </div>
   );
 }

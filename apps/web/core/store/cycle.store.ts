@@ -26,6 +26,7 @@ import { IssueService } from "@/services/issue";
 import { ProjectService } from "@/services/project";
 // store
 import type { CoreRootStore } from "./root.store";
+import { forgetMissing } from "@/store/forget-missing";
 
 export interface ICycleStore {
   // loaders
@@ -404,9 +405,11 @@ export class CycleStore implements ICycleStore {
    */
   fetchAllCycles = async (workspaceSlug: string, projectId: string) => {
     try {
-      this.loader = true;
+      // Only the first time: a refresh must not blank a list that is on screen.
+      this.loader = !this.fetchedMap[projectId];
       await this.cycleService.getCyclesWithParams(workspaceSlug, projectId).then((response) => {
         runInAction(() => {
+          forgetMissing(this.cycleMap, response, (cycle) => cycle.project_id === projectId && !cycle.archived_at);
           response.forEach((cycle) => {
             // Merged, so a list refresh keeps the charts' data loaded separately (fetchActiveCycleAnalytics).
             set(this.cycleMap, [cycle.id], { ...this.cycleMap[cycle.id], ...cycle });

@@ -18,7 +18,8 @@ import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { RootStore } from "@/store/root.store";
 import { showDesktopNotifications } from "./desktop-notifications";
 import { edgeContext, onEdgeEvent } from "./index";
-import { isAwaited, roleRefusal } from "./router";
+import { explained } from "./refusals";
+import { isAwaited } from "./router";
 
 const DEBOUNCE_MS = 150;
 
@@ -141,7 +142,7 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
     quietly(store.user.permission.fetchUserProjectPermissions(slug));
   }
   if (!projectId) return;
-  if (plan.members) quietly(store.memberRoot.project.fetchProjectMembers(slug, projectId));
+  if (plan.members) quietly(store.memberRoot.project.fetchProjectMembers(slug, projectId, true));
   if (plan.estimates) quietly(store.projectEstimate.getProjectEstimates(slug, projectId, "mutation-loader"));
   if (plan.intake) {
     // The list, and the project's pending count beside Intake in the sidebar.
@@ -182,7 +183,7 @@ const reportLateRejection = (rejection: TRejection) => {
   setToast({
     type: TOAST_TYPE.ERROR,
     title: "A change was not saved",
-    message: `${roleRefusal(rejection.code) ?? `The server refused it (${rejection.code}).`} It has been undone.`,
+    message: `${String(explained({ error: rejection.code }).error)} It has been undone.`,
   });
 };
 

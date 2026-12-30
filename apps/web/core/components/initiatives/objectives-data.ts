@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// What the Objectives page (Shortcut's name for initiatives) shows, from
+// What the Objectives page shows, from
 // GET /api/workspaces/:slug/initiatives (apps/edge/src/workspace/workspace-do.ts listInitiatives),
 // with the linked epics' progress from GET /api/workspaces/:slug/epics (Modules are retired).
 
 import type { TEpic } from "@/components/epics/epics-data";
 
-/** An epic as an objective links it: done and total count its stories (Shortcut's Epic Progress). */
+/** An epic as an objective links it: done and total count its stories (its progress). */
 export type TLinkedEpic = {
   id: string;
   name: string;
@@ -66,10 +66,10 @@ export const withEpicProgress = (initiatives: TInitiative[], epics: Map<string, 
     };
   });
 
-/** Shortcut's objective states, in board order. */
+/** The objective states, in board order. */
 export const STATES: { key: TInitiative["status"]; label: string }[] = [
-  { key: "planned", label: "To Do" },
-  { key: "active", label: "In Progress" },
+  { key: "planned", label: "To do" },
+  { key: "active", label: "In progress" },
   { key: "completed", label: "Done" },
 ];
 export const STATE_LABEL = Object.fromEntries(STATES.map((state) => [state.key, state.label])) as Record<
@@ -80,10 +80,10 @@ export const STATE_LABEL = Object.fromEntries(STATES.map((state) => [state.key, 
 /** "none" is an objective nobody has posted an update on yet. */
 export type THealthKey = THealth | "none";
 export const HEALTHS: { key: THealthKey; label: string }[] = [
-  { key: "none", label: "No Health" },
-  { key: "on_track", label: "On Track" },
-  { key: "at_risk", label: "At Risk" },
-  { key: "off_track", label: "Off Track" },
+  { key: "none", label: "No health" },
+  { key: "on_track", label: "On track" },
+  { key: "at_risk", label: "At risk" },
+  { key: "off_track", label: "Off track" },
 ];
 export const HEALTH_LABEL = Object.fromEntries(HEALTHS.map((health) => [health.key, health.label])) as Record<
   THealthKey,
@@ -97,7 +97,7 @@ export const percent = (done: number, total: number) => (total === 0 ? 0 : Math.
 /** How many of an objective's milestones are done. */
 export const milestonesDone = (initiative: TInitiative) => initiative.milestones.filter((m) => m.done === 1).length;
 
-/** The projects (Shortcut's teams) of an objective's epics. */
+/** The projects of an objective's epics. */
 export const teamsOf = (initiative: TInitiative, epics: Map<string, TLinkedEpic>) => [
   ...new Set(initiative.epic_ids.flatMap((id) => epics.get(id)?.project_id ?? [])),
 ];
@@ -111,7 +111,7 @@ export type TObjectiveFilter = {
   owners: string[];
 };
 
-/** Shortcut opens Objectives on the ones still to do or in progress. */
+/** Objectives opens on the ones still to do or in progress. */
 export const DEFAULT_OBJECTIVE_FILTER: TObjectiveFilter = {
   search: "",
   states: ["planned", "active"],

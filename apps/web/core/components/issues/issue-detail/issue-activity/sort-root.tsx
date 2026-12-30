@@ -15,7 +15,8 @@ export type TActivitySortRoot = {
 };
 export const ActivitySortRoot = memo(function ActivitySortRoot(props: TActivitySortRoot) {
   const SortIcon = props.sortOrder === E_SORT_ORDER.ASC ? ArrowUpWideNarrow : ArrowDownWideNarrow;
-  return <IconButton variant="tertiary" icon={SortIcon} onClick={props.toggleSort} />;
+  const label = props.sortOrder === E_SORT_ORDER.ASC ? "Show newest first" : "Show oldest first";
+  return <IconButton variant="tertiary" icon={SortIcon} onClick={props.toggleSort} aria-label={label} title={label} />;
 });
 
 ActivitySortRoot.displayName = "ActivitySortRoot";

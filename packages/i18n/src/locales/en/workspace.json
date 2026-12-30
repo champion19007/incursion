@@ -52,7 +52,7 @@
   "workspace_projects": {
     "label": "{count, plural, one {Project} other {Projects}}",
     "network": {
-      "label": "Network",
+      "label": "Who can see it",
       "private": {
         "title": "Private",
         "description": "Accessible only by invite"

@@ -8,6 +8,7 @@ import React, { useEffect } from "react";
 import { observer } from "mobx-react";
 import { EXTENDED_SIDEBAR_WIDTH, SIDEBAR_WIDTH } from "@plane/constants";
 import { useLocalStorage } from "@plane/hooks";
+import { ChevronLeftIcon } from "@plane/propel/icons";
 import { cn } from "@plane/utils";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
@@ -28,7 +29,7 @@ export const ExtendedSidebarWrapper = observer(function ExtendedSidebarWrapper(p
   // store hooks
   const { sidebarCollapsed } = useAppTheme();
   // local storage
-  const { storedValue } = useLocalStorage("sidebarWidth", SIDEBAR_WIDTH);
+  const { storedValue } = useLocalStorage("sidebarWidth:v2", SIDEBAR_WIDTH);
 
   useExtendedSidebarOutsideClickDetector(extendedSidebarRef, handleClose, excludedElementId);
 
@@ -44,6 +45,8 @@ export const ExtendedSidebarWrapper = observer(function ExtendedSidebarWrapper(p
       ref={extendedSidebarRef}
       className={cn(
         "shadow-sm absolute z-[21] flex h-full transform flex-col border-r border-subtle bg-surface-1 p-4 py-2 transition-all duration-150 ease-in-out",
+        // On phones it opens over the menu, which fills most of the screen.
+        "max-md:fixed max-md:inset-y-0 max-md:!left-0 max-md:z-50 max-md:max-w-[85vw]",
         {
           "opacity-100": isExtendedSidebarOpened,
           "hidden opacity-0": !isExtendedSidebarOpened,
@@ -54,7 +57,17 @@ export const ExtendedSidebarWrapper = observer(function ExtendedSidebarWrapper(p
         left: `${storedValue ?? SIDEBAR_WIDTH}px`,
         width: `${EXTENDED_SIDEBAR_WIDTH}px`,
       }}
+      // A tap in here must not close the menu under it.
+      data-prevent-outside-click
     >
+      <button
+        type="button"
+        onClick={handleClose}
+        className="flex h-11 items-center gap-1 text-13 text-secondary md:hidden"
+      >
+        <ChevronLeftIcon className="size-4" />
+        Back to menu
+      </button>
       {children}
     </div>
   );

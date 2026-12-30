@@ -71,7 +71,7 @@ export function AuthHeaderBase(props: TAuthHeaderBase) {
   return (
     <>
       <PageHead title={pageTitle + " - Incursion"} />
-      <div className="sticky top-0 flex w-full flex-shrink-0 items-center justify-between gap-6">
+      <div className="flex w-full flex-shrink-0 items-center justify-between gap-6">
         <Link href="/">
           <IncursionLockup height={20} width={95} className="text-primary" />
         </Link>

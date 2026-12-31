@@ -126,7 +126,7 @@ Run `incursion doctor` first; each problem it finds says what to do.
 | Sign-in links or invitations never arrive      | `MAIL_MODE` is `console`: links are in `incursion logs`. With Resend, check the key and that `MAIL_FROM` is on a domain verified in Resend. |
 | "Sign-up is disabled"                          | Expected for addresses not invited. Add the address to `INSTANCE_ADMIN_EMAILS`, invite it, or set `ALLOW_SIGNUP=1`.                         |
 | Too many sign-in attempts refused for everyone | Your proxy is not passing `X-Real-IP`, so all users share one address. See [Behind your own proxy](#behind-your-own-proxy).                 |
-| Disk full                                      | Old images: `docker image prune`. Many backups: lower `BACKUP_KEEP`. Otherwise grow the disk.                                               |
+| Disk full                                      | Many backups: lower `BACKUP_KEEP`. `incursion upgrade` removes old versions itself. Otherwise grow the disk.                                |
 | After an upgrade something is wrong            | `incursion upgrade <previous version>`; or `incursion restore` the backup the upgrade made first.                                           |
 | Server rebooted and nothing came back          | Docker is not enabled at boot: `sudo systemctl enable --now docker`.                                                                        |
 

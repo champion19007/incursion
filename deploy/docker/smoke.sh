@@ -2,6 +2,8 @@
 # End-to-end check of the Docker kit with a given image, on throwaway volumes:
 #   deploy/docker/smoke.sh incursion:test
 # Starts the stack on http://localhost:8088, signs up, backs up, restarts, restores, cleans up.
+# With SOAK_MINUTES it then leaves the app idle that long and fails if its disk use keeps growing
+# (Linux with sudo; .github/workflows/selfhost-soak.yml).
 set -euo pipefail
 
 IMAGE=${1:?usage: smoke.sh IMAGE}
@@ -51,6 +53,17 @@ listing=$(tar -tzf "$backup")
 grep -q '\.sqlite$' <<<"$listing" || fail "backup has no databases: $listing"
 grep -q 'secrets/rsa_signing_key' <<<"$listing" || fail "backup has no secrets"
 
+step "only the newest backups are kept"
+for day in 1 2 3 4 5 6 7 8 9; do
+  touch -d "$day days ago" "backups/incursion-old$day.tar.gz" "backups/before-restore-old$day.tar.gz"
+done
+./incursion backup || fail "second backup"
+count=$(ls backups/incursion-*.tar.gz | wc -l)
+[ "$count" -eq 7 ] || fail "$count backups kept, not 7"
+# What a power cut during a backup leaves; checked after the restore, which restarts the container.
+mkdir backups/.incursion-cut-off
+touch backups/incursion-cut-off.tar.gz.partial
+
 step "data survives a restart"
 docker compose restart app >/dev/null
 ./incursion start >/dev/null || fail "did not come back"
@@ -63,8 +76,39 @@ docker compose run --rm --no-deps app restore "$(basename "$backup")" || fail "r
 ./incursion start >/dev/null || fail "did not start after restore"
 [ "$(post /api/auth/login '{"email":"admin@example.com","password":"smoke-test-password-1"}')" = 200 ] \
   || fail "login after restore: $(cat body.json)"
+count=$(ls backups/before-restore-*.tar.gz | wc -l)
+[ "$count" -eq 7 ] || fail "$count copies from before a restore kept, not 7"
+for _ in $(seq 1 10); do [ -e backups/.incursion-cut-off ] || break; sleep 1; done
+if ls -d backups/.incursion-* backups/*.partial >/dev/null 2>&1; then fail "a cut-off backup was left behind"; fi
 
 step "doctor"
 ./incursion doctor || true
+
+if [ "${SOAK_MINUTES:-0}" -gt 0 ]; then
+  step "disk use, idle for $SOAK_MINUTES minutes"
+  token=$(sed -n 's/.*"token":"\([^"]*\)".*/\1/p' body.json)
+  curl -fsS -o /dev/null -H "authorization: Bearer $token" -H 'content-type: application/json' \
+    -d '{"slug":"soak","name":"Soak"}' "$ORIGIN/api/workspaces" || fail "create workspace"
+  sed -i 's/^BACKUP_EVERY_HOURS=.*/BACKUP_EVERY_HOURS=1/' .env
+  ./incursion restart || fail "restart"
+  # Everything Docker stores (images, logs, volumes, the containers' own files) and the backups, in KB.
+  used() { { sudo du -xskc /var/lib/docker /var/lib/containerd backups 2>/dev/null || true; } | awk 'END { print $1 }'; }
+  # Prove that this sees what the app writes.
+  before=$(used)
+  docker compose exec -T app sh -c 'head -c 20M /dev/zero >/data/soak-probe'
+  seen=$(($(used) - before))
+  docker compose exec -T app rm /data/soak-probe
+  echo "a 20480 KB file shows as $seen KB"
+  [ "$seen" -ge 20000 ] || fail "the disk use reading misses the app's files"
+  # The first sixth is for warming up; the rest may add 10 MB.
+  for part in 1 2 3 4 5 6; do
+    sleep $((SOAK_MINUTES * 10))
+    now=$(used)
+    [ "$part" -gt 1 ] || first=$now
+    echo "after $((SOAK_MINUTES * part / 6)) minutes: $((now / 1024)) MB, $((now - first)) KB more than the first reading"
+    docker stats --no-stream --format '  {{.Name}}: {{.MemUsage}}'
+  done
+  [ "$((now - first))" -le 10240 ] || fail "disk use grew by $((now - first)) KB while idle"
+fi
 
 printf '\nPASS\n'

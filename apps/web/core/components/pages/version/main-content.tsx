@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import useSWR from "swr";
+import useSWR, { mutate } from "swr";
 import { EyeIcon, TriangleAlert } from "lucide-react";
 // plane imports
 import { Button } from "@plane/propel/button";
@@ -23,7 +23,7 @@ type Props = {
   editorComponent: React.FC<TVersionEditorProps>;
   fetchVersionDetails: (pageId: string, versionId: string) => Promise<TPageVersion | undefined>;
   handleClose: () => void;
-  handleRestore: (descriptionHTML: string) => Promise<void>;
+  handleRestore: (pageId: string, versionId: string) => Promise<void>;
   pageId: string;
   restoreEnabled: boolean;
   storeType: EPageStoreType;
@@ -54,23 +54,23 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
   );
 
   const handleRestoreVersion = async () => {
-    if (!restoreEnabled) return;
+    if (!restoreEnabled || !activeVersion) return;
     setIsRestoring(true);
-    await handleRestore(versionDetails?.description_html ?? "<p></p>")
-      .then(() => {
-        setToast({
-          type: TOAST_TYPE.SUCCESS,
-          title: "Page version restored.",
-        });
-        handleClose();
-      })
-      .catch(() =>
-        setToast({
-          type: TOAST_TYPE.ERROR,
-          title: "Failed to restore page version.",
-        })
-      )
-      .finally(() => setIsRestoring(false));
+    try {
+      await handleRestore(pageId, activeVersion);
+      void mutate(`PAGE_VERSIONS_LIST_${pageId}`);
+      setToast({
+        type: TOAST_TYPE.SUCCESS,
+        title: "Page version restored.",
+      });
+      handleClose();
+    } catch {
+      setToast({
+        type: TOAST_TYPE.ERROR,
+        title: "Failed to restore page version.",
+      });
+    }
+    setIsRestoring(false);
   };
 
   const handleRetry = async () => {

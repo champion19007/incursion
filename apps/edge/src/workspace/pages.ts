@@ -176,43 +176,26 @@ export const readPageVersion = (sql: SqlStorage, pageId: string, versionId: stri
 };
 
 /**
- * Restores a page's document to a previously saved version.
- * Overwrites page_contents.state and returns the restored state & html.
+ * The edit that turns the current document into an earlier version. It is made on top of the current
+ * document: replacing the stored bytes would not last, as open editors merge their copy back in.
  */
-export const restorePageVersion = (
-  sql: SqlStorage,
-  pageId: string,
-  versionId: string,
-  actorId: string,
-  nowSeconds: number
-) => {
-  const version = readPageVersion(sql, pageId, versionId);
-  if (!version) return null;
-
-  sql.exec(
-    `INSERT INTO page_contents (page_id, state, updated_at) VALUES (?, ?, ?)
-     ON CONFLICT(page_id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at`,
-    pageId,
-    version.rawState,
-    nowSeconds
-  );
-
-  maybeRecordPageVersion(
-    sql,
-    pageId,
-    version.project_id,
-    actorId,
-    version.rawState,
-    version.description_html ?? "<p></p>",
-    nowSeconds,
-    0
-  );
-
-  return {
-    version,
-    restoredBytes: version.rawState,
-    description_html: version.description_html ?? "<p></p>",
-  };
+export const restoreUpdate = (current: Uint8Array | null, version: Uint8Array): Uint8Array => {
+  const doc = new Y.Doc();
+  if (current) Y.applyUpdate(doc, current);
+  const old = new Y.Doc();
+  Y.applyUpdate(old, version);
+  const before = Y.encodeStateVector(doc);
+  const content = doc.getXmlFragment("default");
+  // XmlHook is a third kind Yjs allows; the editor makes elements and text only.
+  const blocks = old.getXmlFragment("default").toArray() as (Y.XmlElement | Y.XmlText)[];
+  doc.transact(() => {
+    content.delete(0, content.length);
+    content.insert(
+      0,
+      blocks.map((block) => block.clone())
+    );
+  });
+  return Y.encodeStateAsUpdate(doc, before);
 };
 
 /**

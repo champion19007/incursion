@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import type { CollaborationState, EditorRefApi } from "@plane/editor";
 import type { TDocumentPayload, TPage, TPageVersion, TWebhookConnectionQueryParams } from "@plane/types";
@@ -104,14 +104,6 @@ export const PageRoot = observer(function PageRoot(props: TPageRootProps) {
     error: errorHandler,
   };
 
-  const handleRestoreVersion = useCallback(
-    async (descriptionHTML: string) => {
-      editorRef.current?.clearEditor();
-      editorRef.current?.setEditorValue(descriptionHTML);
-    },
-    [editorRef]
-  );
-
   // reset editor ref on unmount
   useEffect(
     () => () => {
@@ -126,7 +118,7 @@ export const PageRoot = observer(function PageRoot(props: TPageRootProps) {
         <PageVersionsOverlay
           editorComponent={PagesVersionEditor}
           fetchVersionDetails={handlers.fetchVersionDetails}
-          handleRestore={handleRestoreVersion}
+          handleRestore={handlers.restoreVersion}
           pageId={page.id ?? ""}
           restoreEnabled={isContentEditable}
           storeType={storeType}

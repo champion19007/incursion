@@ -50,6 +50,17 @@ describe("analytics on edge", () => {
     ]);
   });
 
+  it("counts per person inside a project, then the work nobody has", async () => {
+    const { context, projectId, me } = await setup();
+    const base = `${W}/projects/${projectId}`;
+    await call(context, "POST", `${base}/issues/`, { name: "D", assignee_ids: [me.id] });
+    const stats = await call(context, "GET", `${base}/advance-analytics-stats/?type=work-items`);
+    expect(stats.data).toHaveLength(2);
+    expect(stats.data[0]).toMatchObject({ assignee_id: me.id, display_name: expect.any(String) });
+    expect(stats.data[1]).toMatchObject({ completed_work_items: 1 });
+    expect(stats.data[1]).not.toHaveProperty("display_name");
+  });
+
   it("draws the project totals and custom charts, grouped or not", async () => {
     const { context } = await setup();
     const totals = await call(context, "GET", `${W}/advance-analytics-charts/?type=projects`);

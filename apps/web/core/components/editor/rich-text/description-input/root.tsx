@@ -18,7 +18,6 @@ import { RichTextEditor } from "@/components/editor/rich-text";
 import { useEditorAsset } from "@/hooks/store/use-editor-asset";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { WorkspaceService } from "@/services/workspace.service";
-// local imports
 // services init
 const workspaceService = new WorkspaceService();
 
@@ -29,7 +28,6 @@ type TFormData = {
   id: string;
   description_html: string;
   description_json?: object;
-  isMigrationUpdate: boolean;
 };
 
 type Props = {
@@ -68,13 +66,7 @@ type Props = {
   /**
    * @description Submit handler, the actual function which will be called when the form is submitted
    */
-  onSubmit: (
-    value: {
-      description_html: string;
-      description_json: object | undefined;
-    },
-    isMigrationUpdate?: boolean
-  ) => Promise<void>;
+  onSubmit: (value: { description_html: string; description_json: object | undefined }) => Promise<void>;
   /**
    * @description Placeholder, if not provided, the placeholder will be the default placeholder
    */
@@ -136,7 +128,6 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
     defaultValues: {
       id: entityId,
       description_html: savedDescription,
-      isMigrationUpdate: false,
     },
   });
 
@@ -146,13 +137,10 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
       // Set before saving: the save changes initialValue, which must not look like someone else's edit.
       lastSavedContent.current = formData.description_html;
       hasUnsavedChanges.current = false;
-      await onSubmit(
-        {
-          description_html: formData.description_html,
-          description_json: formData.description_json,
-        },
-        formData.isMigrationUpdate
-      );
+      await onSubmit({
+        description_html: formData.description_html,
+        description_json: formData.description_json,
+      });
     },
     [onSubmit]
   );
@@ -168,7 +156,7 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
     if (merged && hasUnsavedChanges.current) {
       setValue("description_html", merged.html);
       setValue("description_json", merged.json);
-    } else reset({ id: entityId, description_html: savedDescription, isMigrationUpdate: false });
+    } else reset({ id: entityId, description_html: savedDescription });
   }, [currentEditorRef, entityId, savedDescription, reset, setValue]);
 
   // ADDING handleDescriptionFormSubmit TO DEPENDENCY ARRAY PRODUCES ADVERSE EFFECTS
@@ -222,10 +210,22 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
           projectId={projectId}
           dragDropEnabled
           onChange={(description_json, description_html, options) => {
-            if (description_html === lastSavedContent.current) return;
+            // Opening an older text gives its blocks ids. Nobody edited it, so nothing is saved.
+            if (options?.isMigrationUpdate && !hasUnsavedChanges.current) {
+              lastSavedContent.current = description_html;
+              return;
+            }
+            if (description_html === lastSavedContent.current) {
+              // Typed and undone again: drop the save that was waiting.
+              if (hasUnsavedChanges.current) {
+                debouncedFormSave.cancel();
+                hasUnsavedChanges.current = false;
+                setIsSubmitting("submitted");
+              }
+              return;
+            }
             setIsSubmitting("submitting");
             onChange(description_html);
-            setValue("isMigrationUpdate", !!options?.isMigrationUpdate);
             setValue("description_json", description_json);
             hasUnsavedChanges.current = true;
             debouncedFormSave();

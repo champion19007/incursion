@@ -44,6 +44,7 @@ export function PowerKModalSearchMenu(props: Props) {
 
   useEffect(() => {
     if (activePage || !workspaceSlug) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- shows that the search below has started
     setIsSearching(true);
 
     if (debouncedSearchTerm) {
@@ -109,7 +110,13 @@ export function PowerKModalSearchMenu(props: Props) {
         />
       )}
 
-      {searchTerm.trim() !== "" && <PowerKModalSearchResults closePalette={handleClosePalette} results={results} />}
+      {searchTerm.trim() !== "" && (
+        <PowerKModalSearchResults
+          closePalette={handleClosePalette}
+          results={results}
+          searchTerm={debouncedSearchTerm}
+        />
+      )}
     </>
   );
 }

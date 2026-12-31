@@ -178,7 +178,7 @@ export const ProjectsAppPowerKModalWrapper = observer(function ProjectsAppPowerK
                 <Command
                   filter={(i18nValue: string, search: string, keywords?: string[]) => {
                     if (i18nValue === "no-results") return 1;
-                    const query = search.toLowerCase();
+                    const query = search.trim().toLowerCase();
                     if (i18nValue.toLowerCase().includes(query)) return 1;
                     return keywords?.some((keyword) => keyword.toLowerCase().includes(query)) ? 1 : 0;
                   }}

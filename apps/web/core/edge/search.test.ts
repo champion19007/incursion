@@ -66,6 +66,28 @@ describe("search on the local copy", () => {
     expect(byName.results.issue_view.map((v) => v.name)).toEqual(["Launch blockers"]);
   });
 
+  it("finds docs by their title or text, and not archived ones", async () => {
+    const { context, base, projectId } = await setup();
+    const doc = async (name: string, description_html: string) =>
+      String((await call(context, "POST", `${base}/pages/`, { name, description_html })).data.id);
+    const found = async (words: string) =>
+      ((await call(context, "GET", `/api/workspaces/acme/search/?search=${words}`)).data as unknown as TResults).results
+        .page;
+    const id = await doc("Login retry design", "<p>Wait longer each time</p>");
+    expect(await found("login")).toEqual([
+      {
+        id,
+        name: "Login retry design",
+        project_ids: [projectId],
+        project__identifiers: ["LCH"],
+        workspace__slug: "acme",
+      },
+    ]);
+    expect(await found("longer")).toHaveLength(1);
+    await call(context, "POST", `${base}/pages/${id}/archive/`);
+    expect(await found("login")).toEqual([]);
+  });
+
   it("sees changes made since the last search", async () => {
     const { context, item } = await setup();
     await item("Alpha");
@@ -91,6 +113,7 @@ describe("search on the local copy", () => {
     const names = async (query: string) =>
       ((await call(context, "GET", `${base}/search-issues/?${query}`)).data as unknown as { name: string }[])
         .map((i) => i.name)
+        // oxlint-disable-next-line unicorn/no-array-sort -- map just made this array
         .sort();
     // Choosing a parent for the child: not itself and not its current parent.
     expect(await names(`search=task&parent=true&issue_id=${child}`)).toEqual(["Other task"]);

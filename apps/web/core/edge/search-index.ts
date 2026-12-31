@@ -13,7 +13,7 @@ import type { TRow } from "@plane/edge-sync";
 
 export type TRun = (sql: string, ...bindings: unknown[]) => TRow[];
 
-export type TSearchKind = "project" | "work_item" | "cycle" | "module" | "view";
+export type TSearchKind = "project" | "work_item" | "page" | "cycle" | "module" | "view";
 
 export type TSearchHit = { kind: TSearchKind; id: string; project_id: string | null };
 
@@ -66,6 +66,9 @@ export const rebuildSearchIndex = (run: TRun) => {
         `${String(w.identifier)}-${String(w.sequence_id)} ${String(w.name)}`,
         stripHtml(w.description_html)
       );
+    }
+    for (const d of run("SELECT id, project_id, name, description_html FROM pages WHERE archived_at IS NULL")) {
+      add("page", d.id, d.project_id, String(d.name), stripHtml(d.description_html));
     }
     for (const [kind, table] of [
       ["cycle", "cycles"],

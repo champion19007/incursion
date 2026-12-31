@@ -72,8 +72,14 @@ const load = async (
      WHERE w.project_id IN (SELECT value FROM json_each(?)) AND w.archived_at IS NULL AND ${OUT_OF_INTAKE}`,
     JSON.stringify(projectIds)
   );
+  // Opened from a cycle or module, it counts that one's work items only.
+  const { cycle_id: cycleId, module_id: moduleId } = request.params;
+  const chosen = items.filter(
+    (item) =>
+      (!cycleId || item.cycle_id === cycleId) && (!moduleId || idList(item.module_ids).includes(String(moduleId)))
+  );
   const members = await context.api.members(s.workspace.slug).catch(() => [] as TEdgeMember[]);
-  return { s, projectIds, projects, items, members };
+  return { s, projectIds, projects, items: chosen, members };
 };
 
 const inProjects = (d: TData, table: string) =>
@@ -117,21 +123,51 @@ const tabData = async (d: TData, request: TEdgeRequest) => {
   };
 };
 
-// Stats: per project
+// Stats: per project, or per person inside one project
 
-const statsData = (d: TData) =>
-  d.projects.map((project) => {
-    const items = d.items.filter((item) => item.project_id === project.id);
-    return {
-      project_id: String(project.id),
-      project__name: String(project.name),
-      cancelled_work_items: groupCount(items, "cancelled"),
-      completed_work_items: groupCount(items, "completed"),
-      backlog_work_items: groupCount(items, "backlog"),
-      un_started_work_items: groupCount(items, "unstarted"),
-      started_work_items: groupCount(items, "started"),
-    };
-  });
+const groupCounts = (items: TRow[]) => ({
+  cancelled_work_items: groupCount(items, "cancelled"),
+  completed_work_items: groupCount(items, "completed"),
+  backlog_work_items: groupCount(items, "backlog"),
+  un_started_work_items: groupCount(items, "unstarted"),
+  started_work_items: groupCount(items, "started"),
+});
+
+const projectStats = (d: TData) =>
+  d.projects.map((project) => ({
+    project_id: String(project.id),
+    project__name: String(project.name),
+    ...groupCounts(d.items.filter((item) => item.project_id === project.id)),
+  }));
+
+/** One row per assignee, most work first, then the work nobody has. Shared work counts for each person. */
+const assigneeStats = (d: TData) => {
+  const people = new Map(d.members.map((m) => [m.userId, m]));
+  const byPerson = new Map<string, TRow[]>();
+  for (const item of d.items) {
+    const assignees = idList(item.assignee_ids);
+    for (const id of assignees.length > 0 ? assignees : [""]) {
+      const theirs = byPerson.get(id);
+      if (theirs) theirs.push(item);
+      else byPerson.set(id, [item]);
+    }
+  }
+  return (
+    [...byPerson]
+      // oxlint-disable-next-line unicorn/no-array-sort -- toSorted is not in the web target; a fresh copy
+      .sort(([a, mine], [b, theirs]) => Number(!a) - Number(!b) || theirs.length - mine.length)
+      .map(([id, items]) => {
+        const counts = groupCounts(items);
+        if (!id) return counts;
+        const person = people.get(id);
+        return Object.assign(counts, {
+          assignee_id: id,
+          display_name: person?.displayName ?? "Former member",
+          avatar_url: person?.avatarUrl ?? "",
+        });
+      })
+  );
+};
 
 // Charts
 
@@ -310,7 +346,8 @@ for (const base of ["/api/workspaces/:slug", "/api/workspaces/:slug/projects/:pr
   );
   route("GET", `${base}/advance-analytics-stats`, async (request, context, params) => {
     if ((request.params.type ?? "work-items") !== "work-items") throw new EdgeHttpError(400, { error: "Invalid type" });
-    return statsData(await load(context, request, params));
+    const data = await load(context, request, params);
+    return params.projectId ? assigneeStats(data) : projectStats(data);
   });
   route("GET", `${base}/advance-analytics-charts`, async (request, context, params) =>
     chartData(await load(context, request, params), request)

@@ -52,6 +52,13 @@ export const mergeDocuments = (
 export const convertBinaryDataToBase64String = (document: Uint8Array): string =>
   Buffer.from(document).toString("base64");
 
+/** A saved document (base64) in the form the editor opens. */
+export const getJSONFromDocumentBinary = (document: string): JSONContent => {
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, Buffer.from(document, "base64"));
+  return yXmlFragmentToProseMirrorRootNode(doc.getXmlFragment("default"), documentEditorSchema).toJSON();
+};
+
 /** A doc's title in the form its own small editor stores. */
 export const generateTitleProsemirrorJson = (text: string): JSONContent => {
   return {

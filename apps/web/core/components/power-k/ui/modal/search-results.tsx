@@ -17,10 +17,12 @@ import { POWER_K_SEARCH_RESULTS_GROUPS_MAP } from "./search-results-map";
 type Props = {
   closePalette: () => void;
   results: IWorkspaceSearchResults;
+  /** What these results were found for. */
+  searchTerm: string;
 };
 
 export const PowerKModalSearchResults = observer(function PowerKModalSearchResults(props: Props) {
-  const { closePalette, results } = props;
+  const { closePalette, results, searchTerm } = props;
   // router
   const router = useAppRouter();
   const { projectId: routerProjectId } = useParams();
@@ -39,7 +41,9 @@ export const PowerKModalSearchResults = observer(function PowerKModalSearchResul
         return (
           <Command.Group key={key} heading={currentSection.title}>
             {section.map((item) => {
-              let value = `${key}-${item?.id}-${item.name}`;
+              // The palette hides rows whose value lacks the typed words. Search also matches text that is
+              // not in the row, such as a description, so the words are part of the value.
+              let value = `${key}-${item?.id}-${item.name}-${searchTerm}`;
 
               if ("project__identifier" in item) {
                 value = `${value}-${item.project__identifier}`;

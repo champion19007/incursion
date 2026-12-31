@@ -46,7 +46,7 @@ import {
   pageAccess,
   readPageState,
   readPageVersion,
-  restorePageVersion,
+  restoreUpdate,
   yDocToPreviewHtml,
 } from "./pages";
 import { mcpRead, type TMcpQuery } from "./mcp-queries";
@@ -841,37 +841,12 @@ export class WorkspaceDO extends DurableObject<Env> {
     return ok(version);
   }
 
+  /** Puts an earlier version back, for everyone with the doc open too. What was there stays in the history. */
   async restorePageVersion(actorId: string, pageId: string, versionId: string): Promise<TResult<null>> {
-    const access = pageAccess(this.sql, actorId, pageId);
-    if (!access) return fail(404, "page_not_found");
-    if (!access.canEdit) return fail(403, "page_read_only");
-    const restored = restorePageVersion(this.sql, pageId, versionId, actorId, now());
-    if (!restored) return fail(404, "version_not_found");
-    this.deliver([
-      this.sync.commitSystem(
-        actorId,
-        "page",
-        "update",
-        pageId,
-        { description_html: restored.description_html },
-        access.page.project_id ? String(access.page.project_id) : null,
-        String(access.page.owned_by)
-      ),
-    ]);
-    // Close existing doc sockets for this page so clients re-fetch from the clean restored state,
-    // rather than merging old bytes with their in-memory state vector
-    for (const socket of this.ctx.getWebSockets("doc")) {
-      const attachment = this.attachmentOf(socket) as TDocAttachment;
-      if (attachment.pageId === pageId) {
-        this.awareness.delete(socket);
-        try {
-          socket.close(4000, "version_restored");
-        } catch {
-          // ignore
-        }
-      }
-    }
-    return ok(null);
+    const version = readPageVersion(this.sql, pageId, versionId);
+    if (!version) return fail(404, "version_not_found");
+    const update = restoreUpdate(readPageState(this.sql, pageId), version.rawState);
+    return this.savePageContent(actorId, pageId, update, version.description_html, true);
   }
 
   // Membership index

@@ -4,8 +4,11 @@
 
 // Findings of the security review (November 2026), one test each.
 
+import { runInDurableObject } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { MAX_OWNED_WORKSPACES } from "../src/auth/auth-do";
+import { authStub } from "../src/auth/stub";
 import { MAX_MCP_BATCH } from "../src/mcp/handler";
 import { ROLE } from "../src/workspace/permissions";
 import { addMember, call, callJson, createWorkspace, signup, uniqueSlug } from "./helpers";
@@ -44,7 +47,7 @@ describe("security review fixes", () => {
     expect(tooMany).toMatchObject({ status: 400, body: { error: "batch_too_large" } });
   });
 
-  it("limits how many workspaces one person can own", async () => {
+  it("limits how many workspaces one person can own, except on a self-hosted server", async () => {
     const user = await signup("hoarder");
     for (let i = 0; i < MAX_OWNED_WORKSPACES; i += 1) await createWorkspace(user, `own${i}`);
     const extra = await callJson<{ error: string }>("/api/workspaces", {
@@ -54,6 +57,15 @@ describe("security review fixes", () => {
     expect(extra).toMatchObject({ status: 403, body: { error: "too_many_workspaces" } });
     // Someone else is unaffected.
     await createWorkspace(await signup("other"));
+
+    const setEnv = (next: typeof env) =>
+      runInDurableObject(authStub(env), (instance) => void Object.assign(instance, { env: next }));
+    await setEnv({ ...env, SELF_HOSTED: "1" });
+    try {
+      await createWorkspace(user, "own-server");
+    } finally {
+      await setEnv(env);
+    }
   });
 });
 

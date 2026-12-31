@@ -79,6 +79,7 @@ export const workerCopy = (slug: string, userId: string): ILocalCopy => {
     ready: () => after("ready"),
     query: (sql, bindings = []) => after("query", [sql, bindings]),
     mutate: (entity, type, entityId, fields = {}) => after("mutate", [entity, type, entityId, fields]),
+    mutateAll: (edits) => after("mutateAll", [edits]),
     outcome: (opId, timeoutMs) => after<TOutcome>("outcome", [opId, timeoutMs]),
     status: () => after<TSyncStatus>("status"),
     search: (text, options = {}) => after("search", [text, options]),

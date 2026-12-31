@@ -28,8 +28,8 @@ const FORMAT = "qwertyqas-planning-v1";
 const ADMIN = 20;
 const MEMBER = 15;
 const MAX_BYTES = 10_000_000;
-/** Each answer from the server re-applies every edit still waiting, so many at once take far longer. */
-const BATCH = 20;
+/** Writes sent and saved together. The progress on screen moves once per batch. */
+const BATCH = 50;
 const KINDS = ["story", "task", "issue", "epic"] as const;
 const GROUPS = new Set(["backlog", "unstarted", "started", "completed", "cancelled"]);
 const NATIVE_PRIORITIES = new Set(["urgent", "high", "medium", "low", "none"]);
@@ -609,13 +609,10 @@ const send = async (context: TEdgeContext, s: TScope, writes: TWrite[], report: 
   let items = 0;
   for (let start = 0; start < writes.length; start += BATCH) {
     const batch = writes.slice(start, start + BATCH);
-    const ops = [];
-    for (const write of batch) {
-      // oxlint-disable-next-line no-await-in-loop -- operations must be queued in order
-      ops.push(await s.copy.mutate(write.entity, write.type, write.id, write.fields));
-    }
+    // oxlint-disable-next-line no-await-in-loop -- operations must be queued in order
+    const ops = await s.copy.mutateAll(batch.map(({ id, ...edit }) => ({ ...edit, entityId: id })));
     // oxlint-disable-next-line no-await-in-loop -- the next batch builds on this one
-    const outcomes = await Promise.all(ops.map((op) => s.copy.outcome(op.id, Math.max(context.writeWaitMs, 30_000))));
+    const outcomes = await Promise.all(ops.map((op) => s.copy.outcome(op.id, Math.max(context.writeWaitMs, 60_000))));
     for (const [index, outcome] of outcomes.entries()) {
       if (outcome.state === "committed") continue;
       const what = `${batch[index]!.entity.replaceAll("_", " ")} "${String(batch[index]!.fields.name ?? batch[index]!.id)}"`;

@@ -128,6 +128,8 @@ const call = (slug: string, method: string, args: unknown[]): Promise<unknown> =
       return copy.query(args[0] as string, args[1] as unknown[]);
     case "mutate":
       return copy.mutate(...(args as Parameters<LocalCopy["mutate"]>));
+    case "mutateAll":
+      return copy.mutateAll(...(args as Parameters<LocalCopy["mutateAll"]>));
     case "outcome":
       return copy.outcome(args[0] as string, args[1] as number);
     case "status":

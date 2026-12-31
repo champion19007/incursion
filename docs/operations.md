@@ -108,13 +108,15 @@ admin who connects Gmail sees it, once.
   choose **Publish app**, so the status is "In production". While it is "Testing", Google ends the
   permission after seven days. Connect Gmail again after publishing.
 - **Remove the warning for good:** ask Google to review the project.
-  1. **Branding**: app name, support email, home page (`https://<host>`) and privacy policy
-     (`https://<host>/privacy`, which has the Google data section the review asks for).
-  2. Prove in Google Search Console that you own the address, with an account that owns the project.
-     Google may not accept a shared address such as `*.workers.dev`; then a domain of your own is needed.
+  1. **Branding**: app name, support email, home page and privacy policy (`https://<host>/privacy`,
+     which has the Google data section the review asks for). The app's own address does not pass as the
+     home page, because it opens on sign-in: Google wants a public page that says what the app does and
+     links to the same privacy policy.
+  2. Both pages must be on a domain you own, proven in Google Search Console with an account that owns
+     the project. Plan on a domain of your own: Google may not accept a shared one like `*.workers.dev`.
   3. **Data access**: add `.../auth/gmail.send` and say it sends the app's own emails (invitations,
      sign-in links, summaries).
-  4. **Verification center**: submit. Google usually also asks for a short video of "Connect Gmail".
+  4. **Verification center**: submit, with a short video of "Connect Gmail" from start to finish.
 - **Without Gmail:** set `MAIL_MODE` to `"resend"` with a domain of your own; then nobody meets Google's
   screen. A Google Workspace account can also mark the project **Internal**, which has no review.
 

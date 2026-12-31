@@ -93,6 +93,13 @@ if [ "${SOAK_MINUTES:-0}" -gt 0 ]; then
   ./incursion restart || fail "restart"
   # Everything Docker stores (images, logs, volumes, the containers' own files) and the backups, in KB.
   used() { { sudo du -xskc /var/lib/docker /var/lib/containerd backups 2>/dev/null || true; } | awk 'END { print $1 }'; }
+  # Prove that this sees what the app writes.
+  before=$(used)
+  docker compose exec -T app sh -c 'head -c 20M /dev/zero >/data/soak-probe'
+  seen=$(($(used) - before))
+  docker compose exec -T app rm /data/soak-probe
+  echo "a 20480 KB file shows as $seen KB"
+  [ "$seen" -ge 20000 ] || fail "the disk use reading misses the app's files"
   # The first sixth is for warming up; the rest may add 10 MB.
   for part in 1 2 3 4 5 6; do
     sleep $((SOAK_MINUTES * 10))

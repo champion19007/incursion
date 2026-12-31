@@ -93,6 +93,7 @@ export const DocDetailHeader = observer(function DocDetailHeader() {
                   label="Docs"
                   href={`/${slug}/docs`}
                   icon={<Library className="h-4 w-4 text-tertiary" />}
+                  iconOnPhone
                 />
               }
             />

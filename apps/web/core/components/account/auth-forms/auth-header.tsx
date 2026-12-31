@@ -4,20 +4,13 @@
  * See the LICENSE file for details.
  */
 
-import { observer } from "mobx-react";
 import useSWR from "swr";
-import { useTranslation } from "@plane/i18n";
 import { IncursionLogo } from "@plane/propel/icons";
-import type { IWorkspaceMemberInvitation } from "@plane/types";
 import { LogoSpinner } from "@/components/common/logo-spinner";
-import { WorkspaceLogo } from "@/components/workspace/logo";
 import { EAuthModes, EAuthSteps } from "@/helpers/authentication.helper";
-import { WorkspaceService } from "@/services/workspace.service";
 
 type TAuthHeader = {
-  workspaceSlug: string | undefined;
   invitationId: string | undefined;
-  invitationEmail: string | undefined;
   authMode: EAuthModes;
   currentAuthStep: EAuthSteps;
 };
@@ -53,48 +46,20 @@ const Titles = {
   },
 };
 
-const workSpaceService = new WorkspaceService();
+type TInvitation = { workspace: string; inviter: string };
 
-export const AuthHeader = observer(function AuthHeader(props: TAuthHeader) {
-  const { workspaceSlug, invitationId, invitationEmail, authMode, currentAuthStep } = props;
-  const { t } = useTranslation();
+/** The invitation the page's link names; undefined once it is used or withdrawn. */
+const readInvitation = async (url: string): Promise<TInvitation | undefined> => {
+  const response = await fetch(url);
+  return response.ok ? response.json() : undefined;
+};
 
+export function AuthHeader({ invitationId, authMode, currentAuthStep }: TAuthHeader) {
   const { data: invitation, isLoading } = useSWR(
-    workspaceSlug && invitationId ? `WORKSPACE_INVITATION_${workspaceSlug}_${invitationId}` : null,
-    async () => workspaceSlug && invitationId && workSpaceService.getWorkspaceInvitation(workspaceSlug, invitationId),
-    {
-      revalidateOnFocus: false,
-      shouldRetryOnError: false,
-    }
+    invitationId ? `/api/auth/invitations/${encodeURIComponent(invitationId)}` : null,
+    readInvitation,
+    { revalidateOnFocus: false, shouldRetryOnError: false }
   );
-
-  const getHeaderSubHeader = (
-    step: EAuthSteps,
-    mode: EAuthModes,
-    pendingInvitation: IWorkspaceMemberInvitation | undefined,
-    email: string | undefined
-  ) => {
-    if (pendingInvitation && email && pendingInvitation.email === email && pendingInvitation.workspace) {
-      const workspace = pendingInvitation.workspace;
-      return {
-        header: (
-          <div className="relative inline-flex items-center gap-2">
-            {t("common.join")}{" "}
-            <WorkspaceLogo logo={workspace?.logo_url} name={workspace?.name} classNames="size-9 flex-shrink-0" />{" "}
-            {workspace.name}
-          </div>
-        ),
-        subHeader:
-          mode == EAuthModes.SIGN_UP
-            ? "Create an account to start managing work with your team."
-            : "Log in to start managing work with your team.",
-      };
-    }
-
-    return Titles[mode][step];
-  };
-
-  const { header, subHeader } = getHeaderSubHeader(currentAuthStep, authMode, invitation || undefined, invitationEmail);
 
   if (isLoading)
     return (
@@ -103,8 +68,18 @@ export const AuthHeader = observer(function AuthHeader(props: TAuthHeader) {
       </div>
     );
 
-  return <AuthHeaderBase subHeader={subHeader} header={header} />;
-});
+  if (invitation)
+    return (
+      <AuthHeaderBase
+        header={`Join ${invitation.workspace}`}
+        subHeader={`${invitation.inviter} invited you to this workspace. ${
+          authMode === EAuthModes.SIGN_UP ? "Create your account" : "Log in"
+        } to join it.`}
+      />
+    );
+
+  return <AuthHeaderBase {...Titles[authMode][currentAuthStep]} />;
+}
 
 type TAuthHeaderBase = {
   header: React.ReactNode;

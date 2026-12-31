@@ -104,7 +104,7 @@ export function IssueCommentToolbar(props: Props) {
   const isSubmitButtonDisabled = isCommentEmpty || !isEditorReadyToDiscard;
 
   return (
-    <div className="flex h-9 w-full items-stretch gap-1.5 overflow-x-scroll bg-surface-2 max-md:h-11">
+    <div className="flex h-9 w-full items-stretch gap-1.5 bg-surface-2 max-md:h-11">
       {showAccessSpecifier && (
         <div className="flex flex-shrink-0 items-stretch gap-0.5 rounded-sm border-[0.5px] border-subtle p-1">
           {COMMENT_ACCESS_SPECIFIERS.map((access) => {
@@ -132,8 +132,9 @@ export function IssueCommentToolbar(props: Props) {
           })}
         </div>
       )}
-      <div className="flex w-full items-stretch justify-between gap-2 rounded-sm border-[0.5px] border-subtle p-1">
-        <div className="flex items-stretch">
+      <div className="flex w-full min-w-0 items-stretch justify-between gap-2 rounded-sm border-[0.5px] border-subtle p-1">
+        {/* Only the tools scroll, so the button never covers them. */}
+        <div className="flex min-w-0 items-stretch overflow-x-auto">
           {Object.keys(toolbarItems).map((key, index) => (
             <div
               key={key}
@@ -179,7 +180,7 @@ export function IssueCommentToolbar(props: Props) {
           ))}
         </div>
         {showSubmitButton && (
-          <div className="sticky right-1 shrink-0">
+          <div className="shrink-0">
             <Button
               type="submit"
               variant="primary"

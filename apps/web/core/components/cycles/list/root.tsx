@@ -14,6 +14,7 @@ import { PageIntro } from "@/components/common/page-intro";
 import { ListLayout } from "@/components/core/list";
 // local imports
 import { CyclePeekOverview } from "../cycle-peek-overview";
+import { UnfinishedCycle } from "../unfinished-cycle";
 import { CycleListGroupHeader } from "./cycle-list-group-header";
 import { CyclesListMap } from "./cycles-list-map";
 import { ActiveCycleRoot } from "../active-cycle/root";
@@ -43,6 +44,11 @@ export const CyclesList = observer(function CyclesList(props: ICyclesList) {
             <PageIntro
               title="Cycles"
               description="Fixed stretches of time to finish a set of work: what runs now, what is next and what is done."
+            />
+            <UnfinishedCycle
+              workspaceSlug={workspaceSlug}
+              projectId={projectId}
+              completedCycleIds={completedCycleIds}
             />
             <ActiveCycleRoot workspaceSlug={workspaceSlug} projectId={projectId} />
 

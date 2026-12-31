@@ -16,6 +16,8 @@ type Props = {
   icon?: React.ReactNode;
   disableTooltip?: boolean;
   isLast?: boolean;
+  /** On phones only the icon shows, leaving room for what follows. */
+  iconOnPhone?: boolean;
 };
 
 const IconWrapper = React.memo(function IconWrapper({ icon }: { icon: React.ReactNode }) {
@@ -63,7 +65,7 @@ const ItemWrapper = React.memo(function ItemWrapper({
 ItemWrapper.displayName = "ItemWrapper";
 
 export const BreadcrumbLink = observer(function BreadcrumbLink(props: Props) {
-  const { href, label, icon, disableTooltip = false, isLast = false } = props;
+  const { href, label, icon, disableTooltip = false, isLast = false, iconOnPhone = false } = props;
   const { isMobile } = usePlatformOS();
 
   const itemWrapperProps = useMemo(
@@ -76,7 +78,15 @@ export const BreadcrumbLink = observer(function BreadcrumbLink(props: Props) {
     [href, label, isMobile, disableTooltip, isLast]
   );
 
-  const content = useMemo(() => <BreadcrumbContent icon={icon} label={label} />, [icon, label]);
+  const content = useMemo(
+    () => (
+      <BreadcrumbContent
+        icon={icon}
+        label={iconOnPhone && label ? <span className="max-md:sr-only">{label}</span> : label}
+      />
+    ),
+    [icon, iconOnPhone, label]
+  );
 
   if (href) {
     return (

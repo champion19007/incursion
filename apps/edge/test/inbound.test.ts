@@ -4,6 +4,7 @@
 // Inbound webhooks (workspace-do.ts receiveInbound) and chat targets (slack.ts chatRequest).
 
 import { describe, expect, it } from "vitest";
+import { readInbound } from "../src/workspace/inbound-message";
 import { chatRequest, isChatUrl } from "../src/workspace/slack";
 import { call, callJson } from "./helpers";
 import { expectCommitted, op, setupProject } from "./sync-helpers";
@@ -45,6 +46,26 @@ describe("inbound webhooks", () => {
     // Turning it off stops the old address.
     expect((await call(setup, { method: "DELETE", token: p.member.token })).status).toBe(204);
     expect((await call(path, { origin: null, body: { title: "x" } })).status).toBe(404);
+  });
+
+  it("reads Sentry's own messages, and makes nothing of its other news", () => {
+    const issue = {
+      title: "ReferenceError: heck is not defined",
+      culprit: "checkout.js",
+      level: "error",
+      url: "https://sentry.io/api/0/issues/1/",
+      web_url: "https://sentry.io/issues/1/",
+    };
+    const wanted = { title: issue.title, text: "checkout.js\nhttps://sentry.io/issues/1/", priority: "high" };
+    expect(readInbound({ action: "created", data: { issue } })).toEqual(wanted);
+    expect(readInbound({ action: "triggered", data: { event: issue, triggered_rule: "Any error" } })).toEqual(wanted);
+    expect(readInbound({ action: "resolved", data: { issue } })).toBeNull();
+    // The older plugin: the error's own fields are at the top level.
+    expect(
+      readInbound({ message: "Timed out", culprit: "api", level: "warning", url: "https://sentry.io/2/", event: {} })
+    ).toEqual({ title: "Timed out", text: "api\nhttps://sentry.io/2/", priority: "medium" });
+    expect(readInbound({ title: "From a form", data: { colour: "red" } })?.title).toBe("From a form");
+    expect(readInbound({})?.title).toBe("");
   });
 
   it("posts to Slack, Discord and Teams (with Markdown links)", () => {

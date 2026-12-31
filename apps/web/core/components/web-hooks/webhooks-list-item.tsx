@@ -10,6 +10,7 @@ import type { IWebhook } from "@plane/types";
 import { ToggleSwitch } from "@plane/ui";
 // hooks
 import { useWebhook } from "@/hooks/store/use-webhook";
+import { WebhookFailure } from "./webhook-failure";
 
 interface IWebhookListItem {
   webhook: IWebhook;
@@ -28,15 +29,18 @@ export function WebhooksListItem(props: IWebhookListItem) {
   };
 
   return (
-    <div className="flex items-center justify-between gap-4 px-4 py-3.5">
-      <Link
-        href={`/${workspaceSlug}/settings/webhooks/${webhook?.id}`}
-        className="min-w-0 flex-1 truncate text-13 font-medium text-primary hover:underline"
-      >
-        {webhook.url}
-      </Link>
-      <span className="text-12 text-tertiary">{webhook.is_active ? "On" : "Off"}</span>
-      <ToggleSwitch label={`Send events to ${webhook.url}`} value={webhook.is_active} onChange={handleToggle} />
+    <div className="space-y-2 px-4 py-3.5">
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          href={`/${workspaceSlug}/settings/webhooks/${webhook?.id}`}
+          className="min-w-0 flex-1 truncate text-13 font-medium text-primary hover:underline"
+        >
+          {webhook.url}
+        </Link>
+        <span className="text-12 text-tertiary">{webhook.is_active ? "On" : "Off"}</span>
+        <ToggleSwitch label={`Send events to ${webhook.url}`} value={webhook.is_active} onChange={handleToggle} />
+      </div>
+      <WebhookFailure webhook={webhook} />
     </div>
   );
 }

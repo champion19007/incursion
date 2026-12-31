@@ -55,13 +55,14 @@ const report = async (s: TScope, projectId: string, cycleParam: string) => {
     )
   ).map((row) => ({ day: String(row.day), totals: JSON.parse(String(row.totals)) as unknown }));
 
-  // The last 24 cycles, newest first (cycles without a start date first, as in Postgres).
-  const cycles = await rows(s.copy, "SELECT * FROM cycles WHERE project_id = ? AND archived_at IS NULL", projectId);
-  cycles.sort(
-    (a, b) =>
-      String(b.start_date ?? "￿").localeCompare(String(a.start_date ?? "￿")) || String(a.id).localeCompare(String(b.id))
+  // The last 24 cycles, newest first (cycles without a start date come first: they are still ahead).
+  const cycles = await rows(
+    s.copy,
+    `SELECT * FROM cycles WHERE project_id = ? AND archived_at IS NULL
+     ORDER BY start_date IS NOT NULL, start_date DESC, end_date DESC, created_at DESC, id LIMIT 24`,
+    projectId
   );
-  const velocity = cycles.slice(0, 24).map((cycle: TRow) =>
+  const velocity = cycles.map((cycle: TRow) =>
     Object.assign(
       {
         id: String(cycle.id),

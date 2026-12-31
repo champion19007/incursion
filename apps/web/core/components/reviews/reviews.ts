@@ -3,6 +3,7 @@
 
 // What the Reviews page shows, as the server sends it (apps/edge/src/workspace/reviews.ts), and how it is grouped.
 
+import { CODE_HOST_NAMES } from "@plane/edge-sync";
 import type { TBrand } from "@/components/common/brand-logo";
 
 export type TReviewHost = "github" | "gitlab" | "bitbucket" | "gogs";
@@ -48,10 +49,10 @@ export type TUsernames = Partial<Record<TReviewHost, string>>;
 
 /** `gogs` connections are Gitea's too: both send the same webhooks. */
 export const HOSTS: Record<TReviewHost, { name: string; logos: TBrand[] }> = {
-  github: { name: "GitHub", logos: ["github"] },
-  gitlab: { name: "GitLab", logos: ["gitlab"] },
-  bitbucket: { name: "Bitbucket", logos: ["bitbucket"] },
-  gogs: { name: "Gitea or Gogs", logos: ["gitea", "gogs"] },
+  github: { name: CODE_HOST_NAMES.github, logos: ["github"] },
+  gitlab: { name: CODE_HOST_NAMES.gitlab, logos: ["gitlab"] },
+  bitbucket: { name: CODE_HOST_NAMES.bitbucket, logos: ["bitbucket"] },
+  gogs: { name: CODE_HOST_NAMES.gogs, logos: ["gitea", "gogs"] },
 };
 
 /** "acme/shop #7", or GitLab's own "acme/api !3". */

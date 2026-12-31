@@ -10,10 +10,13 @@ import { useParams } from "next/navigation";
 import { AlertCircle } from "lucide-react";
 import { SearchIcon, CycleIcon, TransferIcon, CloseIcon } from "@plane/propel/icons";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { EIssuesStoreType } from "@plane/types";
-import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
+import { EIssuesStoreType, type ICycle } from "@plane/types";
+import { EModalPosition, EModalWidth, ModalCore, Spinner } from "@plane/ui";
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useIssues } from "@/hooks/store/use-issues";
+
+/** Work items of a cycle that are neither done nor cancelled. */
+export const openWorkItems = (cycle: ICycle) => cycle.total_issues - cycle.completed_issues - cycle.cancelled_issues;
 
 type Props = {
   isOpen: boolean;
@@ -25,6 +28,8 @@ export const TransferIssuesModal = observer(function TransferIssuesModal(props: 
   const { isOpen, handleClose, cycleId } = props;
   // states
   const [query, setQuery] = useState("");
+  // What is moving where, while it moves.
+  const [moving, setMoving] = useState("");
 
   // store hooks
   const { currentProjectIncompleteCycleIds, getCycleById, fetchActiveCycleProgress } = useCycle();
@@ -34,25 +39,29 @@ export const TransferIssuesModal = observer(function TransferIssuesModal(props: 
 
   const { workspaceSlug, projectId } = useParams();
 
-  const transferIssue = async (payload: { new_cycle_id: string }) => {
+  const transferIssue = async (newCycleId: string) => {
     if (!workspaceSlug || !projectId || !cycleId) return;
-
-    await transferIssuesFromCycle(workspaceSlug.toString(), projectId.toString(), cycleId.toString(), payload)
-      .then(async () => {
-        setToast({
-          type: TOAST_TYPE.SUCCESS,
-          title: "Success!",
-          message: "Work items have been transferred successfully",
-        });
-        await getCycleDetails(payload.new_cycle_id);
-      })
-      .catch(() => {
-        setToast({
-          type: TOAST_TYPE.ERROR,
-          title: "Error!",
-          message: "Unable to transfer work items. Please try again.",
-        });
+    const cycle = getCycleById(cycleId);
+    const open = cycle ? openWorkItems(cycle) : 0;
+    const what = `${open} open work item${open === 1 ? "" : "s"}`;
+    const target = getCycleById(newCycleId)?.name ?? "the other cycle";
+    setMoving(`Moving ${what} to ${target}…`);
+    try {
+      await transferIssuesFromCycle(workspaceSlug.toString(), projectId.toString(), cycleId, {
+        new_cycle_id: newCycleId,
       });
+      setToast({ type: TOAST_TYPE.SUCCESS, title: "Moved", message: `${what} moved to ${target}.` });
+      handleClose();
+      await getCycleDetails(newCycleId);
+    } catch {
+      setToast({
+        type: TOAST_TYPE.ERROR,
+        title: "Not everything was moved",
+        message: "Some work items are still in this cycle. Try again.",
+      });
+    } finally {
+      setMoving("");
+    }
   };
 
   /**To update issue counts in target cycle and current cycle */
@@ -82,12 +91,18 @@ export const TransferIssuesModal = observer(function TransferIssuesModal(props: 
         <div className="flex items-center justify-between px-5">
           <div className="flex items-center gap-1">
             <TransferIcon className="w-5 fill-primary" />
-            <h4 className="text-18 font-medium text-primary">Transfer work items</h4>
+            <h4 className="text-18 font-medium text-primary">Move open work items to another cycle</h4>
           </div>
-          <button onClick={handleClose}>
+          <button type="button" aria-label="Close" onClick={handleClose}>
             <CloseIcon className="h-4 w-4" />
           </button>
         </div>
+        {moving && (
+          <output className="flex items-center gap-2 px-5 text-13 text-secondary">
+            <Spinner height="14px" width="14px" />
+            {moving}
+          </output>
+        )}
         <div className="flex items-center gap-2 border-b border-subtle px-5 pb-3">
           <SearchIcon className="h-4 w-4 text-secondary" />
           <input
@@ -108,13 +123,10 @@ export const TransferIssuesModal = observer(function TransferIssuesModal(props: 
                 return (
                   <button
                     key={optionId}
-                    className="flex w-full items-center gap-4 rounded-sm px-4 py-3 text-13 text-secondary hover:bg-surface-2"
-                    onClick={() => {
-                      transferIssue({
-                        new_cycle_id: optionId,
-                      });
-                      handleClose();
-                    }}
+                    type="button"
+                    disabled={moving !== ""}
+                    className="flex w-full items-center gap-4 rounded-sm px-4 py-3 text-13 text-secondary hover:bg-surface-2 disabled:cursor-default disabled:opacity-50"
+                    onClick={() => void transferIssue(optionId)}
                   >
                     <CycleIcon className="h-5 w-5" />
                     <div className="flex w-full justify-between truncate">

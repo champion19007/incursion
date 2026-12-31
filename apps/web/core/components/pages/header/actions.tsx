@@ -32,9 +32,14 @@ export const PageHeaderActions = observer(function PageHeaderActions(props: Prop
       <PageOfflineBadge page={page} />
       <PageShareControls page={page} />
       <PageAccessDropdown page={page} />
-      <PageLockControl page={page} />
-      <PageCopyLinkControl page={page} />
-      <PageFavoriteControl page={page} />
+      {/* On phones these are in the menu, so the title has room; a locked doc still shows its lock. */}
+      <div className={page.is_locked ? undefined : "max-md:hidden"}>
+        <PageLockControl page={page} />
+      </div>
+      <div className="flex items-center gap-1 max-md:hidden">
+        <PageCopyLinkControl page={page} />
+        <PageFavoriteControl page={page} />
+      </div>
       <PageOptionsDropdown page={page} storeType={storeType} />
     </div>
   );

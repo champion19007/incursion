@@ -67,13 +67,16 @@ import { SyncEngine, type TCommitted } from "./sync/engine";
 import { nextSortOrder, projectRole, snapshotFor, type TRow } from "./sync/model";
 import { snapshotWrites } from "./sync/snapshots";
 import { digestsFor, digestsOf, DIGEST_DELAY_MS } from "./email-digest";
+import { readInbound } from "./inbound-message";
 import { chatRequest, isChatUrl, isSlackWorthy, openSlackUrl, sealSlackUrl, slackEscape, slackLines } from "./slack";
 import {
   checkWebhookUrl,
   eventsOf,
+  MAX_WAITING_DELIVERIES,
   MAX_WEBHOOKS,
   newWebhookSecret,
   openWebhook,
+  RETRY_AFTER_SECONDS,
   rsaSignatureHeaders,
   sealWebhook,
   signWebhook,
@@ -552,10 +555,10 @@ export class WorkspaceDO extends DurableObject<Env> {
   }
 
   /** Commits operations from a user (WebSocket path; also called directly by tests). */
-  submit(actorId: string, op: TOperation, sender?: WebSocket) {
+  submit(actorId: string, op: TOperation, sender?: WebSocket, shownActor?: string) {
     // Deleting a project drops its published row with it, so its public address is read first.
     const published = op.entity === "project" && op.type === "delete" ? this.publishedRow(op.entityId) : undefined;
-    const result = this.sync.commit(actorId, op);
+    const result = this.sync.commit(actorId, op, undefined, shownActor);
     if (result.kind === "committed") {
       this.deliver(result.ops, sender);
       if (published) this.ctx.waitUntil(authStub(this.env).forgetAnchor(String(published.anchor)));
@@ -1027,6 +1030,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     this.runLoops(nowMs);
     this.runRecurring(nowMs);
     this.runSla(nowMs);
+    this.retryWebhooks(Math.floor(nowMs / 1000));
     if (dailyDue) {
       this.sync.compact();
       dropOrphanContents(this.sql);
@@ -1062,7 +1066,8 @@ export class WorkspaceDO extends DurableObject<Env> {
     const loopDue = nextLoopDueMs(this.sql) ?? Number.POSITIVE_INFINITY;
     const recurringDue = nextRecurringDueMs(this.sql) ?? Number.POSITIVE_INFINITY;
     const slaDue = (includes(this.sql, "sla") && nextSlaAlertMs(this.sql, now())) || Number.POSITIVE_INFINITY;
-    await this.ctx.storage.setAlarm(Math.min(daily, digest, snoozeDue, loopDue, recurringDue, slaDue));
+    const webhookDue = this.nextWebhookRetryMs() ?? Number.POSITIVE_INFINITY;
+    await this.ctx.storage.setAlarm(Math.min(daily, digest, snoozeDue, loopDue, recurringDue, slaDue, webhookDue));
   }
 
   /**
@@ -1350,15 +1355,21 @@ export class WorkspaceDO extends DurableObject<Env> {
           sql: this.sql,
           nowSeconds: Math.floor(Date.now() / 1000),
           submit: (actorId, entity, type, entityId, fields) =>
-            this.submit(actorId, {
-              id: crypto.randomUUID(),
-              clientId: "provider-webhook",
-              type,
-              entity,
-              entityId,
-              fields,
-              ts: Date.now(),
-            }).kind === "committed",
+            this.submit(
+              actorId,
+              {
+                id: crypto.randomUUID(),
+                clientId: "provider-webhook",
+                type,
+                entity,
+                entityId,
+                fields,
+                ts: Date.now(),
+              },
+              undefined,
+              // The owner's rights are used, but the code host made the change.
+              String(row.provider)
+            ).kind === "committed",
           record: (entityId, fields, projectId) =>
             this.deliver([this.sync.commitSystem("system", "agile_delivery", "create", entityId, fields, projectId)]),
         },
@@ -2470,13 +2481,14 @@ export class WorkspaceDO extends DurableObject<Env> {
   /**
    * A POST to the inbound address: a work item made as the address's creator, into intake when the
    * project uses it (its admins are told). At most 60 an hour per project. An email passes null for
-   * the project: its address has room for the token only, which belongs to one project.
+   * the project: its address has room for the token only, which belongs to one project. The value
+   * is null for a message that needs no work item (readInbound).
    */
   async receiveInbound(
     fromProject: string | null,
     token: string,
     input: Record<string, unknown>
-  ): Promise<TResult<{ id: string; key: string }>> {
+  ): Promise<TResult<{ id: string; key: string } | null>> {
     const hook = this.sql
       .exec<{ project_id: string; created_by: string; window_start: number; window_count: number }>(
         "SELECT project_id, created_by, window_start, window_count FROM inbound_hooks WHERE token_hash = ?",
@@ -2488,20 +2500,16 @@ export class WorkspaceDO extends DurableObject<Env> {
     const t = now();
     const fresh = t - hook.window_start >= 3600;
     if (!fresh && hook.window_count >= 60) return fail(429, "too_many_requests");
-    const title = String(input.title ?? input.name ?? "")
-      .trim()
-      .slice(0, 255);
+    const message = readInbound(input);
+    if (!message) return ok(null);
+    const { title, text, priority } = message;
     if (!title) return fail(400, "title_required");
-    const text = String(input.description ?? input.body ?? "").slice(0, 20_000);
-    const descriptionHtml = text.trim()
+    const descriptionHtml = text
       ? text
           .split("\n")
           .map((line) => `<p>${escapeText(line)}</p>`)
           .join("")
       : "";
-    const priority = ["urgent", "high", "medium", "low", "none"].includes(String(input.priority))
-      ? String(input.priority)
-      : "none";
     const project = this.sql
       .exec<{ inbox_view: number; identifier: string }>(
         "SELECT inbox_view, identifier FROM projects WHERE id = ? AND archived_at IS NULL",
@@ -2905,8 +2913,18 @@ export class WorkspaceDO extends DurableObject<Env> {
       ...(JSON.parse(String(row.events)) as TWebhookEvents),
       created_at: new Date(Number(row.created_at) * 1000).toISOString(),
       updated_at: new Date(Number(row.updated_at) * 1000).toISOString(),
+      // The last delivery that failed, until one arrives, and how many are waiting to be sent again.
+      last_error: row.last_error,
+      last_error_at: row.last_error_at === null ? null : new Date(Number(row.last_error_at) * 1000).toISOString(),
+      waiting: this.waitingDeliveries(String(row.id)),
       ...(withSecret ? { secret_key: config.secret } : {}),
     };
+  }
+
+  private waitingDeliveries(webhookId: string) {
+    return this.sql
+      .exec<{ n: number }>("SELECT count(*) AS n FROM webhook_retries WHERE webhook_id = ?", webhookId)
+      .one().n;
   }
 
   private webhookRow(id: string) {
@@ -2955,9 +2973,17 @@ export class WorkspaceDO extends DurableObject<Env> {
       await sealWebhook(this.env, id, config),
       JSON.stringify(events),
       active,
-      Math.floor(Date.now() / 1000),
+      now(),
       id
     );
+    // Off means off. Otherwise whatever was failing may be put right now, so the waiting ones go at once.
+    if (active) {
+      this.sql.exec("UPDATE webhook_retries SET next_at = ? WHERE webhook_id = ?", now(), id);
+      await this.wakeForWebhooks();
+    } else {
+      this.sql.exec("DELETE FROM webhook_retries WHERE webhook_id = ?", id);
+      this.sql.exec("UPDATE webhooks SET last_error = NULL WHERE id = ?", id);
+    }
     return ok(await this.webhookView(this.webhookRow(id)!));
   }
 
@@ -3001,7 +3027,9 @@ export class WorkspaceDO extends DurableObject<Env> {
     }
   }
 
-  private async postWebhook(webhookId: string, sealed: string, body: string) {
+  /** Sends one delivery; a failed one waits to be sent again. `retryId` is set when it already waited. */
+  private async postWebhook(webhookId: string, sealed: string, body: string, retryId?: string) {
+    let error: string | null = "It did not answer.";
     try {
       const { url, secret } = await openWebhook(this.env, webhookId, sealed);
       const response = await fetch(url, {
@@ -3016,11 +3044,69 @@ export class WorkspaceDO extends DurableObject<Env> {
         redirect: "manual",
         signal: AbortSignal.timeout(10_000),
       });
-      // ponytail: failures are logged, not retried or shown in settings; add a delivery log if asked.
-      if (!response.ok) console.warn("webhook not delivered", webhookId, response.status);
+      error = response.ok ? null : `It answered with HTTP ${response.status}.`;
     } catch {
-      console.warn("webhook unreachable", webhookId);
+      // Unreachable, or no answer in time.
     }
+    if (error === null) {
+      if (retryId) this.sql.exec("DELETE FROM webhook_retries WHERE id = ?", retryId);
+      this.sql.exec("UPDATE webhooks SET last_error = NULL WHERE id = ? AND last_error IS NOT NULL", webhookId);
+      return;
+    }
+    console.warn("webhook not delivered", webhookId, error);
+    this.sql.exec(
+      "UPDATE webhooks SET last_error = ?, last_error_at = ? WHERE id = ? AND is_active = 1",
+      error,
+      now(),
+      webhookId
+    );
+    // ponytail: past this many waiting, the newest are dropped; the webhook's settings say it is failing.
+    if (retryId || this.waitingDeliveries(webhookId) >= MAX_WAITING_DELIVERIES) return;
+    // Nothing is added when the webhook was deleted or switched off meanwhile.
+    this.sql.exec(
+      `INSERT INTO webhook_retries (id, webhook_id, body, attempts, next_at)
+       SELECT ?, id, ?, 1, ? FROM webhooks WHERE id = ? AND is_active = 1`,
+      crypto.randomUUID(),
+      body,
+      now() + RETRY_AFTER_SECONDS[0]!,
+      webhookId
+    );
+    await this.wakeForWebhooks();
+  }
+
+  /** Sends the failed deliveries that are due again. Each is moved to its next time, or dropped after the last, first. */
+  private retryWebhooks(nowSeconds: number) {
+    const due = this.sql
+      .exec<{ id: string; webhook_id: string; body: string; attempts: number; config: string }>(
+        `SELECT r.*, w.config FROM webhook_retries r JOIN webhooks w ON w.id = r.webhook_id
+         WHERE r.next_at <= ? ORDER BY r.next_at LIMIT 50`,
+        nowSeconds
+      )
+      .toArray();
+    for (const { id, webhook_id, body, attempts, config } of due) {
+      const wait = RETRY_AFTER_SECONDS[attempts];
+      if (wait === undefined) this.sql.exec("DELETE FROM webhook_retries WHERE id = ?", id);
+      else
+        this.sql.exec(
+          "UPDATE webhook_retries SET attempts = attempts + 1, next_at = ? WHERE id = ?",
+          nowSeconds + wait,
+          id
+        );
+      this.ctx.waitUntil(this.postWebhook(webhook_id, config, body, id));
+    }
+  }
+
+  private nextWebhookRetryMs() {
+    const at = this.sql.exec<{ at: number | null }>("SELECT min(next_at) AS at FROM webhook_retries").one().at;
+    return at === null ? null : at * 1000;
+  }
+
+  /** A delivery to send again may be due before the alarm: wake for it. */
+  private async wakeForWebhooks() {
+    const due = this.nextWebhookRetryMs();
+    if (due === null) return;
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || current > due) await this.ctx.storage.setAlarm(due);
   }
 
   // Agile report snapshots

@@ -28,7 +28,7 @@ export function TransferIssues(props: Props) {
       {canTransferIssues && (
         <div>
           <Button variant="primary" size="lg" prependIcon={<TransferIcon />} onClick={handleClick} disabled={disabled}>
-            Transfer work items
+            Move open work items
           </Button>
         </div>
       )}

@@ -29,7 +29,7 @@ import { useAppRouter } from "@/hooks/use-app-router";
 import { useTimeZoneConverter } from "@/hooks/use-timezone-converter";
 // local imports
 import { CycleQuickActions } from "../quick-actions";
-import { TransferIssuesModal } from "../transfer-issues-modal";
+import { openWorkItems, TransferIssuesModal } from "../transfer-issues-modal";
 
 type Props = {
   workspaceSlug: string;
@@ -76,9 +76,7 @@ export const CycleListItemAction = observer(function CycleListItemAction(props: 
 
   const showIssueCount = useMemo(() => cycleStatus === "draft" || cycleStatus === "upcoming", [cycleStatus]);
 
-  const transferableIssuesCount = cycleDetails
-    ? cycleDetails.total_issues - (cycleDetails.cancelled_issues + cycleDetails.completed_issues)
-    : 0;
+  const transferableIssuesCount = cycleDetails ? openWorkItems(cycleDetails) : 0;
 
   const showTransferIssues = routerProjectId && transferableIssuesCount > 0 && cycleStatus === "completed";
 

@@ -503,8 +503,11 @@ old owner stays an admin.
   workspace object for projects the person is in; CSV of completed work.
 - **Inbound webhook** (project settings, admins): a secret address that turns any JSON POST into a
   work item, in Intake when the project uses it (Zapier, Make, n8n, Sentry, forms). Up to 60 an hour
-  per project. Making a new address stops the old one. With a domain for it, the project also gets an
+  per project. Sentry's own messages are read too (issues, alerts and its older webhooks plugin); news that
+  an issue was resolved or assigned makes nothing. Making a new address stops the old one. With a domain for it, the project also gets an
   email address: see "Email to work item" below.
+- **Webhooks** (Settings > Webhooks): a delivery that gets no 2xx answer is sent again after 1, 5 and
+  30 minutes, 2 hours and 12 hours, then given up. Settings show the last failure until a delivery arrives.
 - **Chat notifications**: the Slack webhook setting also takes Discord webhook addresses and
   Microsoft Teams ones from its Workflows app. **Pull requests**: opening one that names a work item moves it to
   the project's first started state; merging moves it to done.

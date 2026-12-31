@@ -321,21 +321,29 @@ route("GET", `${P}/cycles/:cycleId/cycle-issues`, async (request, context, { slu
   return queryWorkItems(items, request.params);
 });
 
-/** Updates work items one by one; the server checks each (permissions, completed cycles). */
+/**
+ * Updates work items together, so the screens reload once; the server checks each (permissions,
+ * completed cycles). With `waitMs`, waits for its answers. The changes are kept in the local copy
+ * first, so leaving the page doesn't lose any.
+ */
 const updateItems = async (
   context: TEdgeContext,
   copy: ILocalCopy,
   itemIds: string[],
-  fields: (row: TRow) => Record<string, unknown> | null
+  fields: (row: TRow) => Record<string, unknown> | null,
+  waitMs?: number
 ) => {
-  for (const itemId of itemIds) {
-    // oxlint-disable-next-line no-await-in-loop -- each work item is its own checked operation
-    const row = await one(copy, "SELECT * FROM work_items WHERE id = ?", itemId);
-    if (!row) continue;
-    const change = fields(row);
-    // oxlint-disable-next-line no-await-in-loop -- see above
-    if (change) await write(context, copy, "work_item", "update", itemId, change);
-  }
+  const found = await rows(
+    copy,
+    "SELECT * FROM work_items WHERE id IN (SELECT value FROM json_each(?))",
+    JSON.stringify(itemIds)
+  );
+  await Promise.all(
+    found.map((row) => {
+      const change = fields(row);
+      return change && write(context, copy, "work_item", "update", String(row.id), change, waitMs);
+    })
+  );
 };
 
 const idsFrom = (value: unknown) => (Array.isArray(value) ? value.map(String) : []);
@@ -361,7 +369,7 @@ route("POST", `${P}/cycles/:cycleId/transfer-issues`, async (request, context, {
   const unfinished = (await itemsIn(s.copy, "w.cycle_id = ?", cycleId))
     .filter((item) => item.state__group !== "completed" && item.state__group !== "cancelled")
     .map((item) => item.id);
-  await updateItems(context, s.copy, unfinished, () => ({ cycle_id: target }));
+  await updateItems(context, s.copy, unfinished, () => ({ cycle_id: target }), Math.max(context.writeWaitMs, 30_000));
   return { message: "Success" };
 });
 

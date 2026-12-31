@@ -6,6 +6,7 @@
 // - Email: a few minutes after a change, one email listing what is still unread by then.
 // - Push (auth/push.ts): at once, for the notifications a change made.
 
+import { codeHostName } from "@plane/edge-sync";
 import type { TEmailKind } from "../auth/auth-do";
 
 /** How long after the first new notification the digest goes out, so a burst becomes one email. */
@@ -18,6 +19,7 @@ type TNote = {
   is_mention: number;
   new_value: string | null;
   project_id: string;
+  actor_id: string;
   actor: string | null;
   identifier: string | null;
   sequence_id: number | null;
@@ -46,7 +48,7 @@ export const digestsOf = (sql: SqlStorage, notificationIds: string[]) =>
 const digestsWhere = (sql: SqlStorage, where: string, ...bindings: SqlStorageValue[]): TDigest[] => {
   const notes = sql
     .exec<TNote>(
-      `SELECT n.receiver_id, n.field, n.verb, n.is_mention, n.new_value, n.project_id, m.display_name AS actor,
+      `SELECT n.receiver_id, n.field, n.verb, n.is_mention, n.new_value, n.project_id, n.actor_id, m.display_name AS actor,
               p.identifier, w.sequence_id, w.name AS item
        FROM notifications n
        LEFT JOIN members m ON m.user_id = n.actor_id
@@ -59,7 +61,7 @@ const digestsWhere = (sql: SqlStorage, where: string, ...bindings: SqlStorageVal
     .toArray();
   const byUser = new Map<string, TDigest>();
   for (const note of notes) {
-    const who = note.actor || "Someone";
+    const who = note.actor || codeHostName(note.actor_id) || "Someone";
     const workItem = `${note.identifier ?? "?"}-${note.sequence_id ?? "?"}`;
     const what = `${workItem} ${note.item ?? ""}`.trim();
     let kind: TEmailKind | null;

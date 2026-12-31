@@ -149,6 +149,7 @@ export const PageOptionsDropdown = observer(function PageOptionsDropdown(props: 
         extraOptions={EXTRA_MENU_OPTIONS}
         optionsOrder={[
           "favorite",
+          "copy-link",
           "follow",
           "make-a-copy",
           "archive-restore",

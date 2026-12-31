@@ -171,6 +171,9 @@ describe("provider connections", () => {
       item!.id
     );
     expect(closed).toEqual({ name: "Checkout fails on Safari", state_group: "completed" });
+    // The history names GitHub, not the person whose connection it came through.
+    const actors = await p.sql("SELECT DISTINCT actor_id FROM work_item_activities WHERE work_item_id = ?", item!.id);
+    expect(actors).toEqual([{ actor_id: "github" }]);
 
     const comment = {
       repository: { full_name: "acme/shop" },

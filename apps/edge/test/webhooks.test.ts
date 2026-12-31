@@ -3,9 +3,10 @@
 
 // Webhooks: signed POSTs to an admin's address after changes (workspace/webhooks.ts).
 
+import { runDurableObjectAlarm } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fromBase64url } from "../src/auth/tokens";
-import { rsaSignedText, signWebhook } from "../src/workspace/webhooks";
+import { RETRY_AFTER_SECONDS, rsaSignedText, signWebhook } from "../src/workspace/webhooks";
 import { call, callJson } from "./helpers";
 import { expectCommitted, op, setupProject, uuid } from "./sync-helpers";
 
@@ -213,6 +214,53 @@ describe("webhooks, end to end", () => {
     expect(delivery.signature).not.toBe(await signWebhook(a.secret_key!, delivery.body));
     // The work item is there whatever the receivers did.
     expect(await p.sql("SELECT name FROM work_items WHERE id = ?", itemId)).toEqual([{ name: "Still saved" }]);
+  });
+
+  it("sends a failed delivery again until it arrives or its tries run out, and shows the failure meanwhile", async () => {
+    const p = await setup();
+    const { webhook } = (await p.create({ url: URL_OK, issue: true })).body;
+    const bodies: string[] = [];
+    let status = 503;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) => {
+      bodies.push(String(init?.body));
+      return new Response("", { status });
+    });
+    const shown = async () =>
+      (
+        await callJson<{ webhooks: { last_error: string | null; waiting: number }[] }>(p.path, {
+          token: p.admin.token,
+        })
+      ).body.webhooks[0]!;
+    /** Makes what is waiting due now, and wakes the workspace. */
+    const retry = async (sends: number) => {
+      await p.sql("UPDATE webhook_retries SET next_at = 0");
+      await runDurableObjectAlarm(p.stub);
+      await vi.waitFor(() => expect(bodies).toHaveLength(sends));
+    };
+
+    await p.createItem(p.member, { name: "Arrives late" });
+    await vi.waitFor(async () =>
+      expect(await shown()).toMatchObject({ last_error: "It answered with HTTP 503.", waiting: 1 })
+    );
+    status = 200;
+    await retry(2);
+    expect(bodies[1]).toBe(bodies[0]);
+    await vi.waitFor(async () => expect(await shown()).toMatchObject({ last_error: null, waiting: 0 }));
+
+    // One that never arrives is given up after the last wait; the failure stays on show.
+    status = 500;
+    await p.createItem(p.member, { name: "Never arrives" });
+    await vi.waitFor(async () => expect((await shown()).waiting).toBe(1));
+    for (let n = 1; n <= RETRY_AFTER_SECONDS.length; n += 1)
+      // oxlint-disable-next-line no-await-in-loop -- each try follows the one before
+      await retry(3 + n);
+    expect(await shown()).toMatchObject({ last_error: "It answered with HTTP 500.", waiting: 0 });
+
+    // Switching it off drops what is waiting.
+    await p.createItem(p.member, { name: "Dropped" });
+    await vi.waitFor(async () => expect((await shown()).waiting).toBe(1));
+    await call(`${p.path}/${webhook.id}`, { method: "PATCH", token: p.admin.token, body: { is_active: false } });
+    expect(await shown()).toMatchObject({ last_error: null, waiting: 0 });
   });
 
   it("tells comment and delete events apart", async () => {

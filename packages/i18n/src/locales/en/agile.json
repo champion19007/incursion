@@ -315,7 +315,7 @@
       "roles_heading": "Custom member roles",
       "assigned_members": "Assigned members",
       "invite_hint": "Invite a project member to assign this role.",
-      "no_deliveries": "No deliveries yet.",
+      "no_deliveries": "Nothing received yet. The connection works once its first message arrives.",
       "slack_no_failures": "No failed posts. Changes in this project are posted to the channel; a post Slack refuses would show here with the reason.",
       "configure_webhook": "Configure the provider webhook",
       "transfer_heading": "Transfer to another project",

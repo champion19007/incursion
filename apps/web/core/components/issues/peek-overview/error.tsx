@@ -33,7 +33,7 @@ export function IssuePeekOverviewError(props: TIssuePeekOverviewError) {
         <EmptyState
           assetKey="work-item"
           title="Work item does not exist"
-          description="The work item you are looking for does not exist, has been archived, or has been deleted."
+          description="The work item you are looking for does not exist, has been archived or deleted, or is not shared with you."
         />
       </div>
     </div>

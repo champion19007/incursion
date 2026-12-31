@@ -68,6 +68,8 @@ export interface IssueFormProps {
   isProjectSelectionDisabled?: boolean;
   showActionButtons?: boolean;
   dataResetProperties?: any[];
+  /** What was typed before a reload, put back when the form opens. */
+  unsaved?: Partial<TIssue> | null;
 }
 
 export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormProps) {
@@ -92,6 +94,7 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
     isProjectSelectionDisabled = false,
     showActionButtons = true,
     dataResetProperties = [],
+    unsaved,
   } = props;
 
   const [isMoving, setIsMoving] = useState<boolean>(false);
@@ -184,6 +187,16 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...dataResetProperties]);
+
+  // Put back what a reload interrupted, as edits, so "Discard draft" and closing treat it as typed.
+  // What the form was opened with (a parent, a board column's state) stays.
+  useEffect(() => {
+    for (const [key, value] of Object.entries(unsaved ?? {})) {
+      const field = key as keyof TIssue;
+      if (field === "description_html" || !data?.[field]) setValue(field, value as never, { shouldDirty: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Update the issue type id when the project id changes
   useEffect(() => {
@@ -462,7 +475,7 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
                     control={control}
                     isDraft={isDraft}
                     issueId={data?.id}
-                    descriptionHtmlData={data?.description_html}
+                    descriptionHtmlData={data?.description_html && (unsaved?.description_html || data.description_html)}
                     editorRef={editorRef}
                     submitBtnRef={submitBtnRef}
                     workspaceSlug={workspaceSlug?.toString()}

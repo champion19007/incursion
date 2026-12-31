@@ -13,8 +13,10 @@ import { Button } from "@plane/propel/button";
 import { Popover } from "@plane/propel/popover";
 import { CustomMenu } from "@plane/ui";
 import { cn } from "@plane/utils";
+import { EstimateDropdown } from "@/components/dropdowns/estimate";
 import { StateDropdown } from "@/components/dropdowns/state/dropdown";
 import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
+import { useProjectEstimates } from "@/hooks/store/estimates";
 import type { AgileConfiguration, AgileItem } from "@/services/agile.service";
 import { useAgileLabels } from "./labels";
 
@@ -44,6 +46,7 @@ type Props = {
   onArchive: () => void;
   onState: (stateId: string) => void;
   onPoints: (points: Record<string, string | null>) => Promise<boolean>;
+  onEstimate: (estimatePointId: string | null) => void;
   onDrop: (sourceId: string, sourceList: string, place: TRowPlace) => void;
   /** Move within the list with the keyboard; missing at either end. */
   onUp?: () => void;
@@ -173,6 +176,7 @@ export const PlanningRow = observer(function PlanningRow(props: Props) {
         config={config}
         disabled={!canPlan || item.kind === "epic"}
         onSave={props.onPoints}
+        onEstimate={props.onEstimate}
       />
       <div className="flex justify-end max-md:hidden">
         {item.assignees.length > 0 && (
@@ -207,23 +211,42 @@ export const PlanningRow = observer(function PlanningRow(props: Props) {
   );
 });
 
-/** The total points; pressing it opens one field per estimation role. */
-function PointsCell({
+/**
+ * The total points; pressing it opens one field per estimation role. A project that has estimates
+ * switched on and no roles picks the work item's own estimate here instead.
+ */
+const PointsCell = observer(function PointsCell({
   workspaceSlug,
   projectId,
   item,
   config,
   disabled,
   onSave,
+  onEstimate,
 }: Pick<Props, "workspaceSlug" | "projectId" | "item" | "config"> & {
   disabled: boolean;
   onSave: Props["onPoints"];
+  onEstimate: Props["onEstimate"];
 }) {
   const { t } = useTranslation();
+  const { areEstimateEnabledByProjectId } = useProjectEstimates();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const total = item.total_role_points;
   if (disabled) return <span className="px-1.5 text-right text-13 text-secondary tabular-nums">{total ?? "–"}</span>;
+  if (config.estimation_roles.length === 0 && areEstimateEnabledByProjectId(projectId))
+    return (
+      <EstimateDropdown
+        projectId={projectId}
+        value={item.estimate_point}
+        onChange={(value) => onEstimate(value ?? null)}
+        buttonVariant="transparent-with-text"
+        buttonContainerClassName="ml-auto"
+        buttonClassName="h-7 px-1.5 text-13 tabular-nums"
+        placeholder="–"
+        hideIcon
+      />
+    );
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -287,4 +310,4 @@ function PointsCell({
       </Popover.Panel>
     </Popover>
   );
-}
+});

@@ -23,6 +23,12 @@ let nextId = 0;
 const pending = new Map<number, TPending>();
 const listeners = new Map<string, Set<(event: TLocalEvent) => void>>();
 
+/**
+ * The browser lost the stored copy under an open page (seen after a long sleep): the file cannot be
+ * read any more, or reads as empty. Opening it again fills it from the server.
+ */
+const isBrokenCopy = (message: string) => /no such table|SQLITE_(IOERR|CORRUPT|NOTADB)/.test(message);
+
 const getWorker = () => {
   if (worker) return worker;
   worker = new Worker(new URL("./sync.worker.ts", import.meta.url), { type: "module" });
@@ -33,6 +39,7 @@ const getWorker = () => {
       recoverFromStaleAsset();
       return;
     }
+    if (error && isBrokenCopy(error)) recoverFromStaleAsset();
     if (event && slug) {
       for (const listener of listeners.get(slug) ?? []) listener(event);
       return;
@@ -43,7 +50,8 @@ const getWorker = () => {
     if (error !== undefined) entry.reject(new Error(error));
     else entry.resolve(result);
   });
-  worker.addEventListener("error", () => {
+  worker.addEventListener("error", (event) => {
+    if (isBrokenCopy(event.message)) recoverFromStaleAsset();
     for (const entry of pending.values()) entry.reject(new Error("edge sync worker failed"));
     pending.clear();
   });

@@ -16,18 +16,20 @@
 
 import type { TEntity, TOpType, TRow } from "@plane/edge-sync";
 import { csvPack, fetchGithubIssues, githubPack, isTrello, trelloPack } from "./importers";
+import { followImport } from "./import-progress";
 import { planningRole } from "./planning-tools";
 import { refusalText } from "./refusals";
 import { one, route, rows, type TEdgeContext } from "./router";
 import { scope, type TScope } from "./scope";
-import { EdgeHttpError } from "./session";
+import { EdgeHttpError, type TEdgeMember } from "./session";
 
 const A = "/api/workspaces/:slug/projects/:projectId/agile";
 const FORMAT = "qwertyqas-planning-v1";
 const ADMIN = 20;
 const MEMBER = 15;
 const MAX_BYTES = 10_000_000;
-const BATCH = 100;
+/** Each answer from the server re-applies every edit still waiting, so many at once take far longer. */
+const BATCH = 20;
 const KINDS = ["story", "task", "issue", "epic"] as const;
 const GROUPS = new Set(["backlog", "unstarted", "started", "completed", "cancelled"]);
 const NATIVE_PRIORITIES = new Set(["urgent", "high", "medium", "low", "none"]);
@@ -603,7 +605,8 @@ const rank = (item: TPackItem) => (item.parent_key ? 2 : item.kind === "epic" ? 
 type TWrite = { entity: TEntity; type: TOpType; id: string; fields: Record<string, unknown> };
 
 /** Sends writes in order, a batch at a time, and stops at the first one the server refuses. */
-const send = async (context: TEdgeContext, s: TScope, writes: TWrite[]) => {
+const send = async (context: TEdgeContext, s: TScope, writes: TWrite[], report: (items: number) => void) => {
+  let items = 0;
   for (let start = 0; start < writes.length; start += BATCH) {
     const batch = writes.slice(start, start + BATCH);
     const ops = [];
@@ -626,7 +629,29 @@ const send = async (context: TEdgeContext, s: TScope, writes: TWrite[]) => {
         );
       }
     }
+    items += batch.filter((write) => write.entity === "work_item").length;
+    report(items);
   }
+};
+
+/** People the file gives work to who cannot be assigned here yet, with how many work items each has. */
+const peopleLeftOut = (items: TPackItem[], members: TEdgeMember[], inProject: Set<string>) => {
+  const byEmail = new Map(members.flatMap((member) => (member.email ? [[member.email.toLowerCase(), member]] : [])));
+  const counts = new Map<string, number>();
+  for (const address of items.flatMap((item) => item.assignees)) counts.set(address, (counts.get(address) ?? 0) + 1);
+  const can_add: { user_id: string; name: string; items: number }[] = [];
+  const unknown = { people: 0, items: 0 };
+  for (const [address, count] of counts) {
+    const member = byEmail.get(address);
+    if (member && inProject.has(member.userId)) continue;
+    if (member && member.role >= MEMBER)
+      can_add.push({ user_id: member.userId, name: member.displayName, items: count });
+    else {
+      unknown.people += 1;
+      unknown.items += count;
+    }
+  }
+  return { can_add, unknown };
 };
 
 /** Previews an archive, or imports it (Django: AgilePortabilityEndpoint.post). */
@@ -656,12 +681,20 @@ route("POST", `${A}/portability`, async (request, context, { slug, projectId }) 
     fail(error instanceof Error ? error.message : "The file could not be read.");
   }
   const pack = await readPack(raw);
+  // Only people already in the project, as admin or member, are assigned.
+  const members = await context.api.members(slug!).catch(() => []);
+  const inProject = new Set(
+    (
+      await rows(s.copy, "SELECT user_id FROM project_members WHERE project_id = ? AND role >= ?", projectId, MEMBER)
+    ).map((row) => String(row.user_id))
+  );
   const summary = {
     items: pack.items.length,
     sprints: pack.cycles.length,
     pages: 0,
     states: pack.states.length,
     warnings: pack.warnings,
+    people: peopleLeftOut(pack.items, members, inProject),
   };
   const apply = String(form ? form.get("apply") : record(request.body).apply).toLowerCase() === "true";
   if (!apply) return { preview: true, ...summary };
@@ -674,9 +707,6 @@ route("POST", `${A}/portability`, async (request, context, { slug, projectId }) 
   const existing = new Set(
     (await rows(s.copy, "SELECT id FROM work_items WHERE project_id = ?", projectId)).map((row) => String(row.id))
   );
-  if (pack.items.length > 0 && pack.items.every((item) => existing.has(itemIds.get(item.key)!))) {
-    fail("This archive has already been imported into the project.");
-  }
   const writes: TWrite[] = [];
 
   // The project's configuration gains the archive's planning properties.
@@ -785,14 +815,8 @@ route("POST", `${A}/portability`, async (request, context, { slug, projectId }) 
     const dated = known && known.start_date === cycle.start_date && known.end_date === cycle.end_date;
     if (open || (known && !dated)) datesAfter.push({ entity: "cycle", type: "update", id: cycleId, fields: dates });
   }
-  // Only people already in the project, as admin or member, are assigned.
-  const inProject = new Set(
-    (
-      await rows(s.copy, "SELECT user_id FROM project_members WHERE project_id = ? AND role >= ?", projectId, MEMBER)
-    ).map((row) => String(row.user_id))
-  );
   const byEmail = new Map(
-    (await context.api.members(slug!).catch(() => []))
+    members
       .filter((member) => member.email && inProject.has(member.userId))
       .map((member) => [member.email!.toLowerCase(), member.userId])
   );
@@ -803,6 +827,8 @@ route("POST", `${A}/portability`, async (request, context, { slug, projectId }) 
     ])
   );
   const knownComments = await rowsBy("comments");
+  // An import can stop between a work item and its planning details.
+  const detailed = await rowsBy("agile_items");
   // oxlint-disable-next-line unicorn/no-array-sort -- a copy; toSorted needs ES2023
   const inOrder = [...pack.items].sort((a, b) => rank(a) - rank(b));
   for (const item of inOrder) {
@@ -840,6 +866,8 @@ route("POST", `${A}/portability`, async (request, context, { slug, projectId }) 
           label_ids: labels,
         },
       });
+    }
+    if (!detailed.has(itemId)) {
       writes.push({
         entity: "agile_item",
         type: "create",
@@ -879,6 +907,14 @@ route("POST", `${A}/portability`, async (request, context, { slug, projectId }) 
       });
     }
   }
-  await send(context, s, [...writes, ...datesAfter]);
+  writes.push(...datesAfter);
+  if (pack.items.length > 0 && writes.every((write) => write.entity === "agile_config")) {
+    fail("This archive has already been imported into the project.");
+  }
+  const already = pack.items.filter((item) => existing.has(itemIds.get(item.key)!)).length;
+  const from = file instanceof File ? file.name : String(form?.get("github_repository") ?? pack.source);
+  await followImport(projectId!, from, pack.items.length, (report) =>
+    send(context, s, writes, (items) => report(already + items))
+  );
   return { imported: true, ...summary };
 });

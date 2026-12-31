@@ -105,6 +105,7 @@ import {
   type TWorkspaceRole,
 } from "./sync/pro-rules";
 import { CLIENT_SCHEMA_VERSION, TABLE, type TOpType } from "@plane/edge-sync";
+import { leavingRows } from "./sync/activity";
 import {
   formatRestRow,
   restGetProject,
@@ -696,11 +697,28 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   private removeFromProjects(actorId: string, userId: string) {
     const memberships = this.sql
-      .exec<{ id: string; project_id: string }>("SELECT id, project_id FROM project_members WHERE user_id = ?", userId)
+      .exec<{ id: string; project_id: string; user_id: string }>(
+        "SELECT id, project_id, user_id FROM project_members WHERE user_id = ?",
+        userId
+      )
       .toArray();
-    const committed = memberships.map((m) =>
-      this.sync.commitSystem(actorId, "project_member", "delete", m.id, {}, m.project_id)
-    );
+    const committed = memberships.flatMap((m) => {
+      const history = leavingRows(this.sql, actorId, m, now());
+      const left = this.sync.commitSystem(actorId, "project_member", "delete", m.id, {}, m.project_id);
+      return [left].concat(
+        history.map((row) =>
+          this.sync.commitSystem(
+            actorId,
+            "work_item_activity",
+            "create",
+            crypto.randomUUID(),
+            row.fields,
+            row.projectId,
+            row.ownerId
+          )
+        )
+      );
+    });
     this.deliver(committed);
   }
 

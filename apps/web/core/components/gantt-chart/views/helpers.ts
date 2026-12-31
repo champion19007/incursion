@@ -20,21 +20,15 @@ export const getNumberOfDaysInMonth = (month: number, year: number) => {
   return date.getDate();
 };
 
-/**
- * Returns week number from date
- * @param date
- * @returns
- */
+/** The number of the week a date is in. Weeks start on Sunday; the one with January 1 in it is week 1. */
 export const getWeekNumberByDate = (date: Date) => {
-  const firstDayOfYear = new Date(date.getFullYear(), 0, 1);
-  const daysOffset = firstDayOfYear.getDay();
-
-  const firstWeekStart = firstDayOfYear.getTime() - daysOffset * 24 * 60 * 60 * 1000;
-  const weekStart = new Date(firstWeekStart);
-
-  const weekNumber = Math.floor((date.getTime() - weekStart.getTime()) / (7 * 24 * 60 * 60 * 1000)) + 1;
-
-  return weekNumber;
+  // The week's Saturday decides its year, so the last days of December can be in week 1.
+  const saturday = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 6 - date.getDay());
+  const dayOfYear =
+    (Date.UTC(saturday.getFullYear(), saturday.getMonth(), saturday.getDate()) -
+      Date.UTC(saturday.getFullYear(), 0, 0)) /
+    (24 * 60 * 60 * 1000);
+  return Math.ceil(dayOfYear / 7);
 };
 
 /**

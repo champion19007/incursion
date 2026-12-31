@@ -6,10 +6,13 @@ import { cn } from "@plane/utils";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { agileService } from "@/services/agile.service";
 import type { AgileConfiguration, AgileItem } from "@/services/agile.service";
+import { IssueService } from "@/services/issue";
 import { savePoints } from "./planning-actions";
 import type { useAgileAction } from "./planning-actions";
 import { PlanningRow, ROW_GRID } from "./planning-row";
 import type { TRowPlace } from "./planning-row";
+
+const issueService = new IssueService();
 
 type Props = {
   workspaceSlug: string;
@@ -106,6 +109,9 @@ export function PlanningList(props: Props) {
               }
               onState={(state_id) => void run(() => agileService.move(workspaceSlug, projectId, item, { state_id }))}
               onPoints={(points) => run(() => savePoints(workspaceSlug, projectId, item, points))}
+              onEstimate={(estimate_point) =>
+                void run(() => issueService.patchIssue(workspaceSlug, projectId, item.id, { estimate_point }))
+              }
               onDrop={drop}
               onUp={
                 canPlan && above

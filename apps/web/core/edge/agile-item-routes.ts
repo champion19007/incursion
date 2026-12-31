@@ -10,7 +10,7 @@
 // moves. The server checks every change (apps/edge/src/workspace/sync/agile-items.ts).
 
 import { groupBy } from "lodash-es";
-import { agileTotals, type TRow } from "@plane/edge-sync";
+import { agileTotals, ESTIMATE_VALUE, itemPoints, type TRow } from "@plane/edge-sync";
 import { recordSnapshot } from "./agile-report-routes";
 import { agileConfig, type TAgileOption } from "./agile-routes";
 import { iso, MEMBER_REQUIRED, planningRole } from "./planning-tools";
@@ -72,7 +72,7 @@ const parsed = <T>(value: unknown, fallback: T): T => {
 const ITEM_SELECT = `
   SELECT w.*, a.id AS agile_id, a.kind, a.issue_type, a.severity, a.priority AS agile_priority, a.blocked_note,
     a.client_requirement, a.team_requirement, a.is_iocaine, a.lane, a.role_points, a.attributes, a.epic_ids,
-    a.backlog_order, a.sprint_order, a.kanban_order, a.version AS agile_version,
+    a.backlog_order, a.sprint_order, a.kanban_order, a.version AS agile_version, ${ESTIMATE_VALUE},
     p.identifier AS project_identifier, s.name AS state_name, s.state_group, s.color AS state_color,
     c.name AS cycle_name, c.end_date AS cycle_end, par.name AS parent_name, par.sequence_id AS parent_sequence, par.project_id AS parent_project
   FROM work_items w
@@ -140,9 +140,7 @@ const contextFor = async (context: TEdgeContext, s: TScope): Promise<TContext> =
 /** An item as Django's item_data shows it. */
 const itemData = (row: TRow, c: TContext) => {
   const points = parsed<Record<string, string | null>>(row.role_points ?? "{}", {});
-  const values = Object.values(points).filter((value): value is string => value !== null);
-  // Hundredths are exact: points have at most two decimal places.
-  const total = values.reduce((sum, value) => sum + Math.round(Number(value) * 100), 0);
+  const total = itemPoints(row);
   const sameProjectParent = row.parent_id && row.parent_project === row.project_id;
   const epics = c.epicCounts.get(String(row.id));
   return {
@@ -174,7 +172,8 @@ const itemData = (row: TRow, c: TContext) => {
     is_iocaine: row.is_iocaine === 1,
     lane: String(row.lane ?? ""),
     role_points: points,
-    total_role_points: values.length > 0 ? String(total / 100) : null,
+    total_role_points: total === null ? null : String(total / 100),
+    estimate_point: (row.estimate_point as string | null) ?? null,
     linked_items: epics?.total ?? 0,
     completed_linked_items: epics?.completed ?? 0,
     unestimated_roles: Object.values(points).filter((value) => value === null).length,

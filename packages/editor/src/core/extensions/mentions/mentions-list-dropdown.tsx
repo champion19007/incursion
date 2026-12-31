@@ -6,7 +6,16 @@
 
 import { FloatingOverlay } from "@floating-ui/react";
 import type { SuggestionProps } from "@tiptap/suggestion";
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { v4 as uuidv4 } from "uuid";
 import { debounce } from "lodash-es";
 // plane utils
@@ -21,6 +30,9 @@ export type MentionsListDropdownProps = SuggestionProps<TMentionSection, TMentio
   Pick<TMentionHandler, "searchCallback"> & {
     onClose: () => void;
   };
+
+/** "@carla please look": the name is over and a sentence follows. */
+const isSentence = (query: string) => /\s/.test(query.trim());
 
 export const MentionsListDropdown = forwardRef(function MentionsListDropdown(props: MentionsListDropdownProps, ref) {
   const { command, query, searchCallback, onClose } = props;
@@ -57,6 +69,12 @@ export const MentionsListDropdown = forwardRef(function MentionsListDropdown(pro
       if (!DROPDOWN_NAVIGATION_KEYS.includes(event.key)) return false;
 
       if (event.key === "Enter") {
+        // The people listed are for what was typed before: picking one now would replace the new words.
+        if (isLoading) {
+          if (!isSentence(query)) return true;
+          onClose();
+          return false;
+        }
         selectItem(selectedIndex.section, selectedIndex.item);
         return true;
       }
@@ -83,20 +101,22 @@ export const MentionsListDropdown = forwardRef(function MentionsListDropdown(pro
   }, [sections]);
 
   // debounced search callback
-  const debouncedSearchCallback = useCallback(
-    debounce(async (searchQuery: string) => {
-      try {
-        const sectionsResponse = await searchCallback?.(searchQuery);
-        if (sectionsResponse) {
-          setSections(sectionsResponse);
+  const debouncedSearchCallback = useMemo(
+    () =>
+      debounce(async (searchQuery: string) => {
+        try {
+          const sectionsResponse = await searchCallback?.(searchQuery);
+          if (sectionsResponse) {
+            setSections(sectionsResponse);
+            if (sectionsResponse.length === 0 && isSentence(searchQuery)) onClose();
+          }
+        } catch (error) {
+          console.error("Failed to fetch suggestions:", error);
+        } finally {
+          setIsLoading(false);
         }
-      } catch (error) {
-        console.error("Failed to fetch suggestions:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    }, 300),
-    [searchCallback]
+      }, 300),
+    [searchCallback, onClose]
   );
 
   // trigger debounced search when query changes
@@ -146,6 +166,7 @@ export const MentionsListDropdown = forwardRef(function MentionsListDropdown(pro
       />
       <div
         ref={dropdownContainer}
+        role="presentation"
         className="relative max-h-80 w-[14rem] space-y-2 overflow-y-auto rounded-md border-[0.5px] border-strong bg-surface-1 px-2 py-2.5 shadow-raised-200"
         style={{
           zIndex: 100,

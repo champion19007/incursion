@@ -288,7 +288,14 @@ describe("automation rules and engine", () => {
       "SELECT new_value, receiver_id, actor_id FROM notifications WHERE receiver_id = ?",
       p.member2.id
     );
-    expect(notifications.some((n) => n.new_value === "Assigned to you" && n.actor_id === p.member.id)).toBe(true);
+    expect(notifications.some((n) => n.new_value === "Assigned to you" && n.actor_id === "automation")).toBe(true);
+
+    // The history names the automation, not the person who made the rule.
+    const history = await p.sql(
+      "SELECT DISTINCT actor_id FROM work_item_activities WHERE work_item_id = ? AND field IN ('assignees', 'labels', 'cycles')",
+      itemId
+    );
+    expect(history).toEqual([{ actor_id: "automation" }]);
 
     // Verify runs table recorded success
     const runs = await p.sql("SELECT status, trigger_event FROM automation_runs WHERE rule_id = ?", ruleId);

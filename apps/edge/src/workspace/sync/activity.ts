@@ -63,6 +63,47 @@ const RELATION_REVERSE: Record<string, string> = {
 };
 
 /**
+ * What the history says when someone leaves a project: their work items there lose them as assignee.
+ * Call before the membership is deleted, while the items still name them.
+ */
+export const leavingRows = (
+  sql: TSqlLike,
+  actorId: string,
+  member: TRow | undefined,
+  nowSeconds: number
+): TActivityRow[] => {
+  if (!member) return [];
+  const userId = String(member.user_id);
+  const name = memberName(sql, userId);
+  return sql
+    .exec(
+      `SELECT id, project_id, created_by FROM work_items
+       WHERE project_id = ? AND EXISTS (SELECT 1 FROM json_each(assignee_ids) WHERE value = ?)`,
+      member.project_id,
+      userId
+    )
+    .toArray()
+    .map((item) => ({
+      projectId: String(item.project_id),
+      ownerId: String(item.created_by),
+      fields: {
+        project_id: String(item.project_id),
+        work_item_id: String(item.id),
+        actor_id: actorId,
+        verb: "updated",
+        field: "assignees",
+        old_value: name,
+        new_value: "",
+        old_identifier: userId,
+        new_identifier: null,
+        created_by: actorId,
+        created_at: nowSeconds,
+        updated_at: nowSeconds,
+      },
+    }));
+};
+
+/**
  * Activity rows for a committed operation. Call after the operation is applied; `before` is the
  * row as it was (undefined for creates).
  */

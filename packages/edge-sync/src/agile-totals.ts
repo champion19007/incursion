@@ -20,6 +20,7 @@ export type TTotalsRow = {
   state_group?: unknown;
   kind?: unknown;
   role_points?: unknown;
+  estimate_value?: unknown;
   blocked_note?: unknown;
   is_iocaine?: unknown;
 };
@@ -30,6 +31,26 @@ const points = (hundredths: number) => {
   const rest = Math.abs(hundredths % 100);
   if (rest === 0) return String(whole);
   return `${whole}.${String(rest).padStart(2, "0").replace(/0$/, "")}`;
+};
+
+/**
+ * An item's points in hundredths, which add up exactly (at most two decimal places), or null when
+ * it has none: what its estimation roles add up to, else the estimate chosen on the work item.
+ */
+export const itemPoints = (item: Pick<TTotalsRow, "role_points" | "estimate_value">): number | null => {
+  const values = Object.values(rolePoints(item)).filter((value) => value !== null && value !== undefined);
+  if (values.length > 0) return values.reduce<number>((sum, value) => sum + Math.round(Number(value) * 100), 0);
+  if (item.estimate_value === null || item.estimate_value === undefined) return null;
+  const estimate = Math.round(Number(item.estimate_value) * 100);
+  return Number.isNaN(estimate) ? null : estimate;
+};
+
+const rolePoints = (item: Pick<TTotalsRow, "role_points">) => {
+  try {
+    return JSON.parse(String(item.role_points ?? "{}")) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
 };
 
 /**
@@ -45,21 +66,15 @@ export const agileTotals = (items: TTotalsRow[], roleIds: string[]): TAgileTotal
     const hasDetails = typeof item.kind === "string";
     if (item.is_iocaine === 1) result.iocaine += 1;
     if (hasDetails ? item.kind === "task" || item.kind === "epic" : Boolean(item.parent_id)) continue;
-    let values: Record<string, unknown> = {};
-    try {
-      values = JSON.parse(String(item.role_points ?? "{}")) as Record<string, unknown>;
-    } catch {
-      values = {};
-    }
-    // Estimates have at most two decimal places, so hundredths add up exactly.
-    const estimate = Object.values(values)
-      .filter((value) => value !== null && value !== undefined)
-      .reduce<number>((sum, value) => sum + Math.round(Number(value) * 100), 0);
+    const values = rolePoints(item);
+    const estimate = itemPoints(item) ?? 0;
+    const hasRoles = Object.values(values).some((value) => value !== null && value !== undefined);
     const completed = item.state_group === "completed";
     result.total += 1;
     if (completed) result.completed += 1;
     if (typeof item.blocked_note === "string" && item.blocked_note !== "") result.blocked += 1;
-    if (roleIds.some((id) => values[id] === null || values[id] === undefined)) result.unestimated += 1;
+    const missing = roleIds.some((id) => values[id] === null || values[id] === undefined);
+    if (missing && (hasRoles || itemPoints(item) === null)) result.unestimated += 1;
     all += estimate;
     if (completed) done += estimate;
   }
@@ -69,7 +84,14 @@ export const agileTotals = (items: TTotalsRow[], roleIds: string[]): TAgileTotal
 /** A snapshot's id: the scope (a project or cycle id) and the day, so a day has one per scope. */
 export const agileSnapshotId = (scopeId: string, day: string) => `${scopeId}_${day.replaceAll("-", "")}`;
 
+/** The number chosen as work item `w`'s estimate, while its project estimates in points. */
+export const ESTIMATE_VALUE = `(
+    SELECT ep.value FROM estimate_points ep JOIN estimates es ON es.id = ep.estimate_id AND es.type = 'points'
+    JOIN projects pe ON pe.estimate = es.id WHERE ep.id = w.estimate_point
+  ) AS estimate_value`;
+
 /** The SQL both sides use to read items for totals. */
 export const TOTALS_SELECT = `
-  SELECT w.id, w.parent_id, w.cycle_id, st.state_group, a.kind, a.role_points, a.blocked_note, a.is_iocaine
+  SELECT w.id, w.parent_id, w.cycle_id, st.state_group, a.kind, a.role_points, a.blocked_note, a.is_iocaine,
+    ${ESTIMATE_VALUE}
   FROM work_items w LEFT JOIN agile_items a ON a.id = w.id LEFT JOIN states st ON st.id = w.state_id`;

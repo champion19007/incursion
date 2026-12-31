@@ -165,7 +165,11 @@ export const queryWorkItems = (all: TWorkItem[], params: TParams) => {
   // issue_filters reads them.
   const inScope = (item: TWorkItem) =>
     (!params.cycle || item.cycle_id === params.cycle) && (!params.module || item.module_ids.includes(params.module));
-  const items = all.filter((item) => (withSubItems || !item.parent_id) && inScope(item) && passes(item, filters));
+  const matching = all.filter((item) => inScope(item) && passes(item, filters));
+  // A sub-item is left out only under a parent that is in the list, where it can be opened. Hidden
+  // without one, finished sub-items were missing from "Completed" and a cycle of them looked empty.
+  const shown = new Set(matching.map((item) => item.id));
+  const items = withSubItems ? matching : matching.filter((item) => !item.parent_id || !shown.has(item.parent_id));
   items.sort(compareBy(params.order_by));
 
   const groupBy = params.group_by && GROUPABLE.has(params.group_by) ? params.group_by : undefined;

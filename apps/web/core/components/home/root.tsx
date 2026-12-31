@@ -69,6 +69,10 @@ function EmailSetupBanner() {
       <a href="/api/auth/google/start?purpose=gmail" className="font-medium text-primary underline underline-offset-4">
         Connect Gmail
       </a>
+      <span className="w-full text-12 text-tertiary">
+        Google may say it hasn't verified this app. That is about your own server's Google project, which only you use
+        here: choose Advanced, then continue. The app can only send its own emails; it cannot read your mail.
+      </span>
     </div>
   );
 }

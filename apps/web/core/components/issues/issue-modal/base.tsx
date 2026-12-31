@@ -5,7 +5,7 @@
  * See the LICENSE file for details.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isEqual, xor } from "lodash-es";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
@@ -32,6 +32,7 @@ import { DraftIssueLayout } from "./draft-issue-layout";
 import { IssueFormRoot } from "./form";
 import type { IssueFormProps } from "./form";
 import type { IssuesModalProps } from "./modal";
+import { keepUnsavedItem, readUnsavedItem } from "./unsaved-item";
 
 export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueModalBase(props: IssuesModalProps) {
   const {
@@ -82,7 +83,15 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
   // derived values
   const routerProjectIdentifier = workItem?.toString().split("-")[0];
   const projectIdFromRouter = getProjectByIdentifier(routerProjectIdentifier)?.id;
-  const projectId = data?.project_id ?? routerProjectId?.toString() ?? projectIdFromRouter;
+  // What a reload interrupted. Read while rendering: the form clears the kept copy when it mounts.
+  const isNewItem = !data?.id && !data?.sourceIssueId;
+  const unsaved = useMemo(() => {
+    const kept = isOpen && isNewItem && withDraftIssueWrapper ? readUnsavedItem(workspaceSlug?.toString() ?? "") : null;
+    if (!kept?.project_id || !allowedProjectIds.includes(kept.project_id)) return null;
+    return data?.project_id && data.project_id !== kept.project_id ? null : kept;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+  const projectId = data?.project_id ?? unsaved?.project_id ?? routerProjectId?.toString() ?? projectIdFromRouter;
 
   const fetchIssueDetail = async (issueId: string | undefined) => {
     setDescription(undefined);
@@ -152,7 +161,7 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
     }
 
     setActiveProjectId(null);
-    setChangesMade(null);
+    handleFormChange(null);
     onClose();
     handleDuplicateIssueModal(false);
   };
@@ -248,7 +257,7 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
       if (!createMore) handleClose();
       if (createMore && issueTitleRef) issueTitleRef?.current?.focus();
       setDescription("<p></p>");
-      setChangesMade(null);
+      handleFormChange(null);
       return response;
     } catch (error: any) {
       setToast({
@@ -380,7 +389,10 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
     }
   };
 
-  const handleFormChange = (formData: Partial<TIssue> | null) => setChangesMade(formData);
+  const handleFormChange = (formData: Partial<TIssue> | null) => {
+    setChangesMade(formData);
+    if (isNewItem) keepUnsavedItem(workspaceSlug?.toString() ?? "", formData);
+  };
 
   const handleUpdateUploadedAssetIds = (assetId: string) => setUploadedAssetIds((prev) => [...prev, assetId]);
 
@@ -397,6 +409,7 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
       cycle_id: data?.cycle_id ? data?.cycle_id : cycleId ? cycleId.toString() : null,
       module_ids: data?.module_ids ? data?.module_ids : moduleId ? [moduleId.toString()] : null,
     },
+    unsaved,
     onAssetUpload: handleUpdateUploadedAssetIds,
     onClose: handleClose,
     onSubmit: (payload) => handleFormSubmit(payload, isDraft),

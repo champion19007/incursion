@@ -236,16 +236,20 @@ export const getWeekNumberOfDate = (date: Date): number => {
 };
 
 /**
- * This method returns a date from string of type yyyy-mm-dd
- * This method is recommended to use instead of new Date() as this does not introduce any timezone offsets
- * @param date
- * @returns date or undefined
+ * The day a date string names, at midnight here. A plain yyyy-mm-dd is that day everywhere;
+ * a full time (2026-12-31T23:30:00Z) is the day it was on this person's clock.
  */
 export const getDate = (date: string | Date | undefined | null): Date | undefined => {
   try {
     if (!date || date === "") return;
 
     if (typeof date !== "string") return date;
+
+    if (date.length > 10) {
+      const time = new Date(date);
+      if (Number.isNaN(time.getTime())) return;
+      return new Date(time.getFullYear(), time.getMonth(), time.getDate());
+    }
 
     const [yearString, monthString, dayString] = date.substring(0, 10).split("-");
     const year = parseInt(yearString);

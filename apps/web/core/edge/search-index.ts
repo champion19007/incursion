@@ -13,7 +13,7 @@ import type { TRow } from "@plane/edge-sync";
 
 export type TRun = (sql: string, ...bindings: unknown[]) => TRow[];
 
-export type TSearchKind = "project" | "work_item" | "cycle" | "module" | "view";
+export type TSearchKind = "project" | "work_item" | "page" | "cycle" | "module" | "view";
 
 export type TSearchHit = { kind: TSearchKind; id: string; project_id: string | null };
 
@@ -67,6 +67,9 @@ export const rebuildSearchIndex = (run: TRun) => {
         stripHtml(w.description_html)
       );
     }
+    for (const d of run("SELECT id, project_id, name, description_html FROM pages WHERE archived_at IS NULL")) {
+      add("page", d.id, d.project_id, String(d.name), stripHtml(d.description_html));
+    }
     for (const [kind, table] of [
       ["cycle", "cycles"],
       ["module", "modules"],
@@ -78,7 +81,12 @@ export const rebuildSearchIndex = (run: TRun) => {
     }
     run("COMMIT");
   } catch (error) {
-    run("ROLLBACK");
+    // SQLite may have rolled back already; its first error is the one that says what went wrong.
+    try {
+      run("ROLLBACK");
+    } catch {
+      // Nothing left to roll back.
+    }
     throw error;
   }
 };
@@ -113,7 +121,8 @@ export const searchIndex = (
     bindings.push(...options.kinds);
   }
   if (options.projectId) {
-    conditions.push("project_id = ?");
+    // Docs that belong to no project are found from every project.
+    conditions.push("(project_id = ? OR (kind = 'page' AND project_id IS NULL))");
     bindings.push(options.projectId);
   }
   // Title matches rank above description matches.

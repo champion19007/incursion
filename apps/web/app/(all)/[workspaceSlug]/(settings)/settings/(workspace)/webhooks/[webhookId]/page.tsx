@@ -15,7 +15,7 @@ import type { IWebhook } from "@plane/types";
 import { LogoSpinner } from "@/components/common/logo-spinner";
 import { PageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
-import { DeleteWebhookModal, WebhookDeleteSection, WebhookForm } from "@/components/web-hooks";
+import { DeleteWebhookModal, WebhookDeleteSection, WebhookFailure, WebhookForm } from "@/components/web-hooks";
 // hooks
 import { useWebhook } from "@/hooks/store/use-webhook";
 import { useWorkspace } from "@/hooks/store/use-workspace";
@@ -98,6 +98,7 @@ function WebhookDetailsPage({ params }: Route.ComponentProps) {
       <PageHead title={pageTitle} />
       <DeleteWebhookModal isOpen={deleteWebhookModal} onClose={() => setDeleteWebhookModal(false)} />
       <div className="w-full space-y-8 overflow-y-auto">
+        <WebhookFailure webhook={currentWebhook} />
         <div>
           <WebhookForm onSubmit={handleUpdateWebhook} data={currentWebhook} />
         </div>

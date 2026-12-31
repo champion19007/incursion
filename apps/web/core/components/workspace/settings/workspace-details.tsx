@@ -157,9 +157,13 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
               )}
             </button>
           </div>
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <div className="text-16 font-semibold">{watch("name")}</div>
-            <button type="button" onClick={handleCopyUrl} className="text-left text-body-xs-regular tracking-tight">{`${
+            <button
+              type="button"
+              onClick={handleCopyUrl}
+              className="text-left text-body-xs-regular tracking-tight wrap-anywhere"
+            >{`${
               typeof window !== "undefined" && window.location.origin.replace("http://", "").replace("https://", "")
             }/${currentWorkspace.slug}`}</button>
             {isAdmin && (

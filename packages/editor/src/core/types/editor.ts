@@ -129,6 +129,8 @@ export type CoreEditorRefApi = {
   scrollSummary: (marking: IMarking) => void;
 
   scrollToNodeViaDOMCoordinates: ({ pos, behavior }: { pos?: number; behavior?: ScrollBehavior }) => void;
+  /** Puts someone else's save into the text here, keeping what was typed since `baseHTML`. Undefined before the editor is ready. */
+  mergeRemoteContent: (baseHTML: string, theirHTML: string) => { html: string; json: object } | undefined;
   setEditorValue: (content: string, emitUpdate?: boolean) => void;
   setEditorValueAtCursorPosition: (content: string) => void;
   setFocusAtPosition: (position: number) => void;

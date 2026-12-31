@@ -27,6 +27,32 @@ export const useRepositoryAccounts = (wanted: boolean) =>
 /** A window for approving access at GitHub or GitLab. Its last page says it is done on a BroadcastChannel. */
 export const openApproval = (address = "") => window.open(address, "_blank", "popup,width=760,height=800");
 
+/** Where a host says, without an account, whether a public repository exists. */
+const LOOK_UP: Record<string, (path: string) => string> = {
+  github: (path) => `https://api.github.com/repos/${path}`,
+  gitlab: (path) => `https://gitlab.com/api/v4/projects/${encodeURIComponent(path)}`,
+  bitbucket: (path) => `https://api.bitbucket.org/2.0/repositories/${path}`,
+};
+
+/**
+ * The repository's path as its host spells it (deliveries are matched by that exact spelling), or
+ * null when the host finds none. A private repository looks the same as a missing one. The path
+ * comes back as typed when the host cannot say: it is down, over its limit, or your own server.
+ */
+export const lookUpRepository = async (provider: string, path: string): Promise<string | null> => {
+  const address = LOOK_UP[provider]?.(path);
+  if (!address) return path;
+  try {
+    const response = await fetch(address, { signal: AbortSignal.timeout(5000) });
+    if (response.status === 404) return null;
+    if (!response.ok) return path;
+    const found = (await response.json()) as { full_name?: string; path_with_namespace?: string };
+    return found.full_name ?? found.path_with_namespace ?? path;
+  } catch {
+    return path;
+  }
+};
+
 const SHOWN = 100;
 
 /** An opened list near the end of the page scrolls into sight. It skips the growing animation

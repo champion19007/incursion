@@ -12,6 +12,7 @@ import { EmptyStateDetailed } from "@plane/propel/empty-state";
 import { EIssuesStoreType, EUserProjectRoles } from "@plane/types";
 // hooks
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
+import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
 import { useWorkItemFilterInstance } from "@/hooks/store/work-item-filters/use-work-item-filter-instance";
 
@@ -23,6 +24,7 @@ export const ProjectEmptyState = observer(function ProjectEmptyState() {
   // store hooks
   const { toggleCreateIssueModal } = useCommandPalette();
   const { allowPermissions } = useUserPermissions();
+  const { getProjectById } = useProject();
   // derived values
   const projectWorkItemFilter = useWorkItemFilterInstance(EIssuesStoreType.PROJECT, projectId);
 
@@ -30,6 +32,10 @@ export const ProjectEmptyState = observer(function ProjectEmptyState() {
     [EUserProjectRoles.ADMIN, EUserProjectRoles.MEMBER],
     EUserPermissionsLevel.PROJECT
   );
+
+  // A guest's list leaves out other people's work items, unless the project shows guests everything.
+  const project = projectId ? getProjectById(projectId) : undefined;
+  const seesOwnOnly = project?.member_role === EUserProjectRoles.GUEST && !project.guest_view_all_features;
 
   return (
     <div className="relative h-full w-full overflow-y-auto">
@@ -46,6 +52,12 @@ export const ProjectEmptyState = observer(function ProjectEmptyState() {
               variant: "secondary",
             },
           ]}
+        />
+      ) : seesOwnOnly ? (
+        <EmptyStateDetailed
+          assetKey="work-item"
+          title="Nothing here is shared with you yet"
+          description="You are a guest in this project, so you see only the work items you created. A project admin can let guests see all of them, in Project settings › Members."
         />
       ) : (
         <EmptyStateDetailed

@@ -18,6 +18,9 @@
 //   - X-Plane-Signature-Kid: the key's id in <APP_ORIGIN>/.well-known/jwks.json.
 //   Signing the time and id stops replays: a receiver refuses an old timestamp (5 minutes) and an
 //   id it has already seen. The HMAC header stays while receivers move over.
+// - A delivery that gets no 2xx answer is sent again up to five times (RETRY_AFTER_SECONDS), so a
+//   receiver can hear of a change late, after newer ones, or twice when its answer was lost. The
+//   settings show the last failure until a delivery arrives.
 
 import type { TSqlLike } from "@plane/edge-sync";
 import { RS256, signingKeys, type TKeyEnv } from "../keys";
@@ -28,6 +31,9 @@ import { rowOf } from "./sync/rows";
 import type { TCommittedOp } from "./sync/types";
 
 export const MAX_WEBHOOKS = 10;
+/** Waits before a failed delivery is sent again: 1 minute, then 5, 30, 2 hours and 12. Then it is given up. */
+export const RETRY_AFTER_SECONDS = [60, 5 * 60, 30 * 60, 2 * 60 * 60, 12 * 60 * 60];
+export const MAX_WAITING_DELIVERIES = 100;
 
 /** Event names, by the entity that changed. */
 const EVENT_OF = {

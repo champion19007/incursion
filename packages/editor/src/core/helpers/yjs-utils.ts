@@ -8,7 +8,8 @@ import { Buffer } from "buffer";
 import type { JSONContent } from "@tiptap/core";
 import { getSchema } from "@tiptap/core";
 import { generateJSON } from "@tiptap/html";
-import { prosemirrorJSONToYDoc } from "y-prosemirror";
+import type { Node, Schema } from "@tiptap/pm/model";
+import { prosemirrorJSONToYDoc, updateYFragment, yXmlFragmentToProseMirrorRootNode } from "y-prosemirror";
 import * as Y from "yjs";
 import {
   CoreEditorExtensionsWithoutProps,
@@ -19,12 +20,44 @@ const DOCUMENT_EDITOR_EXTENSIONS = [...CoreEditorExtensionsWithoutProps, ...Docu
 const documentEditorSchema = getSchema(DOCUMENT_EDITOR_EXTENSIONS);
 
 /**
+ * Joins two people's edits of the same text: `mine` and `theirs` both started from `base`.
+ * ponytail: each side's change within one line counts as one block, so two edits spread over the
+ * same words can leave some of them twice. Nothing is ever dropped.
+ */
+export const mergeDocuments = (
+  base: JSONContent,
+  mine: JSONContent,
+  theirs: JSONContent,
+  schema: Schema = documentEditorSchema
+): Node => {
+  const merged = prosemirrorJSONToYDoc(schema, base, "default");
+  const start = Y.encodeStateAsUpdate(merged);
+  for (const side of [mine, theirs]) {
+    const copy = new Y.Doc();
+    Y.applyUpdate(copy, start);
+    updateYFragment(copy, copy.getXmlFragment("default"), schema.nodeFromJSON(side), {
+      mapping: new Map(),
+      isOMark: new Map(),
+    });
+    Y.applyUpdate(merged, Y.encodeStateAsUpdate(copy));
+  }
+  return yXmlFragmentToProseMirrorRootNode(merged.getXmlFragment("default"), schema);
+};
+
+/**
  * @description this function encodes binary data to base64 string
  * @param {Uint8Array} document
  * @returns {string}
  */
 export const convertBinaryDataToBase64String = (document: Uint8Array): string =>
   Buffer.from(document).toString("base64");
+
+/** A saved document (base64) in the form the editor opens. */
+export const getJSONFromDocumentBinary = (document: string): JSONContent => {
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, Buffer.from(document, "base64"));
+  return yXmlFragmentToProseMirrorRootNode(doc.getXmlFragment("default"), documentEditorSchema).toJSON();
+};
 
 /** A doc's title in the form its own small editor stores. */
 export const generateTitleProsemirrorJson = (text: string): JSONContent => {

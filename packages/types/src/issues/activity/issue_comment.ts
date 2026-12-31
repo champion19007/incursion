@@ -43,7 +43,8 @@ export type TIssueComment = {
 export type TCommentsOperations = {
   copyCommentLink: (commentId: string) => void;
   createComment: (data: Partial<TIssueComment>) => Promise<Partial<TIssueComment> | undefined>;
-  updateComment: (commentId: string, data: Partial<TIssueComment>) => Promise<void>;
+  /** Whether it was saved. */
+  updateComment: (commentId: string, data: Partial<TIssueComment>) => Promise<boolean>;
   removeComment: (commentId: string) => Promise<void>;
   uploadCommentAsset: (blockId: string, file: File, commentId?: string) => Promise<TFileSignedURLResponse>;
   duplicateCommentAsset: (assetId: string, commentId?: string) => Promise<{ asset_id: string }>;

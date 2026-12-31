@@ -1167,6 +1167,19 @@ export class AuthDO extends DurableObject<Env> {
     return ok({ ...this.invitationRows(input.workspace.id).find((i) => i.email === input.email)!, emailSent });
   }
 
+  /** Who invited and to which workspace, for the sign-up page the invitation's link opens. */
+  async invitationSummary(id: string): Promise<{ workspace: string; inviter: string } | null> {
+    return (
+      this.sql
+        .exec<{ workspace: string; inviter: string }>(
+          `SELECT w.name AS workspace, u.display_name AS inviter FROM invitations i
+           JOIN workspaces w ON w.id = i.workspace_id JOIN users u ON u.id = i.invited_by WHERE i.id = ?`,
+          id
+        )
+        .toArray()[0] ?? null
+    );
+  }
+
   async listInvitations(workspaceId: string): Promise<TInvitation[]> {
     return this.invitationRows(workspaceId);
   }

@@ -30,7 +30,7 @@ const moduleIdsOf = (row: TRow): string[] => {
 const idsOf = (hits: TSearchHit[], kind: TSearchHit["kind"]) =>
   hits.filter((hit) => hit.kind === kind).map((hit) => hit.id);
 
-/** The command palette and global search: projects, work items, cycles, modules and views. */
+/** The command palette and global search: projects, work items, docs, cycles, modules and views. */
 route("GET", "/api/workspaces/:slug/search", async (request, context, { slug }) => {
   const s = await scope(context, slug!);
   const rawSearch = String(request.params.search ?? "");
@@ -92,6 +92,7 @@ route("GET", "/api/workspaces/:slug/search", async (request, context, { slug }) 
         workspace__slug: slug,
       }));
   };
+  const docs = await byId(s.copy, "pages", idsOf(hits, "page"));
   return {
     results: {
       workspace: [],
@@ -116,7 +117,16 @@ route("GET", "/api/workspaces/:slug/search", async (request, context, { slug }) 
       cycle: await named("cycle", "cycles"),
       module: await named("module", "modules"),
       issue_view: await named("view", "views"),
-      page: [],
+      page: idsOf(hits, "page")
+        .map((id) => docs.get(id))
+        .filter((row): row is TRow => !!row)
+        .map((row) => ({
+          id: String(row.id),
+          name: String(row.name) || "Untitled",
+          project_ids: row.project_id ? [String(row.project_id)] : [],
+          project__identifiers: row.project_id ? [identifier(String(row.project_id))] : [],
+          workspace__slug: slug,
+        })),
     },
   };
 });

@@ -97,6 +97,13 @@ route("GET", "/api/source", (_request, env) =>
   })
 );
 
+/** Names the workspace and the inviter to whoever holds the invitation's link; no addresses. */
+route("GET", "/api/auth/invitations/:id", async (_request, env, params) => {
+  const invitation = isId(params.id) ? await authStub(env).invitationSummary(params.id) : null;
+  if (!invitation) throw new HttpError(404, "invitation_not_found");
+  return json(invitation);
+});
+
 // Auth
 
 route("POST", "/api/auth/signup", async (request, env) => {

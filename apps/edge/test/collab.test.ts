@@ -75,6 +75,15 @@ const makePage = async (p: TProject, fields: Record<string, unknown> = {}) => {
 };
 
 describe("live docs socket", () => {
+  it("opens a doc made with only a name under that name, once", async () => {
+    const p = await setupProject();
+    const pageId = await makePage(p, { name: "Launch <plan>" });
+    const titleOf = (doc: Y.Doc) => doc.getXmlFragment("title").toString();
+    const first = titleOf((await join(p, p.member, pageId)).doc);
+    expect(first).toContain("Launch <plan>");
+    expect(titleOf((await join(p, p.member2, pageId)).doc)).toBe(first);
+  });
+
   it("relays an edit to the other editor, stores it, and gives it to whoever joins next", async () => {
     const p = await setupProject();
     const pageId = await makePage(p);

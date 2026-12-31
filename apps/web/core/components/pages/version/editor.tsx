@@ -4,12 +4,12 @@
  * See the LICENSE file for details.
  */
 
+import { useMemo } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import type { TDisplayConfig } from "@plane/editor";
-import type { JSONContent, TPageVersion } from "@plane/types";
+import { getJSONFromDocumentBinary, type TDisplayConfig } from "@plane/editor";
+import type { TPageVersion } from "@plane/types";
 import { Loader } from "@plane/ui";
-import { isJSONContentEmpty } from "@plane/utils";
 // components
 import { DocumentEditor } from "@/components/editor/document/editor";
 // hooks
@@ -33,6 +33,10 @@ export const PagesVersionEditor = observer(function PagesVersionEditor(props: TV
   const workspaceDetails = getWorkspaceBySlug(workspaceSlug?.toString() ?? "");
   // page filters
   const { fontSize, fontStyle } = usePageFilters();
+
+  // The document itself: the version's HTML is a rough preview without checklists, code or tables.
+  const binary = versionDetails?.description_binary;
+  const description = useMemo(() => (binary ? getJSONFromDocumentBinary(binary) : undefined), [binary]);
 
   const displayConfig: TDisplayConfig = {
     fontSize,
@@ -81,10 +85,6 @@ export const PagesVersionEditor = observer(function PagesVersionEditor(props: TV
         </Loader>
       </div>
     );
-
-  const description = isJSONContentEmpty(versionDetails?.description_json as JSONContent)
-    ? versionDetails?.description_html
-    : versionDetails?.description_json;
 
   if (!description) return null;
 

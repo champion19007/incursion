@@ -164,26 +164,41 @@ export function BurnupCard({ report, sprintId }: { report: AgileReport; sprintId
   );
 }
 
-/** Completed points as a whole percent of planned (0 with nothing planned). */
-const percent = (cycle: { points: string; completed_points: string }) =>
-  Number(cycle.points) ? Math.round((Number(cycle.completed_points) / Number(cycle.points)) * 100) : 0;
-
 const VELOCITY_BARS = [bar("planned", "Planned", CHART.quiet), bar("completed", "Completed", CHART.done)];
 
-/** Planned and completed points per sprint, oldest first, with the average marked. */
-export function PointsVelocityCard({ report }: { report: AgileReport }) {
+/**
+ * What was planned and completed per sprint, oldest first, with the average of the ended ones marked.
+ * Counts points, or work items while no sprint has points.
+ */
+export function VelocityCard({ report }: { report: AgileReport }) {
   const { t } = useTranslation();
-  const average = Number(report.average_velocity ?? 0);
+  const byPoints = report.velocity.some((cycle) => Number(cycle.points) > 0);
+  const unit = byPoints ? "points" : "work items";
+  const sprints = report.velocity
+    .map((cycle) => ({
+      ...cycle,
+      planned: byPoints ? Number(cycle.points) : cycle.total,
+      done: byPoints ? Number(cycle.completed_points) : cycle.completed,
+    }))
+    // A copy, so reversing in place is fine (no toReversed in web code).
+    // oxlint-disable-next-line unicorn/no-array-reverse
+    .reverse();
+  const ended = sprints.filter((cycle) => cycle.end_date && cycle.end_date < today());
+  const average = ended.length > 0 ? ended.reduce((sum, cycle) => sum + cycle.done, 0) / ended.length : 0;
   return (
     <ChartCard
       title="Velocity"
-      note="Points planned and completed in each sprint"
+      note={
+        byPoints
+          ? "Points planned and completed in each sprint"
+          : "Work items planned and completed in each sprint. Give work items points to see points here."
+      }
       facts={[["Average completed", average.toFixed(1)]]}
       legend={[
-        { label: "Planned points", color: CHART.quiet },
-        { label: "Completed points", color: CHART.done },
+        { label: `Planned ${unit}`, color: CHART.quiet },
+        { label: `Completed ${unit}`, color: CHART.done },
       ]}
-      empty={report.velocity.length === 0 ? "No sprints yet." : undefined}
+      empty={sprints.length === 0 ? "No sprints yet." : undefined}
       table={{
         head: [
           t("agile.reports.col_sprint"),
@@ -192,12 +207,12 @@ export function PointsVelocityCard({ report }: { report: AgileReport }) {
           t("agile.reports.col_completed_points"),
           t("agile.reports.col_completion"),
         ],
-        rows: report.velocity.map((cycle) => [
+        rows: sprints.map((cycle) => [
           cycle.name,
           `${cycle.completed}/${cycle.total}`,
           Number(cycle.points),
           Number(cycle.completed_points),
-          `${percent(cycle)}%`,
+          `${cycle.planned ? Math.round((cycle.done / cycle.planned) * 100) : 0}%`,
         ]),
       }}
     >
@@ -206,15 +221,7 @@ export function PointsVelocityCard({ report }: { report: AgileReport }) {
         margin={CHART_MARGIN}
         tickCount={CHART_TICKS}
         barSize={22}
-        data={report.velocity
-          .map((cycle) => ({
-            name: cycle.name,
-            planned: Number(cycle.points),
-            completed: Number(cycle.completed_points),
-          }))
-          // A copy, so reversing in place is fine (no toReversed in web code).
-          // oxlint-disable-next-line unicorn/no-array-reverse
-          .reverse()}
+        data={sprints.map(({ name, planned, done }) => ({ name, planned, completed: done }))}
         bars={VELOCITY_BARS}
         xAxis={{ key: "name" }}
         yAxis={{ key: "planned" }}

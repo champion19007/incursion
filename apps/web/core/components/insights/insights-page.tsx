@@ -27,7 +27,7 @@ import { CustomizeCharts } from "./chart-picker";
 import { days, FLOW_GROUPS, insightsCsvRows, TOP_DOWN, type TInsights } from "./insights-charts";
 import { LeadTimeDistributionCard, LeadTimeScatterCard } from "./lead-time-cards";
 import { REPORT_CHARTS, useReportCharts, type TReportChart } from "./report-charts";
-import { BurndownCard, BurnupCard, ForecastCard, GanttCard, PointsVelocityCard } from "./sprint-cards";
+import { BurndownCard, BurnupCard, ForecastCard, GanttCard, VelocityCard } from "./sprint-cards";
 
 type TCount = { key: string; count: number };
 
@@ -246,8 +246,8 @@ export const InsightsPage = observer(function InsightsPage({
 
   const cards: Partial<Record<TReportChart, ReactNode>> | undefined = insights && {
     created_completed: <CreatedCompleted weeks={insights.weeks} />,
-    // Points per sprint for one agile project; otherwise work items per cycle.
-    velocity: agile.data ? <PointsVelocityCard report={agile.data} /> : <CycleVelocity cycles={insights.cycles} />,
+    // Planned and done per sprint for one agile project; otherwise work items per cycle.
+    velocity: agile.data ? <VelocityCard report={agile.data} /> : <CycleVelocity cycles={insights.cycles} />,
     burndown: agile.data && (
       <BurndownCard
         workspaceSlug={workspaceSlug}

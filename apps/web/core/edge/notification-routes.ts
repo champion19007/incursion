@@ -7,7 +7,7 @@
 // The inbox on the edge backend (phase 3). The copy holds only this user's notifications (the
 // server sends each to its receiver alone), with the filters of Django's notification view.
 
-import type { TRow } from "@plane/edge-sync";
+import { codeHostName, type TRow } from "@plane/edge-sync";
 import { iso } from "./mappers";
 import { route, rows, write } from "./router";
 import { bodyOf, scope, type TScope } from "./scope";
@@ -34,6 +34,8 @@ const NOTIFICATION_SELECT = `
 
 const toNotification = (row: TRow, s: TScope, names: Map<string, string>) => {
   const actor = String(row.actor_id);
+  // SLA alerts come from the server itself ("system"), shown as the SLA.
+  const actorName = actor === "system" ? "SLA" : (names.get(actor) ?? codeHostName(actor) ?? "");
   return {
     id: String(row.id),
     title: String(row.item_name ?? ""),
@@ -67,9 +69,8 @@ const toNotification = (row: TRow, s: TScope, names: Map<string, string>) => {
     triggered_by: actor,
     triggered_by_details: {
       id: actor,
-      // SLA alerts come from the server itself ("system"), shown as the SLA.
-      display_name: actor === "system" ? "SLA" : (names.get(actor) ?? ""),
-      first_name: actor === "system" ? "SLA" : (names.get(actor) ?? ""),
+      display_name: actorName,
+      first_name: actorName,
       last_name: "",
       avatar_url: "",
       is_bot: actor === "system",

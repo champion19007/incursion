@@ -63,6 +63,20 @@ describe("agile reports on edge", () => {
     const sprint = await call(context, "GET", `${agile}/reports/?cycle=${String(cycle.data.id)}`);
     expect(sprint.data.current).toMatchObject({ total: 1 });
 
+    // Newest first, whatever order they were made in; undated ones are still ahead.
+    for (const [name, start_date, end_date] of [
+      ["Sprint 3", "2026-02-15", "2026-02-28"],
+      ["Sprint 2", "2026-02-01", "2026-02-14"],
+    ])
+      // oxlint-disable-next-line no-await-in-loop -- the order they are made in is the point
+      await call(context, "POST", `${base}/cycles/`, { name, start_date, end_date });
+    const ordered = await call(context, "GET", `${agile}/reports/?cycle=project`);
+    expect((ordered.data.velocity as { name: string }[]).map((entry) => entry.name)).toEqual([
+      "Sprint 1",
+      "Sprint 3",
+      "Sprint 2",
+    ]);
+
     const recorded = await call(context, "POST", `${agile}/reports/`, {});
     const today = new Date().toISOString().slice(0, 10);
     expect(recorded.data).toMatchObject({ recorded_from: today, snapshots: [{ day: today }] });

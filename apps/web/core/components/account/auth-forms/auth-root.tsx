@@ -41,7 +41,6 @@ export const AuthRoot = observer(function AuthRoot(props: TAuthRoot) {
   // query params
   const emailParam = searchParams.get("email");
   const invitation_id = searchParams.get("invitation_id");
-  const workspaceSlug = searchParams.get("slug");
   const error_code = searchParams.get("error_code");
   // props
   const { authMode: currentAuthMode } = props;
@@ -131,9 +130,7 @@ export const AuthRoot = observer(function AuthRoot(props: TAuthRoot) {
         <AuthBanner message={errorInfo.message} handleBannerData={(value) => setErrorInfo(value)} />
       )}
       <AuthHeader
-        workspaceSlug={workspaceSlug?.toString() || undefined}
         invitationId={invitation_id?.toString() || undefined}
-        invitationEmail={email || undefined}
         authMode={authMode}
         currentAuthStep={authStep}
       />

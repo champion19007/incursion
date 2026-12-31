@@ -80,7 +80,9 @@ export class SyncEngine {
     actorId: string,
     op: TOperation,
     /** Set when an automation rule makes this change: bounds how far rules may chain. */
-    automation: TAutomationContext = { depth: 0, executedRules: new Set() }
+    automation: TAutomationContext = { depth: 0, executedRules: new Set() },
+    /** Who the history and the notifications name, when not the person whose rights the change uses. */
+    shownActor = actorId
   ): TCommitResult {
     const duplicate = this.sql.exec("SELECT seq FROM oplog WHERE op_id = ?", op.id).toArray()[0];
     if (duplicate) return { kind: "duplicate", seq: Number(duplicate.seq) };
@@ -150,7 +152,7 @@ export class SyncEngine {
               "create",
               "notification",
               crypto.randomUUID(),
-              note.fields,
+              { ...note.fields, actor_id: shownActor },
               note.projectId,
               note.receiverId,
               op.ts,
@@ -174,7 +176,7 @@ export class SyncEngine {
               "create",
               "work_item_activity",
               crypto.randomUUID(),
-              activity.fields,
+              { ...activity.fields, actor_id: shownActor },
               activity.projectId,
               activity.ownerId,
               op.ts,

@@ -5,6 +5,7 @@
  */
 
 import Link from "next/link";
+import { codeHostName } from "@plane/edge-sync";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 
@@ -23,11 +24,13 @@ export function IssueUser(props: TIssueUser) {
   const activity = getActivityById(activityId);
 
   if (!activity) return <></>;
+  // A code host has no profile to open.
+  const plainName = customUserName || codeHostName(activity.actor);
 
   return (
     <>
-      {customUserName ? (
-        <span className="font-medium text-primary">{customUserName}</span>
+      {plainName ? (
+        <span className="font-medium text-primary">{plainName}</span>
       ) : (
         <Link
           href={`/${activity?.workspace_detail?.slug}/profile/${activity?.actor_detail?.id}`}

@@ -66,6 +66,33 @@ describe("search on the local copy", () => {
     expect(byName.results.issue_view.map((v) => v.name)).toEqual(["Launch blockers"]);
   });
 
+  it("finds docs by their title or text, and not archived ones", async () => {
+    const { context, copy, base, projectId } = await setup();
+    const found = async (words: string) =>
+      ((await call(context, "GET", `/api/workspaces/acme/search/?search=${words}`)).data as unknown as TResults).results
+        .page;
+    const id = String((await call(context, "POST", `${base}/pages/`, { name: "Login retry design" })).data.id);
+    // The server sends a doc's text to every copy after it is edited.
+    await copy.mutate("page", "update", id, { description_html: "<p>Wait longer each time</p>" });
+    expect(await found("login")).toEqual([
+      {
+        id,
+        name: "Login retry design",
+        project_ids: [projectId],
+        project__identifiers: ["LCH"],
+        workspace__slug: "acme",
+      },
+    ]);
+    expect(await found("longer")).toHaveLength(1);
+    // A doc without a project is found from inside a project too.
+    await call(context, "POST", "/api/workspaces/acme/pages/", { name: "Holiday plan" });
+    expect(await found(`holiday&workspace_search=false&project_id=${projectId}`)).toMatchObject([
+      { name: "Holiday plan", project_ids: [] },
+    ]);
+    await call(context, "POST", `${base}/pages/${id}/archive/`);
+    expect(await found("login")).toEqual([]);
+  });
+
   it("sees changes made since the last search", async () => {
     const { context, item } = await setup();
     await item("Alpha");
@@ -91,6 +118,7 @@ describe("search on the local copy", () => {
     const names = async (query: string) =>
       ((await call(context, "GET", `${base}/search-issues/?${query}`)).data as unknown as { name: string }[])
         .map((i) => i.name)
+        // oxlint-disable-next-line unicorn/no-array-sort -- map just made this array
         .sort();
     // Choosing a parent for the child: not itself and not its current parent.
     expect(await names(`search=task&parent=true&issue_id=${child}`)).toEqual(["Other task"]);

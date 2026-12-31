@@ -21,6 +21,15 @@ const makePage = async (p: TProject, actor: TTestUser, fields: Record<string, un
   return pageId;
 };
 
+/** A document as the editor stores it: one block of this kind holding this text. */
+const docOf = (kind: string, text: string) => {
+  const doc = new Y.Doc();
+  const block = new Y.XmlElement(kind);
+  block.insert(0, [new Y.XmlText(text)]);
+  doc.getXmlFragment("default").insert(0, [block]);
+  return doc;
+};
+
 const base64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const contentPath = (p: TProject, pageId: string) => `/api/workspaces/${p.workspace.slug}/pages/${pageId}/content`;
 
@@ -128,8 +137,7 @@ describe("pages", () => {
     const pageId = await makePage(p, p.member);
 
     // Initial save creates version 1
-    const doc1 = new Y.Doc();
-    doc1.getText("t").insert(0, "Version 1");
+    const doc1 = docOf("codeBlock", "Version 1");
     expect((await save(p, p.member, pageId, Y.encodeStateAsUpdate(doc1), "<p>Version 1</p>")).status).toBe(200);
 
     const versionsPath = `/api/workspaces/${p.workspace.slug}/projects/${p.projectId}/pages/${pageId}/versions`;
@@ -139,8 +147,7 @@ describe("pages", () => {
     const v1Id = (vList1.body as unknown as Array<{ id: string }>)[0].id;
 
     // A quick edit within 5 minutes doesn't add another version
-    const doc2 = new Y.Doc();
-    doc2.getText("t").insert(0, "Version 2 quick");
+    const doc2 = docOf("paragraph", "Version 2 quick");
     expect((await save(p, p.member, pageId, Y.encodeStateAsUpdate(doc2), "<p>Version 2 quick</p>")).status).toBe(200);
 
     const vList2 = await callJson(versionsPath, { token: p.member.token });
@@ -151,8 +158,7 @@ describe("pages", () => {
       state.storage.sql.exec("UPDATE page_versions SET created_at = created_at - 400 WHERE id = ?", v1Id);
     });
 
-    const doc3 = new Y.Doc();
-    doc3.getText("t").insert(0, "Version 3 later");
+    const doc3 = docOf("paragraph", "Version 3 later");
     expect((await save(p, p.member, pageId, Y.encodeStateAsUpdate(doc3), "<p>Version 3 later</p>")).status).toBe(200);
 
     const vList3 = await callJson(versionsPath, { token: p.member.token });
@@ -172,15 +178,28 @@ describe("pages", () => {
     const guestRestore = await callJson(restoreUrl, { method: "POST", token: p.guest.token });
     expect(guestRestore.status).toBe(403);
 
+    // An edit too recent to have a version of its own, in an editor that stays open
+    const open = new Y.Doc();
+    Y.applyUpdate(open, (await load(p, p.member, pageId)).bytes);
+    const newest = new Y.XmlElement("paragraph");
+    newest.insert(0, [new Y.XmlText("Newest words")]);
+    open.getXmlFragment("default").insert(0, [newest]);
+    expect((await save(p, p.member, pageId, Y.encodeStateAsUpdate(open), "<p>Newest words</p>")).status).toBe(200);
+
     // Member restores version 1
     const restoreRes = await callJson(restoreUrl, { method: "POST", token: p.member.token });
     expect(restoreRes.status).toBe(200);
 
-    // State is restored to version 1
+    // Exactly version 1 again, its block kind too, also once the open editor merges its own copy
     const loaded = await load(p, p.member, pageId);
-    const restoredDoc = new Y.Doc();
-    Y.applyUpdate(restoredDoc, loaded.bytes);
-    expect(restoredDoc.getText("t").toString()).toContain("Version 1");
+    Y.applyUpdate(open, loaded.bytes);
+    expect(open.getXmlFragment("default").toString()).toBe("<codeblock>Version 1</codeblock>");
+
+    // What was there before is in the history
+    const versions = (await callJson(versionsPath, { token: p.member.token })).body as unknown as {
+      description_html: string;
+    }[];
+    expect(versions.map((version) => version.description_html)).toContain("<p>Newest words</p>");
     expect(await p.sql("SELECT description_html FROM pages WHERE id = ?", pageId)).toEqual([
       { description_html: "<p>Version 1</p>" },
     ]);

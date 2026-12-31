@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TRow } from "@plane/edge-sync";
+import { codeHostName, type TRow } from "@plane/edge-sync";
 import { toAttachment, toLink } from "./attachment-routes";
 import { isFollowing } from "./follow-routes";
 import { queryWorkItems } from "./issue-query";
@@ -216,7 +216,8 @@ route("DELETE", "/api/workspaces/:slug/projects/:projectId/issues/:issueId", asy
 
 /** One work-item activity row (with its item and project joined) in the activity feed's shape. */
 export const toActivity = (s: TScope, row: TRow, members: TEdgeMember[]) => {
-  const member = members.find((m) => m.userId === row.actor_id);
+  const actorId = String(row.actor_id);
+  const actorName = members.find((m) => m.userId === actorId)?.displayName ?? codeHostName(actorId) ?? "";
   const at = iso(row.created_at);
   return {
     id: String(row.id),
@@ -234,11 +235,11 @@ export const toActivity = (s: TScope, row: TRow, members: TEdgeMember[]) => {
       name: String(row.item_name),
       sequence_id: Number(row.sequence_id),
     },
-    actor: String(row.actor_id),
+    actor: actorId,
     actor_detail: {
-      id: String(row.actor_id),
-      display_name: member?.displayName ?? "",
-      first_name: member?.displayName ?? "",
+      id: actorId,
+      display_name: actorName,
+      first_name: actorName,
       last_name: "",
       avatar_url: "",
       is_bot: false,

@@ -6,6 +6,7 @@
 
 import { observer } from "mobx-react";
 import { History } from "lucide-react";
+import { codeHostName } from "@plane/edge-sync";
 import { useTranslation } from "@plane/i18n";
 import type { TDescriptionVersion } from "@plane/types";
 import { CustomMenu } from "@plane/ui";
@@ -31,7 +32,7 @@ export const DescriptionVersionsDropdown = observer(function DescriptionVersions
   const latestVersion = versions?.[0];
   const lastUpdatedAt = latestVersion?.created_at ?? entityInformation.createdAt;
   const lastUpdatedByUserDisplayName = latestVersion?.owned_by
-    ? getUserDetails(latestVersion?.owned_by)?.display_name
+    ? (codeHostName(latestVersion.owned_by) ?? getUserDetails(latestVersion.owned_by)?.display_name)
     : entityInformation.createdByDisplayName;
   // translation
   const { t } = useTranslation();

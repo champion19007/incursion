@@ -23,6 +23,11 @@ describe("email invitations", () => {
     expect(mail.at(-1)?.subject).toContain("invited you");
     const link = new URL(mail.at(-1)!.body.match(/http\S+/)![0]);
 
+    // The page the link opens names the workspace and who sent it, and nothing else.
+    const summary = `/api/auth/invitations/${link.searchParams.get("invitation_id")}`;
+    expect((await callJson(summary, {})).body).toEqual({ workspace: expect.any(String), inviter: expect.any(String) });
+    expect((await call("/api/auth/invitations/nope", {})).status).toBe(404);
+
     const pending = await callJson<{ invitations: { email: string }[] }>(`/api/workspaces/${workspace.slug}/invites`, {
       token: admin.token,
     });
@@ -43,6 +48,7 @@ describe("email invitations", () => {
       token: admin.token,
     });
     expect(after.body.invitations).toEqual([]);
+    expect((await call(summary, {})).status).toBe(404);
   });
 
   it("keeps an invitation waiting when someone registers the address without proving it", async () => {

@@ -56,5 +56,5 @@ route("POST", "/api/inbound/:workspaceId/:projectId/:token", async (request, env
   const result = unwrap(
     await workspaceStub(env, params.workspaceId!).receiveInbound(params.projectId!, params.token!, input)
   );
-  return json(result, { status: 201 });
+  return result ? json(result, { status: 201 }) : json({ ignored: true });
 });

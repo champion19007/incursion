@@ -70,7 +70,8 @@ const SubGroupSwimlaneHeader = observer(function SubGroupSwimlaneHeader({
   const { getIsWorkflowWorkItemCreationDisabled } = useWorkFlowFDragNDrop(group_by, sub_group_by);
 
   return (
-    <div className="relative flex h-max min-h-full w-full items-center gap-4">
+    // The same gap and width as the columns below (default.tsx), or a title stands over the wrong column.
+    <div className="relative flex h-max min-h-full w-full items-center gap-3">
       {list &&
         list.length > 0 &&
         list.map((_list: IGroupByColumn) => {
@@ -81,7 +82,7 @@ const SubGroupSwimlaneHeader = observer(function SubGroupSwimlaneHeader({
           if (subGroupByVisibilityToggle === false) return <></>;
 
           return (
-            <div key={`${sub_group_by}_${_list.id}`} className="flex w-[350px] flex-shrink-0 flex-col">
+            <div key={`${sub_group_by}_${_list.id}`} className="flex w-[272px] flex-shrink-0 flex-col">
               <HeaderGroupByCard
                 sub_group_by={sub_group_by}
                 group_by={group_by}

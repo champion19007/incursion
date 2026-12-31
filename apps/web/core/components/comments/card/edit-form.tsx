@@ -59,12 +59,12 @@ export const CommentCardEditForm = observer(function CommentCardEditForm(props: 
   const onEnter = async (formData: Partial<TIssueComment>) => {
     if (isSubmitting || !comment) return;
 
-    setIsEditing(false);
-
-    await activityOperations.updateComment(comment.id, formData);
+    // Not saved: the comment stays open with what was written.
+    if (!(await activityOperations.updateComment(comment.id, formData))) return;
 
     editorRef.current?.setEditorValue(formData?.comment_html ?? "<p></p>");
     readOnlyEditorRef?.setEditorValue(formData?.comment_html ?? "<p></p>");
+    setIsEditing(false);
   };
 
   useEffect(() => {
@@ -75,6 +75,7 @@ export const CommentCardEditForm = observer(function CommentCardEditForm(props: 
 
   return (
     <form className="flex flex-col gap-2">
+      {/* oxlint-disable-next-line jsx_a11y/no-static-element-interactions -- catches the editor's submit key */}
       <div
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !isEmpty) handleSubmit(onEnter)(e);

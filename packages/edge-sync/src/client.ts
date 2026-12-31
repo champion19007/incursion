@@ -649,7 +649,12 @@ export class SyncClient {
       this.sql.exec("COMMIT");
       return result;
     } catch (error) {
-      this.sql.exec("ROLLBACK");
+      // SQLite may have rolled back already; its first error is the one that says what went wrong.
+      try {
+        this.sql.exec("ROLLBACK");
+      } catch {
+        // Nothing left to roll back.
+      }
       throw error;
     }
   }

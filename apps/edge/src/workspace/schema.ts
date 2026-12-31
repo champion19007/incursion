@@ -1685,6 +1685,25 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 65,
+    name: "webhook deliveries to send again",
+    up: (sql) => {
+      // The body is kept as first sent; the last failure stays on the webhook until a delivery arrives.
+      sql.exec(`
+        CREATE TABLE webhook_retries (
+          id TEXT PRIMARY KEY,
+          webhook_id TEXT NOT NULL REFERENCES webhooks(id) ON DELETE CASCADE,
+          body TEXT NOT NULL,
+          attempts INTEGER NOT NULL,
+          next_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX webhook_retries_next ON webhook_retries(next_at);
+        ALTER TABLE webhooks ADD COLUMN last_error TEXT;
+        ALTER TABLE webhooks ADD COLUMN last_error_at INTEGER;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

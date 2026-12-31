@@ -14,7 +14,7 @@ import { planningError } from "@/components/planning/styles";
 import { HOSTS } from "@/components/reviews/reviews";
 import { agileService } from "@/services/agile.service";
 import { agileButton, agileField, agileInput } from "./primitives";
-import { openApproval, RepositoryField, useRepositoryAccounts } from "./repository-field";
+import { lookUpRepository, openApproval, RepositoryField, useRepositoryAccounts } from "./repository-field";
 
 /** What each kind of connection is called; `slack` takes any of the three chat tools' addresses. */
 const CONNECTIONS: Record<string, { name: string; logos: TBrand[] }> = {
@@ -86,6 +86,8 @@ export function AgileConnections({
     agileService.connections(workspaceSlug, projectId)
   );
   const [repository, setRepository] = useState("");
+  // The path its host could not find; connecting it again goes ahead, as it may be private.
+  const [notFound, setNotFound] = useState<string | null>(null);
   const [created, setCreated] = useState<{
     id: string;
     secret: string | null;
@@ -119,11 +121,17 @@ export function AgileConnections({
     // Opened by the click itself: a window opened after waiting for the server is blocked.
     const approve = approves ? openApproval() : null;
     try {
+      const typed = repository.trim();
+      const known = Object.values(accounts.data ?? {}).some((account) => account.repositories?.includes(typed));
+      const path = known || notFound === typed ? typed : await lookUpRepository(provider, typed);
+      setNotFound(path === null ? typed : null);
+      if (path === null) {
+        approve?.close();
+        return;
+      }
       const connection = await agileService.createConnection(workspaceSlug, projectId, {
         provider,
-        ...(provider === "slack"
-          ? { webhook_url: String(data.get("webhook_url")) }
-          : { repository: repository.trim() }),
+        ...(provider === "slack" ? { webhook_url: String(data.get("webhook_url")) } : { repository: path }),
       });
       setCreated({ ...connection, provider });
       approve?.location.replace(approval(connection.id));
@@ -229,8 +237,19 @@ export function AgileConnections({
             onChange={setRepository}
           />
         )}
+        {notFound !== null && notFound === repository.trim() && (
+          <p role="alert" className="text-12 leading-5">
+            {name} has no public repository called {notFound}. Check the spelling. If it is private
+            {provider === "gitlab" && " or on your own server"}, connect it anyway: nothing arrives here if the name is
+            wrong.
+          </p>
+        )}
         <button type="submit" disabled={busy} className={agileButton}>
-          {approves ? "Connect" : t("agile.admin.add_connection")}
+          {notFound !== null && notFound === repository.trim()
+            ? "Connect anyway"
+            : approves
+              ? "Connect"
+              : t("agile.admin.add_connection")}
         </button>
         {approves && (
           <p className="text-12 leading-5 text-secondary">

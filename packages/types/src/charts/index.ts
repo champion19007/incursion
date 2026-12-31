@@ -131,7 +131,8 @@ export type TScatterChartProps<K extends string, T extends string> = TAxisChartP
 export type TAreaItem<T extends string> = {
   key: T;
   label: string;
-  stackId: string;
+  /** Areas with the same id are drawn on top of each other, so their heights add up. */
+  stackId?: string;
   fill: string;
   fillOpacity: number;
   showDot: boolean;

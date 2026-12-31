@@ -82,7 +82,7 @@ export function BreadcrumbNavigationSearchDropdown(props: TBreadcrumbNavigationS
             >
               {shouldTruncate && <div className="flex text-tertiary @4xl:hidden">...</div>}
               <div
-                className={cn("flex min-w-0 flex-1 gap-2 overflow-hidden", {
+                className={cn("flex min-w-0 flex-1 items-center gap-2 overflow-hidden", {
                   "hidden items-center gap-2 @4xl:flex": shouldTruncate,
                 })}
               >

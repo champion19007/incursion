@@ -140,7 +140,7 @@ export class WebhookStore implements IWebhookStore {
     await this.webhookService.updateWebhook(workspaceSlug, webhookId, data).then((response) => {
       let _webhooks = this.webhooks;
       if (webhookId && _webhooks && this.webhooks)
-        _webhooks = { ..._webhooks, [webhookId]: { ...this.webhooks[webhookId], ...data } };
+        _webhooks = { ..._webhooks, [webhookId]: { ...this.webhooks[webhookId], ...response } };
       runInAction(() => {
         this.webhooks = _webhooks;
       });

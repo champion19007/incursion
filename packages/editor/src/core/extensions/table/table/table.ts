@@ -268,11 +268,7 @@ export const Table = Node.create<TableOptions>({
   },
 
   addNodeView() {
-    return ({ editor, node, decorations, getPos }) => {
-      const { cellMinWidth } = this.options;
-
-      return new TableView(node, cellMinWidth, decorations, editor, getPos);
-    };
+    return ({ node }) => new TableView(node, this.options.cellMinWidth);
   },
 
   addProseMirrorPlugins() {
@@ -293,7 +289,10 @@ export const Table = Node.create<TableOptions>({
         columnResizing({
           handleWidth: this.options.handleWidth,
           cellMinWidth: this.options.cellMinWidth,
-          // View: TableView,
+          // While a doc loads, the editor draws with this view, not the one from addNodeView. The library's own
+          // view reports the insert buttons as edits, and Android takes those for Enter: a blank line each time,
+          // without end.
+          View: TableView,
           lastColumnResizable: this.options.lastColumnResizable,
         })
       );

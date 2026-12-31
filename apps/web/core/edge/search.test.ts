@@ -67,13 +67,13 @@ describe("search on the local copy", () => {
   });
 
   it("finds docs by their title or text, and not archived ones", async () => {
-    const { context, base, projectId } = await setup();
-    const doc = async (name: string, description_html: string) =>
-      String((await call(context, "POST", `${base}/pages/`, { name, description_html })).data.id);
+    const { context, copy, base, projectId } = await setup();
     const found = async (words: string) =>
       ((await call(context, "GET", `/api/workspaces/acme/search/?search=${words}`)).data as unknown as TResults).results
         .page;
-    const id = await doc("Login retry design", "<p>Wait longer each time</p>");
+    const id = String((await call(context, "POST", `${base}/pages/`, { name: "Login retry design" })).data.id);
+    // The server sends a doc's text to every copy after it is edited.
+    await copy.mutate("page", "update", id, { description_html: "<p>Wait longer each time</p>" });
     expect(await found("login")).toEqual([
       {
         id,

@@ -560,7 +560,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     const published = op.entity === "project" && op.type === "delete" ? this.publishedRow(op.entityId) : undefined;
     const result = this.sync.commit(actorId, op, undefined, shownActor);
     if (result.kind === "committed") {
-      this.deliver(result.ops, sender);
+      this.deliver(result.ops, sender, shownActor);
       if (published) this.ctx.waitUntil(authStub(this.env).forgetAnchor(String(published.anchor)));
       for (const userId of result.resync) this.sendToUser(userId, { type: "resync", seq: this.sync.currentSeq() });
       if (op.entity === "intake_item" && "snoozed_till" in op.fields) void this.setNextAlarm();
@@ -1503,13 +1503,14 @@ export class WorkspaceDO extends DurableObject<Env> {
    * Keeps the new description of each work item a change touched. The same person's edits within
    * ten minutes update one version, so autosaving while typing does not fill the history.
    */
-  private recordDescriptionVersions(ops: TCommittedOp[]) {
+  private recordDescriptionVersions(ops: TCommittedOp[], shownActor?: string) {
     const MERGE_SECONDS = 10 * 60;
     const KEEP = 50;
     for (const op of ops) {
       if (op.entity !== "work_item" || op.type === "delete" || typeof op.fields.description_html !== "string") continue;
       if (!op.projectId) continue;
       const t = now();
+      const editor = shownActor ?? op.actorId;
       const latest = this.sql
         .exec<{ id: string; owned_by: string; last_saved_at: number; description_html: string }>(
           "SELECT id, owned_by, last_saved_at, description_html FROM description_versions WHERE work_item_id = ? ORDER BY last_saved_at DESC LIMIT 1",
@@ -1518,7 +1519,7 @@ export class WorkspaceDO extends DurableObject<Env> {
         .toArray()[0];
       // The same text again (a work item moved to another project is created anew) adds nothing.
       if (latest?.description_html === op.fields.description_html) continue;
-      if (latest && latest.owned_by === op.actorId && t - latest.last_saved_at < MERGE_SECONDS) {
+      if (latest && latest.owned_by === editor && t - latest.last_saved_at < MERGE_SECONDS) {
         this.sql.exec(
           "UPDATE description_versions SET description_html = ?, last_saved_at = ? WHERE id = ?",
           op.fields.description_html,
@@ -1533,7 +1534,7 @@ export class WorkspaceDO extends DurableObject<Env> {
         op.entityId,
         op.projectId,
         op.fields.description_html,
-        op.actorId,
+        editor,
         t,
         t
       );
@@ -3576,7 +3577,7 @@ export class WorkspaceDO extends DurableObject<Env> {
    * Each operation is turned into JSON once, and each distinct message is built once however many
    * sockets get it, so the cost of a change grows little as more people connect.
    */
-  private deliver(committed: TCommitted[], sender?: WebSocket) {
+  private deliver(committed: TCommitted[], sender?: WebSocket, shownActor?: string) {
     if (committed.length === 0) return;
     if (committed.some((c) => c.op.entity === "notification")) void this.scheduleDigest();
     this.notifyPush(committed.map((c) => c.op));
@@ -3585,7 +3586,10 @@ export class WorkspaceDO extends DurableObject<Env> {
       void this.wakeForSla();
     if (committed.some((c) => isSlackWorthy(c.op))) this.notifySlack(committed.map((c) => c.op));
     this.notifyWebhooks(committed.map((c) => c.op));
-    this.recordDescriptionVersions(committed.map((c) => c.op));
+    this.recordDescriptionVersions(
+      committed.map((c) => c.op),
+      shownActor
+    );
     const json = committed.map((c) => JSON.stringify(c.op));
     const built = new Map<string, string[]>();
     for (const socket of this.ctx.getWebSockets()) {

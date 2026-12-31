@@ -8,6 +8,7 @@ import { useCallback, useRef } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import type { EditorRefApi } from "@plane/editor";
+import { codeHostName } from "@plane/edge-sync";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import { CopyIcon, ChevronLeftIcon, ChevronRightIcon } from "@plane/propel/icons";
@@ -87,7 +88,7 @@ export const DescriptionVersionsModal = observer(function DescriptionVersionsMod
                 <Avatar
                   size="sm"
                   src={getFileURL(versionCreator?.avatar_url ?? "")}
-                  name={versionCreator?.display_name}
+                  name={codeHostName(activeVersionDetails?.owned_by ?? "") ?? versionCreator?.display_name}
                 />
               </span>
             </p>
@@ -160,7 +161,7 @@ export const DescriptionVersionsModal = observer(function DescriptionVersionsMod
             <IconButton type="button" variant="ghost" size="base" onClick={handleCopyMarkdown} icon={CopyIcon} />
           </Tooltip>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" size="lg" onClick={handleClose} tabIndex={1}>
+            <Button variant="secondary" size="lg" onClick={handleClose}>
               {t("common.cancel")}
             </Button>
             {!isRestoreDisabled && (

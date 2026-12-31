@@ -57,10 +57,16 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
   });
 
   const onSubmit = async (formData: Partial<TIssueComment>) => {
+    const payload = parentId ? { ...formData, parent_id: parentId } : formData;
+    const comment = await activityOperations.createComment(payload);
+    // Not saved: what was written stays, to send again.
+    if (!comment?.id) return;
+    reset({
+      comment_html: "<p></p>",
+    });
+    editorRef.current?.clearEditor();
+    onSubmitCallback?.(comment.id);
     try {
-      const payload = parentId ? { ...formData, parent_id: parentId } : formData;
-      const comment = await activityOperations.createComment(payload);
-      if (comment?.id) onSubmitCallback?.(comment.id);
       if (uploadedAssetIds.length > 0) {
         if (projectId) {
           await fileService.updateBulkProjectAssetsUploadStatus(workspaceSlug, projectId.toString(), entityId, {
@@ -75,11 +81,6 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
       }
     } catch (error) {
       console.error(error);
-    } finally {
-      reset({
-        comment_html: "<p></p>",
-      });
-      editorRef.current?.clearEditor();
     }
   };
 

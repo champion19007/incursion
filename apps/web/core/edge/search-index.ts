@@ -81,7 +81,12 @@ export const rebuildSearchIndex = (run: TRun) => {
     }
     run("COMMIT");
   } catch (error) {
-    run("ROLLBACK");
+    // SQLite may have rolled back already; its first error is the one that says what went wrong.
+    try {
+      run("ROLLBACK");
+    } catch {
+      // Nothing left to roll back.
+    }
     throw error;
   }
 };

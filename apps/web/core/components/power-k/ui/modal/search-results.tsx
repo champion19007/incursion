@@ -39,10 +39,9 @@ export const PowerKModalSearchResults = observer(function PowerKModalSearchResul
         if (section.length <= 0) return null;
 
         // The palette hides rows whose value lacks the typed words. Search also matches text that is not in
-        // the row, such as a description, so the words are part of the value. The key draws the group anew for
-        // each search: the palette does not show a hidden group again when only the values inside change.
+        // the row, such as a description, so the words are part of the value.
         return (
-          <Command.Group key={`${key}-${searchTerm}`} heading={currentSection.title}>
+          <Command.Group key={key} heading={currentSection.title}>
             {section.map((item) => {
               let value = `${key}-${item?.id}-${item.name}-${searchTerm}`;
 

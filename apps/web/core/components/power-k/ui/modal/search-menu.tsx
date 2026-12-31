@@ -36,6 +36,8 @@ export function PowerKModalSearchMenu(props: Props) {
   const [resultsCount, setResultsCount] = useState(0);
   const [isSearching, setIsSearching] = useState(false);
   const [results, setResults] = useState<IWorkspaceSearchResults>(WORKSPACE_DEFAULT_SEARCH_RESULT);
+  // What the results were found for.
+  const [resultsTerm, setResultsTerm] = useState("");
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
   // navigation
   const { workspaceSlug, projectId } = useParams();
@@ -57,6 +59,7 @@ export function PowerKModalSearchMenu(props: Props) {
         // oxlint-disable-next-line no-shadow oxlint-disable-next-line promise/always-return
         .then((results) => {
           setResults(results);
+          setResultsTerm(debouncedSearchTerm);
           const count = Object.keys(results.results).reduce(
             (accumulator, key) => results.results[key as keyof typeof results.results]?.length + accumulator,
             0
@@ -110,12 +113,9 @@ export function PowerKModalSearchMenu(props: Props) {
         />
       )}
 
-      {searchTerm.trim() !== "" && (
-        <PowerKModalSearchResults
-          closePalette={handleClosePalette}
-          results={results}
-          searchTerm={debouncedSearchTerm}
-        />
+      {/* Rows found for other words go at once: a picked one that stays would keep Enter from opening the first new row. */}
+      {searchTerm.trim() !== "" && searchTerm === resultsTerm && (
+        <PowerKModalSearchResults closePalette={handleClosePalette} results={results} searchTerm={resultsTerm} />
       )}
     </>
   );

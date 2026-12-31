@@ -77,6 +77,15 @@ Do these once, before any real data. `<env>` is `preview` or `production`; the b
 
 Optional: push notifications need two VAPID keys; see [push-notifications.md](push-notifications.md).
 
+## Limits on Cloudflare
+
+These keep an instance within Cloudflare's free amounts. A
+[server of your own](self-hosting.md#docker) doesn't have the first two.
+
+- One person can own up to 10 workspaces (`MAX_OWNED_WORKSPACES` in `apps/edge/src/auth/auth-do.ts`).
+- Uploads stop at 8 GB stored; see [Uploads fail](#uploads-fail-with-storage_full-507-or-backup-skipped-alerts).
+- One file can be up to 25 MB.
+
 ## Google sign-in and Gmail sending
 
 One Google OAuth client gives "Continue with Google" on the sign-in screen and, optionally, sends

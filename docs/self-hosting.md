@@ -132,8 +132,11 @@ Run `incursion doctor` first; each problem it finds says what to do.
 
 ## Differences from the hosted (Cloudflare) version
 
+- **No workspace limit.** On Cloudflare one person can own up to 10 workspaces; here, as many as
+  they like.
 - **No storage ceiling.** The Cloudflare build refuses uploads near R2's free tier; a server is
-  limited only by its disk. Files are stored in SQLite on the volume, in 1 MB chunks.
+  limited only by its disk. An instance admin can set a storage limit for each workspace. One file
+  can be up to 25 MB, as on Cloudflare. Files are stored in SQLite on the volume, in 1 MB chunks.
 - **Presigned upload links** (`/files/upload-url`, `/files/download-url`, used only by API
   clients) answer `503 storage_not_configured`. The web app uploads through the server and is
   not affected.

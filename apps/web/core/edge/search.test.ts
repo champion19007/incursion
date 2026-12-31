@@ -84,6 +84,11 @@ describe("search on the local copy", () => {
       },
     ]);
     expect(await found("longer")).toHaveLength(1);
+    // A doc without a project is found from inside a project too.
+    await call(context, "POST", "/api/workspaces/acme/pages/", { name: "Holiday plan" });
+    expect(await found(`holiday&workspace_search=false&project_id=${projectId}`)).toMatchObject([
+      { name: "Holiday plan", project_ids: [] },
+    ]);
     await call(context, "POST", `${base}/pages/${id}/archive/`);
     expect(await found("login")).toEqual([]);
   });

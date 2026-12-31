@@ -116,7 +116,8 @@ export const searchIndex = (
     bindings.push(...options.kinds);
   }
   if (options.projectId) {
-    conditions.push("project_id = ?");
+    // Docs that belong to no project are found from every project.
+    conditions.push("(project_id = ? OR (kind = 'page' AND project_id IS NULL))");
     bindings.push(options.projectId);
   }
   // Title matches rank above description matches.

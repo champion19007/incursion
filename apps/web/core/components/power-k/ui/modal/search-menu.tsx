@@ -110,13 +110,7 @@ export function PowerKModalSearchMenu(props: Props) {
         />
       )}
 
-      {searchTerm.trim() !== "" && (
-        <PowerKModalSearchResults
-          closePalette={handleClosePalette}
-          results={results}
-          searchTerm={debouncedSearchTerm}
-        />
-      )}
+      {searchTerm.trim() !== "" && <PowerKModalSearchResults closePalette={handleClosePalette} results={results} />}
     </>
   );
 }

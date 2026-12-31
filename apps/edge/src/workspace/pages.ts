@@ -7,6 +7,7 @@
 // socket, each live edit. Merging rather than replacing means a stale save cannot erase edits.
 
 import * as Y from "yjs";
+import { pageUpdate } from "../mcp/markdown";
 import { canSeeView, ROLE } from "./permissions";
 import { rowOf, type TRow, type TSqlLike } from "./sync/model";
 import { pageActorAccess, pageShare } from "./sync/rows";
@@ -60,6 +61,22 @@ export const mergePageState = (sql: SqlStorage, pageId: string, update: Uint8Arr
     nowSeconds
   );
   return merged;
+};
+
+/**
+ * The document to open. One made with only a name (the "Create page" window, the API) has no title
+ * in its document yet and would open as "Untitled", so the name is put there first.
+ */
+export const openPageState = (sql: SqlStorage, page: TRow, nowSeconds: number): Uint8Array | null => {
+  const pageId = String(page.id);
+  const state = readPageState(sql, pageId);
+  const name = String(page.name ?? "").trim();
+  if (!name) return state;
+  const doc = new Y.Doc();
+  if (state) Y.applyUpdate(doc, state);
+  const title = doc.getXmlFragment("title").toString();
+  if (title.replace(/<\/?(heading|paragraph)\b[^>]*>/g, "").trim()) return state;
+  return mergePageState(sql, pageId, pageUpdate(state, { title: name }), nowSeconds);
 };
 
 /** Removes documents and history whose page or work item is gone (deleted, or its project deleted). */

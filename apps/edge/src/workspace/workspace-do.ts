@@ -43,6 +43,7 @@ import {
   listPageVersions,
   maybeRecordPageVersion,
   mergePageState,
+  openPageState,
   pageAccess,
   readPageState,
   readPageVersion,
@@ -3497,13 +3498,14 @@ export class WorkspaceDO extends DurableObject<Env> {
       }
       if (type === MSG.SYNC || type === MSG.SYNC_REPLY) {
         const step = reader.uint();
-        const state = readPageState(this.sql, docName) ?? EMPTY_DOC;
         if (step === SYNC.STEP1) {
+          const state = openPageState(this.sql, access.page, now()) ?? EMPTY_DOC;
           // What the client lacks, then what the server lacks (the client answers with step 2).
           send(encode(docName, MSG.SYNC, SYNC.STEP2, Y.diffUpdate(state, reader.bytesField())));
           send(encode(docName, MSG.SYNC, SYNC.STEP1, Y.encodeStateVectorFromUpdate(state)));
           return;
         }
+        const state = readPageState(this.sql, docName) ?? EMPTY_DOC;
         const update = reader.bytesField();
         if (!access.canEdit) {
           // Read-only: acknowledge only an update that adds nothing, as Hocuspocus does.

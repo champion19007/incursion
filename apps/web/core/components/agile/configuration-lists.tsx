@@ -3,8 +3,8 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
 import type { AgileField, AgileOption } from "@/services/agile.service";
 import { agileField, agileHint, agileInput, agileTextarea } from "./primitives";
 

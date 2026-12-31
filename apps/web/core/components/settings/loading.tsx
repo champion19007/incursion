@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import { Button } from "@plane/propel/button";
-import { Skeleton } from "@plane/propel/skeleton";
-import { cn } from "@plane/utils";
+import { Button } from "@incursion/propel/button";
+import { Skeleton } from "@incursion/propel/skeleton";
+import { cn } from "@incursion/utils";
 import { SettingsControlItem } from "./control-item";
 import { SETTINGS_CARD } from "./section";
 

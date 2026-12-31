@@ -7,8 +7,8 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import useSWR from "swr";
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { Button } from "@incursion/propel/button";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
 import { SettingsSection } from "@/components/settings/section";
 
 const REFUSALS: Record<string, string> = {
@@ -21,7 +21,7 @@ const REFUSALS: Record<string, string> = {
 
 const domainsUrl = (slug: string) => `/api/workspaces/${encodeURIComponent(slug)}/domains`;
 
-/** Workspace settings > Security: people at these domains join without an invitation (Linear-style). */
+/** Workspace settings > Security: people at these domains join without an invitation. */
 export function ApprovedDomains({ workspaceSlug }: { workspaceSlug: string }) {
   const saved = useSWR(["workspace-domains", workspaceSlug], async () => {
     const response = await fetch(domainsUrl(workspaceSlug), { credentials: "same-origin" });

@@ -4,9 +4,9 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import useSWR from "swr";
-import { useTranslation } from "@plane/i18n";
-import { Avatar } from "@plane/ui";
-import { calculateTimeAgo, renderFormattedDate } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { Avatar } from "@incursion/ui";
+import { calculateTimeAgo, renderFormattedDate } from "@incursion/utils";
 import { agileService } from "@/services/agile.service";
 import type { AgileActivity, AgileConfiguration } from "@/services/agile.service";
 import { useAgileLabels } from "./labels";

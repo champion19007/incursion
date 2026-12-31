@@ -9,7 +9,7 @@
 // - Only hooks.slack.com addresses are accepted, so a connection cannot make the server call
 //   anywhere else.
 
-import type { TSqlLike } from "@plane/edge-sync";
+import type { TSqlLike } from "@incursion/edge-sync";
 import type { TKeyEnv } from "../keys";
 import { seal, unseal } from "../seal";
 import type { TCommittedOp } from "./sync/types";

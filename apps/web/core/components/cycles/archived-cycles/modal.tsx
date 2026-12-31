@@ -6,9 +6,9 @@
 
 import { useState } from "react";
 // ui
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
+import { Button } from "@incursion/propel/button";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
 // hooks
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useAppRouter } from "@/hooks/use-app-router";
@@ -72,6 +72,7 @@ export function ArchiveCycleModal(props: Props) {
           <Button variant="secondary" size="lg" onClick={onClose}>
             Cancel
           </Button>
+          {/* oxlint-disable-next-line jsx-a11y/tabindex-no-positive -- the dialog starts on this control */}
           <Button variant="primary" size="lg" tabIndex={1} onClick={handleArchiveCycle} loading={isArchiving}>
             {isArchiving ? "Archiving" : "Archive"}
           </Button>

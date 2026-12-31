@@ -4,11 +4,10 @@
  * See the LICENSE file for details.
  */
 
-// Goals, key results and ideas on the edge backend (phase 4), answering the fork's endpoints
-// (Django: app/views/planning.py, goal_metric.py) from the synced copy. Guests' copies hold none
-// of these; the server checks every write.
+// Goals, key results and ideas, answered from the synced copy. Guests' copies hold none of
+// these; the server checks every write.
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import {
   canEdit,
   descriptionHtml,
@@ -81,7 +80,7 @@ const toIdea = (row: TRow, s: TScope, role: number, items: TItems) => ({
   updated_at: iso(row.updated_at),
 });
 
-/** Django's metric progress: how far the current value is from start to target, 0-100. */
+/** A key result's progress: how far the current value is from start to target, 0-100. */
 export const progressPercent = (start: string, target: string, current: string) => {
   const progress = ((Number(current) - Number(start)) * 100) / (Number(target) - Number(start));
   return Math.round(Math.max(0, Math.min(100, progress)) * 100) / 100;

@@ -10,10 +10,17 @@ import { useSearchParams } from "react-router";
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { EUserPermissionsLevel, EUserPermissions } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { CycleIcon, IntakeIcon, ModuleIcon, TimelineLayoutIcon, ViewsIcon, WorkItemsIcon } from "@plane/propel/icons";
-import type { EUserProjectRoles } from "@plane/types";
+import { EUserPermissionsLevel, EUserPermissions } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import {
+  CycleIcon,
+  IntakeIcon,
+  ModuleIcon,
+  TimelineLayoutIcon,
+  ViewsIcon,
+  WorkItemsIcon,
+} from "@incursion/propel/icons";
+import type { EUserProjectRoles } from "@incursion/types";
 import { SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";

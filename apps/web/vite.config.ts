@@ -36,7 +36,7 @@ export default defineConfig(() => ({
   server: {
     host: "127.0.0.1",
   },
-  // SQLite WASM for the work-item cache (core/local-cache) runs in a module worker and loads
+  // SQLite for the synced copy (core/edge/sync.worker.ts) runs in a module worker and loads
   // its own .wasm file, so Vite must not pre-bundle it.
   optimizeDeps: {
     exclude: ["@sqlite.org/sqlite-wasm"],

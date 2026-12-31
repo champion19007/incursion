@@ -7,14 +7,14 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { useDropzone } from "react-dropzone";
-// plane imports
-import { ACCEPTED_AVATAR_IMAGE_MIME_TYPES_FOR_REACT_DROPZONE, MAX_FILE_SIZE } from "@plane/constants";
-import { Button } from "@plane/propel/button";
-import { UserCirclePropertyIcon } from "@plane/propel/icons";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { EFileAssetType } from "@plane/types";
-import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
-import { getAssetIdFromUrl, getFileURL, checkURLValidity } from "@plane/utils";
+// package imports
+import { ACCEPTED_AVATAR_IMAGE_MIME_TYPES_FOR_REACT_DROPZONE, MAX_FILE_SIZE } from "@incursion/constants";
+import { Button } from "@incursion/propel/button";
+import { UserCirclePropertyIcon } from "@incursion/propel/icons";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { EFileAssetType } from "@incursion/types";
+import { EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
+import { getAssetIdFromUrl, getFileURL, checkURLValidity } from "@incursion/utils";
 // services
 import { FileService } from "@/services/file.service";
 const fileService = new FileService();
@@ -69,7 +69,7 @@ export const UserImageUploadModal = observer(function UserImageUploadModal(props
         title: "Error!",
         message: error?.toString() ?? "Something went wrong. Please try again.",
       });
-      throw new Error("Error in uploading file.");
+      throw new Error("Error in uploading file.", { cause: error });
     } finally {
       setIsImageUploading(false);
     }
@@ -117,7 +117,7 @@ export const UserImageUploadModal = observer(function UserImageUploadModal(props
                   </button>
                   <img
                     src={image ? URL.createObjectURL(image) : value ? getFileURL(value) : ""}
-                    alt="image"
+                    alt="Your profile"
                     className="absolute top-0 left-0 h-full w-full rounded-md object-cover"
                   />
                 </>

@@ -4,7 +4,7 @@
 // Commits operations inside a workspace Durable Object: validate, check permissions, apply, number
 // (seq) and log, all in one transaction, then report who may see each committed operation.
 
-import { AUTOMATION_ACTOR } from "@plane/edge-sync";
+import { AUTOMATION_ACTOR } from "@incursion/edge-sync";
 import {
   applyCommitted,
   audienceOf,

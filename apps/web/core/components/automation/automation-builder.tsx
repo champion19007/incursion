@@ -3,8 +3,8 @@
 
 import { useState } from "react";
 import { GitBranch, Play, Zap, type LucideIcon } from "lucide-react";
-import { Button } from "@plane/propel/button";
-import { CustomSelect } from "@plane/ui";
+import { Button } from "@incursion/propel/button";
+import { CustomSelect } from "@incursion/ui";
 import { SETTINGS_CARD } from "@/components/settings/section";
 import { toUtcSchedule, WEEKDAYS, type TEvery, type TLoopDraft } from "./loop-templates";
 import { actionFor, ACTIONS, conditionFor, CONDITIONS, describeRule, TRIGGERS } from "./rule-text";

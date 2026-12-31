@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// The agile configuration and its custom project roles, from Django's
-// app/serializers/agile.py (AgileConfigurationInput) and app/permissions/agile_policy.py.
+// The agile configuration and its custom project roles.
 //
 // Project roles: a project admin may put project members (not admins, not guests) into custom
 // roles, each granting a set of capabilities. A member in a role may only make the changes
@@ -10,7 +9,7 @@
 // members in no role are not affected. Reading is always allowed ("view_work" is in every role).
 
 import { workspaceRoleGrants } from "./pro-rules";
-import type { TSqlLike } from "@plane/edge-sync";
+import type { TSqlLike } from "@incursion/edge-sync";
 import { ROLE } from "../permissions";
 import { one, projectRole, Rejection } from "./rows";
 import type { TEntity, TOperation, TRow } from "./types";
@@ -163,7 +162,7 @@ export const checkRoles = (sql: TSqlLike, projectId: string | null, value: unkno
   };
   const roles = parsed<unknown>(value, null);
   if (!Array.isArray(roles) || roles.length > 30) bad("must be a list of at most 30 roles");
-  // agile_policy.py: only active members (not admins or guests) can be given a role. A role without a
+  // Only active members (not admins or guests) can be given a role. A role without a
   // project is for the whole workspace (pro-rules.ts).
   const allowed = new Set(
     (projectId === null
@@ -211,8 +210,7 @@ export const checkRoles = (sql: TSqlLike, projectId: string | null, value: unkno
 // The role check
 
 /**
- * The capabilities an operation needs, after Django's agile_policy.py `capability()`. Django
- * maps URL paths; edge maps entities, the way each path is used:
+ * The capabilities an operation needs:
  * - project settings, members, states, labels and the configuration: "configure";
  * - comments: "comment"; cycles and moving work in or out of them: "plan_sprints";
  * - creating work items: "create_work"; deleting anything: "delete_work";
@@ -229,10 +227,9 @@ export const capabilitiesFor = (
   if (op.entity === "comment") return ["comment"];
   if (op.entity === "cycle") return ["plan_sprints"];
   if (op.entity === "vote") return ["vote"];
-  // Django: POST reports records a snapshot.
   if (op.entity === "agile_snapshot") return ["view_reports"];
   if (op.entity === "agile_item") {
-    // Django: reordering is sprint planning; other agile changes are edits.
+    // Other agile changes are edits.
     const keys = Object.keys(fields).filter((key) => key !== "version");
     const orders = keys.filter((key) => key.endsWith("_order"));
     if (orders.length === 0) return ["edit_work"];

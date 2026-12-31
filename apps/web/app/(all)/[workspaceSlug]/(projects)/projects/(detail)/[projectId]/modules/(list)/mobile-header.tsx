@@ -5,10 +5,10 @@
  */
 
 import { observer } from "mobx-react";
-import { MODULE_VIEW_LAYOUTS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { ChevronDownIcon } from "@plane/propel/icons";
-import { CustomMenu } from "@plane/ui";
+import { MODULE_VIEW_LAYOUTS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { ChevronDownIcon } from "@incursion/propel/icons";
+import { CustomMenu } from "@incursion/ui";
 import { PHONE_CHIP, PhoneToolbar } from "@/components/common/phone-toolbar";
 import { ModuleViewHeader } from "@/components/modules";
 import { ModuleLayoutIcon } from "@/components/modules";

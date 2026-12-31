@@ -5,7 +5,7 @@
  */
 
 import { observer } from "mobx-react";
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 import { LabelledControl, ToolbarSearch } from "@/components/common/labelled-control";
 import { useProjectFilter } from "@/hooks/store/use-project-filter";
 

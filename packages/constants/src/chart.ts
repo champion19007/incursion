@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import type { TChartColorScheme } from "@plane/types";
-import { ChartXAxisProperty } from "@plane/types";
+import type { TChartColorScheme } from "@incursion/types";
+import { ChartXAxisProperty } from "@incursion/types";
 
 export const AXIS_LABEL_CLASSNAME = "text-tertiary text-12";
 

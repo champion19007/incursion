@@ -2,9 +2,9 @@
 // Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- operations must be committed in order */
 
-// Agile report snapshots (Phase 4): Django's totals and capture from agile_operations.py.
+// Agile report snapshots: the totals and when they are recorded.
 
-import { agileSnapshotId, agileTotals } from "@plane/edge-sync";
+import { agileSnapshotId, agileTotals } from "@incursion/edge-sync";
 import { runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import type { WorkspaceDO } from "../src/workspace/workspace-do";

@@ -4,9 +4,9 @@
 import { useEffect, useRef } from "react";
 import { observer } from "mobx-react";
 import { mutate } from "swr";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import type { TButtonVariant } from "@plane/propel/button";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import type { TButtonVariant } from "@incursion/propel/button";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 
 /** Opens the app's own "create cycle" dialog and shows the new sprint once it closes. */

@@ -6,8 +6,8 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-// plane utils
-import { cn, renderFormattedDate } from "@plane/utils";
+// package utils
+import { cn, renderFormattedDate } from "@incursion/utils";
 //helpers
 //
 //hooks
@@ -42,13 +42,16 @@ export const LeftResizable = observer(function LeftResizable(props: LeftResizabl
           <div className="rounded-sm bg-accent-subtle px-2 py-1">{dateString}</div>
         </div>
       )}
+      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- dragging an edge needs a mouse; the dates can also be typed */}
       <div
         onMouseDown={(e) => {
           handleBlockDrag(e, "left");
         }}
+        // oxlint-disable-next-line jsx-a11y/mouse-events-have-key-events -- dragging an edge needs a mouse; the dates can also be typed
         onMouseOver={() => {
           setIsHovering(true);
         }}
+        // oxlint-disable-next-line jsx-a11y/mouse-events-have-key-events -- dragging an edge needs a mouse; the dates can also be typed
         onMouseOut={() => {
           setIsHovering(false);
         }}

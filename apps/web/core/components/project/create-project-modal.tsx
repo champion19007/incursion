@@ -5,13 +5,13 @@
  */
 
 import { useState } from "react";
-import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
-// plane ui
+import { EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
+// package ui
 // helpers
 // hooks
 import useKeypress from "@/hooks/use-keypress";
 import { CreateProjectForm } from "@/components/projects/create/root";
-import type { TProject } from "@plane/types";
+import type { TProject } from "@incursion/types";
 import { ProjectFeatureUpdate } from "./project-feature-update";
 
 type Props = {

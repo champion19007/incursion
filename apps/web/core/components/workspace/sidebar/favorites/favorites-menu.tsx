@@ -17,16 +17,16 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { FolderPlus } from "lucide-react";
 import { Disclosure, Transition } from "@headlessui/react";
-import { IS_FAVORITE_MENU_OPEN } from "@plane/constants";
-import { useLocalStorage } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import { ChevronRightIcon } from "@plane/propel/icons";
+import { IS_FAVORITE_MENU_OPEN } from "@incursion/constants";
+import { useLocalStorage } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import { ChevronRightIcon } from "@incursion/propel/icons";
 // ui
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { IFavorite } from "@plane/types";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { IFavorite } from "@incursion/types";
 // helpers
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 // components
 import { SIDEBAR_SECTION_LABEL } from "@/components/sidebar/sidebar-navigation";
 // hooks
@@ -37,7 +37,7 @@ import type { TargetData } from "./favorites.helpers";
 import { getInstructionFromPayload } from "./favorites.helpers";
 import { pinnedCount } from "../sidebar-sections";
 import { NewFavoriteFolder } from "./new-fav-folder";
-import { IconButton } from "@plane/propel/icon-button";
+import { IconButton } from "@incursion/propel/icon-button";
 
 export const SidebarFavoritesMenu = observer(function SidebarFavoritesMenu() {
   // states

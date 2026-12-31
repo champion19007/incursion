@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-// Saved project views on the edge backend (phase 3). The copy holds only the views this user
+// Saved project views on the edge backend. The copy holds only the views this user
 // may see (their own, and public ones), so listing needs no permission logic here.
 
 import { queryWorkItems } from "./issue-query";

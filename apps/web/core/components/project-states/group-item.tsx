@@ -7,12 +7,12 @@
 import { useState, useRef } from "react";
 import { observer } from "mobx-react";
 
-// plane imports
-import { STATE_TRACKER_ELEMENTS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { PlusIcon, ChevronDownIcon } from "@plane/propel/icons";
-import type { IState, TStateGroups, TStateOperationsCallbacks } from "@plane/types";
-import { cn } from "@plane/utils";
+// package imports
+import { STATE_TRACKER_ELEMENTS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { PlusIcon, ChevronDownIcon } from "@incursion/propel/icons";
+import type { IState, TStateGroups, TStateOperationsCallbacks } from "@incursion/types";
+import { cn } from "@incursion/utils";
 // components
 import { SETTINGS_CARD } from "@/components/settings/section";
 import { StateList, StateCreate } from "@/components/project-states";
@@ -47,7 +47,7 @@ export const GroupItem = observer(function GroupItem(props: TGroupItem) {
   } = props;
   // refs
   const dropElementRef = useRef<HTMLDivElement | null>(null);
-  // plane hooks
+  // package hooks
   const { t } = useTranslation();
   // state
   const [createState, setCreateState] = useState(false);

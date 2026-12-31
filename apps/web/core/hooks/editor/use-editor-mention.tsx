@@ -5,11 +5,16 @@
  */
 
 import { useCallback } from "react";
-import type { TMentionSection, TMentionSuggestion } from "@plane/editor";
-import type { TSearchEntities, TSearchEntityRequestPayload, TSearchResponse, TUserSearchResponse } from "@plane/types";
-import { Avatar } from "@plane/ui";
+import type { TMentionSection, TMentionSuggestion } from "@incursion/editor";
+import type {
+  TSearchEntities,
+  TSearchEntityRequestPayload,
+  TSearchResponse,
+  TUserSearchResponse,
+} from "@incursion/types";
+import { Avatar } from "@incursion/ui";
 // helpers
-import { getFileURL } from "@plane/utils";
+import { getFileURL } from "@incursion/utils";
 
 type TArgs = {
   searchEntity: (payload: TSearchEntityRequestPayload) => Promise<TSearchResponse>;

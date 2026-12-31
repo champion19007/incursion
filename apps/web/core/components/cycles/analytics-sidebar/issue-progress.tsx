@@ -9,11 +9,11 @@ import { isEmpty } from "lodash-es";
 import { observer } from "mobx-react";
 import { useSearchParams } from "next/navigation";
 import { Disclosure, Transition } from "@headlessui/react";
-import { useTranslation } from "@plane/i18n";
-import { ChevronUpIcon, ChevronDownIcon } from "@plane/propel/icons";
-import type { ICycle, TCyclePlotType, TProgressSnapshot } from "@plane/types";
-import { EIssuesStoreType } from "@plane/types";
-import { getDate } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { ChevronUpIcon, ChevronDownIcon } from "@incursion/propel/icons";
+import type { ICycle, TCyclePlotType, TProgressSnapshot } from "@incursion/types";
+import { EIssuesStoreType } from "@incursion/types";
+import { getDate } from "@incursion/utils";
 // hooks
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useWorkItemFilters } from "@/hooks/store/work-item-filters/use-work-item-filters";

@@ -8,7 +8,7 @@ import { set, sortBy } from "lodash-es";
 import { action, computed, makeObservable, observable, runInAction } from "mobx";
 import { computedFn } from "mobx-utils";
 // types
-import type { ISection } from "@plane/types";
+import type { ISection } from "@incursion/types";
 // services
 import { SectionService } from "@/services/section.service";
 // store

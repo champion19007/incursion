@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import type { IWorkspaceBulkInviteFormData, IWorkspaceMemberInvitation, TUserPermissions } from "@plane/types";
+import type { IWorkspaceBulkInviteFormData, IWorkspaceMemberInvitation, TUserPermissions } from "@incursion/types";
 
 /** `link` is the person's own sign-up link, while they still have to join. */
 export type TInvited = { email: string; link?: string; isEmailed: boolean; problem?: string };

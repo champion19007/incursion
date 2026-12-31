@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// Rules for this fork's own features on edge (phase 4), ported from the Django API:
-// - goals, key results and ideas (planning.py, goal_metric.py);
-// - boards and cards (board.py);
-// - budget, cost rates and expenses (cost.py);
-// - the agile configuration (agile.py; its project roles are checked in agile.ts).
+// Rules for the planning features:
+// - goals, key results and ideas;
+// - boards and cards;
+// - budget, cost rates and expenses;
+// - the agile configuration.
 // prepare() in model.ts hands these entities to prepareFeature(); visibility is canSeeFeature().
 
-import { BOARD_TEMPLATES, type TBoardField, type TSqlLike } from "@plane/edge-sync";
+import { BOARD_TEMPLATES, type TBoardField, type TSqlLike } from "@incursion/edge-sync";
 import {
   canConfigureAgile,
   canAddPlanningItem,
@@ -90,7 +90,7 @@ const PLANNING_TOOLS = new Set<TFeatureEntity>([
   "vote",
   "agile_snapshot",
 ]);
-/** Key-result values: Django's DecimalField(18, 4) limited to plus or minus a trillion. */
+/** Key-result values: four decimal places, up to plus or minus a trillion. */
 const metricValue = decimal(4, 1e12);
 
 /** Up to 30 categories with a planned amount each, names unique in any case; stored as JSON text. */
@@ -116,7 +116,7 @@ export const FEATURE_FIELDS: Record<TFeatureEntity, Record<string, TFieldSpec>> 
   ...SNAPSHOT_FIELDS,
   ...INTEGRATION_FIELDS,
   // One per project. `version` is the version the change was made against; the server checks it
-  // and stores the next one (agile.py: "Configuration changed. Reload it before saving.").
+  // and stores the next one.
   agile_config: {
     project_id: { parse: id, required: true, createOnly: true },
     version: { parse: integer(0, 1_000_000_000), required: true },
@@ -186,7 +186,7 @@ export const FEATURE_FIELDS: Record<TFeatureEntity, Record<string, TFieldSpec>> 
     end_date: { parse: nullable(date) },
     category_budgets: { parse: categoryBudgets },
   },
-  // cost.py has no edits for rates: a new rate takes effect from its date.
+  // A new rate takes effect from its date.
   cost_rate: {
     project_id: { parse: id, required: true, createOnly: true },
     user_id: { parse: id, required: true, createOnly: true },
@@ -276,7 +276,7 @@ export const prepareFeature = (
             throw new InvalidField("work_item_id", "must be a work item of this project");
           }
         }
-        // planning.py: an idea's work item joins the idea's goal, whoever owns the goal.
+        // An idea's work item joins the idea's goal, whoever owns the goal.
         const goalId = "goal_id" in fields ? fields.goal_id : existing?.goal_id;
         const itemId = fields.work_item_id ?? existing?.work_item_id;
         const goal = typeof goalId === "string" && typeof itemId === "string" ? rowOf(sql, "goal", goalId) : undefined;
@@ -303,7 +303,7 @@ export const prepareFeature = (
       if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");
       const pr = projectRole(sql, actorId, projectId);
       reject(canAddPlanningItem(pr));
-      // board.py has no delete: boards and cards are archived instead.
+      // Boards and cards are archived instead.
       if (op.type === "delete") throw new Rejection(400, "archive_instead");
       if (op.type === "update") reject(canEditPlanningItem(pr, existing?.created_by === actorId));
       const boardFieldList = JSON.parse(String(board.fields)) as TBoardField[];
@@ -399,7 +399,7 @@ export const prepareFeature = (
       const projectId = String(goal.project_id);
       const pr = projectRole(sql, actorId, projectId);
       reject(canAddPlanningItem(pr));
-      // goal_metric.py: key results follow their goal's rule, and an archived goal's are frozen.
+      // Key results follow their goal's rule, and an archived goal's are frozen.
       reject(canEditPlanningItem(pr, goal.created_by === actorId));
       if (goal.status === "archived") throw new Rejection(400, "goal_archived");
       if (op.type === "delete") return { fields: {}, projectId, ownerId: null, resync };

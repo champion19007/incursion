@@ -7,9 +7,9 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { IWebhook } from "@plane/types";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { IWebhook } from "@incursion/types";
 // ui
 // components
 import { LogoSpinner } from "@/components/common/logo-spinner";

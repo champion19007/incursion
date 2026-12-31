@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// The account menu: the one way into settings, as in Shortcut. A chip at the foot of the sidebar,
+// The account menu: the one way into settings. A chip at the foot of the sidebar,
 // and an avatar in the top bar on phones, where the sidebar is hidden.
 
 import { useState } from "react";
@@ -9,11 +9,11 @@ import { observer } from "mobx-react";
 import { useParams, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Blocks, ChevronsUpDown, Keyboard, LogOut, Settings, ToggleRight, UserPlus } from "lucide-react";
-import { EUserPermissions, EUserPermissionsLevel, WORKSPACE_SETTINGS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { Avatar, CustomMenu } from "@plane/ui";
-import { cn, getFileURL, joinUrlPath } from "@plane/utils";
+import { EUserPermissions, EUserPermissionsLevel, WORKSPACE_SETTINGS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { Avatar, CustomMenu } from "@incursion/ui";
+import { cn, getFileURL, joinUrlPath } from "@incursion/utils";
 // components
 import { InvitePeopleModal } from "@/components/workspace/invite/invite-people";
 // hooks

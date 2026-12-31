@@ -5,9 +5,9 @@
  */
 
 import { observer } from "mobx-react";
-import { EStartOfTheWeek } from "@plane/types";
-import { getOrderedDays } from "@plane/utils";
-import { DAYS_LIST } from "@plane/constants";
+import { EStartOfTheWeek } from "@incursion/types";
+import { getOrderedDays } from "@incursion/utils";
+import { DAYS_LIST } from "@incursion/constants";
 // helpers
 // hooks
 import { useUserProfile } from "@/hooks/store/user";

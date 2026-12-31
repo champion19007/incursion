@@ -7,10 +7,10 @@
 import { useEffect } from "react";
 import { observer } from "mobx-react";
 import { Controller, useForm } from "react-hook-form";
-import { useTranslation } from "@plane/i18n";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { IUserEmailNotificationSettings } from "@plane/types";
-import { ToggleSwitch } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { IUserEmailNotificationSettings } from "@incursion/types";
+import { ToggleSwitch } from "@incursion/ui";
 // components
 import { SettingsControlItem } from "@/components/settings/control-item";
 import { SETTINGS_CARD } from "@/components/settings/section";

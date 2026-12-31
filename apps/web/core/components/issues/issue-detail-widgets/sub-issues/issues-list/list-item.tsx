@@ -8,15 +8,15 @@
 
 import { observer } from "mobx-react";
 import { Link as Loader } from "lucide-react";
-import { usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import { LinkIcon, EditIcon, TrashIcon, CloseIcon, ChevronRightIcon } from "@plane/propel/icons";
-// plane imports
-import { Tooltip } from "@plane/propel/tooltip";
-import type { TIssue, TIssueServiceType, TSubIssueOperations } from "@plane/types";
-import { EIssueServiceType, EIssuesStoreType } from "@plane/types";
-import { ControlLink, CustomMenu } from "@plane/ui";
-import { cn, generateWorkItemLink } from "@plane/utils";
+import { usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import { LinkIcon, EditIcon, TrashIcon, CloseIcon, ChevronRightIcon } from "@incursion/propel/icons";
+// package imports
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { TIssue, TIssueServiceType, TSubIssueOperations } from "@incursion/types";
+import { EIssueServiceType, EIssuesStoreType } from "@incursion/types";
+import { ControlLink, CustomMenu } from "@incursion/ui";
+import { cn, generateWorkItemLink } from "@incursion/utils";
 // helpers
 import { useSubIssueOperations } from "@/components/issues/issue-detail-widgets/sub-issues/helper";
 import { WithDisplayPropertiesHOC } from "@/components/issues/issue-layouts/properties/with-display-properties-HOC";

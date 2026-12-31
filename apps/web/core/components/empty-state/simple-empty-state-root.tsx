@@ -5,9 +5,9 @@
  */
 
 import { observer } from "mobx-react";
-import { getCompactAsset } from "@plane/propel/empty-state";
-import type { CompactAssetType } from "@plane/propel/empty-state";
-import { cn } from "@plane/utils";
+import { getCompactAsset } from "@incursion/propel/empty-state";
+import type { CompactAssetType } from "@incursion/propel/empty-state";
+import { cn } from "@incursion/utils";
 
 type Props = {
   title: string;

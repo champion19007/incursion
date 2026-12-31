@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import { API_BASE_URL } from "@plane/constants";
+import { API_BASE_URL } from "@incursion/constants";
 import { APIService } from "@/services/api.service";
 
 export type TAutomationRule = {

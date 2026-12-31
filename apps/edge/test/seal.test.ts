@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Stored secrets (seal.ts): v2 envelope encryption with RSA_SEALING_KEY, and v1 values sealed
 // with SESSION_SECRET before it.

@@ -8,11 +8,11 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // types
-import { useTranslation } from "@plane/i18n";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { IModule } from "@plane/types";
+import { useTranslation } from "@incursion/i18n";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { IModule } from "@incursion/types";
 // ui
-import { AlertModalCore } from "@plane/ui";
+import { AlertModalCore } from "@incursion/ui";
 // constants
 // hooks
 import { useModule } from "@/hooks/store/use-module";

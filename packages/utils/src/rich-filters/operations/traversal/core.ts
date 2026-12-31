@@ -6,7 +6,7 @@
 
 /* oxlint-disable oxc/no-map-spread -- copies on purpose */
 
-// plane imports
+// package imports
 import type {
   TAllAvailableOperatorsForDisplay,
   TFilterConditionNode,
@@ -15,7 +15,7 @@ import type {
   TFilterGroupNode,
   TFilterProperty,
   TFilterValue,
-} from "@plane/types";
+} from "@incursion/types";
 // local imports
 import { isConditionNode, isGroupNode } from "../../types/core";
 import { getGroupChildren } from "../../types/shared";

@@ -6,11 +6,11 @@
 
 import { observer } from "mobx-react";
 import { History } from "lucide-react";
-import { codeHostName } from "@plane/edge-sync";
-import { useTranslation } from "@plane/i18n";
-import type { TDescriptionVersion } from "@plane/types";
-import { CustomMenu } from "@plane/ui";
-import { calculateTimeAgo } from "@plane/utils";
+import { codeHostName } from "@incursion/edge-sync";
+import { useTranslation } from "@incursion/i18n";
+import type { TDescriptionVersion } from "@incursion/types";
+import { CustomMenu } from "@incursion/ui";
+import { calculateTimeAgo } from "@incursion/utils";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 // local imports

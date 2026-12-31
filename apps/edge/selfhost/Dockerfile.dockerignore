@@ -11,7 +11,4 @@
 **/.wrangler/
 apps/edge/selfhost/data/
 apps/edge/selfhost/static/
-apps/api/
-apps/live/
-dev/
 graphify-out/

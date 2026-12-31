@@ -3,7 +3,7 @@
 
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import { Popover } from "@plane/propel/popover";
+import { Popover } from "@incursion/propel/popover";
 import { toolbarButton } from "./labelled-control";
 
 /** An option; options sharing a `group` are listed under that heading ("Other Members"). */

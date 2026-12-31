@@ -7,7 +7,7 @@
 import { observer } from "mobx-react";
 import type { Control } from "react-hook-form";
 import { Controller } from "react-hook-form";
-import type { IUserTheme } from "@plane/types";
+import type { IUserTheme } from "@incursion/types";
 
 type Props = {
   control: Control<IUserTheme>;

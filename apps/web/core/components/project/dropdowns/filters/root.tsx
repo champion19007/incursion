@@ -8,10 +8,10 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { usePlatformOS } from "@plane/hooks";
-import { SearchIcon, CloseIcon } from "@plane/propel/icons";
-// plane imports
-import type { TProjectDisplayFilters, TProjectFilters } from "@plane/types";
+import { usePlatformOS } from "@incursion/hooks";
+import { SearchIcon, CloseIcon } from "@incursion/propel/icons";
+// package imports
+import type { TProjectDisplayFilters, TProjectFilters } from "@incursion/types";
 // components
 import { FilterOption } from "@/components/issues/issue-layouts/filters";
 // local imports

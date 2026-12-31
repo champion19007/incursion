@@ -6,7 +6,7 @@
 
 import { Maximize } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Tooltip } from "@plane/propel/tooltip";
+import { Tooltip } from "@incursion/propel/tooltip";
 // local imports
 import { ImageFullScreenModal } from "./modal";
 

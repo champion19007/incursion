@@ -6,8 +6,8 @@
 
 // external imports
 import { fileTypeFromBuffer } from "file-type";
-import type { TFileMetaDataLite, TFileSignedURLResponse } from "@plane/types";
-import { DANGEROUS_EXTENSIONS } from "@plane/constants";
+import type { TFileMetaDataLite, TFileSignedURLResponse } from "@incursion/types";
+import { DANGEROUS_EXTENSIONS } from "@incursion/constants";
 
 /**
  * @description Filename validation - checks for double extensions and dangerous patterns

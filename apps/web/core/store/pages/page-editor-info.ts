@@ -5,7 +5,7 @@
  */
 
 import { action, makeObservable, observable, runInAction } from "mobx";
-import type { EditorRefApi, TEditorAsset } from "@plane/editor";
+import type { EditorRefApi, TEditorAsset } from "@incursion/editor";
 
 export type TPageEditorInstance = {
   // observables

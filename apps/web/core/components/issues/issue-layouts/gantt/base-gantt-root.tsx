@@ -9,13 +9,13 @@
 import React, { useCallback, useEffect } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-// plane imports
-import { ALL_ISSUES, EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { EIssuesStoreType, IBlockUpdateData, TIssue } from "@plane/types";
-import { EIssueLayoutTypes, GANTT_TIMELINE_TYPE } from "@plane/types";
-import { renderFormattedPayloadDate } from "@plane/utils";
+// package imports
+import { ALL_ISSUES, EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { EIssuesStoreType, IBlockUpdateData, TIssue } from "@incursion/types";
+import { EIssueLayoutTypes, GANTT_TIMELINE_TYPE } from "@incursion/types";
+import { renderFormattedPayloadDate } from "@incursion/utils";
 // components
 import { TimeLineTypeContext } from "@/components/gantt-chart/contexts";
 import { GanttChartRoot } from "@/components/gantt-chart/root";

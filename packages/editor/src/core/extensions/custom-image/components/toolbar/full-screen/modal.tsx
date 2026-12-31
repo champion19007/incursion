@@ -7,9 +7,9 @@
 import { Download, Minus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom";
-import { NewTabIcon, PlusIcon, CloseIcon } from "@plane/propel/icons";
-// plane imports
-import { cn } from "@plane/utils";
+import { NewTabIcon, PlusIcon, CloseIcon } from "@incursion/propel/icons";
+// package imports
+import { cn } from "@incursion/utils";
 
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 2;
@@ -82,6 +82,7 @@ function ImageFullScreenModalWithoutPortal(props: Props) {
         targetZoom = ZOOM_STEPS.find((step) => step > prev) ?? MAX_ZOOM;
       } else {
         // Reverse the array to find the next lower step
+        // oxlint-disable-next-line unicorn/no-array-reverse -- a fresh array; toReversed is newer than some browsers we support
         targetZoom = [...ZOOM_STEPS].reverse().find((step) => step < prev) ?? MIN_ZOOM;
       }
 
@@ -204,10 +205,12 @@ function ImageFullScreenModalWithoutPortal(props: Props) {
         "cursor-default": !isDragging,
         "cursor-grabbing": isDragging,
       })}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the plain tag cannot hold or look like this
       role="dialog"
       aria-modal="true"
       aria-label="Fullscreen image viewer"
     >
+      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- clicking around the image closes it; the close button does the same */}
       <div
         ref={modalRef}
         onMouseDown={(e) => e.target === modalRef.current && handleClose()}
@@ -221,9 +224,11 @@ function ImageFullScreenModalWithoutPortal(props: Props) {
         >
           <CloseIcon className="size-8 text-white/60 transition-colors hover:text-white" />
         </button>
+        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- clicking around the image closes it; the close button does the same */}
         <img
           ref={setImageRef}
           src={src}
+          alt=""
           className="read-only-image rounded-lg"
           style={{
             width: `${widthInNumber * initialMagnification}px`,

@@ -6,8 +6,8 @@
 
 import React from "react";
 import { observer } from "mobx-react";
-import type { TIssueServiceType } from "@plane/types";
-import { Collapsible } from "@plane/ui";
+import type { TIssueServiceType } from "@incursion/types";
+import { Collapsible } from "@incursion/ui";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 // local imports

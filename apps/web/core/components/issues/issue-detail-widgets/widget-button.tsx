@@ -6,8 +6,8 @@
 
 import React from "react";
 // helpers
-import { getButtonStyling } from "@plane/propel/button";
-import { cn } from "@plane/utils";
+import { getButtonStyling } from "@incursion/propel/button";
+import { cn } from "@incursion/utils";
 
 type Props = {
   icon: React.ReactNode;
@@ -18,7 +18,7 @@ type Props = {
 export function IssueDetailWidgetButton(props: Props) {
   const { icon, title, disabled = false } = props;
   return (
-    // Quiet, as in Linear: no outline until hovered, so the row reads as tools, not content.
+    // Quiet: no outline until hovered, so the row reads as tools, not content.
     <span
       className={cn(getButtonStyling("ghost", "base"), "text-secondary hover:text-primary", { "opacity-50": disabled })}
     >

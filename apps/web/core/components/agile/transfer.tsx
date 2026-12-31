@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 import { planningError } from "@/components/planning/styles";
 import { agileService } from "@/services/agile.service";
 import type { AgileItem } from "@/services/agile.service";

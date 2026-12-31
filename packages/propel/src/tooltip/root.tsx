@@ -24,7 +24,7 @@ type ITooltipProps = {
   side?: TSide;
   align?: TAlign;
   sideOffset?: number;
-  /** "card": Shortcut's dark hover card with a pointer; tooltipContent is drawn as given. */
+  /** "card": a dark hover card with a pointer; tooltipContent is drawn as given. */
   variant?: "default" | "card";
 };
 

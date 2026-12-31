@@ -6,11 +6,11 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { EUserPermissions, EUserPermissionsLevel, ROLE } from "@plane/constants";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { IWorkspaceMember } from "@plane/types";
-import { Table } from "@plane/ui";
-import { renderFormattedDate } from "@plane/utils";
+import { EUserPermissions, EUserPermissionsLevel, ROLE } from "@incursion/constants";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { IWorkspaceMember } from "@incursion/types";
+import { Table } from "@incursion/ui";
+import { renderFormattedDate } from "@incursion/utils";
 // components
 import { MemberActions, MemberName, MemberRole } from "@/components/common/member-cells";
 // hooks

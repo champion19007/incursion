@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// A sprint's availability: the points the team can take on (Taiga's "disponibility").
+// A sprint's availability: the points the team can take on.
 
 import { runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";

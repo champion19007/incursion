@@ -5,9 +5,9 @@
  */
 
 import { observer } from "mobx-react";
-import { ENotificationTab } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { EmptyStateCompact } from "@plane/propel/empty-state";
+import { ENotificationTab } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { EmptyStateCompact } from "@incursion/propel/empty-state";
 
 type TNotificationEmptyStateProps = {
   currentNotificationTab: ENotificationTab;

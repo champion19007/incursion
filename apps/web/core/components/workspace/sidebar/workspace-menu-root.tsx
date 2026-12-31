@@ -11,10 +11,10 @@ import Link from "next/link";
 import { ChevronDown, CirclePlus, Mails } from "lucide-react";
 // ui
 import { Menu, Transition } from "@headlessui/react";
-import { useTranslation } from "@plane/i18n";
-import type { IWorkspace } from "@plane/types";
-import { Loader } from "@plane/ui";
-import { orderWorkspacesList, cn } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import type { IWorkspace } from "@incursion/types";
+import { Loader } from "@incursion/ui";
+import { orderWorkspacesList, cn } from "@incursion/utils";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useWorkspace } from "@/hooks/store/use-workspace";

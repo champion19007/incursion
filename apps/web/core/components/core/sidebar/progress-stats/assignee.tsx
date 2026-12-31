@@ -7,10 +7,10 @@
 // Older warnings in this file; the commit hook lints whole files. Fix them when this file is next reworked.
 /* oxlint-disable react/no-array-index-key */
 import { observer } from "mobx-react";
-import { useTranslation } from "@plane/i18n";
-import { getCompactAsset } from "@plane/propel/empty-state";
-import { Avatar } from "@plane/ui";
-import { getFileURL } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { getCompactAsset } from "@incursion/propel/empty-state";
+import { Avatar } from "@incursion/ui";
+import { getFileURL } from "@incursion/utils";
 import userImage from "@/app/assets/user.png?url";
 // components
 import { SingleProgressStats } from "@/components/core/sidebar/single-progress-stats";

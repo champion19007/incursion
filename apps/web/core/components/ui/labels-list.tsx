@@ -5,9 +5,9 @@
  */
 
 // ui
-import { usePlatformOS } from "@plane/hooks";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { IIssueLabel } from "@plane/types";
+import { usePlatformOS } from "@incursion/hooks";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { IIssueLabel } from "@incursion/types";
 
 type IssueLabelsListProps = {
   labels?: (IIssueLabel | undefined)[];

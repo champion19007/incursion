@@ -5,8 +5,8 @@
  */
 
 import { observer } from "mobx-react";
-import type { ICycle, TIssue } from "@plane/types";
-import { Spinner } from "@plane/ui";
+import type { ICycle, TIssue } from "@incursion/types";
+import { Spinner } from "@incursion/ui";
 // components
 import { PowerKCyclesMenu } from "@/components/power-k/menus/cycles";
 // hooks

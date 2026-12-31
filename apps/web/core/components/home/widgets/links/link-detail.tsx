@@ -7,13 +7,13 @@
 import { useCallback, useMemo } from "react";
 import { observer } from "mobx-react";
 
-import { useTranslation } from "@plane/i18n";
-import { LinkIcon, NewTabIcon, EditIcon, TrashIcon } from "@plane/propel/icons";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { TContextMenuItem } from "@plane/ui";
-import { LinkItemBlock } from "@plane/ui";
-// plane utils
-import { copyTextToClipboard } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { LinkIcon, NewTabIcon, EditIcon, TrashIcon } from "@incursion/propel/icons";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { TContextMenuItem } from "@incursion/ui";
+import { LinkItemBlock } from "@incursion/ui";
+// package utils
+import { copyTextToClipboard } from "@incursion/utils";
 // hooks
 import { useHome } from "@/hooks/store/use-home";
 // types
@@ -47,6 +47,7 @@ export const ProjectLinkDetail = observer(function ProjectLinkDetail(props: TPro
 
   const handleCopyText = useCallback(() => {
     if (!linkUrl) return;
+    // oxlint-disable-next-line promise/always-return -- nothing waits for a value
     copyTextToClipboard(linkUrl).then(() => {
       setToast({
         type: TOAST_TYPE.SUCCESS,

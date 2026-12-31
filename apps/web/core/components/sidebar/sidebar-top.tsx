@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import useSWR from "swr";
 import { PanelLeft } from "lucide-react";
-import { IconButton } from "@plane/propel/icon-button";
+import { IconButton } from "@incursion/propel/icon-button";
 import {
   AgentIcon,
   DocsIcon,
@@ -19,7 +19,7 @@ import {
   PreferencesIcon,
   ReviewsIcon,
   SearchIcon,
-} from "@plane/propel/icons";
+} from "@incursion/propel/icons";
 import { TopNavCreateButton } from "@/components/navigation/top-nav-create-button";
 import { WorkspaceMenuRoot } from "@/components/workspace/sidebar/workspace-menu-root";
 import { UnreadBadge } from "@/components/navigation/unread-badge";

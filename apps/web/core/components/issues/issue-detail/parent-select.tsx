@@ -10,12 +10,12 @@ import React from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
 
-import { usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import { EditIcon, CloseIcon } from "@plane/propel/icons";
-// plane imports
-import { Tooltip } from "@plane/propel/tooltip";
-import { cn } from "@plane/utils";
+import { usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import { EditIcon, CloseIcon } from "@incursion/propel/icons";
+// package imports
+import { Tooltip } from "@incursion/propel/tooltip";
+import { cn } from "@incursion/utils";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";

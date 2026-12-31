@@ -6,8 +6,8 @@
 
 import { observer } from "mobx-react";
 // components
-import { useTranslation } from "@plane/i18n";
-import { getDetailedAsset } from "@plane/propel/empty-state";
+import { useTranslation } from "@incursion/i18n";
+import { getDetailedAsset } from "@incursion/propel/empty-state";
 // components
 import { CyclesList } from "@/components/cycles/list";
 import { CycleModuleListLayoutLoader } from "@/components/ui/loader/cycle-module-list-loader";

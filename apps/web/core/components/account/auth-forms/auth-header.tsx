@@ -5,7 +5,7 @@
  */
 
 import useSWR from "swr";
-import { IncursionLogo } from "@plane/propel/icons";
+import { IncursionLogo } from "@incursion/propel/icons";
 import { LogoSpinner } from "@/components/common/logo-spinner";
 import { EAuthModes, EAuthSteps } from "@/helpers/authentication.helper";
 

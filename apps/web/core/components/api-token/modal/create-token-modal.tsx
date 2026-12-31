@@ -6,14 +6,14 @@
 
 import { useState } from "react";
 import { mutate } from "swr";
-// plane imports
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { APITokenService } from "@plane/services";
-import type { IApiToken } from "@plane/types";
-import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
-import { renderFormattedDate, csvDownload } from "@plane/utils";
+// package imports
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { APITokenService } from "@incursion/services";
+import type { IApiToken } from "@incursion/types";
+import { EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
+import { renderFormattedDate, csvDownload } from "@incursion/utils";
 // constants
-import { API_TOKENS_LIST } from "@plane/constants";
+import { API_TOKENS_LIST } from "@incursion/constants";
 // local imports
 import { CreateApiTokenForm } from "./form";
 import { GeneratedTokenDetails } from "./generated-token-details";
@@ -56,6 +56,7 @@ export function CreateApiTokenModal(props: Props) {
     // make the request to generate the token
     await apiTokenService
       .create(data)
+      // oxlint-disable-next-line promise/always-return -- nothing waits for a value
       .then((res) => {
         setGeneratedToken(res);
         downloadSecretKey(res);

@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { iso } from "./mappers";
 import { I } from "./relation-routes";
 import { notFound, one, route, rows, write } from "./router";

@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { EProductSubscriptionEnum } from "@plane/types";
+import type { EProductSubscriptionEnum } from "@incursion/types";
 
 export const WORKSPACE_TRACKER_ELEMENTS = {
   DELETE_WORKSPACE_BUTTON: "delete_workspace_button",

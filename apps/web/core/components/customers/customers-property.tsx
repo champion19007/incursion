@@ -5,7 +5,7 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
 import { Building2, Plus, X } from "lucide-react";
-import { Button } from "@plane/propel/button";
+import { Button } from "@incursion/propel/button";
 import { SidebarPropertyListItem } from "@/components/common/layout/sidebar/property-list-item";
 import { agileInput } from "@/components/agile/primitives";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";

@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import type { TPage } from "@plane/types";
+import type { TPage } from "@incursion/types";
 import { collectionsOf, docsForTab, docsTabOf } from "./docs-data";
 
 const page = (id: string, extra: Partial<TPage> = {}) =>

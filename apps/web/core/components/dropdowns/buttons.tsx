@@ -6,10 +6,10 @@
 
 import React from "react";
 // helpers
-import { usePlatformOS } from "@plane/hooks";
-import { getButtonStyling } from "@plane/propel/button";
-import { Tooltip } from "@plane/propel/tooltip";
-import { cn } from "@plane/utils";
+import { usePlatformOS } from "@incursion/hooks";
+import { getButtonStyling } from "@incursion/propel/button";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { cn } from "@incursion/utils";
 // types
 import { BACKGROUND_BUTTON_VARIANTS, BORDER_BUTTON_VARIANTS } from "./constants";
 import type { TButtonVariants } from "./types";

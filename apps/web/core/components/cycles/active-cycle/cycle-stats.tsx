@@ -10,16 +10,16 @@ import { observer } from "mobx-react";
 import { CalendarCheck } from "lucide-react";
 // headless ui
 import { Tab } from "@headlessui/react";
-import { useLocalStorage } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import { PriorityIcon } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { TWorkItemFilterCondition } from "@plane/shared-state";
-import type { ICycle } from "@plane/types";
-import { EIssuesStoreType } from "@plane/types";
+import { useLocalStorage } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import { PriorityIcon } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { TWorkItemFilterCondition } from "@incursion/shared-state";
+import type { ICycle } from "@incursion/types";
+import { EIssuesStoreType } from "@incursion/types";
 // ui
-import { Loader, Avatar } from "@plane/ui";
-import { cn, renderFormattedDate, renderFormattedDateWithoutYear, getFileURL } from "@plane/utils";
+import { Loader, Avatar } from "@incursion/ui";
+import { cn, renderFormattedDate, renderFormattedDateWithoutYear, getFileURL } from "@incursion/utils";
 // assets
 import userImage from "@/app/assets/user.png?url";
 import { SingleProgressStats } from "@/components/core/sidebar/single-progress-stats";

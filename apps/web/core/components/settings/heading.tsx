@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { cn } from "@plane/ui";
+import { cn } from "@incursion/ui";
 
 type Props = {
   className?: string;

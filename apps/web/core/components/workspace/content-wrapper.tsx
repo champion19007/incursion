@@ -17,7 +17,7 @@ import { TutorialHost } from "@/components/tutorials/tutorial-host";
 import { saveLastAppPath } from "@/helpers/last-app-path";
 import { useWorkspacePaths } from "@/hooks/use-workspace-paths";
 
-// The frame, as in Linear: on wider screens a slim icon rail (app-rail.tsx), the sidebar panel beside it
+// The frame: on wider screens a slim icon rail (app-rail.tsx), the sidebar panel beside it
 // and the content in an inset card. Phones get the content edge to edge over a bottom tab bar, a round
 // create button above it, and the workspace bar on Home and the few pages that have no title bar of their own.
 export const WorkspaceContentWrapper = observer(function WorkspaceContentWrapper({

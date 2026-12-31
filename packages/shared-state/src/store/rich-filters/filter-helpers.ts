@@ -6,8 +6,8 @@
 
 import { cloneDeep } from "lodash-es";
 import { action, makeObservable, observable, toJS } from "mobx";
-import type { TAutoVisibilityOptions, TExpressionOptions } from "@plane/constants";
-import { DEFAULT_FILTER_EXPRESSION_OPTIONS } from "@plane/constants";
+import type { TAutoVisibilityOptions, TExpressionOptions } from "@incursion/constants";
+import { DEFAULT_FILTER_EXPRESSION_OPTIONS } from "@incursion/constants";
 import type {
   IFilterAdapter,
   TSupportedOperators,
@@ -18,9 +18,9 @@ import type {
   TExternalFilter,
   TLogicalOperator,
   TFilterConditionPayload,
-} from "@plane/types";
-import { LOGICAL_OPERATOR } from "@plane/types";
-import { addAndCondition, createConditionNode, updateNodeInExpression } from "@plane/utils";
+} from "@incursion/types";
+import { LOGICAL_OPERATOR } from "@incursion/types";
+import { addAndCondition, createConditionNode, updateNodeInExpression } from "@incursion/utils";
 // local imports
 import type { IFilterInstance } from "./filter";
 

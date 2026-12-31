@@ -7,11 +7,11 @@
 import React from "react";
 import { observer } from "mobx-react";
 // ui
-import { Button } from "@plane/propel/button";
-import { getDetailedAsset } from "@plane/propel/empty-state";
-import type { DetailedAssetType } from "@plane/propel/empty-state";
+import { Button } from "@incursion/propel/button";
+import { getDetailedAsset } from "@incursion/propel/empty-state";
+import type { DetailedAssetType } from "@incursion/propel/empty-state";
 // utils
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 
 type EmptyStateSize = "sm" | "base" | "lg";
 

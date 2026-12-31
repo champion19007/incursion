@@ -5,8 +5,8 @@
  */
 
 import useSWR from "swr";
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { Button } from "@incursion/propel/button";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
 import { SettingsLoading } from "@/components/settings/loading";
 import { SETTINGS_CARD, SettingsSection } from "@/components/settings/section";
 

@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { EIssuesStoreType, TWorkItemFilterExpression, TWorkItemFilterProperty } from "@plane/types";
+import type { EIssuesStoreType, TWorkItemFilterExpression, TWorkItemFilterProperty } from "@incursion/types";
 // local imports
 import type { IFilterInstance } from "../rich-filters";
 

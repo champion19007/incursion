@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { Clock } from "lucide-react";
-import { Avatar } from "@plane/ui";
+import { Avatar } from "@incursion/ui";
 import {
   cn,
   calculateTimeAgo,
@@ -15,7 +15,7 @@ import {
   renderFormattedDate,
   renderFormattedTime,
   getFileURL,
-} from "@plane/utils";
+} from "@incursion/utils";
 // hooks
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { useNotification } from "@/hooks/store/notifications/use-notification";

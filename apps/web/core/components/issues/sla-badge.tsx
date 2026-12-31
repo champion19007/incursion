@@ -4,9 +4,9 @@
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { Timer } from "lucide-react";
-import { slaHoursFor, slaStatus, type TSlaStatus } from "@plane/edge-sync";
-import { Tooltip } from "@plane/propel/tooltip";
-import { cn } from "@plane/utils";
+import { slaHoursFor, slaStatus, type TSlaStatus } from "@incursion/edge-sync";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { cn } from "@incursion/utils";
 import { usePlan } from "@/components/pro/plan";
 import { useProject } from "@/hooks/store/use-project";
 

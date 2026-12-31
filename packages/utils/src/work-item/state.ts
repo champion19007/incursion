@@ -4,10 +4,10 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
-import type { TDraggableData } from "@plane/constants";
-import { STATE_GROUPS } from "@plane/constants";
-import type { IState } from "@plane/types";
+// package imports
+import type { TDraggableData } from "@incursion/constants";
+import { STATE_GROUPS } from "@incursion/constants";
+import type { IState } from "@incursion/types";
 
 export const sortStates = (states: IState[]) => {
   if (!states || states.length === 0) return;

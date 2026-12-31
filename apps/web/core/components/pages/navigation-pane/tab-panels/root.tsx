@@ -13,7 +13,7 @@ import { PageNavigationPaneAssetsTabPanel } from "./assets";
 import { PageNavigationPaneInfoTabPanel } from "./info/root";
 import { PageNavigationPaneOutlineTabPanel } from "./outline";
 import { PageNavigationPaneAnalyticsTabPanel, PageNavigationPaneCommentsTabPanel } from "./doc-extras";
-import { Tabs } from "@plane/propel/tabs";
+import { Tabs } from "@incursion/propel/tabs";
 import { ORDERED_PAGE_NAVIGATION_TABS_LIST } from ".";
 
 type Props = {

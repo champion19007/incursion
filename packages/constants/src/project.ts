@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TProjectAppliedDisplayFilterKeys, TProjectOrderByOptions } from "@plane/types";
+import type { TProjectAppliedDisplayFilterKeys, TProjectOrderByOptions } from "@incursion/types";
 
 export type TNetworkChoiceIconKey = "Lock" | "Globe2";
 

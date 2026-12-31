@@ -8,13 +8,13 @@ import React from "react";
 import { isEmpty } from "lodash-es";
 import { observer } from "mobx-react";
 import { SquareUser } from "lucide-react";
-import { EEstimateSystem } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { MembersPropertyIcon, WorkItemsIcon } from "@plane/propel/icons";
-import type { ICycle } from "@plane/types";
-import { Avatar, AvatarGroup, TextArea } from "@plane/ui";
+import { EEstimateSystem } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { MembersPropertyIcon, WorkItemsIcon } from "@incursion/propel/icons";
+import type { ICycle } from "@incursion/types";
+import { Avatar, AvatarGroup, TextArea } from "@incursion/ui";
 // helpers
-import { getFileURL } from "@plane/utils";
+import { getFileURL } from "@incursion/utils";
 // hooks
 import { useProjectEstimates } from "@/hooks/store/estimates";
 import { useMember } from "@/hooks/store/use-member";

@@ -7,7 +7,7 @@
 // Recurring work items on the edge backend ("every Monday: standup notes"). Stored and synced
 // like automation rules; WorkspaceDO wakes on next_run_at to create items automatically.
 
-import { computeNextRunAt, parseRecurrenceText, type TRecurrenceFrequency, type TRow } from "@plane/edge-sync";
+import { computeNextRunAt, parseRecurrenceText, type TRecurrenceFrequency, type TRow } from "@incursion/edge-sync";
 import { notFound, one, route, rows, write } from "./router";
 import { bodyOf, scope, type TScope } from "./scope";
 import { EdgeHttpError } from "./session";

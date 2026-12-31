@@ -5,10 +5,10 @@
  */
 
 import { observer } from "mobx-react";
-import { ENotificationFilterType, FILTER_TYPE_OPTIONS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { CloseIcon } from "@plane/propel/icons";
-import { Header, EHeaderVariant, Tag } from "@plane/ui";
+import { ENotificationFilterType, FILTER_TYPE_OPTIONS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { CloseIcon } from "@incursion/propel/icons";
+import { Header, EHeaderVariant, Tag } from "@incursion/ui";
 // hooks
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 

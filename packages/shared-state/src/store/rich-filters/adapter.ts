@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { IFilterAdapter, TExternalFilter, TFilterExpression, TFilterProperty } from "@plane/types";
+import type { IFilterAdapter, TExternalFilter, TFilterExpression, TFilterProperty } from "@incursion/types";
 
 /**
  * Abstract base class for converting between external filter formats and internal filter expressions.

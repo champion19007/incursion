@@ -4,7 +4,7 @@
 // Public pages, readable without signing in (no script; every value escaped; the response's
 // Content-Security-Policy allows nothing but inline styles):
 // - a published project (/spaces/issues/<anchor>): work items grouped by state, as a board or a
-//   list, with a like button, Taiga's "looking for people" note and an optional contact form;
+//   list, with a like button, a "looking for people" note and an optional contact form;
 // - one of its work items (/spaces/issues/<anchor>/<KEY-12>);
 // - Discover (/spaces/discover): the published projects their admins chose to list;
 // - a published doc (/spaces/pages/<workspace>/<anchor>).

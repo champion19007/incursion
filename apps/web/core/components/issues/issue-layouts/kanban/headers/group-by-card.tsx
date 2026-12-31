@@ -9,11 +9,11 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // lucide icons
 import { Minimize2, Maximize2, Circle } from "lucide-react";
-import { PlusIcon } from "@plane/propel/icons";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { TIssue, ISearchIssueResponse, TIssueKanbanFilters, TIssueGroupByOptions } from "@plane/types";
+import { PlusIcon } from "@incursion/propel/icons";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { TIssue, ISearchIssueResponse, TIssueKanbanFilters, TIssueGroupByOptions } from "@incursion/types";
 // ui
-import { CustomMenu } from "@plane/ui";
+import { CustomMenu } from "@incursion/ui";
 // components
 import { ExistingIssuesListModal } from "@/components/core/modals/existing-issues-list-modal";
 import { CreateUpdateIssueModal } from "@/components/issues/issue-modal/modal";
@@ -124,7 +124,7 @@ export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHea
             verticalAlignPosition
               ? `flex-col items-center`
               : totals
-                ? `w-full flex-col overflow-hidden` // like Shortcut: the name, then its counts below
+                ? `w-full flex-col overflow-hidden` // the name, then its counts below
                 : `w-full flex-row items-baseline overflow-hidden`
           }`}
         >

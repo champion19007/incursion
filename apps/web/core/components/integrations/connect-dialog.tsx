@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { Link } from "react-router";
-import { EUserPermissions } from "@plane/constants";
+import { EUserPermissions } from "@incursion/constants";
 import { AgileConnections } from "@/components/agile/connections";
 import { AgileDialog, agileField, agileInput } from "@/components/agile/primitives";
 import { ChannelApproval } from "@/components/integrations/channel-approval";

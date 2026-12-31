@@ -1,6 +1,6 @@
 import { useState } from "react";
 import useSWR from "swr";
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 import { agileService } from "@/services/agile.service";
 import { agileButton } from "./primitives";
 

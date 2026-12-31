@@ -3,7 +3,7 @@
 
 // What the Reviews page shows, as the server sends it (apps/edge/src/workspace/reviews.ts), and how it is grouped.
 
-import { CODE_HOST_NAMES } from "@plane/edge-sync";
+import { CODE_HOST_NAMES } from "@incursion/edge-sync";
 import type { TBrand } from "@/components/common/brand-logo";
 
 export type TReviewHost = "github" | "gitlab" | "bitbucket" | "gogs";

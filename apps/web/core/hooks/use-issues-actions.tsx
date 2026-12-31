@@ -6,8 +6,8 @@
 
 import { useContext, useMemo } from "react";
 import { useParams } from "next/navigation";
-import type { TSupportedFilterTypeForUpdate } from "@plane/constants";
-import { EDraftIssuePaginationType } from "@plane/constants";
+import type { TSupportedFilterTypeForUpdate } from "@incursion/constants";
+import { EDraftIssuePaginationType } from "@incursion/constants";
 import type {
   IIssueDisplayFilterOptions,
   IIssueDisplayProperties,
@@ -17,8 +17,8 @@ import type {
   TLoader,
   TProfileViews,
   TSupportedFilterForUpdate,
-} from "@plane/types";
-import { EIssuesStoreType } from "@plane/types";
+} from "@incursion/types";
+import { EIssuesStoreType } from "@incursion/types";
 import { StoreContext } from "@/lib/store-context";
 import type { IProjectIssues, IProjectIssuesFilter } from "@/store/issue/project";
 import type { IIssueRootStore } from "@/store/issue/root.store";

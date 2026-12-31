@@ -31,11 +31,11 @@ import {
   ModuleIcon,
   RelatedIcon,
   WorkItemsIcon,
-} from "@plane/propel/icons";
-import { usePlatformOS } from "@plane/hooks";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { IIssueActivity } from "@plane/types";
-import { renderFormattedDate, generateWorkItemLink, capitalizeFirstLetter } from "@plane/utils";
+} from "@incursion/propel/icons";
+import { usePlatformOS } from "@incursion/hooks";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { IIssueActivity } from "@incursion/types";
+import { renderFormattedDate, generateWorkItemLink, capitalizeFirstLetter } from "@incursion/utils";
 // helpers
 import { useLabel } from "@/hooks/store/use-label";
 

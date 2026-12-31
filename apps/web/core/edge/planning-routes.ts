@@ -4,10 +4,10 @@
  * See the LICENSE file for details.
  */
 
-// Cycles and modules on the edge backend (phase 3), answered from the synced copy. Moving work
+// Cycles and modules on the edge backend, answered from the synced copy. Moving work
 // items in and out of them is an update of the work item's cycle_id or module_ids.
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { queryWorkItems } from "./issue-query";
 import type { ILocalCopy } from "./local-copy";
 import {

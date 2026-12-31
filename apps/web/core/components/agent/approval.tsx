@@ -5,8 +5,8 @@
 
 import { observer } from "mobx-react";
 import { Check, X } from "lucide-react";
-import { Button } from "@plane/propel/button";
-import { cn } from "@plane/utils";
+import { Button } from "@incursion/propel/button";
+import { cn } from "@incursion/utils";
 import { useLabel } from "@/hooks/store/use-label";
 import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";

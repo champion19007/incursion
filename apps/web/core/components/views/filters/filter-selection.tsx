@@ -7,10 +7,10 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 
-import { usePlatformOS } from "@plane/hooks";
-import { SearchIcon, CloseIcon } from "@plane/propel/icons";
-import type { TViewFilterProps, TViewFilters } from "@plane/types";
-import { EViewAccess } from "@plane/types";
+import { usePlatformOS } from "@incursion/hooks";
+import { SearchIcon, CloseIcon } from "@incursion/propel/icons";
+import type { TViewFilterProps, TViewFilters } from "@incursion/types";
+import { EViewAccess } from "@incursion/types";
 // components
 import { FilterCreatedDate } from "@/components/common/filters/created-at";
 import { FilterCreatedBy } from "@/components/common/filters/created-by";

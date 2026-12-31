@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { convertMinutesToHoursAndMinutes } from "@plane/utils";
+import { convertMinutesToHoursAndMinutes } from "@incursion/utils";
 
 type Props = {
   /** Minutes, as the estimate point stores them. */

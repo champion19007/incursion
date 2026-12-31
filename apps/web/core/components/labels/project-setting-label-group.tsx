@@ -8,8 +8,8 @@ import type { Dispatch, SetStateAction } from "react";
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { Disclosure, Transition } from "@headlessui/react";
-import { EditIcon, TrashIcon, ChevronDownIcon } from "@plane/propel/icons";
-import type { IIssueLabel } from "@plane/types";
+import { EditIcon, TrashIcon, ChevronDownIcon } from "@incursion/propel/icons";
+import type { IIssueLabel } from "@incursion/types";
 // components
 import type { TLabelOperationsCallbacks } from "./create-update-label-inline";
 import { CreateUpdateLabelInline } from "./create-update-label-inline";

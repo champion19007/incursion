@@ -5,7 +5,7 @@
  */
 
 import Link from "next/link";
-import { codeHostName } from "@plane/edge-sync";
+import { codeHostName } from "@incursion/edge-sync";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 

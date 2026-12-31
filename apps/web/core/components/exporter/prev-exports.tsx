@@ -8,16 +8,16 @@ import { useCallback, useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import useSWR, { mutate } from "swr";
 import { MoveLeft, MoveRight, RefreshCw } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { EmptyStateCompact } from "@plane/propel/empty-state";
-import type { IExportData } from "@plane/types";
-import { Table } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { EmptyStateCompact } from "@incursion/propel/empty-state";
+import type { IExportData } from "@incursion/types";
+import { Table } from "@incursion/ui";
 // components
 import { SETTINGS_CARD } from "@/components/settings/section";
 import { ImportExportSettingsLoader } from "@/components/ui/loader/settings/import-and-export";
 // constants
-import { EXPORT_SERVICES_LIST } from "@plane/constants";
+import { EXPORT_SERVICES_LIST } from "@incursion/constants";
 // services
 import { IntegrationService } from "@/services/integrations";
 // local imports

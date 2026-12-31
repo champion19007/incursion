@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { EStartOfTheWeek } from "@plane/types";
+import { EStartOfTheWeek } from "@incursion/types";
 
 export const PROFILE_VIEWER_TAB = [
   {

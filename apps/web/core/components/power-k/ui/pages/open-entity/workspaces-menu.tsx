@@ -5,8 +5,8 @@
  */
 
 import { observer } from "mobx-react";
-import type { IWorkspace } from "@plane/types";
-import { Spinner } from "@plane/ui";
+import type { IWorkspace } from "@incursion/types";
+import { Spinner } from "@incursion/ui";
 // components
 import { PowerKWorkspacesMenu } from "@/components/power-k/menus/workspaces";
 // hooks

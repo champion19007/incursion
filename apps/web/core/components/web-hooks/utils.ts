@@ -5,8 +5,8 @@
  */
 
 // helpers
-import type { IWebhook, IWorkspace } from "@plane/types";
-import { renderFormattedPayloadDate } from "@plane/utils";
+import type { IWebhook, IWorkspace } from "@incursion/types";
+import { renderFormattedPayloadDate } from "@incursion/utils";
 // types
 
 export const getCurrentHookAsCSV = (

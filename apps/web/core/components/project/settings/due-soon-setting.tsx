@@ -6,13 +6,13 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
 import { SettingsControlItem } from "@/components/settings/control-item";
 import { useProject } from "@/hooks/store/use-project";
 
 type Props = { workspaceSlug: string; projectId: string; disabled: boolean };
 
-/** Project settings > General: due dates within this many days show in amber (Taiga's due date bands). */
+/** Project settings > General: due dates within this many days show in amber. */
 export const DueSoonSetting = observer(function DueSoonSetting(props: Props) {
   const { workspaceSlug, projectId, disabled } = props;
   const { getProjectById, updateProject } = useProject();

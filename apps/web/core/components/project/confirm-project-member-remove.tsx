@@ -10,10 +10,10 @@ import { useParams } from "next/navigation";
 import useSWR from "swr";
 import { AlertTriangle } from "lucide-react";
 // types
-import { Button } from "@plane/propel/button";
-import type { IUserLite } from "@plane/types";
+import { Button } from "@incursion/propel/button";
+import type { IUserLite } from "@incursion/types";
 // ui
-import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
+import { EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";

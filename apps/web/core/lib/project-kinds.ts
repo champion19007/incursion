@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import { projectIdentifierSanitizer } from "@plane/utils";
+import { projectIdentifierSanitizer } from "@incursion/utils";
 import { AGILE_MODE, SIMPLE_MODE, newProjectFeatures } from "./workspace-mode";
 
 /** What a project can list in the sidebar, in its order there. Its pages and goals are in Docs instead. */

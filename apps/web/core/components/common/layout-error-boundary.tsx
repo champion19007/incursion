@@ -7,8 +7,8 @@
 import { Component, Fragment } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
 
 type Props = {
   children: ReactNode;

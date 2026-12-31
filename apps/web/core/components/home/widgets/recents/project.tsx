@@ -5,9 +5,9 @@
  */
 
 import { useRouter } from "next/navigation";
-import { Logo } from "@plane/propel/emoji-icon-picker";
-import type { TActivityEntityData, TProjectEntityData } from "@plane/types";
-import { calculateTimeAgo } from "@plane/utils";
+import { Logo } from "@incursion/propel/emoji-icon-picker";
+import type { TActivityEntityData, TProjectEntityData } from "@incursion/types";
+import { calculateTimeAgo } from "@incursion/utils";
 // components
 import { ListItem } from "@/components/core/list";
 import { MemberDropdown } from "@/components/dropdowns/member/dropdown";

@@ -6,8 +6,8 @@
 
 import { observer } from "mobx-react";
 import { Combobox } from "@headlessui/react";
-import { CheckIcon } from "@plane/propel/icons";
-import { cn } from "@plane/utils";
+import { CheckIcon } from "@incursion/propel/icons";
+import { cn } from "@incursion/utils";
 
 export type TStateOptionProps = {
   projectId: string | null | undefined;

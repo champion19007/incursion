@@ -6,8 +6,8 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { Button } from "@incursion/propel/button";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
 import { askFirst } from "@/components/common/confirm";
 import { agileInput } from "@/components/agile/primitives";
 import { SettingsControlItem } from "@/components/settings/control-item";

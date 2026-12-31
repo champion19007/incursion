@@ -9,9 +9,9 @@ import { observer } from "mobx-react";
 // ui
 import { useParams } from "next/navigation";
 import { mutate } from "swr";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { AlertModalCore } from "@plane/ui";
-import { getPageName } from "@plane/utils";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { AlertModalCore } from "@incursion/ui";
+import { getPageName } from "@incursion/utils";
 // constants
 import { useAppRouter } from "@/hooks/use-app-router";
 import type { EPageStoreType } from "@/hooks/store";

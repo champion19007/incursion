@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 // local imports
 import { SettingsControlItem } from "./control-item";
 import { SETTINGS_CARD } from "./section";

@@ -9,9 +9,9 @@ import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Filter } from "lucide-react";
-import { EditIcon, TrashIcon } from "@plane/propel/icons";
-import { CustomMenu } from "@plane/ui";
-import { truncateText } from "@plane/utils";
+import { EditIcon, TrashIcon } from "@incursion/propel/icons";
+import { CustomMenu } from "@incursion/ui";
+import { truncateText } from "@incursion/utils";
 // hooks
 import { useGlobalView } from "@/hooks/store/use-global-view";
 // local imports

@@ -1,10 +1,7 @@
-# Operations runbook (Cloudflare edge)
+# Operations runbook
 
-Short procedures for `apps/edge`. The design is in [edge-rewrite.md](edge-rewrite.md).
+Short procedures for `apps/edge`. The design is in [architecture.md](architecture.md).
 Self-hosting on your own server or Kubernetes is in [self-hosting.md](self-hosting.md).
-
-Items marked **(not built yet)** describe the planned procedure; edge-rewrite.md says which
-phase builds them. Remove the marker in the pull request that builds each one.
 
 Commands run from the repository root and need `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID` set, except "Run it locally", which needs no account.
@@ -40,9 +37,7 @@ Good to know:
   to start empty.
 - Magic-link sign-in emails are printed in the terminal, not sent.
 - Sign-up allows 10 a hour from one address; deleting the state folder resets that too.
-- Screens for features not on edge yet say "not available yet"; the list is in
-  [edge-rewrite.md](edge-rewrite.md). To see every call the app makes, see "A screen fails or
-  shows not available yet" below.
+- To see every call the app makes, see "A screen fails" below.
 - `node apps/edge/smoke/web-ui.mjs` runs the browser smoke test against the running app (needs
   Playwright with Chromium).
 
@@ -56,7 +51,7 @@ Do these once, before any real data. `<env>` is `preview` or `production`; the b
    `pnpm --filter=edge exec wrangler r2 bucket lifecycle add <bucket> backups-14d backups/ --expire-days 14`
 3. **Email (Resend):** verify your sending domain in Resend, then:
    - `wrangler secret put RESEND_API_KEY --env <env>`;
-   - set the vars `MAIL_MODE = "resend"` and `MAIL_FROM = "Qwertyqas <noreply@your-domain>"` in
+   - set the vars `MAIL_MODE = "resend"` and `MAIL_FROM = "Incursion <noreply@your-domain>"` in
      `apps/edge/wrangler.jsonc` for that environment.
 4. **Alert recipient:** `wrangler secret put ALERT_EMAIL_TO --env <env>`.
 5. **Usage and error checks:**
@@ -214,11 +209,11 @@ sign-in, add `"code":"<code from the app>"` to the login call; each code works o
 ## Deploy
 
 1. `pnpm install --frozen-lockfile`
-2. `pnpm --filter=edge test` and `pnpm --filter=@plane/edge-sync test`. Both must pass.
+2. `pnpm --filter=edge test` and `pnpm --filter=@incursion/edge-sync test`. Both must pass.
 3. Rebuild the web app for the edge backend, from an empty folder (old hashed files otherwise
    pile up in the upload): `rm -rf apps/web/build`, then
    `VITE_BACKEND=edge VITE_API_BASE_URL= pnpm turbo run build --filter=web`.
-   Without `VITE_BACKEND=edge` the app talks to the Django API and nothing works on edge.
+   Without `VITE_BACKEND=edge` nothing works.
 4. `pnpm --filter=edge deploy:preview`
 5. Run the smoke tests against preview:
    - `node apps/edge/smoke/two-clients.mjs https://incursion-edge-preview.<subdomain>.workers.dev`.
@@ -418,20 +413,19 @@ once every required check passes.
   There is no admin route to delete someone else's token yet; if the owner cannot sign in, add one
   (with a test) before you need it.
 
-## A screen fails or shows "not available yet" (web app on edge)
+## A screen fails
 
 1. In the affected browser, open the developer console and run
-   `localStorage.setItem("qwertyqas:edge-debug", "1")`, then reload. Every API call the app makes
+   `localStorage.setItem("incursion:edge-debug", "1")`, then reload. Every API call the app makes
    is logged as `[edge] METHOD path body status`.
-2. `[edge] not available yet: ...` means the screen uses a feature edge does not have yet. The
-   list of what exists is in [edge-rewrite.md](edge-rewrite.md), "The web app on edge". This is
-   expected until that feature's phase.
+2. `[edge] not available yet: ...` means no route answers that call: a screen asks for something
+   `apps/web/core/edge` does not have.
 3. A `4xx` with a `code` (for example `project_admin_required`) is the server refusing the
    change under the permission rules; the change has been undone in the browser.
 4. Data looks stale or wrong in one browser only: sign out and back in. Signing out deletes
    that browser's copy, and signing in loads a fresh one. Unsent offline edits in that browser are
    lost, so do this only after it has been online.
-5. Turn logging off with `localStorage.removeItem("qwertyqas:edge-debug")`.
+5. Turn logging off with `localStorage.removeItem("incursion:edge-debug")`.
 
 ## Incursion Pro
 

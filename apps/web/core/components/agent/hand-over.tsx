@@ -20,8 +20,8 @@ import {
   SquareTerminal,
   X,
 } from "lucide-react";
-import { CustomMenu } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { CustomMenu } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 import { askFirst } from "@/components/common/confirm";
 import { ExistingIssuesListModal } from "@/components/core/modals/existing-issues-list-modal";
 import { useProject } from "@/hooks/store/use-project";

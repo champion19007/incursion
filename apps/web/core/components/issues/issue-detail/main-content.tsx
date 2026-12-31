@@ -7,9 +7,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
-import type { EditorRefApi } from "@plane/editor";
-import type { TNameDescriptionLoader } from "@plane/types";
-import { EFileAssetType, EIssueServiceType } from "@plane/types";
+import type { EditorRefApi } from "@incursion/editor";
+import type { TNameDescriptionLoader } from "@incursion/types";
+import { EFileAssetType, EIssueServiceType } from "@incursion/types";
 // components
 import { DescriptionVersionsRoot } from "@/components/core/description-versions";
 import { DescriptionInput } from "@/components/editor/rich-text/description-input";

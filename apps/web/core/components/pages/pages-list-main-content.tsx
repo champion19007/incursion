@@ -6,14 +6,14 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-// plane imports
+// package imports
 import { useParams, useRouter } from "next/navigation";
-import { EUserPermissionsLevel, EPageAccess } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { EmptyStateDetailed } from "@plane/propel/empty-state";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { TPage, TPageNavigationTabs } from "@plane/types";
-import { EUserProjectRoles } from "@plane/types";
+import { EUserPermissionsLevel, EPageAccess } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { EmptyStateDetailed } from "@incursion/propel/empty-state";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { TPage, TPageNavigationTabs } from "@incursion/types";
+import { EUserProjectRoles } from "@incursion/types";
 // components
 import { PageLoader } from "@/components/pages/loaders/page-loader";
 import { useProject } from "@/hooks/store/use-project";
@@ -28,7 +28,7 @@ type Props = {
 
 export const PagesListMainContent = observer(function PagesListMainContent(props: Props) {
   const { children, pageType, storeType } = props;
-  // plane hooks
+  // package hooks
   const { t } = useTranslation();
   // store hooks
   const { currentProjectDetails } = useProject();

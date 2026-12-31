@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import { useTranslation } from "@plane/i18n";
-import { EmptyStateDetailed } from "@plane/propel/empty-state";
+import { useTranslation } from "@incursion/i18n";
+import { EmptyStateDetailed } from "@incursion/propel/empty-state";
 
 /** For data that could not be loaded, which says nothing about whether it exists. */
 export function LoadFailed() {

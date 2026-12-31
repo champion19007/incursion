@@ -6,9 +6,9 @@
 
 import { useState } from "react";
 import { TwitterPicker } from "react-color";
-import { Button } from "@plane/propel/button";
-import type { IState } from "@plane/types";
-import { Popover, Input, TextArea } from "@plane/ui";
+import { Button } from "@incursion/propel/button";
+import type { IState } from "@incursion/types";
+import { Popover, Input, TextArea } from "@incursion/ui";
 
 type TStateForm = {
   data: Partial<IState>;

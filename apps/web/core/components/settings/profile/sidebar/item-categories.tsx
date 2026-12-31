@@ -6,14 +6,14 @@
 
 import { observer } from "mobx-react";
 import { useParams } from "react-router";
-// plane imports
+// package imports
 import {
   GROUPED_PROFILE_SETTINGS,
   PROFILE_SETTINGS_CATEGORIES,
   PROFILE_SETTINGS_CATEGORY_LABELS,
-} from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import type { TProfileSettingsTabs } from "@plane/types";
+} from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import type { TProfileSettingsTabs } from "@incursion/types";
 // local imports
 import { SettingsSidebarItem } from "../../sidebar/item";
 import { ProfileSettingsSidebarWorkspaceOptions } from "./workspace-options";
@@ -46,6 +46,7 @@ export const ProfileSettingsSidebarItemCategories = observer(function ProfileSet
             </div>
             <div className="flex flex-col">
               {categoryItems.map((item) => (
+                // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- the label prop names it
                 <SettingsSidebarItem
                   key={item.key}
                   as="button"

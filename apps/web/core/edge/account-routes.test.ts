@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { EAuthErrorCodes } from "@plane/constants";
+import { EAuthErrorCodes } from "@incursion/constants";
 import { describe, expect, it } from "vitest";
 import { handleEdgeRequest, toEdgeRequest } from "./adapter";
 import type { TEdgeContext } from "./router";

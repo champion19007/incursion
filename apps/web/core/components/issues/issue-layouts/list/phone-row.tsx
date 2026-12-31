@@ -3,9 +3,9 @@
 
 import type { MouseEvent } from "react";
 import { observer } from "mobx-react";
-import { ChevronRightIcon } from "@plane/propel/icons";
-import type { IIssueDisplayProperties, TIssue } from "@plane/types";
-import { cn } from "@plane/utils";
+import { ChevronRightIcon } from "@incursion/propel/icons";
+import type { IIssueDisplayProperties, TIssue } from "@incursion/types";
+import { cn } from "@incursion/utils";
 import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
 import { StateDropdown } from "@/components/dropdowns/state/dropdown";
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";

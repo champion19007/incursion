@@ -21,8 +21,8 @@ import {
   Plus,
   Target,
 } from "lucide-react";
-import type { TPage } from "@plane/types";
-import { cn } from "@plane/utils";
+import type { TPage } from "@incursion/types";
+import { cn } from "@incursion/utils";
 import { SIDEBAR_SECTION_LABEL, SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useProject } from "@/hooks/store/use-project";

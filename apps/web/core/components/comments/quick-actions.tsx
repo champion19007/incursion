@@ -7,14 +7,14 @@
 import { useMemo } from "react";
 import { observer } from "mobx-react";
 import { MoreHorizontal } from "lucide-react";
-import { EIssueCommentAccessSpecifier } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { getIconButtonStyling } from "@plane/propel/icon-button";
-import { LinkIcon, GlobeIcon, LockIcon, EditIcon, TrashIcon } from "@plane/propel/icons";
-import type { TIssueComment, TCommentsOperations } from "@plane/types";
-import type { TContextMenuItem } from "@plane/ui";
-import { CustomMenu } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { EIssueCommentAccessSpecifier } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { getIconButtonStyling } from "@incursion/propel/icon-button";
+import { LinkIcon, GlobeIcon, LockIcon, EditIcon, TrashIcon } from "@incursion/propel/icons";
+import type { TIssueComment, TCommentsOperations } from "@incursion/types";
+import type { TContextMenuItem } from "@incursion/ui";
+import { CustomMenu } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 // hooks
 import { useUser } from "@/hooks/store/user";
 

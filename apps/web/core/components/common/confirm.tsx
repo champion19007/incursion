@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import { useEffect, useState } from "react";
-import { AlertModalCore } from "@plane/ui";
+import { AlertModalCore } from "@incursion/ui";
 
 type TQuestion = {
   title: string;

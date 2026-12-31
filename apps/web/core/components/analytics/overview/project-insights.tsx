@@ -7,9 +7,9 @@
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import useSWR from "swr";
-import { useTranslation } from "@plane/i18n";
-import { EmptyStateCompact } from "@plane/propel/empty-state";
-import type { TChartData } from "@plane/types";
+import { useTranslation } from "@incursion/i18n";
+import { EmptyStateCompact } from "@incursion/propel/empty-state";
+import type { TChartData } from "@incursion/types";
 // hooks
 import { useAnalytics } from "@/hooks/store/use-analytics";
 // services

@@ -1,11 +1,11 @@
 {
-  "name": "@qwertyqas/mcp",
+  "name": "@incursion/mcp",
   "version": "0.1.0",
   "private": true,
   "description": "Incursion Model Context Protocol (MCP) server & stdio CLI adapter",
   "license": "AGPL-3.0",
   "bin": {
-    "qwertyqas-mcp": "./src/cli.ts"
+    "incursion-mcp": "./src/cli.ts"
   },
   "type": "module",
   "exports": {

@@ -5,7 +5,7 @@
  */
 
 import { Download } from "lucide-react";
-import { Tooltip } from "@plane/propel/tooltip";
+import { Tooltip } from "@incursion/propel/tooltip";
 
 type Props = {
   src: string;

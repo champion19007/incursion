@@ -8,13 +8,13 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import { Controller, useForm } from "react-hook-form";
 import { CircleUserRound } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setPromiseToast, setToast } from "@plane/propel/toast";
-import { EFileAssetType } from "@plane/types";
-import type { IUser, TUserProfile } from "@plane/types";
-import { Input } from "@plane/ui";
-import { cn, getFileURL } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { TOAST_TYPE, setPromiseToast, setToast } from "@incursion/propel/toast";
+import { EFileAssetType } from "@incursion/types";
+import type { IUser, TUserProfile } from "@incursion/types";
+import { Input } from "@incursion/ui";
+import { cn, getFileURL } from "@incursion/utils";
 // components
 import { DeactivateAccountModal } from "@/components/account/deactivate-account-modal";
 import { ImagePickerPopover } from "@/components/core/image-picker-popover";
@@ -27,7 +27,7 @@ import { handleCoverImageChange } from "@/helpers/cover-image.helper";
 // hooks
 import { useUser, useUserProfile } from "@/hooks/store/user";
 // utils
-import { validateDisplayName } from "@plane/utils";
+import { validateDisplayName } from "@incursion/utils";
 
 type TUserProfileForm = {
   avatar_url: string;

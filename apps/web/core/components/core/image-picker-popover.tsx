@@ -12,13 +12,13 @@ import { useParams } from "next/navigation";
 import { useDropzone } from "react-dropzone";
 import useSWR from "swr";
 import { Popover } from "@headlessui/react";
-import { ACCEPTED_COVER_IMAGE_MIME_TYPES_FOR_REACT_DROPZONE, MAX_FILE_SIZE } from "@plane/constants";
-import { useOutsideClickDetector } from "@plane/hooks";
-import { Tabs } from "@plane/propel/tabs";
-import { Button, getButtonStyling } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { EFileAssetType } from "@plane/types";
-import { Input, Loader } from "@plane/ui";
+import { ACCEPTED_COVER_IMAGE_MIME_TYPES_FOR_REACT_DROPZONE, MAX_FILE_SIZE } from "@incursion/constants";
+import { useOutsideClickDetector } from "@incursion/hooks";
+import { Tabs } from "@incursion/propel/tabs";
+import { Button, getButtonStyling } from "@incursion/propel/button";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { EFileAssetType } from "@incursion/types";
+import { Input, Loader } from "@incursion/ui";
 // helpers
 import { STATIC_COVER_IMAGES, getCoverImageDisplayURL } from "@/helpers/cover-image.helper";
 // hooks

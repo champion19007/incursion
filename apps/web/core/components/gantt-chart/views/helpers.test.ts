@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import { expect, it } from "vitest";
-import { getDate } from "@plane/utils";
+import { getDate } from "@incursion/utils";
 import { getWeekNumberByDate } from "./helpers";
 
 it("numbers weeks without a gap over the new year", () => {

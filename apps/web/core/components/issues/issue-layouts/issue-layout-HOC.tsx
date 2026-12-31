@@ -5,7 +5,7 @@
  */
 
 import { observer } from "mobx-react";
-import { EIssueLayoutTypes } from "@plane/types";
+import { EIssueLayoutTypes } from "@incursion/types";
 // components
 import { LayoutErrorBoundary } from "@/components/common/layout-error-boundary";
 import { CalendarLayoutLoader } from "@/components/ui/loader/layouts/calendar-layout-loader";

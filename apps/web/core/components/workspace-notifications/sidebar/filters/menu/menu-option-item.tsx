@@ -8,10 +8,10 @@
 /* oxlint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */
 import { observer } from "mobx-react";
 
-import type { ENotificationFilterType } from "@plane/constants";
-import { CheckIcon } from "@plane/propel/icons";
+import type { ENotificationFilterType } from "@incursion/constants";
+import { CheckIcon } from "@incursion/propel/icons";
 // helpers
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 // hooks
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 

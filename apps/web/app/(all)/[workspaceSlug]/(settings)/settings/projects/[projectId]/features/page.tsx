@@ -7,7 +7,7 @@
 // Every optional feature of a project, as switches on one page. Turning one off hides it and keeps its data.
 
 import { observer } from "mobx-react";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { PageHead } from "@/components/core/page-title";
 import { ProjectFeatures } from "@/components/project/settings/features";

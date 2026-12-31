@@ -6,9 +6,9 @@
 
 import type { Editor } from "@tiptap/react";
 
-import { CheckIcon, ChevronDownIcon } from "@plane/propel/icons";
-// plane utils
-import { cn } from "@plane/utils";
+import { CheckIcon, ChevronDownIcon } from "@incursion/propel/icons";
+// package utils
+import { cn } from "@incursion/utils";
 // components
 import type { EditorMenuItem } from "@/components/menus";
 import {
@@ -40,6 +40,7 @@ export function BubbleMenuNodeSelector(props: Props) {
   // floating ui
   const { options, getReferenceProps, getFloatingProps } = useFloatingMenu({});
   const { context } = options;
+  /* oxlint-disable react/capitalized-calls -- menu item builders, not components */
   const items: EditorMenuItem<TEditorCommands>[] = [
     TextItem(editor),
     HeadingOneItem(editor),
@@ -55,6 +56,7 @@ export function BubbleMenuNodeSelector(props: Props) {
     CodeItem(editor),
   ] as EditorMenuItem<TEditorCommands>[];
 
+  // oxlint-disable-next-line unicorn/prefer-array-find -- the last match; findLast is newer than some browsers we support
   const activeItem = items.filter((item) => item.isActive()).pop() ?? {
     name: "Multiple",
   };

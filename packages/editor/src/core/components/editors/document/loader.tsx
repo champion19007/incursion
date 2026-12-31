@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import { Loader } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { Loader } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 
 type Props = {
   className?: string;

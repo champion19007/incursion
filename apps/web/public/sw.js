@@ -78,7 +78,7 @@ self.addEventListener("fetch", (event) => {
 // Always shows something: Safari takes the permission away from a site that receives a push silently.
 self.addEventListener("push", (event) => {
   const { title, body, url } = event.data.json();
-  event.waitUntil(self.registration.showNotification(title, { body, icon: "/qwertyqas-icon-192.png", data: url }));
+  event.waitUntil(self.registration.showNotification(title, { body, icon: "/incursion-icon-192.png", data: url }));
 });
 
 self.addEventListener("notificationclick", (event) => {

@@ -5,10 +5,10 @@
  */
 
 import useSWR from "swr";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
 import { SettingsControlItem } from "@/components/settings/control-item";
 import { APIService } from "@/services/api.service";
-import { API_BASE_URL } from "@plane/constants";
+import { API_BASE_URL } from "@incursion/constants";
 
 type TLevel = "involved" | "all" | "none";
 

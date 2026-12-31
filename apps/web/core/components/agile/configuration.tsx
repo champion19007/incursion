@@ -4,9 +4,9 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { mutate } from "swr";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
 import { planningError } from "@/components/planning/styles";
 import { SettingsSection } from "@/components/settings/section";
 import useReloadConfirmations from "@/hooks/use-reload-confirmation";

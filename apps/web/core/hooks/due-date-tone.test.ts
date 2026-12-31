@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { dueDateTone } from "@plane/utils";
+import { dueDateTone } from "@incursion/utils";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 

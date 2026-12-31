@@ -6,9 +6,9 @@
 
 // components
 // ui
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import type { IWebhook } from "@plane/types";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import type { IWebhook } from "@incursion/types";
 // types
 import { WebhookSecretKey } from "./form";
 

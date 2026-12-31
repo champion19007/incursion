@@ -6,9 +6,9 @@
 
 import React from "react";
 import { Transition } from "@headlessui/react";
-// plane imports
-import type { SingleOrArray, IFilterOption, TFilterValue } from "@plane/types";
-import { cn, toFilterArray } from "@plane/utils";
+// package imports
+import type { SingleOrArray, IFilterOption, TFilterValue } from "@incursion/types";
+import { cn, toFilterArray } from "@incursion/utils";
 import { EMPTY_FILTER_PLACEHOLDER_TEXT } from "../../shared";
 
 type TSelectedOptionsDisplayProps<V extends TFilterValue> = {
@@ -41,6 +41,7 @@ export function SelectedOptionsDisplay<V extends TFilterValue>(props: TSelectedO
   return (
     <div className="flex h-full items-center overflow-hidden">
       {selectedOptions.slice(0, displayCount).map((option, index) => (
+        // oxlint-disable-next-line react/no-array-index-key -- these never change order and have no id
         <React.Fragment key={index}>
           <div className="flex items-center whitespace-nowrap">
             {option?.icon && <span className={cn("mr-1", option.iconClassName)}>{option.icon}</span>}

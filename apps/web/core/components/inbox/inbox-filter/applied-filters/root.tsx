@@ -5,7 +5,7 @@
  */
 
 import { observer } from "mobx-react";
-import { Header, EHeaderVariant } from "@plane/ui";
+import { Header, EHeaderVariant } from "@incursion/ui";
 // hooks
 import { useProjectInbox } from "@/hooks/store/use-project-inbox";
 // local imports

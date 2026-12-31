@@ -6,8 +6,8 @@
 
 import { observer } from "mobx-react";
 import useSWR from "swr";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { Checkbox } from "@plane/ui";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { Checkbox } from "@incursion/ui";
 import { edgeContext, isEdgeBackend } from "@/edge";
 import { checklistService } from "@/services/checklist.service";
 import { openChecklistItems, type TOpenChecklistItem } from "./checklist-query";

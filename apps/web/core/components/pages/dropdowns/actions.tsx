@@ -19,12 +19,12 @@ import {
   Star,
 } from "lucide-react";
 // constants
-import { EPageAccess } from "@plane/constants";
-import { LinkIcon, CopyIcon, LockIcon, NewTabIcon, ArchiveIcon, TrashIcon, GlobeIcon } from "@plane/propel/icons";
-import type { TContextMenuItem } from "@plane/ui";
-import { ContextMenu, CustomMenu } from "@plane/ui";
+import { EPageAccess } from "@incursion/constants";
+import { LinkIcon, CopyIcon, LockIcon, NewTabIcon, ArchiveIcon, TrashIcon, GlobeIcon } from "@incursion/propel/icons";
+import type { TContextMenuItem } from "@incursion/ui";
+import { ContextMenu, CustomMenu } from "@incursion/ui";
 // components
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 import { DeletePageModal } from "@/components/pages/modals/delete-page-modal";
 import { MovePageModal } from "@/components/pages/modals/move-page-modal";
 import { SharePageModal } from "@/components/pages/modals/share-page-modal";

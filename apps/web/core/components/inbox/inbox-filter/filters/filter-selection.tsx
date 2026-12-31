@@ -8,8 +8,8 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { usePlatformOS } from "@plane/hooks";
-import { SearchIcon, CloseIcon } from "@plane/propel/icons";
+import { usePlatformOS } from "@incursion/hooks";
+import { SearchIcon, CloseIcon } from "@incursion/propel/icons";
 // hooks
 import { useLabel } from "@/hooks/store/use-label";
 import { useMember } from "@/hooks/store/use-member";

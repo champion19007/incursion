@@ -3,8 +3,8 @@
 
 // The workspace data model behind the sync engine:
 // - prepare(): validate a client operation and check permissions (server only). The rules for
-//   this fork's own features (goals, boards, costs, agile) are in features.ts.
-// - applyCommitted() (from @plane/edge-sync): writes a committed operation with deterministic
+//   the planning features (goals, boards, costs, agile) are in features.ts.
+// - applyCommitted() (from @incursion/edge-sync): writes a committed operation with deterministic
 //   cascades; the browser copy runs the same code.
 // Fields in committed operations use the storage form: snake_case columns, flags as 0/1 and id lists
 // as JSON text.
@@ -34,7 +34,7 @@ import {
   ROLE,
   type TRole,
 } from "../permissions";
-import { applyCommitted, ENTITIES, parseSlaHours, slaHoursFor, TABLE, type TSqlLike } from "@plane/edge-sync";
+import { applyCommitted, ENTITIES, parseSlaHours, slaHoursFor, TABLE, type TSqlLike } from "@incursion/edge-sync";
 import { checkProjectRole } from "./agile";
 import { checkProRules } from "./pro-rules";
 import { canSeeFeature, FEATURE_FIELDS, FEATURES, isFeature, prepareFeature } from "./features";
@@ -190,7 +190,7 @@ const FIELDS: Record<TEntity, Record<string, TFieldSpec>> = {
     sort_order: { parse: finite },
     // Any non-null value archives; the server records the time.
     archived_at: { parse: nullable(finite) },
-    // Points the team can take on in this sprint (Taiga's "disponibility").
+    // Points the team can take on in this sprint.
     availability: { parse: nullable(nonNegative(100_000)) },
   },
   module: {
@@ -427,7 +427,7 @@ const checkWorkItemRefs = (
   if (typeof fields.cycle_id === "string") {
     const cycle = one(sql, "SELECT project_id, end_date, archived_at FROM cycles WHERE id = ?", fields.cycle_id);
     if (!cycle || cycle.project_id !== projectId) throw new InvalidField("cycle_id", "must be a cycle of this project");
-    // cycle/issue.py: a completed cycle takes no new work items.
+    // A completed cycle takes no new work items.
     const changingCycle = existing === undefined || fields.cycle_id !== existing.cycle_id;
     if (changingCycle && isCompleted(cycle.end_date, today)) throw new Rejection(400, "cycle_completed");
     if (changingCycle && cycle.archived_at !== null) throw new Rejection(400, "cycle_archived");
@@ -513,7 +513,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
     case "project": {
       if (op.type === "create") reject(canCreateProject(ws));
       else reject(canEditProject(ws, projectRole(sql, actorId, op.entityId)));
-      // Archiving (project/base.py ProjectArchiveUnarchiveEndpoint): the server sets the time.
+      // Archiving: the server sets the time.
       if (op.type === "update" && fields.archived_at !== undefined && fields.archived_at !== null)
         fields.archived_at = nowSeconds;
       if (
@@ -699,10 +699,10 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
           throw new Rejection(403, "member_required");
         }
       }
-      // cycle/issue.py, module/issue.py: moving work in or out of cycles and modules needs
+      // Moving work in or out of cycles and modules needs
       // admin or member, even for a guest editing their own item.
       if ("cycle_id" in fields || "module_ids" in fields) reject(canManagePlanning(pr));
-      // Archiving and restoring is planning work too (Django: AgileMoveEndpoint, AgileArchiveEndpoint).
+      // Archiving and restoring is planning work too.
       // The server sets the time, and records the change in the item's agile history.
       const followUps: NonNullable<TPrepared["followUps"]> = [];
       if ("archived_at" in fields) {
@@ -717,7 +717,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
             fields: {
               project_id: projectId,
               work_item_id: op.entityId,
-              // Unlike Django, the agile version is not bumped: an archived item is hidden, so no
+              // The agile version is not bumped: an archived item is hidden, so no
               // one can be editing it against a stale version.
               version: Number(one(sql, "SELECT version FROM agile_items WHERE id = ?", op.entityId)?.version ?? 0),
               changes: JSON.stringify({ archived: { before: !archiving, after: archiving } }),
@@ -757,7 +757,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
           checkMembers(sql, projectId, fields);
         }
         if (fields.archived_at !== undefined && fields.archived_at !== null) {
-          // Only finished work is archived: cycle/archive.py, module/archive.py.
+          // Only finished work is archived.
           const finished =
             op.entity === "cycle"
               ? isCompleted(merged.end_date, utcDate(nowSeconds))
@@ -847,7 +847,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
       };
     }
     case "work_item_relation": {
-      // issue/relation.py: admins and members relate work items they can see.
+      // Admins and members relate work items they can see.
       if (op.type === "update") throw new Rejection(400, "relation_cannot_change");
       const itemId = String(existing?.work_item_id ?? fields.work_item_id);
       const item = rowOf(sql, "work_item", itemId);
@@ -890,7 +890,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
     }
     case "estimate":
     case "estimate_point": {
-      // estimate.py: project admins set up and change estimate systems; everyone in the project sees them.
+      // Project admins set up and change estimate systems; everyone in the project sees them.
       const estimate =
         op.entity === "estimate"
           ? undefined
@@ -918,7 +918,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
       };
     }
     case "page": {
-      // page.py: admins and members write docs; a private doc is its owner's and the people they
+      // Admins and members write docs; a private doc is its owner's and the people they
       // share it with (to view or to edit); a locked doc changes only to be unlocked; the owner
       // sets access and sharing; the owner or an admin locks, archives and deletes, and only an
       // archived doc is deleted. Standalone docs have project_id = null and follow workspace role.
@@ -1018,7 +1018,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
       return { fields: op.type === "delete" ? {} : { ...fields, ...stamp }, projectId, ownerId, resync };
     }
     case "intake_item": {
-      // intake.py: admins and members file work into a project's intake and triage it.
+      // Admins and members file work into a project's intake and triage it.
       const workItemId = String(existing?.work_item_id ?? fields.work_item_id);
       const item = rowOf(sql, "work_item", workItemId);
       if (!item) throw new Rejection(404, "work_item_not_found");
@@ -1073,7 +1073,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
       };
     }
     case "favorite": {
-      // favorite.py: anyone in the workspace keeps their own favourites; nobody sees another's.
+      // Anyone in the workspace keeps their own favourites; nobody sees another's.
       if (workspaceRole(sql, actorId) === null) throw new Rejection(403, "workspace_member_required");
       if (existing && existing.user_id !== actorId) throw new Rejection(404, "favorite_not_found");
       if (op.type === "create") {
@@ -1125,7 +1125,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
       };
     }
     case "reaction": {
-      // issue/reaction.py: anyone who can see a work item may react to it or to its comments. A
+      // Anyone who can see a work item may react to it or to its comments. A
       // reaction is added or removed (its fields are create-only), only by the person who made it.
       if (existing && existing.user_id !== actorId) throw new Rejection(404, "reaction_not_found");
       const workItemId = String(existing?.work_item_id ?? fields.work_item_id);
@@ -1165,7 +1165,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
       };
     }
     case "work_item_subscription": {
-      // issue/subscriber.py: anyone who can see a work item chooses for themselves whether to follow it.
+      // Anyone who can see a work item chooses for themselves whether to follow it.
       if (existing && existing.user_id !== actorId) throw new Rejection(404, "subscription_not_found");
       const workItemId = String(existing?.work_item_id ?? fields.work_item_id);
       const item = rowOf(sql, "work_item", workItemId);
@@ -1196,7 +1196,7 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
     }
     case "work_item_link":
     case "work_item_attachment": {
-      // issue/link.py, asset/v2 issue attachments: admins and members add them to work items they
+      // Admins and members add them to work items they
       // can see; admins or whoever added one change or remove it. Attachments cannot change.
       if (op.entity === "work_item_attachment" && op.type === "update") {
         throw new Rejection(400, "attachment_cannot_change");

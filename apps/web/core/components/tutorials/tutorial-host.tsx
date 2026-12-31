@@ -7,8 +7,8 @@ import { useParams, usePathname } from "next/navigation";
 import { driver } from "driver.js";
 // oxlint-disable-next-line import/no-unassigned-import -- the tour library's base styles
 import "driver.js/dist/driver.css";
-import { EIssuesStoreType } from "@plane/types";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { EIssuesStoreType } from "@incursion/types";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useProject } from "@/hooks/store/use-project";

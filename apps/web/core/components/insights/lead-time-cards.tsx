@@ -2,8 +2,8 @@
 // Copyright (c) 2026-present Incursion contributors
 
 // Reports cards about how long finished work took, from the last 90 days of completed items.
-import { BarChart } from "@plane/propel/charts/bar-chart";
-import { ScatterChart } from "@plane/propel/charts/scatter-chart";
+import { BarChart } from "@incursion/propel/charts/bar-chart";
+import { ScatterChart } from "@incursion/propel/charts/scatter-chart";
 import { bar, CHART, CHART_HEIGHT, CHART_MARGIN, CHART_TICKS, ChartCard, shortDay } from "./chart-kit";
 import { days, leadTimeBuckets, type TInsights } from "./insights-charts";
 

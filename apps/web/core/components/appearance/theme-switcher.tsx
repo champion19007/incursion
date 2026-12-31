@@ -7,11 +7,11 @@
 import { useCallback, useMemo } from "react";
 import { observer } from "mobx-react";
 import { useTheme } from "next-themes";
-import type { I_THEME_OPTION } from "@plane/constants";
-import { THEME_OPTIONS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { setPromiseToast } from "@plane/propel/toast";
-import { applyCustomTheme } from "@plane/utils";
+import type { I_THEME_OPTION } from "@incursion/constants";
+import { THEME_OPTIONS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { setPromiseToast } from "@incursion/propel/toast";
+import { applyCustomTheme } from "@incursion/utils";
 // components
 import { CustomThemeSelector } from "@/components/core/theme/custom-theme-selector";
 import { ThemeSwitch } from "@/components/core/theme/theme-switch";

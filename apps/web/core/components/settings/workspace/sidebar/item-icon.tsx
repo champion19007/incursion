@@ -19,8 +19,8 @@ import {
   Workflow,
   ScrollText,
 } from "lucide-react";
-import type { ISvgIcons } from "@plane/propel/icons";
-import type { TWorkspaceSettingsTabs } from "@plane/types";
+import type { ISvgIcons } from "@incursion/propel/icons";
+import type { TWorkspaceSettingsTabs } from "@incursion/types";
 
 export const WORKSPACE_SETTINGS_ICONS: Record<TWorkspaceSettingsTabs, LucideIcon | React.FC<ISvgIcons>> = {
   general: Building,

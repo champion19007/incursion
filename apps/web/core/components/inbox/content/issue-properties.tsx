@@ -12,11 +12,11 @@ import {
   DueDatePropertyIcon,
   LabelPropertyIcon,
   DuplicatePropertyIcon,
-} from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { TInboxDuplicateIssueDetails, TIssue } from "@plane/types";
-import { ControlLink } from "@plane/ui";
-import { getDate, renderFormattedPayloadDate, generateWorkItemLink } from "@plane/utils";
+} from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { TInboxDuplicateIssueDetails, TIssue } from "@incursion/types";
+import { ControlLink } from "@incursion/ui";
+import { getDate, renderFormattedPayloadDate, generateWorkItemLink } from "@incursion/utils";
 // components
 import { DateDropdown } from "@/components/dropdowns/date";
 import { IntakeStateDropdown } from "@/components/dropdowns/intake-state/dropdown";

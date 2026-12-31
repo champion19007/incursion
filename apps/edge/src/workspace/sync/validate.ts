@@ -108,7 +108,7 @@ export const integer =
 
 /**
  * An exact decimal with up to `places` decimal places and at most `maxAbs` either way, stored as
- * text with the places filled in ("12.5" becomes "12.5000"), like Django's DecimalField. Numbers
+ * text with the places filled in ("12.5" becomes "12.5000"). Numbers
  * are accepted too.
  */
 export const decimal =

@@ -8,10 +8,10 @@
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { useForm } from "react-hook-form";
-import { usePlatformOS } from "@plane/hooks";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { IModule } from "@plane/types";
-import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
+import { usePlatformOS } from "@incursion/hooks";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { IModule } from "@incursion/types";
+import { EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
 // components
 import { ModuleForm } from "@/components/modules";
 // hooks

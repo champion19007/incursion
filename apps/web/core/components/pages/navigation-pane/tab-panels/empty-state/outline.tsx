@@ -4,9 +4,9 @@
  * See the LICENSE file for details.
  */
 
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 import { ListTree } from "lucide-react";
-import { EmptyStateIcon } from "@plane/propel/empty-state";
+import { EmptyStateIcon } from "@incursion/propel/empty-state";
 
 export function PageNavigationPaneOutlineTabEmptyState() {
   // translation

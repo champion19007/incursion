@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { validateDisplayName } from "@plane/utils";
+import { validateDisplayName } from "@incursion/utils";
 
 // The profile form must accept the name people sign up with, such as a Google account's full name.
 describe("display name check on the profile form", () => {

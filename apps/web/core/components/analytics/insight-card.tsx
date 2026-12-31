@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import type { IAnalyticsResponseFields } from "@plane/types";
-import { Loader } from "@plane/ui";
+import type { IAnalyticsResponseFields } from "@incursion/types";
+import { Loader } from "@incursion/ui";
 import { StatTile } from "@/components/common/stat-tile";
 
 export type InsightCardProps = {

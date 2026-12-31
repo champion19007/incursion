@@ -6,7 +6,7 @@
 
 import { useCallback } from "react";
 import { observer } from "mobx-react";
-import type { ILinkDetails } from "@plane/types";
+import type { ILinkDetails } from "@incursion/types";
 // components
 import { ModulesLinksListItem } from "@/components/modules";
 // hooks

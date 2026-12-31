@@ -6,12 +6,12 @@
 
 import { observer } from "mobx-react";
 import { FormProvider, useForm } from "react-hook-form";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { getIconButtonStyling } from "@plane/propel/icon-button";
-import { CloseIcon } from "@plane/propel/icons";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { TProject } from "@plane/types";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { getIconButtonStyling } from "@incursion/propel/icon-button";
+import { CloseIcon } from "@incursion/propel/icons";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { TProject } from "@incursion/types";
 import { useProject } from "@/hooks/store/use-project";
 import { useLayoutMode } from "@/lib/layout-choice";
 import { newProjectFeatures } from "@/lib/workspace-mode";

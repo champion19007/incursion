@@ -5,11 +5,11 @@
  */
 
 import { useRouter } from "next/navigation";
-import { Logo } from "@plane/propel/emoji-icon-picker";
-import { PageIcon } from "@plane/propel/icons";
-import type { TActivityEntityData, TPageEntityData } from "@plane/types";
-import { Avatar } from "@plane/ui";
-import { calculateTimeAgo, getFileURL, getPageName } from "@plane/utils";
+import { Logo } from "@incursion/propel/emoji-icon-picker";
+import { PageIcon } from "@incursion/propel/icons";
+import type { TActivityEntityData, TPageEntityData } from "@incursion/types";
+import { Avatar } from "@incursion/ui";
+import { calculateTimeAgo, getFileURL, getPageName } from "@incursion/utils";
 import { ListItem } from "@/components/core/list";
 // hooks
 import { useMember } from "@/hooks/store/use-member";

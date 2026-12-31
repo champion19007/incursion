@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { branchName } from "./branch-name";
 
 describe("branchName", () => {
-  it("makes a git branch name from the key and title, as Linear does", () => {
+  it("makes a git branch name from the key and title", () => {
     expect(branchName("LCH-12", "Fix the export (CSV & Excel)!")).toBe("lch-12-fix-the-export-csv-excel");
     expect(branchName("LCH-7", "")).toBe("lch-7");
     expect(branchName("LCH-9", "a".repeat(100))).toHaveLength(60);

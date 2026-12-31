@@ -6,8 +6,8 @@
 
 import { observer } from "mobx-react";
 // hooks
-import { CloseIcon } from "@plane/propel/icons";
-import { Tag } from "@plane/ui";
+import { CloseIcon } from "@incursion/propel/icons";
+import { Tag } from "@incursion/ui";
 import { useLabel } from "@/hooks/store/use-label";
 import { useProjectInbox } from "@/hooks/store/use-project-inbox";
 
@@ -41,22 +41,26 @@ export const InboxIssueAppliedFiltersLabel = observer(function InboxIssueApplied
               <LabelIcons color={optionDetail.color} />
             </div>
             <div className="truncate text-11">{optionDetail?.name}</div>
-            <div
+            <button
+              type="button"
+              aria-label="Remove"
               className="relative flex h-3 w-3 flex-shrink-0 cursor-pointer items-center justify-center overflow-hidden text-tertiary transition-all hover:text-secondary"
               onClick={() => handleInboxIssueFilters("labels", handleFilterValue(value))}
             >
-              <CloseIcon className={`h-3 w-3`} />
-            </div>
+              <CloseIcon className="h-3 w-3" />
+            </button>
           </div>
         );
       })}
 
-      <div
+      <button
+        type="button"
+        aria-label="Clear this filter"
         className="relative flex h-3 w-3 flex-shrink-0 cursor-pointer items-center justify-center overflow-hidden text-tertiary transition-all hover:text-secondary"
         onClick={clearFilter}
       >
-        <CloseIcon className={`h-3 w-3`} />
-      </div>
+        <CloseIcon className="h-3 w-3" />
+      </button>
     </Tag>
   );
 });

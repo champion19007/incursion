@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { mergeDocuments } from "@plane/editor/lib";
+import { mergeDocuments } from "@incursion/editor/lib";
 
 const text = (...lines: string[]) => ({
   type: "doc",

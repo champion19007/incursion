@@ -1,10 +1,10 @@
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { useRouter } from "next/navigation";
 import { FileText } from "lucide-react";
-import { EPageAccess, EUserPermissionsLevel } from "@plane/constants";
-import { EUserProjectRoles } from "@plane/types";
+import { EPageAccess, EUserPermissionsLevel } from "@incursion/constants";
+import { EUserProjectRoles } from "@incursion/types";
 import { pageTemplates, renderPageTemplate } from "@/helpers/page-templates";
 import type { EPageStoreType } from "@/hooks/store";
 import { usePageStore } from "@/hooks/store";
@@ -43,7 +43,7 @@ export const PageTemplateLibrary = observer(function PageTemplateLibrary({
     setError(null);
     try {
       const { convertBinaryDataToBase64String, getBinaryDataFromDocumentEditorHTMLString } =
-        await import("@plane/editor");
+        await import("@incursion/editor");
       const html = renderPageTemplate(template);
       // A separate object, as before: description_binary is sent but is not part of TPage.
       const payload = {

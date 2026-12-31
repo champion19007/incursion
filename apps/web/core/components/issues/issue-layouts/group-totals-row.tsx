@@ -4,10 +4,10 @@
 import type { ReactElement, ReactNode } from "react";
 import { observer } from "mobx-react";
 import { ArrowUpDown, CircleCheck, FileText, SignalHigh } from "lucide-react";
-import { EEstimateSystem, ISSUE_ORDER_BY_OPTIONS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { TIssue, TIssueOrderByOptions } from "@plane/types";
+import { EEstimateSystem, ISSUE_ORDER_BY_OPTIONS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { TIssue, TIssueOrderByOptions } from "@incursion/types";
 import { HoverCardRows, HoverCardTitle } from "@/components/common/hover-card";
 import { useProjectEstimates } from "@/hooks/store/estimates/use-project-estimate";
 import { useProjectState } from "@/hooks/store/use-project-state";
@@ -38,7 +38,7 @@ function useGroupTotals({ issueIds, issuesMap }: TGroupProps) {
   );
 }
 
-/** Shortcut's numbers on a list group or kanban column: work items, then points and done items when there are any. */
+/** The numbers on a list group or kanban column: work items, then points and done items when there are any. */
 export const GroupTotalsRow = observer(function GroupTotalsRow(props: TGroupProps) {
   const totals = useGroupTotals(props);
   return (
@@ -63,7 +63,7 @@ export const GroupTotalsRow = observer(function GroupTotalsRow(props: TGroupProp
   );
 });
 
-/** Shortcut's column hover card: the column's name, what each number is, and its sort order. */
+/** A column's hover card: the column's name, what each number is, and its sort order. */
 export const GroupSummaryCard = observer(function GroupSummaryCard(
   props: TGroupProps & { title: string; icon?: ReactNode; orderBy?: TIssueOrderByOptions; children: ReactElement }
 ) {

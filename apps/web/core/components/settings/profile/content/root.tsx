@@ -5,9 +5,9 @@
  */
 
 import { observer } from "mobx-react";
-import { ScrollArea } from "@plane/propel/scrollarea";
-import type { TProfileSettingsTabs } from "@plane/types";
-import { cn } from "@plane/utils";
+import { ScrollArea } from "@incursion/propel/scrollarea";
+import type { TProfileSettingsTabs } from "@incursion/types";
+import { cn } from "@incursion/utils";
 // local imports
 import { PROFILE_SETTINGS_PAGES_MAP } from "./pages";
 

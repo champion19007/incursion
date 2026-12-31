@@ -4,16 +4,16 @@
  * See the LICENSE file for details.
  */
 
-import { API_BASE_URL } from "@plane/constants";
+import { API_BASE_URL } from "@incursion/constants";
 import type {
   IProjectUserPropertiesResponse,
   ISearchIssueResponse,
   TProjectAnalyticsCount,
   TProjectAnalyticsCountParams,
   TProjectIssuesSearchParams,
-} from "@plane/types";
+} from "@incursion/types";
 // helpers
-import type { TProject, TPartialProject } from "@plane/types";
+import type { TProject, TPartialProject } from "@incursion/types";
 // services
 import { APIService } from "@/services/api.service";
 

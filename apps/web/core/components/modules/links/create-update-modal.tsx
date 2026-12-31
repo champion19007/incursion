@@ -6,12 +6,12 @@
 
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
-// plane types
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { ILinkDetails, ModuleLink } from "@plane/types";
-// plane ui
-import { Input, ModalCore } from "@plane/ui";
+// package types
+import { Button } from "@incursion/propel/button";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { ILinkDetails, ModuleLink } from "@incursion/types";
+// package ui
+import { Input, ModalCore } from "@incursion/ui";
 
 type Props = {
   createLink: (formData: ModuleLink) => Promise<void>;
@@ -80,6 +80,7 @@ export function CreateUpdateModuleLinkModal(props: Props) {
       ...defaultValues,
       ...data,
     });
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- starts again each time the dialog opens
   }, [data, isOpen, reset]);
 
   return (

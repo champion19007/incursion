@@ -5,7 +5,7 @@
  */
 
 // services
-import { API_BASE_URL } from "@plane/constants";
+import { API_BASE_URL } from "@incursion/constants";
 import type {
   IUser,
   IUserActivityResponse,
@@ -16,7 +16,7 @@ import type {
   IUserEmailNotificationSettings,
   TIssuesResponse,
   TUserProfile,
-} from "@plane/types";
+} from "@incursion/types";
 import { APIService } from "@/services/api.service";
 
 export class UserService extends APIService {

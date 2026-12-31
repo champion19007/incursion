@@ -5,10 +5,10 @@
  */
 
 import { forwardRef } from "react";
-import { DocumentEditorWithRef } from "@plane/editor";
-import type { EditorRefApi, IDocumentEditorProps, TFileHandler } from "@plane/editor";
-import type { MakeOptional, TSearchEntityRequestPayload, TSearchResponse } from "@plane/types";
-import { cn } from "@plane/utils";
+import { DocumentEditorWithRef } from "@incursion/editor";
+import type { EditorRefApi, IDocumentEditorProps, TFileHandler } from "@incursion/editor";
+import type { MakeOptional, TSearchEntityRequestPayload, TSearchResponse } from "@incursion/types";
+import { cn } from "@incursion/utils";
 // hooks
 import { useEditorConfig, useEditorMention } from "@/hooks/editor";
 import { useMember } from "@/hooks/store/use-member";

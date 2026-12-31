@@ -5,7 +5,7 @@
  */
 
 import { isEmpty } from "lodash-es";
-import type { IIssueLabel, IIssueLabelTree } from "@plane/types";
+import type { IIssueLabel, IIssueLabelTree } from "@incursion/types";
 
 /**
  * @description Builds a tree structure from an array of labels

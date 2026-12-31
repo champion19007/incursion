@@ -4,13 +4,12 @@
  * See the LICENSE file for details.
  */
 
-// Agile work items on the edge backend (phase 4g), answering the fork's endpoints (Django:
-// app/views/agile.py and agile_operations.py) from the synced copy: the backlog, sprint and
-// kanban lists, item details, history, votes, epics, sprint planning, reordering and board
+// Agile work items, answered from the synced copy: the backlog, sprint and kanban lists,
+// item details, history, votes, epics, sprint planning, reordering and board
 // moves. The server checks every change (apps/edge/src/workspace/sync/agile-items.ts).
 
 import { groupBy } from "lodash-es";
-import { agileTotals, ESTIMATE_VALUE, itemPoints, type TRow } from "@plane/edge-sync";
+import { agileTotals, ESTIMATE_VALUE, itemPoints, type TRow } from "@incursion/edge-sync";
 import { recordSnapshot } from "./agile-report-routes";
 import { agileConfig, type TAgileOption } from "./agile-routes";
 import { iso, MEMBER_REQUIRED, planningRole } from "./planning-tools";
@@ -82,7 +81,7 @@ const ITEM_SELECT = `
   LEFT JOIN cycles c ON c.id = w.cycle_id
   LEFT JOIN work_items par ON par.id = w.parent_id`;
 
-/** The details an item has without an agile row (Django's item_data defaults). */
+/** The details an item has without an agile row. */
 const kindOf = (row: TRow) => (typeof row.kind === "string" ? row.kind : row.parent_id ? "task" : "story");
 
 const rankOf = (row: TRow, order: TOrder) => {
@@ -137,7 +136,7 @@ const contextFor = async (context: TEdgeContext, s: TScope): Promise<TContext> =
   return { names, labels, epicCounts };
 };
 
-/** An item as Django's item_data shows it. */
+/** An item as the agile screens show it. */
 const itemData = (row: TRow, c: TContext) => {
   const points = parsed<Record<string, string | null>>(row.role_points ?? "{}", {});
   const total = itemPoints(row);
@@ -184,7 +183,7 @@ const itemData = (row: TRow, c: TContext) => {
   };
 };
 
-// Archived work is hidden everywhere but the archive list (Django: visible_items).
+// Archived work is hidden everywhere but the archive list.
 const itemRows = (s: TScope, projectId: string) =>
   rows(s.copy, `${ITEM_SELECT} WHERE w.project_id = ? AND w.archived_at IS NULL`, projectId);
 
@@ -202,7 +201,7 @@ const itemRow = async (s: TScope, projectId: string, itemId: string) => {
 const answerItem = async (context: TEdgeContext, s: TScope, projectId: string, itemId: string) =>
   itemData(await itemRow(s, projectId, itemId), await contextFor(context, s));
 
-/** Django's search: a name, or a number like 12, #12 or LCH-12. */
+/** Search: a name, or a number like 12, #12 or LCH-12. */
 const searchMatches = (row: TRow, search: string) => {
   const text = search.trim();
   if (!text) return true;
@@ -281,7 +280,7 @@ const csvLine = (cells: unknown[]) =>
 const nameOf = (options: TAgileOption[], id: string, fallback = "") =>
   options.find((option) => option.id === id)?.name ?? fallback;
 
-/** The backlog as Django's CSV export writes it. */
+/** The backlog as CSV. */
 const csvOf = (items: ReturnType<typeof itemData>[], config: Awaited<ReturnType<typeof agileConfig>>) => {
   const header = [
     "Reference",
@@ -414,7 +413,7 @@ route("PATCH", `${A}/items/:itemId`, async (request, context, { slug, projectId,
   const input = bodyOf(request.body);
   const fields: Record<string, unknown> = { version: input.version };
   for (const key of PROPERTIES) if (key in input) fields[key] = input[key];
-  // Django merges estimates and custom values into what is there.
+  // Estimates and custom values are merged into what is there.
   for (const key of ["role_points", "attributes"]) {
     if (fields[key] && typeof fields[key] === "object" && !Array.isArray(fields[key])) {
       fields[key] = { ...parsed<Record<string, unknown>>(row[key] ?? "{}", {}), ...(fields[key] as object) };
@@ -557,7 +556,7 @@ route("GET", `${A}/cycles`, async (request, context, { slug, projectId }) => {
         total: inside.length,
         completed: inside.filter((item) => item.state_group === "completed").length,
         blocked: inside.filter((item) => String(item.blocked_note ?? "") !== "").length,
-        // Planned points against what the team can take on (Taiga's sprint "disponibility").
+        // Planned points against what the team can take on.
         points: agileTotals(inside, []).points,
         availability:
           cycle.availability === null || cycle.availability === undefined ? null : Number(cycle.availability),
@@ -631,8 +630,8 @@ route("POST", `${A}/assign`, async (request, context, { slug, projectId }) => {
 
 /**
  * Puts an item before or after another in one of the three orders: its rank becomes the midpoint
- * of its new neighbours, so one item changes (Django renumbers them all). When the ranks get too
- * close to split, the whole list is renumbered as Django does.
+ * of its new neighbours, so one item changes. When the ranks get too
+ * close to split, the whole list is renumbered.
  */
 const reorder = async (
   context: TEdgeContext,
@@ -720,7 +719,7 @@ route("POST", `${A}/items/:itemId/move`, async (request, context, { slug, projec
   }
   // The server sets the time; any value that is not null archives.
   if (input.archive === true) await save(context, s.copy, "work_item", "update", itemId!, { archived_at: 1 });
-  // Django updates today's report snapshot after a board move. Someone whose role does not
+  // A board move updates today's report snapshot. Someone whose role does not
   // allow reports still moves the card; only the snapshot is skipped.
   await recordSnapshot(context, s, projectId!).catch(() => undefined);
   return input.archive === true ? { archived: true } : answerItem(context, s, projectId!, itemId!);
@@ -728,7 +727,7 @@ route("POST", `${A}/items/:itemId/move`, async (request, context, { slug, projec
 
 // The archive
 
-/** Archived work, newest first (Django: AgileArchiveEndpoint.get). */
+/** Archived work, newest first. */
 route("GET", `${A}/archive`, async (request, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
   await planningRole(s, projectId!);
@@ -795,7 +794,7 @@ const references = async (s: TScope, ids: string[]) =>
     ).map((row) => [String(row.id), `${String(row.identifier)}-${String(row.sequence_id)}`])
   );
 
-/** Where an item may be moved to (Django: AgileTransferEndpoint.get). */
+/** Where an item may be moved to. */
 route("GET", `${A}/items/:itemId/transfer`, async (_r, context, { slug, projectId, itemId }) => {
   const s = await scope(context, slug!);
   await planningRole(s, projectId!);

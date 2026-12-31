@@ -5,11 +5,11 @@
  */
 
 import { observer } from "mobx-react";
-import { PROGRESS_STATE_GROUPS_DETAILS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import type { TWorkItemFilterCondition } from "@plane/shared-state";
-import type { ICycle } from "@plane/types";
-import { LinearProgressIndicator, Loader } from "@plane/ui";
+import { PROGRESS_STATE_GROUPS_DETAILS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import type { TWorkItemFilterCondition } from "@incursion/shared-state";
+import type { ICycle } from "@incursion/types";
+import { LinearProgressIndicator, Loader } from "@incursion/ui";
 // assets
 // components
 import { SimpleEmptyState } from "@/components/empty-state/simple-empty-state-root";

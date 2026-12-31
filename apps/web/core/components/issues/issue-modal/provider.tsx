@@ -6,7 +6,7 @@
 
 import React, { useState } from "react";
 import { observer } from "mobx-react";
-import type { ISearchIssueResponse, TIssue } from "@plane/types";
+import type { ISearchIssueResponse, TIssue } from "@incursion/types";
 // components
 import { IssueModalContext } from "@/components/issues/issue-modal/context";
 // hooks

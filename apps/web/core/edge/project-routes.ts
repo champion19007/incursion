@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { iso, PROJECT_FIELDS, toProject } from "./mappers";
 import { favoriteIds, notFound, one, route, rows, write } from "./router";
 import { bodyOf, fieldsFor, scope, type TScope } from "./scope";
@@ -61,7 +61,7 @@ route("GET", "/api/workspaces/:slug/projects/:projectId", async (_r, context, { 
   projectView(await scope(context, slug!), projectId!)
 );
 
-/** New projects start with every feature on (Linear-style); admins switch off what they do not use. */
+/** New projects start with every feature on; admins switch off what they do not use. */
 const NEW_PROJECT_FEATURES = {
   agile_view: true,
   planning_view: true,

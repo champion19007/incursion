@@ -10,10 +10,10 @@ import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 // ui
-import { MODULE_STATUS } from "@plane/constants";
-import { usePlatformOS } from "@plane/hooks";
-import { ModuleStatusIcon } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
+import { MODULE_STATUS } from "@incursion/constants";
+import { usePlatformOS } from "@incursion/hooks";
+import { ModuleStatusIcon } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
 // components
 import { SIDEBAR_WIDTH } from "@/components/gantt-chart/constants";
 import { getBlockViewDetails } from "@/components/issues/issue-layouts/utils";

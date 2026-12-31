@@ -7,12 +7,12 @@
 import React from "react";
 import { observer } from "mobx-react";
 import { ListFilter } from "lucide-react";
-import type { TButtonSize, TButtonVariant } from "@plane/propel/button";
-import { getButtonStyling } from "@plane/propel/button";
-import type { IFilterInstance } from "@plane/shared-state";
-import type { TExternalFilter, TFilterProperty, TSupportedOperators } from "@plane/types";
-import { LOGICAL_OPERATOR } from "@plane/types";
-import { cn } from "@plane/utils";
+import type { TButtonSize, TButtonVariant } from "@incursion/propel/button";
+import { getButtonStyling } from "@incursion/propel/button";
+import type { IFilterInstance } from "@incursion/shared-state";
+import type { TExternalFilter, TFilterProperty, TSupportedOperators } from "@incursion/types";
+import { LOGICAL_OPERATOR } from "@incursion/types";
+import { cn } from "@incursion/utils";
 // local imports
 import { AddFilterDropdown } from "./dropdown";
 

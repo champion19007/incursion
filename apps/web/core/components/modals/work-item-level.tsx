@@ -7,8 +7,8 @@
 import { lazy } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import type { TIssue } from "@plane/types";
-import { EIssueServiceType, EIssuesStoreType } from "@plane/types";
+import type { TIssue } from "@incursion/types";
+import { EIssueServiceType, EIssuesStoreType } from "@incursion/types";
 // components
 import { DeleteIssueModal } from "@/components/issues/delete-issue-modal";
 // hooks

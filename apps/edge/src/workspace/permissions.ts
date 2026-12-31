@@ -19,10 +19,10 @@ const deny = (status: number, code: string): TDenied => ({ status, code });
 export const canViewWorkspace = (actorRole: TRole | null): TDenied | null =>
   actorRole === null ? deny(403, "not_a_member") : null;
 
-/** Guests see members without email addresses (Django: WorkSpaceMemberSerializer for role <= 5). */
+/** Guests see members without email addresses. */
 export const canSeeMemberEmails = (actorRole: TRole) => actorRole > ROLE.GUEST;
 
-/** Only admins invite; nobody may grant a role above their own (invite.py). */
+/** Only admins invite; nobody may grant a role above their own. */
 export const canAddMember = (actorRole: TRole | null, newRole: unknown): TDenied | null => {
   if (actorRole === null) return deny(403, "not_a_member");
   if (actorRole !== ROLE.ADMIN) return deny(403, "admin_required");
@@ -31,7 +31,7 @@ export const canAddMember = (actorRole: TRole | null, newRole: unknown): TDenied
   return null;
 };
 
-/** Only admins change roles, and never their own (member.py partial_update). */
+/** Only admins change roles, and never their own. */
 export const canChangeRole = (
   actorId: string,
   actorRole: TRole | null,
@@ -47,7 +47,7 @@ export const canChangeRole = (
   return null;
 };
 
-/** Only admins remove members; not themselves (use leave) and not anyone above them (member.py destroy). */
+/** Only admins remove members; not themselves (use leave) and not anyone above them. */
 export const canRemoveMember = (
   actorId: string,
   actorRole: TRole | null,
@@ -62,31 +62,30 @@ export const canRemoveMember = (
   return null;
 };
 
-/** Anyone may leave, except the only admin (member.py leave). */
+/** Anyone may leave, except the only admin. */
 export const canLeave = (actorRole: TRole | null, adminCount: number): TDenied | null => {
   if (actorRole === null) return deny(403, "not_a_member");
   if (actorRole === ROLE.ADMIN && adminCount <= 1) return deny(400, "last_admin");
   return null;
 };
 
-/** Files: admins and members may upload; guests may not (phase 5 refines this per work item). */
+/** Files: admins and members may upload; guests may not. */
 export const canUploadFile = (actorRole: TRole | null): TDenied | null => {
   if (actorRole === null) return deny(403, "not_a_member");
   if (actorRole < ROLE.MEMBER) return deny(403, "guest_read_only");
   return null;
 };
 
-// Projects (Django: app/views/project, state,
-// issue, label, comment). `ws` is the actor's workspace role, `pr` their project role (null: not a member).
+// Projects. `ws` is the actor's workspace role, `pr` their project role (null: not a member).
 
-/** project/base.py create: workspace admins and members. */
+/** Workspace admins and members. */
 export const canCreateProject = (ws: TRole | null): TDenied | null => {
   if (ws === null) return deny(403, "not_a_member");
   if (ws < ROLE.MEMBER) return deny(403, "member_required");
   return null;
 };
 
-/** project/base.py partial_update and destroy: workspace admin or project admin. */
+/** Workspace admin or project admin. */
 export const canEditProject = (ws: TRole | null, pr: TRole | null): TDenied | null =>
   ws === ROLE.ADMIN || pr === ROLE.ADMIN ? null : deny(403, "project_admin_required");
 
@@ -108,7 +107,7 @@ export const canJoinProject = (ws: TRole | null, network: number, role: unknown)
   return null;
 };
 
-/** project/member.py create: project admin. The new role may not exceed the person's workspace role. */
+/** Project admin. The new role may not exceed the person's workspace role. */
 export const canAddProjectMember = (pr: TRole | null, targetWs: TRole | null, role: TRole): TDenied | null => {
   if (pr !== ROLE.ADMIN) return deny(403, "project_admin_required");
   if (targetWs === null) return deny(400, "not_a_workspace_member");
@@ -116,7 +115,7 @@ export const canAddProjectMember = (pr: TRole | null, targetWs: TRole | null, ro
   return null;
 };
 
-/** project/member.py partial_update: admins change roles, not their own (workspace admins may), capped as above. */
+/** Admins change roles, not their own (workspace admins may), capped as above. */
 export const canChangeProjectRole = (
   actorId: string,
   ws: TRole | null,
@@ -132,7 +131,7 @@ export const canChangeProjectRole = (
   return null;
 };
 
-/** project/member.py destroy: project admin removes others; anyone may leave; never the last admin. */
+/** Project admin removes others; anyone may leave; never the last admin. */
 export const canRemoveProjectMember = (
   actorId: string,
   pr: TRole | null,
@@ -146,53 +145,52 @@ export const canRemoveProjectMember = (
 };
 
 /**
- * state/base.py create/destroy: project admin. Django lets any role (even guests) *update* states,
- * which looks unintended; edge requires a project admin for updates too (see docs/edge-rewrite.md).
+ * Project admin only, for creating, changing and deleting states.
  */
 export const canManageStates = (pr: TRole | null): TDenied | null =>
   pr === ROLE.ADMIN ? null : deny(403, "project_admin_required");
 
-/** issue/label.py: project admin only. */
+/** Project admin only. */
 export const canManageLabels = (pr: TRole | null): TDenied | null =>
   pr === ROLE.ADMIN ? null : deny(403, "project_admin_required");
 
-/** issue/base.py list/retrieve: guests see only their own work items unless the project allows more. */
+/** Guests see only their own work items unless the project allows more. */
 export const canSeeWorkItem = (pr: TRole | null, guestViewAll: boolean, isCreator: boolean) =>
   pr !== null && (pr > ROLE.GUEST || guestViewAll || isCreator);
 
-/** issue/base.py create: admins and members. */
+/** Admins and members. */
 export const canCreateWorkItem = (pr: TRole | null): TDenied | null => {
   if (pr === null) return deny(403, "not_a_project_member");
   if (pr < ROLE.MEMBER) return deny(403, "member_required");
   return null;
 };
 
-/** issue/base.py partial_update: admins, members, or the creator. */
+/** Admins, members, or the creator. */
 export const canUpdateWorkItem = (pr: TRole | null, isCreator: boolean): TDenied | null => {
   if (pr === null) return deny(403, "not_a_project_member");
   return pr >= ROLE.MEMBER || isCreator ? null : deny(403, "member_required");
 };
 
-/** issue/base.py destroy: admins or the creator. */
+/** Admins or the creator. */
 export const canDeleteWorkItem = (pr: TRole | null, isCreator: boolean): TDenied | null => {
   if (pr === null) return deny(403, "not_a_project_member");
   return pr === ROLE.ADMIN || isCreator ? null : deny(403, "admin_or_creator_required");
 };
 
-/** issue/comment.py create: any project role, on a work item the actor can see. */
+/** Any project role, on a work item the actor can see. */
 export const canComment = (pr: TRole | null, canSeeItem: boolean): TDenied | null => {
   if (pr === null) return deny(403, "not_a_project_member");
   return canSeeItem ? null : deny(403, "cannot_see_work_item");
 };
 
-/** issue/comment.py partial_update/destroy: project admin or the comment's author. */
+/** Project admin or the comment's author. */
 export const canEditComment = (pr: TRole | null, isAuthor: boolean): TDenied | null => {
   if (pr === null) return deny(403, "not_a_project_member");
   return pr === ROLE.ADMIN || isAuthor ? null : deny(403, "admin_or_author_required");
 };
 
 // Cycles and modules
-// cycle/base.py, module/base.py, cycle/issue.py, module/issue.py: every project member sees
+// Every project member sees
 // them; admins and members create and change them and move work items in and out; project
 // admins or the creator delete them.
 
@@ -203,7 +201,7 @@ export const canDeletePlanning = (pr: TRole | null, isCreator: boolean): TDenied
   pr !== null && (pr === ROLE.ADMIN || isCreator) ? null : deny(403, "project_admin_or_creator_required");
 
 // Saved views
-// view/base.py: any project member saves views; only the creator edits one; a project admin or
+// Any project member saves views; only the creator edits one; a project admin or
 // the creator deletes it. Public views are seen by project members (guests only with "view
 // all"); private views only by their owner.
 
@@ -216,7 +214,7 @@ export const canSeeView = (pr: TRole | null, guestViewAll: boolean, isPublic: bo
   pr !== null && (isOwner || (isPublic && (pr !== ROLE.GUEST || guestViewAll)));
 
 // Planning tools
-// Goals, key results, ideas and boards (planning.py, goal_metric.py, board.py): project admins
+// Goals, key results, ideas and boards: project admins
 // and members see and add them; guests do not use them. The creator or a project admin changes
 // one. A goal's key results follow the goal's rule; a card follows its own creator.
 
@@ -231,7 +229,7 @@ export const canEditPlanningItem = (pr: TRole | null, isCreator: boolean): TDeni
   pr === ROLE.ADMIN || isCreator ? null : deny(403, "admin_or_creator_required");
 
 // Agile configuration
-// agile.py AgileConfigurationEndpoint: project admins and members read it (see
+// Project admins and members read it (see
 // canSeePlanningTools); only project admins change it.
 
 export const canConfigureAgile = (pr: TRole | null): TDenied | null => {
@@ -241,7 +239,7 @@ export const canConfigureAgile = (pr: TRole | null): TDenied | null => {
 };
 
 // Budget and costs
-// cost.py: only project admins see or change the budget, cost rates and expenses.
+// Only project admins see or change the budget, cost rates and expenses.
 
 export const canSeeCosts = (pr: TRole | null) => pr === ROLE.ADMIN;
 

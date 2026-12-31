@@ -5,9 +5,9 @@
  */
 
 import * as React from "react";
-import { TimelineLayoutIcon, GridLayoutIcon, ListLayoutIcon } from "@plane/propel/icons";
-import type { TModuleLayoutOptions } from "@plane/types";
-import { cn } from "@plane/utils";
+import { TimelineLayoutIcon, GridLayoutIcon, ListLayoutIcon } from "@incursion/propel/icons";
+import type { TModuleLayoutOptions } from "@incursion/types";
+import { cn } from "@incursion/utils";
 
 interface ILayoutIcon {
   className?: string;

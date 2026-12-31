@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 
 type Props<K extends string | number> = {
   name: string;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 import asana from "@/app/assets/logos/asana-logo.svg?url";
 import bitbucket from "@/app/assets/logos/bitbucket-logo.svg?url";
 import discord from "@/app/assets/logos/discord-logo.svg?url";

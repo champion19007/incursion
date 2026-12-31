@@ -1,5 +1,5 @@
 {
-  "name": "@plane/i18n",
+  "name": "@incursion/i18n",
   "version": "1.4.3",
   "private": true,
   "description": "I18n shared across multiple apps internally",
@@ -20,7 +20,7 @@
     "check:format": "oxfmt --check .",
     "fix:lint": "oxlint --fix .",
     "fix:format": "oxfmt .",
-    "clean": "rm -rf .turbo && rm -rf .next && rm -rf node_modules && rm -rf dist"
+    "clean": "rm -rf .turbo node_modules dist"
   },
   "dependencies": {
     "i18next": "catalog:",
@@ -30,7 +30,7 @@
     "react-i18next": "catalog:"
   },
   "devDependencies": {
-    "@plane/typescript-config": "workspace:*",
+    "@incursion/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "tsdown": "catalog:",

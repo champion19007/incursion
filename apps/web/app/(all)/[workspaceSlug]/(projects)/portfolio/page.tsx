@@ -1,5 +1,5 @@
 import { useParams } from "react-router";
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 import { WorkspacePageHead } from "@/components/core/page-title";
 import { WorkspacePortfolio } from "@/components/portfolio/workspace-portfolio";
 

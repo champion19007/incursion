@@ -5,8 +5,8 @@
  */
 
 // services
-import { API_BASE_URL } from "@plane/constants";
-import type { IIssueFiltersResponse } from "@plane/types";
+import { API_BASE_URL } from "@incursion/constants";
+import type { IIssueFiltersResponse } from "@incursion/types";
 import { APIService } from "@/services/api.service";
 
 export class IssueFiltersService extends APIService {

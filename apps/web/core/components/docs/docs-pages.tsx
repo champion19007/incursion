@@ -23,10 +23,10 @@ import {
   Star,
   Users,
 } from "lucide-react";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { TPage } from "@plane/types";
-import { Avatar, CustomMenu } from "@plane/ui";
-import { calculateTimeAgo, cn, copyUrlToClipboard, getFileURL } from "@plane/utils";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { TPage } from "@incursion/types";
+import { Avatar, CustomMenu } from "@incursion/ui";
+import { calculateTimeAgo, cn, copyUrlToClipboard, getFileURL } from "@incursion/utils";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";

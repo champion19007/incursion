@@ -7,14 +7,14 @@
 import { useState } from "react";
 import { mutate } from "swr";
 // types
-import { useTranslation } from "@plane/i18n";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { APITokenService } from "@plane/services";
-import type { IApiToken } from "@plane/types";
+import { useTranslation } from "@incursion/i18n";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { APITokenService } from "@incursion/services";
+import type { IApiToken } from "@incursion/types";
 // ui
-import { AlertModalCore } from "@plane/ui";
+import { AlertModalCore } from "@incursion/ui";
 // fetch-keys
-import { API_TOKENS_LIST } from "@plane/constants";
+import { API_TOKENS_LIST } from "@incursion/constants";
 
 type Props = {
   isOpen: boolean;
@@ -41,6 +41,7 @@ export function DeleteApiTokenModal(props: Props) {
 
     await apiTokenService
       .destroy(tokenId)
+      // oxlint-disable-next-line promise/always-return -- nothing waits for a value
       .then(() => {
         setToast({
           type: TOAST_TYPE.SUCCESS,

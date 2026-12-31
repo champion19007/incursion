@@ -8,8 +8,8 @@ import { observer } from "mobx-react";
 import { mutate } from "swr";
 import { useNavigate } from "react-router";
 import { Plus } from "lucide-react";
-import { CustomMenu } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { CustomMenu } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 import { docHref, pageService, useNewDocPlaces } from "./use-workspace-docs";
 
 /** "New page": a doc lives in a project (its collection), so the menu asks which one. */

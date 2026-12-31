@@ -5,8 +5,8 @@
  */
 
 import React from "react";
-import { useTranslation } from "@plane/i18n";
-import type { ISearchIssueResponse } from "@plane/types";
+import { useTranslation } from "@incursion/i18n";
+import type { ISearchIssueResponse } from "@incursion/types";
 // assets
 // components
 import { SimpleEmptyState } from "@/components/empty-state/simple-empty-state-root";

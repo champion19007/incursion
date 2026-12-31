@@ -2,8 +2,8 @@
 // Copyright (c) 2026-present Incursion contributors
 
 // The sync operation format, shared by the server (apps/edge) and the browser client.
-// After Phase 2 it is frozen: changing it needs the owner's approval (docs/edge-rewrite.md,
-// "Phase 2: sync engine"). Add entities and optional fields compatibly instead.
+// The format is frozen, because older open tabs still use it (docs/architecture.md). Add
+// entities and optional fields instead.
 
 export const ENTITIES = [
   "project",

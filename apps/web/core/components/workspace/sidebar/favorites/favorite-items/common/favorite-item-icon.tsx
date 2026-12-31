@@ -5,7 +5,7 @@
  */
 
 import type { LucideIcon } from "lucide-react";
-import type { TLogoProps } from "@plane/types";
+import type { TLogoProps } from "@incursion/types";
 import {
   CycleIcon,
   FavoriteFolderIcon,
@@ -14,9 +14,9 @@ import {
   ProjectIcon,
   ViewsIcon,
   WorkItemsIcon,
-} from "@plane/propel/icons";
-import type { ISvgIcons } from "@plane/propel/icons";
-import { Logo } from "@plane/propel/emoji-icon-picker";
+} from "@incursion/propel/icons";
+import type { ISvgIcons } from "@incursion/propel/icons";
+import { Logo } from "@incursion/propel/emoji-icon-picker";
 
 const ICON_MAP: Record<string, React.FC<ISvgIcons> | LucideIcon> = {
   page: PageIcon,

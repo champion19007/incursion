@@ -5,13 +5,13 @@
  */
 
 import { observer } from "mobx-react";
-import { ETabIndices } from "@plane/constants";
-import { usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import type { TIssue } from "@plane/types";
-import { Input } from "@plane/ui";
+import { ETabIndices } from "@incursion/constants";
+import { usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import type { TIssue } from "@incursion/types";
+import { Input } from "@incursion/ui";
 // helpers
-import { getTabIndex } from "@plane/utils";
+import { getTabIndex } from "@incursion/utils";
 
 type TInboxIssueTitle = {
   data: Partial<TIssue>;

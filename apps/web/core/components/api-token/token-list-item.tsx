@@ -5,10 +5,10 @@
  */
 
 import { useState } from "react";
-import { PROFILE_SETTINGS_TRACKER_ELEMENTS } from "@plane/constants";
-import { Button } from "@plane/propel/button";
-import type { IApiToken } from "@plane/types";
-import { renderFormattedDate, calculateTimeAgo, renderFormattedTime } from "@plane/utils";
+import { PROFILE_SETTINGS_TRACKER_ELEMENTS } from "@incursion/constants";
+import { Button } from "@incursion/propel/button";
+import type { IApiToken } from "@incursion/types";
+import { renderFormattedDate, calculateTimeAgo, renderFormattedTime } from "@incursion/utils";
 // components
 import { DeleteApiTokenModal } from "@/components/api-token/delete-token-modal";
 import { SettingsControlItem } from "@/components/settings/control-item";

@@ -23,7 +23,7 @@ pnpm fix:lint
 To lint a specific package:
 
 ```bash
-pnpm turbo run check:lint --filter=@plane/ui
+pnpm turbo run check:lint --filter=@incursion/ui
 ```
 
 ## VS Code Integration
@@ -39,9 +39,9 @@ The config applies to all TypeScript and JavaScript files across:
 
 **Ignored paths:**
 
-- `node_modules/`, `dist/`, `build/`, `.next/`, `.turbo/`
+- `node_modules/`, `dist/`, `build/`, `.turbo/`
 - Config files (`*.config.{js,mjs,cjs,ts}`)
-- Public folders, coverage, storybook-static
+- Public folders and coverage
 
 ## Rules Overview
 

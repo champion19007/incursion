@@ -5,9 +5,9 @@
  */
 
 import { observer } from "mobx-react";
-import { Logo } from "@plane/propel/emoji-icon-picker";
-import { ProjectIcon } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
+import { Logo } from "@incursion/propel/emoji-icon-picker";
+import { ProjectIcon } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
 import { useProject } from "@/hooks/store/use-project";
 
 type Props = {

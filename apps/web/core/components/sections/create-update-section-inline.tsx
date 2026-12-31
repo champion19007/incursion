@@ -8,11 +8,11 @@ import React, { forwardRef, useEffect } from "react";
 import { observer } from "mobx-react";
 import type { SubmitHandler } from "react-hook-form";
 import { Controller, useForm } from "react-hook-form";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { ISection } from "@plane/types";
-import { Input } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { ISection } from "@incursion/types";
+import { Input } from "@incursion/ui";
 
 export type TSectionOperationsCallbacks = {
   createSection: (data: Partial<ISection>) => Promise<ISection>;

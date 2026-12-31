@@ -7,11 +7,11 @@
 /* oxlint-disable react/memo-dependencies -- kept as it was; check the screen when changing what this depends on */
 
 import { useMemo } from "react";
-import { useTranslation } from "@plane/i18n";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { EFileAssetType } from "@plane/types";
-import type { TCommentsOperations } from "@plane/types";
-import { copyUrlToClipboard, formatTextList, generateWorkItemLink } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { EFileAssetType } from "@incursion/types";
+import type { TCommentsOperations } from "@incursion/types";
+import { copyUrlToClipboard, formatTextList, generateWorkItemLink } from "@incursion/utils";
 import { useEditorAsset } from "@/hooks/store/use-editor-asset";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useMember } from "@/hooks/store/use-member";

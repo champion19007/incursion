@@ -7,8 +7,8 @@
 import { createContext } from "react";
 // ce imports
 import type { UseFormReset, UseFormWatch } from "react-hook-form";
-import type { EditorRefApi } from "@plane/editor";
-import type { ISearchIssueResponse, TIssue, TIssuePropertyValues, TIssuePropertyValueErrors } from "@plane/types";
+import type { EditorRefApi } from "@incursion/editor";
+import type { ISearchIssueResponse, TIssue, TIssuePropertyValues, TIssuePropertyValueErrors } from "@incursion/types";
 
 export type TPropertyValuesValidationProps = {
   projectId: string | null;

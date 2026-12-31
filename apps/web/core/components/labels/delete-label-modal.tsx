@@ -8,10 +8,10 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // types
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { IIssueLabel } from "@plane/types";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { IIssueLabel } from "@incursion/types";
 // ui
-import { AlertModalCore } from "@plane/ui";
+import { AlertModalCore } from "@incursion/ui";
 // hooks
 import { useLabel } from "@/hooks/store/use-label";
 
@@ -41,6 +41,7 @@ export const DeleteLabelModal = observer(function DeleteLabelModal(props: Props)
     setIsDeleteLoading(true);
 
     await deleteLabel(workspaceSlug.toString(), projectId.toString(), data.id)
+      // oxlint-disable-next-line promise/always-return -- nothing waits for a value
       .then(() => {
         handleClose();
       })

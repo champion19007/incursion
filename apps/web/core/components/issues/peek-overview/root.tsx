@@ -8,11 +8,11 @@ import { useState, useMemo, useCallback, useEffect } from "react";
 import { observer } from "mobx-react";
 import { usePathname, useRouter } from "next/navigation";
 import useSWR from "swr";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { TOAST_TYPE, setPromiseToast, setToast } from "@plane/propel/toast";
-import type { IWorkItemPeekOverview, TIssue } from "@plane/types";
-import { EIssuesStoreType } from "@plane/types";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { TOAST_TYPE, setPromiseToast, setToast } from "@incursion/propel/toast";
+import type { IWorkItemPeekOverview, TIssue } from "@incursion/types";
+import { EIssuesStoreType } from "@incursion/types";
 // hooks
 import { preferences } from "@/edge/preferences";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";

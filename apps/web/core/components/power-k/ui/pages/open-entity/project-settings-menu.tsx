@@ -5,9 +5,9 @@
  */
 
 import { observer } from "mobx-react";
-// plane imports
-import { EUserPermissionsLevel, PROJECT_SETTINGS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
+// package imports
+import { EUserPermissionsLevel, PROJECT_SETTINGS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
 // components
 import type { TPowerKContext } from "@/components/power-k/core/types";
 import { PowerKSettingsMenu } from "@/components/power-k/menus/settings";
@@ -22,7 +22,7 @@ type Props = {
 
 export const PowerKOpenProjectSettingsMenu = observer(function PowerKOpenProjectSettingsMenu(props: Props) {
   const { context, handleSelect } = props;
-  // plane hooks
+  // package hooks
   const { t } = useTranslation();
   // store hooks
   const { allowPermissions } = useUserPermissions();
@@ -38,6 +38,7 @@ export const PowerKOpenProjectSettingsMenu = observer(function PowerKOpenProject
         context.params.projectId?.toString()
       )
   );
+  // oxlint-disable-next-line oxc/no-map-spread -- copies on purpose
   const settingsListWithIcons = settingsList.map((setting) => ({
     ...setting,
     label: t(setting.i18n_label),

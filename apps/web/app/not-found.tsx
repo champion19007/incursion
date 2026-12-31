@@ -6,7 +6,7 @@
 
 import Link from "next/link";
 // ui
-import { getButtonStyling } from "@plane/propel/button";
+import { getButtonStyling } from "@incursion/propel/button";
 import { StatusPage } from "@/components/common/status-page";
 // types
 import type { Route } from "./+types/not-found";

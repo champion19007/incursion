@@ -4,7 +4,7 @@
 import { SettingsSection } from "@/components/settings/section";
 import { setShortcutMode, useShortcutMode } from "@/components/power-k/core/shortcut-mode";
 import type { TShortcutMode } from "@/components/power-k/core/shortcut-mode";
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 
 const OPTIONS: { mode: TShortcutMode; title: string; body: string; keys: [string, string, string] }[] = [
   {

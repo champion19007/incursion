@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import useSWR from "swr";
-import { useTranslation } from "@plane/i18n";
-import { ChevronRightIcon } from "@plane/propel/icons";
+import { useTranslation } from "@incursion/i18n";
+import { ChevronRightIcon } from "@incursion/propel/icons";
 import { agileService } from "@/services/agile.service";
 import { AgileItemEditor } from "./item-editor";
 import { AgileHistory } from "./history";

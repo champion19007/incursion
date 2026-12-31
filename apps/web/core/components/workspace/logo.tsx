@@ -5,8 +5,8 @@
  */
 
 import { observer } from "mobx-react";
-import { useTranslation } from "@plane/i18n";
-import { cn, getFileURL } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { cn, getFileURL } from "@incursion/utils";
 
 type Props = {
   logo: string | null | undefined;

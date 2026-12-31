@@ -5,7 +5,7 @@
 // needs an approver, and a role made for the whole workspace holds in every project. What the plan
 // includes is copied here from the Pro service (workspace-do.ts setProFeatures), so a change never waits.
 
-import type { TOperation, TSqlLike } from "@plane/edge-sync";
+import type { TOperation, TSqlLike } from "@incursion/edge-sync";
 import type { TProFeature } from "../../pro";
 import { ROLE } from "../permissions";
 import { projectRole, Rejection, workspaceRole } from "./rows";

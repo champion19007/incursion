@@ -5,12 +5,12 @@
  */
 
 import { observer } from "mobx-react";
-import { INBOX_STATUS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { CloseIcon } from "@plane/propel/icons";
-import type { TInboxIssueStatus } from "@plane/types";
+import { INBOX_STATUS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { CloseIcon } from "@incursion/propel/icons";
+import type { TInboxIssueStatus } from "@incursion/types";
 // constants
-import { Tag } from "@plane/ui";
+import { Tag } from "@incursion/ui";
 // hooks
 import { useProjectInbox } from "@/hooks/store/use-project-inbox";
 import { InboxStatusIcon } from "../../inbox-status-icon";
@@ -40,12 +40,14 @@ export const InboxIssueAppliedFiltersStatus = observer(function InboxIssueApplie
             </div>
             <div className="truncate text-11">{t(optionDetail?.i18n_title)}</div>
             {handleFilterValue(optionDetail?.status).length >= 1 && (
-              <div
+              <button
+                type="button"
+                aria-label="Remove"
                 className="relative flex h-3 w-3 flex-shrink-0 cursor-pointer items-center justify-center overflow-hidden text-tertiary transition-all hover:text-secondary"
                 onClick={() => handleInboxIssueFilters("status", handleFilterValue(optionDetail?.status))}
               >
-                <CloseIcon className={`h-3 w-3`} />
-              </div>
+                <CloseIcon className="h-3 w-3" />
+              </button>
             )}
           </div>
         );

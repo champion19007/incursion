@@ -19,9 +19,9 @@ import {
 import type { Editor } from "@tiptap/react";
 import type { LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CopyIcon, TrashIcon } from "@plane/propel/icons";
-import type { ISvgIcons } from "@plane/propel/icons";
-import { cn } from "@plane/utils";
+import { CopyIcon, TrashIcon } from "@incursion/propel/icons";
+import type { ISvgIcons } from "@incursion/propel/icons";
+import { cn } from "@incursion/utils";
 // constants
 import { CORE_EXTENSIONS } from "@/constants/extension";
 // types

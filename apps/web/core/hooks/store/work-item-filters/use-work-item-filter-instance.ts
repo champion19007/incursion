@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import type { IWorkItemFilterInstance } from "@plane/shared-state";
-import type { EIssuesStoreType } from "@plane/types";
+import type { IWorkItemFilterInstance } from "@incursion/shared-state";
+import type { EIssuesStoreType } from "@incursion/types";
 // local imports
 import { useWorkItemFilters } from "./use-work-item-filters";
 

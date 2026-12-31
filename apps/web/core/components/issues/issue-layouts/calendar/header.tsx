@@ -7,12 +7,12 @@
 import { observer } from "mobx-react";
 
 // components
-import type { TSupportedFilterTypeForUpdate } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { getIconButtonStyling } from "@plane/propel/icon-button";
-import { ChevronLeftIcon, ChevronRightIcon } from "@plane/propel/icons";
-import type { TSupportedFilterForUpdate } from "@plane/types";
-import { Row } from "@plane/ui";
+import type { TSupportedFilterTypeForUpdate } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { getIconButtonStyling } from "@incursion/propel/icon-button";
+import { ChevronLeftIcon, ChevronRightIcon } from "@incursion/propel/icons";
+import type { TSupportedFilterForUpdate } from "@incursion/types";
+import { Row } from "@incursion/ui";
 // icons
 import { toolbarButton } from "@/components/common/labelled-control";
 import { useCalendarView } from "@/hooks/store/use-calendar-view";

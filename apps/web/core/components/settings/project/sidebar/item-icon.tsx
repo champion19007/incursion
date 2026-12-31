@@ -6,9 +6,9 @@
 
 import type { LucideIcon } from "lucide-react";
 import { FileStack, LayoutGrid, Rows3, Timer, Users, Zap } from "lucide-react";
-import type { ISvgIcons } from "@plane/propel/icons";
-import { EstimatePropertyIcon, LabelPropertyIcon, StatePropertyIcon } from "@plane/propel/icons";
-import type { TProjectSettingsTabs } from "@plane/types";
+import type { ISvgIcons } from "@incursion/propel/icons";
+import { EstimatePropertyIcon, LabelPropertyIcon, StatePropertyIcon } from "@incursion/propel/icons";
+import type { TProjectSettingsTabs } from "@incursion/types";
 // components
 import { SettingIcon } from "@/components/icons/attachment";
 

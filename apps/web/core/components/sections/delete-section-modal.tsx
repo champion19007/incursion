@@ -7,9 +7,9 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { ISection } from "@plane/types";
-import { AlertModalCore } from "@plane/ui";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { ISection } from "@incursion/types";
+import { AlertModalCore } from "@incursion/ui";
 // hooks
 import { useSection } from "@/hooks/store/use-section";
 

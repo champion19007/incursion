@@ -6,10 +6,10 @@
 
 import React from "react";
 import { ListChecks, Paperclip } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import { LinkIcon, ParentPropertyIcon, RelationPropertyIcon } from "@plane/propel/icons";
-// plane imports
-import type { TIssueServiceType, TWorkItemWidgets } from "@plane/types";
+import { useTranslation } from "@incursion/i18n";
+import { LinkIcon, ParentPropertyIcon, RelationPropertyIcon } from "@incursion/propel/icons";
+// package imports
+import type { TIssueServiceType, TWorkItemWidgets } from "@incursion/types";
 // local imports
 import { IssueAttachmentActionButton } from "./attachments";
 import { IssueLinksActionButton } from "./links";
@@ -34,6 +34,7 @@ export function IssueDetailWidgetActionButtons(props: Props) {
   const { t } = useTranslation();
 
   return (
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the plain tag cannot hold or look like this
     <div className="-ml-2 flex flex-wrap items-center gap-0.5" role="group" aria-label="Add to work item">
       {onAddChecklistItem && !disabled && (
         <button type="button" onClick={onAddChecklistItem}>

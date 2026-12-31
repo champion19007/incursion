@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { Tooltip } from "@plane/propel/tooltip";
+import { Tooltip } from "@incursion/propel/tooltip";
 
 type TIssueLabelPill = { name?: string; color?: string };
 

@@ -6,10 +6,10 @@
 
 import { FileText, Flag, MoveRight, SignalHigh } from "lucide-react";
 import useSWR from "swr";
-import { StateGroupIcon } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { TStateGroups } from "@plane/types";
-import { renderFormattedDate } from "@plane/utils";
+import { StateGroupIcon } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { TStateGroups } from "@incursion/types";
+import { renderFormattedDate } from "@incursion/utils";
 import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
 import { agileService } from "@/services/agile.service";
 import { epicProgress, type TEpic } from "./epics-data";

@@ -6,10 +6,10 @@
 
 import { observer } from "mobx-react";
 import type { UseFormGetValues } from "react-hook-form";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { setToast, TOAST_TYPE } from "@plane/propel/toast";
-import type { IUserTheme } from "@plane/types";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { setToast, TOAST_TYPE } from "@incursion/propel/toast";
+import type { IUserTheme } from "@incursion/types";
 
 type Props = {
   getValues: UseFormGetValues<IUserTheme>;

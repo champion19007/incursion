@@ -16,8 +16,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AXIS_LABEL_CLASSNAME } from "@plane/constants";
-import type { TScatterChartProps } from "@plane/types";
+import { AXIS_LABEL_CLASSNAME } from "@incursion/constants";
+import type { TScatterChartProps } from "@incursion/types";
 // local components
 import { getLegendProps } from "../components/legend";
 import { renderReferenceLines } from "../components/reference-lines";

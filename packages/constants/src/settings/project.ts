@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import { EUserProjectRoles } from "@plane/types";
-import type { TProjectSettingsItem, TProjectSettingsTabs } from "@plane/types";
+import { EUserProjectRoles } from "@incursion/types";
+import type { TProjectSettingsItem, TProjectSettingsTabs } from "@incursion/types";
 
 export enum PROJECT_SETTINGS_CATEGORY {
   GENERAL = "general",

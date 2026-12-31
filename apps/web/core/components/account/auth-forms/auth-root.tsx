@@ -7,9 +7,9 @@
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { useSearchParams } from "next/navigation";
-// plane imports
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { OAuthOptions } from "@plane/ui";
+// package imports
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { OAuthOptions } from "@incursion/ui";
 import { edgeStartSso } from "@/edge/auth";
 import { isEdgeBackend } from "@/edge/config";
 // helpers

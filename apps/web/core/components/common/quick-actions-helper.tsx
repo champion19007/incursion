@@ -5,8 +5,8 @@
  */
 
 // types
-import type { ICycle, IModule, IProjectView, IWorkspaceView } from "@plane/types";
-import type { TContextMenuItem } from "@plane/ui";
+import type { ICycle, IModule, IProjectView, IWorkspaceView } from "@incursion/types";
+import type { TContextMenuItem } from "@incursion/ui";
 // hooks
 import { useQuickActionsFactory } from "@/components/common/quick-actions-factory";
 

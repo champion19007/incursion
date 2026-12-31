@@ -13,8 +13,8 @@ import type {
   IssuePaginationOptions,
   TIssuesResponse,
   TBulkOperationsPayload,
-} from "@plane/types";
-import { getDistributionPathsPostUpdate } from "@plane/utils";
+} from "@incursion/types";
+import { getDistributionPathsPostUpdate } from "@incursion/utils";
 import type { IBaseIssuesStore } from "../helpers/base-issues.store";
 import { BaseIssuesStore } from "../helpers/base-issues.store";
 //

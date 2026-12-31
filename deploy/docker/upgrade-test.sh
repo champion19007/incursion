@@ -68,6 +68,7 @@ step "upgrade to the new version"
 [ "$(running)" = "$(docker image inspect -f '{{.Id}}' "$REGISTRY/incursion:new")" ] || fail "not running the new version"
 ls backups/incursion-*.tar.gz >/dev/null 2>&1 || fail "no backup before the upgrade"
 check_data "after the upgrade"
+if docker image inspect "$REGISTRY/incursion:old" >/dev/null 2>&1; then fail "the old version's image was left behind"; fi
 
 step "a broken version rolls back"
 new_id=$(running)

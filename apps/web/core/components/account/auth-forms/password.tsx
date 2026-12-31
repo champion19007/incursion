@@ -177,9 +177,6 @@ export const AuthPasswordForm = observer(function AuthPasswordForm(props: Props)
             setBannerMessage(true);
           }
         }}
-        onError={() => {
-          setIsSubmitting(false);
-        }}
       >
         <input type="hidden" name="csrfmiddlewaretoken" />
         <input type="hidden" value={passwordFormData.email} name="email" />
@@ -196,7 +193,7 @@ export const AuthPasswordForm = observer(function AuthPasswordForm(props: Props)
               value={passwordFormData.email}
               onChange={(e) => handleFormChange("email", e.target.value)}
               placeholder={t("auth.common.email.placeholder")}
-              className={`h-10 w-full border-0 disable-autofill-style placeholder:text-placeholder`}
+              className={`h-10 w-full border-0 pr-10 disable-autofill-style placeholder:text-placeholder`}
               disabled
             />
             {passwordFormData.email.length > 0 && (

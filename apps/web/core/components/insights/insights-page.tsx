@@ -351,7 +351,9 @@ export const InsightsPage = observer(function InsightsPage({
                 note={
                   insights.cycle_time.items
                     ? `from started to done; 85% within ${days(insights.cycle_time.p85)}`
-                    : "nothing finished in 90 days"
+                    : insights.lead_time.items
+                      ? "nothing finished in 90 days was marked started first"
+                      : "nothing finished in 90 days"
                 }
               />
               <StatTile

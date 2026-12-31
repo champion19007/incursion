@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
+import useSWR from "swr";
 import { AlertTriangle } from "lucide-react";
 // types
 import { Button } from "@plane/propel/button";
@@ -16,6 +17,9 @@ import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
+import { IssueService } from "@/services/issue";
+
+const issueService = new IssueService();
 
 type Props = {
   data: Partial<IUserLite>;
@@ -27,12 +31,23 @@ type Props = {
 export const ConfirmProjectMemberRemove = observer(function ConfirmProjectMemberRemove(props: Props) {
   const { data, onSubmit, isOpen, onClose } = props;
   // router
-  const { projectId } = useParams();
+  const { workspaceSlug, projectId } = useParams();
   // states
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
   // store hooks
   const { data: currentUser } = useUser();
   const { getProjectById } = useProject();
+
+  // Their work items here lose them as assignee, so say how many before it happens.
+  const { data: assigned } = useSWR(
+    isOpen && data.id && projectId ? ["assigned-in-project", projectId, data.id] : null,
+    () =>
+      issueService.getIssues(workspaceSlug.toString(), projectId.toString(), {
+        filters: JSON.stringify({ assignee_id__in: data.id }),
+      })
+  );
+  const items = (assigned?.results ?? []) as { state__group?: string | null }[];
+  const open = items.filter((item) => !["completed", "cancelled"].includes(item.state__group ?? "")).length;
 
   const handleClose = () => {
     onClose();
@@ -77,6 +92,14 @@ export const ConfirmProjectMemberRemove = observer(function ConfirmProjectMember
                   </>
                 )}
               </p>
+              {items.length > 0 && (
+                <p className="mt-2 text-13 text-primary">
+                  {isCurrentUser ? "You are" : "They are"} assigned {items.length}{" "}
+                  {items.length === 1 ? "work item" : "work items"} here, {open} still open.{" "}
+                  {isCurrentUser ? "Leaving takes your" : "Removing them takes their"} name off{" "}
+                  {items.length === 1 ? "it" : "each one"}; the history keeps it.
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -85,7 +108,7 @@ export const ConfirmProjectMemberRemove = observer(function ConfirmProjectMember
         <Button variant="secondary" size="lg" onClick={handleClose}>
           Cancel
         </Button>
-        <Button variant="error-fill" size="lg" tabIndex={1} onClick={handleDeletion} loading={isDeleteLoading}>
+        <Button variant="error-fill" size="lg" onClick={handleDeletion} loading={isDeleteLoading}>
           {isCurrentUser ? (isDeleteLoading ? "Leaving..." : "Leave") : isDeleteLoading ? "Removing..." : "Remove"}
         </Button>
       </div>

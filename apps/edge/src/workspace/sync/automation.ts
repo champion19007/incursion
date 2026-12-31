@@ -7,6 +7,7 @@
 // ordinary operation made with the rule creator's permissions (engine.ts commits it through
 // prepare()), so a rule can never do more than the admin who wrote it.
 
+import { AUTOMATION_ACTOR } from "@plane/edge-sync";
 import { canSeeWorkItem } from "../permissions";
 import { projectRole, rowOf, type TRow, type TSqlLike } from "./model";
 import type { TOperation } from "./types";
@@ -487,7 +488,7 @@ const executeActions = (
             work_item_id: targetId,
             field: "automation",
             verb: "notified",
-            actor_id: actorId,
+            actor_id: AUTOMATION_ACTOR,
             new_value: String(action.message ?? action.title ?? "Automation triggered").slice(0, 500),
             old_value: null,
             comment_id: null,

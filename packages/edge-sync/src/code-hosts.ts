@@ -9,6 +9,11 @@ export const CODE_HOST_NAMES = {
   gogs: "Gitea or Gogs",
 } as const;
 
-/** The code host's name when it, not a person, made a change. */
-export const codeHostName = (actorId: string): string | undefined =>
-  Object.hasOwn(CODE_HOST_NAMES, actorId) ? CODE_HOST_NAMES[actorId as keyof typeof CODE_HOST_NAMES] : undefined;
+/** The actor in the history of what an automation rule changed. */
+export const AUTOMATION_ACTOR = "automation";
+
+/** Who made a change when it was not a person: a code host or an automation rule. */
+export const codeHostName = (actorId: string): string | undefined => {
+  if (actorId === AUTOMATION_ACTOR) return "Automation";
+  return Object.hasOwn(CODE_HOST_NAMES, actorId) ? CODE_HOST_NAMES[actorId as keyof typeof CODE_HOST_NAMES] : undefined;
+};

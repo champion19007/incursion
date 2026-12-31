@@ -56,6 +56,17 @@ describe("agile totals", () => {
       iocaine: 1,
     });
     expect(agileTotals([], []).points).toBe("0");
+    // The estimate chosen on a work item counts where no role gave points, and only there.
+    expect(
+      agileTotals(
+        [
+          { kind: "story", state_group: "completed", estimate_value: "5" },
+          { kind: "story", role_points: '{"dev":"2"}', estimate_value: "8" },
+          { kind: "story", estimate_value: null },
+        ],
+        ["dev"]
+      )
+    ).toMatchObject({ points: "7", completed_points: "5", unestimated: 1 });
   });
 });
 

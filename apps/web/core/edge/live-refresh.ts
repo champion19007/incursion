@@ -141,7 +141,15 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
     quietly(store.projectRoot.project.fetchProjects(slug));
     quietly(store.user.permission.fetchUserProjectPermissions(slug));
   }
-  if (!projectId) return;
+  if (!projectId) {
+    // Lists across projects, such as All work.
+    const { globalViewId } = store.router;
+    if (plan.states) quietly(store.state.fetchWorkspaceStates(slug));
+    if (plan.labels) quietly(store.label.fetchWorkspaceLabels(slug));
+    if (plan.workItems && globalViewId)
+      quietly(store.issue.workspaceIssues.fetchIssuesWithExistingPagination(slug, globalViewId, "mutation"));
+    return;
+  }
   if (plan.members) quietly(store.memberRoot.project.fetchProjectMembers(slug, projectId, true));
   if (plan.estimates) quietly(store.projectEstimate.getProjectEstimates(slug, projectId, "mutation-loader"));
   if (plan.intake) {

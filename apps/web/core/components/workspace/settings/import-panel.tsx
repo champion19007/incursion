@@ -2,6 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import { useState } from "react";
+import useSWR from "swr";
 import { observer } from "mobx-react";
 import { Link, useParams } from "react-router";
 import { FileUp } from "lucide-react";
@@ -17,6 +18,8 @@ import { planningError } from "@/components/planning/styles";
 import { SettingsBoxedControlItem } from "@/components/settings/boxed-control-item";
 import { SettingsControlItem } from "@/components/settings/control-item";
 import { SettingsSection } from "@/components/settings/section";
+import { forgetImport, importProgress, stoppedImport } from "@/edge/import-progress";
+import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
 import { agileService } from "@/services/agile.service";
 import type { AgileImportSummary } from "@/services/agile.service";
@@ -72,7 +75,7 @@ export const ImportPanel = observer(function ImportPanel() {
   );
 });
 
-function Sources({
+const Sources = observer(function Sources({
   workspaceSlug,
   projectId,
   projectName,
@@ -82,7 +85,10 @@ function Sources({
   projectName: string;
 }) {
   const { t } = useTranslation();
-  const [busy, setBusy] = useState(false);
+  const [working, setBusy] = useState(false);
+  const running = importProgress.running;
+  const busy = working || running !== null;
+  const stopped = useSWR(["stopped-import", projectId, running === null], () => stoppedImport(projectId));
   /** What the last look found, and where; "Import" brings in exactly that. */
   const [found, setFound] = useState<{ source: Source; summary: AgileImportSummary } | null>(null);
   const [repository, setRepository] = useState("");
@@ -116,6 +122,15 @@ function Sources({
         title: t("agile.admin.imported", { items: done.items, sprints: done.sprints, pages: done.pages }),
       });
     });
+  const { bulkAddMembersToProject } = useMember().project;
+  const addPeople = (source: Source, userIds: string[]) =>
+    attempt(async () => {
+      await bulkAddMembersToProject(workspaceSlug, projectId, {
+        members: userIds.map((member_id) => ({ member_id, role: EUserPermissions.MEMBER })),
+      });
+      setFound({ source, summary: await send(source, false) });
+    });
+  const preview = { workspaceSlug, busy, into: projectName, onApply: bringIn, onAddPeople: addPeople };
   const download = (template: boolean) =>
     attempt(async () =>
       saveFile(
@@ -126,6 +141,46 @@ function Sources({
 
   return (
     <>
+      {running ? (
+        <div
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- holds a bar and two lines of text
+          role="status"
+          className="mt-6 flex flex-col gap-2 rounded-lg border border-subtle p-4 text-13"
+        >
+          <p className="font-medium text-primary tabular-nums">
+            Importing {running.from}: {running.done} of {running.total} work items
+          </p>
+          <progress
+            aria-label="Import progress"
+            className="h-1.5 w-full overflow-hidden rounded-full [&::-moz-progress-bar]:bg-accent-primary [&::-webkit-progress-bar]:bg-layer-3 [&::-webkit-progress-value]:bg-accent-primary"
+            value={running.done}
+            max={running.total}
+          />
+          <p className="text-secondary">
+            Keep this tab open until it is done. You can use the rest of the app in the meantime.
+          </p>
+        </div>
+      ) : (
+        stopped.data && (
+          <SettingsBoxedControlItem
+            className="mt-6"
+            title={`An import stopped at ${stopped.data.done} of ${stopped.data.total} work items`}
+            description={`Bring in ${stopped.data.from} again to finish it. What is already here is not added twice.`}
+            control={
+              <Button
+                variant="secondary"
+                size="xl"
+                onClick={() => {
+                  forgetImport(projectId);
+                  void stopped.mutate();
+                }}
+              >
+                Leave it
+              </Button>
+            }
+          />
+        )
+      )}
       <SettingsSection
         title="From a file"
         description="A Trello board export (JSON), a CSV export from Jira, Asana or Pivotal Tracker, a Taiga export (JSON), or a planning file saved from another project here."
@@ -156,7 +211,7 @@ function Sources({
             }}
           />
         </label>
-        {found && "file" in found.source && <Preview found={found} busy={busy} into={projectName} onApply={bringIn} />}
+        {found && "file" in found.source && <Preview {...preview} found={found} />}
       </SettingsSection>
 
       <SettingsSection title="From GitHub" description="Bring a repository's issues in as work items.">
@@ -201,9 +256,7 @@ function Sources({
             Look at the issues
           </Button>
         </form>
-        {found && "repository" in found.source && (
-          <Preview found={found} busy={busy} into={projectName} onApply={bringIn} />
-        )}
+        {found && "repository" in found.source && <Preview {...preview} found={found} />}
       </SettingsSection>
 
       <SettingsSection title="Copy this project" description={t("agile.admin.export_hint")}>
@@ -228,21 +281,28 @@ function Sources({
       </SettingsSection>
     </>
   );
-}
+});
+
+const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
 
 /** What a file or repository would add, and the button that adds it. */
 function Preview({
+  workspaceSlug,
   found: { source, summary },
   busy,
   into,
   onApply,
+  onAddPeople,
 }: {
+  workspaceSlug: string;
   found: { source: Source; summary: AgileImportSummary };
   busy: boolean;
   into: string;
   onApply: (source: Source) => Promise<void>;
+  onAddPeople: (source: Source, userIds: string[]) => Promise<void>;
 }) {
   const { t } = useTranslation();
+  const { can_add: canAdd, unknown } = summary.people;
   return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the plain tag cannot hold or look like this
     <div role="status" className="flex flex-col gap-3 p-4 text-13">
@@ -254,6 +314,38 @@ function Preview({
           states: summary.states,
         })}
       </p>
+      {canAdd.length > 0 && (
+        <div className="flex flex-col items-start gap-2 rounded-md bg-layer-1 p-3">
+          <p className="text-primary">
+            {count(canAdd.length, "person", "people")} in this file {canAdd.length === 1 ? "is" : "are"} not in {into}{" "}
+            yet, so their work would come in with nobody assigned:{" "}
+            {canAdd.map((person) => `${person.name} (${person.items})`).join(", ")}.
+          </p>
+          <Button
+            variant="secondary"
+            size="lg"
+            disabled={busy}
+            onClick={() =>
+              void onAddPeople(
+                source,
+                canAdd.map((person) => person.user_id)
+              )
+            }
+          >
+            Add {canAdd.length === 1 ? "them" : `these ${canAdd.length} people`} to {into}
+          </Button>
+        </div>
+      )}
+      {unknown.people > 0 && (
+        <p className="text-secondary">
+          {count(unknown.people, "person", "people")} in this file cannot be assigned work here, so{" "}
+          {count(unknown.items, "work item comes", "work items come")} in with nobody assigned. To keep who did what,{" "}
+          <Link to={`/${workspaceSlug}/settings/members/`} className="text-primary underline underline-offset-4">
+            invite them as members
+          </Link>{" "}
+          and look at the file again once they have joined.
+        </p>
+      )}
       {summary.warnings.length > 0 && (
         <ul className="list-disc space-y-1 pl-4 text-secondary">
           {[...new Set(summary.warnings)].map((warning) => (

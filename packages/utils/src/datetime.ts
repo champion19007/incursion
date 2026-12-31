@@ -5,7 +5,6 @@
  */
 
 import { differenceInDays, format, formatDistanceToNow, isValid, parseISO } from "date-fns";
-import { isNumber } from "lodash-es";
 
 // Format Date Helpers
 /**
@@ -236,10 +235,8 @@ export const getWeekNumberOfDate = (date: Date): number => {
 };
 
 /**
- * This method returns a date from string of type yyyy-mm-dd
- * This method is recommended to use instead of new Date() as this does not introduce any timezone offsets
- * @param date
- * @returns date or undefined
+ * The day a date string names, at midnight here. A plain yyyy-mm-dd is that day everywhere;
+ * a full time (2026-12-31T23:30:00Z) is the day it was on this person's clock.
  */
 export const getDate = (date: string | Date | undefined | null): Date | undefined => {
   try {
@@ -247,13 +244,15 @@ export const getDate = (date: string | Date | undefined | null): Date | undefine
 
     if (typeof date !== "string") return date;
 
-    const [yearString, monthString, dayString] = date.substring(0, 10).split("-");
-    const year = parseInt(yearString);
-    const month = parseInt(monthString);
-    const day = parseInt(dayString);
-    if (!isNumber(year) || !isNumber(month) || !isNumber(day)) return;
+    if (date.length > 10) {
+      const time = new Date(date);
+      if (Number.isNaN(time.getTime())) return;
+      return new Date(time.getFullYear(), time.getMonth(), time.getDate());
+    }
 
-    return new Date(year, month - 1, day);
+    const [year, month, day] = date.split("-").map((part) => parseInt(part));
+    const named = new Date(year, month - 1, day);
+    return Number.isNaN(named.getTime()) ? undefined : named;
   } catch (_e) {
     return undefined;
   }

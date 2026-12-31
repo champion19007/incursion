@@ -4,6 +4,7 @@
 // Commits operations inside a workspace Durable Object: validate, check permissions, apply, number
 // (seq) and log, all in one transaction, then report who may see each committed operation.
 
+import { AUTOMATION_ACTOR } from "@plane/edge-sync";
 import {
   applyCommitted,
   audienceOf,
@@ -16,7 +17,7 @@ import {
   type TSqlLike,
 } from "./model";
 import type { TCommittedOp, TEntity, TOperation, TOpType } from "./types";
-import { activityRows } from "./activity";
+import { activityRows, leavingRows } from "./activity";
 import { notificationRows } from "./notifications";
 import { runAutomations, runScheduledAutomations, type TAutomationContext, type TCommitAction } from "./automation";
 import { InvalidField } from "./validate";
@@ -102,6 +103,10 @@ export class SyncEngine {
 
     const logged: TLogRow[] = [];
     const rowBefore = op.type === "create" ? undefined : rowOf(this.sql, op.entity, op.entityId);
+    const leaving =
+      op.entity === "project_member" && op.type === "delete"
+        ? leavingRows(this.sql, actorId, rowBefore, Math.floor(nowMs / 1000))
+        : [];
     try {
       this.storage.transactionSync(() => {
         logged.push(
@@ -160,14 +165,10 @@ export class SyncEngine {
             )
           );
         }
-        for (const activity of activityRows(
-          this.sql,
-          actorId,
-          op,
-          prepared.fields,
-          rowBefore,
-          Math.floor(nowMs / 1000)
-        )) {
+        for (const activity of [
+          ...activityRows(this.sql, actorId, op, prepared.fields, rowBefore, Math.floor(nowMs / 1000)),
+          ...leaving,
+        ]) {
           logged.push(
             this.logAndApply(
               actorId,
@@ -239,7 +240,10 @@ export class SyncEngine {
     return ops;
   }
 
-  /** Commits an automation's action as the rule's creator, collecting what was committed in `ops`. */
+  /**
+   * Commits an automation's action with the rights of the rule's creator, collecting what was
+   * committed in `ops`. The history names the automation, not that person.
+   */
   private automationCommitter(ops: TCommitted[]): TCommitAction {
     return (ruleActorId, action, next) => {
       if (action.entity === "notification") {
@@ -262,7 +266,8 @@ export class SyncEngine {
       const result = this.commit(
         ruleActorId,
         { ...action, id: crypto.randomUUID(), clientId: SERVER_CLIENT_ID, ts: Date.now() },
-        next
+        next,
+        AUTOMATION_ACTOR
       );
       if (result.kind === "committed") {
         ops.push(...result.ops);

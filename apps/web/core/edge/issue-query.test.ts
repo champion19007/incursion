@@ -71,6 +71,9 @@ describe("work-item list query", () => {
 
   it("can leave sub-items out", () => {
     expect(new Set(names(queryWorkItems(items, { sub_issue: "false" }).results))).toEqual(new Set(["i1", "i2"]));
+    // Its parent is not in this list, so the sub-item shows.
+    const high = { sub_issue: "false", filters: JSON.stringify({ priority__in: "high" }) };
+    expect(names(queryWorkItems(items, high).results)).toEqual(["i3"]);
   });
 
   it("groups, putting an item in every group it belongs to and empty values under None", () => {

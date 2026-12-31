@@ -39,6 +39,7 @@ export const CalendarIssueBlock = observer(
     const { issue, quickActions, isDragging = false, isEpic = false } = props;
     // states
     const [isMenuActive, setIsMenuActive] = useState(false);
+    const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     // refs
     const blockRef = useRef(null);
     const menuActionRef = useRef<HTMLDivElement | null>(null);
@@ -94,7 +95,8 @@ export const CalendarIssueBlock = observer(
     });
 
     return (
-      <Popover delay={100} openOnHover>
+      // Left open, the preview keeps the page from receiving the pointer, so a dragged card could not be dropped.
+      <Popover delay={100} openOnHover open={isPreviewOpen && !isDragging} onOpenChange={setIsPreviewOpen}>
         <Popover.Button
           className="w-full"
           render={

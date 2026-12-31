@@ -55,7 +55,9 @@ export type AgileItem = AgileProperties & {
   state_color: string;
   assignees: AgileOption[];
   labels: (AgileOption & { color: string })[];
+  /** What its estimation roles add up to, else the estimate chosen on the work item. */
   total_role_points: string | null;
+  estimate_point: string | null;
   linked_items: number;
   completed_linked_items: number;
   cycles: AgileOption[];
@@ -112,7 +114,18 @@ export type AgileTotals = {
   unestimated: number;
   iocaine: number;
 };
-export type AgileImportSummary = { items: number; sprints: number; pages: number; states: number; warnings: string[] };
+export type AgileImportSummary = {
+  items: number;
+  sprints: number;
+  pages: number;
+  states: number;
+  warnings: string[];
+  /** Whose work comes in with nobody assigned: members who only need adding, and people not here at all. */
+  people: {
+    can_add: { user_id: string; name: string; items: number }[];
+    unknown: { people: number; items: number };
+  };
+};
 export type AgileConnection = {
   id: string;
   provider: string;

@@ -121,6 +121,7 @@ type TItem = {
   description_html: string;
   state_key: string | null;
   parent_key?: string | null;
+  epic_keys?: string[];
   cycle_key?: string | null;
   priority?: string;
   target_date?: string | null;
@@ -154,8 +155,20 @@ const pack = (
   warnings: string[]
 ) => {
   if (items.length > MAX_ITEMS) throw new Error(`At most ${MAX_ITEMS} work items can be imported at once.`);
-  // Tasks may hang only off an item that is in the file and itself top level.
   const byKey = new Map(items.map((item) => [item.key, item]));
+  // Only tasks have a parent here. A story or bug under an epic is linked to the epic instead.
+  let unlinked = 0;
+  for (const item of items) {
+    if (item.kind === "task" || !item.parent_key) continue;
+    if (item.kind !== "epic" && byKey.get(item.parent_key)?.kind === "epic") item.epic_keys = [item.parent_key];
+    else unlinked += 1;
+    item.parent_key = null;
+  }
+  if (unlinked > 0)
+    warnings.push(
+      `${unlinked} work items lose the link to their parent: only sub-tasks and work under an epic keep it.`
+    );
+  // Tasks may hang only off an item that is in the file and itself top level.
   for (const item of items) {
     const parent = item.parent_key ? byKey.get(item.parent_key) : undefined;
     if (item.parent_key && (!parent || parent.parent_key)) {
@@ -234,7 +247,7 @@ export const jiraPack = (rows: Record<string, string[]>[]) => {
     const key = first(row, "Issue key", "Issue id");
     const sprint = all(row, "Sprint").at(-1);
     if (sprint) sprints.set(sprint, { key: `sprint:${sprint}`, name: sprint, start_date: null, end_date: null });
-    const parent = first(row, "Parent id", "Parent");
+    const parent = first(row, "Parent id", "Parent key", "Parent", "Custom field (Epic Link)");
     const assignee = first(row, "Assignee");
     return {
       key: `jira:${key}`,

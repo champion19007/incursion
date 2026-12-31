@@ -501,6 +501,64 @@ describe("sync client", () => {
     }
   });
 
+  it("saves edits made together once, and their answers once", async () => {
+    const db = await memoryDb();
+    let saves = 0;
+    const t = await setup({
+      exec: (query, ...bindings) => {
+        if (query === "COMMIT") saves += 1;
+        return db.exec(query, ...bindings);
+      },
+    });
+    const socket = await goLive(t);
+    await seed(t, socket);
+    saves = 0;
+    const ids = ["item-000000-0101", "item-000000-0102", "item-000000-0103"];
+    const ops = t.client.mutateAll(
+      ids.map((id) => ({
+        entity: "work_item" as const,
+        type: "create" as const,
+        entityId: id,
+        fields: { project_id: PROJECT, name: id },
+      }))
+    );
+    expect(saves).toBe(1);
+    expect(socket.sent.filter((m) => m.type === "ops")).toHaveLength(1);
+    ops.forEach((op, i) =>
+      socket.receive({
+        type: "ack",
+        opId: op.id,
+        ops: [
+          committed(
+            "work_item",
+            "create",
+            ids[i]!,
+            workItemFields(PROJECT, STATE, { name: ids[i], sequence_id: i + 5 })
+          ),
+        ],
+      })
+    );
+    await t.client.whenIdle();
+    expect(saves).toBe(2);
+    expect(t.client.pending).toEqual([]);
+    expect(items(t).map((row) => [row.id, row.sequence_id])).toEqual(ids.map((id, i) => [id, i + 5]));
+    t.client.stop();
+  });
+
+  it("connects again and resends when the server falls silent", async () => {
+    vi.useFakeTimers();
+    const t = await setup();
+    await goLive(t);
+    const op = t.client.mutate("project", "create", "project-0000-0009", { name: "Quiet", identifier: "QUI" });
+    vi.advanceTimersByTime(15_000);
+    expect(t.client.connectionStatus).toBe("offline");
+    vi.advanceTimersByTime(1000);
+    const again = await goLive(t);
+    expect(t.sockets).toHaveLength(2);
+    expect(again.sentOps().map((o) => o.id)).toEqual([op.id]);
+    t.client.stop();
+  });
+
   it("reconnects with exponential backoff after the connection drops", async () => {
     vi.useFakeTimers();
     const t = await setup();

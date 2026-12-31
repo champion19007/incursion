@@ -31,6 +31,9 @@ export type TSocketLike = {
 
 export type TSyncStatus = "offline" | "connecting" | "catching_up" | "live";
 
+/** One change to make: fields are in API form (arrays for id lists, booleans for flags). */
+export type TEdit = { entity: TEntity; type: TOpType; entityId: string; fields?: Record<string, unknown> };
+
 export type TRejection = { op: TOperation; status: number; code: string; field?: string };
 
 export type TSyncClientOptions = {
@@ -55,9 +58,14 @@ export type TSyncClientOptions = {
   /** Reconnect backoff bounds in ms. */
   backoff?: { minMs: number; maxMs: number };
   heartbeatMs?: number;
+  /** How long the server may stay silent after an edit or a ping before the connection counts as lost. */
+  answerMs?: number;
 };
 
 type TServerMessage = { type: string } & Record<string, unknown>;
+
+/** Messages that carry committed edits. Several in a row are applied together. */
+const carriesEdits = (message: TServerMessage) => message.type === "ops" || message.type === "ack";
 
 const ALL_ENTITIES = new Set<TEntity>(ENTITIES);
 
@@ -88,6 +96,9 @@ export class SyncClient {
   private attempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private heartbeat: ReturnType<typeof setInterval> | null = null;
+  private answerTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Messages received and not yet applied. */
+  private readonly inbox: TServerMessage[] = [];
   /** Serialises message handling, including async snapshot loads. */
   private queue: Promise<void> = Promise.resolve();
   /** Column names per table, read once. */
@@ -131,17 +142,23 @@ export class SyncClient {
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     this.reconnectTimer = null;
     this.stopHeartbeat();
+    this.answered();
     this.socket?.close(1000, "stopped");
     this.socket = null;
     this.setStatus("offline");
   }
 
-  /**
-   * Makes an edit: visible locally at once, queued until the server confirms it, sent now if online.
-   * Fields are in API form (arrays for id lists, booleans for flags).
-   */
+  /** Makes one edit. See mutateAll. */
   mutate(entity: TEntity, type: TOpType, entityId: string, fields: Record<string, unknown> = {}): TOperation {
-    const op: TOperation = {
+    return this.mutateAll([{ entity, type, entityId, fields }])[0]!;
+  }
+
+  /**
+   * Makes edits: visible locally at once, queued until the server confirms them, sent now if online.
+   * They are saved to disk once, together: a save takes about 100 ms, however little it holds.
+   */
+  mutateAll(edits: TEdit[]): TOperation[] {
+    const ops = edits.map(({ entity, type, entityId, fields = {} }): TOperation => ({
       id: this.newId(),
       clientId: this.options.clientId,
       type,
@@ -149,14 +166,16 @@ export class SyncClient {
       entityId,
       fields,
       ts: this.now(),
-    };
+    }));
     this.transaction(() => {
-      this.sql.exec("INSERT INTO pending_ops (op_id, op) VALUES (?, ?)", op.id, JSON.stringify(op));
-      this.applyLocal(op);
+      for (const op of ops) {
+        this.sql.exec("INSERT INTO pending_ops (op_id, op) VALUES (?, ?)", op.id, JSON.stringify(op));
+        this.applyLocal(op);
+      }
     });
-    this.changed(new Set([entity]));
-    if (this.status === "live") this.sendOps([op]);
-    return op;
+    this.changed(new Set(ops.map((op) => op.entity)));
+    if (this.status === "live") this.sendOps(ops);
+    return ops;
   }
 
   /** Resolves once every server message received so far has been applied. */
@@ -187,26 +206,47 @@ export class SyncClient {
       this.startHeartbeat(socket);
     });
     socket.addEventListener("message", (event) => {
+      this.answered();
       let message: TServerMessage;
       try {
         message = JSON.parse(String(event.data)) as TServerMessage;
       } catch {
         return;
       }
+      this.inbox.push(message);
       this.queue = this.queue
-        .then(() => this.handle(message))
+        .then(() => this.handleNext())
         .catch((error: unknown) => console.error("sync: message failed", error));
     });
-    socket.addEventListener("close", () => {
-      if (this.socket !== socket) return;
-      this.socket = null;
-      this.stopHeartbeat();
-      this.setStatus("offline");
-      if (!this.stopped) this.scheduleReconnect();
-    });
+    socket.addEventListener("close", () => this.disconnected(socket));
     socket.addEventListener("error", () => {
       // A close event follows; reconnection is handled there.
     });
+  }
+
+  private disconnected(socket: TSocketLike) {
+    if (this.socket !== socket) return;
+    this.socket = null;
+    this.stopHeartbeat();
+    this.answered();
+    this.setStatus("offline");
+    if (!this.stopped) this.scheduleReconnect();
+  }
+
+  /**
+   * A connection can die without a close event (a network change, a sleeping laptop). Something was
+   * sent, so an answer is due; without one, connect again, which sends the unconfirmed edits again.
+   */
+  private expectAnswer(socket: TSocketLike) {
+    this.answerTimer ??= setTimeout(() => {
+      this.disconnected(socket);
+      socket.close();
+    }, this.options.answerMs ?? 15_000);
+  }
+
+  private answered() {
+    if (this.answerTimer) clearTimeout(this.answerTimer);
+    this.answerTimer = null;
   }
 
   private scheduleReconnect() {
@@ -222,7 +262,10 @@ export class SyncClient {
   private startHeartbeat(socket: TSocketLike) {
     this.stopHeartbeat();
     // Answered by the runtime without waking the Durable Object; keeps proxies from idling us out.
-    this.heartbeat = setInterval(() => socket.send('{"type":"ping"}'), this.options.heartbeatMs ?? 30_000);
+    this.heartbeat = setInterval(() => {
+      socket.send('{"type":"ping"}');
+      this.expectAnswer(socket);
+    }, this.options.heartbeatMs ?? 30_000);
   }
 
   private stopHeartbeat() {
@@ -237,6 +280,30 @@ export class SyncClient {
   }
 
   // Server messages
+
+  private async handleNext() {
+    const next = this.inbox[0];
+    // Already applied, together with an earlier message.
+    if (!next) return;
+    if (!carriesEdits(next)) return this.handle(this.inbox.shift()!);
+    // The answers to edits sent together arrive together: let the rest come in, and save them once.
+    if (this.pending.length > 1) await new Promise((resolve) => setTimeout(resolve));
+    const other = this.inbox.findIndex((message) => !carriesEdits(message));
+    const together = this.inbox.splice(0, other === -1 ? this.inbox.length : other);
+    try {
+      this.applyServerOps(together);
+    } catch (error) {
+      if (together.length === 1) throw error;
+      // One of them does not fit this copy; the others still must.
+      for (const message of together) {
+        try {
+          this.applyServerOps([message]);
+        } catch (failure) {
+          console.error("sync: message failed", failure);
+        }
+      }
+    }
+  }
 
   private async handle(message: TServerMessage) {
     switch (message.type) {
@@ -257,14 +324,6 @@ export class SyncClient {
         this.setLastSeq(Math.max(this.lastSeq, Number(message.seq)));
         this.goLive();
         return;
-      case "ops":
-        this.applyServerOps(message.ops as TCommittedOp[]);
-        return;
-      case "ack": {
-        const confirmed = this.removePending(String(message.opId));
-        this.applyServerOps(message.ops as TCommittedOp[], confirmed);
-        return;
-      }
       case "reject": {
         const removed = this.transaction(() => {
           const ops = this.removePendingAndDependents(String(message.opId));
@@ -298,12 +357,14 @@ export class SyncClient {
     this.attempt = 0;
     this.setStatus("live");
     // Everything not yet confirmed is (re)sent. The server ignores operations it already applied.
-    const pending = this.pending;
-    for (let i = 0; i < pending.length; i += MAX_OPS_PER_BATCH) this.sendOps(pending.slice(i, i + MAX_OPS_PER_BATCH));
+    this.sendOps(this.pending);
   }
 
   private sendOps(ops: TOperation[]) {
-    if (ops.length > 0) this.socket?.send(JSON.stringify({ type: "ops", ops }));
+    if (ops.length === 0 || !this.socket) return;
+    for (let i = 0; i < ops.length; i += MAX_OPS_PER_BATCH)
+      this.socket.send(JSON.stringify({ type: "ops", ops: ops.slice(i, i + MAX_OPS_PER_BATCH) }));
+    this.expectAnswer(this.socket);
   }
 
   /** The server offers a snapshot once per connection, so after a failure only a new one gets it. */
@@ -365,18 +426,21 @@ export class SyncClient {
     return columns;
   }
 
-  /** `confirmed` is given for an ack: the edit it confirms, or null if that was no longer pending. */
-  private applyServerOps(ops: TCommittedOp[], confirmed?: TOperation | null) {
-    const isAck = confirmed !== undefined;
+  /** Applies "ops" and "ack" messages, in order, in one save. An ack also confirms one of our own edits. */
+  private applyServerOps(messages: TServerMessage[]) {
+    const acks = messages.filter((message) => message.type === "ack");
+    const isAck = acks.length > 0;
     const known = new Set<string>(ENTITIES);
-    const fresh = ops.filter((op) => op.seq > this.lastSeq);
+    const lastSeq = this.lastSeq;
+    const fresh = messages.flatMap((message) => message.ops as TCommittedOp[]).filter((op) => op.seq > lastSeq);
     // The ops were parsed from this message; trimming their fields in place is safe.
     for (const op of fresh) if (known.has(op.entity)) op.fields = this.knownFields(op.entity, op.fields);
     if (fresh.length === 0 && !isAck) return;
     const stored = fresh.filter((op) => known.has(op.entity));
     this.transaction(() => {
       // Edits the view shows that the confirmed copy did not have when they were made.
-      const shown = confirmed ? [confirmed, ...this.pending] : this.pending;
+      const confirmed = acks.flatMap((ack) => this.removePending(String(ack.opId)) ?? []);
+      const shown = [...confirmed, ...this.pending];
       const oneRowEach = [...stored, ...shown].every(changesOneRow);
       if (oneRowEach) for (const op of shown) this.dropUnconfirmedRow(op);
       for (const op of stored) applyCommitted(this.sql, op, "s_");

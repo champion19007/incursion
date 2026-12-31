@@ -63,6 +63,21 @@ describe("work item activity", () => {
     expect(await feed(p, itemId)).toHaveLength(9);
   });
 
+  it("says who lost a work item when its assignee leaves the project", async () => {
+    const p = await setupProject();
+    const { itemId } = await p.createItem(p.member, { name: "Handover", assignee_ids: [p.member2.id] });
+    const [membership] = await p.sql(
+      "SELECT id FROM project_members WHERE project_id = ? AND user_id = ?",
+      p.projectId,
+      p.member2.id
+    );
+    expectCommitted(await p.run(p.member, op("project_member", "delete", String(membership!.id))));
+    expect(await feed(p, itemId)).toEqual([
+      ["created", null, "", ""],
+      ["updated", "assignees", "member2", ""],
+    ]);
+  });
+
   it("records a relation on both work items, each from its own side", async () => {
     const p = await setupProject();
     const { itemId: a } = await p.createItem(p.member);

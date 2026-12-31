@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { SyncClient, TEntity, TOperation, TOpType, TRejection, TRow, TSyncStatus } from "@plane/edge-sync";
+import type { SyncClient, TEdit, TEntity, TOperation, TOpType, TRejection, TRow, TSyncStatus } from "@plane/edge-sync";
 import { rebuildSearchIndex, searchIndex, type TSearchHit, type TSearchKind } from "./search-index";
 
 /** Events from a workspace's local copy. */
@@ -27,6 +27,8 @@ export interface ILocalCopy {
   ready(): Promise<void>;
   query(sql: string, bindings?: unknown[]): Promise<TRow[]>;
   mutate(entity: TEntity, type: TOpType, entityId: string, fields?: Record<string, unknown>): Promise<TOperation>;
+  /** Makes many edits in one save, which is far faster than one by one. */
+  mutateAll(edits: TEdit[]): Promise<TOperation[]>;
   /** Waits up to `timeoutMs` for the server to accept or refuse an edit. */
   outcome(opId: string, timeoutMs: number): Promise<TOutcome>;
   status(): Promise<TSyncStatus>;
@@ -89,6 +91,10 @@ export class LocalCopy implements ILocalCopy {
 
   mutate(entity: TEntity, type: TOpType, entityId: string, fields: Record<string, unknown> = {}) {
     return Promise.resolve(this.requireClient().mutate(entity, type, entityId, fields));
+  }
+
+  mutateAll(edits: TEdit[]) {
+    return Promise.resolve(this.requireClient().mutateAll(edits));
   }
 
   outcome(opId: string, timeoutMs: number): Promise<TOutcome> {

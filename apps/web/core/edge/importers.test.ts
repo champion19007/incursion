@@ -54,6 +54,26 @@ describe("reading other tools' exports", () => {
     ]);
   });
 
+  it("links a Jira story or bug to the epic it is under, and keeps only tasks as children", () => {
+    const pack = csvPack(
+      [
+        "Summary,Issue key,Issue id,Parent id,Issue Type,Status",
+        "Billing,SHOP-1,1,,Epic,To Do",
+        "Pay by card,SHOP-2,2,1,Story,To Do",
+        "Card refused,SHOP-3,3,1,Bug,To Do",
+        "Write the form,SHOP-4,4,2,Sub-task,To Do",
+        "Odd one,SHOP-5,5,2,Story,To Do",
+      ].join("\n")
+    )!;
+    expect(pack.items.map((item) => [item.kind, item.parent_key, item.epic_keys])).toEqual([
+      ["epic", null, undefined],
+      ["story", null, ["jira:SHOP-1"]],
+      ["issue", null, ["jira:SHOP-1"]],
+      ["task", "jira:SHOP-2", undefined],
+      ["story", null, undefined],
+    ]);
+  });
+
   it("reads Asana and Pivotal CSVs by their headers, and nothing else", () => {
     const asana = csvPack(
       'Task ID,Name,Section/Column,Completed At,Assignee Email,Due Date,Tags,Notes,Parent task\n1,Launch,Doing,,ann@example.com,2026-12-02,"a, b",,\n2,Done one,Doing,2026-11-01,,,,,'
@@ -137,13 +157,23 @@ describe("reading other tools' exports", () => {
     const path = `/api/workspaces/acme/projects/${String((project as { id: string }).id)}/agile/portability`;
     const upload = (apply: boolean) => {
       const form = new FormData();
-      form.set("file", new Blob(["Summary,Issue key,Issue Type,Status\nFirst,SHOP-1,Story,To Do\n"]));
+      form.set(
+        "file",
+        new Blob(["Summary,Issue key,Issue Type,Status,Assignee\nFirst,SHOP-1,Story,To Do,gone@example.com\n"])
+      );
       form.set("apply", String(apply));
       return handleEdgeRequest({ method: "POST", path, params: {}, body: form }, context);
     };
     const [, preview] = await upload(false);
-    expect(preview).toMatchObject({ preview: true, items: 1, states: 1 });
+    expect(preview).toMatchObject({
+      preview: true,
+      items: 1,
+      states: 1,
+      people: { can_add: [], unknown: { people: 1, items: 1 } },
+    });
     const [status] = await upload(true);
     expect(status).toBe(201);
+    // Nothing is left to add, so a second time is refused rather than doubled.
+    expect(await upload(true)).toMatchObject([400, { detail: expect.stringContaining("already been imported") }]);
   });
 });

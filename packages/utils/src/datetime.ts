@@ -5,7 +5,6 @@
  */
 
 import { differenceInDays, format, formatDistanceToNow, isValid, parseISO } from "date-fns";
-import { isNumber } from "lodash-es";
 
 // Format Date Helpers
 /**
@@ -251,13 +250,9 @@ export const getDate = (date: string | Date | undefined | null): Date | undefine
       return new Date(time.getFullYear(), time.getMonth(), time.getDate());
     }
 
-    const [yearString, monthString, dayString] = date.substring(0, 10).split("-");
-    const year = parseInt(yearString);
-    const month = parseInt(monthString);
-    const day = parseInt(dayString);
-    if (!isNumber(year) || !isNumber(month) || !isNumber(day)) return;
-
-    return new Date(year, month - 1, day);
+    const [year, month, day] = date.split("-").map((part) => parseInt(part));
+    const named = new Date(year, month - 1, day);
+    return Number.isNaN(named.getTime()) ? undefined : named;
   } catch (_e) {
     return undefined;
   }

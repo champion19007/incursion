@@ -213,7 +213,7 @@ export const OAUTH_TOKEN_SECONDS = 60 * 60;
 export const OAUTH_IDLE_SECONDS = 90 * 24 * 60 * 60;
 /** The refresh token before the current one is accepted this long; after that it means a stolen copy. */
 const OAUTH_REFRESH_OVERLAP_SECONDS = 60;
-/** Each workspace is its own Durable Object, and the free plan's storage is shared by all of them. */
+/** On Cloudflare each workspace is a Durable Object, and they all share the account's free storage. */
 export const MAX_OWNED_WORKSPACES = 10;
 /** Accounts made with the provisioning key, per hour: bounds what a leaked key could do. */
 export const PROVISION_HOURLY_LIMIT = 500;
@@ -1687,16 +1687,22 @@ export class AuthDO extends DurableObject<Env> {
     return row ? toUser(row) : null;
   }
 
+  /** Whether someone owns as many workspaces as allowed. A self-hosted server has no limit. */
+  private ownsTooMany(userId: string): boolean {
+    if (this.env.SELF_HOSTED === "1") return false;
+    const owned = this.sql
+      .exec<{ n: number }>("SELECT count(*) AS n FROM workspaces WHERE owner_id = ?", userId)
+      .one().n;
+    return owned >= MAX_OWNED_WORKSPACES;
+  }
+
   /** Reserves a workspace slug. The caller then initialises the workspace Durable Object. */
   async registerWorkspace(input: { slug: string; name: string; ownerId: string }): Promise<TResult<TWorkspaceRef>> {
     if (!this.userById(input.ownerId)) return fail(401, "unauthenticated");
     if (this.sql.exec("SELECT 1 FROM workspaces WHERE slug = ?", input.slug).toArray().length) {
       return fail(409, "slug_taken");
     }
-    const owned = this.sql
-      .exec<{ n: number }>("SELECT count(*) AS n FROM workspaces WHERE owner_id = ?", input.ownerId)
-      .one().n;
-    if (owned >= MAX_OWNED_WORKSPACES) return fail(403, "too_many_workspaces");
+    if (this.ownsTooMany(input.ownerId)) return fail(403, "too_many_workspaces");
     const workspace: TWorkspaceRef = { id: crypto.randomUUID(), slug: input.slug, name: input.name };
     this.sql.exec(
       "INSERT INTO workspaces (id, slug, name, owner_id, created_at) VALUES (?, ?, ?, ?, ?)",
@@ -2342,10 +2348,7 @@ export class AuthDO extends DurableObject<Env> {
       )
       .toArray()[0];
     if (member?.role !== 20) return fail(403, "new_owner_must_be_admin");
-    const owned = this.sql
-      .exec<{ n: number }>("SELECT count(*) AS n FROM workspaces WHERE owner_id = ?", actorId)
-      .one().n;
-    if (owned >= MAX_OWNED_WORKSPACES) return fail(400, "too_many_workspaces");
+    if (this.ownsTooMany(actorId)) return fail(400, "too_many_workspaces");
     const workspace = this.sql
       .exec<{ slug: string }>("SELECT slug FROM workspaces WHERE id = ?", row.workspace_id)
       .toArray()[0];

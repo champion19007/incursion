@@ -25,14 +25,38 @@ try {
   process.exit(2);
 }
 
+let alice;
+let bob;
 const failures = [];
+/** What went wrong in the browsers since the step began: failed requests, and errors in the console. */
+let problems = [];
+const watch = (name, page) => {
+  const note = (text) => problems.push(`${name}: ${text.slice(0, 300)}`);
+  page.on("response", (response) => {
+    if (response.status() >= 400) note(`${response.status()} ${response.request().method()} ${response.url()}`);
+  });
+  page.on("requestfailed", (request) => note(`${request.failure()?.errorText} ${request.url()}`));
+  page.on("pageerror", (error) => note(error.message));
+  page.on("console", (message) => message.type() === "error" && note(message.text()));
+};
+/** What a person would see on the page, on one line. */
+const seen = async ({ page }) => {
+  const text = await page.innerText("body", { timeout: 5_000 }).catch((error) => error.message);
+  return `${page.url()} ${text.replace(/\s+/g, " ").slice(0, 700)}`;
+};
+
 const check = async (name, fn) => {
+  problems = [];
   try {
     await fn();
     console.log(`ok    ${name}`);
   } catch (error) {
     failures.push(name);
-    console.log(`FAIL  ${name}: ${String(error.message).split("\n")[0]}`);
+    // The first lines say which wait ran out.
+    console.log(`FAIL  ${name}: ${String(error.message).split("\n").slice(0, 4).join(" ")}`);
+    if (alice) console.log(`      alice sees: ${await seen(alice)}`);
+    if (bob) console.log(`      bob sees: ${await seen(bob)}`);
+    for (const problem of new Set(problems.slice(0, 15))) console.log(`      ${problem}`);
   }
 };
 
@@ -41,6 +65,7 @@ const browser = await chromium.launch();
 const signUp = async (name) => {
   const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
   const page = await context.newPage();
+  watch(name, page);
   const email = `${name}-${run}@example.com`;
   await page.goto(`${base}/sign-up`);
   await page.fill("input[name=email]", email);
@@ -63,8 +88,6 @@ const openLive = async (page, url) => {
   await Promise.all([connected(), page.goto(url)]);
 };
 
-let alice;
-let bob;
 let projectUrl = "";
 
 await check("a new browser can reach the sign-in form", async () => {
@@ -235,6 +258,33 @@ await check("alice records today's progress in the agile reports", async () => {
   await alice.page.getByText(empty).waitFor({ timeout: 15_000 });
   await alice.page.getByRole("button", { name: "Record today's progress" }).click();
   await alice.page.getByText(empty).waitFor({ state: "detached", timeout: 10_000 });
+});
+
+await check("an empty doc stays open when its connection drops, and connects again by itself", async () => {
+  const page = await alice.page.context().newPage();
+  const sockets = new Set();
+  let cut = false;
+  await page.routeWebSocket(/\/collaboration/, (socket) => {
+    if (cut) return void socket.close({ code: 1012 });
+    socket.connectToServer();
+    sockets.add(socket);
+  });
+  await page.goto(`${base}/${slug}/docs`);
+  await page.getByText("Blank doc", { exact: true }).click();
+  await page.waitForURL(/\/pages\//, { timeout: 15_000 });
+  const lost = page.getByText("Connection lost");
+  await page.getByText("Syncing...").waitFor({ timeout: 15_000 });
+  await page.getByText("Syncing...").waitFor({ state: "detached", timeout: 15_000 });
+  cut = true;
+  await Promise.all([...sockets].map((socket) => socket.close({ code: 1012 })));
+  await lost.waitFor({ timeout: 30_000 });
+  await page.locator(".ProseMirror").last().click({ timeout: 5_000 });
+  await page.keyboard.type("Typed while cut off");
+  cut = false;
+  // It tries again at least every 30 seconds.
+  await lost.waitFor({ state: "detached", timeout: 40_000 });
+  await page.getByText("Typed while cut off").waitFor({ timeout: 5_000 });
+  await page.close();
 });
 
 await check("alice gives bob a view-only role", async () => {

@@ -58,7 +58,8 @@ export const staticAssets = (disk: Fetcher): Fetcher => {
     if (request.method !== "GET" && request.method !== "HEAD")
       return new Response("method not allowed", { status: 405 });
     const path = decodeURIComponent(new URL(request.url).pathname);
-    const hidden = path.includes("..") || path.split("/").some((part) => part.startsWith("_") || part.startsWith("."));
+    // Only _headers is private at the top. Deeper down, the build names some scripts "_...".
+    const hidden = path.includes("..") || path.startsWith("/_") || path.includes("/.");
 
     let served = path;
     let file = hidden || path.endsWith("/") ? null : await read(path, method);

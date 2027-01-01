@@ -37,6 +37,11 @@ step "start"
 # The proxy may need a moment after its container starts; until then Docker resets the connection.
 [ "$(curl -sS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null -w '%{http_code}' "$ORIGIN/api/health")" = 200 ] || fail "health through the proxy"
 grep -qi '<html' <<<"$(curl -fsS "$ORIGIN/")" || fail "web app not served"
+# A build file the server does not find comes back as the app's HTML page, which breaks every page using it.
+assets=$(docker compose exec -T app ls /app/static/assets)
+types=$(sed "s#^#$ORIGIN/assets/#" <<<"$assets" | xargs -n 100 curl -sSI -w '%{content_type} %{url_effective}\n' | grep "$ORIGIN/assets/")
+[ "$(wc -l <<<"$types")" -eq "$(wc -l <<<"$assets")" ] || fail "not every build file was checked"
+if grep '^text/html' <<<"$types"; then fail "build files served as HTML"; fi
 
 step "sign-up rules"
 [ "$(post /api/auth/signup '{"email":"admin@example.com","password":"smoke-test-password-1","displayName":"Admin"}')" = 201 ] \

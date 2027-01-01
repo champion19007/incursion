@@ -69,7 +69,7 @@ export const PageRoot = observer(function PageRoot(props: TPageRootProps) {
     editor: { setEditorRef },
   } = page;
   // page fallback
-  const { isFetchingFallbackBinary } = usePageFallback({
+  const { hasLoadedFallback } = usePageFallback({
     editorRef,
     fetchPageDescription: handlers.fetchDescriptionBinary,
     page,
@@ -143,7 +143,7 @@ export const PageRoot = observer(function PageRoot(props: TPageRootProps) {
           storeType={storeType}
           webhookConnectionParams={webhookConnectionParams}
           workspaceSlug={workspaceSlug}
-          isFetchingFallbackBinary={isFetchingFallbackBinary}
+          hasLoadedFallback={hasLoadedFallback}
           onCollaborationStateChange={setCollaborationState}
         />
       </div>

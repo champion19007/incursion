@@ -1,8 +1,9 @@
 name: Self-host image
 
-# Builds the self-hosted image (apps/edge/selfhost/Dockerfile) and runs deploy/docker/smoke.sh
-# against it, then builds it for linux/amd64 and linux/arm64. On main and on version tags it also
-# publishes that as ghcr.io/<owner>/incursion: `latest` from main, `X.Y.Z` from tag vX.Y.Z.
+# Builds the self-hosted image (apps/edge/selfhost/Dockerfile), runs deploy/docker/smoke.sh and the
+# browser test (apps/edge/smoke/web-ui.mjs) against it, then builds it for linux/amd64 and
+# linux/arm64. On main and on version tags it also publishes that as ghcr.io/<owner>/incursion:
+# `latest` from main, `X.Y.Z` from tag vX.Y.Z.
 
 on:
   workflow_dispatch:
@@ -45,6 +46,16 @@ jobs:
         run: docker build -f apps/edge/selfhost/Dockerfile -t incursion:ci .
       - name: Smoke test the Docker kit
         run: deploy/docker/smoke.sh incursion:ci
+      - name: Two people use the app in a browser
+        run: |
+          docker run -d --name web-ui -p 8787:8080 -e APP_ORIGIN=http://localhost:8787 -e ALLOW_SIGNUP=1 \
+            -e INSTANCE_ADMIN_EMAILS=admin@example.com -e MAIL_MODE=console incursion:ci
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8787/api/health
+          npm install --global playwright@1.63.0
+          playwright install --with-deps chromium
+          NODE_PATH=$(npm root --global) node apps/edge/smoke/web-ui.mjs http://localhost:8787 \
+            || { docker logs --tail 60 web-ui; exit 1; }
+          docker rm --force web-ui
       # Upgrade from what people run: the newest release tag that has the self-host image
       # (older tags have none), or main until there is one.
       - name: Find the previous release

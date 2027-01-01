@@ -51,7 +51,7 @@ export function EmptyStateCompact({
                   {actions.map((action, index) => {
                     const { label, variant, ...rest } = action;
                     return (
-                      <Button key={index} variant={variant} size="base" {...rest}>
+                      <Button key={index} variant={variant} size="lg" {...rest}>
                         {label}
                       </Button>
                     );

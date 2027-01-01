@@ -41,6 +41,9 @@ serve() {
   exec workerd serve /app/workerd.capnp
 }
 
+# Keep the newest BACKUP_KEEP archives whose name starts with $1.
+keep_newest() { ls -1t "$BACKUPS/$1"-*.tar.gz | tail -n +"$((${BACKUP_KEEP:-7} + 1))" | xargs -r rm -f; }
+
 backup() {
   stamp=$(date -u +%Y%m%d-%H%M%S)
   work=$BACKUPS/.incursion-$stamp
@@ -61,13 +64,14 @@ backup() {
   mv "$BACKUPS/incursion-$stamp.tar.gz.partial" "$BACKUPS/incursion-$stamp.tar.gz"
   rm -rf "$work"
   trap - EXIT
-  # Keep the newest BACKUP_KEEP archives.
-  ls -1t "$BACKUPS"/incursion-*.tar.gz | tail -n +"$((${BACKUP_KEEP:-7} + 1))" | xargs -r rm -f
+  keep_newest incursion
   log "backup written: $BACKUPS/incursion-$stamp.tar.gz ($(du -h "$BACKUPS/incursion-$stamp.tar.gz" | cut -f1))"
 }
 
 backup_loop() {
   every=$((${BACKUP_EVERY_HOURS:-24} * 3600))
+  # A backup cut off by a crash or a power cut. None is running yet: this container just started.
+  rm -rf "$BACKUPS"/.incursion-* "$BACKUPS"/incursion-*.partial
   while :; do
     newest=$(ls -1t "$BACKUPS"/incursion-*.tar.gz 2>/dev/null | head -n 1)
     age=$every
@@ -95,6 +99,7 @@ restore() {
   find "$DATA" -mindepth 1 -delete
   tar -xzf "$file" -C "$DATA"
   log "restored $file"
+  keep_newest before-restore
 }
 
 command=${1:-serve}

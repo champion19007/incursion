@@ -237,7 +237,8 @@ Inside, each Durable Object class has a folder of SQLite files named by object i
 ```
 
 The newest `BACKUP_KEEP` (7) archives are kept. A failed backup is logged and tried again an
-hour later; `incursion doctor` warns when the newest archive is more than 36 hours old.
+hour later; `incursion doctor` warns when the newest archive is more than 36 hours old. What a
+crash or power cut leaves of a backup is deleted when the `backup` container starts again.
 
 ```sh
 incursion backup     # one archive now (Docker)
@@ -362,7 +363,8 @@ The name is looked up in `/opt/incursion/backups`; a path elsewhere is copied th
    `backups/before-restore-<YYYYMMDD-HHMMSS>.tar.gz`, empties `/data`, and unpacks the archive.
 4. It starts everything and waits up to 3 minutes for the app to be healthy.
 
-If the result is wrong, restore the `before-restore-…` archive the same way.
+If the result is wrong, restore the `before-restore-…` archive the same way. The newest
+`BACKUP_KEEP` (7) of these are kept too; copy one elsewhere to keep it for good.
 
 The same steps without the prompt, for scripts, run in `/opt/incursion`:
 

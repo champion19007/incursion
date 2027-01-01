@@ -1,0 +1,34 @@
+name: Self-host soak test
+
+# Leaves the self-hosted app idle for hours and fails if its disk use keeps growing
+# (deploy/docker/smoke.sh with SOAK_MINUTES). Start it by hand before a release. A pull request
+# that changes the test itself runs it for 12 minutes. It never publishes an image.
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: How long to leave it idle (GitHub stops a job after 6 hours)
+        type: number
+        default: 300
+  pull_request:
+    branches: [main]
+    paths:
+      - "deploy/docker/smoke.sh"
+      - ".github/workflows/selfhost-soak.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: docker build -f apps/edge/selfhost/Dockerfile -t incursion:ci .
+      - name: Leave it idle and watch the disk
+        env:
+          SOAK_MINUTES: ${{ inputs.minutes || 12 }}
+        run: deploy/docker/smoke.sh incursion:ci

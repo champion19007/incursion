@@ -187,6 +187,9 @@ incursion upgrade   # backs up first, and rolls back if the new version won't st
 incursion restore   # goes back to a backup you name
 ```
 
+There's no limit on people, projects or workspaces. Files can fill your disk, or you can set a limit for
+each workspace.
+
 ### Other ways to run it
 
 | Where                   | How                                                                                                                          |

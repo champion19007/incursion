@@ -95,9 +95,10 @@ set_image() {
 
 cmd_upgrade() {
   local version=${1:-} previous target current_id
+  local repo=${INCURSION_IMAGE_REPO:-ghcr.io/champion19007/incursion}
   previous=$(image)
   current_id=$(docker inspect -f '{{.Image}}' "$(compose ps -q app)" 2>/dev/null || true)
-  [ -z "$version" ] || set_image "${INCURSION_IMAGE_REPO:-ghcr.io/champion19007/incursion}:${version#v}"
+  [ -z "$version" ] || set_image "$repo:${version#v}"
   target=$(image)
   say "Backing up before the upgrade..."
   if ! cmd_backup; then
@@ -118,6 +119,8 @@ cmd_upgrade() {
   # Fails while the app is unhealthy (the proxy waits on it); health below decides.
   compose up -d || true
   if started; then
+    # Remove the versions no longer used; Docker refuses any that a container still needs.
+    docker images --format '{{.Repository}}:{{.Tag}}' "$repo" | grep -vxF "$target" | xargs -r docker image rm >/dev/null 2>&1 || true
     docker image prune -f >/dev/null
     return 0
   fi

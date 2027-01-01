@@ -107,6 +107,11 @@ export const Approval = observer(function Approval({
             </span>
           )}
         </div>
+        {call.name === "create_coding_task" && (
+          <p className="mt-1 text-13 text-secondary">
+            Opens a GitHub issue. Everyone who can see the repository can read it.
+          </p>
+        )}
         <dl className="mt-2 grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-13">
           {fields.map(([name, value]) => (
             <div key={name} className="contents">

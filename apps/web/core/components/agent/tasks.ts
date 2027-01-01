@@ -53,6 +53,17 @@ export const codeTask = (key: string): TTask => ({
   message: `Write the code for ${key}. Read the work item and its comments, find the right repository and files, and tell me your plan in a few lines. Then propose a pull request that names ${key} in its title.`,
 });
 
+/** Coding agents that work on GitHub, started there by our agent (create_coding_task in apps/edge/src/agent/code.ts). */
+export const OUTSIDE_AGENTS = ["GitHub Copilot", "Claude Code"] as const;
+export type TOutsideAgent = (typeof OUTSIDE_AGENTS)[number];
+
+/** Asks the agent to hand the code for a work item to another coding agent. */
+export const outsideTask = (key: string, other: TOutsideAgent): TTask => ({
+  title: `${other}: ${key}`,
+  code: true,
+  message: `Hand the code for ${key} to ${other}. Read the work item and its comments, find the right repository and files, and propose one coding task for ${other} that names ${key}. Once it is there, propose a link to it on ${key}.`,
+});
+
 /** What the agent does with a work item it was given without a word. */
 export const ITEM_TASK =
   "Look after this work item. Read it with its comments, sub-items and related work. Tell me in a few lines where it stands, what is missing, and what to do next. Then propose the changes you can make yourself. Propose none if it needs none.";

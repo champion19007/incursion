@@ -7,14 +7,15 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react";
 import { Link } from "react-router";
-import { Check, CodeXml, FileText, Plane, Radar, ScanSearch, SquareTerminal, X } from "lucide-react";
+import { Bot, Check, CodeXml, FileText, Plane, Radar, ScanSearch, SquareTerminal, X } from "lucide-react";
 import { CustomMenu } from "@incursion/ui";
 import { cn } from "@incursion/utils";
 import { askFirst } from "@/components/common/confirm";
 import { ExistingIssuesListModal } from "@/components/core/modals/existing-issues-list-modal";
 import { useProject } from "@/hooks/store/use-project";
 import { STATUS } from "./chat-entry";
-import { codeTask, signalsTask } from "./tasks";
+import { codeTask, OUTSIDE_AGENTS, outsideTask, signalsTask } from "./tasks";
+import type { TOutsideAgent } from "./tasks";
 import type { Workbench } from "./workbench";
 
 /** The chats of this browser tab: which are working, and which wait for the person. */
@@ -73,7 +74,8 @@ export const HandOver = observer(function HandOver({
   bench: Workbench;
   workspaceSlug: string;
 }) {
-  const [isChoosing, setIsChoosing] = useState(false);
+  /** Who writes the code of the work item being chosen, while one is. */
+  const [coder, setCoder] = useState<"us" | TOutsideAgent | null>(null);
   const { joinedProjectIds, getProjectById, fetchStatus } = useProject();
   const projects = joinedProjectIds.flatMap((id) => getProjectById(id) ?? []);
   const withIntake = projects.filter((project) => project.inbox_view);
@@ -89,9 +91,23 @@ export const HandOver = observer(function HandOver({
       about: "Turns a work item into a pull request on GitHub, ready for people to review.",
       icon: CodeXml,
       action: (
-        <button type="button" className={ACTION} onClick={() => setIsChoosing(true)}>
+        <button type="button" className={ACTION} onClick={() => setCoder("us")}>
           Choose a work item
         </button>
+      ),
+    },
+    {
+      title: "Other coding agents",
+      about: "Hands a work item to GitHub Copilot or Claude Code, which open the pull request themselves.",
+      icon: Bot,
+      action: (
+        <CustomMenu placement="bottom-end" closeOnSelect customButton={<span className={ACTION}>Choose an agent</span>}>
+          {OUTSIDE_AGENTS.map((other) => (
+            <CustomMenu.MenuItem key={other} onClick={() => setCoder(other)}>
+              {other}
+            </CustomMenu.MenuItem>
+          ))}
+        </CustomMenu>
       ),
     },
     {
@@ -166,11 +182,12 @@ export const HandOver = observer(function HandOver({
       <ExistingIssuesListModal
         workspaceSlug={workspaceSlug}
         projectId={projects[0]?.id}
-        isOpen={isChoosing}
-        handleClose={() => setIsChoosing(false)}
+        isOpen={coder !== null}
+        handleClose={() => setCoder(null)}
         searchParams={{}}
         handleOnSubmit={async (items) => {
-          bench.hand(codeTask(items.map((item) => `${item.project__identifier}-${item.sequence_id}`).join(", ")));
+          const keys = items.map((item) => `${item.project__identifier}-${item.sequence_id}`).join(", ");
+          bench.hand(coder === null || coder === "us" ? codeTask(keys) : outsideTask(keys, coder));
         }}
         workspaceLevelToggle
       />

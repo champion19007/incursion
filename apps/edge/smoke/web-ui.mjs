@@ -32,7 +32,8 @@ const check = async (name, fn) => {
     console.log(`ok    ${name}`);
   } catch (error) {
     failures.push(name);
-    console.log(`FAIL  ${name}: ${String(error.message).split("\n")[0]}`);
+    // The first lines say which wait ran out.
+    console.log(`FAIL  ${name}: ${String(error.message).split("\n").slice(0, 4).join(" ")}`);
   }
 };
 
@@ -235,6 +236,33 @@ await check("alice records today's progress in the agile reports", async () => {
   await alice.page.getByText(empty).waitFor({ timeout: 15_000 });
   await alice.page.getByRole("button", { name: "Record today's progress" }).click();
   await alice.page.getByText(empty).waitFor({ state: "detached", timeout: 10_000 });
+});
+
+await check("an empty doc stays open when its connection drops, and connects again by itself", async () => {
+  const page = await alice.page.context().newPage();
+  const sockets = new Set();
+  let cut = false;
+  await page.routeWebSocket(/\/collaboration/, (socket) => {
+    if (cut) return void socket.close({ code: 1012 });
+    socket.connectToServer();
+    sockets.add(socket);
+  });
+  await page.goto(`${base}/${slug}/docs`);
+  await page.getByText("Blank doc", { exact: true }).click();
+  await page.waitForURL(/\/pages\//, { timeout: 15_000 });
+  const lost = page.getByText("Connection lost");
+  await page.getByText("Syncing...").waitFor({ timeout: 15_000 });
+  await page.getByText("Syncing...").waitFor({ state: "detached", timeout: 15_000 });
+  cut = true;
+  await Promise.all([...sockets].map((socket) => socket.close({ code: 1012 })));
+  await lost.waitFor({ timeout: 30_000 });
+  await page.locator(".ProseMirror").last().click({ timeout: 5_000 });
+  await page.keyboard.type("Typed while cut off");
+  cut = false;
+  // It tries again at least every 30 seconds.
+  await lost.waitFor({ state: "detached", timeout: 40_000 });
+  await page.getByText("Typed while cut off").waitFor({ timeout: 5_000 });
+  await page.close();
 });
 
 await check("alice gives bob a view-only role", async () => {

@@ -38,6 +38,7 @@ import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
 // components
 import { IssueParentSelectRoot } from "@/components/issues/parent-select-root";
+import { ItemAgentProperty } from "@/components/agent/item-agent";
 import { SidebarPropertyListItem } from "@/components/common/layout/sidebar/property-list-item";
 import { CustomersProperty } from "@/components/customers/customers-property";
 import { IssueCycleSelect } from "./cycle-select";
@@ -119,6 +120,8 @@ export const IssueDetailsSidebar = observer(function IssueDetailsSidebar(props: 
                 dropdownArrowClassName="h-3.5 w-3.5 hidden group-hover:inline"
               />
             </SidebarPropertyListItem>
+
+            <ItemAgentProperty workspaceSlug={workspaceSlug} itemId={issueId} disabled={!isEditable} />
 
             <SidebarPropertyListItem icon={PriorityPropertyIcon} label={t("common.priority")}>
               <PriorityDropdown

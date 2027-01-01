@@ -251,7 +251,7 @@ describe("AI agent", () => {
       slug: p.workspace.slug,
       history: [{ role: "assistant", content: [{ type: "tool_use", id: "c1", name: "create_work_item", input }] }],
       message: "",
-      project: "",
+      about: "",
       decisions: { c1: true },
     };
     await expect(runAgent({ env, user }, request, () => {}, AbortSignal.abort())).rejects.toThrow();

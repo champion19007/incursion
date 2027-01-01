@@ -6,6 +6,7 @@
 
 import React, { useState } from "react";
 import type { EIssueCommentAccessSpecifier } from "@incursion/constants";
+import { codeHostName } from "@incursion/edge-sync";
 import { LiteTextEditorWithRef } from "@incursion/editor";
 import type { EditorRefApi, ILiteTextEditorProps, TFileHandler } from "@incursion/editor";
 import { useTranslation } from "@incursion/i18n";
@@ -41,6 +42,8 @@ type LiteTextEditorWrapperProps = MakeOptional<
   showToolbarInitially?: boolean;
   variant?: "full" | "lite" | "none";
   issue_id?: string;
+  /** Suggests the AI agent after an @. */
+  withAgent?: boolean;
   parentClassName?: string;
   editorClassName?: string;
   submitButtonText?: string;
@@ -67,6 +70,7 @@ export const LiteTextEditor = React.forwardRef(function LiteTextEditor(
     workspaceId,
     projectId,
     issue_id,
+    withAgent,
     accessSpecifier,
     handleAccessChange,
     showAccessSpecifier = false,
@@ -101,6 +105,7 @@ export const LiteTextEditor = React.forwardRef(function LiteTextEditor(
         project_id: projectId,
         issue_id,
       }),
+    withAgent,
   });
   // editor config
   const { getEditorFileHandlers } = useEditorConfig();
@@ -147,7 +152,7 @@ export const LiteTextEditor = React.forwardRef(function LiteTextEditor(
               },
               renderComponent: EditorMentionsRoot,
               getMentionedEntityDetails: (id) => ({
-                display_name: getUserDetails(id)?.display_name ?? "",
+                display_name: getUserDetails(id)?.display_name ?? codeHostName(id) ?? "",
               }),
             }}
             placeholder={placeholder}

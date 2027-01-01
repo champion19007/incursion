@@ -30,6 +30,7 @@ import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
 import { MemberDropdown } from "@/components/dropdowns/member/dropdown";
 import { PriorityDropdown } from "@/components/dropdowns/priority";
 import { StateDropdown } from "@/components/dropdowns/state/dropdown";
+import { ItemAgentProperty } from "@/components/agent/item-agent";
 import { SidebarPropertyListItem } from "@/components/common/layout/sidebar/property-list-item";
 import { CustomersProperty } from "@/components/customers/customers-property";
 // helpers
@@ -113,6 +114,8 @@ export const PeekOverviewProperties = observer(function PeekOverviewProperties(p
             dropdownArrowClassName="h-3.5 w-3.5 hidden group-hover:inline"
           />
         </SidebarPropertyListItem>
+
+        <ItemAgentProperty workspaceSlug={workspaceSlug} itemId={issueId} disabled={disabled} />
 
         <SidebarPropertyListItem icon={PriorityPropertyIcon} label={t("common.priority")}>
           <PriorityDropdown

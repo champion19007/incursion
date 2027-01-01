@@ -104,7 +104,8 @@ import {
   type TApprovals,
   type TWorkspaceRole,
 } from "./sync/pro-rules";
-import { CLIENT_SCHEMA_VERSION, TABLE, type TOpType } from "@incursion/edge-sync";
+import { AGENT_ACTOR, CLIENT_SCHEMA_VERSION, TABLE, type TOpType } from "@incursion/edge-sync";
+import { AgentSessions, type TAgentPrompt, type TAgentStatus } from "./agent-sessions";
 import { leavingRows } from "./sync/activity";
 import {
   formatRestRow,
@@ -255,12 +256,14 @@ export class WorkspaceDO extends DurableObject<Env> {
   private readonly sql: SqlStorage;
   private readonly schemaVersion: number;
   private readonly sync: SyncEngine;
+  private readonly agents: AgentSessions;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.schemaVersion = migrate(ctx.storage, WORKSPACE_MIGRATIONS);
     this.sync = new SyncEngine(ctx.storage);
+    this.agents = new AgentSessions(this.sql, env, (...run) => this.notifyOfAgent(...run));
     // Heartbeats are answered by the runtime and do not wake (or bill) the object.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
     // Daily housekeeping (operation-log compaction, member-index refresh).
@@ -1592,6 +1595,67 @@ export class WorkspaceDO extends DurableObject<Env> {
       project?.guest_view_all_features === 1,
       item.created_by === actorId
     );
+  }
+
+  // The AI agent on work items (agent-sessions.ts)
+
+  /** Who has the agent on a work item, and this person's own chat with it. */
+  agentChat(actorId: string, itemId: string) {
+    return this.canSeeItem(actorId, itemId) ? ok(this.agents.list(itemId, actorId)) : fail(404, "work_item_not_found");
+  }
+
+  /** Gives the agent work on a work item. It goes on after this returns. */
+  promptAgent(itemId: string, prompt: TAgentPrompt): TResult<null> {
+    if (!this.canSeeItem(prompt.user.id, itemId)) return fail(404, "work_item_not_found");
+    const begun = this.agents.begin(itemId, prompt);
+    if (!begun.ok) return begun;
+    this.ctx.waitUntil(begun.value);
+    return ok(null);
+  }
+
+  stopAgent(actorId: string, itemId: string) {
+    this.agents.stop(itemId, actorId);
+  }
+
+  removeAgent(actorId: string, itemId: string) {
+    this.agents.remove(itemId, actorId);
+  }
+
+  /** Tells a person that the agent needs them, finished, or stopped. */
+  private notifyOfAgent(userId: string, itemId: string, status: TAgentStatus) {
+    const item = this.sql
+      .exec<{ project_id: string }>("SELECT project_id FROM work_items WHERE id = ?", itemId)
+      .toArray()[0];
+    if (!item || !this.canSeeItem(userId, itemId)) return;
+    const at = now();
+    const fields = {
+      project_id: item.project_id,
+      receiver_id: userId,
+      work_item_id: itemId,
+      actor_id: AGENT_ACTOR,
+      new_value: null,
+      old_value: null,
+      comment_id: null,
+      read_at: null,
+      archived_at: null,
+      field: "agent",
+      verb: status,
+      is_mention: 0,
+      created_by: AGENT_ACTOR,
+      created_at: at,
+      updated_at: at,
+    };
+    this.deliver([
+      this.sync.commitSystem(
+        AGENT_ACTOR,
+        "notification",
+        "create",
+        crypto.randomUUID(),
+        fields,
+        item.project_id,
+        userId
+      ),
+    ]);
   }
 
   /** Those of these work items that exist and this person may see. */

@@ -7,34 +7,15 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react";
 import { Link } from "react-router";
-import {
-  Check,
-  CircleAlert,
-  CircleHelp,
-  CodeXml,
-  FileText,
-  LoaderCircle,
-  Plane,
-  Radar,
-  ScanSearch,
-  SquareTerminal,
-  X,
-} from "lucide-react";
+import { Check, CodeXml, FileText, Plane, Radar, ScanSearch, SquareTerminal, X } from "lucide-react";
 import { CustomMenu } from "@incursion/ui";
 import { cn } from "@incursion/utils";
 import { askFirst } from "@/components/common/confirm";
 import { ExistingIssuesListModal } from "@/components/core/modals/existing-issues-list-modal";
 import { useProject } from "@/hooks/store/use-project";
-import type { AgentChat } from "./agent-chat";
+import { STATUS } from "./chat-entry";
 import { codeTask, signalsTask } from "./tasks";
 import type { Workbench } from "./workbench";
-
-const STATUS: Record<AgentChat["status"], { label: string; icon: typeof Check; color?: string }> = {
-  working: { label: "Working", icon: LoaderCircle, color: "animate-spin text-tertiary" },
-  waiting: { label: "Needs your approval", icon: CircleHelp, color: "text-warning-secondary" },
-  failed: { label: "Stopped by a problem", icon: CircleAlert, color: "text-danger-secondary" },
-  done: { label: "Finished", icon: Check, color: "text-tertiary" },
-};
 
 /** The chats of this browser tab: which are working, and which wait for the person. */
 export const OpenChats = observer(function OpenChats({ bench }: { bench: Workbench }) {

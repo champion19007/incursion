@@ -3,8 +3,9 @@
 
 // The AI agent, paid for with the person's own key. It has the MCP server's tools (mcp/tools.ts) and
 // runs them as that person, and tools for code (code.ts) with their GitHub token. It looks things up
-// freely; anything that makes a change stops the turn until the person has said yes to it. No chat is
-// stored here: the browser keeps the history and sends it with each message. Changing it gains nothing, since every tool checks permissions itself.
+// freely; anything that makes a change stops the turn until the person has said yes to it. The caller
+// keeps the history: the browser for a chat on the AI agent page, the workspace object for one on a work
+// item (workspace/agent-sessions.ts). Changing it gains nothing, since every tool checks permissions itself.
 
 import MarkdownIt from "markdown-it";
 import type { TUser } from "../auth/auth-do";
@@ -81,8 +82,8 @@ export type TAgentRequest = {
   history: unknown[];
   /** What the person wrote. Without it the agent carries on from the history. */
   message: string;
-  /** The project the person picked, as text. */
-  project: string;
+  /** What the chat is about, in a sentence, or nothing. */
+  about: string;
   /** Answers to the changes the last turn asked for, by call id. One that is missing is declined. */
   decisions: Record<string, unknown>;
 };
@@ -143,8 +144,8 @@ export const runAgent = async (
   if (request.message) {
     // Facts that change go here and not in SYSTEM, which must stay the same through a chat.
     const today = new Date().toISOString().slice(0, 10);
-    const about = `Today is ${today}.${request.project ? ` Project: ${request.project}.` : ""}`;
-    add([{ role: "user", content: `<context>${about}</context>\n${request.message}` }]);
+    const facts = `Today is ${today}. ${request.about}`.trim();
+    add([{ role: "user", content: `<context>${facts}</context>\n${request.message}` }]);
   }
 
   for (let step = 0; step < MAX_STEPS; step += 1) {

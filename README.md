@@ -122,9 +122,9 @@ There are also list, calendar, table and timeline layouts, saved views, reports,
 
 ### Works with what you have
 
-- **AI agent:** ask about your work, turn a task into a pull request, or have a pull request checked against
-  its plan. It changes nothing until you approve, and runs on [your own key](docs/ai-agent.md) from
-  Anthropic, OpenAI or Google.
+- **AI agent:** hand it a work item or mention it in a comment, ask about your work, turn a task into a pull
+  request, or have a pull request checked against its plan. It changes nothing until you approve, and runs on
+  [your own key](docs/ai-agent.md) from Anthropic, OpenAI or Google.
 - **AI tools:** the built-in [MCP server](docs/mcp.md) lets Claude, Cursor, Codex and others read and update
   your work, with your permissions.
 - **Scripts:** a REST API with personal tokens, and webhooks that send changes to an address you choose.

@@ -5,6 +5,7 @@
  */
 
 import { useCallback } from "react";
+import { codeHostName } from "@incursion/edge-sync";
 import type { TSearchEntities } from "@incursion/types";
 // helpers
 import { getBase64Image, getEditorAssetSrc } from "@incursion/utils";
@@ -47,7 +48,7 @@ export const useParseEditorContent = (args: TArgs) => {
         let textContent = "user";
         if (entityType === "user_mention") {
           const userDetails = getUserDetails(id);
-          textContent = userDetails?.display_name ?? "";
+          textContent = userDetails?.display_name ?? codeHostName(id) ?? "";
         }
         span.textContent = `@${textContent}`;
         // replace the mention-component with the span element

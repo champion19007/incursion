@@ -58,6 +58,7 @@ const FIELD_TITLES: Record<string, string> = {
   name: "Title changed",
   description: "Description changed",
   labels: "Labels changed",
+  agent: "News from your agent",
 };
 
 /** What one notification says: its title, and the work item it is about. */

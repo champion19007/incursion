@@ -4,7 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import { AGENT_ACTOR } from "@incursion/edge-sync";
 import type { TMentionSection, TMentionSuggestion } from "@incursion/editor";
 import type {
   TSearchEntities,
@@ -12,17 +13,25 @@ import type {
   TSearchResponse,
   TUserSearchResponse,
 } from "@incursion/types";
+import { AgentIcon } from "@incursion/propel/icons";
 import { Avatar } from "@incursion/ui";
 // helpers
 import { getFileURL } from "@incursion/utils";
 
 type TArgs = {
   searchEntity: (payload: TSearchEntityRequestPayload) => Promise<TSearchResponse>;
+  /** Also suggests the AI agent: only where mentioning it does something. */
+  withAgent?: boolean;
 };
 
 /** The people suggested after typing @ in the editor. */
 export const useEditorMention = (args: TArgs) => {
-  const { searchEntity } = args;
+  const { searchEntity, withAgent = false } = args;
+  // The editor keeps the first fetchMentions it was given, from before the person's keys were loaded.
+  const offersAgent = useRef(withAgent);
+  useEffect(() => {
+    offersAgent.current = withAgent;
+  }, [withAgent]);
   // fetch mentions handler
   const fetchMentions = useCallback(
     async (query: string): Promise<TMentionSection[]> => {
@@ -60,6 +69,22 @@ export const useEditorMention = (args: TArgs) => {
             });
           }
         });
+        // Last, so that Enter right after @ never picks it by accident.
+        if (offersAgent.current && "agent".startsWith(query.toLowerCase())) {
+          suggestionSections.push({
+            key: "agent",
+            title: "AI agent",
+            items: [
+              {
+                icon: <AgentIcon className="size-4 flex-shrink-0" />,
+                id: AGENT_ACTOR,
+                entity_identifier: AGENT_ACTOR,
+                entity_name: "user_mention",
+                title: "Agent",
+              },
+            ],
+          });
+        }
         return suggestionSections;
       } catch (error) {
         console.error("Error in fetching mentions:", error);

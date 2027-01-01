@@ -20,15 +20,20 @@ export type TEntry =
   | { kind: "approval"; calls: TCall[]; decisions: Record<string, boolean> }
   | { kind: "error"; code: string; message: string };
 
-type TEvent =
+type TShownEvent =
   | { type: "text"; text: string }
   | { type: "answer"; html: string }
   | { type: "tool"; name: string }
   | { type: "failed"; name: string; message: string }
-  | { type: "history"; messages: unknown[] }
   | { type: "approval"; calls: TCall[] }
   | { type: "error"; code: string; message: string }
   | { type: "done" };
+type TEvent = TShownEvent | { type: "history"; messages: unknown[] };
+/** A chat on a work item, as the server keeps it (apps/edge/src/workspace/agent-sessions.ts). */
+export type TSavedEvent =
+  | TShownEvent
+  | { type: "you"; text: string }
+  | { type: "decided"; decisions: Record<string, boolean> };
 
 type TOptions = { model: string; effort: TEffort; project: string };
 type TSaid = { message?: string; decisions?: Record<string, boolean> };
@@ -49,7 +54,49 @@ export async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenera
   }
 }
 
-/** One conversation with the agent. The server stores none of it: the history goes along with each message. */
+/** Adds what just happened to the entries on screen. */
+const addEvent = (entries: TEntry[], event: TShownEvent) => {
+  const last = entries.at(-1);
+  const isOpen = last?.kind === "agent" && last.html === undefined;
+  if (event.type === "text") {
+    if (isOpen) last.text += event.text;
+    else entries.push({ kind: "agent", text: event.text });
+  } else if (event.type === "answer") {
+    if (isOpen) last.html = event.html;
+    else entries.push({ kind: "agent", text: "", html: event.html });
+  } else if (event.type === "tool") {
+    if (last?.kind === "looked") last.tools.push(event.name);
+    else entries.push({ kind: "looked", tools: [event.name] });
+  } else if (event.type === "failed") {
+    // Its "tool" event came just before, and would read as done.
+    if (last?.kind === "looked" && last.tools.length > 1) last.tools.pop();
+    else entries.pop();
+    entries.push({ kind: "failed", tool: event.name, message: event.message });
+  } else if (event.type === "approval") entries.push({ kind: "approval", calls: event.calls, decisions: {} });
+  else if (event.type === "error") {
+    // A half-written answer is not in the history either.
+    if (isOpen) entries.pop();
+    entries.push({ kind: "error", code: event.code, message: event.message });
+  }
+};
+
+/** The entries of a chat the server kept. */
+export const entriesOf = (events: TSavedEvent[]) => {
+  const entries: TEntry[] = [];
+  for (const event of events) {
+    if (event.type === "you" || event.type === "decided") {
+      // A change without an answer by now was declined, which is what the server does too.
+      const last = entries.at(-1);
+      if (last?.kind === "approval")
+        for (const { id } of last.calls)
+          last.decisions[id] ??= event.type === "decided" && event.decisions[id] === true;
+      if (event.type === "you") entries.push({ kind: "you", text: event.text });
+    } else addEvent(entries, event);
+  }
+  return entries;
+};
+
+/** One conversation on the AI agent page. The server stores none of it: the history goes along with each message. */
 export class AgentChat {
   entries: TEntry[] = [];
   running = false;
@@ -155,29 +202,10 @@ export class AgentChat {
 
   private apply(event: TEvent) {
     runInAction(() => {
-      const last = this.entries.at(-1);
-      if (event.type === "text") {
-        if (last?.kind === "agent" && last.html === undefined) last.text += event.text;
-        else this.entries.push({ kind: "agent", text: event.text });
-      } else if (event.type === "answer") {
-        if (last?.kind === "agent") last.html = event.html;
-      } else if (event.type === "tool") {
-        if (last?.kind === "looked") last.tools.push(event.name);
-        else this.entries.push({ kind: "looked", tools: [event.name] });
-      } else if (event.type === "failed") {
-        // Its "tool" event came just before, and would read as done.
-        if (last?.kind === "looked" && last.tools.length > 1) last.tools.pop();
-        else this.entries.pop();
-        this.entries.push({ kind: "failed", tool: event.name, message: event.message });
-      } else if (event.type === "history") {
+      if (event.type === "history") {
         this.history.push(...event.messages);
         this.unsent = {};
-      } else if (event.type === "approval") this.entries.push({ kind: "approval", calls: event.calls, decisions: {} });
-      else if (event.type === "error") {
-        // A half-written answer is not in the history either.
-        if (last?.kind === "agent" && last.html === undefined) this.entries.pop();
-        this.entries.push({ kind: "error", code: event.code, message: event.message });
-      }
+      } else addEvent(this.entries, event);
     });
   }
 }

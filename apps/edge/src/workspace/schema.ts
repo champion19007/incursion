@@ -1726,6 +1726,41 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 67,
+    name: "the AI agent's chats on work items",
+    up: (sql) => {
+      // One chat for each person on each work item (agent-sessions.ts). agent_events is what its screen
+      // shows; agent_messages is the history in the format of the AI company that answers it. unsent is
+      // what the person said last, as JSON, until it is in that history.
+      sql.exec(`
+        CREATE TABLE agent_sessions (
+          id TEXT PRIMARY KEY,
+          work_item_id TEXT NOT NULL REFERENCES work_items(id) ON DELETE CASCADE,
+          user_id TEXT NOT NULL REFERENCES members(user_id) ON DELETE CASCADE,
+          status TEXT NOT NULL CHECK (status IN ('working', 'waiting', 'failed', 'done')),
+          company TEXT NOT NULL,
+          unsent TEXT,
+          updated_at INTEGER NOT NULL,
+          UNIQUE (work_item_id, user_id)
+        ) STRICT;
+        CREATE INDEX agent_sessions_user ON agent_sessions(user_id);
+        CREATE INDEX agent_sessions_working ON agent_sessions(id) WHERE status = 'working';
+        CREATE TABLE agent_events (
+          id INTEGER PRIMARY KEY,
+          session_id TEXT NOT NULL REFERENCES agent_sessions(id) ON DELETE CASCADE,
+          body TEXT NOT NULL
+        ) STRICT;
+        CREATE INDEX agent_events_session ON agent_events(session_id);
+        CREATE TABLE agent_messages (
+          id INTEGER PRIMARY KEY,
+          session_id TEXT NOT NULL REFERENCES agent_sessions(id) ON DELETE CASCADE,
+          body TEXT NOT NULL
+        ) STRICT;
+        CREATE INDEX agent_messages_session ON agent_messages(session_id);
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

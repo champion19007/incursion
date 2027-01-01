@@ -55,7 +55,7 @@ function AnalyticsPage({ params }: Route.ComponentProps) {
 
   // Handle tab change
   const handleTabChange = (value: string) => {
-    router.push(`/${currentWorkspace?.slug}/analytics/${value}`);
+    if (value !== selectedTab) router.push(`/${currentWorkspace?.slug}/analytics/${value}`);
   };
 
   return (
@@ -65,7 +65,7 @@ function AnalyticsPage({ params }: Route.ComponentProps) {
         <>
           {workspaceProjectIds.length > 0 || loader === "init-loader" ? (
             <div className="flex h-full overflow-hidden">
-              <Tabs value={selectedTab} onValueChange={handleTabChange} className="h-full w-full">
+              <Tabs value={selectedTab} className="h-full w-full">
                 <div className={"flex h-full w-full flex-col"}>
                   <div
                     className={cn(
@@ -80,6 +80,7 @@ function AnalyticsPage({ params }: Route.ComponentProps) {
                           disabled={tab.isDisabled}
                           size="md"
                           className="h-6 px-3"
+                          onClick={() => handleTabChange(tab.key)}
                         >
                           {tab.label}
                         </Tabs.Trigger>

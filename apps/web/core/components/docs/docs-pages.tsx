@@ -110,13 +110,14 @@ const PageMenu = observer(function PageMenu({ slug, doc }: { slug: string; doc: 
   );
 });
 
+/** A list of docs. A phone has room for the name, the time and the menu only. */
 function Table({ heads, children }: { heads: string[]; children: ReactNode }) {
   return (
-    <table className="w-full table-fixed text-left text-13">
+    <table className="w-full table-fixed text-left text-13 max-md:[&_:is(th,td):not(:first-child,:nth-last-child(-n+2))]:hidden">
       <thead className="text-12 text-tertiary">
         <tr className="border-b border-subtle">
           {heads.map((head, index) => (
-            <th key={head} className={cn("py-2 font-medium", { "w-[40%]": index === 0 })}>
+            <th key={head} className={cn("py-2 font-medium", { "w-[60%] md:w-[40%]": index === 0 })}>
               {head}
             </th>
           ))}

@@ -4,10 +4,14 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/exhaustive-effect-dependencies, react/memo-dependencies, react/set-state-in-effect -- kept as it was; check the screen when changing what this depends on */
+/* oxlint-disable no-shadow -- the selector is given the same editor */
+
 import { autoUpdate, flip, hide, shift, useDismiss, useFloating, useInteractions } from "@floating-ui/react";
 import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { embedOf } from "@incursion/utils";
 
 // components
 import type { LinkViewProps } from "@/components/links";
@@ -47,7 +51,8 @@ export function LinkViewContainer({ editor, containerRef }: Props) {
       hide(),
     ],
     whileElementsMounted: autoUpdate,
-    placement: "bottom-start",
+    // Above a link that has a preview under it (plugins/link-preview.ts), so the preview can be clicked.
+    placement: linkViewProps && embedOf(linkViewProps.url) ? "top-start" : "bottom-start",
   });
 
   const dismiss = useDismiss(context);

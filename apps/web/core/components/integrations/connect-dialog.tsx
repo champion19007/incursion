@@ -10,11 +10,13 @@ import { EUserPermissions } from "@incursion/constants";
 import { AgileConnections } from "@/components/agile/connections";
 import { AgileDialog, agileField, agileInput } from "@/components/agile/primitives";
 import { ChannelApproval } from "@/components/integrations/channel-approval";
+import { GUIDES, SetupSteps, type TGuided } from "@/components/integrations/guides";
 import { ProjectInboundWebhook } from "@/components/project/settings/inbound-webhook";
 import { useProject } from "@/hooks/store/use-project";
 
-/** `inbound` is the project's secret address for Zapier, Sentry and forms; the rest are connection providers. */
-export type TSetup = "github" | "gitlab" | "bitbucket" | "gogs" | "slack" | "inbound";
+/** The guided tools send to a secret address of the project's; the rest are connection providers. */
+export type TSetup = "github" | "gitlab" | "bitbucket" | "gogs" | "slack" | TGuided;
+const isGuided = (setup: TSetup): setup is TGuided => setup in GUIDES;
 
 type Props = { workspaceSlug: string; name: string; setup: TSetup; onClose: () => void };
 
@@ -50,8 +52,16 @@ export const ConnectDialog = observer(function ConnectDialog({ workspaceSlug, na
               ))}
             </select>
           </label>
-          {setup === "inbound" ? (
-            <ProjectInboundWebhook key={projectId} workspaceSlug={workspaceSlug} projectId={projectId} />
+          {isGuided(setup) ? (
+            <>
+              <ProjectInboundWebhook
+                key={projectId}
+                workspaceSlug={workspaceSlug}
+                projectId={projectId}
+                tool={{ id: setup, name }}
+              />
+              <SetupSteps tool={setup} />
+            </>
           ) : (
             <>
               <ChannelApproval

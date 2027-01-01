@@ -1703,6 +1703,29 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 66,
+    name: "an inbound address for each tool",
+    up: (sql) => {
+      // tool is '' for the address in project settings, else the integration it was made for.
+      sql.exec(`
+        CREATE TABLE inbound_hooks_new (
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          tool TEXT NOT NULL DEFAULT '',
+          token_hash TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          window_start INTEGER NOT NULL DEFAULT 0,
+          window_count INTEGER NOT NULL DEFAULT 0,
+          PRIMARY KEY (project_id, tool)
+        ) STRICT;
+        INSERT INTO inbound_hooks_new (project_id, token_hash, created_by, created_at, window_start, window_count)
+          SELECT project_id, token_hash, created_by, created_at, window_start, window_count FROM inbound_hooks;
+        DROP TABLE inbound_hooks;
+        ALTER TABLE inbound_hooks_new RENAME TO inbound_hooks;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

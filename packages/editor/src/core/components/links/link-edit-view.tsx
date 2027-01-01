@@ -4,6 +4,9 @@
  * See the LICENSE file for details.
  */
 
+/* oxlint-disable react/no-deriving-state-in-effects, react/set-state-in-effect -- kept as it was; check the screen when changing what this depends on */
+/* oxlint-disable jsx_a11y/no-autofocus, jsx_a11y/no-noninteractive-tabindex, jsx_a11y/no-static-element-interactions -- the box opens to be typed in, and its own keys save or close it */
+
 import type { Node } from "@tiptap/pm/model";
 import { Link2Off } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -138,7 +141,7 @@ export function LinkEditView({ viewProps }: LinkEditViewProps) {
   return (
     <div
       onKeyDown={handleKeyDown}
-      className="shadow-md animate-in fade-in flex translate-y-1 flex-col gap-3 rounded-sm border-2 border-subtle bg-layer-1 p-2"
+      className="shadow-md animate-in fade-in my-1 flex flex-col gap-3 rounded-sm border-2 border-subtle bg-layer-1 p-2"
       style={{
         transition: "all 0.1s cubic-bezier(.55, .085, .68, .53)",
       }}

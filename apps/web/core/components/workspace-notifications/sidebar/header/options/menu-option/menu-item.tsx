@@ -17,7 +17,7 @@ export const NotificationMenuOptionItem = observer(function NotificationMenuOpti
     return (
       <button
         type="button"
-        className="mx-2 flex cursor-pointer items-center gap-2 rounded-xs p-1 px-2 transition-all hover:bg-layer-1"
+        className="mx-2 flex w-[calc(100%-1rem)] cursor-pointer items-center gap-2 rounded-xs p-1 px-2 transition-all hover:bg-layer-1"
         onClick={() => onClick?.()}
       >
         {prependIcon}

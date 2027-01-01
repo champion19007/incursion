@@ -5,9 +5,9 @@
  */
 
 import { CalendarDays } from "lucide-react";
-import { DueDatePropertyIcon, StartDatePropertyIcon } from "@plane/propel/icons";
-import type { TStateGroups } from "@plane/types";
-import { cn, renderFormattedDate, shouldHighlightIssueDueDate } from "@plane/utils";
+import { DueDatePropertyIcon, StartDatePropertyIcon } from "@incursion/propel/icons";
+import type { TStateGroups } from "@incursion/types";
+import { cn, renderFormattedDate, shouldHighlightIssueDueDate } from "@incursion/utils";
 
 type Props = {
   startDate: string | null;

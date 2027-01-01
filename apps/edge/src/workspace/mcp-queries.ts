@@ -5,7 +5,7 @@
 // everything attached to it, docs, goals and intake. Visibility uses the same rules as the app
 // (permissions.ts, canSeePage). Rows come back small: chosen fields only, empty ones left out.
 
-import type { TRow, TSqlLike } from "@plane/edge-sync";
+import type { TRow, TSqlLike } from "@incursion/edge-sync";
 import { fail, ok, type TResult } from "../sql";
 import { pageAccess } from "./pages";
 import { canSeePlanningTools, canSeeProject, canSeeProjectContent, canSeeWorkItem, type TRole } from "./permissions";

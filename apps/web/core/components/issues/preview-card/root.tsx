@@ -5,8 +5,8 @@
  */
 
 import { observer } from "mobx-react";
-import { PriorityIcon, StateGroupIcon } from "@plane/propel/icons";
-import type { TIssue, TStateGroups } from "@plane/types";
+import { PriorityIcon, StateGroupIcon } from "@incursion/propel/icons";
+import type { TIssue, TStateGroups } from "@incursion/types";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";

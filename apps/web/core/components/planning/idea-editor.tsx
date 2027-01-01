@@ -1,8 +1,8 @@
 import { useState } from "react";
 import useSWR from "swr";
-import { useTranslation } from "@plane/i18n";
-import { CustomSearchSelect } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { CustomSearchSelect } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 import { FormEnd, agileField, agileInput, agileTextarea } from "@/components/agile/primitives";
 import type { IdeaStatus, ProjectIdea } from "@/services/planning.service";
 import { planningService } from "@/services/planning.service";

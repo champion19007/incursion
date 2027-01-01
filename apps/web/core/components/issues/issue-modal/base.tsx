@@ -9,11 +9,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { isEqual, xor } from "lodash-es";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { useTranslation } from "@plane/i18n";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { TBaseIssue, TIssue } from "@plane/types";
-import { EIssuesStoreType } from "@plane/types";
-import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { TBaseIssue, TIssue } from "@incursion/types";
+import { EIssuesStoreType } from "@incursion/types";
+import { EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
 // hooks
 import { useIssueModal } from "@/hooks/context/use-issue-modal";
 import { useCycle } from "@/hooks/store/use-cycle";

@@ -45,9 +45,9 @@ Operating the hosted version: `docs/operations.md`.
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm turbo run check:types --filter=web --filter=edge --filter=@plane/edge-sync
+pnpm turbo run check:types --filter=web --filter=edge --filter=@incursion/edge-sync
 pnpm --filter=edge test
-pnpm --filter=@plane/edge-sync test
+pnpm --filter=@incursion/edge-sync test
 ```
 
 Self-host changes: `deploy/docker/smoke.sh IMAGE`, and `deploy/docker/upgrade-test.sh OLD_IMAGE NEW_IMAGE` (CI runs both).

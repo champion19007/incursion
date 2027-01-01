@@ -7,8 +7,8 @@
 import React, { useState } from "react";
 import { observer } from "mobx-react";
 import { useSearchParams } from "next/navigation";
-import { EAuthModes, EAuthSteps } from "@plane/constants";
-import type { IEmailCheckData } from "@plane/types";
+import { EAuthModes, EAuthSteps } from "@incursion/constants";
+import type { IEmailCheckData } from "@incursion/types";
 // helpers
 import type { TAuthErrorInfo } from "@/helpers/authentication.helper";
 import { authErrorHandler } from "@/helpers/authentication.helper";
@@ -55,6 +55,7 @@ export const AuthFormRoot = observer(function AuthFormRoot(props: TAuthFormRoot)
     setErrorInfo(undefined);
     await authService
       .emailCheck(data)
+      // oxlint-disable-next-line promise/always-return -- nothing waits for a value
       .then(async (response) => {
         if (response.existing) {
           if (currentAuthMode === EAuthModes.SIGN_UP) setAuthMode(EAuthModes.SIGN_IN);
@@ -90,9 +91,9 @@ export const AuthFormRoot = observer(function AuthFormRoot(props: TAuthFormRoot)
   };
 
   // generating the unique code
-  const generateEmailUniqueCode = async (email: string): Promise<{ code: string } | undefined> => {
+  const generateEmailUniqueCode = async (address: string): Promise<{ code: string } | undefined> => {
     if (!isSMTPConfigured) return;
-    const payload = { email: email };
+    const payload = { email: address };
     return await authService
       .generateUniqueCode(payload)
       .then(() => ({ code: "" }))

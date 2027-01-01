@@ -6,9 +6,9 @@
 
 import { useMemo, useCallback } from "react";
 import { ListOrdered, ReceiptText, Target } from "lucide-react";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { CycleIcon, IntakeIcon, ModuleIcon, PageIcon, ViewsIcon, WorkItemsIcon } from "@plane/propel/icons";
-import type { EUserProjectRoles, IPartialProject } from "@plane/types";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { CycleIcon, IntakeIcon, ModuleIcon, PageIcon, ViewsIcon, WorkItemsIcon } from "@incursion/propel/icons";
+import type { EUserProjectRoles, IPartialProject } from "@incursion/types";
 import type { TNavigationItem } from "@/components/navigation/tab-navigation-root";
 
 type UseNavigationItemsProps = {

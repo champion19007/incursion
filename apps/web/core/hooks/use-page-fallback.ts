@@ -5,11 +5,11 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { EditorRefApi, CollaborationState } from "@plane/editor";
-// plane editor
-import { convertBinaryDataToBase64String, getBinaryDataFromDocumentEditorHTMLString } from "@plane/editor";
-// plane types
-import type { TDocumentPayload } from "@plane/types";
+import type { EditorRefApi, CollaborationState } from "@incursion/editor";
+// package editor
+import { convertBinaryDataToBase64String, getBinaryDataFromDocumentEditorHTMLString } from "@incursion/editor";
+// package types
+import type { TDocumentPayload } from "@incursion/types";
 // hooks
 import useAutoSave from "@/hooks/use-auto-save";
 import type { TPageInstance } from "@/store/pages/base-page";
@@ -100,6 +100,7 @@ export const usePageFallback = (args: TArgs) => {
 
   useEffect(() => {
     if (hasConnectionFailed) {
+      // oxlint-disable-next-line react/set-state-in-effect -- saves to the server; the state is its loading flag
       handleUpdateDescription();
     } else {
       // Reset toast flag when connection is restored

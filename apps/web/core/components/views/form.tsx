@@ -8,22 +8,22 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import { Controller, useForm } from "react-hook-form";
 import { ArrowRight, X } from "lucide-react";
-import { ETabIndices, ISSUE_DISPLAY_FILTERS_BY_PAGE } from "@plane/constants";
-import { usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { EmojiPicker, EmojiIconPickerTypes, Logo } from "@plane/propel/emoji-icon-picker";
-import { ViewsIcon } from "@plane/propel/icons";
+import { ETabIndices, ISSUE_DISPLAY_FILTERS_BY_PAGE } from "@incursion/constants";
+import { usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { EmojiPicker, EmojiIconPickerTypes, Logo } from "@incursion/propel/emoji-icon-picker";
+import { ViewsIcon } from "@incursion/propel/icons";
 import type {
   IIssueDisplayFilterOptions,
   IIssueDisplayProperties,
   IProjectView,
   EIssueLayoutTypes,
   IIssueFilters,
-} from "@plane/types";
-import { EViewAccess, EIssuesStoreType } from "@plane/types";
-import { Input, TextArea } from "@plane/ui";
-import { getComputedDisplayFilters, getComputedDisplayProperties, getTabIndex } from "@plane/utils";
+} from "@incursion/types";
+import { EViewAccess, EIssuesStoreType } from "@incursion/types";
+import { Input, TextArea } from "@incursion/ui";
+import { getComputedDisplayFilters, getComputedDisplayProperties, getTabIndex } from "@incursion/utils";
 // components
 import { FieldColumn } from "@/components/common/field-tile";
 import { DisplayFiltersSelection, FiltersDropdown } from "@/components/issues/issue-layouts/filters";

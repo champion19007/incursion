@@ -6,12 +6,12 @@
 
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-// plane imports
-import { usePlatformOS } from "@plane/hooks";
-import { Popover } from "@plane/propel/popover";
-import { Tooltip } from "@plane/propel/tooltip";
-import { ControlLink } from "@plane/ui";
-import { generateWorkItemLink } from "@plane/utils";
+// package imports
+import { usePlatformOS } from "@incursion/hooks";
+import { Popover } from "@incursion/propel/popover";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { ControlLink } from "@incursion/ui";
+import { generateWorkItemLink } from "@incursion/utils";
 // components
 import { SIDEBAR_WIDTH } from "@/components/gantt-chart/constants";
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";

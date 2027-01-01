@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TFilterGroupNode, TFilterProperty } from "@plane/types";
+import type { TFilterGroupNode, TFilterProperty } from "@incursion/types";
 // local imports
 import { getGroupChildren } from "../types/shared";
 

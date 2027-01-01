@@ -3,8 +3,8 @@
 
 import { observer } from "mobx-react";
 import { ChevronsUpDown } from "lucide-react";
-import { ProjectIcon } from "@plane/propel/icons";
-import { CustomSearchSelect } from "@plane/ui";
+import { ProjectIcon } from "@incursion/propel/icons";
+import { CustomSearchSelect } from "@incursion/ui";
 // components
 import { SwitcherIcon } from "@/components/common/switcher-label";
 // hooks

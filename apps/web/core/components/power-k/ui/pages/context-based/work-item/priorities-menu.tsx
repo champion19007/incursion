@@ -6,9 +6,9 @@
 
 import { Command } from "cmdk";
 import { observer } from "mobx-react";
-import { ISSUE_PRIORITIES } from "@plane/constants";
-import { PriorityIcon } from "@plane/propel/icons";
-import type { TIssue, TIssuePriorities } from "@plane/types";
+import { ISSUE_PRIORITIES } from "@incursion/constants";
+import { PriorityIcon } from "@incursion/propel/icons";
+import type { TIssue, TIssuePriorities } from "@incursion/types";
 // local imports
 import { PowerKModalCommandItem } from "../../../modal/command-item";
 

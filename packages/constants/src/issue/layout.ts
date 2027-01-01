@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { EIssueLayoutTypes } from "@plane/types";
+import { EIssueLayoutTypes } from "@incursion/types";
 
 export type TIssueLayoutMap = Record<
   EIssueLayoutTypes,

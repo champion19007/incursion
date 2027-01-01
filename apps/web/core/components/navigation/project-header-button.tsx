@@ -4,10 +4,10 @@
  * See the LICENSE file for details.
  */
 
-import type { TPartialProject } from "@plane/types";
-import { Logo } from "@plane/propel/emoji-icon-picker";
-import { ChevronDownIcon } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
+import type { TPartialProject } from "@incursion/types";
+import { Logo } from "@incursion/propel/emoji-icon-picker";
+import { ChevronDownIcon } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
 
 type TProjectHeaderButtonProps = {
   project: TPartialProject;

@@ -5,7 +5,7 @@
  */
 
 import { observer } from "mobx-react";
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 // components
 import { SettingsHeading } from "@/components/settings/heading";
 import { SettingsSection } from "@/components/settings/section";

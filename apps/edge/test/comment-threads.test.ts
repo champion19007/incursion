@@ -5,7 +5,7 @@
 
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import type { TSnapshot } from "@plane/edge-sync";
+import type { TSnapshot } from "@incursion/edge-sync";
 import { workspaceStub } from "../src/auth/stub";
 import { addMember, createWorkspace, signup } from "./helpers";
 

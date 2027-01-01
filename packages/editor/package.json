@@ -1,5 +1,5 @@
 {
-  "name": "@plane/editor",
+  "name": "@incursion/editor",
   "version": "1.4.3",
   "private": true,
   "description": "The document editor",
@@ -28,19 +28,19 @@
     "check:format": "oxfmt --check .",
     "fix:lint": "oxlint --fix .",
     "fix:format": "oxfmt .",
-    "clean": "rm -rf .turbo && rm -rf .next && rm -rf node_modules && rm -rf dist"
+    "clean": "rm -rf .turbo node_modules dist"
   },
   "dependencies": {
     "@floating-ui/dom": "catalog:",
     "@floating-ui/react": "catalog:",
     "@headlessui/react": "catalog:",
     "@hocuspocus/provider": "catalog:",
-    "@plane/constants": "workspace:*",
-    "@plane/hooks": "workspace:*",
-    "@plane/propel": "workspace:*",
-    "@plane/types": "workspace:*",
-    "@plane/ui": "workspace:*",
-    "@plane/utils": "workspace:*",
+    "@incursion/constants": "workspace:*",
+    "@incursion/hooks": "workspace:*",
+    "@incursion/propel": "workspace:*",
+    "@incursion/types": "workspace:*",
+    "@incursion/ui": "workspace:*",
+    "@incursion/utils": "workspace:*",
     "@tiptap/core": "catalog:",
     "@tiptap/extension-blockquote": "catalog:",
     "@tiptap/extension-character-count": "catalog:",
@@ -81,8 +81,8 @@
     "yjs": "catalog:"
   },
   "devDependencies": {
-    "@plane/tailwind-config": "workspace:*",
-    "@plane/typescript-config": "workspace:*",
+    "@incursion/tailwind-config": "workspace:*",
+    "@incursion/typescript-config": "workspace:*",
     "@types/lodash-es": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

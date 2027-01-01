@@ -5,10 +5,10 @@
  */
 
 import { FileText, FolderPlus, Layers, SquarePlus } from "lucide-react";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { ContrastIcon, DiceIcon, LayersIcon } from "@plane/propel/icons";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { ContrastIcon, DiceIcon, LayersIcon } from "@incursion/propel/icons";
 // components
-import { EUserProjectRoles } from "@plane/types";
+import { EUserProjectRoles } from "@incursion/types";
 import type { TPowerKCommandConfig, TPowerKContext } from "@/components/power-k/core/types";
 // hooks
 import { useCommandPalette } from "@/hooks/store/use-command-palette";

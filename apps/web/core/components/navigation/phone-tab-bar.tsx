@@ -5,7 +5,7 @@ import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { Search } from "lucide-react";
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { usePowerK } from "@/hooks/store/use-power-k";
 import { useUser } from "@/hooks/store/user";

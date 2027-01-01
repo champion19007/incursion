@@ -8,10 +8,10 @@ import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Menu } from "@headlessui/react";
-import { useTranslation } from "@plane/i18n";
-import { CheckIcon } from "@plane/propel/icons";
-import type { IWorkspace } from "@plane/types";
-import { cn, getFileURL, getUserRole } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { CheckIcon } from "@incursion/propel/icons";
+import type { IWorkspace } from "@incursion/types";
+import { cn, getFileURL, getUserRole } from "@incursion/utils";
 
 type TProps = {
   workspace: IWorkspace;

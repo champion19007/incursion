@@ -7,10 +7,10 @@
 import { useCallback } from "react";
 import { useTheme } from "next-themes";
 import { Calendar, Earth, Languages, Palette } from "lucide-react";
-// plane imports
-import { useTranslation } from "@plane/i18n";
-import { setToast, TOAST_TYPE } from "@plane/propel/toast";
-import type { EStartOfTheWeek, TUserProfile } from "@plane/types";
+// package imports
+import { useTranslation } from "@incursion/i18n";
+import { setToast, TOAST_TYPE } from "@incursion/propel/toast";
+import type { EStartOfTheWeek, TUserProfile } from "@incursion/types";
 // components
 import type { TPowerKCommandConfig } from "@/components/power-k/core/types";
 // hooks
@@ -50,8 +50,7 @@ export const usePowerKPreferencesCommands = (): TPowerKCommandConfig[] => {
           return;
         });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [setTheme, updateUserTheme]
+    [setTheme, t, updateUserTheme]
   );
 
   const handleUpdateTimezone = useCallback(
@@ -74,8 +73,7 @@ export const usePowerKPreferencesCommands = (): TPowerKCommandConfig[] => {
           return;
         });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [updateCurrentUser]
+    [t, updateCurrentUser]
   );
 
   const handleUpdateUserProfile = useCallback(
@@ -98,8 +96,7 @@ export const usePowerKPreferencesCommands = (): TPowerKCommandConfig[] => {
           return;
         });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [updateUserProfile]
+    [t, updateUserProfile]
   );
 
   return [

@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TEntity, TOpType, TRow } from "@plane/edge-sync";
+import type { TEntity, TOpType, TRow } from "@incursion/edge-sync";
 import type { ILocalCopy } from "./local-copy";
 import { refusalText } from "./refusals";
 import { EdgeHttpError, type IEdgeApi, type IPrefs } from "./session";
@@ -83,7 +83,7 @@ export const one = async (copy: ILocalCopy, sql: string, ...bindings: unknown[])
   (await rows(copy, sql, ...bindings))[0];
 
 /**
- * write() for the fork's feature screens, which show Django's messages: a refusal with a known
+ * write() for the planning screens, which show the server's reasons: a refusal with a known
  * code becomes {detail: message}, and a refused field becomes {field: [message]}.
  */
 export const writeExplained = async (
@@ -106,8 +106,8 @@ export const writeExplained = async (
 };
 
 /**
- * Everyday actions apply to the local copy and return at once; the server confirms behind (as in
- * Linear). If it refuses, the change is undone and live-refresh says so. Forms for settings-like
+ * Everyday actions apply to the local copy and return at once; the server confirms
+ * behind. If it refuses, the change is undone and live-refresh says so. Forms for settings-like
  * things (cycles, labels, states...) still wait, so their errors show in the form.
  */
 const INSTANT: ReadonlySet<TEntity> = new Set<TEntity>([

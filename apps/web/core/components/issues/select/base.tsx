@@ -12,18 +12,18 @@ import { observer } from "mobx-react";
 import { usePopper } from "react-popper";
 import { Component, Loader } from "lucide-react";
 import { Combobox } from "@headlessui/react";
-import { getRandomLabelColor } from "@plane/constants";
-// plane imports
-import { useOutsideClickDetector, usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import { CheckIcon, SearchIcon, LabelPropertyIcon } from "@plane/propel/icons";
-import type { IIssueLabel } from "@plane/types";
-import { cn } from "@plane/utils";
+import { getRandomLabelColor } from "@incursion/constants";
+// package imports
+import { useOutsideClickDetector, usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import { CheckIcon, SearchIcon, LabelPropertyIcon } from "@incursion/propel/icons";
+import type { IIssueLabel } from "@incursion/types";
+import { cn } from "@incursion/utils";
 // components
 import { IssueLabelsList } from "@/components/ui/labels-list";
 // hooks
 import { useDropdownKeyDown } from "@/hooks/use-dropdown-key-down";
-import { ON_SCREEN } from "@plane/ui";
+import { ON_SCREEN } from "@incursion/ui";
 
 export type TWorkItemLabelSelectBaseProps = {
   buttonClassName?: string;
@@ -66,7 +66,7 @@ export const WorkItemLabelSelectBase = observer(function WorkItemLabelSelectBase
   const [popperElement, setPopperElement] = useState<HTMLDivElement | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
-  // plane hooks
+  // package hooks
   const { t } = useTranslation();
   // store hooks
   const { isMobile } = usePlatformOS();

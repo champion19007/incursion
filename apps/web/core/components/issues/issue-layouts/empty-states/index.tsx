@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { EIssuesStoreType } from "@plane/types";
+import { EIssuesStoreType } from "@incursion/types";
 // components
 import { ProjectArchivedEmptyState } from "./archived-issues";
 import { CycleEmptyState } from "./cycle";

@@ -12,16 +12,16 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { FormProvider, useForm } from "react-hook-form";
 // editor
-import { ETabIndices, DEFAULT_WORK_ITEM_FORM_VALUES } from "@plane/constants";
-import { usePlatformOS } from "@plane/hooks";
-import type { EditorRefApi } from "@plane/editor";
+import { ETabIndices, DEFAULT_WORK_ITEM_FORM_VALUES } from "@incursion/constants";
+import { usePlatformOS } from "@incursion/hooks";
+import type { EditorRefApi } from "@incursion/editor";
 // i18n
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { CloseIcon, LinkIcon } from "@plane/propel/icons";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { TIssue, TWorkspaceDraftIssue } from "@plane/types";
-import { ToggleSwitch } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { CloseIcon, LinkIcon } from "@incursion/propel/icons";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { TIssue, TWorkspaceDraftIssue } from "@incursion/types";
+import { ToggleSwitch } from "@incursion/ui";
 import {
   convertWorkItemDataToSearchResponse,
   getUpdateFormDataForReset,
@@ -30,7 +30,7 @@ import {
   getTabIndex,
   generateWorkItemLink,
   copyTextToClipboard,
-} from "@plane/utils";
+} from "@incursion/utils";
 import {
   IssueDefaultProperties,
   IssueDescriptionEditor,

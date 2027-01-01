@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import { cn, renderFormattedDate } from "@plane/utils";
-import { LineChart } from "@plane/propel/charts/line-chart";
+import { cn, renderFormattedDate } from "@incursion/utils";
+import { LineChart } from "@incursion/propel/charts/line-chart";
 import { StatTile } from "@/components/common/stat-tile";
 import {
   BarList,

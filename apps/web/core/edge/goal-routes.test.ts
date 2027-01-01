@@ -96,7 +96,7 @@ describe("goals and ideas on edge", () => {
     expect((byNumber.data.results as { identifier: string }[]).map((i) => i.identifier)).toEqual(["LCH-1"]);
   });
 
-  it("shows the server's refusals in Django's words", async () => {
+  it("explains the server's refusals", async () => {
     const { context, server, base } = await setup();
     server.refuseNext = { status: 400, code: "invalid_field", field: "title" };
     const refused = await call(context, "POST", `${base}/goals/`, { title: "x" });
@@ -126,7 +126,7 @@ describe("key results on edge", () => {
     expect((await call(context, "GET", `${metrics}/`)).data).toEqual([]);
   });
 
-  it("works out progress like Django, including targets below the start", () => {
+  it("works out progress, including targets below the start", () => {
     expect(progressPercent("0.0000", "3.0000", "1.0000")).toBe(33.33);
     expect(progressPercent("10.0000", "0.0000", "2.5000")).toBe(75);
     expect(progressPercent("0.0000", "10.0000", "-5.0000")).toBe(0);

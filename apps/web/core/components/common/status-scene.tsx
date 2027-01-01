@@ -8,7 +8,7 @@
 // so one drawing serves light and dark.
 
 import type { ReactNode } from "react";
-import { INCURSION_CRESCENT } from "@plane/propel/icons";
+import { INCURSION_CRESCENT } from "@incursion/propel/icons";
 
 type TPoint = [x: number, y: number, z: number];
 

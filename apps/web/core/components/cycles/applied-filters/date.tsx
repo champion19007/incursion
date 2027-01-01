@@ -6,9 +6,9 @@
 
 import { observer } from "mobx-react";
 // helpers
-import { DATE_AFTER_FILTER_OPTIONS } from "@plane/constants";
-import { CloseIcon } from "@plane/propel/icons";
-import { renderFormattedDate, capitalizeFirstLetter } from "@plane/utils";
+import { DATE_AFTER_FILTER_OPTIONS } from "@incursion/constants";
+import { CloseIcon } from "@incursion/propel/icons";
+import { renderFormattedDate, capitalizeFirstLetter } from "@incursion/utils";
 // constants
 
 type Props = {

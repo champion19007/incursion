@@ -7,9 +7,9 @@
 import type { Editor } from "@tiptap/core";
 
 import { useCallback, useRef, useState } from "react";
-import { LinkIcon, TrashIcon, CheckIcon } from "@plane/propel/icons";
-// plane imports
-import { cn } from "@plane/utils";
+import { LinkIcon, TrashIcon, CheckIcon } from "@incursion/propel/icons";
+// package imports
+import { cn } from "@incursion/utils";
 // constants
 import { CORE_EXTENSIONS } from "@/constants/extension";
 // helpers
@@ -90,6 +90,7 @@ export function BubbleMenuLinkSelector(props: Props) {
               }
             }}
             onFocus={() => setError(false)}
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- opened to be typed in
             autoFocus
           />
           {editor.getAttributes("link").href ? (

@@ -8,10 +8,10 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 
 // ui
-import { useTranslation } from "@plane/i18n";
-import { UserCirclePropertyIcon, CreateIcon, LayerStackIcon } from "@plane/propel/icons";
-import type { IUserProfileData } from "@plane/types";
-import { Loader } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { UserCirclePropertyIcon, CreateIcon, LayerStackIcon } from "@incursion/propel/icons";
+import type { IUserProfileData } from "@incursion/types";
+import { Loader } from "@incursion/ui";
 import { StatTile } from "@/components/common/stat-tile";
 // types
 

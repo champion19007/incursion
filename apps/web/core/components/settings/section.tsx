@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 import { SettingsHeading } from "./heading";
 
 /** The card that groups setting rows (SettingsControlItem), with a line between them. */

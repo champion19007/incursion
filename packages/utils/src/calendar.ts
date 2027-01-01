@@ -4,9 +4,9 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
-import type { ICalendarDate, ICalendarPayload } from "@plane/types";
-import { EStartOfTheWeek } from "@plane/types";
+// package imports
+import type { ICalendarDate, ICalendarPayload } from "@incursion/types";
+import { EStartOfTheWeek } from "@incursion/types";
 // local imports
 import { getWeekNumberOfDate, renderFormattedPayloadDate } from "./datetime";
 
@@ -86,6 +86,7 @@ export const getOrderedDays = <T>(
   getDayIndex: (item: T) => number,
   startOfWeek: EStartOfTheWeek = EStartOfTheWeek.SUNDAY
 ): T[] =>
+  // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is newer than some browsers we support
   [...items].sort((a, b) => {
     const dayA = (7 + getDayIndex(a) - startOfWeek) % 7;
     const dayB = (7 + getDayIndex(b) - startOfWeek) % 7;

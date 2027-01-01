@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import { EUserPermissions } from "@plane/constants";
-import type { EUserProjectRoles, EUserWorkspaceRoles } from "@plane/types";
+import { EUserPermissions } from "@incursion/constants";
+import type { EUserProjectRoles, EUserWorkspaceRoles } from "@incursion/types";
 
 /** A role's name for its number. */
 export const getUserRole = (role: EUserPermissions | EUserWorkspaceRoles | EUserProjectRoles) => {

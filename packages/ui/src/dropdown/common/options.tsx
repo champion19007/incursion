@@ -7,7 +7,7 @@
 import { Combobox } from "@headlessui/react";
 
 import React from "react";
-import { CheckIcon } from "@plane/propel/icons";
+import { CheckIcon } from "@incursion/propel/icons";
 // helpers
 import { cn } from "../../utils";
 // types
@@ -38,7 +38,7 @@ export function DropdownOptions(props: IMultiSelectDropdownOptions | ISingleSele
         <InputSearch
           isOpen={isOpen}
           query={query}
-          updateQuery={(query) => setQuery(query)}
+          updateQuery={setQuery}
           inputIcon={inputIcon}
           inputPlaceholder={inputPlaceholder}
           inputClassName={inputClassName}

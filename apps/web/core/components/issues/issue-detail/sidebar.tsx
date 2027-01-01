@@ -6,7 +6,7 @@
 
 import { observer } from "mobx-react";
 // i18n
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 // ui
 import {
   CycleIcon,
@@ -20,8 +20,8 @@ import {
   UserCirclePropertyIcon,
   EstimatePropertyIcon,
   ParentPropertyIcon,
-} from "@plane/propel/icons";
-import { cn, getDate, renderFormattedPayloadDate } from "@plane/utils";
+} from "@incursion/propel/icons";
+import { cn, getDate, renderFormattedPayloadDate } from "@incursion/utils";
 import { useDueDateClass } from "@/hooks/use-due-date-class";
 // components
 import { DateDropdown } from "@/components/dropdowns/date";

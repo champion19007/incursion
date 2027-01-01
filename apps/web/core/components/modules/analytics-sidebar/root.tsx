@@ -10,8 +10,8 @@ import { useParams } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { Info, SquareUser } from "lucide-react";
 import { Disclosure, Transition } from "@headlessui/react";
-import { MODULE_STATUS, EUserPermissions, EUserPermissionsLevel, EEstimateSystem } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
+import { MODULE_STATUS, EUserPermissions, EUserPermissionsLevel, EEstimateSystem } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
 import {
   PlusIcon,
   MembersPropertyIcon,
@@ -20,13 +20,13 @@ import {
   StartDatePropertyIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-} from "@plane/propel/icons";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { ILinkDetails, IModule, ModuleLink } from "@plane/types";
-import { Loader, CustomSelect, TextArea } from "@plane/ui";
+} from "@incursion/propel/icons";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { ILinkDetails, IModule, ModuleLink } from "@incursion/types";
+import { Loader, CustomSelect, TextArea } from "@incursion/ui";
 // components
 // helpers
-import { getDate, renderFormattedPayloadDate } from "@plane/utils";
+import { getDate, renderFormattedPayloadDate } from "@incursion/utils";
 import { DateRangeDropdown } from "@/components/dropdowns/date-range";
 import { MemberDropdown } from "@/components/dropdowns/member/dropdown";
 import { CreateUpdateModuleLinkModal, ModuleAnalyticsProgress, ModuleLinksList } from "@/components/modules";

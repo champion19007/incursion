@@ -252,7 +252,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "time tracking",
     up: (sql) => {
       sql.exec(`
-        -- Time a person spent on a work item on one day (Django: time_entries). user_id is the
+        -- Time a person spent on a work item on one day. user_id is the
         -- person who logged it; only they change it.
         CREATE TABLE time_entries (
           id TEXT PRIMARY KEY,
@@ -276,7 +276,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "goals, key results and ideas",
     up: (sql) => {
       sql.exec(`
-        -- Django: project_goals; the goal's work items are a JSON id list, like a work item's labels.
+        -- The goal's work items are a JSON id list, like a work item's labels.
         CREATE TABLE goals (
           id TEXT PRIMARY KEY,
           project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -291,7 +291,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
         ) STRICT;
         CREATE INDEX goals_project ON goals(project_id);
 
-        -- Django: project_goal_metrics. Values are exact decimals kept as text ("12.5000").
+        -- Values are exact decimals kept as text ("12.5000").
         CREATE TABLE goal_metrics (
           id TEXT PRIMARY KEY,
           project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -307,7 +307,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
         ) STRICT;
         CREATE INDEX goal_metrics_goal ON goal_metrics(goal_id);
 
-        -- Django: project_ideas. work_item_id is set when the idea becomes a work item.
+        -- work_item_id is set when the idea becomes a work item.
         CREATE TABLE ideas (
           id TEXT PRIMARY KEY,
           project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -329,7 +329,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "boards and cards",
     up: (sql) => {
       sql.exec(`
-        -- Django: project_boards. fields: the board's card fields as a JSON list. Boards and
+        -- fields: the board's card fields as a JSON list. Boards and
         -- cards are archived, never deleted.
         CREATE TABLE boards (
           id TEXT PRIMARY KEY,
@@ -345,7 +345,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
         ) STRICT;
         CREATE INDEX boards_project ON boards(project_id);
 
-        -- Django: project_board_cards. properties: the card's values by field id, as JSON.
+        -- properties: the card's values by field id, as JSON.
         CREATE TABLE board_cards (
           id TEXT PRIMARY KEY,
           project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -368,7 +368,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "budget, cost rates and expenses",
     up: (sql) => {
       sql.exec(`
-        -- Django: project_budgets, one per project. Money is exact decimal text ("1200.00").
+        -- One per project. Money is exact decimal text ("1200.00").
         CREATE TABLE budgets (
           id TEXT PRIMARY KEY,
           project_id TEXT NOT NULL UNIQUE REFERENCES projects(id) ON DELETE CASCADE,
@@ -379,7 +379,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
           updated_at INTEGER NOT NULL
         ) STRICT;
 
-        -- Django: project_cost_rates. A person's hourly rate from a date on.
+        -- A person's hourly rate from a date on.
         CREATE TABLE cost_rates (
           id TEXT PRIMARY KEY,
           project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -392,7 +392,6 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
           UNIQUE (project_id, user_id, effective_from)
         ) STRICT;
 
-        -- Django: project_expenses.
         CREATE TABLE expenses (
           id TEXT PRIMARY KEY,
           project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -413,7 +412,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "agile configuration and project roles",
     up: (sql) => {
       sql.exec(`
-        -- Django: agile_configurations, one per project. The lists are JSON. version counts saves,
+        -- One per project. The lists are JSON. version counts saves,
         -- so a change made against an older configuration is refused. roles: the custom project
         -- roles, [{id, name, permissions, members}].
         CREATE TABLE agile_configs (
@@ -441,7 +440,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "agile work items, their history and votes",
     up: (sql) => {
       sql.exec(`
-        -- Django: agile_work_items. The id is the work item's id (one row per work item).
+        -- The id is the work item's id (one row per work item).
         -- epic_ids: the epics it belongs to (any project of the workspace), as a JSON list.
         CREATE TABLE agile_items (
           id TEXT PRIMARY KEY,
@@ -468,7 +467,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
         ) STRICT;
         CREATE INDEX agile_items_project ON agile_items(project_id);
 
-        -- Django: agile_changes. Written by the server with each change to an agile item.
+        -- Written by the server with each change to an agile item.
         CREATE TABLE agile_changes (
           id TEXT PRIMARY KEY,
           project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -481,7 +480,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
         ) STRICT;
         CREATE INDEX agile_changes_work_item ON agile_changes(work_item_id);
 
-        -- Django: issue_votes (vote = 1). One per person and work item.
+        -- One per person and work item.
         CREATE TABLE votes (
           id TEXT PRIMARY KEY,
           project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -500,7 +499,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "agile report snapshots",
     up: (sql) => {
       sql.exec(`
-        -- Django: agile_snapshots. One per project and day for each scope ("project" or a cycle
+        -- One per project and day for each scope ("project" or a cycle
         -- id); the id is the scope's id and the day. Written by the server only.
         CREATE TABLE agile_snapshots (
           id TEXT PRIMARY KEY,
@@ -521,7 +520,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     version: 13,
     name: "archived work items",
     up: (sql) => {
-      // Django: issues.archived_at. Null while the work item is active.
+      // Null while the work item is active.
       sql.exec("ALTER TABLE work_items ADD COLUMN archived_at INTEGER");
     },
   },
@@ -530,7 +529,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "provider connections",
     up: (sql) => {
       sql.exec(`
-        -- Django: agile_integrations. A repository whose webhooks this project accepts. There is no
+        -- A repository whose webhooks this project accepts. There is no
         -- secret column: the signing secret is derived from SESSION_SECRET and the row's id.
         CREATE TABLE agile_integrations (
           id TEXT PRIMARY KEY,
@@ -544,7 +543,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
         ) STRICT;
         CREATE INDEX agile_integrations_project ON agile_integrations(project_id);
 
-        -- Django: agile_deliveries. One per accepted webhook; event_key is the body's SHA-256, so
+        -- One per accepted webhook; event_key is the body's SHA-256, so
         -- a replay is answered from the stored result. Written by the server only.
         CREATE TABLE agile_deliveries (
           id TEXT PRIMARY KEY,
@@ -580,7 +579,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "work item relations",
     up: (sql) => {
       sql.exec(`
-        -- Django: issue_relations. One row per pair: "A blocked_by B" is read on B as "blocking A";
+        -- One row per pair: "A blocked_by B" is read on B as "blocking A";
         -- duplicate and relates_to read the same from both sides. project_id is A's project, which
         -- decides who sees the row. Cascades are applied by the sync engine (applyCommitted).
         CREATE TABLE work_item_relations (
@@ -604,7 +603,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "work item activity",
     up: (sql) => {
       sql.exec(`
-        -- Django: issue_activities. One row per change to a work item, written by the server only
+        -- One row per change to a work item, written by the server only
         -- (sync/activity.ts). Values are the names at the time; identifiers are the ids.
         CREATE TABLE work_item_activities (
           id TEXT PRIMARY KEY,
@@ -630,7 +629,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "work item links and attachments",
     up: (sql) => {
       sql.exec(`
-        -- Django: issue_links. A titled web address on a work item.
+        -- A titled web address on a work item.
         CREATE TABLE work_item_links (
           id TEXT PRIMARY KEY,
           project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -643,7 +642,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
         ) STRICT;
         CREATE INDEX work_item_links_item ON work_item_links(work_item_id);
 
-        -- Django: file_assets for issue attachments. The file itself is in R2 under file_key, which
+        -- The file itself is in R2 under file_key, which
         -- must sit under this workspace's prefix (ws/<workspace id>/).
         CREATE TABLE work_item_attachments (
           id TEXT PRIMARY KEY,
@@ -666,7 +665,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "work item subscriptions",
     up: (sql) => {
       sql.exec(`
-        -- Django: issue_subscribers. Someone's explicit choice for one work item: subscribed = 1 to
+        -- Someone's explicit choice for one work item: subscribed = 1 to
         -- follow it, 0 to stop following it even as its creator, an assignee or a commenter.
         -- Seen only by that person (like notifications).
         CREATE TABLE work_item_subscriptions (
@@ -688,7 +687,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "estimates",
     up: (sql) => {
       sql.exec(`
-        -- Django: estimates and estimate_points. A project's estimate systems (points, categories
+        -- A project's estimate systems (points, categories
         -- or time); last_used marks the one in use. projects.estimate turns estimating on.
         CREATE TABLE estimates (
           id TEXT PRIMARY KEY,
@@ -723,7 +722,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "intake (triage)",
     up: (sql) => {
       sql.exec(`
-        -- Django: intake_issues. A request waiting for triage: pending (-2), declined (-1),
+        -- A request waiting for triage: pending (-2), declined (-1),
         -- snoozed (0), accepted (1) or a duplicate (2) of duplicate_to. Pending, declined and
         -- snoozed work items stay out of the project's lists. projects.inbox_view turns intake on.
         CREATE TABLE intake_items (
@@ -747,7 +746,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "pages (docs)",
     up: (sql) => {
       sql.exec(`
-        -- Django: pages. A doc in a project: public (0) to the project, or private (1) to its owner.
+        -- A doc in a project: public (0) to the project, or private (1) to its owner.
         -- description_html is a preview the server keeps current; the document itself is in
         -- page_contents, which is never synced (it can be large) and is read and written through
         -- the Worker, or edited live over the collaboration socket.
@@ -787,7 +786,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "favorites and mentions",
     up: (sql) => {
       sql.exec(`
-        -- Django: user_favorites. A person's own shortcuts (projects, cycles, modules, views, docs)
+        -- A person's own shortcuts (projects, cycles, modules, views, docs)
         -- and folders of them. Only its owner sees a favourite; project_id is null for folders.
         CREATE TABLE favorites (
           id TEXT PRIMARY KEY,
@@ -1092,7 +1091,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     version: 37,
     name: "sprint availability",
     up: (sql) => {
-      // Taiga's sprint "disponibility": how many points the team can take on in this sprint.
+      // A sprint's availability: how many points the team can take on in this sprint.
       sql.exec("ALTER TABLE cycles ADD COLUMN availability REAL");
     },
   },
@@ -1111,7 +1110,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       sql.exec(`
         -- A doc's wiki address (Agile > Wiki, ?wiki=<slug>), unique within its project.
         ALTER TABLE pages ADD COLUMN slug TEXT;
-        -- Taiga's wiki links sidebar: an ordered list of { id, title, url, created_by, created_at }.
+        -- The wiki's links sidebar: an ordered list of { id, title, url, created_by, created_at }.
         ALTER TABLE projects ADD COLUMN wiki_links TEXT NOT NULL DEFAULT '[]';
       `);
     },
@@ -1174,7 +1173,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     version: 42,
     name: "project watch level",
     up: (sql) => {
-      // Taiga's watch level: notifications when involved (the default), for all activity, or none.
+      // Watch level: notifications when involved (the default), for all activity, or none.
       sql.exec(
         "ALTER TABLE project_members ADD COLUMN watch_level TEXT NOT NULL DEFAULT 'involved' CHECK (watch_level IN ('involved', 'all', 'none'))"
       );
@@ -1208,7 +1207,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "initiatives",
     up: (sql) => {
       sql.exec(`
-        -- Linear's initiatives: a goal above modules (Linear's projects) from any project, with an
+        -- Initiatives: a goal above modules from any project, with an
         -- owner, a status and a target date. Kept by this object, not synced.
         CREATE TABLE initiatives (
           id TEXT PRIMARY KEY,
@@ -1234,7 +1233,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "initiative updates and milestones",
     up: (sql) => {
       sql.exec(`
-        -- Linear's updates: how an initiative is going (on track, at risk, off track) and why.
+        -- Initiative updates: how an initiative is going (on track, at risk, off track) and why.
         CREATE TABLE initiative_updates (
           id TEXT PRIMARY KEY,
           initiative_id TEXT NOT NULL REFERENCES initiatives(id) ON DELETE CASCADE,
@@ -1261,7 +1260,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "work item templates",
     up: (sql) => {
       sql.exec(`
-        -- Linear's templates: a project's ready-made work item (title, description, priority,
+        -- Templates: a project's ready-made work item (title, description, priority,
         -- labels) that pre-fills the create form. Kept by this object, not synced.
         CREATE TABLE work_item_templates (
           id TEXT PRIMARY KEY,
@@ -1397,7 +1396,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     name: "service level agreements",
     up: (sql) => {
       sql.exec(`
-        -- Hours per priority ({"urgent": 4, ...}); a priority left out has no SLA (@plane/edge-sync sla.ts).
+        -- Hours per priority ({"urgent": 4, ...}); a priority left out has no SLA (@incursion/edge-sync sla.ts).
         ALTER TABLE projects ADD COLUMN sla_hours TEXT NOT NULL DEFAULT '{}';
         -- When the item's SLA clock started: set by the server when it is created with, or moved to,
         -- a priority that has hours; null when it has no SLA.
@@ -1416,7 +1415,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     version: 55,
     name: "pinned work items",
     up: (sql) => {
-      // Work items can be pinned too (Shortcut's "Pin Story"): the type check gains 'issue', which
+      // Work items can be pinned too: the type check gains 'issue', which
       // SQLite can only change by building the table again.
       sql.exec(`
         CREATE TABLE favorites_new (
@@ -1444,7 +1443,7 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
     version: 56,
     name: "workflows",
     up: (sql) => {
-      // A project can split its states into workflows (Shortcut's Engineering, Feature Requests,
+      // A project can split its states into workflows (such as Engineering, Feature Requests,
       // Marketing): each state belongs to one, and a name need only be unique within its workflow,
       // so every workflow can have its own "Backlog". Existing states go into "Default".
       // Changing the UNIQUE rule means building the table again. work_items points at "states", and a

@@ -6,7 +6,7 @@
 
 //
 import { forwardRef } from "react";
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 
 type TCountChip = {
   count: string | number;

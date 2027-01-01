@@ -6,7 +6,7 @@
 
 import React from "react";
 import { Command } from "cmdk";
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 // local imports
 import type { TPowerKCommandConfig, TPowerKCommandGroup, TPowerKContext } from "../../core/types";
 import { PowerKModalCommandItem } from "../modal/command-item";

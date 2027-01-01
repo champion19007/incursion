@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import { CLIENT_SCHEMA_VERSION } from "@plane/edge-sync";
+import { CLIENT_SCHEMA_VERSION } from "@incursion/edge-sync";
 import { type TWorkspaceCreation, WORKSPACE_CREATION } from "../auth/auth-do";
 import { AUTH_MIGRATIONS } from "../auth/schema";
 import { authStub } from "../auth/stub";

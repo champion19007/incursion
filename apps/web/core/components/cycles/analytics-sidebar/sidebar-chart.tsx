@@ -6,10 +6,10 @@
 
 import { Fragment } from "react";
 import { observer } from "mobx-react";
-import { useTranslation } from "@plane/i18n";
-import type { TCycleEstimateType } from "@plane/types";
-import { Loader } from "@plane/ui";
-import { getDate } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import type { TCycleEstimateType } from "@incursion/types";
+import { Loader } from "@incursion/ui";
+import { getDate } from "@incursion/utils";
 // components
 import ProgressChart from "@/components/core/sidebar/progress-chart";
 import { validateCycleSnapshot } from "@/components/cycles/analytics-sidebar/issue-progress";

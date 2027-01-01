@@ -5,10 +5,10 @@
  */
 
 import useSWR from "swr";
-import { GROUP_CHOICES } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import type { IUserStateDistribution, TStateGroups } from "@plane/types";
-import { ContentWrapper } from "@plane/ui";
+import { GROUP_CHOICES } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import type { IUserStateDistribution, TStateGroups } from "@incursion/types";
+import { ContentWrapper } from "@incursion/ui";
 // components
 import { WorkspacePageHead } from "@/components/core/page-title";
 import { ProfileActivity } from "@/components/profile/overview/activity";
@@ -17,7 +17,7 @@ import { ProfileStateDistribution } from "@/components/profile/overview/state-di
 import { ProfileStats } from "@/components/profile/overview/stats";
 import { ProfileWorkload } from "@/components/profile/overview/workload";
 // constants
-import { USER_PROFILE_DATA } from "@plane/constants";
+import { USER_PROFILE_DATA } from "@incursion/constants";
 // services
 import { UserService } from "@/services/user.service";
 import type { Route } from "./+types/page";

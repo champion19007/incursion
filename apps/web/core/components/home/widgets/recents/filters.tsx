@@ -5,11 +5,11 @@
  */
 
 import { observer } from "mobx-react";
-import { useTranslation } from "@plane/i18n";
-import { ChevronDownIcon } from "@plane/propel/icons";
-import type { TRecentActivityFilterKeys } from "@plane/types";
-import { CustomMenu } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { ChevronDownIcon } from "@incursion/propel/icons";
+import type { TRecentActivityFilterKeys } from "@incursion/types";
+import { CustomMenu } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 
 export type TFiltersDropdown = {
   className?: string;

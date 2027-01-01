@@ -7,13 +7,13 @@
 import { useState } from "react";
 import { useParams } from "next/navigation";
 // types
-import { useTranslation } from "@plane/i18n";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { IWebhook, IWorkspace, TWebhookEventTypes } from "@plane/types";
+import { useTranslation } from "@incursion/i18n";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { IWebhook, IWorkspace, TWebhookEventTypes } from "@incursion/types";
 // ui
-import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
+import { EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
 // helpers
-import { csvDownload } from "@plane/utils";
+import { csvDownload } from "@incursion/utils";
 // hooks
 import useKeypress from "@/hooks/use-keypress";
 // components
@@ -71,6 +71,7 @@ export function CreateWebhookModal(props: ICreateWebhookModal) {
       };
 
     await createWebhook(workspaceSlug.toString(), payload)
+      // oxlint-disable-next-line promise/always-return -- nothing waits for a value
       .then(({ webHook, secretKey }) => {
         setToast({
           type: TOAST_TYPE.SUCCESS,

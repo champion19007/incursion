@@ -486,7 +486,7 @@ importers:
       '@block65/webcrypto-web-push':
         specifier: 'catalog:'
         version: 2.0.0
-      '@plane/edge-sync':
+      '@incursion/edge-sync':
         specifier: workspace:*
         version: link:../../packages/edge-sync
       aws4fetch:
@@ -511,7 +511,7 @@ importers:
       '@cloudflare/workers-types':
         specifier: 'catalog:'
         version: 5.20261125.1
-      '@plane/typescript-config':
+      '@incursion/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
       '@types/markdown-it':
@@ -550,37 +550,37 @@ importers:
       '@headlessui/react':
         specifier: 'catalog:'
         version: 1.7.19(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@plane/constants':
+      '@incursion/constants':
         specifier: workspace:*
         version: link:../../packages/constants
-      '@plane/edge-sync':
+      '@incursion/edge-sync':
         specifier: workspace:*
         version: link:../../packages/edge-sync
-      '@plane/editor':
+      '@incursion/editor':
         specifier: workspace:*
         version: link:../../packages/editor
-      '@plane/hooks':
+      '@incursion/hooks':
         specifier: workspace:*
         version: link:../../packages/hooks
-      '@plane/i18n':
+      '@incursion/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@plane/propel':
+      '@incursion/propel':
         specifier: workspace:*
         version: link:../../packages/propel
-      '@plane/services':
+      '@incursion/services':
         specifier: workspace:*
         version: link:../../packages/services
-      '@plane/shared-state':
+      '@incursion/shared-state':
         specifier: workspace:*
         version: link:../../packages/shared-state
-      '@plane/types':
+      '@incursion/types':
         specifier: workspace:*
         version: link:../../packages/types
-      '@plane/ui':
+      '@incursion/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@plane/utils':
+      '@incursion/utils':
         specifier: workspace:*
         version: link:../../packages/utils
       '@popperjs/core':
@@ -677,10 +677,10 @@ importers:
         specifier: 14.0.3
         version: 14.0.3
     devDependencies:
-      '@plane/tailwind-config':
+      '@incursion/tailwind-config':
         specifier: workspace:*
         version: link:../../packages/tailwind-config
-      '@plane/typescript-config':
+      '@incursion/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
       '@react-router/dev':
@@ -725,11 +725,11 @@ importers:
 
   packages/constants:
     dependencies:
-      '@plane/types':
+      '@incursion/types':
         specifier: workspace:*
         version: link:../types
     devDependencies:
-      '@plane/typescript-config':
+      '@incursion/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/node':
@@ -747,7 +747,7 @@ importers:
 
   packages/edge-sync:
     devDependencies:
-      '@plane/typescript-config':
+      '@incursion/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@sqlite.org/sqlite-wasm':
@@ -780,22 +780,22 @@ importers:
       '@hocuspocus/provider':
         specifier: 'catalog:'
         version: 2.15.2(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
-      '@plane/constants':
+      '@incursion/constants':
         specifier: workspace:*
         version: link:../constants
-      '@plane/hooks':
+      '@incursion/hooks':
         specifier: workspace:*
         version: link:../hooks
-      '@plane/propel':
+      '@incursion/propel':
         specifier: workspace:*
         version: link:../propel
-      '@plane/types':
+      '@incursion/types':
         specifier: workspace:*
         version: link:../types
-      '@plane/ui':
+      '@incursion/ui':
         specifier: workspace:*
         version: link:../ui
-      '@plane/utils':
+      '@incursion/utils':
         specifier: workspace:*
         version: link:../utils
       '@tiptap/core':
@@ -919,10 +919,10 @@ importers:
         specifier: 'catalog:'
         version: 13.6.33
     devDependencies:
-      '@plane/tailwind-config':
+      '@incursion/tailwind-config':
         specifier: workspace:*
         version: link:../tailwind-config
-      '@plane/typescript-config':
+      '@incursion/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/lodash-es':
@@ -953,7 +953,7 @@ importers:
         specifier: 'catalog:'
         version: 18.3.1
     devDependencies:
-      '@plane/typescript-config':
+      '@incursion/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/node':
@@ -987,7 +987,7 @@ importers:
         specifier: 'catalog:'
         version: 16.6.6(i18next@26.7.2(typescript@5.8.3))(react@18.3.1)(typescript@5.8.3)
     devDependencies:
-      '@plane/typescript-config':
+      '@incursion/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/node':
@@ -1020,10 +1020,10 @@ importers:
       '@base-ui-components/react':
         specifier: 'catalog:'
         version: 1.0.0-beta.3(@types/react@18.3.11)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@plane/constants':
+      '@incursion/constants':
         specifier: workspace:*
         version: link:../constants
-      '@plane/types':
+      '@incursion/types':
         specifier: workspace:*
         version: link:../types
       class-variance-authority:
@@ -1060,10 +1060,10 @@ importers:
         specifier: 'catalog:'
         version: 1.3.0(react@18.3.1)
     devDependencies:
-      '@plane/tailwind-config':
+      '@incursion/tailwind-config':
         specifier: workspace:*
         version: link:../tailwind-config
-      '@plane/typescript-config':
+      '@incursion/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/react':
@@ -1081,10 +1081,10 @@ importers:
 
   packages/services:
     dependencies:
-      '@plane/constants':
+      '@incursion/constants':
         specifier: workspace:*
         version: link:../constants
-      '@plane/types':
+      '@incursion/types':
         specifier: workspace:*
         version: link:../types
       axios:
@@ -1094,7 +1094,7 @@ importers:
         specifier: 'catalog:'
         version: 21.3.3
     devDependencies:
-      '@plane/typescript-config':
+      '@incursion/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       tsdown:
@@ -1106,13 +1106,13 @@ importers:
 
   packages/shared-state:
     dependencies:
-      '@plane/constants':
+      '@incursion/constants':
         specifier: workspace:*
         version: link:../constants
-      '@plane/types':
+      '@incursion/types':
         specifier: workspace:*
         version: link:../types
-      '@plane/utils':
+      '@incursion/utils':
         specifier: workspace:*
         version: link:../utils
       lodash-es:
@@ -1128,7 +1128,7 @@ importers:
         specifier: 14.0.3
         version: 14.0.3
     devDependencies:
-      '@plane/typescript-config':
+      '@incursion/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/lodash-es':
@@ -1166,7 +1166,7 @@ importers:
         specifier: 'catalog:'
         version: 18.3.1(react@18.3.1)
     devDependencies:
-      '@plane/typescript-config':
+      '@incursion/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/node':
@@ -1198,19 +1198,19 @@ importers:
       '@headlessui/react':
         specifier: 'catalog:'
         version: 1.7.19(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@plane/constants':
+      '@incursion/constants':
         specifier: workspace:*
         version: link:../constants
-      '@plane/hooks':
+      '@incursion/hooks':
         specifier: workspace:*
         version: link:../hooks
-      '@plane/propel':
+      '@incursion/propel':
         specifier: workspace:*
         version: link:../propel
-      '@plane/types':
+      '@incursion/types':
         specifier: workspace:*
         version: link:../types
-      '@plane/utils':
+      '@incursion/utils':
         specifier: workspace:*
         version: link:../utils
       '@popperjs/core':
@@ -1235,7 +1235,7 @@ importers:
         specifier: 'catalog:'
         version: 2.3.0(@popperjs/core@2.11.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
     devDependencies:
-      '@plane/typescript-config':
+      '@incursion/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/lodash-es':
@@ -1262,10 +1262,10 @@ importers:
 
   packages/utils:
     dependencies:
-      '@plane/constants':
+      '@incursion/constants':
         specifier: workspace:*
         version: link:../constants
-      '@plane/types':
+      '@incursion/types':
         specifier: workspace:*
         version: link:../types
       chroma-js:
@@ -1317,7 +1317,7 @@ importers:
         specifier: 14.0.3
         version: 14.0.3
     devDependencies:
-      '@plane/typescript-config':
+      '@incursion/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/chroma-js':

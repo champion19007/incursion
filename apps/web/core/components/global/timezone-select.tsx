@@ -5,8 +5,8 @@
  */
 
 import { observer } from "mobx-react";
-import { CustomSearchSelect } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { CustomSearchSelect } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 // hooks
 import useTimezone from "@/hooks/use-timezone";
 

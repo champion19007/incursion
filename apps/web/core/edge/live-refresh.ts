@@ -12,9 +12,9 @@
 import { runInAction } from "mobx";
 import { mutate } from "swr";
 import { set } from "lodash-es";
-import type { TEntity, TRejection } from "@plane/edge-sync";
-import { ENotificationLoader, ENotificationQueryParamType } from "@plane/constants";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import type { TEntity, TRejection } from "@incursion/edge-sync";
+import { ENotificationLoader, ENotificationQueryParamType } from "@incursion/constants";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
 import type { RootStore } from "@/store/root.store";
 import { showDesktopNotifications } from "./desktop-notifications";
 import { edgeContext, onEdgeEvent } from "./index";

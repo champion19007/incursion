@@ -6,23 +6,23 @@
 
 import { useCallback, useRef } from "react";
 import { observer } from "mobx-react";
-// plane imports
-import type { EditorRefApi } from "@plane/editor";
-import { codeHostName } from "@plane/edge-sync";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { CopyIcon, ChevronLeftIcon, ChevronRightIcon } from "@plane/propel/icons";
-import { setToast, TOAST_TYPE } from "@plane/propel/toast";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { TDescriptionVersion } from "@plane/types";
-import { Avatar, EModalPosition, EModalWidth, Loader, ModalCore } from "@plane/ui";
-import { calculateTimeAgo, cn, getFileURL } from "@plane/utils";
+// package imports
+import type { EditorRefApi } from "@incursion/editor";
+import { codeHostName } from "@incursion/edge-sync";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { CopyIcon, ChevronLeftIcon, ChevronRightIcon } from "@incursion/propel/icons";
+import { setToast, TOAST_TYPE } from "@incursion/propel/toast";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { TDescriptionVersion } from "@incursion/types";
+import { Avatar, EModalPosition, EModalWidth, Loader, ModalCore } from "@incursion/ui";
+import { calculateTimeAgo, cn, getFileURL } from "@incursion/utils";
 // components
 import { RichTextEditor } from "@/components/editor/rich-text";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 import { useWorkspace } from "@/hooks/store/use-workspace";
-import { IconButton } from "@plane/propel/icon-button";
+import { IconButton } from "@incursion/propel/icon-button";
 
 type Props = {
   activeVersionDescription: string | undefined;

@@ -8,8 +8,12 @@ import { useMemo } from "react";
 import { isEmpty } from "lodash-es";
 import { observer } from "mobx-react";
 import { SlidersHorizontal } from "lucide-react";
-import type { IIssueDisplayFilterOptions, ILayoutDisplayFiltersOptions, IIssueDisplayProperties } from "@plane/types";
-import { cn } from "@plane/utils";
+import type {
+  IIssueDisplayFilterOptions,
+  ILayoutDisplayFiltersOptions,
+  IIssueDisplayProperties,
+} from "@incursion/types";
+import { cn } from "@incursion/utils";
 // components
 import {
   FilterDisplayProperties,

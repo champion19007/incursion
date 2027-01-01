@@ -6,9 +6,9 @@
 
 import { useCallback, useMemo } from "react";
 import { observer } from "mobx-react";
-import { ProjectIcon } from "@plane/propel/icons";
-import type { ICustomSearchSelectOption } from "@plane/types";
-import { CustomSearchSelect } from "@plane/ui";
+import { ProjectIcon } from "@incursion/propel/icons";
+import type { ICustomSearchSelectOption } from "@incursion/types";
+import { CustomSearchSelect } from "@incursion/ui";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";

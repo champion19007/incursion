@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import { expect, it } from "vitest";
-import { customThemeVariables, getContrastRatio, hexToRgb } from "@plane/utils";
+import { customThemeVariables, getContrastRatio, hexToRgb } from "@incursion/utils";
 
 const COLORS = ["#1a1a1a", "#ffffff", "#000000", "#2563eb", "#ffff00", "#ff0000", "#00ff00", "#00ffff", "#1a1a64", "#808080", "#f2be02"]; // prettier-ignore
 const contrast = (a: string, b: string) => getContrastRatio(hexToRgb(a), hexToRgb(b));

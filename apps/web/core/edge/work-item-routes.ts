@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { codeHostName, type TRow } from "@plane/edge-sync";
+import { codeHostName, type TRow } from "@incursion/edge-sync";
 import { toAttachment, toLink } from "./attachment-routes";
 import { isFollowing } from "./follow-routes";
 import { queryWorkItems } from "./issue-query";

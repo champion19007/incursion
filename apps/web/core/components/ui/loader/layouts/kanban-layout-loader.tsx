@@ -6,10 +6,10 @@
 
 import { forwardRef } from "react";
 import { range } from "lodash-es";
-// plane ui
-import { ContentWrapper } from "@plane/ui";
-// plane utils
-import { cn } from "@plane/utils";
+// package ui
+import { ContentWrapper } from "@incursion/ui";
+// package utils
+import { cn } from "@incursion/utils";
 
 export const KanbanIssueBlockLoader = forwardRef(function KanbanIssueBlockLoader(
   { cardHeight = 100, shouldAnimate = true }: { cardHeight?: number; shouldAnimate?: boolean },
@@ -54,10 +54,12 @@ export function KanbanColumnLoader({
 
 KanbanIssueBlockLoader.displayName = "KanbanIssueBlockLoader";
 
+// oxlint-disable-next-line react/no-object-type-as-default-prop -- only read, never compared
 export function KanbanLayoutLoader({ cardsInEachColumn = [2, 3, 2, 4, 3] }: { cardsInEachColumn?: number[] }) {
   return (
     <ContentWrapper className="flex-row gap-5 overflow-x-auto py-1.5">
       {cardsInEachColumn.map((cardsInColumn, columnIndex) => (
+        // oxlint-disable-next-line react/no-array-index-key -- these never change order and have no id
         <KanbanColumnLoader key={columnIndex} cardsInColumn={cardsInColumn} />
       ))}
     </ContentWrapper>

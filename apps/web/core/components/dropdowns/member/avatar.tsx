@@ -6,9 +6,9 @@
 
 import { observer } from "mobx-react";
 import type { LucideIcon } from "lucide-react";
-import { MembersPropertyIcon } from "@plane/propel/icons";
-import { Avatar, AvatarGroup } from "@plane/ui";
-import { cn, getFileURL } from "@plane/utils";
+import { MembersPropertyIcon } from "@incursion/propel/icons";
+import { Avatar, AvatarGroup } from "@incursion/ui";
+import { cn, getFileURL } from "@incursion/utils";
 // helpers
 // hooks
 import { useMember } from "@/hooks/store/use-member";
@@ -21,7 +21,7 @@ type AvatarProps = {
   size?: "sm" | "md" | "base" | "lg" | number;
 };
 
-/** Shortcut's person hover card: the avatar, full name and an @handle pill. */
+/** A person's hover card: the avatar, full name and an @handle pill. */
 const personCard = (user: { avatar_url?: string; first_name?: string; last_name?: string; display_name: string }) => ({
   tooltipContent: (
     <span className="flex items-center gap-3 pr-2">

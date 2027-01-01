@@ -5,9 +5,9 @@
  */
 
 import React from "react";
-// plane utils
-import { calculateTimeAgo, cn, getIconForLink } from "@plane/utils";
-// plane ui
+// package utils
+import { calculateTimeAgo, cn, getIconForLink } from "@incursion/utils";
+// package ui
 import type { TContextMenuItem } from "../dropdowns/context-menu/root";
 import { CustomMenu } from "../dropdowns/custom-menu";
 
@@ -25,11 +25,13 @@ export function LinkItemBlock(props: TLinkItemBlockProps) {
   // icons
   const Icon = getIconForLink(url);
   return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- known gap: only works with a mouse
     <div
       onClick={onClick}
       className="group flex h-[56px] w-[230px] cursor-pointer items-center gap-4 rounded-md border-[0.5px] border-subtle bg-surface-1 px-4"
     >
       <div className="grid size-8 flex-shrink-0 place-items-center rounded-sm bg-surface-2 p-2">
+        {/* oxlint-disable-next-line react/static-components -- one of a fixed set of icons */}
         <Icon className="size-4 stroke-2 text-tertiary group-hover:text-primary" />
       </div>
       <div className="flex-1 truncate">

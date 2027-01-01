@@ -6,8 +6,8 @@
 
 import type { Editor } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
-import { convertHTMLToMarkdown } from "@plane/utils/markdown";
-import type { TCustomComponentsMetaData } from "@plane/utils";
+import { convertHTMLToMarkdown } from "@incursion/utils/markdown";
+import type { TCustomComponentsMetaData } from "@incursion/utils";
 
 type TArgs = {
   editor: Editor;

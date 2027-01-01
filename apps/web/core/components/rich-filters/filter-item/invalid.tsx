@@ -7,7 +7,7 @@
 import React from "react";
 import { observer } from "mobx-react";
 import { CircleAlert } from "lucide-react";
-import type { TExternalFilter, TFilterProperty } from "@plane/types";
+import type { TExternalFilter, TFilterProperty } from "@incursion/types";
 // local imports
 import { FilterItemCloseButton } from "./close-button";
 import { FilterItemContainer } from "./container";

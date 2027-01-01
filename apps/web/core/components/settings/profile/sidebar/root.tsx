@@ -6,9 +6,9 @@
 
 import { Link } from "react-router";
 import { ArrowLeft } from "lucide-react";
-import { ScrollArea } from "@plane/propel/scrollarea";
-import type { TProfileSettingsTabs } from "@plane/types";
-import { cn } from "@plane/utils";
+import { ScrollArea } from "@incursion/propel/scrollarea";
+import type { TProfileSettingsTabs } from "@incursion/types";
+import { cn } from "@incursion/utils";
 // local imports
 import { ProfileSettingsSidebarHeader } from "./header";
 import { ProfileSettingsSidebarItemCategories } from "./item-categories";

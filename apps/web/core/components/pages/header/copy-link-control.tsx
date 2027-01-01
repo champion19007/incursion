@@ -7,10 +7,10 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { observer } from "mobx-react";
 
-import { LinkIcon, CheckIcon } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
-import { IconButton } from "@plane/propel/icon-button";
-import { cn } from "@plane/utils";
+import { LinkIcon, CheckIcon } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { IconButton } from "@incursion/propel/icon-button";
+import { cn } from "@incursion/utils";
 // hooks
 import { usePageOperations } from "@/hooks/use-page-operations";
 // store

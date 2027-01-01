@@ -6,12 +6,12 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { ETabIndices } from "@plane/constants";
-import { usePlatformOS } from "@plane/hooks";
-import { ParentPropertyIcon } from "@plane/propel/icons";
-import type { ISearchIssueResponse, TIssue } from "@plane/types";
-import { CustomMenu } from "@plane/ui";
-import { renderFormattedPayloadDate, getDate, getTabIndex } from "@plane/utils";
+import { ETabIndices } from "@incursion/constants";
+import { usePlatformOS } from "@incursion/hooks";
+import { ParentPropertyIcon } from "@incursion/propel/icons";
+import type { ISearchIssueResponse, TIssue } from "@incursion/types";
+import { CustomMenu } from "@incursion/ui";
+import { renderFormattedPayloadDate, getDate, getTabIndex } from "@incursion/utils";
 // components
 import { CycleDropdown } from "@/components/dropdowns/cycle";
 import { DateDropdown } from "@/components/dropdowns/date";

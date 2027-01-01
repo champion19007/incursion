@@ -7,8 +7,8 @@
 import type { Editor } from "@tiptap/react";
 import { ALargeSmall, Ban } from "lucide-react";
 import { useMemo } from "react";
-// plane utils
-import { cn } from "@plane/utils";
+// package utils
+import { cn } from "@incursion/utils";
 // constants
 import { COLORS_LIST } from "@/constants/common";
 // local imports
@@ -71,6 +71,7 @@ export function BubbleMenuColorSelector(props: Props) {
               <button
                 key={color.key}
                 type="button"
+                aria-label={color.label}
                 className="size-6 flex-shrink-0 rounded-sm border-[0.5px] border-strong-1 transition-opacity hover:opacity-60"
                 style={{
                   backgroundColor: color.textColor,
@@ -94,6 +95,7 @@ export function BubbleMenuColorSelector(props: Props) {
               <button
                 key={color.key}
                 type="button"
+                aria-label={color.label}
                 className="size-6 flex-shrink-0 rounded-sm border-[0.5px] border-strong-1 transition-opacity hover:opacity-60"
                 style={{
                   backgroundColor: color.backgroundColor,

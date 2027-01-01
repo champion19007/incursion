@@ -10,7 +10,7 @@ import {
   GROUPED_PROJECT_SETTINGS,
   GROUPED_WORKSPACE_SETTINGS,
   WORKSPACE_SETTINGS,
-} from "@plane/constants";
+} from "@incursion/constants";
 import { getSettingsNavHref, getSettingsNavLabel, matchesSettingsSearch, SETTINGS_NAV_GROUPS } from "./nav-groups";
 
 const newHrefs = SETTINGS_NAV_GROUPS.flatMap((group) => group.items).map((item) =>

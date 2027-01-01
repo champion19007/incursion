@@ -3,7 +3,7 @@
  * Copyright (c) 2026-present Incursion contributors
  */
 
-import { useLocalStorage } from "@plane/hooks";
+import { useLocalStorage } from "@incursion/hooks";
 
 /**
  * The panel beside a cycle's or module's work: whether it is open, kept in this browser.

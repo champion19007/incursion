@@ -20,8 +20,8 @@ import {
   UserMinus2,
   UserPlus2,
 } from "lucide-react";
-// plane imports
-import { useTranslation } from "@plane/i18n";
+// package imports
+import { useTranslation } from "@incursion/i18n";
 import {
   LinkIcon,
   CopyIcon,
@@ -32,17 +32,17 @@ import {
   ContrastIcon,
   DoubleCircleIcon,
   StateGroupIcon,
-} from "@plane/propel/icons";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { EIssuesStoreType, ICycle, TIssue } from "@plane/types";
-import type { TContextMenuItem } from "@plane/ui";
+} from "@incursion/propel/icons";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { EIssuesStoreType, ICycle, TIssue } from "@incursion/types";
+import type { TContextMenuItem } from "@incursion/ui";
 import {
   copyTextToClipboard,
   copyUrlToClipboard,
   cn,
   generateWorkItemLink,
   renderFormattedPayloadDate,
-} from "@plane/utils";
+} from "@incursion/utils";
 // hooks
 import { branchName } from "@/components/power-k/core/branch-name";
 import { useCycle } from "@/hooks/store/use-cycle";
@@ -447,7 +447,7 @@ export const useMenuItemFactory = (props: MenuItemFactoryProps) => {
       ),
   });
 
-  // Shortcut's "Pin Story": the work item shows under Pinned in the sidebar, for you only.
+  // Pin: the work item shows under Pinned in the sidebar, for you only.
   const isPinned = !!entityMap[issue.id];
   const createPinMenuItem = (): TContextMenuItem => ({
     key: "pin",

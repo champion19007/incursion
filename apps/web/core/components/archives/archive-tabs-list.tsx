@@ -6,7 +6,7 @@
 
 import { observer } from "mobx-react";
 import { useParams, usePathname } from "next/navigation";
-import type { IProject } from "@plane/types";
+import type { IProject } from "@incursion/types";
 import { TabLinks } from "@/components/common/tab-links";
 import { useProject } from "@/hooks/store/use-project";
 

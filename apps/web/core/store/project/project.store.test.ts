@@ -6,7 +6,7 @@
 
 import { expect, it, vi } from "vitest";
 import { ProjectService } from "@/services/project";
-import type { TProject } from "@plane/types";
+import type { TProject } from "@incursion/types";
 import { ProjectStore } from "./project.store";
 
 const project = (fields: Partial<TProject>) => ({ id: "p1", name: "Old", ...fields }) as TProject;

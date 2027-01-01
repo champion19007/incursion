@@ -5,9 +5,9 @@
  */
 
 import { observer } from "mobx-react";
-import { useTranslation } from "@plane/i18n";
-import { AnalyticsIcon } from "@plane/propel/icons";
-import { Breadcrumbs, Header } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { AnalyticsIcon } from "@incursion/propel/icons";
+import { Breadcrumbs, Header } from "@incursion/ui";
 // components
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
 

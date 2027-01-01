@@ -9,13 +9,13 @@ import type { Placement } from "@popperjs/core";
 import { observer } from "mobx-react";
 import { usePopper } from "react-popper";
 import { Combobox } from "@headlessui/react";
-// plane imports
-import { usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import { CheckIcon, SearchIcon, ModuleIcon } from "@plane/propel/icons";
-import type { IModule } from "@plane/types";
-import { cn, sortBySelectedFirst } from "@plane/utils";
-import { ON_SCREEN } from "@plane/ui";
+// package imports
+import { usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import { CheckIcon, SearchIcon, ModuleIcon } from "@incursion/propel/icons";
+import type { IModule } from "@incursion/types";
+import { cn, sortBySelectedFirst } from "@incursion/utils";
+import { ON_SCREEN } from "@incursion/ui";
 
 type DropdownOptions =
   | {
@@ -43,7 +43,7 @@ export const ModuleOptions = observer(function ModuleOptions(props: Props) {
   // states
   const [query, setQuery] = useState("");
   const [popperElement, setPopperElement] = useState<HTMLDivElement | null>(null);
-  // plane hooks
+  // package hooks
   const { t } = useTranslation();
   // store hooks
   const { isMobile } = usePlatformOS();

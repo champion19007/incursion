@@ -4,16 +4,16 @@
  * See the LICENSE file for details.
  */
 
-import { PROJECT_SETTINGS, WORKSPACE_SETTINGS } from "@plane/constants";
+import { PROJECT_SETTINGS, WORKSPACE_SETTINGS } from "@incursion/constants";
 import type {
   EUserProjectRoles,
   EUserWorkspaceRoles,
   TProfileSettingsTabs,
   TProjectSettingsTabs,
   TWorkspaceSettingsTabs,
-} from "@plane/types";
+} from "@incursion/types";
 
-// One settings menu in four groups, as in Linear. Each item points at a route that already exists:
+// One settings menu in four groups. Each item points at a route that already exists:
 // - account: /<slug>/settings/account/<tab> (the same pages as /settings/profile/<tab>)
 // - workspace: /<slug><href>, with the workspace roles from WORKSPACE_SETTINGS
 // - project: /<slug>/settings/projects/<projectId><href>, with the project roles from PROJECT_SETTINGS

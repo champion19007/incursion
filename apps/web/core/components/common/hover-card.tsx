@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// The pieces of Shortcut-style hover cards, drawn inside <Tooltip variant="card">:
+// The pieces of hover cards, drawn inside <Tooltip variant="card">:
 // a bold title with its icon, grey pills for values, and label/value rows.
 
 import type { ReactNode } from "react";

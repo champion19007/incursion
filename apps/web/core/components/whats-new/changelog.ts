@@ -28,6 +28,61 @@ export const unseenCount = (releases: TRelease[], lastSeenId: string | null): nu
 
 export const CHANGELOG: TRelease[] = [
   {
+    id: "2026-12-31",
+    date: "31 December 2026",
+    title: "What you type is kept",
+    items: [
+      "A new work item, a description or a comment that could not be saved stays where you typed it. A half-typed work item is still there after a reload.",
+      "Importing is about six times faster. It shows its progress, links stories to their epic, and names the people to add first.",
+      "Drag work to another day in the calendar.",
+      "Move a cycle's open work to another cycle in one go.",
+      "An estimate counts as points in sprints, and velocity counts work items when none has points.",
+      "Search shows every result, and finds docs that are not in a project.",
+      "A webhook that fails is sent again, up to five times. Settings show the last failure.",
+      "History says when an automation or your code host made a change, instead of naming a person.",
+      "When the connection goes quiet, the app reconnects and sends again what was not confirmed.",
+    ],
+  },
+  {
+    id: "2026-12-30",
+    date: "30 December 2026",
+    title: "A guided first start, and planning redesigned",
+    items: [
+      "Creating a workspace is simpler, and an empty Home offers a guided project setup and a short tutorial.",
+      "Backlog, epics, objectives, budgets, imports and settings are redesigned. Each page says what it is for.",
+      "Set status and points, reorder, filter and plan into a sprint, all from the backlog.",
+      "What one person deletes also leaves everyone else's screen, and lists no longer go blank while they refresh.",
+      "Menus near the bottom of the window stay on the screen.",
+      "Adding a reaction no longer says that it failed.",
+    ],
+  },
+  {
+    id: "2026-12-27",
+    date: "27 December 2026",
+    title: "Settings that do what they say",
+    items: [
+      "Auto-close and auto-archive now do their work every day.",
+      "A project's lead, default assignee and icon are kept, and new work goes to the default assignee.",
+      "Click anywhere on a row to flip its switch. Switches no longer jump back.",
+      "A settings page that cannot load says so and offers Try again.",
+      "Work item IDs stay on one line.",
+    ],
+  },
+  {
+    id: "2026-12-26",
+    date: "26 December 2026",
+    title: "Two-factor sign-in, and connections in one approval",
+    items: [
+      "Two-factor sign-in with an authenticator app, in Settings › Account › Security.",
+      "Connect GitHub and AI tools by approving once, with nothing to copy and paste.",
+      "Notifications on your phone or desktop while Incursion is closed, where the server is set up for them.",
+      "The inbox shows how many messages are new, and groups them by day.",
+      "Board cards leave out what the board already says.",
+      "Change password works, and more than five workspaces open in one browser.",
+      "An invitation can only be accepted from its link or by the address it was sent to.",
+    ],
+  },
+  {
     id: "2026-12-25",
     date: "25 December 2026",
     title: "An AI agent on your own key, and an app made for phones",

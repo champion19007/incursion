@@ -5,7 +5,7 @@
  */
 
 import { action, makeObservable, observable } from "mobx";
-import type { THomeWidgetKeys } from "@plane/types";
+import type { THomeWidgetKeys } from "@incursion/types";
 import { WorkspaceService } from "@/services/workspace.service";
 // store
 import type { IWorkspaceLinkStore } from "./link.store";

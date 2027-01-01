@@ -8,9 +8,8 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { observer } from "mobx-react";
-// plane imports
-import { LIVE_BASE_PATH, LIVE_BASE_URL } from "@plane/constants";
-import { CollaborativeDocumentEditorWithRef } from "@plane/editor";
+// package imports
+import { CollaborativeDocumentEditorWithRef } from "@incursion/editor";
 import type {
   CollaborationState,
   EditorRefApi,
@@ -19,14 +18,13 @@ import type {
   TFileHandler,
   TRealtimeConfig,
   TServerHandler,
-} from "@plane/editor";
-import { useTranslation } from "@plane/i18n";
-import type { TSearchEntityRequestPayload, TSearchResponse, TWebhookConnectionQueryParams } from "@plane/types";
-import { ERowVariant, Row } from "@plane/ui";
-import { cn, generateRandomColor, hslToHex } from "@plane/utils";
+} from "@incursion/editor";
+import { useTranslation } from "@incursion/i18n";
+import type { TSearchEntityRequestPayload, TSearchResponse, TWebhookConnectionQueryParams } from "@incursion/types";
+import { ERowVariant, Row } from "@incursion/ui";
+import { cn, generateRandomColor, hslToHex } from "@incursion/utils";
 // components
 import { EditorMentionsRoot } from "@/components/editor/embeds/mentions";
-import { isEdgeBackend } from "@/edge/config";
 // hooks
 import { useEditorMention } from "@/hooks/editor";
 import { useMember } from "@/hooks/store/use-member";
@@ -169,12 +167,10 @@ export const PageEditorBody = observer(function PageEditorBody(props: Props) {
 
     // Construct the WebSocket Collaboration URL
     try {
-      // On edge the live server is the app's own Worker at /collaboration, whatever .env says.
-      const LIVE_SERVER_BASE_URL = (!isEdgeBackend && LIVE_BASE_URL?.trim()) || window.location.origin;
-      const WS_LIVE_URL = new URL(LIVE_SERVER_BASE_URL);
+      // The app's own server, at /collaboration.
+      const WS_LIVE_URL = new URL("/collaboration", window.location.origin);
       const isSecureEnvironment = window.location.protocol === "https:";
       WS_LIVE_URL.protocol = isSecureEnvironment ? "wss" : "ws";
-      WS_LIVE_URL.pathname = `${isEdgeBackend ? "" : LIVE_BASE_PATH}/collaboration`;
 
       // Append query parameters to the URL
       Object.entries(webhookConnectionParams)

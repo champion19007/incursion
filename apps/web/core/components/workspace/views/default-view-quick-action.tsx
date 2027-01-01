@@ -6,15 +6,15 @@
 
 import { observer } from "mobx-react";
 
-import { useTranslation } from "@plane/i18n";
-// plane imports
-import { LinkIcon, NewTabIcon } from "@plane/propel/icons";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { useTranslation } from "@incursion/i18n";
+// package imports
+import { LinkIcon, NewTabIcon } from "@incursion/propel/icons";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
 // ui
-import type { TStaticViewTypes } from "@plane/types";
-import type { TContextMenuItem } from "@plane/ui";
-import { CustomMenu } from "@plane/ui";
-import { copyUrlToClipboard, cn } from "@plane/utils";
+import type { TStaticViewTypes } from "@incursion/types";
+import type { TContextMenuItem } from "@incursion/ui";
+import { CustomMenu } from "@incursion/ui";
+import { copyUrlToClipboard, cn } from "@incursion/utils";
 // helpers
 type Props = {
   workspaceSlug: string;
@@ -31,6 +31,7 @@ export const DefaultWorkspaceViewQuickActions = observer(function DefaultWorkspa
 
   const viewLink = `${workspaceSlug}/workspace-views/${view.key}`;
   const handleCopyText = () =>
+    // oxlint-disable-next-line promise/always-return -- nothing waits for a value
     copyUrlToClipboard(viewLink).then(() => {
       setToast({
         type: TOAST_TYPE.SUCCESS,

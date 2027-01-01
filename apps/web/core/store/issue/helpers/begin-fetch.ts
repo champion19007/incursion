@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import { runInAction } from "mobx";
-import type { TLoader } from "@plane/types";
+import type { TLoader } from "@incursion/types";
 
 export type TFetchTarget = {
   controller: AbortController;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026-present Qwertyqas contributors
+// Copyright (c) 2026-present Incursion contributors
 
 // Single sign-on with OpenID Connect (Okta, Microsoft Entra ID, Google Workspace, Auth0, OneLogin,
 // JumpCloud...): the authorization code flow with PKCE, state and nonce. The ID token comes

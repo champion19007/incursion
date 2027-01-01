@@ -9,10 +9,10 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { SlidersHorizontal } from "lucide-react";
 import useSWR from "swr";
-import { Button } from "@plane/propel/button";
-import type { IUser } from "@plane/types";
-import { ContentWrapper } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { Button } from "@incursion/propel/button";
+import type { IUser } from "@incursion/types";
+import { ContentWrapper } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 // hooks
 import { place } from "@/components/common/arrange";
 import { ArrangeDialog } from "@/components/common/arrange-box";

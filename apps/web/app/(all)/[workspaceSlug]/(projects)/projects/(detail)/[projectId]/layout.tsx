@@ -6,9 +6,9 @@
 
 import { observer } from "mobx-react";
 import { Link, Outlet, useLocation } from "react-router";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { Header, Row } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { Header, Row } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 // components
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { TabNavigationRoot } from "@/components/navigation/tab-navigation-root";

@@ -4,11 +4,11 @@
  * See the LICENSE file for details.
  */
 
-import type { I_THEME_OPTION } from "@plane/constants";
-import { THEME_OPTIONS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
+import type { I_THEME_OPTION } from "@incursion/constants";
+import { THEME_OPTIONS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
 // constants
-import { CustomSelect } from "@plane/ui";
+import { CustomSelect } from "@incursion/ui";
 // ui
 
 type Props = {

@@ -8,7 +8,7 @@ import type { Content, Extensions, JSONContent, RawCommands } from "@tiptap/core
 import type { MarkType, NodeType } from "@tiptap/pm/model";
 import type { Selection } from "@tiptap/pm/state";
 import type { EditorProps, EditorView } from "@tiptap/pm/view";
-import type { TCustomComponentsMetaData } from "@plane/utils";
+import type { TCustomComponentsMetaData } from "@incursion/utils";
 // extension types
 import type { TTextAlign } from "@/extensions";
 // types

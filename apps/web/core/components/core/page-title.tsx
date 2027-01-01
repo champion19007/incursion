@@ -6,7 +6,7 @@
 
 import { useEffect } from "react";
 import { observer } from "mobx-react";
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 import { useProject } from "@/hooks/store/use-project";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 
@@ -26,7 +26,7 @@ export function PageHead(props: PageHeadTitleProps) {
   return null;
 }
 
-/** Sets "<Project> - <screen>" as the tab title for the project screens this fork adds. */
+/** Sets "<Project> - <screen>" as the tab title for the project's planning screens. */
 export const ProjectPageHead = observer(function ProjectPageHead({
   projectId,
   titleKey,

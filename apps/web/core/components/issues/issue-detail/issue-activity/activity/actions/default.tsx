@@ -5,10 +5,10 @@
  */
 
 import { observer } from "mobx-react";
-import { WorkItemsIcon } from "@plane/propel/icons";
-import { EInboxIssueSource } from "@plane/types";
+import { WorkItemsIcon } from "@incursion/propel/icons";
+import { EInboxIssueSource } from "@incursion/types";
 // hooks
-import { capitalizeFirstLetter } from "@plane/utils";
+import { capitalizeFirstLetter } from "@incursion/utils";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 // local imports
 import { IssueActivityBlockComponent } from "./";

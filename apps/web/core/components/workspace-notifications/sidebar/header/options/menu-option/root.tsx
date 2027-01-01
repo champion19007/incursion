@@ -7,15 +7,15 @@
 import type { ReactNode } from "react";
 import { observer } from "mobx-react";
 import { CheckCircle, Clock, MoreVertical } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import { ArchiveIcon, CheckIcon } from "@plane/propel/icons";
-import type { TNotificationFilter } from "@plane/types";
-import { PopoverMenu } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { ArchiveIcon, CheckIcon } from "@incursion/propel/icons";
+import type { TNotificationFilter } from "@incursion/types";
+import { PopoverMenu } from "@incursion/ui";
 // hooks
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 // local imports
 import { NotificationMenuOptionItem } from "./menu-item";
-import { getIconButtonStyling } from "@plane/propel/icon-button";
+import { getIconButtonStyling } from "@incursion/propel/icon-button";
 
 export type TPopoverMenuOptions = {
   key: string;

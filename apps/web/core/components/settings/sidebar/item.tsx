@@ -6,7 +6,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 import { SIDEBAR_ACTIVE_ROW } from "@/components/sidebar/sidebar-navigation";
 
 type Props = {

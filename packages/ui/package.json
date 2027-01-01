@@ -1,5 +1,5 @@
 {
-  "name": "@plane/ui",
+  "name": "@incursion/ui",
   "version": "1.4.3",
   "private": true,
   "description": "UI components shared across multiple apps internally",
@@ -19,18 +19,18 @@
     "check:format": "oxfmt --check .",
     "fix:lint": "oxlint --fix .",
     "fix:format": "oxfmt .",
-    "clean": "rm -rf .turbo && rm -rf .next && rm -rf node_modules && rm -rf dist"
+    "clean": "rm -rf .turbo node_modules dist"
   },
   "dependencies": {
     "@atlaskit/pragmatic-drag-and-drop": "catalog:",
     "@atlaskit/pragmatic-drag-and-drop-hitbox": "catalog:",
     "@blueprintjs/popover2": "catalog:",
     "@headlessui/react": "catalog:",
-    "@plane/constants": "workspace:*",
-    "@plane/hooks": "workspace:*",
-    "@plane/propel": "workspace:*",
-    "@plane/types": "workspace:*",
-    "@plane/utils": "workspace:*",
+    "@incursion/constants": "workspace:*",
+    "@incursion/hooks": "workspace:*",
+    "@incursion/propel": "workspace:*",
+    "@incursion/types": "workspace:*",
+    "@incursion/utils": "workspace:*",
     "@popperjs/core": "catalog:",
     "lodash-es": "catalog:",
     "lucide-react": "catalog:",
@@ -38,7 +38,7 @@
     "react-popper": "catalog:"
   },
   "devDependencies": {
-    "@plane/typescript-config": "workspace:*",
+    "@incursion/typescript-config": "workspace:*",
     "@types/lodash-es": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

@@ -8,11 +8,11 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { AlertTriangleIcon } from "lucide-react";
-// Plane imports
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { IProject } from "@plane/types";
-import { Input, EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
+// package imports
+import { Button } from "@incursion/propel/button";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { IProject } from "@incursion/types";
+import { Input, EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
 // hooks
 import { useUserPermissions } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
@@ -60,17 +60,20 @@ export const LeaveProjectModal = observer(function LeaveProjectModal(props: ILea
       if (data.projectName === project?.name) {
         if (data.confirmLeave === "Leave Project") {
           router.push(`/${workspaceSlug}/projects`);
-          return leaveProject(workspaceSlug.toString(), project.id)
-            .then(() => {
-              handleClose();
-            })
-            .catch((_err) => {
-              setToast({
-                type: TOAST_TYPE.ERROR,
-                title: "Error!",
-                message: "Something went wrong please try again later.",
-              });
-            });
+          return (
+            leaveProject(workspaceSlug.toString(), project.id)
+              // oxlint-disable-next-line promise/always-return -- nothing waits for a value
+              .then(() => {
+                handleClose();
+              })
+              .catch((_err) => {
+                setToast({
+                  type: TOAST_TYPE.ERROR,
+                  title: "Error!",
+                  message: "Something went wrong please try again later.",
+                });
+              })
+          );
         } else {
           setToast({
             type: TOAST_TYPE.ERROR,

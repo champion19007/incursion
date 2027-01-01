@@ -8,12 +8,12 @@
 /* oxlint-disable react/incompatible-library, promise/always-return, jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions, react/no-array-index-key */
 import { useParams } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
-import { allTimeIn30MinutesInterval12HoursFormat } from "@plane/constants";
-import { Button } from "@plane/propel/button";
-import { CloseIcon } from "@plane/propel/icons";
-import { CustomSelect, EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
+import { allTimeIn30MinutesInterval12HoursFormat } from "@incursion/constants";
+import { Button } from "@incursion/propel/button";
+import { CloseIcon } from "@incursion/propel/icons";
+import { CustomSelect, EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
 // components
-import { getDate, cn } from "@plane/utils";
+import { getDate, cn } from "@incursion/utils";
 import { DateDropdown } from "@/components/dropdowns/date";
 
 type TNotificationSnoozeModal = {

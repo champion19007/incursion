@@ -1,6 +1,6 @@
-import { useTranslation } from "@plane/i18n";
-import { CustomMenu } from "@plane/ui";
-import { cn, renderFormattedDate } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { CustomMenu } from "@incursion/ui";
+import { cn, renderFormattedDate } from "@incursion/utils";
 import { ProgressBar } from "@/components/agile/primitives";
 import type { ProjectGoal } from "@/services/planning.service";
 import { daysUntil, goalHealth } from "./goal-health";

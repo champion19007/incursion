@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 /**
- * The practice project, like Shortcut's "Get Started" story: one work item with a welcome and
+ * The practice project: one work item with a welcome and
  * quick tips, and under it a sub-item per lesson, each saying what to try. People learn by doing
  * it in the app instead of asking how. It is an ordinary project, deleted from its settings like
  * any other.

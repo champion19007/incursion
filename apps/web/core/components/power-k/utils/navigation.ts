@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { joinUrlPath } from "@plane/utils";
+import { joinUrlPath } from "@incursion/utils";
 // local imports
 import type { TPowerKContext } from "../core/types";
 

@@ -11,8 +11,8 @@ import { Ellipsis } from "lucide-react";
 import {
   WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS,
   WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS_LINKS,
-} from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
+} from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
 // components
 import { SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
 // store hooks
@@ -42,7 +42,7 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
     const personalItems: Array<(typeof items)[0] & { sort_order: number }> = [];
 
     // Add personal items based on preferences with their sort_order
-    // Stickies and Drafts are hidden (lean plan, phase 1); their pages still open by address.
+    // Stickies and Drafts are hidden; their pages still open by address.
     if (personalPreferences.items.your_work?.enabled && WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["your-work"]) {
       personalItems.push({
         ...WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["your-work"],

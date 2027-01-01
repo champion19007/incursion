@@ -7,11 +7,11 @@
 import { useCallback, useMemo, useState } from "react";
 import { isEqual, cloneDeep } from "lodash-es";
 import { observer } from "mobx-react";
-// plane imports
-import { EUserPermissionsLevel } from "@plane/constants";
-import { setToast, TOAST_TYPE } from "@plane/propel/toast";
-import type { IProjectView, TWorkItemFilterExpression } from "@plane/types";
-import { EUserProjectRoles, EViewAccess } from "@plane/types";
+// package imports
+import { EUserPermissionsLevel } from "@incursion/constants";
+import { setToast, TOAST_TYPE } from "@incursion/propel/toast";
+import type { IProjectView, TWorkItemFilterExpression } from "@incursion/types";
+import { EUserProjectRoles, EViewAccess } from "@incursion/types";
 // components
 import { removeNillKeys } from "@/components/issues/issue-layouts/utils";
 import { CreateUpdateProjectViewModal } from "@/components/views/modal";
@@ -150,6 +150,7 @@ export const ProjectLevelWorkItemFiltersHOC = observer(function ProjectLevelWork
       updateView(workspaceSlug, projectId, viewDetails.id, {
         ...getViewFilterPayload(filterExpression),
       })
+        // oxlint-disable-next-line promise/always-return -- nothing waits for a value
         .then(() => {
           setToast({
             type: TOAST_TYPE.SUCCESS,

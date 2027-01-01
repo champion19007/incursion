@@ -4,9 +4,9 @@
 // Reports cards that read sprint data: burndown, points velocity and forecast come from one
 // project's agile report; the Gantt chart lays out cycles from the Reports data.
 import { useMemo, useState } from "react";
-import { useTranslation } from "@plane/i18n";
-import { BarChart } from "@plane/propel/charts/bar-chart";
-import { LineChart } from "@plane/propel/charts/line-chart";
+import { useTranslation } from "@incursion/i18n";
+import { BarChart } from "@incursion/propel/charts/bar-chart";
+import { LineChart } from "@incursion/propel/charts/line-chart";
 import { burnRows, sprintPace, type TBurnRow } from "@/components/agile/burndown";
 import { planningError } from "@/components/planning/styles";
 import { agileService, type AgileReport } from "@/services/agile.service";

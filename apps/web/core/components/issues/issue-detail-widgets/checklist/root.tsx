@@ -6,10 +6,10 @@
 
 import { useState } from "react";
 import { GripVertical, MoreHorizontal, Plus, Trash2 } from "lucide-react";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { TIssueServiceType } from "@plane/types";
-import { EIssuesStoreType } from "@plane/types";
-import { CustomMenu } from "@plane/ui";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { TIssueServiceType } from "@incursion/types";
+import { EIssuesStoreType } from "@incursion/types";
+import { CustomMenu } from "@incursion/ui";
 import useSWR from "swr";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
@@ -172,6 +172,7 @@ function ChecklistRow({ item, disabled, onChange, onDelete, onDragStart, onDrop 
     else if (trimmed !== item.text) onChange({ text: trimmed });
   };
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a place to drop dragged rows
     <li
       className="group flex items-center gap-2 rounded-sm px-1 py-0.5 hover:bg-layer-1"
       onDragOver={(event) => event.preventDefault()}

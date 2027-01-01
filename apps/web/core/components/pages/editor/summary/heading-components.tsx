@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import type { IMarking } from "@plane/editor";
-import { cn } from "@plane/utils";
+import type { IMarking } from "@incursion/editor";
+import { cn } from "@incursion/utils";
 
 export type THeadingComponentProps = {
   marking: IMarking;

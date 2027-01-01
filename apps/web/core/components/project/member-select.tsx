@@ -8,11 +8,11 @@ import React from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { Ban } from "lucide-react";
-import { EUserProjectRoles } from "@plane/types";
-// plane ui
-import { Avatar, CustomSearchSelect } from "@plane/ui";
+import { EUserProjectRoles } from "@incursion/types";
+// package ui
+import { Avatar, CustomSearchSelect } from "@incursion/ui";
 // helpers
-import { getFileURL } from "@plane/utils";
+import { getFileURL } from "@incursion/utils";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 
@@ -79,7 +79,6 @@ export const MemberSelect = observer(function MemberSelect(props: Props) {
       }
       buttonClassName="!px-3 !py-2 bg-surface-1"
       options={
-        options &&
         options && [
           ...options,
           {

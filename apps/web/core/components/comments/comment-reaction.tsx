@@ -6,10 +6,10 @@
 
 import { useMemo } from "react";
 import { observer } from "mobx-react";
-import { stringToEmoji } from "@plane/propel/emoji-icon-picker";
-import { EmojiReactionGroup } from "@plane/propel/emoji-reaction";
-import type { EmojiReactionType } from "@plane/propel/emoji-reaction";
-import type { TCommentsOperations, TIssueComment } from "@plane/types";
+import { stringToEmoji } from "@incursion/propel/emoji-icon-picker";
+import { EmojiReactionGroup } from "@incursion/propel/emoji-reaction";
+import type { EmojiReactionType } from "@incursion/propel/emoji-reaction";
+import type { TCommentsOperations, TIssueComment } from "@incursion/types";
 // helpers
 // local imports
 

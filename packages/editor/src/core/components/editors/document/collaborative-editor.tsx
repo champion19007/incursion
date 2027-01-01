@@ -5,7 +5,7 @@
  */
 
 import React, { useEffect, useMemo } from "react";
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 // components
 import { PageRenderer } from "@/components/editors";
 // constants

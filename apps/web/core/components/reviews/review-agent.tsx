@@ -3,8 +3,8 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { Button } from "@plane/propel/button";
-import { Checkbox, Input } from "@plane/ui";
+import { Button } from "@incursion/propel/button";
+import { Checkbox, Input } from "@incursion/ui";
 import { CHORES, choresTask, reviewTask, type TChore } from "@/components/agent/tasks";
 import { workbenchFor, type TTask } from "@/components/agent/workbench";
 import { useUser } from "@/hooks/store/user";

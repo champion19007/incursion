@@ -6,9 +6,9 @@
 
 import { observer } from "mobx-react";
 import { CircleCheck } from "lucide-react";
-import { StateGroupIcon } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { TIssueIdentifierProps } from "@plane/types";
+import { StateGroupIcon } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { TIssueIdentifierProps } from "@incursion/types";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
@@ -35,7 +35,7 @@ export const IssueIdentifier = observer(function IssueIdentifier(props: TIssueId
   if (!shouldRenderIssueID) return null;
 
   const identifier = `${projectIdentifier}-${issueSequenceId}`;
-  // Shortcut's ID hover card: the item's state and, for a sub-item, its parent.
+  // The ID's hover card: the item's state and, for a sub-item, its parent.
   const state = getStateById(issue?.state_id);
   const parent = issue?.parent_id ? getIssueById(issue.parent_id) : undefined;
   const card = state && (

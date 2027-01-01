@@ -10,12 +10,12 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import type { UseFormRegister } from "react-hook-form";
 import { useForm } from "react-hook-form";
-// plane imports
-import { useTranslation } from "@plane/i18n";
-import { PlusIcon } from "@plane/propel/icons";
-import { setPromiseToast, setToast, TOAST_TYPE } from "@plane/propel/toast";
-import type { IProject, TIssue, EIssueLayoutTypes } from "@plane/types";
-import { cn, createIssuePayload } from "@plane/utils";
+// package imports
+import { useTranslation } from "@incursion/i18n";
+import { PlusIcon } from "@incursion/propel/icons";
+import { setPromiseToast, setToast, TOAST_TYPE } from "@incursion/propel/toast";
+import type { IProject, TIssue, EIssueLayoutTypes } from "@incursion/types";
+import { cn, createIssuePayload } from "@incursion/utils";
 // local imports
 import { QuickAddIssueFormRoot } from "./form";
 import { CreateIssueToastActionItems } from "../../create-issue-toast-action-items";

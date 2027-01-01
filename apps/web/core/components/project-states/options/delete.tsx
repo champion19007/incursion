@@ -7,14 +7,14 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { Loader } from "lucide-react";
-import { usePlatformOS } from "@plane/hooks";
-import { TrashIcon } from "@plane/propel/icons";
-// plane imports
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { IState, TStateOperationsCallbacks } from "@plane/types";
-import { AlertModalCore } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { usePlatformOS } from "@incursion/hooks";
+import { TrashIcon } from "@incursion/propel/icons";
+// package imports
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { IState, TStateOperationsCallbacks } from "@incursion/types";
+import { AlertModalCore } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 
 type TStateDelete = {
   totalStates: number;

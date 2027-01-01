@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import { EIconSize } from "@plane/constants";
-import type { TIntakeStateGroups } from "@plane/types";
+import { EIconSize } from "@incursion/constants";
+import type { TIntakeStateGroups } from "@incursion/types";
 
 export interface IStateGroupIcon {
   className?: string;

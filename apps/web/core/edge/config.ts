@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-/** Build with VITE_BACKEND=edge to run on Cloudflare (apps/edge) instead of the Django API. */
+/** Build with VITE_BACKEND=edge to run on Cloudflare (apps/edge). */
 export const isEdgeBackend = process.env.VITE_BACKEND === "edge";
 
 /**

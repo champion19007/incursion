@@ -7,11 +7,11 @@
 import { Command } from "cmdk";
 import { observer } from "mobx-react";
 import { Triangle } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import { EEstimateSystem } from "@plane/types";
-import type { TIssue } from "@plane/types";
-import { Spinner } from "@plane/ui";
-import { convertMinutesToHoursMinutesString } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { EEstimateSystem } from "@incursion/types";
+import type { TIssue } from "@incursion/types";
+import { Spinner } from "@incursion/ui";
+import { convertMinutesToHoursMinutesString } from "@incursion/utils";
 // hooks
 import { useEstimate, useProjectEstimates } from "@/hooks/store/estimates";
 // local imports

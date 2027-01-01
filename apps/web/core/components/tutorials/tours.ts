@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import type { EIssueLayoutTypes } from "@plane/types";
+import type { EIssueLayoutTypes } from "@incursion/types";
 
 /**
  * The guided tours. A step points at an element marked `data-tour="<target>"`; a step without a

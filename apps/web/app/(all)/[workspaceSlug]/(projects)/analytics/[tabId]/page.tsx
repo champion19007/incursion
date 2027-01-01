@@ -4,16 +4,15 @@
  * See the LICENSE file for details.
  */
 
-import { useState, useEffect } from "react";
 import { observer } from "mobx-react";
 import { useRouter } from "next/navigation";
-// plane package imports
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { EmptyStateDetailed } from "@plane/propel/empty-state";
-import { Tabs } from "@plane/propel/tabs";
+// package imports
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { EmptyStateDetailed } from "@incursion/propel/empty-state";
+import { Tabs } from "@incursion/propel/tabs";
 // components
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 import AnalyticsFilterActions from "@/components/analytics/analytics-filter-actions";
 import { PageHead } from "@/components/core/page-title";
 // hooks
@@ -30,7 +29,7 @@ function AnalyticsPage({ params }: Route.ComponentProps) {
   // hooks
   const router = useRouter();
 
-  // plane imports
+  // package imports
   const { t } = useTranslation();
 
   // store hooks
@@ -52,18 +51,11 @@ function AnalyticsPage({ params }: Route.ComponentProps) {
   const workspaceSlug = params.workspaceSlug;
   const ANALYTICS_TABS = useAnalyticsTabs(workspaceSlug.toString());
 
-  const [selectedTab, setSelectedTab] = useState(tabId || ANALYTICS_TABS[0]?.key);
-
-  useEffect(() => {
-    if (tabId) {
-      setSelectedTab(tabId);
-    }
-  }, [tabId]);
+  const selectedTab = tabId || ANALYTICS_TABS[0]?.key;
 
   // Handle tab change
   const handleTabChange = (value: string) => {
-    setSelectedTab(value);
-    router.push(`/${currentWorkspace?.slug}/analytics/${value}`);
+    if (value !== selectedTab) router.push(`/${currentWorkspace?.slug}/analytics/${value}`);
   };
 
   return (
@@ -73,7 +65,7 @@ function AnalyticsPage({ params }: Route.ComponentProps) {
         <>
           {workspaceProjectIds.length > 0 || loader === "init-loader" ? (
             <div className="flex h-full overflow-hidden">
-              <Tabs value={selectedTab} onValueChange={handleTabChange} className="h-full w-full">
+              <Tabs value={selectedTab} className="h-full w-full">
                 <div className={"flex h-full w-full flex-col"}>
                   <div
                     className={cn(
@@ -88,11 +80,7 @@ function AnalyticsPage({ params }: Route.ComponentProps) {
                           disabled={tab.isDisabled}
                           size="md"
                           className="h-6 px-3"
-                          onClick={() => {
-                            if (!tab.isDisabled) {
-                              handleTabChange(tab.key);
-                            }
-                          }}
+                          onClick={() => handleTabChange(tab.key)}
                         >
                           {tab.label}
                         </Tabs.Trigger>

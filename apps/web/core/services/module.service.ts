@@ -5,8 +5,8 @@
  */
 
 // types
-import { API_BASE_URL } from "@plane/constants";
-import type { IModule, ILinkDetails, ModuleLink } from "@plane/types";
+import { API_BASE_URL } from "@incursion/constants";
+import type { IModule, ILinkDetails, ModuleLink } from "@incursion/types";
 // services
 import { APIService } from "@/services/api.service";
 

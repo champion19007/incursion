@@ -7,11 +7,11 @@
 import React, { useState } from "react";
 import { observer } from "mobx-react";
 // types
-import { useTranslation } from "@plane/i18n";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { TIssue } from "@plane/types";
+import { useTranslation } from "@incursion/i18n";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { TIssue } from "@incursion/types";
 // ui
-import { AlertModalCore } from "@plane/ui";
+import { AlertModalCore } from "@incursion/ui";
 // constants
 // hooks
 import { useProject } from "@/hooks/store/use-project";

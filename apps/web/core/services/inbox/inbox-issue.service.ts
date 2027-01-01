@@ -4,9 +4,9 @@
  * See the LICENSE file for details.
  */
 
-import { API_BASE_URL } from "@plane/constants";
-import type { TInboxIssue, TIssue, TInboxIssueWithPagination } from "@plane/types";
-import { EInboxIssueSource } from "@plane/types";
+import { API_BASE_URL } from "@incursion/constants";
+import type { TInboxIssue, TIssue, TInboxIssueWithPagination } from "@incursion/types";
+import { EInboxIssueSource } from "@incursion/types";
 // helpers
 // services
 import { APIService } from "@/services/api.service";

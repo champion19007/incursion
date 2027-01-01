@@ -4,12 +4,11 @@
  * See the LICENSE file for details.
  */
 
-// The agile module on the edge backend (phase 4), answering the fork's endpoints (Django:
-// app/views/agile*.py) from the synced copy. So far: the configuration, with its custom project
-// roles. The server checks every change, and checks each role holder's changes everywhere in
-// the project (apps/edge/src/workspace/sync/agile.ts).
+// The agile configuration, with its custom project roles, answered from the synced copy. The server
+// checks every change, and checks each role holder's changes everywhere in the project
+// (apps/edge/src/workspace/sync/agile.ts).
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { MEMBER_REQUIRED, planningRole } from "./planning-tools";
 import { one, route, rows, write, writeExplained } from "./router";
 import { bodyOf, scope, type TScope } from "./scope";
@@ -97,7 +96,7 @@ export const agileConfig = async (s: TScope, projectId: string) => {
   };
 };
 
-/** The configuration screen's data (agile.py AgileConfigurationEndpoint.get). */
+/** The configuration screen's data. */
 const configuration = async (context: Parameters<typeof scope>[0], s: TScope, projectId: string, role: number) => {
   const config: TRow = (await configOf(s, projectId)) ?? { version: 0 };
   const names = new Map((await context.api.members(s.workspace.slug).catch(() => [])).map((m) => [m.userId, m]));

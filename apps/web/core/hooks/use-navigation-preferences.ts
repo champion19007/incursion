@@ -6,7 +6,7 @@
 
 import { useCallback, useMemo } from "react";
 import { useParams } from "next/navigation";
-import { WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS } from "@plane/constants";
+import { WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS } from "@incursion/constants";
 import type {
   TPersonalNavigationItemKey,
   TPersonalNavigationPreferences,
@@ -16,16 +16,16 @@ import type {
   TWorkspaceNavigationItemState,
   TAppRailPreferences,
   TAppRailDisplayMode,
-} from "@plane/types";
+} from "@incursion/types";
 import {
   DEFAULT_PERSONAL_PREFERENCES,
   DEFAULT_PROJECT_PREFERENCES,
   DEFAULT_WORKSPACE_PREFERENCES,
   DEFAULT_APP_RAIL_PREFERENCES,
-} from "@plane/types";
+} from "@incursion/types";
 import { useInstance } from "./store/use-instance";
 import { useWorkspace } from "./store/use-workspace";
-import { useLocalStorage } from "@plane/hooks";
+import { useLocalStorage } from "@incursion/hooks";
 
 const APP_RAIL_PREFERENCES_KEY = "app_rail_preferences";
 

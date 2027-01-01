@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- operations must be committed in order */
 
-// Moving work between projects (Phase 4i): Django's rules from app/views/agile_transfer.py.
+// Moving work between projects, one test per rule.
 
 import { describe, expect, it } from "vitest";
 import { expectCommitted, expectRejected, op, setupProject, uuid } from "./sync-helpers";

@@ -7,9 +7,9 @@
 import { useEffect } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
-import { useTranslation } from "@plane/i18n";
-import type { TIssue } from "@plane/types";
-import { Loader } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import type { TIssue } from "@incursion/types";
+import { Loader } from "@incursion/ui";
 // components
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHead } from "@/components/core/page-title";

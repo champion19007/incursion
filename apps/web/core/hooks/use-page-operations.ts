@@ -7,16 +7,16 @@
 import { useMemo } from "react";
 import { useParams } from "next/navigation";
 import { mutate } from "swr";
-import { IS_FAVORITE_MENU_OPEN } from "@plane/constants";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { EPageAccess } from "@plane/types";
-import { copyUrlToClipboard } from "@plane/utils";
+import { IS_FAVORITE_MENU_OPEN } from "@incursion/constants";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { EPageAccess } from "@incursion/types";
+import { copyUrlToClipboard } from "@incursion/utils";
 // hooks
 import { useCollaborativePageActions } from "@/hooks/use-collaborative-page-actions";
 // store types
 import type { TPageInstance } from "@/store/pages/base-page";
 // local storage
-import { useLocalStorage } from "@plane/hooks";
+import { useLocalStorage } from "@incursion/hooks";
 
 export type TPageOperations = {
   toggleLock: () => void;

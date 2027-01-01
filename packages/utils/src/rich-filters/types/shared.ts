@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TFilterAndGroupNode, TFilterExpression, TFilterGroupNode, TFilterProperty } from "@plane/types";
+import type { TFilterAndGroupNode, TFilterExpression, TFilterGroupNode, TFilterProperty } from "@incursion/types";
 // local imports
 import { getAndGroupChildren, isAndGroupNode } from "./core";
 

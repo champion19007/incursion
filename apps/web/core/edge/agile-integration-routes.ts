@@ -4,10 +4,9 @@
  * See the LICENSE file for details.
  */
 
-// Provider connections on the edge backend (phase 4l), answering Django's
-// AgileIntegrationsEndpoint from the synced copy. The webhooks themselves are received and
+// Provider connections, answered from the synced copy. The webhooks themselves are received and
 // checked by the Worker (apps/edge/src/workspace/hooks.ts).
-// Differences from Django:
+//
 // - A Slack connection's webhook address goes straight to the server (workspace/slack.ts), never
 //   into the synced copy.
 // - The receiver's address names the workspace as well as the connection.

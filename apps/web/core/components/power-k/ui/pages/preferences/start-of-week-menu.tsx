@@ -6,8 +6,8 @@
 
 import React from "react";
 import { Command } from "cmdk";
-import { START_OF_THE_WEEK_OPTIONS } from "@plane/constants";
-import type { EStartOfTheWeek } from "@plane/types";
+import { START_OF_THE_WEEK_OPTIONS } from "@incursion/constants";
+import type { EStartOfTheWeek } from "@incursion/types";
 // local imports
 import { PowerKModalCommandItem } from "../../modal/command-item";
 

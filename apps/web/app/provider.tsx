@@ -7,11 +7,11 @@
 import { Suspense } from "react";
 import { useTheme } from "next-themes";
 import { SWRConfig } from "swr";
-import { WEB_SWR_CONFIG } from "@plane/constants";
-import { TranslationProvider } from "@plane/i18n";
-import { Toast } from "@plane/propel/toast";
+import { WEB_SWR_CONFIG } from "@incursion/constants";
+import { TranslationProvider } from "@incursion/i18n";
+import { Toast } from "@incursion/propel/toast";
 // helpers
-import { resolveGeneralTheme } from "@plane/utils";
+import { resolveGeneralTheme } from "@incursion/utils";
 // mobx store provider
 import { StoreProvider } from "@/lib/store-context";
 import { AppLoader } from "@/components/common/app-loader";

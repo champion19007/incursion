@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import type { TInboxIssueStatus } from "@plane/types";
-import { EInboxIssueStatus } from "@plane/types";
+import type { TInboxIssueStatus } from "@incursion/types";
+import { EInboxIssueStatus } from "@incursion/types";
 
 export const INBOX_STATUS: {
   key: string;

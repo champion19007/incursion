@@ -37,7 +37,7 @@ export type TStatusResponse = {
 
 export type TStatusColumn = { key: string; label: string; matches: (item: TStatusItem) => boolean };
 
-/** Shortcut's standard workflow. In Review is a started state whose name says review. */
+/** The standard workflow. In Review is a started state whose name says review. */
 const standardKey = (item: Pick<TStatusItem, "state_group" | "state_name">) => {
   if (item.state_group === "started") return /review/i.test(item.state_name) ? "in_review" : "in_progress";
   if (item.state_group === "unstarted") return "todo";

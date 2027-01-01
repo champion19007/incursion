@@ -46,7 +46,7 @@ export interface IEdgeApi {
   workspaces(): Promise<TEdgeWorkspace[]>;
   createWorkspace(slug: string, name: string, mode?: string): Promise<TEdgeWorkspace>;
   members(slug: string): Promise<TEdgeMember[]>;
-  /** Adds someone who already has an account. Email invitations come with phase 6. */
+  /** Adds someone who already has an account. */
   addMember(slug: string, email: string, role: number): Promise<TEdgeMember>;
   /** A provider connection's signing secret. The server gives it only to the person who made the connection. */
   webhookSecret(slug: string, integrationId: string): Promise<string>;

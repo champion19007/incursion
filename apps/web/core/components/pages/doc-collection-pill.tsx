@@ -9,9 +9,9 @@ import { observer } from "mobx-react";
 import Link from "next/link";
 import { mutate } from "swr";
 import { Check, ChevronDown, FileText, Folder, Plus, X } from "lucide-react";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { getPageName } from "@plane/utils";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { getPageName } from "@incursion/utils";
 import { collectionHref, docHref } from "@/components/docs/use-workspace-docs";
 import { EPageStoreType, usePageStore } from "@/hooks/store";
 import { useProject } from "@/hooks/store/use-project";
@@ -31,7 +31,7 @@ function uniqueCollectionIdentifier(name: string, taken: Set<string>): string {
 }
 
 /**
- * Shortcut-style inline collection control rendered directly beneath the document title:
+ * Inline collection control rendered directly beneath the document title:
  * shows "Add to Collections +" when standalone, or the current collection chip with quick switch/remove,
  * opening a "Search or Create Collection" popover.
  */
@@ -231,7 +231,9 @@ export const DocCollectionPill = observer(function DocCollectionPill({
       )}
 
       {open && (
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- listens to keys pressed in the controls inside
         <div
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the plain tag cannot hold or look like this
           role="dialog"
           aria-label="Collections"
           className="shadow-lg absolute top-full left-0 z-30 mt-1.5 w-72 rounded-lg border border-subtle bg-surface-1 p-1.5"

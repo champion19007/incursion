@@ -6,10 +6,10 @@
 
 import { Link } from "react-router";
 import { PinOff } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import { ContextMenu } from "@plane/propel/context-menu";
-import { SetAsDefaultIcon } from "@plane/propel/icons";
-import { TabNavigationItem } from "@plane/propel/tab-navigation";
+import { useTranslation } from "@incursion/i18n";
+import { ContextMenu } from "@incursion/propel/context-menu";
+import { SetAsDefaultIcon } from "@incursion/propel/icons";
+import { TabNavigationItem } from "@incursion/propel/tab-navigation";
 // local imports
 import type { TNavigationItem } from "./tab-navigation-root";
 import type { TTabPreferences } from "./tab-navigation-utils";

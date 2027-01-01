@@ -6,7 +6,7 @@
 
 // The Analytics screen on the edge backend, answered from the synced copy in the shapes it reads.
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { route, rows, type TEdgeContext, type TEdgeRequest } from "./router";
 import { OUT_OF_INTAKE } from "./work-item-routes";
 import { scope, type TScope } from "./scope";

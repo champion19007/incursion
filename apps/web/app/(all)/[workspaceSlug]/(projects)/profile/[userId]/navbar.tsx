@@ -5,8 +5,8 @@
  */
 
 import { useParams, usePathname } from "next/navigation";
-import { PROFILE_VIEWER_TAB, PROFILE_ADMINS_TAB } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
+import { PROFILE_VIEWER_TAB, PROFILE_ADMINS_TAB } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
 import { TabLinks } from "@/components/common/tab-links";
 
 /** With or without a trailing slash, an address names the same tab. */

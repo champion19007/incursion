@@ -3,20 +3,20 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import * as readline from "node:readline";
-import { QwertyqasMcpClient } from "./client";
+import { IncursionMcpClient } from "./client";
 
-const baseUrl = process.env.QWERTYQAS_URL || "http://127.0.0.1:8787";
-const apiToken = process.env.QWERTYQAS_API_TOKEN || "";
+const baseUrl = process.env.INCURSION_URL || "http://127.0.0.1:8787";
+const apiToken = process.env.INCURSION_API_TOKEN || "";
 
 if (!apiToken) {
   process.stderr.write(
-    "Error: QWERTYQAS_API_TOKEN environment variable is required.\n" +
-      "Example: QWERTYQAS_API_TOKEN=qq_... qwertyqas-mcp\n"
+    "Error: INCURSION_API_TOKEN environment variable is required.\n" +
+      "Example: INCURSION_API_TOKEN=qq_... incursion-mcp\n"
   );
   process.exit(1);
 }
 
-const client = new QwertyqasMcpClient({ baseUrl, apiToken });
+const client = new IncursionMcpClient({ baseUrl, apiToken });
 
 const rl = readline.createInterface({
   input: process.stdin,

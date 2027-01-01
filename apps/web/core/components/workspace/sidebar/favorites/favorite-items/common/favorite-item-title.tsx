@@ -7,8 +7,8 @@
 import React from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
-import { usePlatformOS } from "@plane/hooks";
-import { Tooltip } from "@plane/propel/tooltip";
+import { usePlatformOS } from "@incursion/hooks";
+import { Tooltip } from "@incursion/propel/tooltip";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 
 type Props = {

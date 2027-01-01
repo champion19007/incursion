@@ -7,11 +7,11 @@
 import { useMemo } from "react";
 import uniq from "lodash-es/uniq";
 import { observer } from "mobx-react";
-import type { TActivityFilters } from "@plane/constants";
-import { E_SORT_ORDER, defaultActivityFilters } from "@plane/constants";
-import { useLocalStorage } from "@plane/hooks";
+import type { TActivityFilters } from "@incursion/constants";
+import { E_SORT_ORDER, defaultActivityFilters } from "@incursion/constants";
+import { useLocalStorage } from "@incursion/hooks";
 // i18n
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 // components
 import { CommentCreate } from "@/components/comments/comment-create";
 // hooks

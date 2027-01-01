@@ -23,7 +23,7 @@
 </p>
 
 Incursion is an open-source project tracker for software teams. Use our cloud, or run it free on your own
-server.
+server. It is [built on top of Plane](#built-on-plane).
 
 - **Boards open straight away.** Your workspace is kept in the browser, so nothing waits for the network.
   Changes reach your team live.
@@ -223,7 +223,18 @@ follows the [code of conduct](CODE_OF_CONDUCT.md).
 Please don't open a public issue for a security problem. [SECURITY.md](SECURITY.md) explains how to report
 it privately.
 
+## Built on Plane
+
+I built Incursion on top of [Plane](https://github.com/makeplane/plane), an open-source project tracker.
+Starting from it saved me a lot of time, and I am grateful to the people who made it.
+
+- **From Plane:** many of the screens and the text editor, which I have changed since.
+- **Written for Incursion:** the server, the live sync that keeps your workspace in the browser, code reviews,
+  sprint planning, budgets and the self-hosting setup.
+
+Files that came from Plane keep its copyright notice.
+
 ## License
 
-Incursion is free software under the [GNU Affero General Public License v3.0](LICENSE.txt). If you run a
+Incursion is free software under the [GNU Affero General Public License v3.0](LICENSE). If you run a
 modified version for other people over a network, you must offer them its source code.

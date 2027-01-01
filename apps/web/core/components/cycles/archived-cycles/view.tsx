@@ -5,7 +5,7 @@
  */
 
 import { observer } from "mobx-react";
-import { getDetailedAsset } from "@plane/propel/empty-state";
+import { getDetailedAsset } from "@incursion/propel/empty-state";
 // components
 import { CyclesList } from "@/components/cycles/list";
 // ui

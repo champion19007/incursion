@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-/** A git branch name for a work item, as Linear makes it: "lch-12-fix-the-export". */
+/** A git branch name for a work item, such as "lch-12-fix-the-export". */
 export const branchName = (key: string, title: string) =>
   `${key}-${title}`
     .toLowerCase()

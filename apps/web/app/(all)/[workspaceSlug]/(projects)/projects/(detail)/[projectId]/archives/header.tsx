@@ -6,12 +6,12 @@
 
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { usePlatformOS } from "@plane/hooks";
-import { ArchiveIcon, CycleIcon, ModuleIcon, WorkItemsIcon } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
-import { EIssuesStoreType } from "@plane/types";
+import { usePlatformOS } from "@incursion/hooks";
+import { ArchiveIcon, CycleIcon, ModuleIcon, WorkItemsIcon } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { EIssuesStoreType } from "@incursion/types";
 // ui
-import { Breadcrumbs, Header } from "@plane/ui";
+import { Breadcrumbs, Header } from "@incursion/ui";
 // components
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
 // hooks

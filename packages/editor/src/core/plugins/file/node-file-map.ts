@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { CORE_EXTENSIONS } from "@plane/utils";
+import { CORE_EXTENSIONS } from "@incursion/utils";
 // extensions
 import type { ImageExtensionStorage } from "@/extensions/image";
 

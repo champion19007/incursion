@@ -5,8 +5,15 @@
  */
 
 import { observer } from "mobx-react";
-import type { TGroupedIssues, TIssue, TIssueMap, TPaginationData, ICalendarDate, ICalendarWeek } from "@plane/types";
-import { cn, getOrderedDays, renderFormattedPayloadDate } from "@plane/utils";
+import type {
+  TGroupedIssues,
+  TIssue,
+  TIssueMap,
+  TPaginationData,
+  ICalendarDate,
+  ICalendarWeek,
+} from "@incursion/types";
+import { cn, getOrderedDays, renderFormattedPayloadDate } from "@incursion/utils";
 // hooks
 import { useUserProfile } from "@/hooks/store/user";
 // types

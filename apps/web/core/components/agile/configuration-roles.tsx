@@ -3,8 +3,8 @@
 
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
 import type { AgileConfiguration } from "@/services/agile.service";
 import { agileField, agileInput } from "./primitives";
 

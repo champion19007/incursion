@@ -6,13 +6,13 @@
 
 import { observer } from "mobx-react";
 
-import { MODULE_TRACKER_ELEMENTS } from "@plane/constants";
-import { usePlatformOS } from "@plane/hooks";
-import { CopyIcon, EditIcon, TrashIcon } from "@plane/propel/icons";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { ILinkDetails } from "@plane/types";
-import { getIconForLink, copyTextToClipboard, calculateTimeAgo } from "@plane/utils";
+import { MODULE_TRACKER_ELEMENTS } from "@incursion/constants";
+import { usePlatformOS } from "@incursion/hooks";
+import { CopyIcon, EditIcon, TrashIcon } from "@incursion/propel/icons";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { ILinkDetails } from "@incursion/types";
+import { getIconForLink, copyTextToClipboard, calculateTimeAgo } from "@incursion/utils";
 // helpers
 //
 // hooks

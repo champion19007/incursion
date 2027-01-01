@@ -8,15 +8,15 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import useSWR from "swr";
 // ui
-import { useTranslation } from "@plane/i18n";
-import { Avatar } from "@plane/propel/avatar";
-import { EmptyStateCompact } from "@plane/propel/empty-state";
-import { Loader, Card } from "@plane/ui";
-import { calculateTimeAgo, getFileURL } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { Avatar } from "@incursion/propel/avatar";
+import { EmptyStateCompact } from "@incursion/propel/empty-state";
+import { Loader, Card } from "@incursion/ui";
+import { calculateTimeAgo, getFileURL } from "@incursion/utils";
 // components
 import { ActivityMessage, IssueLink } from "@/components/core/activity";
 // constants
-import { USER_PROFILE_ACTIVITY } from "@plane/constants";
+import { USER_PROFILE_ACTIVITY } from "@incursion/constants";
 // helpers
 // hooks
 import { useUser } from "@/hooks/store/user";

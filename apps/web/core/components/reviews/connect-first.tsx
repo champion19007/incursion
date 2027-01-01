@@ -3,8 +3,8 @@
 
 import { observer } from "mobx-react";
 import { ArrowRight } from "lucide-react";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { Button } from "@plane/propel/button";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { Button } from "@incursion/propel/button";
 import { BrandLogo } from "@/components/common/brand-logo";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useProject } from "@/hooks/store/use-project";

@@ -8,11 +8,11 @@ import type { MouseEvent } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { usePlatformOS } from "@plane/hooks";
-import { PriorityIcon } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
-import { Row } from "@plane/ui";
-import { cn, renderFormattedDate } from "@plane/utils";
+import { usePlatformOS } from "@incursion/hooks";
+import { PriorityIcon } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { Row } from "@incursion/ui";
+import { cn, renderFormattedDate } from "@incursion/utils";
 // components
 import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
 // hooks

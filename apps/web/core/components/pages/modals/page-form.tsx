@@ -9,16 +9,16 @@ import { useState } from "react";
 import { ArrowRight, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import { ETabIndices, EPageAccess } from "@plane/constants";
-import { usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { EmojiPicker, EmojiIconPickerTypes, Logo } from "@plane/propel/emoji-icon-picker";
-import { GlobeIcon, LockIcon, PageIcon } from "@plane/propel/icons";
-import type { ISvgIcons } from "@plane/propel/icons";
-import type { TPage } from "@plane/types";
-import { Input } from "@plane/ui";
-import { getTabIndex } from "@plane/utils";
+import { ETabIndices, EPageAccess } from "@incursion/constants";
+import { usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { EmojiPicker, EmojiIconPickerTypes, Logo } from "@incursion/propel/emoji-icon-picker";
+import { GlobeIcon, LockIcon, PageIcon } from "@incursion/propel/icons";
+import type { ISvgIcons } from "@incursion/propel/icons";
+import type { TPage } from "@incursion/types";
+import { Input } from "@incursion/ui";
+import { getTabIndex } from "@incursion/utils";
 // components
 import { AccessField } from "@/components/common/access-field";
 import { FieldColumn, FieldTile, FieldTileGroup } from "@/components/common/field-tile";

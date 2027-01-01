@@ -5,7 +5,7 @@
  */
 
 import { action, makeObservable, observable, runInAction } from "mobx";
-import type { IUserSettings } from "@plane/types";
+import type { IUserSettings } from "@incursion/types";
 // services
 import { UserService } from "@/services/user.service";
 

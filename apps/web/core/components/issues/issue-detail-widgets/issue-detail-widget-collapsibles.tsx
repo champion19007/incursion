@@ -6,7 +6,7 @@
 
 import React from "react";
 import { observer } from "mobx-react";
-import type { TIssueServiceType, TWorkItemWidgets } from "@plane/types";
+import type { TIssueServiceType, TWorkItemWidgets } from "@incursion/types";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { ISSUE_RELATION_OPTIONS } from "@/components/relations";

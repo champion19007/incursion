@@ -7,11 +7,11 @@
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { LogOut, UserMinus } from "lucide-react";
-import { ROLE } from "@plane/constants";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { IWorkspaceMember } from "@plane/types";
-import { CustomMenu, CustomSelect } from "@plane/ui";
-import { getFileURL } from "@plane/utils";
+import { ROLE } from "@incursion/constants";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { IWorkspaceMember } from "@incursion/types";
+import { CustomMenu, CustomSelect } from "@incursion/ui";
+import { getFileURL } from "@incursion/utils";
 import { useUser } from "@/hooks/store/user";
 
 // The cells the workspace's and a project's member tables share.

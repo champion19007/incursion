@@ -8,16 +8,16 @@
 
 import { observer } from "mobx-react";
 import { ListFilter } from "lucide-react";
-// plane imports
-import type { ENotificationFilterType } from "@plane/constants";
-import { FILTER_TYPE_OPTIONS } from "@plane/constants";
-import { usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import { Tooltip } from "@plane/propel/tooltip";
-import { PopoverMenu } from "@plane/ui";
+// package imports
+import type { ENotificationFilterType } from "@incursion/constants";
+import { FILTER_TYPE_OPTIONS } from "@incursion/constants";
+import { usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { PopoverMenu } from "@incursion/ui";
 // local imports
 import { NotificationFilterOptionItem } from "./menu-option-item";
-import { getIconButtonStyling } from "@plane/propel/icon-button";
+import { getIconButtonStyling } from "@incursion/propel/icon-button";
 
 export const NotificationFilter = observer(function NotificationFilter() {
   // hooks

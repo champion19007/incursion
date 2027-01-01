@@ -6,7 +6,7 @@
 // - Email: a few minutes after a change, one email listing what is still unread by then.
 // - Push (auth/push.ts): at once, for the notifications a change made.
 
-import { codeHostName } from "@plane/edge-sync";
+import { codeHostName } from "@incursion/edge-sync";
 import type { TEmailKind } from "../auth/auth-do";
 
 /** How long after the first new notification the digest goes out, so a burst becomes one email. */

@@ -6,7 +6,7 @@
 
 import React from "react";
 // helpers
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 
 type RadioInputProps = {
   name?: string;
@@ -55,8 +55,9 @@ export function RadioInput({
       {inputLabel && <div className={cn(`mb-2`, inputLabelClassName)}>{inputLabel}</div>}
       <div className={cn(`${wrapperClass}`, inputWrapperClassName)}>
         {options.map(({ value, label, disabled }, index) => (
+          // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the radio button inside handles the keyboard
           <div
-            key={index}
+            key={value}
             onClick={() => !disabled && setSelected(value)}
             className={cn(
               "flex items-center gap-2 text-14",

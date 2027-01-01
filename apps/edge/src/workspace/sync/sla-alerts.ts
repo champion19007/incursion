@@ -4,7 +4,7 @@
 // Which open work items crossed an SLA line (at risk, then breached) since their last alert, and
 // when the next one will. The workspace object's alarm sends the alerts (workspace-do.ts runSla).
 
-import { parseSlaHours, slaHoursFor, slaStatus, type TSqlLike } from "@plane/edge-sync";
+import { parseSlaHours, slaHoursFor, slaStatus, type TSqlLike } from "@incursion/edge-sync";
 
 export type TSlaAlert = { itemId: string; projectId: string; startedAt: number; level: 1 | 2; summary: string };
 

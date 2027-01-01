@@ -4,9 +4,9 @@
  * See the LICENSE file for details.
  */
 
-import type { TBuildFilterExpressionParams, TExternalFilter, TFilterProperty, TFilterValue } from "@plane/types";
-import { LOGICAL_OPERATOR } from "@plane/types";
-import { getOperatorForPayload } from "@plane/utils";
+import type { TBuildFilterExpressionParams, TExternalFilter, TFilterProperty, TFilterValue } from "@incursion/types";
+import { LOGICAL_OPERATOR } from "@incursion/types";
+import { getOperatorForPayload } from "@incursion/utils";
 // local imports
 import { FilterInstance } from "../store/rich-filters/filter";
 

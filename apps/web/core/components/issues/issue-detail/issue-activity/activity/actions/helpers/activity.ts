@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TIssueActivity } from "@plane/types";
+import type { TIssueActivity } from "@incursion/types";
 
 /** The sentence for a relation that was added or removed. */
 export const getRelationActivityContent = (activity: TIssueActivity | undefined): string | undefined => {

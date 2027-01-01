@@ -5,8 +5,8 @@
  */
 
 import { useContext } from "react";
-import type { TIssueMap } from "@plane/types";
-import { EIssuesStoreType } from "@plane/types";
+import type { TIssueMap } from "@incursion/types";
+import { EIssuesStoreType } from "@incursion/types";
 import { StoreContext } from "@/lib/store-context";
 import type { IIssueRootStore } from "@/store/issue/root.store";
 import type { IArchivedIssues, IArchivedIssuesFilter } from "@/store/issue/archived";

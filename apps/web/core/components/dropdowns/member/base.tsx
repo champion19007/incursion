@@ -7,13 +7,13 @@
 import { useRef, useState } from "react";
 import { observer } from "mobx-react";
 import type { LucideIcon } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import { ChevronDownIcon } from "@plane/propel/icons";
-// plane imports
-import type { IUserLite } from "@plane/types";
-import { ComboDropDown } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { ChevronDownIcon } from "@incursion/propel/icons";
+// package imports
+import type { IUserLite } from "@incursion/types";
+import { ComboDropDown } from "@incursion/ui";
 // helpers
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 // hooks
 import { useDropdown } from "@/hooks/use-dropdown";
 // local imports
@@ -88,7 +88,7 @@ export const MemberDropdownBase = observer(function MemberDropdownBase(props: TM
     if (!multiple) handleClose();
   };
 
-  const getDisplayName = (value: string | string[] | null, showUserDetails: boolean, placeholder: string = "") => {
+  const getDisplayName = () => {
     if (Array.isArray(value)) {
       if (value.length > 0) {
         if (value.length === 1) {
@@ -150,9 +150,7 @@ export const MemberDropdownBase = observer(function MemberDropdownBase(props: TM
           >
             {!hideIcon && <ButtonAvatars showTooltip={showTooltip} userIds={value} icon={icon} />}
             {BUTTON_VARIANTS_WITH_TEXT.includes(buttonVariant) && (
-              <span className="flex-grow truncate text-left text-body-xs-medium leading-5">
-                {getDisplayName(value, showUserDetails, placeholder)}
-              </span>
+              <span className="flex-grow truncate text-left text-body-xs-medium leading-5">{getDisplayName()}</span>
             )}
             {dropdownArrow && (
               <ChevronDownIcon className={cn("h-2.5 w-2.5 flex-shrink-0", dropdownArrowClassName)} aria-hidden="true" />
@@ -164,6 +162,7 @@ export const MemberDropdownBase = observer(function MemberDropdownBase(props: TM
   );
 
   return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the button inside takes the focus
     <ComboDropDown
       as="div"
       ref={dropdownRef}

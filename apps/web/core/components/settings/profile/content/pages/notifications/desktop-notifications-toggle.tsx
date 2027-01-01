@@ -5,8 +5,8 @@
  */
 
 import { useState } from "react";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { ToggleSwitch } from "@plane/ui";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { ToggleSwitch } from "@incursion/ui";
 import { SettingsControlItem } from "@/components/settings/control-item";
 import { desktopNotificationsEnabled, setDesktopNotifications } from "@/edge/desktop-notifications";
 

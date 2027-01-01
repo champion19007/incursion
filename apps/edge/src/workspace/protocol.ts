@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 // WebSocket messages between a browser and its workspace Durable Object (JSON text frames).
-// The operation format itself is in sync/types.ts; docs/edge-rewrite.md describes the protocol.
+// The operation format itself is in sync/types.ts; docs/architecture.md describes the protocol.
 
 import { ENTITIES, MAX_OPS_PER_BATCH, type TCommittedOp, type TEntity, type TOperation } from "./sync/types";
 import { isId } from "./sync/validate";

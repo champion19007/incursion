@@ -6,10 +6,10 @@ import { observer } from "mobx-react";
 import Link from "next/link";
 import useSWR from "swr";
 import { ChevronRight } from "lucide-react";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { Button } from "@plane/propel/button";
-import { CustomMenu } from "@plane/ui";
-import { generateWorkItemLink } from "@plane/utils";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { Button } from "@incursion/propel/button";
+import { CustomMenu } from "@incursion/ui";
+import { generateWorkItemLink } from "@incursion/utils";
 import {
   AgileDialog,
   AgileHeading,

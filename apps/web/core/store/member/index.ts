@@ -6,7 +6,7 @@
 
 import { makeObservable, observable } from "mobx";
 import { computedFn } from "mobx-utils";
-import type { IUserLite } from "@plane/types";
+import type { IUserLite } from "@incursion/types";
 import type { IProjectMemberStore } from "@/store/member/project/base-project-member.store";
 import { ProjectMemberStore } from "@/store/member/project/base-project-member.store";
 import type { RootStore } from "@/store/root.store";

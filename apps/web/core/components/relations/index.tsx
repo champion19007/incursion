@@ -5,9 +5,9 @@
  */
 
 import { CircleDot, XCircle } from "lucide-react";
-import { RelatedIcon, DuplicatePropertyIcon } from "@plane/propel/icons";
+import { RelatedIcon, DuplicatePropertyIcon } from "@incursion/propel/icons";
 import type { TRelationObject } from "@/components/issues/issue-detail-widgets/relations";
-import type { TIssueRelationTypes } from "@plane/types";
+import type { TIssueRelationTypes } from "@incursion/types";
 
 /** The ways two work items can be related, with their icon and colors. Add a kind here. */
 export const ISSUE_RELATION_OPTIONS: Record<TIssueRelationTypes, TRelationObject> = {

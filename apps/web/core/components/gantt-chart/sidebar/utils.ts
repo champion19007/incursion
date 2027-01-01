@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { ChartDataType, IBlockUpdateData, IGanttBlock } from "@plane/types";
+import type { ChartDataType, IBlockUpdateData, IGanttBlock } from "@incursion/types";
 
 /** The new order after a row of the timeline is dropped somewhere else. */
 export const handleOrderChange = (

@@ -7,10 +7,10 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { EUserPermissions, EUserPermissionsLevel, ROLE } from "@plane/constants";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { IWorkspaceMember } from "@plane/types";
-import { Table } from "@plane/ui";
+import { EUserPermissions, EUserPermissionsLevel, ROLE } from "@incursion/constants";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { IWorkspaceMember } from "@incursion/types";
+import { Table } from "@incursion/ui";
 // components
 import { MemberActions, MemberName, MemberRole } from "@/components/common/member-cells";
 import { MemberHeaderColumn } from "@/components/project/member-header-column";

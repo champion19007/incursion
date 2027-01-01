@@ -5,8 +5,8 @@
  */
 
 // types
-import type { WeekMonthDataType, ChartDataType, TGanttViews } from "@plane/types";
-import { EStartOfTheWeek } from "@plane/types";
+import type { WeekMonthDataType, ChartDataType, TGanttViews } from "@incursion/types";
+import { EStartOfTheWeek } from "@incursion/types";
 
 // constants
 /** The days of the week, from the day the week starts on. */

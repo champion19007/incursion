@@ -6,7 +6,7 @@
 
 import { observer } from "mobx-react";
 // types
-import type { TPageNavigationTabs } from "@plane/types";
+import type { TPageNavigationTabs } from "@incursion/types";
 // components
 import { ListLayout } from "@/components/core/list";
 import type { EPageStoreType } from "@/hooks/store";

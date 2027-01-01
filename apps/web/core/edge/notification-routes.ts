@@ -4,10 +4,10 @@
  * See the LICENSE file for details.
  */
 
-// The inbox on the edge backend (phase 3). The copy holds only this user's notifications (the
-// server sends each to its receiver alone), with the filters of Django's notification view.
+// The inbox on the edge backend. The copy holds only this user's notifications (the
+// server sends each to its receiver alone), filtered as the inbox asks.
 
-import { codeHostName, type TRow } from "@plane/edge-sync";
+import { codeHostName, type TRow } from "@incursion/edge-sync";
 import { iso } from "./mappers";
 import { route, rows, write } from "./router";
 import { bodyOf, scope, type TScope } from "./scope";
@@ -90,7 +90,7 @@ const toNotification = (row: TRow, s: TScope, names: Map<string, string>) => {
   };
 };
 
-/** Django's list filters: archived, read, and "type" (assigned, created, subscribed). */
+/** The inbox's filters: archived, read, and "type" (assigned, created, subscribed). */
 const matching = (list: TRow[], me: string, params: Record<string, string | undefined>) => {
   const types = String(params.type ?? "")
     .split(",")

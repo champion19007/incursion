@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// Agile report snapshots (Django: agile_operations.py `capture`): each day, the totals of a
+// Agile report snapshots: each day, the totals of a
 // project and of each of its cycles that is not archived. The burndown reads them. Only the
 // server writes them: the daily alarm, and a person asking for today's to be recorded now.
 
-import { agileSnapshotId, agileTotals, TOTALS_SELECT, type TSqlLike } from "@plane/edge-sync";
+import { agileSnapshotId, agileTotals, TOTALS_SELECT, type TSqlLike } from "@incursion/edge-sync";
 import { canAddPlanningItem } from "../permissions";
 import { one, projectRole, reject, Rejection, rowOf, utcDate, type TFieldSpec, type TPrepared } from "./rows";
 import type { TOperation, TRow } from "./types";
@@ -36,7 +36,7 @@ export const snapshotWrites = (
   } catch {
     roleIds = [];
   }
-  // Archived work is left out of every total (Django: visible_items).
+  // Archived work is left out of every total.
   const items = sql.exec(`${TOTALS_SELECT} WHERE w.project_id = ? AND w.archived_at IS NULL`, projectId).toArray();
   const cycles = sql
     .exec("SELECT id FROM cycles WHERE project_id = ? AND archived_at IS NULL ORDER BY created_at, id", projectId)
@@ -81,7 +81,7 @@ type TInput = {
 };
 
 /**
- * "Record now" (Django: POST reports): any project admin or member may ask; the server records
+ * "Record now": any project admin or member may ask; the server records
  * today's totals for the project and its cycles. The operation names today's project snapshot.
  */
 export const prepareSnapshot = ({ sql, actorId, op, fields, existing, nowSeconds }: TInput): TPrepared => {

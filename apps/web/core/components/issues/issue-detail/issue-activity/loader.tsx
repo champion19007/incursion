@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { Loader } from "@plane/ui";
+import { Loader } from "@incursion/ui";
 
 export function IssueActivityLoader() {
   return (

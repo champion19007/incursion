@@ -201,7 +201,7 @@ describe("edge routes: work items", () => {
     const item = await call(context, "POST", `${P}/${projectId}/issues/`, { name: "A" });
     const path = `${P}/${projectId}/issues/${String(item.data.id)}/`;
     server.refuseNext = { status: 403, code: "member_required" };
-    // Answered from the local copy, not held for the server's verdict (Linear-style). The fake
+    // Answered from the local copy, not held for the server's verdict. The fake
     // server answers within microseconds, so the reply may already show the undo.
     expect((await call(context, "PATCH", path, { name: "B" })).status).toBe(200);
     await vi.waitFor(async () => expect((await call(context, "GET", path)).data.name).toBe("A"));

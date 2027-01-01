@@ -3,8 +3,8 @@
 
 import { useCallback, useState } from "react";
 import { mutate } from "swr";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
 import { planningError } from "@/components/planning/styles";
 import { useUserPermissions } from "@/hooks/store/user";
 import { agileService } from "@/services/agile.service";

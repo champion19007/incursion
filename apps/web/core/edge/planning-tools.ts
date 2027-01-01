@@ -4,10 +4,10 @@
  * See the LICENSE file for details.
  */
 
-// Shared by the planning tools on edge (goals, ideas): Django's planning.py membership
-// check, paging, and the work items they link to.
+// Shared by the planning tools on edge (goals, ideas): the membership check,
+// paging, and the work items they link to.
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { one, rows } from "./router";
 import type { TScope } from "./scope";
 import { EdgeHttpError } from "./session";
@@ -27,7 +27,7 @@ export const localToday = (timeZone: string | undefined, now = new Date()) => {
 
 export const MEMBER_REQUIRED = "You must be an active workspace and project member to use this feature.";
 
-/** planning.py get_context: project admins and members only. Returns the project role. */
+/** Project admins and members only. Returns the project role. */
 export const planningRole = async (s: TScope, projectId: string) => {
   const membership = await one(
     s.copy,
@@ -40,7 +40,7 @@ export const planningRole = async (s: TScope, projectId: string) => {
   return role;
 };
 
-/** planning.py check_edit: a project admin or the creator. */
+/** A project admin or the creator. */
 export const canEdit = (row: TRow, s: TScope, role: number) => role >= ADMIN || row.created_by === s.me.id;
 
 /** A stored time (seconds) as an ISO date. */
@@ -56,7 +56,7 @@ export const ids = (value: unknown): string[] => {
   }
 };
 
-/** The project's work items as Django's PlanningWorkItemSerializer shows them, newest first. */
+/** The project's work items as the planning tools show them, newest first. */
 export const workItemsById = async (s: TScope, projectId: string) => {
   const found = await rows(
     s.copy,
@@ -96,11 +96,11 @@ export const page = <T>(list: T[], params: Record<string, string | undefined>) =
   };
 };
 
-/** Django's icontains. */
+/** Whether the text contains the search, ignoring case. */
 export const matches = (text: unknown, search: string | undefined) =>
   !search || String(text).toLocaleLowerCase().includes(search.toLocaleLowerCase());
 
-/** HTML for a work item made from a plain-text description (Django: escape, newlines as <br>). */
+/** HTML for a work item made from a plain-text description. */
 export const descriptionHtml = (text: unknown) =>
   `<p>${String(text ?? "")
     .replaceAll("&", "&amp;")

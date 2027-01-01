@@ -14,7 +14,7 @@ live in the app all day: triaging, moving work through states, writing specs, pl
 
 ## Product Purpose
 
-Incursion is an open-source alternative to Jira and Linear: work items, sprints (cycles), epics,
+Incursion is open-source project management for software teams: work items, sprints (cycles), epics,
 docs, goals and budgets in one app, so a team doesn't juggle four tools. Success is a team that
 plans and ships without leaving it, and finds it as pleasant and fast as the paid tools.
 
@@ -42,9 +42,8 @@ Light and dark themes both in daily use.
 ## Brand Commitments
 
 - Name: Incursion. The logo may change (owner confirmed).
-- Binding reference (owner, 2026-12-15): the UI/UX must reach the level of Linear and Shortcut,
-  as a hybrid of both: Linear's speed, calm and polish details; Shortcut's friendly story cards
-  and personality.
+- Binding reference (owner, 2026-12-15): the UI/UX must match the best paid tools: speed, calm
+  and polish in the details, with friendly cards and some personality.
 
 ## Evidence on Hand
 

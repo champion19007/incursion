@@ -7,11 +7,11 @@
 import { useCallback } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import type { TNotificationTab } from "@plane/constants";
-import { NOTIFICATION_TABS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { Row, ERowVariant, ContentWrapper } from "@plane/ui";
-import { cn, getNumberCount } from "@plane/utils";
+import type { TNotificationTab } from "@incursion/constants";
+import { NOTIFICATION_TABS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { Row, ERowVariant, ContentWrapper } from "@incursion/ui";
+import { cn, getNumberCount } from "@incursion/utils";
 // hooks
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { useWorkspace } from "@/hooks/store/use-workspace";

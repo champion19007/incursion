@@ -5,11 +5,11 @@
  */
 
 import { observer } from "mobx-react";
-import { PriorityIcon, StateGroupIcon, WorkItemsIcon } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { TActivityEntityData, TIssueEntityData } from "@plane/types";
-import { EIssueServiceType } from "@plane/types";
-import { calculateTimeAgo, generateWorkItemLink } from "@plane/utils";
+import { PriorityIcon, StateGroupIcon, WorkItemsIcon } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { TActivityEntityData, TIssueEntityData } from "@incursion/types";
+import { EIssueServiceType } from "@incursion/types";
+import { calculateTimeAgo, generateWorkItemLink } from "@incursion/utils";
 // components
 import { ListItem } from "@/components/core/list";
 import { MemberDropdown } from "@/components/dropdowns/member/dropdown";

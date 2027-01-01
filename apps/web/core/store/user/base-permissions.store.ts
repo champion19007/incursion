@@ -7,10 +7,10 @@
 import { unset, set } from "lodash-es";
 import { action, makeObservable, observable, runInAction } from "mobx";
 import { computedFn } from "mobx-utils";
-import type { TUserPermissions, TUserPermissionsLevel } from "@plane/constants";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import type { EUserProjectRoles, IUserProjectsRole, IWorkspaceMemberMe, TProjectMembership } from "@plane/types";
-import { EUserWorkspaceRoles } from "@plane/types";
+import type { TUserPermissions, TUserPermissionsLevel } from "@incursion/constants";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import type { EUserProjectRoles, IUserProjectsRole, IWorkspaceMemberMe, TProjectMembership } from "@incursion/types";
+import { EUserWorkspaceRoles } from "@incursion/types";
 import { WorkspaceService } from "@/services/workspace.service";
 import type { RootStore } from "@/store/root.store";
 // services

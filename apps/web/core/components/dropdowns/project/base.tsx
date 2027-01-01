@@ -11,16 +11,16 @@ import { useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { usePopper } from "react-popper";
 import { Combobox } from "@headlessui/react";
-// plane imports
-import { useTranslation } from "@plane/i18n";
-import { Logo } from "@plane/propel/emoji-icon-picker";
-import { CheckIcon, SearchIcon, ProjectIcon, ChevronDownIcon } from "@plane/propel/icons";
-import { ComboDropDown, ON_SCREEN } from "@plane/ui";
-import { cn, sortBySelectedFirst } from "@plane/utils";
+// package imports
+import { useTranslation } from "@incursion/i18n";
+import { Logo } from "@incursion/propel/emoji-icon-picker";
+import { CheckIcon, SearchIcon, ProjectIcon, ChevronDownIcon } from "@incursion/propel/icons";
+import { ComboDropDown, ON_SCREEN } from "@incursion/ui";
+import { cn, sortBySelectedFirst } from "@incursion/utils";
 // components
 // hooks
 import { useDropdown } from "@/hooks/use-dropdown";
-import type { TProject } from "@plane/types";
+import type { TProject } from "@incursion/types";
 // local imports
 import { DropdownButton } from "../buttons";
 import { BUTTON_VARIANTS_WITH_TEXT } from "../constants";
@@ -83,7 +83,7 @@ export const ProjectDropdownBase = observer(function ProjectDropdownBase(props: 
   // states
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
-  // plane hooks
+  // package hooks
   const { t } = useTranslation();
   // popper-js init
   const { styles, attributes } = usePopper(referenceElement, popperElement, {

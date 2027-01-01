@@ -5,6 +5,6 @@
  */
 
 export * from "./common";
-// The HTML-to-Markdown parser is its own entry (@plane/utils/markdown): it pulls in unified/rehype/remark,
+// The HTML-to-Markdown parser is its own entry (@incursion/utils/markdown): it pulls in unified/rehype/remark,
 // which only the editor needs.
 export type * from "./markdown-parser/types";

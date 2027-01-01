@@ -2,8 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 /* oxlint-disable no-await-in-loop -- operations must be committed in order */
-// Boards and cards (Phase 4): Django's rules from app/views/board.py and
-// app/serializers/board.py, one test per rule.
+// Boards and cards, one test per rule.
 
 import { describe, expect, it } from "vitest";
 import type { TTestUser } from "./helpers";

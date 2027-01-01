@@ -1,1 +1,2 @@
-pnpm lint-staged
+# Format and lint the files in this commit, a few at a time so a large one does not run out of memory
+pnpm lint-staged --concurrent 2

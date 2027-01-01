@@ -7,11 +7,11 @@
 import React from "react";
 import { observer } from "mobx-react";
 import { MoreHorizontal, Star } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import type { IFavorite } from "@plane/types";
-import { CustomMenu } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import type { IFavorite } from "@incursion/types";
+import { CustomMenu } from "@incursion/ui";
 // helpers
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 
 type Props = {
   menuRef: React.RefObject<HTMLDivElement>;

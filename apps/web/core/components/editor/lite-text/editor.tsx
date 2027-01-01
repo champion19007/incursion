@@ -5,12 +5,12 @@
  */
 
 import React, { useState } from "react";
-import type { EIssueCommentAccessSpecifier } from "@plane/constants";
-import { LiteTextEditorWithRef } from "@plane/editor";
-import type { EditorRefApi, ILiteTextEditorProps, TFileHandler } from "@plane/editor";
-import { useTranslation } from "@plane/i18n";
-import type { MakeOptional } from "@plane/types";
-import { cn, isCommentEmpty } from "@plane/utils";
+import type { EIssueCommentAccessSpecifier } from "@incursion/constants";
+import { LiteTextEditorWithRef } from "@incursion/editor";
+import type { EditorRefApi, ILiteTextEditorProps, TFileHandler } from "@incursion/editor";
+import { useTranslation } from "@incursion/i18n";
+import type { MakeOptional } from "@incursion/types";
+import { cn, isCommentEmpty } from "@incursion/utils";
 // components
 import { EditorMentionsRoot } from "@/components/editor/embeds/mentions";
 import { IssueCommentToolbar } from "@/components/editor/lite-text/toolbar";

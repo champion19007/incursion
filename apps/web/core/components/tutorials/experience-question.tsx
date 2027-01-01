@@ -13,10 +13,10 @@ import {
   PageIcon,
   ReportsIcon,
   WorkItemsIcon,
-} from "@plane/propel/icons";
-import type { ISvgIcons } from "@plane/propel/icons";
-import { EModalWidth, ModalCore } from "@plane/ui";
-import { cn } from "@plane/utils";
+} from "@incursion/propel/icons";
+import type { ISvgIcons } from "@incursion/propel/icons";
+import { EModalWidth, ModalCore } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 import type { TExperience } from "./progress";
 
 // Three evenly spaced places on the orbit, and the faint path that leads up to each.

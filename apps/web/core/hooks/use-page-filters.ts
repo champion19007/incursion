@@ -5,8 +5,8 @@
  */
 
 import { useCallback, useMemo } from "react";
-import { useLocalStorage } from "@plane/hooks";
-import type { TEditorFontSize, TEditorFontStyle } from "@plane/editor";
+import { useLocalStorage } from "@incursion/hooks";
+import type { TEditorFontSize, TEditorFontStyle } from "@incursion/editor";
 
 export type TPagesPersonalizationConfig = {
   full_width: boolean;

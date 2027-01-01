@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import { API_BASE_URL } from "@plane/constants";
-import type { IExportServiceResponse } from "@plane/types";
+import { API_BASE_URL } from "@incursion/constants";
+import type { IExportServiceResponse } from "@incursion/types";
 import { APIService } from "@/services/api.service";
 // types
 // helper

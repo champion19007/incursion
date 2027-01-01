@@ -7,8 +7,8 @@
 import { computed, makeObservable, reaction } from "mobx";
 import { computedFn } from "mobx-utils";
 // constants
-import { EPageAccess, EUserPermissions } from "@plane/constants";
-import type { TPage } from "@plane/types";
+import { EPageAccess, EUserPermissions } from "@incursion/constants";
+import type { TPage } from "@incursion/types";
 import type { RootStore } from "@/store/root.store";
 // services
 import { ProjectPageService } from "@/services/page";

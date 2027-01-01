@@ -8,11 +8,11 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { usePlatformOS } from "@plane/hooks";
-import type { TModuleStatus } from "@plane/propel/icons";
-// plane imports
-import { CloseIcon, SearchIcon } from "@plane/propel/icons";
-import type { TModuleDisplayFilters, TModuleFilters } from "@plane/types";
+import { usePlatformOS } from "@incursion/hooks";
+import type { TModuleStatus } from "@incursion/propel/icons";
+// package imports
+import { CloseIcon, SearchIcon } from "@incursion/propel/icons";
+import type { TModuleDisplayFilters, TModuleFilters } from "@incursion/types";
 // components
 import { FilterOption } from "@/components/issues/issue-layouts/filters";
 import { FilterLead, FilterMembers, FilterStartDate, FilterStatus, FilterTargetDate } from "@/components/modules";

@@ -14,7 +14,7 @@ import type {
   ViewFlags,
   TBulkOperationsPayload,
   TProfileViews,
-} from "@plane/types";
+} from "@incursion/types";
 import { UserService } from "@/services/user.service";
 
 import type { IBaseIssuesStore } from "../helpers/base-issues.store";

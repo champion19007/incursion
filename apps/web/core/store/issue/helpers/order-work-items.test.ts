@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import { describe, expect, it, vi } from "vitest";
-import type { TIssue } from "@plane/types";
+import type { TIssue } from "@incursion/types";
 
 vi.mock("@/lib/store-context", () => ({ store: {} }));
 const { getOrderedWorkItems } = await import("./base-issues-utils");

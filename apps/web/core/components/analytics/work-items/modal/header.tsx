@@ -6,8 +6,8 @@
 
 import { observer } from "mobx-react";
 import { Expand, Shrink } from "lucide-react";
-import { CloseIcon } from "@plane/propel/icons";
-import type { ICycle, IModule } from "@plane/types";
+import { CloseIcon } from "@incursion/propel/icons";
+import type { ICycle, IModule } from "@incursion/types";
 // icons
 
 type Props = {

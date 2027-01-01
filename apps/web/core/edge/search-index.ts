@@ -9,7 +9,7 @@
 // works offline. The index is derived data: rebuilt from the copy when it changed since the
 // last search, never synced.
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 
 export type TRun = (sql: string, ...bindings: unknown[]) => TRow[];
 

@@ -5,7 +5,7 @@
  */
 
 import { observer } from "mobx-react";
-import type { EIssuesStoreType } from "@plane/types";
+import type { EIssuesStoreType } from "@incursion/types";
 // components
 import { FiltersToggle } from "@/components/rich-filters/filters-toggle";
 // hooks

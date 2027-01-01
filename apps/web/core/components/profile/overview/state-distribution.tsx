@@ -4,13 +4,13 @@
  * See the LICENSE file for details.
  */
 
-import { STATE_GROUPS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { PieChart } from "@plane/propel/charts/pie-chart";
-import { EmptyStateCompact } from "@plane/propel/empty-state";
-import type { IUserProfileData, IUserStateDistribution } from "@plane/types";
-import { Card } from "@plane/ui";
-import { capitalizeFirstLetter } from "@plane/utils";
+import { STATE_GROUPS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { PieChart } from "@incursion/propel/charts/pie-chart";
+import { EmptyStateCompact } from "@incursion/propel/empty-state";
+import type { IUserProfileData, IUserStateDistribution } from "@incursion/types";
+import { Card } from "@incursion/ui";
+import { capitalizeFirstLetter } from "@incursion/utils";
 
 type Props = {
   stateDistribution: IUserStateDistribution[];

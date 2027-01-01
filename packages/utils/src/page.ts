@@ -5,14 +5,14 @@
  */
 
 import { sortBy } from "lodash-es";
-// plane imports
+// package imports
 import type {
   TPage,
   TPageFilterProps,
   TPageFiltersSortBy,
   TPageFiltersSortKey,
   TPageNavigationTabs,
-} from "@plane/types";
+} from "@incursion/types";
 // local imports
 import { getDate } from "./datetime";
 import { satisfiesDateFilter } from "./filter";
@@ -48,18 +48,16 @@ export const orderPages = (
 
   if (sortByKey === "name") {
     orderedPages = sortBy(pages, [(m) => m.name?.toLowerCase()]);
-    if (sortByOrder === "desc") orderedPages = orderedPages.reverse();
   }
   if (sortByKey === "created_at") {
     orderedPages = sortBy(pages, [(m) => m.created_at]);
-    if (sortByOrder === "desc") orderedPages = orderedPages.reverse();
   }
   if (sortByKey === "updated_at") {
     orderedPages = sortBy(pages, [(m) => m.updated_at]);
-    if (sortByOrder === "desc") orderedPages = orderedPages.reverse();
   }
 
-  return orderedPages;
+  // oxlint-disable-next-line unicorn/no-array-reverse -- a fresh array; toReversed is newer than some browsers we support
+  return sortByOrder === "desc" ? orderedPages.reverse() : orderedPages;
 };
 
 /**

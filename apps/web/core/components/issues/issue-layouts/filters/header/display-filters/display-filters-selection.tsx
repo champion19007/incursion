@@ -13,7 +13,7 @@ import type {
   IIssueDisplayProperties,
   ILayoutDisplayFiltersOptions,
   TIssueGroupByOptions,
-} from "@plane/types";
+} from "@incursion/types";
 // components
 import { saidByBoard } from "@/components/issues/issue-layouts/properties/shown-properties";
 import {

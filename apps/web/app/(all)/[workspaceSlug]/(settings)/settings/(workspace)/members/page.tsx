@@ -7,12 +7,12 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 // types
-import { EUserPermissions, EUserPermissionsLevel, ROLE } from "@plane/constants";
+import { EUserPermissions, EUserPermissionsLevel, ROLE } from "@incursion/constants";
 import { download, generateCsv, mkConfig } from "export-to-csv";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { SearchIcon } from "@plane/propel/icons";
-import { cn } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { SearchIcon } from "@incursion/propel/icons";
+import { cn } from "@incursion/utils";
 // components
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { PageHead } from "@/components/core/page-title";

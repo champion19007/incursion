@@ -8,7 +8,7 @@
 // not synced (it can be large) and goes through the server: the editor reads it from
 // /description/ and saves it there whenever the live socket is not connected.
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { iso, isoOrNull } from "./mappers";
 import { favoriteIds, notFound, one, route, rows, write, writeExplained } from "./router";
 import { EdgeHttpError } from "./session";

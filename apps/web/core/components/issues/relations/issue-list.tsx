@@ -6,9 +6,9 @@
 
 import React from "react";
 import { observer } from "mobx-react";
-import type { TIssue, TIssueServiceType } from "@plane/types";
-import { EIssueServiceType } from "@plane/types";
-import type { TIssueRelationTypes } from "@plane/types";
+import type { TIssue, TIssueServiceType } from "@incursion/types";
+import { EIssueServiceType } from "@incursion/types";
+import type { TIssueRelationTypes } from "@incursion/types";
 // local imports
 import { RelationIssueListItem } from "./issue-list-item";
 

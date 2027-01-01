@@ -5,8 +5,8 @@
  */
 
 import { set } from "lodash-es";
-import { DEFAULT_WORK_ITEM_FORM_VALUES } from "@plane/constants";
-import type { IPartialProject, ISearchIssueResponse, IState, TIssue } from "@plane/types";
+import { DEFAULT_WORK_ITEM_FORM_VALUES } from "@incursion/constants";
+import type { IPartialProject, ISearchIssueResponse, IState, TIssue } from "@incursion/types";
 
 /** What the create form keeps when its project changes. */
 export const getUpdateFormDataForReset = (projectId: string | null | undefined, formData: Partial<TIssue>) => ({

@@ -5,8 +5,8 @@
  */
 
 import { observer } from "mobx-react";
-import type { IWorkItemFilterInstance } from "@plane/shared-state";
-import type { TWorkItemFilterExpression, TWorkItemFilterProperty } from "@plane/types";
+import type { IWorkItemFilterInstance } from "@incursion/shared-state";
+import type { TWorkItemFilterExpression, TWorkItemFilterProperty } from "@incursion/types";
 // components
 import type { TFiltersRowProps } from "@/components/rich-filters/filters-row";
 import { FiltersRow } from "@/components/rich-filters/filters-row";

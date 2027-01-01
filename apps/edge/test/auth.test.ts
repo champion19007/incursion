@@ -10,7 +10,7 @@ import { hashPassword } from "../src/auth/password";
 import { authStub } from "../src/auth/stub";
 import { call, callJson, capturedMagicToken, signup, uniqueEmail } from "./helpers";
 
-const DJANGO_1M = "pbkdf2_sha256$1000000$Qx7pLmN2sT9vYz$ibQvObZb3qa91mZY0ccCPNZCI7Cln3tYlO+wR5/z69o=";
+const HASH_1M = "pbkdf2_sha256$1000000$Qx7pLmN2sT9vYz$ibQvObZb3qa91mZY0ccCPNZCI7Cln3tYlO+wR5/z69o=";
 
 const sql = (query: string, ...bindings: unknown[]) =>
   runInDurableObject(authStub(env), (_instance, state) => state.storage.sql.exec(query, ...bindings).toArray());
@@ -59,13 +59,13 @@ describe("password sign-up and login", () => {
     expect(locked).toMatchObject({ status: 429, body: { error: "too_many_attempts" } });
   });
 
-  it("accepts a password hash migrated from Django (1,000,000 iterations)", async () => {
-    const email = uniqueEmail("django");
+  it("accepts a password hash with 1,000,000 iterations", async () => {
+    const email = uniqueEmail("slowhash");
     await sql(
-      "INSERT INTO users (id, email, display_name, password_hash, created_at) VALUES (?, ?, 'Django', ?, 0)",
+      "INSERT INTO users (id, email, display_name, password_hash, created_at) VALUES (?, ?, 'Slow Hash', ?, 0)",
       crypto.randomUUID(),
       email,
-      DJANGO_1M
+      HASH_1M
     );
     expect((await call("/api/auth/login", { body: { email, password: "correct horse battery" } })).status).toBe(200);
   });

@@ -38,7 +38,7 @@ const serverInfo = ({ APP_ORIGIN }: Pick<Env, "APP_ORIGIN">) => ({
   title: "Incursion",
   version: "2.0.0",
   websiteUrl: new URL(APP_ORIGIN).origin,
-  icons: [{ src: new URL("/qwertyqas-icon-512.png", APP_ORIGIN).href, mimeType: "image/png", sizes: ["512x512"] }],
+  icons: [{ src: new URL("/incursion-icon-512.png", APP_ORIGIN).href, mimeType: "image/png", sizes: ["512x512"] }],
 });
 const META = "io.modelcontextprotocol";
 const INSTRUCTIONS =

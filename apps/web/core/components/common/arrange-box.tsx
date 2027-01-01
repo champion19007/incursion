@@ -3,9 +3,9 @@
 
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { GripVertical, Plus, X, type LucideIcon } from "lucide-react";
-import { Button } from "@plane/propel/button";
-import { EModalWidth, ModalCore } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { Button } from "@incursion/propel/button";
+import { EModalWidth, ModalCore } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 import { place, type TArrangement } from "./arrange";
 
 export type TPart<K extends string> = {

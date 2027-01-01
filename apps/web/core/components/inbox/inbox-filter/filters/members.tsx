@@ -7,12 +7,12 @@
 import { useMemo, useState } from "react";
 import { sortBy } from "lodash-es";
 import { observer } from "mobx-react";
-// plane types
-import type { TInboxIssueFilterMemberKeys } from "@plane/types";
-// plane ui
-import { Avatar, Loader } from "@plane/ui";
+// package types
+import type { TInboxIssueFilterMemberKeys } from "@incursion/types";
+// package ui
+import { Avatar, Loader } from "@incursion/ui";
 // components
-import { getFileURL } from "@plane/utils";
+import { getFileURL } from "@incursion/utils";
 import { FilterHeader, FilterOption } from "@/components/issues/issue-layouts/filters";
 // helpers
 // hooks
@@ -82,7 +82,7 @@ export const FilterMember = observer(function FilterMember(props: Props) {
                   return (
                     <FilterOption
                       key={`members-${member.id}`}
-                      isChecked={filterValue?.includes(member.id) ? true : false}
+                      isChecked={!!filterValue?.includes(member.id)}
                       onClick={() => handleInboxIssueFilters(filterKey, handleFilterValue(member.id))}
                       icon={
                         <Avatar

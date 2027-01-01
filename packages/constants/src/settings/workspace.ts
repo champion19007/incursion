@@ -64,6 +64,13 @@ export const WORKSPACE_SETTINGS: Record<TWorkspaceSettingsTabs, TWorkspaceSettin
     access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER],
     highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/settings/workflows/`,
   },
+  agent: {
+    key: "agent",
+    i18n_label: "AI agent instructions",
+    href: `/settings/agent`,
+    access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER],
+    highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/settings/agent/`,
+  },
   integrations: {
     key: "integrations",
     i18n_label: "Integrations",
@@ -110,6 +117,7 @@ export const GROUPED_WORKSPACE_SETTINGS: Record<WORKSPACE_SETTINGS_CATEGORY, TWo
     WORKSPACE_SETTINGS["general"],
     WORKSPACE_SETTINGS["members"],
     WORKSPACE_SETTINGS["labels"],
+    WORKSPACE_SETTINGS["agent"],
     WORKSPACE_SETTINGS["security"],
     WORKSPACE_SETTINGS["roles"],
     WORKSPACE_SETTINGS["audit-log"],

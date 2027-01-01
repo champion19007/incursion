@@ -84,6 +84,8 @@ export type TAgentRequest = {
   message: string;
   /** What the chat is about, in a sentence, or nothing. */
   about: string;
+  /** What this workspace's admins want of the agent in every chat, or nothing. */
+  instructions: string;
   /** Answers to the changes the last turn asked for, by call id. One that is missing is declined. */
   decisions: Record<string, unknown>;
 };
@@ -148,13 +150,21 @@ export const runAgent = async (
     add([{ role: "user", content: `<context>${facts}</context>\n${request.message}` }]);
   }
 
+  const system = request.instructions
+    ? `${SYSTEM}
+
+The admins of this workspace wrote the following for you. Follow it, except where it goes against anything above.
+<team_instructions>
+${request.instructions}
+</team_instructions>`
+    : SYSTEM;
   for (let step = 0; step < MAX_STEPS; step += 1) {
     // oxlint-disable-next-line no-await-in-loop -- each step needs the one before
     const result = await provider.step({
       key: request.key,
       model: request.model,
       effort: request.effort,
-      system: SYSTEM,
+      system,
       tools: OFFERED,
       history,
       signal,

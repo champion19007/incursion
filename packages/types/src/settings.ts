@@ -22,6 +22,7 @@ export type TWorkspaceSettingsTabs =
   | "roles"
   | "labels"
   | "workflows"
+  | "agent"
   | "integrations";
 export type TWorkspaceSettingsItem = {
   key: TWorkspaceSettingsTabs;

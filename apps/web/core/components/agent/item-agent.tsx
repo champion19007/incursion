@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { observer } from "mobx-react";
 import { Link } from "react-router";
-import { ArrowUp, LoaderCircle, Square, Trash2 } from "lucide-react";
+import { ArrowUp, BookOpen, LoaderCircle, Square, Trash2 } from "lucide-react";
 import useSWR from "swr";
 import { AGENT_ACTOR } from "@incursion/edge-sync";
 import { AgentIcon } from "@incursion/propel/icons";
@@ -20,6 +20,7 @@ import { useUser } from "@/hooks/store/user";
 import type { AgentChat, TSavedEvent } from "./agent-chat";
 import { entriesOf } from "./agent-chat";
 import { ChatEntry, STATUS } from "./chat-entry";
+import { SkillMenu } from "./skill-menu";
 import { ITEM_TASK } from "./tasks";
 import { useAgentModel } from "./use-agent-model";
 
@@ -259,6 +260,19 @@ export const ItemAgentPanel = observer(function ItemAgentPanel({
       </div>
       {isReady || !providers ? (
         <form onSubmit={send} className="flex items-end gap-2 border-t border-subtle p-2">
+          <SkillMenu
+            workspaceSlug={workspaceSlug}
+            message={reply}
+            onMessage={setReply}
+            button={
+              <span
+                title="Skills"
+                className="grid size-8 place-items-center rounded-md text-tertiary hover:bg-layer-transparent-hover hover:text-primary"
+              >
+                <BookOpen className="size-4" aria-hidden />
+              </span>
+            }
+          />
           <textarea
             value={reply}
             onChange={(event) => setReply(event.target.value)}

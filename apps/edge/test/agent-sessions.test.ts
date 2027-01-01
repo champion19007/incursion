@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PROVIDERS } from "../src/agent/providers";
 import { authStub } from "../src/auth/stub";
 import { MAX_RUNS } from "../src/workspace/agent-sessions";
-import { call, callJson, type TTestUser } from "./helpers";
+import { call, callJson, signup, type TTestUser } from "./helpers";
 import { expectCommitted, op, setupProject, uuid } from "./sync-helpers";
 
 const KEY = "test-key-for-the-agent-9876";
@@ -237,5 +237,66 @@ describe("the agent on a work item", () => {
     await settled(p.member2, "done");
     await runInDurableObject(p.stub, (instance) => instance.removeMember(p.admin.id, p.member2.id));
     expect(await p.sql("SELECT count(*) AS n FROM agent_events")).toEqual([{ n: 0 }]);
+  });
+
+  it("follows the instructions of the workspace's admins, on a work item and in a chat", async () => {
+    const guide = `/api/workspaces/${p.workspace.slug}/agent-guide`;
+    const write = (user: TTestUser, instructions: unknown) =>
+      call(guide, { method: "PUT", token: user.token, body: { instructions } });
+    expect((await write(p.member, "Be rude.")).status).toBe(403);
+    expect((await write(p.admin, "x".repeat(8001))).status).toBe(400);
+    expect((await write(p.admin, " Write in British English. ")).status).toBe(204);
+    expect((await call(guide, { token: (await signup("stranger")).token })).status).toBe(404);
+    const { body: token } = await callJson<TBody>("/api/users/api-tokens", {
+      token: p.admin.token,
+      body: { label: "x" },
+    });
+    expect((await write({ ...p.admin, token: token.token }, "Be rude.")).status).toBe(403);
+    // Whoever talks to the agent may know what it was told.
+    expect((await callJson<TBody>(guide, { token: p.guest.token })).body.instructions).toBe(
+      "Write in British English."
+    );
+
+    const sent = answers(
+      () => says("Done."),
+      () => says("Hello.")
+    );
+    await say(p.member, { message: "Go" });
+    await settled(p.member, "done");
+    await (
+      await call(`/api/workspaces/${p.workspace.slug}/agent`, {
+        token: p.member.token,
+        body: { model: MODEL, effort: "medium", message: "Hi", history: [] },
+      })
+    ).text();
+    expect(sent).toHaveLength(2);
+    for (const request of sent)
+      expect(JSON.stringify(request)).toContain(
+        "<team_instructions>\\nWrite in British English.\\n</team_instructions>"
+      );
+  });
+
+  it("shares skills, which only their author or an admin can change", async () => {
+    const skills = `/api/workspaces/${p.workspace.slug}/agent-skills`;
+    const put = (user: TTestUser, id: string, body: TBody) =>
+      callJson<TBody>(`${skills}/${id}`, { method: "PUT", token: user.token, body });
+    const list = async (user: TTestUser) =>
+      (await callJson<TBody>(`/api/workspaces/${p.workspace.slug}/agent-guide`, { token: user.token })).body.skills;
+    const skill = { name: "Split it up", prompt: "Split this work item into smaller ones." };
+
+    expect((await callJson(skills, { token: p.guest.token, body: skill })).status).toBe(403);
+    expect((await callJson(skills, { token: p.member.token, body: { ...skill, prompt: " " } })).status).toBe(400);
+    const { status, body } = await callJson<TBody>(skills, { token: p.member.token, body: skill });
+    expect(status).toBe(201);
+    expect(await list(p.member2)).toEqual([{ ...skill, id: body.id, created_by: p.member.id }]);
+
+    expect((await put(p.member2, body.id, skill)).status).toBe(403);
+    expect((await put(p.member, body.id, { ...skill, name: "Split" })).status).toBe(200);
+    expect((await put(p.admin, body.id, { ...skill, name: "Divide" })).status).toBe(200);
+    expect(await list(p.member2)).toEqual([{ ...skill, name: "Divide", id: body.id, created_by: p.member.id }]);
+    expect((await call(`${skills}/${body.id}`, { method: "DELETE", token: p.member2.token })).status).toBe(403);
+    expect((await call(`${skills}/${body.id}`, { method: "DELETE", token: p.admin.token })).status).toBe(204);
+    expect(await list(p.member)).toEqual([]);
+    expect((await put(p.admin, body.id, skill)).status).toBe(404);
   });
 });

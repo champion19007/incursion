@@ -1761,6 +1761,22 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 68,
+    name: "instructions and skills for the AI agent",
+    up: (sql) => {
+      sql.exec(`
+        ALTER TABLE workspace ADD COLUMN agent_instructions TEXT NOT NULL DEFAULT '';
+        CREATE TABLE agent_skills (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          prompt TEXT NOT NULL,
+          created_by TEXT NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

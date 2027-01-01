@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react";
 import { Link, useParams } from "react-router";
-import { ArrowUp, Box, Check, ChevronDown, ChevronLeft, LoaderCircle, Square } from "lucide-react";
+import { ArrowUp, BookOpen, Box, Check, ChevronDown, ChevronLeft, LoaderCircle, Square } from "lucide-react";
 import { AgentIcon } from "@incursion/propel/icons";
 import { Button } from "@incursion/propel/button";
 import { CustomMenu } from "@incursion/ui";
@@ -17,6 +17,7 @@ import type { TAiProvider, TEffort } from "./agent-chat";
 import { AiKeys } from "./ai-keys";
 import { ChatEntry } from "./chat-entry";
 import { HandOver, OpenChats } from "./hand-over";
+import { SkillMenu } from "./skill-menu";
 import { useAgentModel } from "./use-agent-model";
 import { workbenchFor } from "./workbench";
 
@@ -251,6 +252,18 @@ export const AgentScreen = observer(function AgentScreen() {
             </CustomMenu.MenuItem>
           ))}
         </CustomMenu>
+        <SkillMenu
+          workspaceSlug={workspaceSlug}
+          message={message}
+          onMessage={setMessage}
+          button={
+            <span className={pill}>
+              <BookOpen className="size-3.5 text-tertiary" aria-hidden />
+              Skills
+              <ChevronDown className="size-3 text-tertiary" aria-hidden />
+            </span>
+          }
+        />
         <button
           type="button"
           onClick={() => (chat?.running ? chat.stop() : send(message))}

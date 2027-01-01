@@ -25,8 +25,28 @@ try {
   process.exit(2);
 }
 
+let alice;
+let bob;
 const failures = [];
+/** What went wrong in the browsers since the step began: failed requests, and errors in the console. */
+let problems = [];
+const watch = (name, page) => {
+  const note = (text) => problems.push(`${name}: ${text.slice(0, 300)}`);
+  page.on("response", (response) => {
+    if (response.status() >= 400) note(`${response.status()} ${response.request().method()} ${response.url()}`);
+  });
+  page.on("requestfailed", (request) => note(`${request.failure()?.errorText} ${request.url()}`));
+  page.on("pageerror", (error) => note(error.message));
+  page.on("console", (message) => message.type() === "error" && note(message.text()));
+};
+/** What a person would see on the page, on one line. */
+const seen = async ({ page }) => {
+  const text = await page.innerText("body", { timeout: 5_000 }).catch((error) => error.message);
+  return `${page.url()} ${text.replace(/\s+/g, " ").slice(0, 700)}`;
+};
+
 const check = async (name, fn) => {
+  problems = [];
   try {
     await fn();
     console.log(`ok    ${name}`);
@@ -34,6 +54,9 @@ const check = async (name, fn) => {
     failures.push(name);
     // The first lines say which wait ran out.
     console.log(`FAIL  ${name}: ${String(error.message).split("\n").slice(0, 4).join(" ")}`);
+    if (alice) console.log(`      alice sees: ${await seen(alice)}`);
+    if (bob) console.log(`      bob sees: ${await seen(bob)}`);
+    for (const problem of new Set(problems.slice(0, 15))) console.log(`      ${problem}`);
   }
 };
 
@@ -42,6 +65,7 @@ const browser = await chromium.launch();
 const signUp = async (name) => {
   const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
   const page = await context.newPage();
+  watch(name, page);
   const email = `${name}-${run}@example.com`;
   await page.goto(`${base}/sign-up`);
   await page.fill("input[name=email]", email);
@@ -64,8 +88,6 @@ const openLive = async (page, url) => {
   await Promise.all([connected(), page.goto(url)]);
 };
 
-let alice;
-let bob;
 let projectUrl = "";
 
 await check("a new browser can reach the sign-in form", async () => {

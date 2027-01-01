@@ -5,7 +5,7 @@
  */
 
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import { CORE_EXTENSIONS } from "@plane/utils";
+import { CORE_EXTENSIONS } from "@incursion/utils";
 // extensions
 import { getImageBlockId } from "@/extensions/custom-image/utils";
 // types

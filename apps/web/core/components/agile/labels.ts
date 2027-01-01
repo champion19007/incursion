@@ -1,4 +1,4 @@
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 
 export const agileKinds = { story: "User story", task: "Task", issue: "Issue", epic: "Epic" } as const;
 export const agileSeverities = {

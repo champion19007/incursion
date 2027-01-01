@@ -5,7 +5,7 @@ describe("timezoneList", () => {
   const { timezones } = timezoneList(new Date("2026-01-15T12:00:00Z"));
   const zone = (value: string) => timezones.find((entry) => entry.value === value);
 
-  it("formats offsets like the Django answer", () => {
+  it("formats offsets", () => {
     expect(zone("Asia/Tokyo")).toEqual({
       utc_offset: "UTC+09:00",
       gmt_offset: "GMT+09:00",

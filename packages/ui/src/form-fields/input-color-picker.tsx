@@ -14,7 +14,7 @@ import { cn } from "../utils";
 // components
 import { Input } from "./input";
 
-// The picker only shows after a click; loading react-color then keeps it out of every page using @plane/ui.
+// The picker only shows after a click; loading react-color then keeps it out of every page using @incursion/ui.
 const SketchPicker = React.lazy(() => import("react-color").then((m) => ({ default: m.SketchPicker })));
 
 export interface InputColorPickerProps {

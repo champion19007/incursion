@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import type { ETabIndices } from "@plane/constants";
-import { TAB_INDEX_MAP } from "@plane/constants";
+import type { ETabIndices } from "@incursion/constants";
+import { TAB_INDEX_MAP } from "@incursion/constants";
 
 /** The Tab key order of a form's fields. On phones there is none. */
 export const getTabIndex = (type?: ETabIndices, isMobile: boolean = false) => {

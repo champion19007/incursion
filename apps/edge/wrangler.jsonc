@@ -1,4 +1,4 @@
-// Incursion on Cloudflare. See docs/edge-rewrite.md.
+// Incursion on Cloudflare. See docs/architecture.md.
 //
 // Local dev:   pnpm --filter=edge dev            (reads secrets from apps/edge/.dev.vars)
 // Preview:     pnpm --filter=edge deploy:preview

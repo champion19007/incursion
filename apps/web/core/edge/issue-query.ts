@@ -161,8 +161,7 @@ const bucket = (items: TWorkItem[], groupBy: string | undefined) => {
 export const queryWorkItems = (all: TWorkItem[], params: TParams) => {
   const filters = parseFilters(params.filters);
   const withSubItems = params.sub_issue !== "false";
-  // A cycle's or module's page asks for the project list with cycle=<id> or module=<id>, as Django's
-  // issue_filters reads them.
+  // A cycle's or module's page asks for the project list with cycle=<id> or module=<id>.
   const inScope = (item: TWorkItem) =>
     (!params.cycle || item.cycle_id === params.cycle) && (!params.module || item.module_ids.includes(params.module));
   const matching = all.filter((item) => inScope(item) && passes(item, filters));

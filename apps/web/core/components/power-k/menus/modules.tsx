@@ -6,9 +6,9 @@
 
 import React from "react";
 import { observer } from "mobx-react";
-// plane imports
-import { ModuleStatusIcon } from "@plane/propel/icons";
-import type { IModule } from "@plane/types";
+// package imports
+import { ModuleStatusIcon } from "@incursion/propel/icons";
+import type { IModule } from "@incursion/types";
 // local imports
 import { PowerKMenuBuilder } from "./builder";
 
@@ -23,6 +23,7 @@ export const PowerKModulesMenu = observer(function PowerKModulesMenu({ modules, 
     <PowerKMenuBuilder
       items={modules}
       getKey={(module) => module.id}
+      // oxlint-disable-next-line react/no-unstable-nested-components -- a render function, not a component
       getIconNode={(module) => <ModuleStatusIcon status={module.status ?? "backlog"} className="size-3.5 shrink-0" />}
       getValue={(module) => module.name}
       getLabel={(module) => module.name}

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import useSWR from "swr";
-import { useTranslation } from "@plane/i18n";
-import { Checkbox } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { Checkbox } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 import { FormEnd, agileField, agileHint, agileInput, agileTextarea } from "@/components/agile/primitives";
 import type { GoalStatus, PlanningWorkItem, ProjectGoal } from "@/services/planning.service";
 import { planningService } from "@/services/planning.service";

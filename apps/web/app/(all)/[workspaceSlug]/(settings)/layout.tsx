@@ -9,7 +9,7 @@ import { ProjectsAppPowerKProvider } from "@/components/power-k/projects-app-pro
 import { SettingsMobileNav } from "@/components/settings/mobile/nav";
 import { WorkspaceSettingsSidebarRoot } from "@/components/settings/workspace/sidebar";
 
-// In Settings the settings menu takes the place of the icon rail and the app sidebar, as in Linear.
+// In Settings the settings menu takes the place of the icon rail and the app sidebar.
 export default function SettingsLayout() {
   return (
     <>

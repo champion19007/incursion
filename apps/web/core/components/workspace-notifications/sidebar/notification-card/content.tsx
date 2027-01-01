@@ -5,13 +5,13 @@
  */
 
 import type { ReactNode } from "react";
-import type { TNotification } from "@plane/types";
+import type { TNotification } from "@incursion/types";
 import {
   convertMinutesToHoursMinutesString,
   renderFormattedDate,
   sanitizeCommentForNotification,
   stripAndTruncateHTML,
-} from "@plane/utils";
+} from "@incursion/utils";
 // components
 import {
   ADDITIONAL_NOTIFICATION_CONTENT_MAP,

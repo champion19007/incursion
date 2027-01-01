@@ -7,15 +7,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { Placement } from "@popperjs/core";
 import { observer } from "mobx-react";
-import { useOutsideClickDetector, usePlatformOS } from "@plane/hooks";
+import { useOutsideClickDetector, usePlatformOS } from "@incursion/hooks";
 // i18n
-import { useTranslation } from "@plane/i18n";
-import { LabelPropertyIcon } from "@plane/propel/icons";
+import { useTranslation } from "@incursion/i18n";
+import { LabelPropertyIcon } from "@incursion/propel/icons";
 // types
-import { Tooltip } from "@plane/propel/tooltip";
-import type { IIssueLabel } from "@plane/types";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { IIssueLabel } from "@incursion/types";
 // hooks
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 import { useLabel } from "@/hooks/store/use-label";
 import { LabelDropdown } from "./label-dropdown";
 

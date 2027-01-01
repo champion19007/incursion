@@ -8,9 +8,9 @@ import { observable, action, makeObservable, runInAction, computed, reaction } f
 
 // helpers
 import { computedFn } from "mobx-utils";
-import type { ICalendarPayload, ICalendarWeek } from "@plane/types";
-import { EStartOfTheWeek } from "@plane/types";
-import { generateCalendarData } from "@plane/utils";
+import type { ICalendarPayload, ICalendarWeek } from "@incursion/types";
+import { EStartOfTheWeek } from "@incursion/types";
+import { generateCalendarData } from "@incursion/utils";
 // types
 import type { IIssueRootStore } from "./root.store";
 

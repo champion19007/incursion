@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TProfileSettingsTabs } from "@plane/types";
+import type { TProfileSettingsTabs } from "@incursion/types";
 import { AiProfileSettings } from "./ai";
 import { APITokensProfileSettings } from "./api-tokens";
 import { GeneralProfileSettings } from "./general";

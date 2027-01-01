@@ -12,12 +12,12 @@ import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { Pin, PinOff } from "lucide-react";
-import type { IWorkspaceSidebarNavigationItem } from "@plane/constants";
-import { EUserPermissionsLevel } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { Tooltip } from "@plane/propel/tooltip";
-import { DragHandle, DropIndicator } from "@plane/ui";
-import { cn } from "@plane/utils";
+import type { IWorkspaceSidebarNavigationItem } from "@incursion/constants";
+import { EUserPermissionsLevel } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { DragHandle, DropIndicator } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 // components
 import { SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
 // hooks

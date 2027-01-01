@@ -7,7 +7,7 @@
 import { lazy, Suspense } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import type { EIssuesStoreType, TIssue } from "@plane/types";
+import type { EIssuesStoreType, TIssue } from "@incursion/types";
 // local imports
 import { IssueModalProvider } from "./provider";
 

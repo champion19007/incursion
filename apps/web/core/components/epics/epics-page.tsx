@@ -23,8 +23,8 @@ import {
   User,
   Users,
 } from "lucide-react";
-import { Button } from "@plane/propel/button";
-import { calculateTimeAgo, cn, renderFormattedDate } from "@plane/utils";
+import { Button } from "@incursion/propel/button";
+import { calculateTimeAgo, cn, renderFormattedDate } from "@incursion/utils";
 import {
   AgileDialog,
   AgileHeading,

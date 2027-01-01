@@ -28,7 +28,7 @@ type TIntegration = { logos: (TBrand | LucideIcon)[]; name: string; what: string
 const CARD =
   "group flex h-full w-full flex-col rounded-xl border border-subtle bg-layer-2 p-4 text-left outline-none transition-colors hover:border-strong hover:bg-layer-2-hover focus-visible:border-strong focus-visible:bg-layer-2-hover";
 
-/** Workspace features > Integrations: a searchable catalog, grouped like Shortcut's, of what really connects today. */
+/** Workspace features > Integrations: a searchable, grouped catalog of what really connects today. */
 function IntegrationsPage() {
   const { workspaceSlug } = useParams();
   const slug = workspaceSlug?.toString() ?? "";

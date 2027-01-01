@@ -7,8 +7,8 @@
 // Rows of the synced copy (snake_case, 0/1 flags, JSON id lists, seconds) to the shapes the
 // existing UI expects, and the UI's request bodies back to sync operation fields.
 
-import { parseSlaHours, type TRow } from "@plane/edge-sync";
-import type { TLogoProps } from "@plane/types";
+import { parseSlaHours, type TRow } from "@incursion/edge-sync";
+import type { TLogoProps } from "@incursion/types";
 
 /** Seconds since the epoch to an ISO string. */
 export const iso = (seconds: unknown): string => new Date(Number(seconds) * 1000).toISOString();

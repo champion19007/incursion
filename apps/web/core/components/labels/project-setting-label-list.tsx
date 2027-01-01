@@ -9,13 +9,13 @@
 import { useState, useRef } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { EmptyStateCompact } from "@plane/propel/empty-state";
-import type { IIssueLabel } from "@plane/types";
-import { Loader } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { EmptyStateCompact } from "@incursion/propel/empty-state";
+import type { IIssueLabel } from "@incursion/types";
+import { Loader } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 import type { TLabelOperationsCallbacks } from "@/components/labels";
 import {
   CreateUpdateLabelInline,

@@ -1,5 +1,5 @@
 {
-  "name": "@plane/propel",
+  "name": "@incursion/propel",
   "version": "1.4.3",
   "private": true,
   "license": "AGPL-3.0",
@@ -47,12 +47,12 @@
     "check:format": "oxfmt --check .",
     "fix:lint": "oxlint --fix .",
     "fix:format": "oxfmt .",
-    "clean": "rm -rf .turbo && rm -rf .next && rm -rf node_modules && rm -rf dist"
+    "clean": "rm -rf .turbo node_modules dist"
   },
   "dependencies": {
     "@base-ui-components/react": "catalog:",
-    "@plane/constants": "workspace:*",
-    "@plane/types": "workspace:*",
+    "@incursion/constants": "workspace:*",
+    "@incursion/types": "workspace:*",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
     "framer-motion": "catalog:",
@@ -66,8 +66,8 @@
     "use-font-face-observer": "catalog:"
   },
   "devDependencies": {
-    "@plane/tailwind-config": "workspace:*",
-    "@plane/typescript-config": "workspace:*",
+    "@incursion/tailwind-config": "workspace:*",
+    "@incursion/typescript-config": "workspace:*",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "tsdown": "catalog:",

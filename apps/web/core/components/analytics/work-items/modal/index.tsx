@@ -6,9 +6,9 @@
 
 import { lazy, Suspense, useEffect, useState } from "react";
 import { observer } from "mobx-react";
-import { ModalPortal, EPortalWidth, EPortalPosition } from "@plane/propel/portal";
-import type { ICycle, IModule, IProject } from "@plane/types";
-import { Spinner } from "@plane/ui";
+import { ModalPortal, EPortalWidth, EPortalPosition } from "@incursion/propel/portal";
+import type { ICycle, IModule, IProject } from "@incursion/types";
+import { Spinner } from "@incursion/ui";
 import { useAnalytics } from "@/hooks/store/use-analytics";
 import { WorkItemsModalHeader } from "./header";
 

@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams, usePathname } from "next/navigation";
 import { Activity, X } from "lucide-react";
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 import { MyActivityPanel } from "@/components/home/my-work/activity";
 import { useUser } from "@/hooks/store/user";
 

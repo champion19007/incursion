@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import type { TEstimateSystemKeys } from "@plane/types";
-import { EEstimateSystem } from "@plane/types";
+import type { TEstimateSystemKeys } from "@incursion/types";
+import { EEstimateSystem } from "@incursion/types";
 
 /** Whether a kind of estimate can be chosen here. */
 export const isEstimateSystemEnabled = (key: TEstimateSystemKeys) => {

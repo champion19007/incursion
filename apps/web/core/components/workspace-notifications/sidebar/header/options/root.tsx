@@ -6,9 +6,9 @@
 
 import { observer } from "mobx-react";
 import { CheckCheck } from "lucide-react";
-import { ENotificationLoader } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
+import { ENotificationLoader } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 // local imports
 import { NotificationFilter } from "../../filters/menu";

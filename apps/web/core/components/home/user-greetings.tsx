@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import { useTranslation } from "@plane/i18n";
-import type { IUser } from "@plane/types";
+import { useTranslation } from "@incursion/i18n";
+import type { IUser } from "@incursion/types";
 import { useCurrentTime } from "@/hooks/use-current-time";
 import { getLocalClockParts } from "@/helpers/local-clock";
 

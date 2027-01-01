@@ -137,7 +137,7 @@ describe("Model Context Protocol (MCP) server", () => {
     expect(initRes.status).toBe(200);
     expect(initRes.body.result?.protocolVersion).toBe("2024-11-05");
     expect(initRes.body.result?.serverInfo.name).toBe("incursion-mcp");
-    expect(initRes.body.result?.serverInfo.icons[0]?.src).toMatch(/^https?:\/\/[^/]+\/qwertyqas-icon-512\.png$/);
+    expect(initRes.body.result?.serverInfo.icons[0]?.src).toMatch(/^https?:\/\/[^/]+\/incursion-icon-512\.png$/);
 
     // ping
     const pingRes = await callJson<TMcpRpcResponse<Record<string, never>>>("/api/v1/mcp", {

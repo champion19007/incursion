@@ -5,9 +5,9 @@
  */
 
 import { observer } from "mobx-react";
-import { PROJECT_TRACKER_ELEMENTS } from "@plane/constants";
-import { getDetailedAsset } from "@plane/propel/empty-state";
-import { Button } from "@plane/propel/button";
+import { PROJECT_TRACKER_ELEMENTS } from "@incursion/constants";
+import { getDetailedAsset } from "@incursion/propel/empty-state";
+import { Button } from "@incursion/propel/button";
 // hooks
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 

@@ -24,11 +24,11 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 
-import { useTranslation } from "@plane/i18n";
-import { EmptyStateCompact } from "@plane/propel/empty-state";
-import { SearchIcon, CloseIcon } from "@plane/propel/icons";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@plane/propel/table";
-import { cn } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { EmptyStateCompact } from "@incursion/propel/empty-state";
+import { SearchIcon, CloseIcon } from "@incursion/propel/icons";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@incursion/propel/table";
+import { cn } from "@incursion/utils";
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];

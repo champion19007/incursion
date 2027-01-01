@@ -8,7 +8,7 @@
 // work item of kind "epic", and its stories are the items that list it in their epic_ids (the
 // same link the agile item details count). Points and done points use the shared totals code.
 
-import { agileTotals, TOTALS_SELECT, type TRow } from "@plane/edge-sync";
+import { agileTotals, TOTALS_SELECT, type TRow } from "@incursion/edge-sync";
 import { ids, iso } from "./planning-tools";
 import { route, rows } from "./router";
 import { scope } from "./scope";

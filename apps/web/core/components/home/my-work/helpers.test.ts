@@ -103,7 +103,7 @@ describe("activity", () => {
     expect(filterActivity(all, "all")).toHaveLength(3);
   });
 
-  it("groups by day under Shortcut's headings, today first", () => {
+  it("groups by day, today first", () => {
     const groups = groupByDay(
       [entry("a", at(28, 11)), entry("b", at(28, 1)), entry("c", at(27)), entry("d", at(3))],
       NOW

@@ -6,9 +6,9 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { Loader } from "@plane/ui";
+import { Button } from "@incursion/propel/button";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { Loader } from "@incursion/ui";
 import { isEdgeBackend } from "@/edge/config";
 
 type TJoinable = { workspaces: { id: string; slug: string; name: string }[]; emailProved: boolean };

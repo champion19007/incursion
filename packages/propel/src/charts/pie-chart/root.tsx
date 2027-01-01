@@ -6,8 +6,8 @@
 
 import React, { useMemo, useState } from "react";
 import { Cell, PieChart as CorePieChart, Label, Legend, Pie, ResponsiveContainer, Tooltip } from "recharts";
-// plane imports
-import type { TPieChartProps } from "@plane/types";
+// package imports
+import type { TPieChartProps } from "@incursion/types";
 // local components
 import { getLegendProps } from "../components/legend";
 import { CustomActiveShape } from "./active-shape";
@@ -81,15 +81,16 @@ export const PieChart = React.memo(function PieChart<K extends string, T extends
             labelLine={false}
             label={
               showLabel
-                ? ({ payload, ...props }) => (
+                ? // oxlint-disable-next-line react/no-unstable-nested-components -- a render function, not a component
+                  ({ payload, ...slice }) => (
                     <text
                       className="text-sm font-medium transition-opacity duration-200"
-                      cx={props.cx}
-                      cy={props.cy}
-                      x={props.x}
-                      y={props.y}
-                      textAnchor={props.textAnchor}
-                      dominantBaseline={props.dominantBaseline}
+                      cx={slice.cx}
+                      cy={slice.cy}
+                      x={slice.x}
+                      y={slice.y}
+                      textAnchor={slice.textAnchor}
+                      dominantBaseline={slice.dominantBaseline}
                       fill="var(--text-color-secondary)"
                       opacity={!!activeLegend && activeLegend !== payload.key ? 0.1 : 1}
                     >
@@ -134,6 +135,7 @@ export const PieChart = React.memo(function PieChart<K extends string, T extends
               wrapperStyle={{
                 pointerEvents: "none",
               }}
+              // oxlint-disable-next-line react/no-unstable-nested-components -- a render function, not a component
               content={({ active, payload }) => {
                 if (!active || !payload || !payload.length) return null;
                 const cellData = cells.find((c) => c.key === payload[0].payload.key);

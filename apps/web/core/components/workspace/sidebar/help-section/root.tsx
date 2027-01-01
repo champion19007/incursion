@@ -18,10 +18,10 @@ import {
   Sprout,
 } from "lucide-react";
 import useSWR from "swr";
-import { useTranslation } from "@plane/i18n";
-import { Tooltip } from "@plane/propel/tooltip";
+import { useTranslation } from "@incursion/i18n";
+import { Tooltip } from "@incursion/propel/tooltip";
 // ui
-import { CustomMenu } from "@plane/ui";
+import { CustomMenu } from "@incursion/ui";
 // components
 import { DiagnosticsModal } from "@/components/feedback/diagnostics-modal";
 import { FeedbackInboxModal } from "@/components/feedback/feedback-inbox-modal";

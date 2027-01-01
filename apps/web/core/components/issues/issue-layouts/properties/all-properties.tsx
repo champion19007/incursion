@@ -12,13 +12,13 @@ import { useParams } from "next/navigation";
 // icons
 import { ListTree, Paperclip } from "lucide-react";
 // i18n
-import { usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import { LinkIcon, StartDatePropertyIcon, DueDatePropertyIcon } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { TIssue, IIssueDisplayProperties, TIssuePriorities } from "@plane/types";
+import { usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import { LinkIcon, StartDatePropertyIcon, DueDatePropertyIcon } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { TIssue, IIssueDisplayProperties, TIssuePriorities } from "@incursion/types";
 // ui
-import { cn, getDate, renderFormattedPayloadDate, generateWorkItemLink } from "@plane/utils";
+import { cn, getDate, renderFormattedPayloadDate, generateWorkItemLink } from "@incursion/utils";
 // components
 import { CycleDropdown } from "@/components/dropdowns/cycle";
 import { DateDropdown } from "@/components/dropdowns/date";
@@ -263,7 +263,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             onChange={handleState}
             projectId={issue.project_id}
             disabled={isReadOnly}
-            // Linear-style: rows and cards show the coloured state icon; the name is in the tooltip.
+            // Rows and cards show the coloured state icon; the name is in the tooltip.
             buttonVariant="transparent-without-text"
             renderByDefault={isMobile}
             showTooltip

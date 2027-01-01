@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// Provider connections (Phase 4l): GitHub, GitLab and Bitbucket webhooks that create and update
-// work, add comments, and move work named in commit messages (Django:
-// app/views/agile_integrations.py).
+// Provider connections: GitHub, GitLab and Bitbucket webhooks that create and update
+// work, add comments, and move work named in commit messages.
 //
 // - The signing secret is not stored. It is derived from SESSION_SECRET, the workspace and the
 //   connection, so it is in no database, operation log, backup or browser copy. The label below
@@ -12,7 +11,7 @@
 // - A delivery's changes are ordinary operations submitted as the connection's owner, so the
 //   usual permission checks and the operation log apply.
 
-import type { TSqlLike } from "@plane/edge-sync";
+import type { TSqlLike } from "@incursion/edge-sync";
 import { canConfigureAgile } from "./permissions";
 import { readCheck, readDetails, saveCheck, savePullRequest } from "./reviews";
 import { one, projectRole, reject, Rejection, rowOf, type TFieldSpec, type TPrepared } from "./sync/rows";
@@ -308,7 +307,7 @@ export const normalize = (provider: TProvider, payload: TJson, event: string): T
   };
 };
 
-/** Django's slugify for a state's name: "In Progress" is named "in-progress" in a commit message. */
+/** A state's name as a slug: "In Progress" is named "in-progress" in a commit message. */
 export const slugify = (name: string) =>
   name
     .normalize("NFKD")
@@ -401,7 +400,7 @@ type TDeps = {
   nowSeconds: number;
 };
 
-/** Handles one verified delivery (Django: AgileProviderReceiver.post). Synchronous: one Durable Object turn. */
+/** Handles one verified delivery. Synchronous: one Durable Object turn. */
 export const applyDelivery = ({ sql, submit, record: store, nowSeconds }: TDeps, input: THookInput): THookResult => {
   const integration = one(sql, "SELECT * FROM agile_integrations WHERE id = ? AND is_active = 1", input.integrationId);
   const project = integration && rowOf(sql, "project", String(integration.project_id));
@@ -566,7 +565,7 @@ export const applyDelivery = ({ sql, submit, record: store, nowSeconds }: TDeps,
         continue;
       }
       changed += 1;
-      // An open pull request means work has started (as in Linear): a not-yet-started item moves to In Progress.
+      // An open pull request means work has started: a not-yet-started item moves to In Progress.
       if (pr.status === "open" && (item.state_group === "backlog" || item.state_group === "unstarted")) {
         const startedId = one(
           sql,

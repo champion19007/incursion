@@ -4,9 +4,9 @@
  * See the LICENSE file for details.
  */
 
-import type { IFavorite } from "@plane/types";
+import type { IFavorite } from "@incursion/types";
 // components
-import { getPageName } from "@plane/utils";
+import { getPageName } from "@incursion/utils";
 import {
   FavoriteItemIcon,
   generateFavoriteItemLink,

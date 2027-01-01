@@ -5,10 +5,10 @@
  */
 
 import type { FC } from "react";
-import { Logo } from "@plane/propel/emoji-icon-picker";
-import type { ISvgIcons } from "@plane/propel/icons";
-import type { TLogoProps } from "@plane/types";
-import { getFileURL, truncateText } from "@plane/utils";
+import { Logo } from "@incursion/propel/emoji-icon-picker";
+import type { ISvgIcons } from "@incursion/propel/icons";
+import type { TLogoProps } from "@incursion/types";
+import { getFileURL, truncateText } from "@incursion/utils";
 
 type TSwitcherIconProps = {
   logo_props?: TLogoProps;

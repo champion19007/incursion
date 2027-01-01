@@ -12,13 +12,13 @@ import { useParams } from "next/navigation";
 import type { SubmitHandler } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { Combobox } from "@headlessui/react";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { SearchIcon } from "@plane/propel/icons";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { ISearchIssueResponse, IUser } from "@plane/types";
-import { EIssuesStoreType } from "@plane/types";
-import { Loader, EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { SearchIcon } from "@incursion/propel/icons";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { ISearchIssueResponse, IUser } from "@incursion/types";
+import { EIssuesStoreType } from "@incursion/types";
+import { Loader, EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
 // assets
 // components
 import { SimpleEmptyState } from "@/components/empty-state/simple-empty-state-root";

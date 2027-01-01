@@ -26,11 +26,11 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { Loader, ToggleSwitch } from "@plane/ui";
-import { calculateTimeAgo, cn } from "@plane/utils";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { Button } from "@incursion/propel/button";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { Loader, ToggleSwitch } from "@incursion/ui";
+import { calculateTimeAgo, cn } from "@incursion/utils";
 import { SETTINGS_CARD, SettingsSection } from "@/components/settings/section";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
 import { automationService, type TAutomationRule, type TAutomationRun } from "@/services/automation.service";

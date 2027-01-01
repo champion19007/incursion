@@ -6,10 +6,10 @@
 
 import { observable, action, computed, makeObservable, runInAction } from "mobx";
 import { computedFn } from "mobx-utils";
-import type { TCreateModalStoreTypes, TCreatePageModal } from "@plane/constants";
-import { DEFAULT_CREATE_PAGE_MODAL_DATA, EPageAccess } from "@plane/constants";
-import type { TProfileSettingsTabs } from "@plane/types";
-import { EIssuesStoreType } from "@plane/types";
+import type { TCreateModalStoreTypes, TCreatePageModal } from "@incursion/constants";
+import { DEFAULT_CREATE_PAGE_MODAL_DATA, EPageAccess } from "@incursion/constants";
+import type { TProfileSettingsTabs } from "@incursion/types";
+import { EIssuesStoreType } from "@incursion/types";
 // lib
 import { store } from "@/lib/store-context";
 

@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import { useEffect, useRef, useState } from "react";
-import type { IWorkspace } from "@plane/types";
+import type { IWorkspace } from "@incursion/types";
 import { useAppRouter } from "@/hooks/use-app-router";
 import { edgeContext, isEdgeBackend } from "@/edge";
 import { importPage } from "@/lib/preload-pages";

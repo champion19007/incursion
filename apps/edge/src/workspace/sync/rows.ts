@@ -4,7 +4,7 @@
 // Small helpers shared by the data model (model.ts) and the feature rules (features.ts): reading
 // rows and roles, refusing an operation, and the shape prepare() returns.
 
-import { TABLE, type TSqlLike } from "@plane/edge-sync";
+import { TABLE, type TSqlLike } from "@incursion/edge-sync";
 import { canSeeView, isRole, type TDenied, type TRole } from "../permissions";
 import type { TEntity, TRow } from "./types";
 import type { TParser } from "./validate";

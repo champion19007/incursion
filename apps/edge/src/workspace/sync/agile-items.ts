@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// Agile work items, their history and votes, from Django's app/serializers/agile.py
-// (AgileItemInput, validate_attributes) and app/views/agile.py (AgileItemEndpoint,
-// AgileVoteEndpoint, reorder).
+// Agile work items, their history and votes.
 //
 // - agile_item: a work item's agile details. Its id is the work item's id, so there is at most
-//   one. Project admins and members change any work item's details (Django has no creator rule
-//   here). Each change names the version it was made against; reordering does not.
+//   one. Project admins and members change any work item's details, whoever
+//   made it. Each change names the version it was made against; reordering does not.
 // - agile_change: the history, written by the server with each change, never by clients.
 // - vote: one per person and work item; people remove only their own.
 
-import type { TSqlLike } from "@plane/edge-sync";
+import type { TSqlLike } from "@incursion/edge-sync";
 import { canAddPlanningItem, ROLE } from "../permissions";
 import { KINDS } from "./agile";
 import { one, projectRole, reject, Rejection, rowOf, type TFieldSpec, type TPrepared } from "./rows";
@@ -73,7 +71,7 @@ const configOf = (sql: TSqlLike, projectId: string) => {
   };
 };
 
-/** The details a work item has before it has a row (Django's item_data defaults). */
+/** The details a work item has before it has a row. */
 export const agileDefaults = (item: TRow) => ({
   kind: item.parent_id ? "task" : "story",
   issue_type: "",
@@ -119,7 +117,7 @@ const isUrl = (value: string) => {
   }
 };
 
-/** Custom property values, checked against the configured fields (Django: validate_attributes). */
+/** Custom property values, checked against the configured fields. */
 const checkAttributes = (value: string, fields: TOption[]) => {
   const byId = new Map(fields.map((field) => [field.id, field]));
   const out: Record<string, unknown> = {};
@@ -200,7 +198,7 @@ export const prepareAgileItem = ({ sql, actorId, op, fields, existing, stamp, no
     for (const [key, value] of Object.entries(agileDefaults(item))) if (!(key in fields)) fields[key] = value;
   }
   if (properties.length === 0) {
-    // Reordering keeps the version (Django's reorder does not count as a change).
+    // Reordering keeps the version: it does not count as a change.
     if (op.type === "create") fields.version = 0;
     else delete fields.version;
     return { fields: { ...fields, ...stamp }, projectId, ownerId: null, resync: [] };
@@ -235,7 +233,7 @@ export const prepareAgileItem = ({ sql, actorId, op, fields, existing, stamp, no
   const epics = parsed<string[]>(fields.epic_ids ?? before.epic_ids, []);
   if (typeof fields.epic_ids === "string") {
     // New links are to epics in projects the person is an admin or member of; links that were
-    // already there stay even if the person cannot see that epic (Django keeps them too).
+    // already there stay even if the person cannot see that epic.
     const already = new Set(parsed<string[]>(before.epic_ids, []));
     for (const epicId of epics.filter((value) => !already.has(value))) {
       const epic = one(sql, "SELECT project_id, kind FROM agile_items WHERE id = ?", epicId);
@@ -259,7 +257,7 @@ export const prepareAgileItem = ({ sql, actorId, op, fields, existing, stamp, no
     throw new Rejection(400, "epic_has_items");
   }
 
-  // Stories and epics are top level: Django takes them out of their parent.
+  // Stories and epics are top level: they leave their parent.
   if ((fields.kind === "story" || fields.kind === "epic") && typeof item.parent_id === "string") {
     followUps.push({
       entity: "work_item",

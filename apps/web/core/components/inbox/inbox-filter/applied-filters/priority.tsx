@@ -5,11 +5,11 @@
  */
 
 import { observer } from "mobx-react";
-import { ISSUE_PRIORITIES } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { PriorityIcon, CloseIcon } from "@plane/propel/icons";
-import type { TIssuePriorities } from "@plane/types";
-import { Tag } from "@plane/ui";
+import { ISSUE_PRIORITIES } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { PriorityIcon, CloseIcon } from "@incursion/propel/icons";
+import type { TIssuePriorities } from "@incursion/types";
+import { Tag } from "@incursion/ui";
 // hooks
 import { useProjectInbox } from "@/hooks/store/use-project-inbox";
 
@@ -40,22 +40,26 @@ export const InboxIssueAppliedFiltersPriority = observer(function InboxIssueAppl
               <PriorityIcon priority={optionDetail.key} className="h-3 w-3" />
             </div>
             <div className="truncate text-11">{optionDetail?.title}</div>
-            <div
+            <button
+              type="button"
+              aria-label="Remove"
               className="relative flex h-3 w-3 flex-shrink-0 cursor-pointer items-center justify-center overflow-hidden text-tertiary transition-all hover:text-secondary"
               onClick={() => handleInboxIssueFilters("priority", handleFilterValue(optionDetail?.key))}
             >
-              <CloseIcon className={`h-3 w-3`} />
-            </div>
+              <CloseIcon className="h-3 w-3" />
+            </button>
           </div>
         );
       })}
 
-      <div
+      <button
+        type="button"
+        aria-label="Clear this filter"
         className="relative flex h-3 w-3 flex-shrink-0 cursor-pointer items-center justify-center overflow-hidden text-tertiary transition-all hover:text-secondary"
         onClick={clearFilter}
       >
-        <CloseIcon className={`h-3 w-3`} />
-      </div>
+        <CloseIcon className="h-3 w-3" />
+      </button>
     </Tag>
   );
 });

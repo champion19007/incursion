@@ -5,9 +5,9 @@
  */
 
 import { observer } from "mobx-react";
-import type { IGanttBlock } from "@plane/types";
-import { Row } from "@plane/ui";
-import { cn } from "@plane/utils";
+import type { IGanttBlock } from "@incursion/types";
+import { Row } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 // components
 import { MultipleSelectEntityAction } from "@/components/core/multiple-select";
 import { IssueGanttSidebarBlock } from "@/components/issues/issue-layouts/gantt/blocks";

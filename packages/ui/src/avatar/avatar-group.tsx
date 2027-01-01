@@ -6,7 +6,7 @@
 
 import React from "react";
 // ui
-import { Tooltip } from "@plane/propel/tooltip";
+import { Tooltip } from "@incursion/propel/tooltip";
 // helpers
 import { cn } from "../utils";
 // types
@@ -66,6 +66,7 @@ export function AvatarGroup(props: Props) {
   return (
     <div className={cn("flex", sizeInfo.spacing)}>
       {avatarsWithUpdatedProps.map((avatar, index) => (
+        // oxlint-disable-next-line react/no-array-index-key -- these never change order and have no id
         <div key={index} className="rounded-full border border-subtle-1">
           {avatar}
         </div>

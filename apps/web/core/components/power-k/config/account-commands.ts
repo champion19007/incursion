@@ -6,9 +6,9 @@
 
 import { useCallback } from "react";
 import { LogOut, Mails } from "lucide-react";
-// plane imports
-import { useTranslation } from "@plane/i18n";
-import { setToast, TOAST_TYPE } from "@plane/propel/toast";
+// package imports
+import { useTranslation } from "@incursion/i18n";
+import { setToast, TOAST_TYPE } from "@incursion/propel/toast";
 // components
 import type { TPowerKCommandConfig } from "@/components/power-k/core/types";
 // hooks
@@ -34,8 +34,7 @@ export const usePowerKAccountCommands = (): TPowerKCommandConfig[] => {
         message: t("auth.sign_out.toast.error.message"),
       })
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signOut]);
+  }, [signOut, t]);
 
   return [
     {

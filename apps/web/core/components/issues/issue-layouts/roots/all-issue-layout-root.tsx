@@ -8,10 +8,10 @@ import React, { useCallback, useMemo } from "react";
 import { observer } from "mobx-react";
 import { useParams, useSearchParams } from "next/navigation";
 import useSWR from "swr";
-import { GLOBAL_VIEW_TRACKER_ELEMENTS, ISSUE_DISPLAY_FILTERS_BY_PAGE } from "@plane/constants";
-import { EmptyStateDetailed } from "@plane/propel/empty-state";
-import type { EIssueLayoutTypes } from "@plane/types";
-import { EIssuesStoreType, STATIC_VIEW_TYPES } from "@plane/types";
+import { GLOBAL_VIEW_TRACKER_ELEMENTS, ISSUE_DISPLAY_FILTERS_BY_PAGE } from "@incursion/constants";
+import { EmptyStateDetailed } from "@incursion/propel/empty-state";
+import type { EIssueLayoutTypes } from "@incursion/types";
+import { EIssuesStoreType, STATIC_VIEW_TYPES } from "@incursion/types";
 // assets
 // components
 import { ListPeekOverviewsRoot } from "@/components/issues/peek-overview/peek-overviews";

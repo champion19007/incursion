@@ -5,8 +5,8 @@
  */
 
 import { observer } from "mobx-react";
-import { useTranslation } from "@plane/i18n";
-import { ToggleSwitch } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { ToggleSwitch } from "@incursion/ui";
 
 type Props = {
   isWorkspaceLevel: boolean;

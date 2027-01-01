@@ -7,8 +7,8 @@
 import React from "react";
 import { Command } from "cmdk";
 
-import { CheckIcon } from "@plane/propel/icons";
-import { cn } from "@plane/utils";
+import { CheckIcon } from "@incursion/propel/icons";
+import { cn } from "@incursion/utils";
 // local imports
 import { KeySequenceBadge, ShortcutBadge } from "./command-item-shortcut-badge";
 

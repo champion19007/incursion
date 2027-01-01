@@ -10,17 +10,17 @@ import { useParams } from "next/navigation";
 import { usePopper } from "react-popper";
 import { Loader } from "lucide-react";
 import { Combobox } from "@headlessui/react";
-// plane imports
-import { EUserPermissionsLevel, getRandomLabelColor } from "@plane/constants";
-import { useOutsideClickDetector, usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import { CheckIcon, SearchIcon, ChevronDownIcon } from "@plane/propel/icons";
+// package imports
+import { EUserPermissionsLevel, getRandomLabelColor } from "@incursion/constants";
+import { useOutsideClickDetector, usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import { CheckIcon, SearchIcon, ChevronDownIcon } from "@incursion/propel/icons";
 // types
-import type { IIssueLabel } from "@plane/types";
-import { EUserProjectRoles } from "@plane/types";
+import type { IIssueLabel } from "@incursion/types";
+import { EUserProjectRoles } from "@incursion/types";
 // components
-import { ComboDropDown, ON_SCREEN } from "@plane/ui";
-import { sortBySelectedFirst } from "@plane/utils";
+import { ComboDropDown, ON_SCREEN } from "@incursion/ui";
+import { sortBySelectedFirst } from "@incursion/utils";
 // hooks
 import { useLabel } from "@/hooks/store/use-label";
 import { useUserPermissions } from "@/hooks/store/user";

@@ -5,7 +5,7 @@
  */
 
 import { observer } from "mobx-react";
-import type { TIssueServiceType } from "@plane/types";
+import type { TIssueServiceType } from "@incursion/types";
 // computed
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 // local imports

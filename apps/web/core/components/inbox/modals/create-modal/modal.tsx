@@ -5,7 +5,7 @@
  */
 
 import { useState } from "react";
-import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
+import { EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
 // hooks
 import useKeypress from "@/hooks/use-keypress";
 // local imports

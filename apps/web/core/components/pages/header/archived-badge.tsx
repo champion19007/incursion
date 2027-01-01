@@ -5,8 +5,8 @@
  */
 
 import { observer } from "mobx-react";
-import { ArchiveIcon } from "@plane/propel/icons";
-import { renderFormattedDate } from "@plane/utils";
+import { ArchiveIcon } from "@incursion/propel/icons";
+import { renderFormattedDate } from "@incursion/utils";
 // store
 import type { TPageInstance } from "@/store/pages/base-page";
 

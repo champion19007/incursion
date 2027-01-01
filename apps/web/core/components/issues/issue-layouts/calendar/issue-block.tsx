@@ -8,11 +8,11 @@ import { useState, useRef, forwardRef } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
-import { useOutsideClickDetector, usePlatformOS } from "@plane/hooks";
-import { Popover } from "@plane/propel/popover";
-import type { TIssue } from "@plane/types";
-import { ControlLink } from "@plane/ui";
-import { cn, generateWorkItemLink } from "@plane/utils";
+import { useOutsideClickDetector, usePlatformOS } from "@incursion/hooks";
+import { Popover } from "@incursion/propel/popover";
+import type { TIssue } from "@incursion/types";
+import { ControlLink } from "@incursion/ui";
+import { cn, generateWorkItemLink } from "@incursion/utils";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";

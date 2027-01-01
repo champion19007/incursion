@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
-import { Button } from "@plane/propel/button";
+import { Button } from "@incursion/propel/button";
 import { ArrangeBox, ArrangeDialog, type TArea } from "@/components/common/arrange-box";
 import { SettingsSection } from "@/components/settings/section";
 import { REPORT_CHARTS, saveReportCharts, useReportCharts, type TReportChart } from "./report-charts";

@@ -6,9 +6,9 @@
 
 import { observer } from "mobx-react";
 import { useSearchParams } from "next/navigation";
-import { EUserPermissionsLevel } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { EUserProjectRoles, EInboxIssueCurrentTab } from "@plane/types";
+import { EUserPermissionsLevel } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { EUserProjectRoles, EInboxIssueCurrentTab } from "@incursion/types";
 // assets
 // components
 import { PageHead } from "@/components/core/page-title";

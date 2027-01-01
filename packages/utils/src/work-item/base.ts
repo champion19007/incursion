@@ -7,15 +7,15 @@
 import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
 import { isEmpty } from "lodash-es";
 import { v4 as uuidv4 } from "uuid";
-import { ISSUE_DISPLAY_FILTERS_BY_PAGE, STATE_GROUPS } from "@plane/constants";
+import { ISSUE_DISPLAY_FILTERS_BY_PAGE, STATE_GROUPS } from "@incursion/constants";
 import type {
   IIssueDisplayFilterOptions,
   IIssueDisplayProperties,
   TIssue,
   TIssueParams,
   TStateGroups,
-} from "@plane/types";
-import { EIssueLayoutTypes } from "@plane/types";
+} from "@incursion/types";
+import { EIssueLayoutTypes } from "@incursion/types";
 import { getDate } from "../datetime";
 import { isEditorEmpty } from "../editor";
 

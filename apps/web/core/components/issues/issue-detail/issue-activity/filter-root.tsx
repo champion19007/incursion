@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import type { TActivityFilters, TActivityFilterOption } from "@plane/constants";
-import { ACTIVITY_FILTER_TYPE_OPTIONS } from "@plane/constants";
+import type { TActivityFilters, TActivityFilterOption } from "@incursion/constants";
+import { ACTIVITY_FILTER_TYPE_OPTIONS } from "@incursion/constants";
 // components
 import { ActivityFilter } from "@/components/issues/issue-detail/issue-activity";
 

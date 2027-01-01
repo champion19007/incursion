@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TFilterProperty } from "@plane/types";
+import type { TFilterProperty } from "@incursion/types";
 // local imports
 import type { TCreateFilterConfig, TCreateDateFilterParams } from "../../../rich-filters";
 import { createFilterConfig, getSupportedDateOperators } from "../../../rich-filters";

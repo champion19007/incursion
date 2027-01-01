@@ -2,8 +2,8 @@
 // Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- permission cases run in order against shared state */
 
-// One test per permission rule ported from the Django API (app/views/project, state, issue, label,
-// comment). Every case goes through the real engine inside the workspace Durable Object.
+// One test per permission rule: projects, states, work items, labels and comments. Every case goes
+// through the real engine inside the workspace Durable Object.
 
 import { describe, expect, it } from "vitest";
 import { ROLE } from "../src/workspace/permissions";
@@ -164,7 +164,7 @@ describe("project members", () => {
 });
 
 describe("states and labels", () => {
-  it("only project admins create, update or delete states (stricter than Django's update rule)", async () => {
+  it("only project admins create, update or delete states", async () => {
     const { run, projectId, member, member2, guest, defaultStateId } = await setupProject();
     const state = { project_id: projectId, name: "Review", color: "#aa00aa", state_group: "started" };
     expectRejected(await run(member2, op("state", "create", uuid(), state)), 403, "project_admin_required");

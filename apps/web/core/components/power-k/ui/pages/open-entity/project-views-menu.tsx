@@ -5,8 +5,8 @@
  */
 
 import { observer } from "mobx-react";
-import type { IProjectView } from "@plane/types";
-import { Spinner } from "@plane/ui";
+import type { IProjectView } from "@incursion/types";
+import { Spinner } from "@incursion/ui";
 // components
 import type { TPowerKContext } from "@/components/power-k/core/types";
 // hooks

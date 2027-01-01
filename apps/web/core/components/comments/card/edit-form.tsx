@@ -7,11 +7,11 @@
 import { useEffect, useRef } from "react";
 import { observer } from "mobx-react";
 import { useForm } from "react-hook-form";
-import type { EditorRefApi } from "@plane/editor";
-import { CheckIcon, CloseIcon } from "@plane/propel/icons";
-// plane imports
-import type { TCommentsOperations, TIssueComment } from "@plane/types";
-import { cn, isCommentEmpty } from "@plane/utils";
+import type { EditorRefApi } from "@incursion/editor";
+import { CheckIcon, CloseIcon } from "@incursion/propel/icons";
+// package imports
+import type { TCommentsOperations, TIssueComment } from "@incursion/types";
+import { cn, isCommentEmpty } from "@incursion/utils";
 // components
 import { LiteTextEditor } from "@/components/editor/lite-text";
 

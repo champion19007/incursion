@@ -6,8 +6,8 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { CustomSelect, ToggleSwitch } from "@plane/ui";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { CustomSelect, ToggleSwitch } from "@incursion/ui";
 // components
 import { ThemeSwitcher } from "@/components/appearance";
 import { SettingsControlItem } from "@/components/settings/control-item";

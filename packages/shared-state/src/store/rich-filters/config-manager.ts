@@ -6,9 +6,9 @@
 
 import { action, computed, makeObservable, observable } from "mobx";
 import { computedFn } from "mobx-utils";
-import type { TConfigOptions } from "@plane/constants";
-import { DEFAULT_FILTER_CONFIG_OPTIONS } from "@plane/constants";
-import type { TExternalFilter, TFilterConfig, TFilterProperty } from "@plane/types";
+import type { TConfigOptions } from "@incursion/constants";
+import { DEFAULT_FILTER_CONFIG_OPTIONS } from "@incursion/constants";
+import type { TExternalFilter, TFilterConfig, TFilterProperty } from "@incursion/types";
 // local imports
 import type { IFilterConfig } from "./config";
 import { FilterConfig } from "./config";

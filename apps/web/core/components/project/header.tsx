@@ -7,10 +7,10 @@
 import { observer } from "mobx-react";
 import { usePathname } from "next/navigation";
 // i18n
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 // ui
-import { ProjectIcon } from "@plane/propel/icons";
-import { Breadcrumbs, Header } from "@plane/ui";
+import { ProjectIcon } from "@incursion/propel/icons";
+import { Breadcrumbs, Header } from "@incursion/ui";
 // components
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
 import { LabelledControl } from "@/components/common/labelled-control";

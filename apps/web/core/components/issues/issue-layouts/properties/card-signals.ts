@@ -7,7 +7,7 @@
 // What a board or list card signals at a glance: open blockers, and how long a started item has
 // gone without an update.
 
-import type { TIssue, TIssueRelation } from "@plane/types";
+import type { TIssue, TIssueRelation } from "@incursion/types";
 
 const CLOSED = new Set(["completed", "cancelled"]);
 const DAY_MS = 24 * 60 * 60 * 1000;

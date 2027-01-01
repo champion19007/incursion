@@ -6,10 +6,10 @@
 
 import React from "react";
 import { observer } from "mobx-react";
-import { ISSUE_DISPLAY_PROPERTIES } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
+import { ISSUE_DISPLAY_PROPERTIES } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
 // types
-import type { IIssueDisplayProperties } from "@plane/types";
+import type { IIssueDisplayProperties } from "@incursion/types";
 // components
 import { FilterHeader } from "../helpers/filter-header";
 

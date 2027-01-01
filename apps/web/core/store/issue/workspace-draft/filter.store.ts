@@ -7,8 +7,8 @@
 import { isEmpty, set } from "lodash-es";
 import { action, computed, makeObservable, observable, runInAction } from "mobx";
 import { computedFn } from "mobx-utils";
-import type { TSupportedFilterTypeForUpdate } from "@plane/constants";
-import { EIssueFilterType } from "@plane/constants";
+import type { TSupportedFilterTypeForUpdate } from "@incursion/constants";
+import { EIssueFilterType } from "@incursion/constants";
 import type {
   IIssueDisplayFilterOptions,
   IIssueDisplayProperties,
@@ -18,9 +18,9 @@ import type {
   IssuePaginationOptions,
   TWorkItemFilterExpression,
   TSupportedFilterForUpdate,
-} from "@plane/types";
-import { EIssuesStoreType } from "@plane/types";
-import { handleIssueQueryParamsByLayout } from "@plane/utils";
+} from "@incursion/types";
+import { EIssuesStoreType } from "@incursion/types";
+import { handleIssueQueryParamsByLayout } from "@incursion/utils";
 // services
 import { IssueFiltersService } from "@/services/issue_filter.service";
 // helpers

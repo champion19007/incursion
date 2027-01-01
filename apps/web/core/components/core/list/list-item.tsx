@@ -6,10 +6,10 @@
 
 import React from "react";
 // ui
-import { Tooltip } from "@plane/propel/tooltip";
-import { ControlLink, Row } from "@plane/ui";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { ControlLink, Row } from "@incursion/ui";
 // helpers
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 // hooks
 import { useAppRouter } from "@/hooks/use-app-router";
 

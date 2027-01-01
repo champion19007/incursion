@@ -6,11 +6,11 @@
 
 import { observer } from "mobx-react";
 import { Tab } from "@headlessui/react";
-import { useLocalStorage } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import type { TWorkItemFilterCondition } from "@plane/shared-state";
-import type { TModuleDistribution, TModuleEstimateDistribution, TModulePlotType } from "@plane/types";
-import { cn, toFilterArray } from "@plane/utils";
+import { useLocalStorage } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import type { TWorkItemFilterCondition } from "@incursion/shared-state";
+import type { TModuleDistribution, TModuleEstimateDistribution, TModulePlotType } from "@incursion/types";
+import { cn, toFilterArray } from "@incursion/utils";
 // components
 import type { TAssigneeData } from "@/components/core/sidebar/progress-stats/assignee";
 import { AssigneeStatComponent } from "@/components/core/sidebar/progress-stats/assignee";

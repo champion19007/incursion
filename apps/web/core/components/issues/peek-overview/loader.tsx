@@ -5,9 +5,9 @@
  */
 
 import { MoveRight } from "lucide-react";
-import { usePlatformOS } from "@plane/hooks";
-import { Tooltip } from "@plane/propel/tooltip";
-import { Loader } from "@plane/ui";
+import { usePlatformOS } from "@incursion/hooks";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { Loader } from "@incursion/ui";
 
 type TIssuePeekOverviewLoader = {
   removeRoutePeekId: () => void;

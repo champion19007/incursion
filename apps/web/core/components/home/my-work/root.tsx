@@ -8,8 +8,8 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { StateGroupIcon } from "@plane/propel/icons";
-import type { TStateGroups } from "@plane/types";
+import { StateGroupIcon } from "@incursion/propel/icons";
+import type { TStateGroups } from "@incursion/types";
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import {
@@ -41,7 +41,7 @@ const useGroupOf = () => {
   return (item: TMyWorkItem) => getStateById(item.state_id)?.group ?? item.state__group;
 };
 
-/** One line, as in Linear's lists: state, identifier, title, then the due date, with the project
+/** One line: state, identifier, title, then the due date, with the project
  * name only where the panel is wide enough to leave the title whole. Every row is the person's own work, so it
  * shows no assignees. */
 const WorkItemRow = observer(function WorkItemRow({

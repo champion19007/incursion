@@ -8,7 +8,7 @@
 // edge backend, answered from the synced copy in the shapes the screens read. Counts cover what the viewer's
 // copy holds, which is what they may see.
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { route, rows } from "./router";
 import { queryWorkItems } from "./issue-query";
 import { csvCell } from "./personal-routes";
@@ -183,7 +183,7 @@ route("GET", "/api/workspaces/:slug/user-issues/:userId", async (request, contex
     query += " AND w.id IN (SELECT work_item_id FROM work_item_subscriptions WHERE user_id = ? AND subscribed = 1)";
     bindings.push(subscriber);
   }
-  // The Voted tab (Taiga's "voted"): work items the person voted for.
+  // The Voted tab: work items the person voted for.
   if (voter) {
     query += " AND w.id IN (SELECT work_item_id FROM votes WHERE user_id = ?)";
     bindings.push(voter);

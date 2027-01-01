@@ -5,12 +5,12 @@
  */
 
 import type { LucideIcon } from "lucide-react";
-// plane ui
-import { useTranslation } from "@plane/i18n";
-import type { ISvgIcons } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
-// plane utils
-import { cn } from "@plane/utils";
+// package ui
+import { useTranslation } from "@incursion/i18n";
+import type { ISvgIcons } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
+// package utils
+import { cn } from "@incursion/utils";
 
 type Props = {
   onChange: (value: number) => void;
@@ -37,6 +37,7 @@ export function AccessField(props: Props) {
           <Tooltip key={access.key} tooltipContent={label} isMobile={isMobile}>
             <button
               type="button"
+              aria-label={label}
               onClick={() => onChange(access.key)}
               className={cn(
                 "relative flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-xs p-1 transition-all",

@@ -4,7 +4,16 @@
  * See the LICENSE file for details.
  */
 
-import type { SyncClient, TEdit, TEntity, TOperation, TOpType, TRejection, TRow, TSyncStatus } from "@plane/edge-sync";
+import type {
+  SyncClient,
+  TEdit,
+  TEntity,
+  TOperation,
+  TOpType,
+  TRejection,
+  TRow,
+  TSyncStatus,
+} from "@incursion/edge-sync";
 import { rebuildSearchIndex, searchIndex, type TSearchHit, type TSearchKind } from "./search-index";
 
 /** Events from a workspace's local copy. */

@@ -8,7 +8,7 @@
 // preferences. Profile settings (theme, last workspace, onboarding)
 // are per-browser on edge for now.
 
-import { EAuthErrorCodes } from "@plane/constants";
+import { EAuthErrorCodes } from "@incursion/constants";
 import { notFound, route, type TEdgeContext } from "./router";
 import { EdgeHttpError, type TEdgeMember, type TEdgeUser, type TEdgeWorkspace } from "./session";
 import { timezoneList } from "./timezones";
@@ -87,7 +87,7 @@ route("GET", "/api/instances", async (_request, context) => {
   };
 });
 
-// Django's sign-in forms ask for a CSRF token; edge uses a same-origin check instead.
+// The sign-in forms ask for a CSRF token; the server uses a same-origin check instead.
 route("GET", "/auth/get-csrf-token", () => ({ csrf_token: "edge" }));
 
 // Edge does not reveal whether an address has an account. The form follows the page it is on.

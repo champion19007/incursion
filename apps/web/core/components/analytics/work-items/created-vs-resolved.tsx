@@ -8,11 +8,11 @@ import { useMemo } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import useSWR from "swr";
-import { useTranslation } from "@plane/i18n";
-import { AreaChart } from "@plane/propel/charts/area-chart";
-import { EmptyStateCompact } from "@plane/propel/empty-state";
-import type { IChartResponse, TChartData } from "@plane/types";
-import { renderFormattedDate } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { AreaChart } from "@incursion/propel/charts/area-chart";
+import { EmptyStateCompact } from "@incursion/propel/empty-state";
+import type { IChartResponse, TChartData } from "@incursion/types";
+import { renderFormattedDate } from "@incursion/utils";
 // hooks
 import { useAnalytics } from "@/hooks/store/use-analytics";
 // services

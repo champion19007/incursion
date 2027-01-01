@@ -10,7 +10,7 @@ import { useEffect, useRef } from "react";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { autoScrollForElements } from "@atlaskit/pragmatic-drag-and-drop-auto-scroll/element";
 import { observer } from "mobx-react";
-import { ALL_ISSUES } from "@plane/constants";
+import { ALL_ISSUES } from "@incursion/constants";
 // types
 import type {
   GroupByColumnTypes,
@@ -22,7 +22,7 @@ import type {
   TIssueOrderByOptions,
   IGroupByColumn,
   TIssueKanbanFilters,
-} from "@plane/types";
+} from "@incursion/types";
 // components
 import { MultipleSelectGroup } from "@/components/core/multiple-select";
 // hooks

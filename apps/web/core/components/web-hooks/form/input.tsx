@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import { useTranslation } from "@plane/i18n";
-import { Input } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { Input } from "@incursion/ui";
 
 type Props = {
   value: string;
@@ -27,6 +27,7 @@ export function WebhookInput(props: Props) {
         autoComplete="off"
         hasError={hasError}
         placeholder="https://example.com/post"
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- the first thing to fill in once the dialog opens
         autoFocus
       />
     </>

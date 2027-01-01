@@ -5,9 +5,9 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
-// plane imports
-import type { EditorRefApi, IMarking } from "@plane/editor";
-import { cn } from "@plane/utils";
+// package imports
+import type { EditorRefApi, IMarking } from "@incursion/editor";
+import { cn } from "@incursion/utils";
 // components
 import type { THeadingComponentProps } from "./heading-components";
 import { OutlineHeading1, OutlineHeading2, OutlineHeading3 } from "./heading-components";
@@ -28,6 +28,7 @@ export function PageContentBrowser(props: Props) {
   useEffect(() => {
     const unsubscribe = editorRef?.onHeadingChange(setHeadings);
     // for initial render of this component to get the editor headings
+    // oxlint-disable-next-line react/set-state-in-effect -- reads the headings from the editor, which lives outside React
     setHeadings(editorRef?.getHeadings() ?? []);
     return () => {
       unsubscribe?.();

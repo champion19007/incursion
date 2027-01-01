@@ -5,7 +5,7 @@
 // workspace methods as the app and REST v1, with the caller's own permissions; nothing is checked
 // here that is not checked there. docs/mcp.md lists them for people.
 
-import type { TEntity, TOpType, TRow } from "@plane/edge-sync";
+import type { TEntity, TOpType, TRow } from "@incursion/edge-sync";
 import type { TUser } from "../auth/auth-do";
 import { authStub, workspaceStub } from "../auth/stub";
 import type { Env } from "../env";

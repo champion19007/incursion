@@ -7,10 +7,10 @@
 import { useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { useForm, Controller } from "react-hook-form";
-import { EIssueCommentAccessSpecifier } from "@plane/constants";
-import type { EditorRefApi } from "@plane/editor";
-import type { TIssueComment, TCommentsOperations } from "@plane/types";
-import { cn, isCommentEmpty } from "@plane/utils";
+import { EIssueCommentAccessSpecifier } from "@incursion/constants";
+import type { EditorRefApi } from "@incursion/editor";
+import type { TIssueComment, TCommentsOperations } from "@incursion/types";
+import { cn, isCommentEmpty } from "@incursion/utils";
 import { LiteTextEditor } from "@/components/editor/lite-text";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { FileService } from "@/services/file.service";

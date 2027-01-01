@@ -6,14 +6,14 @@
 
 import { useMemo } from "react";
 import { observer } from "mobx-react";
-import { stringToEmoji } from "@plane/propel/emoji-icon-picker";
-import { EmojiReactionGroup } from "@plane/propel/emoji-reaction";
-import type { EmojiReactionType } from "@plane/propel/emoji-reaction";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { IUser } from "@plane/types";
+import { stringToEmoji } from "@incursion/propel/emoji-icon-picker";
+import { EmojiReactionGroup } from "@incursion/propel/emoji-reaction";
+import type { EmojiReactionType } from "@incursion/propel/emoji-reaction";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { IUser } from "@incursion/types";
 // hooks
 // ui
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 // helpers
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useMember } from "@/hooks/store/use-member";

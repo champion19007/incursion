@@ -2,8 +2,8 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import { describe, expect, it } from "vitest";
-import { EUserPermissions } from "@plane/types";
-import type { IWorkspaceMemberInvitation } from "@plane/types";
+import { EUserPermissions } from "@incursion/types";
+import type { IWorkspaceMemberInvitation } from "@incursion/types";
 import { invitePeople } from "./send";
 
 describe("invitePeople", () => {

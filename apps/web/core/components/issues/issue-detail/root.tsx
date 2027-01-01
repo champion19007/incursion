@@ -6,11 +6,11 @@
 
 import { useMemo } from "react";
 import { observer } from "mobx-react";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { TOAST_TYPE, setPromiseToast, setToast } from "@plane/propel/toast";
-import type { TIssue } from "@plane/types";
-import { EIssuesStoreType } from "@plane/types";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { TOAST_TYPE, setPromiseToast, setToast } from "@incursion/propel/toast";
+import type { TIssue } from "@incursion/types";
+import { EIssuesStoreType } from "@incursion/types";
 // assets
 // components
 import { EmptyState } from "@/components/common/empty-state";
@@ -237,7 +237,7 @@ export const IssueDetailRoot = observer(function IssueDetailRoot(props: TIssueDe
         />
       ) : (
         <div className="flex h-full w-full overflow-hidden">
-          {/* Linear-style: the writing sits in a centred reading column, properties in a panel beside it. */}
+          {/* The writing sits in a centred reading column, properties in a panel beside it. */}
           <div className="h-full w-full overflow-y-auto">
             <div className="mx-auto w-full max-w-3xl space-y-6 px-6 py-8 md:px-10">
               <IssueMainContent

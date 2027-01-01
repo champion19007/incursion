@@ -10,17 +10,17 @@ import { useEffect, useState, useRef } from "react";
 import { Rocket } from "lucide-react";
 import { Combobox } from "@headlessui/react";
 // i18n
-import { usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
+import { usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
 // types
-import { Button } from "@plane/propel/button";
-import { SearchIcon, CloseIcon } from "@plane/propel/icons";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { ISearchIssueResponse, TProjectIssuesSearchParams } from "@plane/types";
+import { Button } from "@incursion/propel/button";
+import { SearchIcon, CloseIcon } from "@incursion/propel/icons";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { ISearchIssueResponse, TProjectIssuesSearchParams } from "@incursion/types";
 // ui
-import { Loader, ToggleSwitch, EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
-import { generateWorkItemLink, getTabIndex } from "@plane/utils";
+import { Loader, ToggleSwitch, EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
+import { generateWorkItemLink, getTabIndex } from "@incursion/utils";
 // hooks
 import useDebounce from "@/hooks/use-debounce";
 // services

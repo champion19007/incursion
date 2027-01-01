@@ -6,8 +6,8 @@
 
 import { action, observable, makeObservable, runInAction } from "mobx";
 // types
-import { APITokenService } from "@plane/services";
-import type { IApiToken } from "@plane/types";
+import { APITokenService } from "@incursion/services";
+import type { IApiToken } from "@incursion/types";
 // store
 import type { CoreRootStore } from "../root.store";
 

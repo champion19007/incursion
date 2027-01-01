@@ -16,7 +16,7 @@ import type {
   TIssueRelationTypes,
   TIssueServiceType,
   TWorkItemWidgets,
-} from "@plane/types";
+} from "@incursion/types";
 import { IssueActivityStore } from "./activity.store";
 import type { IIssueActivityStore, IIssueActivityStoreActions, TActivityLoader } from "./activity.store";
 import type { IIssueRootStore } from "../root.store";

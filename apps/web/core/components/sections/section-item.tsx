@@ -7,10 +7,10 @@
 import type { Dispatch, SetStateAction } from "react";
 import { useRef, useState } from "react";
 import { Rows3 } from "lucide-react";
-import { useOutsideClickDetector } from "@plane/hooks";
-import { EditIcon, CloseIcon } from "@plane/propel/icons";
-import type { ISection } from "@plane/types";
-import { CustomMenu } from "@plane/ui";
+import { useOutsideClickDetector } from "@incursion/hooks";
+import { EditIcon, CloseIcon } from "@incursion/propel/icons";
+import type { ISection } from "@incursion/types";
+import { CustomMenu } from "@incursion/ui";
 // components
 import type { TSectionOperationsCallbacks } from "./create-update-section-inline";
 import { CreateUpdateSectionInline } from "./create-update-section-inline";

@@ -4,10 +4,10 @@
  * See the LICENSE file for details.
  */
 
-// A work item's checklist (this fork's own feature, apps/edge workspace v50), read from and
+// A work item's checklist, read from and
 // written to the synced copy like links are.
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { iso } from "./mappers";
 import { notFound, one, route, rows, write } from "./router";
 import { bodyOf, scope } from "./scope";

@@ -5,11 +5,11 @@
  */
 
 import { useState, type ReactNode } from "react";
-import { API_BASE_URL } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { Tabs } from "@plane/propel/tabs";
-import { Checkbox } from "@plane/ui";
-import { copyTextToClipboard } from "@plane/utils";
+import { API_BASE_URL } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { Tabs } from "@incursion/propel/tabs";
+import { Checkbox } from "@incursion/ui";
+import { copyTextToClipboard } from "@incursion/utils";
 
 type TSetup = { hint: string; label: string; text: string };
 

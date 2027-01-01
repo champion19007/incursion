@@ -6,9 +6,9 @@
 
 import { observer } from "mobx-react";
 import { Navigate } from "react-router";
-import { PROFILE_SETTINGS, PROFILE_SETTINGS_TABS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import type { TProfileSettingsTabs } from "@plane/types";
+import { PROFILE_SETTINGS, PROFILE_SETTINGS_TABS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import type { TProfileSettingsTabs } from "@incursion/types";
 import { LogoSpinner } from "@/components/common/logo-spinner";
 import { PageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";

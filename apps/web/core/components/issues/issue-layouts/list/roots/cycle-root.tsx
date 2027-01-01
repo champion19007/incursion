@@ -7,9 +7,9 @@
 import React, { useCallback } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-// plane imports
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { EIssuesStoreType } from "@plane/types";
+// package imports
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { EIssuesStoreType } from "@incursion/types";
 // hooks
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useIssues } from "@/hooks/store/use-issues";
@@ -42,7 +42,7 @@ export const CycleListLayout = observer(function CycleListLayout() {
       if (!workspaceSlug || !projectId || !cycleId) throw new Error();
       return issues.addIssueToCycle(workspaceSlug.toString(), projectId.toString(), cycleId.toString(), issueIds);
     },
-    [issues?.addIssueToCycle, workspaceSlug, projectId, cycleId]
+    [issues, workspaceSlug, projectId, cycleId]
   );
 
   return (

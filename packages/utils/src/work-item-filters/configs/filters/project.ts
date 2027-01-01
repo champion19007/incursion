@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import type { TFilterProperty } from "@plane/types";
-import { EQUALITY_OPERATOR, COLLECTION_OPERATOR } from "@plane/types";
+import type { TFilterProperty } from "@incursion/types";
+import { EQUALITY_OPERATOR, COLLECTION_OPERATOR } from "@incursion/types";
 // local imports
 import type { TCreateFilterConfig, TCreateProjectFilterParams } from "../../../rich-filters";
 import { createFilterConfig, createOperatorConfigEntry, getProjectMultiSelectConfig } from "../../../rich-filters";

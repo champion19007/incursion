@@ -10,8 +10,8 @@ import { usePopper } from "react-popper";
 // headless ui
 import { Popover, Transition } from "@headlessui/react";
 // ui
-import { Button } from "@plane/propel/button";
-import { ON_SCREEN } from "@plane/ui";
+import { Button } from "@incursion/propel/button";
+import { ON_SCREEN } from "@incursion/ui";
 
 type Props = {
   children: React.ReactNode;

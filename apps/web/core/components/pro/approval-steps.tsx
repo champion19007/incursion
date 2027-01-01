@@ -3,7 +3,7 @@
 
 import { observer } from "mobx-react";
 import useSWR from "swr";
-import { StateGroupIcon } from "@plane/propel/icons";
+import { StateGroupIcon } from "@incursion/propel/icons";
 import { MemberDropdown } from "@/components/dropdowns/member/dropdown";
 import { SettingsControlItem } from "@/components/settings/control-item";
 import { SettingsSection } from "@/components/settings/section";

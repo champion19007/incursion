@@ -5,8 +5,8 @@
  */
 
 // types
-import { API_BASE_URL } from "@plane/constants";
-import type { IProjectBulkAddFormData, TProjectMembership } from "@plane/types";
+import { API_BASE_URL } from "@incursion/constants";
+import type { IProjectBulkAddFormData, TProjectMembership } from "@incursion/types";
 // services
 import { APIService } from "@/services/api.service";
 

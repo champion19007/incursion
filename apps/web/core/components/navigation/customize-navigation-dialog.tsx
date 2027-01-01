@@ -8,10 +8,10 @@ import { useCallback, useMemo, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { GripVertical, X } from "lucide-react";
-import { EUserPermissionsLevel } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { Checkbox, EModalPosition, EModalWidth, ModalCore, Sortable } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { EUserPermissionsLevel } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { Checkbox, EModalPosition, EModalWidth, ModalCore, Sortable } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 // hooks
 import { useUserPermissions } from "@/hooks/store/user";
 import {
@@ -23,7 +23,7 @@ import {
 // helpers
 import { getSidebarNavigationItemIcon } from "@/components/workspace/sidebar/helper";
 // types
-import type { TPersonalNavigationItemKey } from "@plane/types";
+import type { TPersonalNavigationItemKey } from "@incursion/types";
 
 type TCustomizeNavigationDialogProps = {
   isOpen: boolean;

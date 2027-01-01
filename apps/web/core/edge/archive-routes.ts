@@ -206,7 +206,7 @@ route("POST", `${P}/bulk-operation-issues`, async (request, context, { slug, pro
 
 // Watch level
 
-/** My watch level in a project: involved (the default), all activity, or none (Taiga). */
+/** My watch level in a project: involved (the default), all activity, or none. */
 const WATCH = `${P}/watch`;
 route("GET", WATCH, async (_r, context, { slug, projectId }) => {
   const s = await scope(context, slug!);

@@ -5,10 +5,10 @@
  */
 
 import { forwardRef } from "react";
-import { RichTextEditorWithRef } from "@plane/editor";
-import type { EditorRefApi, IRichTextEditorProps, TFileHandler } from "@plane/editor";
-import type { MakeOptional, TSearchEntityRequestPayload, TSearchResponse } from "@plane/types";
-import { cn } from "@plane/utils";
+import { RichTextEditorWithRef } from "@incursion/editor";
+import type { EditorRefApi, IRichTextEditorProps, TFileHandler } from "@incursion/editor";
+import type { MakeOptional, TSearchEntityRequestPayload, TSearchResponse } from "@incursion/types";
+import { cn } from "@incursion/utils";
 // components
 import { EditorMentionsRoot } from "@/components/editor/embeds/mentions";
 // hooks

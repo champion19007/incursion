@@ -7,7 +7,7 @@
 // Only a person's own agent chats read more, with that person's token (agent/code.ts).
 
 import MarkdownIt from "markdown-it";
-import type { TSqlLike } from "@plane/edge-sync";
+import type { TSqlLike } from "@incursion/edge-sync";
 import { fail, ok, type TResult } from "../sql";
 import { PROVIDERS, type TProvider, type TPullRequest } from "./hooks";
 import { ROLE } from "./permissions";

@@ -5,12 +5,13 @@
  */
 
 import { range } from "lodash-es";
-import { Row } from "@plane/ui";
+import { Row } from "@incursion/ui";
 import { getRandomLength } from "../utils";
 
 export function SpreadsheetIssueRowLoader(props: { columnCount: number }) {
   return (
     <tr className="border-b border-subtle bg-surface-1">
+      {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- an empty placeholder cell */}
       <td className="sticky left-0 z-[10] flex h-11 min-w-[28rem] items-center border-r-[0.5px] border-subtle bg-surface-1">
         <Row className="flex items-center gap-3">
           <span className="h-5 w-10 animate-pulse rounded-sm bg-layer-1" />
@@ -18,6 +19,7 @@ export function SpreadsheetIssueRowLoader(props: { columnCount: number }) {
         </Row>
       </td>
       {range(props.columnCount).map((colIndex) => (
+        // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- an empty placeholder cell
         <td key={colIndex} className="h-11 w-full min-w-[8rem] border-r border-subtle">
           <div className="flex items-center justify-center gap-3 px-3">
             <span className="h-5 w-20 animate-pulse rounded-sm bg-layer-1" />
@@ -34,8 +36,10 @@ export function SpreadsheetLayoutLoader() {
       <table>
         <thead>
           <tr>
+            {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- an empty placeholder cell */}
             <th className="h-11 min-w-[28rem] animate-pulse border-r border-subtle bg-surface-2" />
             {range(10).map((index) => (
+              // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- an empty placeholder cell
               <th key={index} className="h-11 w-full min-w-[8rem] animate-pulse border-r border-subtle bg-surface-2" />
             ))}
           </tr>

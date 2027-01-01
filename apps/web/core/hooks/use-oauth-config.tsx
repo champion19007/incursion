@@ -6,8 +6,8 @@
 
 import { useSearchParams } from "next/navigation";
 import { useTheme } from "next-themes";
-import { API_BASE_URL } from "@plane/constants";
-import type { TOAuthConfigs, TOAuthOption } from "@plane/types";
+import { API_BASE_URL } from "@incursion/constants";
+import type { TOAuthConfigs, TOAuthOption } from "@incursion/types";
 // assets
 import giteaLogo from "@/app/assets/logos/gitea-logo.svg?url";
 import GithubLightLogo from "@/app/assets/logos/github-black.png?url";

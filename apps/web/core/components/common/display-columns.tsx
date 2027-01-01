@@ -5,9 +5,9 @@
 // on/off overrides of each column's default, so a column added later shows its default.
 
 import { ChevronDown } from "lucide-react";
-import { useLocalStorage } from "@plane/hooks";
-import { Popover } from "@plane/propel/popover";
-import { ToggleSwitch } from "@plane/ui";
+import { useLocalStorage } from "@incursion/hooks";
+import { Popover } from "@incursion/propel/popover";
+import { ToggleSwitch } from "@incursion/ui";
 import { useUser } from "@/hooks/store/user";
 import { toolbarButton } from "./labelled-control";
 

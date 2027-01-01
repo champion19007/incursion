@@ -4,7 +4,7 @@
 // Unit tests for the pure parts of webhooks (workspace/webhooks.ts): address checks, event flags,
 // what each batch sends, and the signature.
 
-import type { TSqlLike } from "@plane/edge-sync";
+import type { TSqlLike } from "@incursion/edge-sync";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { fromBase64url } from "../src/auth/tokens";

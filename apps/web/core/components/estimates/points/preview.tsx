@@ -7,11 +7,11 @@
 import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { GripVertical } from "lucide-react";
-import { EEstimateSystem, estimateCount } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { EditIcon, TrashIcon } from "@plane/propel/icons";
-import type { TEstimatePointsObject, TEstimateSystemKeys, TEstimateTypeErrorObject } from "@plane/types";
-import { convertMinutesToHoursMinutesString } from "@plane/utils";
+import { EEstimateSystem, estimateCount } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { EditIcon, TrashIcon } from "@incursion/propel/icons";
+import type { TEstimatePointsObject, TEstimateSystemKeys, TEstimateTypeErrorObject } from "@incursion/types";
+import { convertMinutesToHoursMinutesString } from "@incursion/utils";
 // local imports
 import { EstimatePointUpdate } from "./update";
 

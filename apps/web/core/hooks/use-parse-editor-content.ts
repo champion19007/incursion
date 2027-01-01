@@ -5,10 +5,10 @@
  */
 
 import { useCallback } from "react";
-import type { TSearchEntities } from "@plane/types";
+import type { TSearchEntities } from "@incursion/types";
 // helpers
-import { getBase64Image, getEditorAssetSrc } from "@plane/utils";
-import type { TCustomComponentsMetaData } from "@plane/utils";
+import { getBase64Image, getEditorAssetSrc } from "@incursion/utils";
+import type { TCustomComponentsMetaData } from "@incursion/utils";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 

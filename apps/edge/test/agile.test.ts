@@ -2,8 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- operations must be committed in order */
 
-// The agile configuration and custom project roles (Phase 4): Django's rules from
-// app/serializers/agile.py (AgileConfigurationInput) and app/permissions/agile_policy.py.
+// The agile configuration and custom project roles.
 
 import { describe, expect, it } from "vitest";
 import type { TTestUser } from "./helpers";
@@ -272,7 +271,7 @@ describe("custom project roles", () => {
     // A role that grants only viewing, for member2.
     await giveRole(p, ["view_work"]);
     expectCommitted((await p.createItem(p.member)).result);
-    // Guests may not create work under Django's own rule; no role is involved.
+    // Guests may not create work at all; no role is involved.
     expectRejected((await p.createItem(p.guest)).result, 403, "member_required");
     const other = await p.createItem(p.member2);
     expectRejected(other.result, 403, "role_forbids_create_work");

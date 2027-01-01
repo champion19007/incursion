@@ -6,8 +6,8 @@
 
 import { pull, find, concat, update, set } from "lodash-es";
 import { action, makeObservable, observable, runInAction } from "mobx";
-import type { TIssueCommentReaction, TIssueCommentReactionIdMap, TIssueCommentReactionMap } from "@plane/types";
-import { groupReactions } from "@plane/utils";
+import type { TIssueCommentReaction, TIssueCommentReactionIdMap, TIssueCommentReactionMap } from "@incursion/types";
+import { groupReactions } from "@incursion/utils";
 // services
 import { IssueReactionService } from "@/services/issue";
 // types

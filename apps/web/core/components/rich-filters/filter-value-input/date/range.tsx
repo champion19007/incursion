@@ -6,8 +6,8 @@
 
 import React from "react";
 import { observer } from "mobx-react";
-import type { TDateRangeFilterFieldConfig, TFilterConditionNodeForDisplay, TFilterProperty } from "@plane/types";
-import { cn, isValidDate, renderFormattedPayloadDate, toFilterArray } from "@plane/utils";
+import type { TDateRangeFilterFieldConfig, TFilterConditionNodeForDisplay, TFilterProperty } from "@incursion/types";
+import { cn, isValidDate, renderFormattedPayloadDate, toFilterArray } from "@incursion/utils";
 // components
 import { DateRangeDropdown } from "@/components/dropdowns/date-range";
 // local imports

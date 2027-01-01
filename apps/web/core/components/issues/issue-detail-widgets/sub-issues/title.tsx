@@ -5,11 +5,11 @@
  */
 
 import { observer } from "mobx-react";
-import { EEstimateSystem } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import type { TIssueServiceType } from "@plane/types";
-import { EIssueServiceType } from "@plane/types";
-import { CircularProgressIndicator, CollapsibleButton } from "@plane/ui";
+import { EEstimateSystem } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import type { TIssueServiceType } from "@incursion/types";
+import { EIssueServiceType } from "@incursion/types";
+import { CircularProgressIndicator, CollapsibleButton } from "@incursion/ui";
 // hooks
 import { useProjectEstimates } from "@/hooks/store/estimates";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";

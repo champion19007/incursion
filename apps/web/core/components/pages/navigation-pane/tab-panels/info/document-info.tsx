@@ -6,9 +6,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react";
-import type { TDocumentInfo } from "@plane/editor";
-import { useTranslation } from "@plane/i18n";
-import { getReadTimeFromWordsCount } from "@plane/utils";
+import type { TDocumentInfo } from "@incursion/editor";
+import { useTranslation } from "@incursion/i18n";
+import { getReadTimeFromWordsCount } from "@incursion/utils";
 // store
 import type { TPageInstance } from "@/store/pages/base-page";
 

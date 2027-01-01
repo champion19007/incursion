@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "@plane/constants";
+import { API_BASE_URL } from "@incursion/constants";
 import type { TEpicsResponse } from "@/components/epics/epics-data";
 import type { TStatusResponse } from "@/components/status/status-data";
 import { APIService } from "@/services/api.service";

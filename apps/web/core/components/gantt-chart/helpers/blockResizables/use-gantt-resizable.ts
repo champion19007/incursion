@@ -5,9 +5,9 @@
  */
 
 import { useRef, useState } from "react";
-// Plane
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { IBlockUpdateDependencyData, IGanttBlock } from "@plane/types";
+// package imports
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { IBlockUpdateDependencyData, IGanttBlock } from "@incursion/types";
 // hooks
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 //

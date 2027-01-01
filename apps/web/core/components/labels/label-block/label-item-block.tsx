@@ -6,15 +6,15 @@
 
 import type { MutableRefObject } from "react";
 import type { LucideIcon } from "lucide-react";
-import { PROJECT_SETTINGS_TRACKER_ELEMENTS } from "@plane/constants";
-import type { ISvgIcons } from "@plane/propel/icons";
-import { TrashIcon } from "@plane/propel/icons";
+import { PROJECT_SETTINGS_TRACKER_ELEMENTS } from "@incursion/constants";
+import type { ISvgIcons } from "@incursion/propel/icons";
+import { TrashIcon } from "@incursion/propel/icons";
 // types
-import type { IIssueLabel } from "@plane/types";
+import type { IIssueLabel } from "@incursion/types";
 // ui
-import { CustomMenu, DragHandle } from "@plane/ui";
+import { CustomMenu, DragHandle } from "@incursion/ui";
 // helpers
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 // components
 import { LabelName } from "./label-name";
 

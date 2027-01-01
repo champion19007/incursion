@@ -58,10 +58,10 @@ import { EdgeHttpError } from "./session";
 
 const warned = new Set<string>();
 
-/** Set localStorage "qwertyqas:edge-debug" to "1" to log every call and its status. */
+/** Set localStorage "incursion:edge-debug" to "1" to log every call and its status. */
 const debugging = () => {
   try {
-    return globalThis.localStorage?.getItem("qwertyqas:edge-debug") === "1";
+    return globalThis.localStorage?.getItem("incursion:edge-debug") === "1";
   } catch {
     return false;
   }

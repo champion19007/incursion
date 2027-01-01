@@ -3,7 +3,7 @@
 
 // REST API helpers: queries and field normalization for public /api/v1/ endpoints.
 
-import type { TRow, TSqlLike } from "@plane/edge-sync";
+import type { TRow, TSqlLike } from "@incursion/edge-sync";
 import { fail, ok, type TResult } from "../sql";
 import { canSeeProject, canSeeProjectContent, canSeeWorkItem, type TRole } from "./permissions";
 import { escapeHtml } from "../public-board";

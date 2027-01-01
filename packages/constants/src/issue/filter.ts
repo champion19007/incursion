@@ -11,8 +11,8 @@ import type {
   ILayoutDisplayFiltersOptions,
   TIssueActivityComment,
   TWorkItemFilterProperty,
-} from "@plane/types";
-import { EIssuesStoreType } from "@plane/types";
+} from "@incursion/types";
+import { EIssuesStoreType } from "@incursion/types";
 import { ISSUE_DISPLAY_PROPERTIES_KEYS, SUB_ISSUES_DISPLAY_PROPERTIES_KEYS } from "./common";
 
 export enum EServerGroupByToFilterOptions {

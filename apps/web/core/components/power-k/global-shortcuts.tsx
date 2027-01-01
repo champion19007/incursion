@@ -41,7 +41,7 @@ export const GlobalShortcutsProvider = observer(function GlobalShortcutsProvider
     usePowerK();
 
   // Detect context from URL and update store. Outside a work item's own page, the work item keys
-  // still act on the open peek or the row last pointed at (as in Linear).
+  // still act on the open peek or the row last pointed at.
   const { peekIssue } = useIssueDetail();
   const pointed = pointedWorkItem();
   useEffect(() => {
@@ -49,7 +49,7 @@ export const GlobalShortcutsProvider = observer(function GlobalShortcutsProvider
     setActiveContext(detected);
   }, [params, setActiveContext, peekIssue?.issueId, pointed]);
 
-  // J/K move through the work items on screen, Enter opens the highlighted one, X selects it (Linear).
+  // J/K move through the work items on screen, Enter opens the highlighted one, X selects it.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || isTypingInInput(event.target)) return;

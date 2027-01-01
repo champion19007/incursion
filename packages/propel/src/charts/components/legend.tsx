@@ -6,8 +6,8 @@
 
 import React from "react";
 import type { LegendProps } from "recharts";
-// plane imports
-import type { TChartLegend } from "@plane/types";
+// package imports
+import type { TChartLegend } from "@incursion/types";
 import { cn } from "../../utils/classname";
 
 export const getLegendProps = (args: TChartLegend): LegendProps => {
@@ -55,6 +55,7 @@ const CustomLegend = React.forwardRef(function CustomLegend(
       })}
     >
       {payload.map((item, index) => (
+        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- known gap: only works with a mouse
         <div
           key={item.value}
           className={cn("flex items-center gap-1.5 text-13 font-medium whitespace-nowrap text-tertiary", {

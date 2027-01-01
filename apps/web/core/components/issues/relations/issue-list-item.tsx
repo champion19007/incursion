@@ -6,16 +6,16 @@
 
 import React from "react";
 import { observer } from "mobx-react";
-import { usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import { LinkIcon, EditIcon, TrashIcon, CloseIcon } from "@plane/propel/icons";
-// plane imports
-import { Tooltip } from "@plane/propel/tooltip";
-import type { TIssueRelationTypes } from "@plane/types";
-import type { TIssue, TIssueServiceType } from "@plane/types";
-import { EIssueServiceType } from "@plane/types";
-import { ControlLink, CustomMenu } from "@plane/ui";
-import { generateWorkItemLink } from "@plane/utils";
+import { usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import { LinkIcon, EditIcon, TrashIcon, CloseIcon } from "@incursion/propel/icons";
+// package imports
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { TIssueRelationTypes } from "@incursion/types";
+import type { TIssue, TIssueServiceType } from "@incursion/types";
+import { EIssueServiceType } from "@incursion/types";
+import { ControlLink, CustomMenu } from "@incursion/ui";
+import { generateWorkItemLink } from "@incursion/utils";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";

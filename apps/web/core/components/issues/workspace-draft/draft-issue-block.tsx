@@ -8,14 +8,14 @@ import React, { useRef, useState } from "react";
 import { omit } from "lodash-es";
 import { observer } from "mobx-react";
 import { SquareStackIcon } from "lucide-react";
-import { CopyIcon, EditIcon, TrashIcon } from "@plane/propel/icons";
-// plane utils
-import { Tooltip } from "@plane/propel/tooltip";
-import type { TWorkspaceDraftIssue } from "@plane/types";
-import { EIssuesStoreType } from "@plane/types";
-import type { TContextMenuItem } from "@plane/ui";
-import { Row } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { CopyIcon, EditIcon, TrashIcon } from "@incursion/propel/icons";
+// package utils
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { TWorkspaceDraftIssue } from "@incursion/types";
+import { EIssuesStoreType } from "@incursion/types";
+import type { TContextMenuItem } from "@incursion/ui";
+import { Row } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useProject } from "@/hooks/store/use-project";
@@ -180,10 +180,11 @@ export const DraftIssueBlock = observer(function DraftIssueBlock(props: Props) {
             <DraftIssueProperties
               className={`relative flex flex-wrap ${isSidebarCollapsed ? "md:flex-shrink-0 md:flex-grow" : "lg:flex-shrink-0 lg:flex-grow"} items-center gap-2 whitespace-nowrap`}
               issue={issue}
-              updateIssue={async (projectId, issueId, data) => {
-                await updateIssue(workspaceSlug, issueId, data);
+              updateIssue={async (_projectId, draftId, data) => {
+                await updateIssue(workspaceSlug, draftId, data);
               }}
             />
+            {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- only stops clicks from reaching what is behind */}
             <div
               className={cn("hidden", {
                 "md:flex": isSidebarCollapsed,

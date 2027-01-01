@@ -12,13 +12,13 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import useSWR from "swr";
 import { UserRound } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import { Logo } from "@plane/propel/emoji-icon-picker";
-import { ProjectIcon } from "@plane/propel/icons";
-// plane package imports
-import type { AnalyticsTableDataMap, WorkItemInsightColumns } from "@plane/types";
-import { Avatar } from "@plane/ui";
-import { getFileURL } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { Logo } from "@incursion/propel/emoji-icon-picker";
+import { ProjectIcon } from "@incursion/propel/icons";
+// package imports
+import type { AnalyticsTableDataMap, WorkItemInsightColumns } from "@incursion/types";
+import { Avatar } from "@incursion/ui";
+import { getFileURL } from "@incursion/utils";
 // hooks
 import { useAnalytics } from "@/hooks/store/use-analytics";
 import { useProject } from "@/hooks/store/use-project";

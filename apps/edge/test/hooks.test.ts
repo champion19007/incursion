@@ -2,8 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- deliveries must arrive in order */
 
-// Provider connections (Phase 4l): Django's rules from app/views/agile_integrations.py, plus the
-// edge-only ones: the signing secret is derived, and a forged request never reaches the workspace.
+// Provider connections: the signing secret is derived, and a forged request never reaches the workspace.
 
 import { describe, expect, it } from "vitest";
 import { ROLE } from "../src/workspace/permissions";
@@ -264,7 +263,7 @@ describe("provider connections", () => {
       { title: "PR #7 · open · Fix ALP-1 and more", url: "https://github.com/acme/shop/pull/7" },
     ]);
     expect(await linksOf(branch)).toHaveLength(1);
-    // An open pull request starts the work it names (as in Linear).
+    // An open pull request starts the work it names.
     const startedOf = async (itemId: string) =>
       (
         await p.sql("SELECT s.state_group FROM work_items w JOIN states s ON s.id = w.state_id WHERE w.id = ?", itemId)

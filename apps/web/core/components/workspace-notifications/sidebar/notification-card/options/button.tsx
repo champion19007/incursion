@@ -5,10 +5,10 @@
  */
 
 import type { ReactNode } from "react";
-import { usePlatformOS } from "@plane/hooks";
-import { Tooltip } from "@plane/propel/tooltip";
+import { usePlatformOS } from "@incursion/hooks";
+import { Tooltip } from "@incursion/propel/tooltip";
 // helpers
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 
 type TNotificationItemOptionButton = {
   tooltipContent?: string;

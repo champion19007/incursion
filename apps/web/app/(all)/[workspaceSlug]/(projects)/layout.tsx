@@ -6,8 +6,8 @@
 
 import { observer } from "mobx-react";
 import { Outlet, useLocation, useParams } from "react-router";
-import { WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS } from "@plane/constants";
-import { EUserWorkspaceRoles } from "@plane/types";
+import { WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS } from "@incursion/constants";
+import { EUserWorkspaceRoles } from "@incursion/types";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { ProjectsAppPowerKProvider } from "@/components/power-k/projects-app-provider";
 import { useUserPermissions } from "@/hooks/store/user";

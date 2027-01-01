@@ -8,15 +8,15 @@ import { useEffect, useRef } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { Disclosure, Transition } from "@headlessui/react";
-import { useOutsideClickDetector, usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import { Logo } from "@plane/propel/emoji-icon-picker";
-import { IconButton } from "@plane/propel/icon-button";
-import { EditIcon, ChevronDownIcon } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { IUserProfileProjectSegregation } from "@plane/types";
-import { Avatar, Loader } from "@plane/ui";
-import { cn, renderFormattedDate, getFileURL } from "@plane/utils";
+import { useOutsideClickDetector, usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import { Logo } from "@incursion/propel/emoji-icon-picker";
+import { IconButton } from "@incursion/propel/icon-button";
+import { EditIcon, ChevronDownIcon } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { IUserProfileProjectSegregation } from "@incursion/types";
+import { Avatar, Loader } from "@incursion/ui";
+import { cn, renderFormattedDate, getFileURL } from "@incursion/utils";
 // components
 import { CoverImage } from "@/components/common/cover-image";
 // hooks

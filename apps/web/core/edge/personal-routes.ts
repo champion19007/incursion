@@ -8,7 +8,7 @@
 // drafts, kept on the server per person (IEdgeApi.userData) so they follow them across devices;
 // and Recents, worked out from the synced copy. Shapes are the ones the screens read.
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { iso } from "./planning-tools";
 import { queryWorkItems } from "./issue-query";
 import { match, route, rows, type TEdgeContext } from "./router";

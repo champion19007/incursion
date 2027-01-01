@@ -5,8 +5,8 @@
  */
 
 import React from "react";
-// plane imports
-import type { IWorkspace } from "@plane/types";
+// package imports
+import type { IWorkspace } from "@incursion/types";
 // components
 import { WorkspaceLogo } from "@/components/workspace/logo";
 // local imports
@@ -22,6 +22,7 @@ export function PowerKWorkspacesMenu({ workspaces, onSelect }: Props) {
     <PowerKMenuBuilder
       items={workspaces}
       getKey={(workspace) => workspace.id}
+      // oxlint-disable-next-line react/no-unstable-nested-components -- a render function, not a component
       getIconNode={(workspace) => (
         <WorkspaceLogo logo={workspace.logo_url} name={workspace.name} classNames="shrink-0" />
       )}

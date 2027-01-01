@@ -6,7 +6,7 @@
 
 import { observer } from "mobx-react";
 import { useTargetWorkItemId } from "@/components/power-k/core/work-item-target";
-import { EIssueServiceType } from "@plane/types";
+import { EIssueServiceType } from "@incursion/types";
 // components
 import type { TPowerKPageType } from "@/components/power-k/core/types";
 // hooks
@@ -36,7 +36,7 @@ export const PowerKWorkItemContextBasedPages = observer(function PowerKWorkItemC
     project: { getProjectMemberIds },
   } = useMember();
   // derived values
-  // Its own page, the open peek, or the row last pointed at (as in Linear).
+  // Its own page, the open peek, or the row last pointed at.
   const entityId = useTargetWorkItemId();
   const entityDetails = entityId ? getIssueById(entityId) : null;
   const projectMemberIds = entityDetails?.project_id ? getProjectMemberIds(entityDetails.project_id, false) : [];

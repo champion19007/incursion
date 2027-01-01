@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TSearchEntities } from "@plane/types";
+import type { TSearchEntities } from "@incursion/types";
 
 export enum EMentionComponentAttributeNames {
   ID = "id",

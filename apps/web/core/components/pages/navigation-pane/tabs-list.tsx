@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import { useTranslation } from "@plane/i18n";
-import { Tabs } from "@plane/propel/tabs";
+import { useTranslation } from "@incursion/i18n";
+import { Tabs } from "@incursion/propel/tabs";
 import { ORDERED_PAGE_NAVIGATION_TABS_LIST } from "@/components/pages/navigation-pane/tab-panels";
 
 export function PageNavigationPaneTabsList() {

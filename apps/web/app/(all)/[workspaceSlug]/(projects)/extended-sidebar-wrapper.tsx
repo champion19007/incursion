@@ -6,10 +6,10 @@
 
 import React, { useEffect } from "react";
 import { observer } from "mobx-react";
-import { EXTENDED_SIDEBAR_WIDTH, SIDEBAR_WIDTH } from "@plane/constants";
-import { useLocalStorage } from "@plane/hooks";
-import { ChevronLeftIcon } from "@plane/propel/icons";
-import { cn } from "@plane/utils";
+import { EXTENDED_SIDEBAR_WIDTH, SIDEBAR_WIDTH } from "@incursion/constants";
+import { useLocalStorage } from "@incursion/hooks";
+import { ChevronLeftIcon } from "@incursion/propel/icons";
+import { cn } from "@incursion/utils";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 // hooks

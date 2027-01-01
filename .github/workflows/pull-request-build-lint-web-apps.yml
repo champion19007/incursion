@@ -65,7 +65,7 @@ jobs:
       # Browser sync client: unit tests on in-memory SQLite, plus an end-to-end test of two
       # clients against the real Worker started locally by wrangler.
       - name: Test edge sync client
-        run: pnpm --filter=@plane/edge-sync test
+        run: pnpm --filter=@incursion/edge-sync test
 
   # Production build of the web app, as the Worker serves it.
   build:

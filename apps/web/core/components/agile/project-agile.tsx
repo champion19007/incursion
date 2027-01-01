@@ -4,9 +4,9 @@
 import { Archive, Settings2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import useSWR from "swr";
-import { useTranslation } from "@plane/i18n";
-import { TabNavigationItem, TabNavigationList } from "@plane/propel/tab-navigation";
-import { Tooltip } from "@plane/propel/tooltip";
+import { useTranslation } from "@incursion/i18n";
+import { TabNavigationItem, TabNavigationList } from "@incursion/propel/tab-navigation";
+import { Tooltip } from "@incursion/propel/tooltip";
 import { EpicsPage } from "@/components/epics/epics-page";
 import { InsightsPage } from "@/components/insights/insights-page";
 import { IssuePeekOverview } from "@/components/issues/peek-overview/root";

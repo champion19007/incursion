@@ -5,7 +5,7 @@
  */
 
 import { redirect } from "react-router";
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 // assets
 // components
 import { EmptyState } from "@/components/common/empty-state";

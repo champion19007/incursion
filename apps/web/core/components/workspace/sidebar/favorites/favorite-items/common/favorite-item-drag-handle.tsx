@@ -7,11 +7,11 @@
 import React from "react";
 import { observer } from "mobx-react";
 // ui
-import { usePlatformOS } from "@plane/hooks";
-import { Tooltip } from "@plane/propel/tooltip";
-import { DragHandle } from "@plane/ui";
+import { usePlatformOS } from "@incursion/hooks";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { DragHandle } from "@incursion/ui";
 // helper
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 
 type Props = {
   sort_order: number | null;

@@ -2,8 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 /* oxlint-disable no-await-in-loop -- operations must be committed in order */
-// Goals, key results and ideas (Phase 4): Django's rules from app/views/planning.py and
-// goal_metric.py, one test per rule.
+// Goals, key results and ideas, one test per rule.
 
 import { describe, expect, it } from "vitest";
 import type { TTestUser } from "./helpers";

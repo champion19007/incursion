@@ -6,8 +6,8 @@
 
 import { useRef, useState } from "react";
 import { observer } from "mobx-react";
-import type { EditorRefApi } from "@plane/editor";
-import type { TIssueComment, TCommentsOperations } from "@plane/types";
+import type { EditorRefApi } from "@incursion/editor";
+import type { TIssueComment, TCommentsOperations } from "@incursion/types";
 // local imports
 import { CommentQuickActions } from "../quick-actions";
 import { CommentBlock } from "../comment-block";

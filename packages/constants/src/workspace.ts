@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import type { TStaticViewTypes, IWorkspaceSearchResults } from "@plane/types";
-import { EUserWorkspaceRoles } from "@plane/types";
+import type { TStaticViewTypes, IWorkspaceSearchResults } from "@incursion/types";
+import { EUserWorkspaceRoles } from "@incursion/types";
 
 export const RESTRICTED_URLS: string[] = [
   "404",
@@ -196,7 +196,7 @@ export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS: Record<string, IWorkspa
   },
 };
 
-// Analytics is hidden from the sidebar (docs: lean plan, phase 1); its page still opens by address.
+// Analytics is hidden from the sidebar; its page still opens by address.
 // Epics and Status live under each project's Agile planning; their workspace pages still open by address.
 export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS: IWorkspaceSidebarNavigationItem[] = [
   WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["views"],

@@ -7,9 +7,9 @@
 import { Fragment, useMemo, useState } from "react";
 import { observer } from "mobx-react";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import type { E_SORT_ORDER, TActivityFilters, EActivityFilterType } from "@plane/constants";
-import { BASE_ACTIVITY_FILTER_TYPES, filterActivityOnSelectedFilters } from "@plane/constants";
-import type { TCommentsOperations, TIssueComment } from "@plane/types";
+import type { E_SORT_ORDER, TActivityFilters, EActivityFilterType } from "@incursion/constants";
+import { BASE_ACTIVITY_FILTER_TYPES, filterActivityOnSelectedFilters } from "@incursion/constants";
+import type { TCommentsOperations, TIssueComment } from "@incursion/types";
 import { CommentCard } from "@/components/comments/card/root";
 import { CommentCreate } from "@/components/comments/comment-create";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";

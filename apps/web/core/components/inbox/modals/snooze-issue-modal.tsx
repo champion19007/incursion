@@ -6,10 +6,10 @@
 
 import { useState } from "react";
 // ui
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { Calendar } from "@plane/propel/calendar";
-import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { Calendar } from "@incursion/propel/calendar";
+import { EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
 
 export type InboxIssueSnoozeModalProps = {
   isOpen: boolean;
@@ -21,7 +21,7 @@ export type InboxIssueSnoozeModalProps = {
 export function InboxIssueSnoozeModal(props: InboxIssueSnoozeModalProps) {
   const { isOpen, handleClose, value, onConfirm } = props;
   // states
-  const [date, setDate] = useState(value || new Date());
+  const [date, setDate] = useState(() => value || new Date());
   //hooks
   const { t } = useTranslation();
 
@@ -39,13 +39,14 @@ export function InboxIssueSnoozeModal(props: InboxIssueSnoozeModalProps) {
           captionLayout="dropdown"
           selected={date ? new Date(date) : undefined}
           defaultMonth={date ? new Date(date) : undefined}
-          onSelect={(date: Date | undefined) => {
-            if (!date) return;
-            setDate(date);
+          onSelect={(day: Date | undefined) => {
+            if (!day) return;
+            setDate(day);
           }}
           mode="single"
           disabled={[
             {
+              // oxlint-disable-next-line react/purity -- today's date, read again on every draw
               before: new Date(),
             },
           ]}

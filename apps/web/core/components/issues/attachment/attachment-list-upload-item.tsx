@@ -6,11 +6,11 @@
 
 import { observer } from "mobx-react";
 // ui
-import { usePlatformOS } from "@plane/hooks";
-import { Tooltip } from "@plane/propel/tooltip";
-import { CircularProgressIndicator } from "@plane/ui";
+import { usePlatformOS } from "@incursion/hooks";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { CircularProgressIndicator } from "@incursion/ui";
 // components
-import { getFileExtension } from "@plane/utils";
+import { getFileExtension } from "@incursion/utils";
 import { getFileIcon } from "@/components/icons";
 // types
 import type { TAttachmentUploadStatus } from "@/store/issue/issue-details/attachment.store";

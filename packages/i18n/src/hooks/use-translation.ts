@@ -21,7 +21,7 @@ export type TTranslationStore = {
 // this wrapper, React unmounts the subtree with "Objects are not valid as a React
 // child". Strings pass through; numbers/booleans are stringified; objects/null/
 // undefined fall back to the key itself plus a dev-mode warning. Can be removed
-// once t() gains key-level type safety (Phase 2 of the i18n roadmap).
+// once t() gains key-level type safety.
 function coerceToString(key: string, value: unknown): string {
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean") return String(value);

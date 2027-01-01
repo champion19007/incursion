@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TSearchEntities } from "@plane/types";
+import type { TSearchEntities } from "@incursion/types";
 
 export type TMentionSuggestion = {
   entity_identifier: string;

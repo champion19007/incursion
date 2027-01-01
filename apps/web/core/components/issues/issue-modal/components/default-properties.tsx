@@ -9,9 +9,9 @@ import { observer } from "mobx-react";
 import type { Control } from "react-hook-form";
 import { Controller } from "react-hook-form";
 import { Briefcase } from "lucide-react";
-import { ETabIndices, EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
+import { ETabIndices, EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
 import {
   CycleIcon,
   DueDatePropertyIcon,
@@ -23,12 +23,12 @@ import {
   PriorityPropertyIcon,
   StartDatePropertyIcon,
   StatePropertyIcon,
-} from "@plane/propel/icons";
+} from "@incursion/propel/icons";
 // types
-import type { ISearchIssueResponse, TIssue } from "@plane/types";
+import type { ISearchIssueResponse, TIssue } from "@incursion/types";
 // ui
-import { CustomMenu } from "@plane/ui";
-import { getDate, renderFormattedPayloadDate, getTabIndex } from "@plane/utils";
+import { CustomMenu } from "@incursion/ui";
+import { getDate, renderFormattedPayloadDate, getTabIndex } from "@incursion/utils";
 // components
 import { FieldColumn, FieldTile, FieldTileGroup } from "@/components/common/field-tile";
 import { CycleDropdown } from "@/components/dropdowns/cycle";

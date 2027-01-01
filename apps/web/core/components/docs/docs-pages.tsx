@@ -23,10 +23,10 @@ import {
   Star,
   Users,
 } from "lucide-react";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { TPage } from "@plane/types";
-import { Avatar, CustomMenu } from "@plane/ui";
-import { calculateTimeAgo, cn, copyUrlToClipboard, getFileURL } from "@plane/utils";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { TPage } from "@incursion/types";
+import { Avatar, CustomMenu } from "@incursion/ui";
+import { calculateTimeAgo, cn, copyUrlToClipboard, getFileURL } from "@incursion/utils";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
@@ -110,13 +110,14 @@ const PageMenu = observer(function PageMenu({ slug, doc }: { slug: string; doc: 
   );
 });
 
+/** A list of docs. A phone has room for the name, the time and the menu only. */
 function Table({ heads, children }: { heads: string[]; children: ReactNode }) {
   return (
-    <table className="w-full table-fixed text-left text-13">
+    <table className="w-full table-fixed text-left text-13 max-md:[&_:is(th,td):not(:first-child,:nth-last-child(-n+2))]:hidden">
       <thead className="text-12 text-tertiary">
         <tr className="border-b border-subtle">
           {heads.map((head, index) => (
-            <th key={head} className={cn("py-2 font-medium", { "w-[40%]": index === 0 })}>
+            <th key={head} className={cn("py-2 font-medium", { "w-[60%] md:w-[40%]": index === 0 })}>
               {head}
             </th>
           ))}
@@ -404,7 +405,7 @@ export const DocsLibrary = observer(function DocsLibrary({ workspaceSlug }: { wo
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2 pb-2">
+        <div className="flex flex-wrap items-center gap-2 pb-2 whitespace-nowrap">
           <label className="flex h-7 items-center gap-1.5 rounded-md border border-subtle px-2 text-13">
             <Search className="size-3.5 text-tertiary" />
             <input

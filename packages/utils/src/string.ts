@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { Content, JSONContent } from "@plane/types";
+import type { Content, JSONContent } from "@incursion/types";
 
 /**
  * Parses HTML with the browser's own parser. DOMParser documents are inert: scripts never run and

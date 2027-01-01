@@ -5,8 +5,8 @@
  */
 
 import React from "react";
-import type { ISvgIcons } from "@plane/propel/icons";
-import { DropdownIcon } from "@plane/propel/icons";
+import type { ISvgIcons } from "@incursion/propel/icons";
+import { DropdownIcon } from "@incursion/propel/icons";
 import { cn } from "../utils";
 
 type Props = {

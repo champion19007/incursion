@@ -8,12 +8,12 @@ import type { MouseEvent } from "react";
 import { useRef } from "react";
 import { observer } from "mobx-react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { usePlatformOS } from "@plane/hooks";
-import { CheckIcon } from "@plane/propel/icons";
-import type { TCycleGroups } from "@plane/types";
-import { CircularProgressIndicator } from "@plane/ui";
+import { usePlatformOS } from "@incursion/hooks";
+import { CheckIcon } from "@incursion/propel/icons";
+import type { TCycleGroups } from "@incursion/types";
+import { CircularProgressIndicator } from "@incursion/ui";
 // components
-import { generateQueryParams, calculateCycleProgress } from "@plane/utils";
+import { generateQueryParams, calculateCycleProgress } from "@incursion/utils";
 import { ListItem } from "@/components/core/list";
 // hooks
 import { useCycle } from "@/hooks/store/use-cycle";

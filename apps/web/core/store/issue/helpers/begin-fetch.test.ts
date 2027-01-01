@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { beginIssueFetch } from "./begin-fetch";
-import type { TLoader } from "@plane/types";
+import type { TLoader } from "@incursion/types";
 import type { TFetchTarget } from "./begin-fetch";
 
 const fakeStore = () => {

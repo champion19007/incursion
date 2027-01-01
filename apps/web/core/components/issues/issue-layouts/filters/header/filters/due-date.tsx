@@ -7,7 +7,7 @@
 import React, { useState } from "react";
 import { observer } from "mobx-react";
 // constants
-import { DATE_AFTER_FILTER_OPTIONS } from "@plane/constants";
+import { DATE_AFTER_FILTER_OPTIONS } from "@incursion/constants";
 // components
 import { DateFilterModal } from "@/components/core/filters/date-filter-modal";
 import { FilterHeader, FilterOption } from "@/components/issues/issue-layouts/filters";
@@ -32,7 +32,7 @@ export const FilterDueDate = observer(function FilterDueDate(props: Props) {
 
   const isCustomDateSelected = () => {
     const isCustomFateApplied = appliedFilters?.filter((f) => f.includes("-")) || [];
-    return isCustomFateApplied.length > 0 ? true : false;
+    return isCustomFateApplied.length > 0;
   };
   const handleCustomDate = () => {
     if (isCustomDateSelected()) {
@@ -63,7 +63,7 @@ export const FilterDueDate = observer(function FilterDueDate(props: Props) {
               {filteredOptions.map((option) => (
                 <FilterOption
                   key={option.value}
-                  isChecked={appliedFilters?.includes(option.value) ? true : false}
+                  isChecked={!!appliedFilters?.includes(option.value)}
                   onClick={() => handleUpdate(option.value)}
                   title={option.name}
                   multiple

@@ -22,7 +22,7 @@
 //   receiver can hear of a change late, after newer ones, or twice when its answer was lost. The
 //   settings show the last failure until a delivery arrives.
 
-import type { TSqlLike } from "@plane/edge-sync";
+import type { TSqlLike } from "@incursion/edge-sync";
 import { RS256, signingKeys, type TKeyEnv } from "../keys";
 import { base64url } from "../auth/tokens";
 import { seal, unseal } from "../seal";

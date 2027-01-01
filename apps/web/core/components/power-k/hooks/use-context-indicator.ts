@@ -5,7 +5,7 @@
  */
 
 import { useParams } from "next/navigation";
-import { getPageName } from "@plane/utils";
+import { getPageName } from "@incursion/utils";
 // hooks
 import { EPageStoreType, usePageStore } from "@/hooks/store";
 import { useCycle } from "@/hooks/store/use-cycle";

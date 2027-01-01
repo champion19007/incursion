@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// Password hashes use Django's text format, "pbkdf2_sha256$<iterations>$<salt>$<base64 hash>",
-// so hashes exported from the existing Postgres database (phase 7) keep working.
+// Password hashes are kept as text, "pbkdf2_sha256$<iterations>$<salt>$<base64 hash>",
+// so the algorithm and its cost travel with each hash.
 // Hashing runs inside the AuthDO, never in the request-routing Worker.
 
 const encoder = new TextEncoder();
@@ -77,7 +77,7 @@ export type TVerifyResult = "valid" | "invalid" | "unsupported";
 /**
  * "unsupported" means the stored hash cannot be checked here (another algorithm, an absurd
  * iteration count, or one the runtime refuses). The caller then asks the user to sign in with a
- * magic link and set a new password. Django's default (1,000,000 iterations) is supported.
+ * magic link and set a new password. Up to 1,000,000 iterations is supported.
  */
 export const verifyPassword = async (password: string, stored: string | null): Promise<TVerifyResult> => {
   if (!stored) return "invalid";

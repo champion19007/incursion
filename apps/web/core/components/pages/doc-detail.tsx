@@ -10,16 +10,16 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import useSWR from "swr";
 import { Folder, Library } from "lucide-react";
-import { getButtonStyling } from "@plane/propel/button";
-import { PageIcon } from "@plane/propel/icons";
+import { getButtonStyling } from "@incursion/propel/button";
+import { PageIcon } from "@incursion/propel/icons";
 import type {
   ICustomSearchSelectOption,
   TSearchEntityRequestPayload,
   TWebhookConnectionQueryParams,
-} from "@plane/types";
-import { EFileAssetType } from "@plane/types";
-import { BreadcrumbNavigationSearchDropdown, Breadcrumbs, Header } from "@plane/ui";
-import { cn, getPageName } from "@plane/utils";
+} from "@incursion/types";
+import { EFileAssetType } from "@incursion/types";
+import { BreadcrumbNavigationSearchDropdown, Breadcrumbs, Header } from "@incursion/ui";
+import { cn, getPageName } from "@incursion/utils";
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
 import { LogoSpinner } from "@/components/common/logo-spinner";
 import { PageAccessIcon } from "@/components/common/page-access-icon";

@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
-import { INCURSION_LETTERS } from "@plane/propel/icons";
+import { INCURSION_LETTERS } from "@incursion/propel/icons";
 // oxlint-disable-next-line import/no-unassigned-import -- the intro styles
 import "./startup-intro.css";
 

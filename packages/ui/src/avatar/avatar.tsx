@@ -6,7 +6,7 @@
 
 // ui
 import type { ReactNode } from "react";
-import { Tooltip } from "@plane/propel/tooltip";
+import { Tooltip } from "@incursion/propel/tooltip";
 // helpers
 import { cn } from "../utils";
 import type { TAvatarSize } from "./helper";
@@ -34,7 +34,7 @@ type Props = {
    * @default true
    */
   showTooltip?: boolean;
-  /** A hover card in place of the plain name, drawn as Shortcut's dark card. */
+  /** A hover card in place of the plain name, drawn as a dark card. */
   tooltipContent?: ReactNode;
   /**
    * The size of the avatars

@@ -8,8 +8,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { draggable } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { observer } from "mobx-react";
-// plane helpers
-import { useOutsideClickDetector } from "@plane/hooks";
+// package helpers
+import { useOutsideClickDetector } from "@incursion/hooks";
 // components
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import type { TRenderQuickActions } from "../list/list-view-types";
@@ -57,6 +57,7 @@ export const CalendarIssueBlockRoot = observer(function CalendarIssueBlockRoot(p
         },
       })
     );
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the element can appear on a later draw, which must run this again
   }, [issueRef?.current, issue, canDrag]);
 
   useOutsideClickDetector(issueRef, () => {

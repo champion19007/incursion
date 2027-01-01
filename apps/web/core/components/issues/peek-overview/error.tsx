@@ -5,8 +5,8 @@
  */
 
 import { MoveRight } from "lucide-react";
-import { usePlatformOS } from "@plane/hooks";
-import { Tooltip } from "@plane/propel/tooltip";
+import { usePlatformOS } from "@incursion/hooks";
+import { Tooltip } from "@incursion/propel/tooltip";
 // components
 import { EmptyState } from "@/components/common/empty-state";
 

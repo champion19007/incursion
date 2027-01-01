@@ -5,8 +5,8 @@
  */
 
 import { useCallback } from "react";
-import type { TFileHandler } from "@plane/editor";
-import { getEditorAssetDownloadSrc, getEditorAssetSrc } from "@plane/utils";
+import type { TFileHandler } from "@incursion/editor";
+import { getEditorAssetDownloadSrc, getEditorAssetSrc } from "@incursion/utils";
 // hooks
 import { useEditorAsset } from "@/hooks/store/use-editor-asset";
 import { useFileSize } from "@/hooks/use-file-size";

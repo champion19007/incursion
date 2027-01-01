@@ -6,24 +6,24 @@
 
 import { observer } from "mobx-react";
 
-// plane types
-import { CloseIcon } from "@plane/propel/icons";
-import type { TInboxIssueFilterMemberKeys } from "@plane/types";
-// plane ui
-import { Avatar, Tag } from "@plane/ui";
+// package types
+import { CloseIcon } from "@incursion/propel/icons";
+import type { TInboxIssueFilterMemberKeys } from "@incursion/types";
+// package ui
+import { Avatar, Tag } from "@incursion/ui";
 // helpers
-import { getFileURL } from "@plane/utils";
+import { getFileURL } from "@incursion/utils";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 import { useProjectInbox } from "@/hooks/store/use-project-inbox";
 
-type InboxIssueAppliedFiltersMember = {
+type TInboxIssueAppliedFiltersMember = {
   filterKey: TInboxIssueFilterMemberKeys;
   label: string;
 };
 
 export const InboxIssueAppliedFiltersMember = observer(function InboxIssueAppliedFiltersMember(
-  props: InboxIssueAppliedFiltersMember
+  props: TInboxIssueAppliedFiltersMember
 ) {
   const { filterKey, label } = props;
   // hooks
@@ -56,22 +56,26 @@ export const InboxIssueAppliedFiltersMember = observer(function InboxIssueApplie
               />
             </div>
             <div className="truncate text-11">{optionDetail?.display_name}</div>
-            <div
+            <button
+              type="button"
+              aria-label="Remove"
               className="relative flex h-3 w-3 flex-shrink-0 cursor-pointer items-center justify-center overflow-hidden text-tertiary transition-all hover:text-secondary"
               onClick={() => handleInboxIssueFilters(filterKey, handleFilterValue(value))}
             >
-              <CloseIcon className={`h-3 w-3`} />
-            </div>
+              <CloseIcon className="h-3 w-3" />
+            </button>
           </div>
         );
       })}
 
-      <div
+      <button
+        type="button"
+        aria-label="Clear this filter"
         className="relative flex h-3 w-3 flex-shrink-0 cursor-pointer items-center justify-center overflow-hidden text-tertiary transition-all hover:text-secondary"
         onClick={clearFilter}
       >
-        <CloseIcon className={`h-3 w-3`} />
-      </div>
+        <CloseIcon className="h-3 w-3" />
+      </button>
     </Tag>
   );
 });

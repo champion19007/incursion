@@ -15,7 +15,7 @@ import { EdgeHttpError } from "./session";
 
 const MEMBER = 15;
 
-/** Shortcut's story types, from the agile kind: issues are bugs, tasks are chores, the rest features. */
+/** The work item's type, from the agile kind: issues are bugs, tasks are chores, the rest features. */
 const typeOf = (kind: unknown, parentId: unknown) => {
   if (kind === "issue") return "bug";
   if (kind === "task" || (kind == null && parentId)) return "chore";

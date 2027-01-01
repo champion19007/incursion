@@ -6,9 +6,9 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { copyTextToClipboard } from "@plane/utils";
+import { Button } from "@incursion/propel/button";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { copyTextToClipboard } from "@incursion/utils";
 import { askFirst } from "@/components/common/confirm";
 import { SettingsControlItem } from "@/components/settings/control-item";
 

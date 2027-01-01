@@ -4,11 +4,10 @@
  * See the LICENSE file for details.
  */
 
-// Edge sign-in and sign-up. The Django flow posts an HTML form and the server redirects; edge
-// takes JSON and sets the session cookie, so the page navigates itself. Errors go back to the
-// sign-in page as the error codes it already understands.
+// Sign-in and sign-up. The server takes JSON and sets the session cookie, so the page navigates
+// itself. Errors go back to the sign-in page as the error codes it already understands.
 
-import { EAuthErrorCodes } from "@plane/constants";
+import { EAuthErrorCodes } from "@incursion/constants";
 
 const ERROR_CODES: Record<string, EAuthErrorCodes> = {
   invalid_credentials: EAuthErrorCodes.AUTHENTICATION_FAILED_SIGN_IN,

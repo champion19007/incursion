@@ -7,7 +7,7 @@
 import type { Extensions } from "@tiptap/core";
 import type { MutableRefObject } from "react";
 import { forwardRef, useMemo } from "react";
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 // components
 import { PageRenderer } from "@/components/editors";
 // constants

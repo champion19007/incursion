@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { iso } from "./mappers";
 import { notFound, one, route, rows, type TEdgeContext, write } from "./router";
 import { bodyOf, scope, type TScope } from "./scope";

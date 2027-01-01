@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { ChevronDownIcon, ChevronUpIcon } from "@plane/propel/icons";
+import { ChevronDownIcon, ChevronUpIcon } from "@incursion/propel/icons";
 
 type Props = {
   title: string;

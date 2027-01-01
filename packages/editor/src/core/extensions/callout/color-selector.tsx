@@ -5,9 +5,9 @@
  */
 
 import { Ban } from "lucide-react";
-import { ChevronDownIcon } from "@plane/propel/icons";
-// plane utils
-import { cn } from "@plane/utils";
+import { ChevronDownIcon } from "@incursion/propel/icons";
+// package utils
+import { cn } from "@incursion/utils";
 // constants
 import { COLORS_LIST } from "@/constants/common";
 
@@ -59,6 +59,7 @@ export function CalloutBlockColorSelector(props: Props) {
                 <button
                   key={color.key}
                   type="button"
+                  aria-label={color.label}
                   className="size-6 flex-shrink-0 rounded-sm border-[0.5px] border-strong-1 transition-opacity hover:opacity-60"
                   style={{
                     backgroundColor: color.backgroundColor,

@@ -8,7 +8,7 @@
 // Model: `s_*` tables hold server-confirmed rows; the plain tables (what the UI reads) are the
 // confirmed rows with the pending edits applied on top. When the server's state changes while edits
 // are pending, the view is rebuilt from the confirmed rows plus the pending edits. Simple and always
-// consistent; see docs/edge-rewrite.md for when to optimise it.
+// consistent; see docs/architecture.md for when to optimise it.
 
 import { applyCommitted, TABLE, TABLES_CHILDREN_FIRST, type TSqlLike } from "./apply";
 import { CLIENT_SCHEMA_VERSION, ensureClientSchema } from "./client-schema";

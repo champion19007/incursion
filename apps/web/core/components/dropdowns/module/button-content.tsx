@@ -4,10 +4,10 @@
  * See the LICENSE file for details.
  */
 
-import { usePlatformOS } from "@plane/hooks";
-import { CloseIcon, ModuleIcon, ChevronDownIcon } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
-import { cn } from "@plane/utils";
+import { usePlatformOS } from "@incursion/hooks";
+import { CloseIcon, ModuleIcon, ChevronDownIcon } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { cn } from "@incursion/utils";
 // hooks
 import { useModule } from "@/hooks/store/use-module";
 

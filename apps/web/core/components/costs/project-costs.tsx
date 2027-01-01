@@ -6,10 +6,10 @@ import { format } from "date-fns";
 import { observer } from "mobx-react";
 import { Plus } from "lucide-react";
 import useSWR from "swr";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { AlertModalCore } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { AlertModalCore } from "@incursion/ui";
 import {
   AgileDialog,
   AgileHeading,

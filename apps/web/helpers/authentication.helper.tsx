@@ -6,7 +6,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { SUPPORT_EMAIL } from "@plane/constants";
+import { SUPPORT_EMAIL } from "@incursion/constants";
 
 export enum EPageTypes {
   PUBLIC = "PUBLIC",

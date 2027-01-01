@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
+import { EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
 
 type TFeedback = {
   id: string;
@@ -26,6 +26,7 @@ export function FeedbackInboxModal(props: Props) {
 
   useEffect(() => {
     if (!isOpen) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- clears the last result each time the dialog opens
     setFeedback(null);
     fetch("/api/admin/feedback", { credentials: "same-origin" })
       .then(async (response) => (response.ok ? ((await response.json()) as { feedback: TFeedback[] }).feedback : []))

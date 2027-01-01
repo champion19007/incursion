@@ -1,11 +1,11 @@
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { draggable, dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { attachClosestEdge, extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
 import { Ban, ChevronDown, ChevronRight } from "lucide-react";
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
 import type { AgileConfiguration, AgileItem } from "@/services/agile.service";
 import { EmptyState, StateLabel } from "./primitives";

@@ -7,16 +7,16 @@
 import React from "react";
 import { observer } from "mobx-react";
 
-import { useTranslation } from "@plane/i18n";
-import { PlusIcon } from "@plane/propel/icons";
-import type { TIssueServiceType } from "@plane/types";
-import { CustomMenu } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { PlusIcon } from "@incursion/propel/icons";
+import type { TIssueServiceType } from "@incursion/types";
+import { CustomMenu } from "@incursion/ui";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 // components
 import { ISSUE_RELATION_OPTIONS } from "@/components/relations";
 // types
-import type { TIssueRelationTypes } from "@plane/types";
+import type { TIssueRelationTypes } from "@incursion/types";
 
 type Props = {
   issueId: string;

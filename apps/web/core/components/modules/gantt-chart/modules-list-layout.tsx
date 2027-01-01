@@ -6,9 +6,9 @@
 
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-// PLane
-import { GANTT_TIMELINE_TYPE } from "@plane/types";
-import type { IBlockUpdateData, IBlockUpdateDependencyData, IModule } from "@plane/types";
+// package imports
+import { GANTT_TIMELINE_TYPE } from "@incursion/types";
+import type { IBlockUpdateData, IBlockUpdateDependencyData, IModule } from "@incursion/types";
 // components
 import { GanttChartRoot, ModuleGanttSidebar } from "@/components/gantt-chart";
 import { TimeLineTypeContext } from "@/components/gantt-chart/contexts";
@@ -61,8 +61,10 @@ export const ModulesListGanttChartView = observer(function ModulesListGanttChart
         title="Modules"
         loaderTitle="Modules"
         blockIds={filteredModuleIds}
+        // oxlint-disable-next-line react/no-unstable-nested-components -- a render function, not a component
         sidebarToRender={(props) => <ModuleGanttSidebar {...props} />}
         blockUpdateHandler={(block, payload) => handleModuleUpdate(block, payload)}
+        // oxlint-disable-next-line react/no-unstable-nested-components -- a render function, not a component
         blockToRender={(data: IModule) => <ModuleGanttBlock moduleId={data.id} />}
         enableBlockLeftResize={isAllowed}
         enableBlockRightResize={isAllowed}

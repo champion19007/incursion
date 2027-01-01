@@ -4,9 +4,9 @@
  * See the LICENSE file for details.
  */
 
-// Search on the edge backend (phase 3): FTS5 over the browser's copy (search-index.ts).
+// Search on the edge backend: FTS5 over the browser's copy (search-index.ts).
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import type { ILocalCopy } from "./local-copy";
 import { route, rows } from "./router";
 import { scope } from "./scope";
@@ -132,8 +132,8 @@ route("GET", "/api/workspaces/:slug/search", async (request, context, { slug }) 
 });
 
 /**
- * Work items to pick from (parent, sub-item, cycle or module pickers), with Django's exclusions
- * (search/issue.py). An empty search lists recent work items.
+ * Work items to pick from (parent, sub-item, cycle or module pickers), leaving out what
+ * cannot be picked. An empty search lists recent work items.
  */
 route(
   "GET",
@@ -168,8 +168,7 @@ route(
 
     const issueId = p.issue_id;
     const issue = issueId ? (await byId(s.copy, "work_items", [issueId])).get(issueId) : undefined;
-    // Relating: not the item itself, nor anything already related to it either way (Django's
-    // filter_issues_excluding_related_issues).
+    // Relating: not the item itself, nor anything already related to it either way.
     const related =
       p.issue_relation === "true" && issue
         ? new Set(
@@ -223,7 +222,7 @@ route(
   }
 );
 
-// The editor's @mention suggestions (Django's entity-search with query_type=user_mention): people
+// The editor's @mention suggestions: people
 // in the project when the editor names one, else everyone in the workspace.
 route("GET", "/api/workspaces/:slug/entity-search", async (request, context, { slug }) => {
   const s = await scope(context, slug!);

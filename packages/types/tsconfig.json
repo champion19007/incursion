@@ -1,5 +1,5 @@
 {
-  "extends": "@plane/typescript-config/node-library.json",
+  "extends": "@incursion/typescript-config/node-library.json",
   "compilerOptions": { "types": ["node", "react"] },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist"]

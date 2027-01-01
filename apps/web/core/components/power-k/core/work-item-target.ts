@@ -6,13 +6,13 @@
 
 import { observable, runInAction } from "mobx";
 import { useParams } from "next/navigation";
-import { EIssueServiceType } from "@plane/types";
+import { EIssueServiceType } from "@incursion/types";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 
 /**
  * The work item that keyboard actions (S state, P priority, A assignee, I assign to me, L labels...)
- * apply to when it is not open on its own page: the row or card last pointed at in a list or board,
- * as in Linear. Kept after the pointer leaves, so moving into the picker an action opens keeps it.
+ * apply to when it is not open on its own page: the row or card last pointed at in a list or board.
+ * Kept after the pointer leaves, so moving into the picker an action opens keeps it.
  */
 const pointed = observable.box<string | null>(null);
 
@@ -35,7 +35,7 @@ export const useTargetWorkItemId = (): string | null => {
   return peekIssue?.issueId ?? pointedWorkItem();
 };
 
-// J/K, Enter, X (as in Linear)
+// J/K, Enter, X
 
 const ROW_ID = /^issue-[0-9a-f-]{36}$/;
 

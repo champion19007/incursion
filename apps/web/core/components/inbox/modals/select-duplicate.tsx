@@ -9,11 +9,11 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { Combobox } from "@headlessui/react";
-import { useTranslation } from "@plane/i18n";
-import { SearchIcon } from "@plane/propel/icons";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { ISearchIssueResponse } from "@plane/types";
-import { Loader, EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { SearchIcon } from "@incursion/propel/icons";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { ISearchIssueResponse } from "@incursion/types";
+import { Loader, EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
 // assets
 // components
 import { SimpleEmptyState } from "@/components/empty-state/simple-empty-state-root";

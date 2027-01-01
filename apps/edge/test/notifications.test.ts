@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- operations must be committed in order */
 
-// In-app notifications (Phase 3): created by the server for the people who follow a work item.
+// In-app notifications: created by the server for the people who follow a work item.
 
 import { describe, expect, it } from "vitest";
 import { connect, type TTestUser } from "./helpers";

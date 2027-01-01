@@ -8,10 +8,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { createPortal } from "react-dom";
 import { observer } from "mobx-react";
 import { ChevronDown, Link2, Lock, UserPlus, Users, X } from "lucide-react";
-import { EPageAccess } from "@plane/constants";
-import { Tooltip } from "@plane/propel/tooltip";
-import { Avatar } from "@plane/ui";
-import { cn, getFileURL } from "@plane/utils";
+import { EPageAccess } from "@incursion/constants";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { Avatar } from "@incursion/ui";
+import { cn, getFileURL } from "@incursion/utils";
 import { SharePageModal } from "@/components/pages/modals/share-page-modal";
 import { useMember } from "@/hooks/store/use-member";
 import { usePageFlag } from "@/hooks/use-page-flag";
@@ -20,7 +20,7 @@ import { useParams } from "next/navigation";
 import type { TPageInstance } from "@/store/pages/base-page";
 
 /**
- * Shortcut-style "Doc Access" dropdown in the document header: shows the owner, lets the owner/admin
+ * "Doc Access" dropdown in the document header: shows the owner, lets the owner/admin
  * toggle between Workspace and Private access, provides a quick Copy link action, and opens
  * individual sharing when Private access is selected.
  */
@@ -139,6 +139,7 @@ export const PageAccessDropdown = observer(function PageAccessDropdown({ page }:
           createPortal(
             <div
               ref={popoverRef}
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the plain tag cannot hold or look like this
               role="dialog"
               aria-label="Doc Access"
               style={{ top: coords.top, right: coords.right }}

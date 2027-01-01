@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import type { ChartYAxisMetric, IState } from "@plane/types";
-import { ChartXAxisProperty } from "@plane/types";
+import type { ChartYAxisMetric, IState } from "@incursion/types";
+import { ChartXAxisProperty } from "@incursion/types";
 
 interface ParamsProps {
   x_axis: ChartXAxisProperty;

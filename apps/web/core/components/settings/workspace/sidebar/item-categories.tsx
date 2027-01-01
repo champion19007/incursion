@@ -9,10 +9,10 @@ import { observer } from "mobx-react";
 import { usePathname } from "next/navigation";
 import { useNavigate, useParams } from "react-router";
 import { Bell, KeyRound, ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
-import { EUserPermissionsLevel } from "@plane/constants";
-import { AgentIcon, SearchIcon } from "@plane/propel/icons";
-import { ScrollArea } from "@plane/propel/scrollarea";
-import type { TProfileSettingsTabs } from "@plane/types";
+import { EUserPermissionsLevel } from "@incursion/constants";
+import { AgentIcon, SearchIcon } from "@incursion/propel/icons";
+import { ScrollArea } from "@incursion/propel/scrollarea";
+import type { TProfileSettingsTabs } from "@incursion/types";
 // components
 import { PROJECT_SETTINGS_ICONS } from "@/components/settings/project/sidebar/item-icon";
 import { SettingsSidebarItem } from "@/components/settings/sidebar/item";

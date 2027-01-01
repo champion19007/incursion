@@ -6,8 +6,8 @@
 
 import { observer } from "mobx-react";
 import { Mail, MailOpen } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { useTranslation } from "@incursion/i18n";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
 // store
 import type { INotification } from "@/store/notifications/notification";
 // local imports

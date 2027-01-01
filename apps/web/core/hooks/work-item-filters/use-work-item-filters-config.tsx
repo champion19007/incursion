@@ -6,8 +6,8 @@
 
 import { useCallback, useMemo } from "react";
 import { AtSign, Briefcase } from "lucide-react";
-// plane imports
-import { Logo } from "@plane/propel/emoji-icon-picker";
+// package imports
+import { Logo } from "@incursion/propel/emoji-icon-picker";
 import {
   CalendarLayoutIcon,
   CycleGroupIcon,
@@ -22,7 +22,7 @@ import {
   DueDatePropertyIcon,
   UserCirclePropertyIcon,
   PriorityPropertyIcon,
-} from "@plane/propel/icons";
+} from "@incursion/propel/icons";
 import type {
   ICycle,
   IState,
@@ -33,9 +33,9 @@ import type {
   IProject,
   TWorkItemFilterProperty,
   TSupportedOperators,
-} from "@plane/types";
-import { CORE_OPERATORS } from "@plane/types";
-import { Avatar } from "@plane/ui";
+} from "@incursion/types";
+import { CORE_OPERATORS } from "@incursion/types";
+import { Avatar } from "@incursion/ui";
 import {
   getAssigneeFilterConfig,
   getCreatedAtFilterConfig,
@@ -54,7 +54,7 @@ import {
   getTargetDateFilterConfig,
   getUpdatedAtFilterConfig,
   isLoaderReady,
-} from "@plane/utils";
+} from "@incursion/utils";
 // store hooks
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useLabel } from "@/hooks/store/use-label";

@@ -14,9 +14,9 @@ import {
   ViewsIcon,
   WorkItemsIcon,
   YourWorkIcon,
-} from "@plane/propel/icons";
-import type { ISvgIcons } from "@plane/propel/icons";
-import { cn } from "@plane/utils";
+} from "@incursion/propel/icons";
+import type { ISvgIcons } from "@incursion/propel/icons";
+import { cn } from "@incursion/utils";
 import type { TTool } from "@/lib/project-kinds";
 
 const TOOLS: Record<TTool, { name: string; icon: ComponentType<ISvgIcons> }> = {

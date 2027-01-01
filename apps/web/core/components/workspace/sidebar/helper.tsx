@@ -19,9 +19,9 @@ import {
   ReportsIcon,
   ViewsIcon,
   YourWorkIcon,
-} from "@plane/propel/icons";
+} from "@incursion/propel/icons";
 import { Building2 } from "lucide-react";
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 
 export const getSidebarNavigationItemIcon = (key: string, className: string = "") => {
   switch (key) {

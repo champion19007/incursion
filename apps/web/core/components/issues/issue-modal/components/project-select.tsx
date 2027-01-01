@@ -8,11 +8,11 @@ import React from "react";
 import { observer } from "mobx-react";
 import type { Control } from "react-hook-form";
 import { Controller } from "react-hook-form";
-import { ETabIndices } from "@plane/constants";
+import { ETabIndices } from "@incursion/constants";
 // types
-import { usePlatformOS } from "@plane/hooks";
-import type { TIssue } from "@plane/types";
-import { getTabIndex } from "@plane/utils";
+import { usePlatformOS } from "@incursion/hooks";
+import type { TIssue } from "@incursion/types";
+import { getTabIndex } from "@incursion/utils";
 // components
 import { ProjectDropdown } from "@/components/dropdowns/project/dropdown";
 // hooks

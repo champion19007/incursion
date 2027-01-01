@@ -7,9 +7,9 @@
 /* oxlint-disable react-hooks/exhaustive-deps, react/memo-dependencies -- kept as it was; check the screen when changing what this depends on */
 
 import { useMemo } from "react";
-import { useTranslation } from "@plane/i18n";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { TProjectLink } from "@plane/types";
+import { useTranslation } from "@incursion/i18n";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { TProjectLink } from "@incursion/types";
 import { useHome } from "@/hooks/store/use-home";
 
 export type TLinkOperations = {

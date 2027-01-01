@@ -5,13 +5,13 @@
  */
 
 import { Info } from "lucide-react";
-import { EEstimateSystem, ESTIMATE_SYSTEMS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { TEstimateSystemKeys } from "@plane/types";
+import { EEstimateSystem, ESTIMATE_SYSTEMS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { TEstimateSystemKeys } from "@incursion/types";
 // helpers
 import { isEstimateSystemEnabled } from "./helper";
-import { convertMinutesToHoursMinutesString } from "@plane/utils";
+import { convertMinutesToHoursMinutesString } from "@incursion/utils";
 // components
 import { RadioInput } from "../radio-select";
 

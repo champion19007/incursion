@@ -5,10 +5,10 @@
  */
 
 import { observer } from "mobx-react";
-import { Tooltip } from "@plane/propel/tooltip";
-import { cn } from "@plane/propel/utils";
-import type { IFilterInstance } from "@plane/shared-state";
-import type { TExternalFilter, TFilterProperty, TSupportedOperators } from "@plane/types";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { cn } from "@incursion/propel/utils";
+import type { IFilterInstance } from "@incursion/shared-state";
+import type { TExternalFilter, TFilterProperty, TSupportedOperators } from "@incursion/types";
 // local imports
 import { AddFilterDropdown } from "../add-filters/dropdown";
 import { COMMON_FILTER_ITEM_BORDER_CLASSNAME } from "../shared";

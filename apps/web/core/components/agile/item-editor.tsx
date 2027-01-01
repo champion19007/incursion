@@ -1,7 +1,7 @@
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 import { useState } from "react";
 import useSWR from "swr";
-import { Button } from "@plane/propel/button";
+import { Button } from "@incursion/propel/button";
 import { planningError } from "@/components/planning/styles";
 import { agileService } from "@/services/agile.service";
 import type {

@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import type { TChartData, TModuleCompletionChartDistribution } from "@plane/types";
-import { renderFormattedDateWithoutYear } from "@plane/utils";
+import type { TChartData, TModuleCompletionChartDistribution } from "@incursion/types";
+import { renderFormattedDateWithoutYear } from "@incursion/utils";
 
 /** One point per day. Days to come have no count yet (null), so the current line stops at today. */
 export const burndownPoints = (

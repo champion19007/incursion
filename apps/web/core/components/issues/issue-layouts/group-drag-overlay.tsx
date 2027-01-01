@@ -6,11 +6,11 @@
 
 import { useRef } from "react";
 import { AlertCircle } from "lucide-react";
-import { ISSUE_ORDER_BY_OPTIONS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import type { TIssueOrderByOptions } from "@plane/types";
+import { ISSUE_ORDER_BY_OPTIONS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import type { TIssueOrderByOptions } from "@incursion/types";
 // helpers
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 
 type Props = {
   dragColumnOrientation: "justify-start" | "justify-center" | "justify-end";

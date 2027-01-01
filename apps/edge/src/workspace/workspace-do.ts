@@ -104,7 +104,7 @@ import {
   type TApprovals,
   type TWorkspaceRole,
 } from "./sync/pro-rules";
-import { CLIENT_SCHEMA_VERSION, TABLE, type TOpType } from "@plane/edge-sync";
+import { CLIENT_SCHEMA_VERSION, TABLE, type TOpType } from "@incursion/edge-sync";
 import { leavingRows } from "./sync/activity";
 import {
   formatRestRow,
@@ -1680,7 +1680,7 @@ export class WorkspaceDO extends DurableObject<Env> {
       is_comments_enabled: flag("is_comments_enabled"),
       is_reactions_enabled: flag("is_reactions_enabled"),
       is_votes_enabled: flag("is_votes_enabled"),
-      // Listed on Discover, a contact form on the page, and Taiga's "looking for people".
+      // Listed on Discover, a contact form on the page, and "looking for people".
       is_discoverable: flag("is_discoverable"),
       is_contact_enabled: flag("is_contact_enabled"),
       looking_for_people: flag("looking_for_people"),
@@ -1844,7 +1844,7 @@ export class WorkspaceDO extends DurableObject<Env> {
   }
 
   /**
-   * Cycle rollover (as in Linear): once a cycle has ended, its work that is not completed or
+   * Cycle rollover: once a cycle has ended, its work that is not completed or
    * cancelled moves to the project's next cycle, as system changes every open copy receives.
    * With no next cycle yet, it waits and tries again the next day. Returns how many items moved.
    */
@@ -2294,7 +2294,7 @@ export class WorkspaceDO extends DurableObject<Env> {
   // Insights
 
   /**
-   * Insights (as in Linear, and a little more): weekly created and completed work, cycle and lead
+   * Insights: weekly created and completed work, cycle and lead
    * times (median and 85th percentile, last 90 days), open work by state, priority and assignee,
    * cycle velocity, stale work, cumulative flow and time in state. Projects the person is in;
    * optionally one project. Counts only the work items this person may see.
@@ -3131,7 +3131,7 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   // Agile report snapshots
 
-  /** Records each project's agile totals for the burndown, once a day (Django: a daily task). */
+  /** Records each project's agile totals for the burndown, once a day. */
   dailySnapshots(day = utcDay(new Date())) {
     if (!this.workspace() || readMeta(this.sql, LAST_SNAPSHOT_DAY) === day) return;
     const nowSeconds = Math.floor(Date.now() / 1000);

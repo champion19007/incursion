@@ -10,8 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PROVIDERS } from "../src/agent/providers";
 import { authStub } from "../src/auth/stub";
 import { MAX_RUNS } from "../src/workspace/agent-sessions";
+import { ROLE } from "../src/workspace/permissions";
+import { MAX_AGENT_REQUESTS } from "../src/workspace/sync/automation";
 import { call, callJson, signup, type TTestUser } from "./helpers";
-import { expectCommitted, op, setupProject, uuid } from "./sync-helpers";
+import { expectCommitted, expectRejected, op, setupProject, uuid } from "./sync-helpers";
 
 const KEY = "test-key-for-the-agent-9876";
 const MODEL = PROVIDERS.openai.models[0]!.id;
@@ -298,5 +300,94 @@ describe("the agent on a work item", () => {
     expect((await call(`${skills}/${body.id}`, { method: "DELETE", token: p.admin.token })).status).toBe(204);
     expect(await list(p.member)).toEqual([]);
     expect((await put(p.admin, body.id, skill)).status).toBe(404);
+  });
+
+  const rule = (user: TTestUser, fields: TBody = {}) => {
+    const id = uuid();
+    return p
+      .run(
+        user,
+        op("automation_rule", "create", id, {
+          project_id: p.projectId,
+          name: "Triage",
+          trigger: JSON.stringify({ event: "state_changed" }),
+          actions: JSON.stringify([{ action: "ask_agent", message: "Sort this", model: MODEL, effort: "medium" }]),
+          ...fields,
+        })
+      )
+      .then((result) => (expectCommitted(result), id));
+  };
+  const move = async (group: string) => {
+    const [state] = await p.sql("SELECT id FROM states WHERE project_id = ? AND state_group = ?", p.projectId, group);
+    expectCommitted(await p.run(p.member2, op("work_item", "update", itemId, { state_id: state!.id })));
+  };
+  const lastRun = () =>
+    p.sql("SELECT status, actions_taken FROM automation_runs ORDER BY created_at DESC, rowid DESC LIMIT 1");
+
+  it("takes work from an automation, for the person who made it", async () => {
+    await rule(p.member);
+    const sent = answers(() => calls("c1", "create_comment", COMMENT));
+    // Someone else's change sets it off. The chat is the creator's, and its changes wait for their yes.
+    await move("started");
+    const chat = await settled(p.member, "waiting");
+    expect(chat.events[0]).toEqual({ type: "you", text: "Automation “Triage”: Sort this" });
+    expect((await read(p.member2)).events).toEqual([]);
+    expect(await comments()).toEqual([]);
+    expect((await lastRun())[0]!.status).toBe("success");
+
+    // It does not answer for them: what waits for a yes stays as it is.
+    await move("completed");
+    await vi.waitFor(async () => expect((await lastRun())[0]!.actions_taken).toContain("agent_waiting"), SOON);
+    expect((await read(p.member)).sessions[0].status).toBe("waiting");
+    expect(sent).toHaveLength(1);
+  });
+
+  it("says why an automation could not start it, and does not spend without end", async () => {
+    await rule(p.member);
+    const sent = answers();
+    await authStub(env).deleteAiKey(p.member.id, "openai");
+    await move("started");
+    await vi.waitFor(
+      async () =>
+        expect((await lastRun())[0]).toEqual({
+          status: "failed",
+          actions_taken: '[{"action":"ask_agent","refused":"ai_key_missing"}]',
+        }),
+      SOON
+    );
+    await runInDurableObject(p.stub, (_, state) => {
+      for (let n = 1; n < MAX_AGENT_REQUESTS; n += 1)
+        state.storage.sql.exec(
+          `INSERT INTO agent_requests (rule_id, work_item_id, user_id, message, model, effort, started, created_at)
+           VALUES ('gone', 'gone', ?, 'x', 'x', 'x', 1, unixepoch())`,
+          p.member.id
+        );
+    });
+    await move("completed");
+    expect((await lastRun())[0]!.actions_taken).toContain("too_many_today");
+    expect(sent).toEqual([]);
+  });
+
+  it("lets only its creator change an automation that uses the agent", async () => {
+    const admin = { project_id: p.projectId, user_id: p.admin.id, role: ROLE.ADMIN };
+    expectCommitted(await p.run(p.member, op("project_member", "create", uuid(), admin)));
+    const id = await rule(p.member);
+    const plain = await rule(p.member, { actions: "[]" });
+    const change = (user: TTestUser, ruleId: string, fields: TBody) =>
+      p.run(user, op("automation_rule", "update", ruleId, fields));
+    const hidden = '[{"action":"ask\\u005fagent","message":"Mine"}]';
+    for (const [ruleId, fields] of [
+      [id, { name: "Mine" }],
+      [id, { conditions: "[]" }],
+      [id, { enabled: 1 }],
+      [id, { enabled: 0, actions: "[]" }],
+      [plain, { actions: hidden }],
+    ] as const)
+      // oxlint-disable-next-line no-await-in-loop -- changes of the same rows, in order
+      expectRejected(await change(p.admin, ruleId, fields), 403, "rule_creator_required");
+    expectCommitted(await change(p.admin, plain, { name: "Ours" }));
+    expectCommitted(await change(p.admin, id, { enabled: 0 }));
+    expectCommitted(await change(p.member, id, { enabled: 1 }));
+    expectCommitted(await p.run(p.admin, op("automation_rule", "delete", id, {})));
   });
 });

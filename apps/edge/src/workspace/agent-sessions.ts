@@ -8,9 +8,11 @@
 
 import type { TCall, TEffort, TProviderId } from "../agent/providers";
 import type { TUser } from "../auth/auth-do";
+import { authStub } from "../auth/stub";
 import type { Env } from "../env";
 import { fail, ok, type TResult } from "../sql";
 import { readGuide } from "./agent-guide";
+import { failAgentRun } from "./sync/automation";
 
 /** Runs at the same time in one workspace. They share the object's memory with everything else in it. */
 export const MAX_RUNS = 8;
@@ -55,6 +57,17 @@ type TSession = {
 };
 type TSaid = Pick<TAgentPrompt, "message" | "decisions">;
 
+/** Work an automation handed to the agent (askAgent in sync/automation.ts). */
+type TRequest = {
+  id: number;
+  rule_id: string;
+  work_item_id: string;
+  user_id: string;
+  message: string;
+  model: string;
+  effort: string;
+};
+
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 export class AgentSessions {
@@ -66,7 +79,8 @@ export class AgentSessions {
     private readonly sql: SqlStorage,
     private readonly env: Env,
     /** Tells a person how their run ended. */
-    private readonly notify: (userId: string, itemId: string, status: TAgentStatus) => void
+    private readonly notify: (userId: string, itemId: string, status: TAgentStatus) => void,
+    private readonly canSee: (userId: string, itemId: string) => boolean
   ) {
     // An object that has just started runs nothing, so these stopped when the last one ended.
     const cut = sql
@@ -226,6 +240,7 @@ export class AgentSessions {
       }
     } finally {
       this.running.delete(id);
+      const next = this.startRequests();
       const { rowsWritten } = this.sql.exec(
         "UPDATE agent_sessions SET status = ?, updated_at = ? WHERE id = ?",
         status,
@@ -239,7 +254,60 @@ export class AgentSessions {
         const isNews = !this.seen.has(id) && !this.running.has(id) && this.session(itemId, prompt.user.id)?.id === id;
         if (isNews) this.notify(prompt.user.id, itemId, status);
       }
+      await next;
     }
+  }
+
+  /** Starts what automations asked for, oldest first, while there is room. Ends when those runs have ended. */
+  async startRequests(): Promise<void> {
+    const runs: Promise<void>[] = [];
+    while (this.running.size < MAX_RUNS) {
+      const request = this.sql
+        .exec<TRequest>(
+          `UPDATE agent_requests SET started = 1
+           WHERE id = (SELECT id FROM agent_requests WHERE started = 0 ORDER BY id LIMIT 1) RETURNING *`
+        )
+        .toArray()[0];
+      if (!request) break;
+      // oxlint-disable-next-line no-await-in-loop -- each one that starts takes up room
+      const begun = await this.startRequest(request);
+      if (begun.ok) runs.push(begun.value);
+      else if (begun.code === "agent_busy") {
+        this.sql.exec("UPDATE agent_requests SET started = 0 WHERE id = ?", request.id);
+        break;
+      } else failAgentRun(this.sql, request.rule_id, request.work_item_id, begun.code);
+    }
+    await Promise.all(runs);
+  }
+
+  private async startRequest(request: TRequest): Promise<TResult<Promise<void>>> {
+    const { rule_id, work_item_id: itemId, user_id: userId, effort } = request;
+    const { findModel } = await import("../agent/providers");
+    const found = findModel(request.model);
+    if (!found?.model.efforts.includes(effort as TEffort)) return fail(400, "unknown_model");
+    const account = await authStub(this.env).agentAccount(userId, found.provider);
+    if (!account?.key) return fail(409, "ai_key_missing");
+    // Since the rule ran, it may have been switched off, or the person may have left.
+    const rule = this.sql
+      .exec<{ name: string; slug: string }>(
+        "SELECT r.name, w.slug FROM automation_rules r, workspace w WHERE r.id = ? AND r.enabled = 1",
+        rule_id
+      )
+      .toArray()[0];
+    if (!rule) return fail(409, "rule_off");
+    if (!this.canSee(userId, itemId)) return fail(404, "work_item_not_found");
+    // A message would count as a no to the changes that wait for an answer.
+    if (this.session(itemId, userId)?.status === "waiting") return fail(409, "agent_waiting");
+    return this.begin(itemId, {
+      user: account.user,
+      slug: rule.slug,
+      provider: found.provider,
+      key: account.key,
+      model: found.model.id,
+      effort: effort as TEffort,
+      message: `Automation “${rule.name}”: ${request.message}`,
+      decisions: {},
+    });
   }
 
   /** Stops a run. What it has done so far stays. */

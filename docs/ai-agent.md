@@ -27,8 +27,13 @@ your approval.
 
 - **Hand it over**: choose **Hand it to the agent** beside **AI agent**, under the assignees. It reads the
   work item, tells you where it stands, and proposes what it can do itself.
+- **Automate it**: in a project's automations, choose **Hand it to the AI agent** and write what it should
+  do. It runs as the person who made the automation, on their key, and they get the chat and the approvals.
+  Nobody else can change such an automation, only switch it off or delete it. All automations of one person
+  together start the agent at most 25 times a day. It does not start on a work item where it still waits for
+  an answer; **Recent runs** says why it did not start.
 - **Mention it**: write `@Agent` and what you want in a comment. Only comments written in the app start it,
-  never those from the API, an import or an automation. Others can read the comment, but not the answer.
+  never those from the API, an import or an automation's comment. Others can read the comment, but not the answer.
 
 The agent then has a chat on the work item, one for each person. It works on after you close the page, and
 you are notified when it needs your approval, finishes or stops. Everyone who can see the work item sees

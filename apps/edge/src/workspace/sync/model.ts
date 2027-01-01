@@ -476,6 +476,21 @@ const checkMembers = (sql: TSqlLike, projectId: string, fields: TRow) => {
   }
 };
 
+/** Whether an automation rule's actions hand work to the AI agent. */
+const asksAgent = (actions: unknown): boolean => {
+  try {
+    const list: unknown = JSON.parse(String(actions));
+    return (
+      Array.isArray(list) &&
+      list.some(
+        (action: { action?: unknown; type?: unknown } | null) => (action?.action ?? action?.type) === "ask_agent"
+      )
+    );
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Checks an operation and returns what to commit: first the entity's own rules, then the actor's
  * custom project role, if they have one (agile.ts).
@@ -1291,6 +1306,15 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
       if (!rowOf(sql, "project", projectId)) throw new Rejection(404, "project_not_found");
       const pr = projectRole(sql, actorId, projectId);
       if (pr === null || pr < ROLE.ADMIN) throw new Rejection(403, "project_admin_required");
+      // The agent runs on the credit of the rule's creator. Others may only switch such a rule off, or delete it.
+      if (
+        op.type === "update" &&
+        existing?.created_by !== actorId &&
+        [existing?.actions, fields.actions].some(asksAgent)
+      ) {
+        const isSwitchingOff = Object.keys(fields).every((key) => key === "enabled") && fields.enabled === 0;
+        if (!isSwitchingOff) throw new Rejection(403, "rule_creator_required");
+      }
       if (op.type === "create") {
         fields.enabled ??= 1;
         fields.trigger ??= "{}";

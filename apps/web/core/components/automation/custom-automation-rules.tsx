@@ -36,7 +36,7 @@ import { useUser, useUserPermissions } from "@/hooks/store/user";
 import { automationService, type TAutomationRule, type TAutomationRun } from "@/services/automation.service";
 import { AutomationBuilder } from "./automation-builder";
 import { LOOP_CATEGORIES, LOOP_TEMPLATES, type TLoopDraft, type TLoopTemplate } from "./loop-templates";
-import { describeRule, describeTrigger, eventOf } from "./rule-text";
+import { agentRefusal, asksAgent, describeRule, describeTrigger, eventOf } from "./rule-text";
 
 const CATEGORY_ICON: Record<TLoopTemplate["category"], { icon: LucideIcon; tile: string }> = {
   Bugs: { icon: Bug, tile: "bg-danger-subtle text-danger-primary" },
@@ -219,6 +219,8 @@ export const CustomAutomationRules = observer(function CustomAutomationRules(pro
                         <Trash2 className="size-4" />
                       </button>
                       <ToggleSwitch
+                        // It spends the AI credit of the person who made it, so only they can turn it on.
+                        disabled={!rule.enabled && rule.created_by !== me && asksAgent(rule)}
                         value={rule.enabled}
                         onChange={() => void toggle(rule)}
                         label={rule.name}
@@ -297,13 +299,17 @@ export const CustomAutomationRules = observer(function CustomAutomationRules(pro
         <SettingsSection title="Recent runs" description="What your automations did lately.">
           {runs.slice(0, 15).map((run) => {
             const { icon: Icon, color, text } = RUN_ICON[run.status];
+            const why = agentRefusal(run.actions_taken);
             return (
               <div key={run.id} className="flex items-center gap-3 px-4 py-2.5 text-12" title={run.actions_taken}>
                 <Icon className={cn("size-4 shrink-0", color)} aria-hidden />
                 <span className="min-w-0 flex-1 truncate font-medium text-primary">
                   {rules.find((r) => r.id === run.rule_id)?.name ?? "Deleted automation"}
                 </span>
-                <span className="text-secondary">{text}</span>
+                <span className="text-secondary">
+                  {text}
+                  {why && `: ${why}`}
+                </span>
                 <span className="w-28 shrink-0 text-right text-tertiary">{timeAgo(run)}</span>
               </div>
             );

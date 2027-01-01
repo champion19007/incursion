@@ -169,6 +169,7 @@ export const toWorkItem = (
   project_id: String(row.project_id),
   parent_id: row.parent_id === null || row.parent_id === undefined ? null : String(row.parent_id),
   cycle_id: row.cycle_id === null || row.cycle_id === undefined ? null : String(row.cycle_id),
+  section_id: row.section_id ? String(row.section_id) : null,
   module_ids: ids(row.module_ids),
   type_id: null,
   created_at: iso(row.created_at),
@@ -461,6 +462,7 @@ export const WORK_ITEM_FIELDS = {
   target_date: "target_date",
   sort_order: "sort_order",
   cycle_id: "cycle_id",
+  section_id: "section_id",
   module_ids: "module_ids",
   estimate_point: "estimate_point",
 };

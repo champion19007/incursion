@@ -85,6 +85,15 @@ describe("work-item list query", () => {
     expect(new Set(names(grouped.None?.results))).toEqual(new Set(["i2", "i3"]));
   });
 
+  it("groups by section, with None for the rest", () => {
+    const some = [item("i1", { section_id: "s1" }), item("i2", {})];
+    const grouped = queryWorkItems(some, { group_by: "section_id" }).results as Record<string, { results: unknown }>;
+    expect(Object.fromEntries(Object.entries(grouped).map(([key, group]) => [key, names(group.results)]))).toEqual({
+      s1: ["i1"],
+      None: ["i2"],
+    });
+  });
+
   it("sub-groups within groups", () => {
     const response = queryWorkItems(items, { group_by: "state__group", sub_group_by: "priority" });
     const grouped = response.results as Record<

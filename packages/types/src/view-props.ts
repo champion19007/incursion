@@ -21,6 +21,7 @@ export type TIssueGroupByOptions =
   | "assignees"
   | "cycle"
   | "module"
+  | "section"
   | "target_date"
   | "team_project"
   | null;
@@ -72,6 +73,7 @@ export type TIssueParams =
   | "labels"
   | "cycle"
   | "module"
+  | "section"
   | "start_date"
   | "target_date"
   | "project"

@@ -27,7 +27,7 @@ const MESSAGES = {
   },
   fields: {
     version: "Reload the configuration before saving.",
-    lanes: "Swimlanes need different identifiers like ops and names; keep existing identifiers.",
+    lanes: "Two swimlanes have the same name. Give each one its own name.",
     estimation_roles: "Estimation roles need different identifiers and names; keep existing identifiers.",
     custom_fields: "Keep existing identifiers, types and options to preserve data.",
     wip_limits: "Choose configured swimlanes and states in this project, with limits of 1 to 10000.",

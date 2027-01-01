@@ -57,7 +57,7 @@ export const ProjectSettingsSectionList = observer(function ProjectSettingsSecti
       />
       <SettingsHeading
         title="Sections"
-        description="Group work items into sections like Backlog, Planned, or In Review."
+        description="Group work items your own way, such as Design, Build and Launch. Set a work item's section on its page, then group the list or board by section under Display."
         control={
           isEditable && (
             <Button variant="primary" size="lg" onClick={newSection}>
@@ -87,7 +87,7 @@ export const ProjectSettingsSectionList = observer(function ProjectSettingsSecti
             <EmptyStateDetailed
               assetKey="work-item"
               title="No sections yet"
-              description="Sections group a project's work items, for example Backlog, Planned and In review."
+              description="Add one, and work items get a Section field."
               rootClassName={`${SETTINGS_CARD} py-10`}
             />
           ) : (

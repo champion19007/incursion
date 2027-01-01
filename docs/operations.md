@@ -230,7 +230,8 @@ sign-in, add `"code":"<code from the app>"` to the login call; each code works o
    - `node apps/edge/smoke/web-ui.mjs https://incursion-edge-preview.<subdomain>.workers.dev`
      (needs Playwright). It must print `all passed`. Each run signs up two accounts, and sign-up
      allows 10 an hour per address.
-6. `pnpm --filter=edge deploy:production`, then run step 5 against the production URL.
+6. `pnpm --filter=edge deploy:production`, then open the production URL signed out and check that
+   the new build loads. Never run the smoke tests against production: they sign up accounts.
 
 Schema migrations need no step: each Durable Object upgrades itself the first time it wakes on
 the new code.

@@ -94,6 +94,7 @@ export type GroupByColumnTypes =
   | "project"
   | "cycle"
   | "module"
+  | "section"
   | "state"
   | "state_detail.group"
   | "priority"

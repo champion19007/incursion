@@ -10,7 +10,7 @@ import { extractInstruction } from "@atlaskit/pragmatic-drag-and-drop-hitbox/tre
 import { clone, isNil, pull, uniq, concat } from "lodash-es";
 import scrollIntoView from "smooth-scroll-into-view-if-needed";
 import type { FC } from "react";
-import { CalendarDays, LayersIcon, Paperclip } from "lucide-react";
+import { CalendarDays, LayersIcon, Paperclip, Rows3 } from "lucide-react";
 import { EIconSize, ISSUE_PRIORITIES, STATE_GROUPS } from "@incursion/constants";
 import { Logo } from "@incursion/propel/emoji-icon-picker";
 import type { ISvgIcons } from "@incursion/propel/icons";
@@ -144,6 +144,7 @@ export const getGroupByColumns = ({
     project: getProjectColumns,
     cycle: getCycleColumns,
     module: getModuleColumns,
+    section: getSectionColumns,
     state: getStateColumns,
     "state_detail.group": getStateGroupColumns,
     priority: getPriorityColumns,
@@ -234,6 +235,16 @@ const getModuleColumns = (): IGroupByColumn[] | undefined => {
     payload: {},
   });
   return modules;
+};
+
+const getSectionColumns = (): IGroupByColumn[] | undefined => {
+  const icon = <Rows3 className="h-3.5 w-3.5" />;
+  const sections = store.section.projectSections;
+  if (!sections) return;
+  return [
+    ...sections.map(({ id, name }) => ({ id, name, icon, payload: { section_id: id } })),
+    { id: "None", name: "None", icon, payload: {} },
+  ];
 };
 
 const getStateColumns = ({ projectId }: TGetColumns): IGroupByColumn[] | undefined => {

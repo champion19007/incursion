@@ -76,6 +76,8 @@ export function SectionItem(props: Props) {
               </CustomMenu>
               <div className="py-0.5">
                 <button
+                  type="button"
+                  aria-label={`Delete ${section.name}`}
                   className="flex size-5 items-center justify-center rounded-sm hover:bg-layer-1"
                   onClick={() => handleSectionDelete(section)}
                 >

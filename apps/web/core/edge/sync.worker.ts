@@ -10,7 +10,7 @@
 // over the workspace WebSocket. Only one tab can hold the OPFS pool; other tabs keep their
 // copy in memory and load it from a snapshot.
 import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
-import { fromSqliteWasm, SyncClient, type TOo1Database, type TSnapshot } from "@incursion/edge-sync";
+import { fromSqliteWasm, SyncClient, type TOo1Database, type TSnapshot, type TSqlLike } from "@incursion/edge-sync";
 import { LocalCopy } from "./local-copy";
 
 type TRequest = { id: number; slug: string; method: string; args: unknown[] };
@@ -44,8 +44,40 @@ const ensurePool = () => {
 // Start at once: the page creates this worker before it knows which workspace to open.
 ensurePool().catch(() => undefined);
 
+type TMoveToMemory = (error: unknown) => TSqlLike | undefined;
+
+/** The disk is full or blocked: carry on with the same data in memory, so edits still reach the server. */
+const memoryCopy = (lib: TSqlite, db: InstanceType<TPool["OpfsSAHPoolDb"]>): TMoveToMemory => {
+  const { SQLITE_IOERR, SQLITE_FULL, SQLITE_CANTOPEN, SQLITE_READONLY } = lib.capi;
+  let moved = false;
+  return (error) => {
+    const code = error instanceof lib.SQLite3Error ? (error.resultCode ?? 0) & 0xff : 0;
+    if (moved || !new Set<number>([SQLITE_IOERR, SQLITE_FULL, SQLITE_CANTOPEN, SQLITE_READONLY]).has(code))
+      return undefined;
+    const bytes = lib.capi.sqlite3_js_db_export(db);
+    const memory = new lib.oo1.DB(":memory:");
+    const data = lib.wasm.allocFromTypedArray(bytes);
+    memory.checkRc(
+      lib.capi.sqlite3_deserialize(
+        memory,
+        "main",
+        data,
+        bytes.byteLength,
+        bytes.byteLength,
+        lib.capi.SQLITE_DESERIALIZE_FREEONCLOSE | lib.capi.SQLITE_DESERIALIZE_RESIZEABLE
+      )
+    );
+    moved = true;
+    console.warn("edge copy: cannot write to this browser's storage, continuing in memory", error);
+    return fromSqliteWasm(memory as unknown as TOo1Database);
+  };
+};
+
 /** Connects to the stored copy, or to one in memory when the browser cannot store it. */
-const openClient = async (file: string, connect: (db: TOo1Database) => SyncClient): Promise<SyncClient> => {
+const openClient = async (
+  file: string,
+  connect: (db: TOo1Database, onWriteFailed?: TMoveToMemory) => SyncClient
+): Promise<SyncClient> => {
   const { sqlite3: lib, pool: opfs } = await ensurePool();
   if (opfs) {
     let db: InstanceType<TPool["OpfsSAHPoolDb"]> | undefined;
@@ -54,7 +86,7 @@ const openClient = async (file: string, connect: (db: TOo1Database) => SyncClien
       // and one for its journal, which every write needs.
       await opfs.reserveMinimumCapacity(Number(opfs.getFileCount()) + 2);
       db = new opfs.OpfsSAHPoolDb(file);
-      return connect(db as unknown as TOo1Database);
+      return connect(db as unknown as TOo1Database, memoryCopy(lib, db));
     } catch (error) {
       db?.close();
       console.warn("edge copy: cannot store this workspace, keeping it in memory", error);
@@ -79,11 +111,12 @@ const openNow = async (slug: string, userId: string) => {
   active = undefined;
   const copy = new LocalCopy();
   const wsUrl = `${scope.location.origin.replace(/^http/, "ws")}/api/workspaces/${encodeURIComponent(slug)}/ws`;
-  const connect = (db: TOo1Database) =>
+  const connect = (db: TOo1Database, onWriteFailed?: TMoveToMemory) =>
     new SyncClient({
       sql: fromSqliteWasm(db),
       userId,
       clientId,
+      onWriteFailed,
       openSocket: () => new WebSocket(wsUrl),
       fetchSnapshot: async () => {
         const response = await fetch(`/api/workspaces/${encodeURIComponent(slug)}/snapshot`, {

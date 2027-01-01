@@ -147,8 +147,7 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
 
   // Someone else saved this description: put their text into the open editor, around anything typed
   // here and not saved yet. The save already waiting then stores both.
-  // ponytail: two saves within the same moment (or one made offline) still go to the last one; the
-  // other stays in the version history. The server would have to compare versions to close that.
+  // A save made offline, or at the same moment as another, is joined to the other text by the server.
   useEffect(() => {
     if (savedDescription === lastSavedContent.current) return;
     const merged = currentEditorRef.current?.mergeRemoteContent(lastSavedContent.current, savedDescription);

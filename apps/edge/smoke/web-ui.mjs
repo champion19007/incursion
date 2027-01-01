@@ -186,6 +186,76 @@ await check("everything is still there after a reload", async () => {
   await alice.page.getByText("Book the venue").first().waitFor({ timeout: 15_000 });
 });
 
+await check("a description alice edits while bob edits it offline keeps both texts", async () => {
+  const open = async ({ page }) => {
+    await openLive(page, projectUrl);
+    await page.getByText("Book the venue").first().click();
+    await page.locator(".ProseMirror").first().click({ timeout: 15_000 });
+  };
+  await open(alice);
+  await open(bob);
+  await bob.page.context().setOffline(true);
+  await bob.page.keyboard.type("Bob wrote this offline");
+  await alice.page.keyboard.type("Alice wrote this online");
+  // Both save by themselves, 1.5 seconds after the last key.
+  await alice.page.waitForTimeout(4_000);
+  await bob.page.context().setOffline(false);
+  await Promise.all(
+    [alice, bob].flatMap(({ page }) =>
+      ["Bob wrote this offline", "Alice wrote this online"].map((text) =>
+        page.locator(".ProseMirror").first().getByText(text).first().waitFor({ timeout: 40_000 })
+      )
+    )
+  );
+});
+
+await check("a work item goes into a section, and a deleted section leaves bob's screen", async () => {
+  const a = alice.page;
+  const b = bob.page;
+  const projectId = projectUrl.split("/projects/")[1].split("/")[0];
+  const sections = `${base}/${slug}/settings/projects/${projectId}/sections`;
+  await a.goto(sections);
+  await a.getByRole("button", { name: "Add section" }).click();
+  await a.getByPlaceholder("Section name").fill("Build phase");
+  await a.getByPlaceholder("Section name").press("Enter");
+  await a.getByRole("heading", { name: "Build phase" }).waitFor({ timeout: 10_000 });
+  await a.goto(projectUrl);
+  await a.getByText("Book the venue").first().click();
+  await a.getByRole("button", { name: "No section" }).click();
+  await a.getByRole("option", { name: "Build phase" }).click();
+  await a.getByRole("button", { name: "Build phase" }).waitFor({ timeout: 10_000 });
+
+  await openLive(b, projectUrl);
+  await b.getByRole("button", { name: "Display" }).click();
+  await b.getByRole("button", { name: "Section", exact: true }).first().click();
+  await b.keyboard.press("Escape");
+  await b.getByText("Build phase").first().waitFor({ timeout: 10_000 });
+
+  await a.goto(sections);
+  await a.getByRole("heading", { name: "Build phase" }).hover();
+  await a.getByRole("button", { name: "Delete Build phase" }).click();
+  await a.getByRole("button", { name: "Delete", exact: true }).click();
+  await b.getByText("Build phase").first().waitFor({ state: "detached", timeout: 10_000 });
+  await b.getByText("Book the venue").first().waitFor({ timeout: 10_000 });
+});
+
+await check("a state alice deletes leaves bob's screen", async () => {
+  const projectId = projectUrl.split("/projects/")[1].split("/")[0];
+  const states = `${base}/${slug}/settings/projects/${projectId}/states`;
+  const a = alice.page;
+  const onBobs = bob.page.getByText("On hold", { exact: true }).first();
+  await openLive(bob.page, states);
+  await openLive(a, states);
+  await a.getByRole("button", { name: "Add a state to started" }).click();
+  await a.getByPlaceholder("Name", { exact: true }).fill("On hold");
+  await a.getByRole("button", { name: "Create", exact: true }).click();
+  await onBobs.waitFor({ timeout: 10_000 });
+  await a.getByText("On hold", { exact: true }).first().hover();
+  await a.getByRole("button", { name: "Delete On hold" }).click();
+  await a.getByRole("button", { name: "Delete", exact: true }).click();
+  await onBobs.waitFor({ state: "detached", timeout: 10_000 });
+});
+
 await check("alice's new goal shows live for bob; bob's idea becomes a work item in that goal", async () => {
   const planning = `${projectUrl.split("/issues")[0]}/planning`;
   await openLive(bob.page, planning);
@@ -306,6 +376,18 @@ await check("alice gives bob a view-only role", async () => {
     .getByText(/1 member/)
     .first()
     .waitFor({ timeout: 10_000 });
+});
+
+await check("two swimlanes cannot share a name", async () => {
+  const a = alice.page;
+  const add = async (name) => {
+    await a.getByPlaceholder("For example, Frontend").fill(name);
+    await a.getByPlaceholder("For example, Frontend").press("Enter");
+  };
+  await add("Design");
+  await add("design");
+  await a.getByRole("button", { name: "Save changes" }).click();
+  await a.getByText("Two swimlanes have the same name.").first().waitFor({ timeout: 10_000 });
 });
 
 await check("bob's next work item is refused by his role", async () => {

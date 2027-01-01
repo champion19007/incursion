@@ -23,6 +23,7 @@ import {
   FilterOrderBy,
   FilterSubGroupBy,
 } from "@/components/issues/issue-layouts/filters";
+import { useSection } from "@/hooks/store/use-section";
 
 type Props = {
   displayFilters: IIssueDisplayFilterOptions | undefined;
@@ -53,7 +54,9 @@ export const DisplayFiltersSelection = observer(function DisplayFiltersSelection
   const isDisplayFilterEnabled = (displayFilter: keyof IIssueDisplayFilterOptions) =>
     Object.keys(layoutDisplayFiltersOptions?.display_filters ?? {}).includes(displayFilter);
 
-  const computedIgnoreGroupedFilters: Partial<TIssueGroupByOptions>[] = [];
+  const { projectSections } = useSection();
+  // Nothing to group by until the project has a section.
+  const computedIgnoreGroupedFilters: Partial<TIssueGroupByOptions>[] = projectSections?.length ? [] : ["section"];
   if (cycleViewDisabled) {
     ignoreGroupedFilters.push("cycle");
   }

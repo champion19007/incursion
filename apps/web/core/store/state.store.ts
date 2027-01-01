@@ -12,6 +12,7 @@ import type { IIntakeState, IState } from "@incursion/types";
 // helpers
 import { sortStates } from "@incursion/utils";
 import { ProjectStateService } from "@/services/project/project-state.service";
+import { forgetMissing } from "@/store/forget-missing";
 import type { RootStore } from "@/store/root.store";
 
 export interface IStateStore {
@@ -221,6 +222,7 @@ export class StateStore implements IStateStore {
   fetchProjectStates = async (workspaceSlug: string, projectId: string) => {
     const statesResponse = await this.stateService.getStates(workspaceSlug, projectId);
     runInAction(() => {
+      forgetMissing(this.stateMap, statesResponse, (state) => state.project_id === projectId);
       statesResponse.forEach((state) => {
         set(this.stateMap, [state.id], state);
       });

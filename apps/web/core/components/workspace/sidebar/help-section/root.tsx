@@ -9,6 +9,7 @@ import { observer } from "mobx-react";
 import {
   Activity,
   Compass,
+  Download,
   GraduationCap,
   Inbox,
   LifeBuoy,
@@ -33,6 +34,7 @@ import { restartTours } from "@/components/tutorials/progress";
 import { startPractice, startTour } from "@/components/tutorials/tutorial-host";
 import { usePowerK } from "@/hooks/store/use-power-k";
 import { useUser } from "@/hooks/store/user";
+import { howToInstall } from "@/lib/install-app";
 import { UserService } from "@/services/user.service";
 
 const userService = new UserService();
@@ -50,6 +52,7 @@ export const HelpMenuRoot = observer(function HelpMenuRoot({ className, placemen
   const [isInboxOpen, setIsInboxOpen] = useState(false);
   const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const install = howToInstall();
   // Instance admins also read what everyone sent.
   const { data: adminStatus } = useSWR("CURRENT_USER_INSTANCE_ADMIN", () =>
     userService.currentUserInstanceAdminStatus()
@@ -130,6 +133,23 @@ export const HelpMenuRoot = observer(function HelpMenuRoot({ className, placemen
               <span className="text-11">Instance settings</span>
             </div>
           </CustomMenu.MenuItem>
+        )}
+        {typeof install === "function" && (
+          <CustomMenu.MenuItem onClick={install}>
+            <div className="flex items-center gap-x-2 rounded-sm text-11">
+              <Download className="h-3.5 w-3.5 text-secondary" size={14} />
+              <span className="text-11">Install app</span>
+            </div>
+          </CustomMenu.MenuItem>
+        )}
+        {typeof install === "string" && (
+          <div className="flex gap-x-2 px-1 py-1.5 text-11">
+            <Download className="h-3.5 w-3.5 flex-shrink-0 text-secondary" size={14} />
+            <div>
+              <p>Install app</p>
+              <p className="text-tertiary">{install}</p>
+            </div>
+          </div>
         )}
         <CustomMenu.MenuItem onClick={() => window.open("/spaces/discover", "_blank", "noopener,noreferrer")}>
           <div className="flex items-center gap-x-2 rounded-sm text-11">

@@ -10,6 +10,7 @@ import { HydratedRouter } from "react-router/dom";
 
 import { MaintenanceView } from "@/components/instance/maintenance-view";
 import { isEdgeBackend, openEarly } from "@/edge";
+import { watchInstallOffer } from "@/lib/install-app";
 import polyfills from "@/lib/polyfills";
 import { isStaleAssetErrorMessage, recoverFromStaleAsset } from "@/lib/stale-asset-error";
 import { startOpenMotion } from "@/lib/open-motion";
@@ -17,6 +18,8 @@ import { canOpenAfterReload } from "@/lib/preload-pages";
 import { hasSignedInBefore } from "@/lib/signed-in-before";
 
 void polyfills;
+
+watchInstallOffer();
 
 if (isEdgeBackend && hasSignedInBefore()) void openEarly();
 

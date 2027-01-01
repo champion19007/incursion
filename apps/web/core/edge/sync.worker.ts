@@ -86,6 +86,9 @@ const openClient = async (
       // and one for its journal, which every write needs.
       await opfs.reserveMinimumCapacity(Number(opfs.getFileCount()) + 2);
       db = new opfs.OpfsSAHPoolDb(file);
+      // Only a new file takes it. Each page is one write to the disk, and the first copy of a workspace
+      // with thousands of work items spent most of its time on them.
+      db.exec("PRAGMA page_size = 32768");
       return connect(db as unknown as TOo1Database, memoryCopy(lib, db));
     } catch (error) {
       db?.close();

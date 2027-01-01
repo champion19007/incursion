@@ -85,11 +85,11 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
 const quietly = (promise: Promise<unknown> | undefined) => void promise?.catch(() => undefined);
 
 /** Screens that load with SWR rather than a MobX store, by the first part of their SWR key. */
-const SWR_SCREENS = {
+export const SWR_SCREENS = {
   checklist: ["work-item-checklist"],
   docs: ["workspace-docs"],
-  goals: ["project-goals", "project-ideas", "goal-metrics", "idea-goal-options", "planning-work-items"],
-  costs: ["project-cost-report", "project-expenses"],
+  goals: ["project-goals", "project-ideas", "goal-metrics", "all-project-goals", "planning-work-items"],
+  costs: ["project-budget", "project-expenses"],
   portfolio: ["portfolio-projects", "portfolio-workload"],
   agile: [
     "agile-config",

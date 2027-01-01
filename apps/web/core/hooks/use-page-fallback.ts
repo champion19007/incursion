@@ -26,7 +26,8 @@ export const usePageFallback = (args: TArgs) => {
   const { editorRef, fetchPageDescription, collaborationState, updatePageDescription, page } = args;
   const hasShownFallbackToast = useRef(false);
 
-  const [isFetchingFallbackBinary, setIsFetchingFallbackBinary] = useState(false);
+  // The page whose content was loaded over plain requests
+  const [loadedPageId, setLoadedPageId] = useState<string | undefined>();
 
   // Derive connection failure from collaboration state
   const hasConnectionFailed = collaborationState?.stage.kind === "disconnected";
@@ -59,8 +60,6 @@ export const usePageFallback = (args: TArgs) => {
     }
 
     try {
-      setIsFetchingFallbackBinary(true);
-
       const latestEncodedDescription = await fetchPageDescription();
       let latestDecodedDescription: Uint8Array;
       if (latestEncodedDescription && latestEncodedDescription.byteLength > 0) {
@@ -74,6 +73,7 @@ export const usePageFallback = (args: TArgs) => {
       }
 
       editor.setProviderDocument(latestDecodedDescription);
+      setLoadedPageId(page.id);
       const { binary, html, json } = editor.getDocument();
       if (!binary || !json) return;
       const encodedBinary = convertBinaryDataToBase64String(binary);
@@ -85,8 +85,6 @@ export const usePageFallback = (args: TArgs) => {
       });
     } catch (error: any) {
       console.error(error);
-    } finally {
-      setIsFetchingFallbackBinary(false);
     }
   }, [
     editorRef,
@@ -94,13 +92,14 @@ export const usePageFallback = (args: TArgs) => {
     hasConnectionFailed,
     updatePageDescription,
     page.description_html,
+    page.id,
     page.isContentEditable,
     page.name,
   ]);
 
   useEffect(() => {
     if (hasConnectionFailed) {
-      // oxlint-disable-next-line react/set-state-in-effect -- saves to the server; the state is its loading flag
+      // oxlint-disable-next-line react/set-state-in-effect -- saves to the server; the state says the doc has loaded
       handleUpdateDescription();
     } else {
       // Reset toast flag when connection is restored
@@ -110,5 +109,5 @@ export const usePageFallback = (args: TArgs) => {
 
   useAutoSave(handleUpdateDescription);
 
-  return { isFetchingFallbackBinary };
+  return { hasLoadedFallback: loadedPageId !== undefined && loadedPageId === page.id };
 };

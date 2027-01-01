@@ -65,7 +65,7 @@ type Props = {
   workspaceSlug: string;
   storeType: EPageStoreType;
   customRealtimeEventHandlers?: TCustomEventHandlers;
-  isFetchingFallbackBinary?: boolean;
+  hasLoadedFallback?: boolean;
   onCollaborationStateChange?: (state: CollaborationState) => void;
 };
 
@@ -82,7 +82,7 @@ export const PageEditorBody = observer(function PageEditorBody(props: Props) {
     webhookConnectionParams,
     projectId,
     workspaceSlug,
-    isFetchingFallbackBinary,
+    hasLoadedFallback,
     onCollaborationStateChange,
   } = props;
   // refs
@@ -275,7 +275,7 @@ export const PageEditorBody = observer(function PageEditorBody(props: Props) {
             serverHandler={serverHandler}
             user={userConfig}
             onAssetChange={updateAssetsList}
-            isFetchingFallbackBinary={isFetchingFallbackBinary}
+            hasLoadedFallback={hasLoadedFallback}
           />
         </div>
       </div>

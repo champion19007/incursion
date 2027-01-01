@@ -6,7 +6,7 @@
 
 /* oxlint-disable react/refs, react/set-state-in-effect -- kept as it was; check the screen when changing what this depends on */
 
-import { HocuspocusProvider } from "@hocuspocus/provider";
+import { HocuspocusProvider, WebSocketStatus } from "@hocuspocus/provider";
 // react
 import { useCallback, useEffect, useRef, useState } from "react";
 // indexeddb
@@ -33,7 +33,8 @@ type UseYjsSetupArgs = {
   };
 };
 
-const DEFAULT_MAX_RETRIES = 3;
+/** Failed tries before the doc says its connection is lost. It keeps trying after that. */
+const TRIES_BEFORE_LOST = 3;
 
 /** Connects a doc to the server and keeps a copy in this browser for working offline. */
 export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseYjsSetupArgs) => {
@@ -43,6 +44,9 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
   // Cache readiness state
   const [hasCachedContent, setHasCachedContent] = useState(false);
   const [isCacheReady, setIsCacheReady] = useState(false);
+
+  // The doc the server has sent in full at least once
+  const [syncedDocId, setSyncedDocId] = useState<string | null>(null);
 
   // Provider and Y.Doc in state (nullable until effect runs)
   const [yjsSession, setYjsSession] = useState<{ provider: HocuspocusProvider; ydoc: Y.Doc } | null>(null);
@@ -87,6 +91,8 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
       onStatus: ({ status: providerStatus }) => {
         if (isDisposedRef.current) return;
         if (providerStatus === "connecting") {
+          // A later try keeps saying "lost" until one works
+          if (stageRef.current.kind === "disconnected") return;
           // Derive whether this is initial connect or reconnection from retry count
           const isReconnecting = retryCountRef.current > 0;
           setStage(isReconnecting ? { kind: "reconnecting", attempt: retryCountRef.current } : { kind: "connecting" });
@@ -102,6 +108,7 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
       onSynced: () => {
         if (isDisposedRef.current) return;
         retryCountRef.current = 0;
+        setSyncedDocId(docId);
         // Document sync complete
         const newStage = { kind: "synced" as const };
         stageRef.current = newStage;
@@ -171,20 +178,17 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
           pauseProvider();
         }
       } else {
-        // Transient connection loss: attempt reconnection
+        // The connection dropped: the provider tries again by itself, waiting up to 30 seconds between tries
         retryCountRef.current++;
 
-        if (retryCountRef.current >= DEFAULT_MAX_RETRIES) {
-          // Exceeded max retry attempts
+        if (retryCountRef.current >= TRIES_BEFORE_LOST) {
           const error: CollaborationError = {
             type: "max-retries",
-            message: `Failed to connect after ${DEFAULT_MAX_RETRIES} attempts`,
+            message: `Failed to connect after ${TRIES_BEFORE_LOST} attempts`,
           };
           const newStage = { kind: "disconnected" as const, error };
           stageRef.current = newStage;
           setStage(newStage);
-
-          pauseProvider();
         } else {
           // Still have retries left, move to reconnecting
           const newStage = { kind: "reconnecting" as const, attempt: retryCountRef.current };
@@ -197,6 +201,15 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
     provider.on("close", handleClose);
 
     setYjsSession({ provider, ydoc: provider.document });
+
+    // Connects again now. An open socket is closed instead: connect() does nothing while the provider
+    // thinks it is connected, and the provider opens a new one when it closes.
+    const reconnect = () => {
+      const wsProvider = provider.configuration.websocketProvider;
+      wsProvider.shouldConnect = true;
+      if (wsProvider.status === WebSocketStatus.Connected) wsProvider.webSocket?.close();
+      else wsProvider.connect();
+    };
 
     // Handle page visibility changes (sleep/wake, tab switching)
     const handleVisibilityChange = (event?: Event) => {
@@ -222,9 +235,6 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
         if (isStale || stageRef.current.kind === "disconnected") {
           lastReconnectTimeRef.current = now;
 
-          // Re-enable connection on tab focus (even if manually disconnected before sleep)
-          wsProvider.shouldConnect = true;
-
           // Reset retry count for fresh reconnection attempt
           retryCountRef.current = 0;
 
@@ -233,22 +243,14 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
           stageRef.current = newStage;
           setStage(newStage);
 
-          wsProvider.disconnect();
-          wsProvider.connect();
+          reconnect();
         }
       }
     };
 
-    // Handle online/offline events
+    // The network came back
     const handleOnline = () => {
-      if (isDisposedRef.current) return;
-
-      const wsProvider = provider.configuration.websocketProvider;
-      if (wsProvider) {
-        wsProvider.shouldConnect = true;
-        wsProvider.disconnect();
-        wsProvider.connect();
-      }
+      if (!isDisposedRef.current) reconnect();
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -349,7 +351,9 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
   // Derived values for convenience
   const isServerSynced = stage.kind === "synced";
   const isServerDisconnected = stage.kind === "disconnected";
-  const isDocReady = isServerSynced || isServerDisconnected || (isCacheReady && hasCachedContent);
+  // True from the first full sync on, so a doc known to be empty stays open when the connection drops
+  const hasSynced = syncedDocId === docId;
+  const isDocReady = hasSynced || isServerDisconnected || (isCacheReady && hasCachedContent);
 
   const signalForcedClose = useCallback((value: boolean) => {
     forcedCloseSignalRef.current = value;
@@ -367,6 +371,7 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
       stage,
       hasCachedContent,
       isCacheReady,
+      hasSynced,
       isServerSynced,
       isServerDisconnected,
       isDocReady,

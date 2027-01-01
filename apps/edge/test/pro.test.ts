@@ -3,13 +3,17 @@
 
 // Incursion Pro (src/pro.ts): plan gates, access rules, and proving a domain by DNS.
 
+import { runDurableObjectAlarm } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { authStub } from "../src/auth/stub";
-import { call, callJson, createWorkspace, signup } from "./helpers";
+import { authStub, workspaceStub } from "../src/auth/stub";
+import { addMember, call, callJson, createWorkspace, signup } from "./helpers";
 import { expectCommitted, expectRejected, op, setupProject } from "./sync-helpers";
 
-const service = env.PRO as unknown as { end(workspaceId: string): Promise<void> };
+const service = env.PRO as unknown as {
+  end(workspaceId: string): Promise<void>;
+  peopleOf(workspaceId: string): Promise<number | undefined>;
+};
 const OFFICE = { "cf-connecting-ip": "203.0.113.7" };
 const HOME = { "cf-connecting-ip": "198.51.100.1" };
 
@@ -34,6 +38,19 @@ describe("Incursion Pro", () => {
       available: true,
       features: [],
     });
+  });
+
+  it("sells the chosen plan for every member and admin, not guests, and keeps the number right each day", async () => {
+    const { owner, workspace, path } = await workspaceOf();
+    const [member, guest] = [await signup("pro-member"), await signup("pro-guest")];
+    await addMember(workspace.slug, owner, member, 15);
+    await addMember(workspace.slug, owner, guest, 5);
+    const buy = (token: string) => callJson(`${path}/plan/billing`, { token, body: { plan: "business" } });
+    expect((await buy(member.token)).status).toBe(403);
+    expect(await buy(owner.token)).toMatchObject({ status: 200, body: { url: "https://pay.test/business/2" } });
+
+    expect(await runDurableObjectAlarm(workspaceStub(env, workspace.id))).toBe(true);
+    expect(await service.peopleOf(workspace.id)).toBe(2);
   });
 
   it("shuts out other addresses, over the API, sockets and MCP, but only from that workspace", async () => {

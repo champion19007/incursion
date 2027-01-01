@@ -11,7 +11,16 @@ import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { WorkspacePageHead } from "@/components/core/page-title";
 import { agileInput } from "@/components/agile/primitives";
-import { attempt, PRO_FEATURES, usePlan, workspaceApi, type TProFeature } from "@/components/pro/plan";
+import {
+  attempt,
+  PLAN_NAMES,
+  planWith,
+  PRO_FEATURES,
+  usePlan,
+  workspaceApi,
+  type TPlanName,
+  type TProFeature,
+} from "@/components/pro/plan";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
 import { SettingsLoading } from "@/components/settings/loading";
@@ -34,6 +43,12 @@ const ABOUT: Record<TProFeature, string> = {
   central_rules: "Copy your access rules to your other workspaces. Settings, Security.",
 };
 
+const ABOUT_PLAN: Record<TPlanName, string> = {
+  pro: "Adds the AI manager.",
+  business: "Everything in Pro with twice the AI, and the features marked Business above.",
+  enterprise: "Everything in Business with four times the AI, and the features marked Enterprise above.",
+};
+
 function PlanPage() {
   const slug = useParams().workspaceSlug?.toString() ?? "";
   const { currentWorkspace } = useWorkspace();
@@ -46,7 +61,8 @@ function PlanPage() {
   if (workspaceUserInfo && !allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.WORKSPACE))
     return <NotAuthorizedView />;
 
-  const isPro = !!plan?.features.length;
+  const billing = plan?.billing;
+  const current = billing?.plan;
   const run = async (change: () => Promise<unknown>) => {
     setBusy(true);
     const done = await attempt(change);
@@ -65,31 +81,29 @@ function PlanPage() {
     if (!saved) return;
     setKey("");
     await reload();
-    setToast({ type: TOAST_TYPE.SUCCESS, title: "Incursion Pro is on" });
+    setToast({ type: TOAST_TYPE.SUCCESS, title: "License key saved" });
   };
-  const openBilling = () =>
-    run(async () => window.location.assign((await workspaceApi<{ url: string }>(slug, "plan/billing", "POST")).url));
+  const openBilling = (chosen: TPlanName) =>
+    run(async () =>
+      window.location.assign((await workspaceApi<{ url: string }>(slug, "plan/billing", "POST", { plan: chosen })).url)
+    );
 
   return (
     <SettingsContentWrapper>
       <WorkspacePageHead title="Plan" />
       <div className="flex w-full flex-col">
-        <SettingsHeading title="Plan" description="What this workspace can use, and how to turn on Incursion Pro." />
+        <SettingsHeading title="Plan" description="What this workspace can use, and how to get more." />
         {!plan && <SettingsLoading className="mt-6" error={error} onRetry={reload} rows={6} />}
         {plan && !plan.available && (
           <p className="mt-6 text-13 text-secondary">
-            This server runs the open source edition. Incursion Pro is not part of it.
+            This server runs the open source edition. Paid plans are not part of it.
           </p>
         )}
         {plan?.available && (
           <>
             <SettingsSection
-              title={isPro ? "Incursion Pro is on" : "Incursion Pro is off"}
-              description={
-                isPro
-                  ? "Everything marked Included works in this workspace now."
-                  : "Turn it on to use everything below."
-              }
+              title={current ? `${PLAN_NAMES[current]} plan` : "Free plan"}
+              description="Everything marked Included works in this workspace now."
             >
               {(Object.keys(PRO_FEATURES) as TProFeature[]).map((feature) => (
                 <SettingsControlItem
@@ -102,25 +116,41 @@ function PlanPage() {
                         <Check className="size-3.5" aria-hidden /> Included
                       </span>
                     ) : (
-                      <span className="text-13 text-tertiary">Not included</span>
+                      <span className="text-13 text-tertiary">In {planWith(plan, feature) ?? "a paid plan"}</span>
                     )
                   }
                 />
               ))}
             </SettingsSection>
-            {plan.billing?.on && (
+            {billing?.on && billing.paying && current && (
               <div className="mt-4">
-                <Button
-                  variant={isPro ? "secondary" : "primary"}
-                  size="lg"
-                  loading={busy}
-                  onClick={() => void openBilling()}
-                >
-                  {plan.billing.paying ? "Manage payment" : "Buy Incursion Pro"}
+                <Button variant="secondary" size="lg" loading={busy} onClick={() => void openBilling(current)}>
+                  Manage payment
                 </Button>
               </div>
             )}
-            {!plan.billing?.paying && (
+            {billing?.on && !billing.paying && (
+              <SettingsSection
+                title="Buy a plan"
+                description="Paid each month for every member and admin. Guests are free. The price is on the next page."
+              >
+                {billing.plans
+                  .filter(({ sold }) => sold)
+                  .map(({ name }) => (
+                    <SettingsControlItem
+                      key={name}
+                      title={PLAN_NAMES[name]}
+                      description={ABOUT_PLAN[name]}
+                      control={
+                        <Button variant="secondary" size="lg" loading={busy} onClick={() => void openBilling(name)}>
+                          Buy {PLAN_NAMES[name]}
+                        </Button>
+                      }
+                    />
+                  ))}
+              </SettingsSection>
+            )}
+            {!billing?.paying && (
               <SettingsSection title="License key">
                 <form
                   className="flex flex-col gap-2 px-4 py-3.5"
@@ -130,7 +160,7 @@ function PlanPage() {
                   }}
                 >
                   <label htmlFor="license-key" className="text-body-sm-medium text-primary">
-                    {isPro ? "Replace the license key" : "Have a license key?"}
+                    {current ? "Replace the license key" : "Have a license key?"}
                   </label>
                   <p className="text-12 text-secondary">
                     A key works only for the workspace ID it was made for:{" "}

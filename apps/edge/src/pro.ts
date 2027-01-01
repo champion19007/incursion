@@ -24,13 +24,21 @@ export type TProFeature =
 
 export type TAccessPolicy = { ip_ranges: string[]; require_two_factor: boolean };
 type TPerson = { ip: string; twoFactor: boolean };
+/** The workspace's plan, and every plan with what it includes and whether it can be bought by card. */
+type TBilling = {
+  on: boolean;
+  paying: boolean;
+  plan: string | null;
+  plans: { name: string; features: readonly string[]; sold: boolean }[];
+};
 
 export type TProService = {
   features(workspaceId: string): Promise<readonly string[]>;
   policy(workspaceId: string): Promise<TResult<TAccessPolicy>>;
   setPolicy(workspaceId: string, policy: TAccessPolicy, actor: TPerson): Promise<TResult<TAccessPolicy>>;
-  billing(workspaceId: string): Promise<{ on: boolean; paying: boolean }>;
-  billingPage(workspaceId: string, plan: string, returnUrl: string): Promise<TResult<string>>;
+  billing(workspaceId: string): Promise<TBilling>;
+  billingPage(workspaceId: string, plan: string, returnUrl: string, people: number): Promise<TResult<string>>;
+  setPeople(workspaceId: string, people: number): Promise<void>;
   billingEvent(body: string, signature: string): Promise<TResult<null>>;
   refusal(workspaceId: string, person: TPerson): Promise<"ip_not_allowed" | "two_factor_setup_required" | null>;
 };

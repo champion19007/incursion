@@ -27,13 +27,17 @@ const proService = `
   const FEATURES = ["sso", "scim", "audit_log", "sla", "ip_limits", "required_two_factor", "approvals", "workspace_roles", "central_rules"];
   const ended = new Set();
   const policies = new Map();
+  const paidFor = new Map();
   const ok = (value) => ({ ok: true, value });
   export class Pro extends WorkerEntrypoint {
     end(id) { ended.add(id); }
     features(id) { return ended.has(id) ? [] : FEATURES; }
     policy(id) { return ok(policies.get(id) ?? { ip_ranges: [], require_two_factor: false }); }
     setPolicy(id, policy) { policies.set(id, policy); return ok(policy); }
-    billing() { return { on: false, paying: false }; }
+    billing() { return { on: false, paying: false, plan: "enterprise", plans: [] }; }
+    billingPage(id, plan, returnUrl, people) { return ok("https://pay.test/" + plan + "/" + people); }
+    setPeople(id, people) { paidFor.set(id, people); }
+    peopleOf(id) { return paidFor.get(id); }
     refusal(id, person) {
       const policy = policies.get(id);
       if (!policy || ended.has(id)) return null;

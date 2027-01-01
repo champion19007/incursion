@@ -56,7 +56,7 @@ export const CustomersPage = observer(function CustomersPage({ workspaceSlug }: 
         <AgileHeading {...heading} />
         {!allowed ? (
           <EmptyState title="Customers are not available to you">
-            They are part of Incursion Pro, for the members of a workspace that has it.
+            They are part of a paid plan, for the members of a workspace that has it.
           </EmptyState>
         ) : error ? (
           <LoadFailed message="Customers could not be loaded." onRetry={() => void mutate()} />
@@ -263,7 +263,7 @@ const License = observer(function License({
   return (
     <div className="flex max-w-xl flex-col gap-3 rounded-lg border border-subtle p-5">
       <div>
-        <h2 className="text-14 font-semibold">Customers are part of Incursion Pro</h2>
+        <h2 className="text-14 font-semibold">Customers are part of a paid plan</h2>
         <p className="text-13 text-secondary">
           {isAdmin
             ? "Paste the license key for this workspace. A key works only for the workspace ID it was made for:"

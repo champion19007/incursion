@@ -61,10 +61,11 @@ route("GET", "/api/workspaces/:slug/plan", async (request, env, params) => {
 
 /** Where an admin buys a plan by card, or manages the one they bought: a page of the payment provider. */
 route("POST", "/api/workspaces/:slug/plan/billing", async (request, env, params) => {
-  const { workspace } = await requireWorkspaceAdmin(request, env, params.slug!);
+  const { workspace, stub } = await requireWorkspaceAdmin(request, env, params.slug!);
   if (!env.PRO) throw new HttpError(404, "not_found");
+  const { plan } = await readJson<{ plan?: unknown }>(request);
   const back = `${new URL(env.APP_ORIGIN).origin}/${workspace.slug}/settings/plan/`;
-  return json({ url: unwrap(await env.PRO.billingPage(workspace.id, "pro", back)) });
+  return json({ url: unwrap(await env.PRO.billingPage(workspace.id, String(plan), back, await stub.paidPeople())) });
 });
 
 /** The payment provider's webhook, handed to the Pro service unread: it checks the signature. */

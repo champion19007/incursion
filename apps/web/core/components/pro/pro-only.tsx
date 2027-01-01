@@ -7,7 +7,7 @@ import { getButtonStyling } from "@incursion/propel/button";
 import { SettingsControlItem } from "@/components/settings/control-item";
 import { SettingsLoading } from "@/components/settings/loading";
 import { SettingsSection } from "@/components/settings/section";
-import { PRO_FEATURES, usePlan, type TProFeature } from "./plan";
+import { planWith, PRO_FEATURES, usePlan, type TProFeature } from "./plan";
 
 /** A Pro setting: itself when the plan includes it, else a line saying how to get it. */
 export function ProOnly({
@@ -27,7 +27,9 @@ export function ProOnly({
       <SettingsControlItem
         title={PRO_FEATURES[feature]}
         description={
-          plan.available ? "Included in Incursion Pro." : "Part of Incursion Pro, which this server does not have."
+          plan.available
+            ? `Included in the ${planWith(plan, feature) ?? "paid"} plan.`
+            : "Part of a paid plan, which this server does not have."
         }
         control={
           plan.available && (

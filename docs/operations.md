@@ -448,8 +448,11 @@ service bindings (`CUSTOMERS` and `PRO`). A self-hosted copy has no such service
 1. Deploy the service (its README) and apply its database migrations.
 2. Add both bindings to the environment in `apps/edge/wrangler.jsonc`, as `preview` has them, and deploy. A
    deploy fails while the service does not exist, so do this second.
-3. A workspace admin opens **Workspace settings > Plan** and pastes a license key, or buys the plan by card
-   when card payments are set up in the service.
+3. A workspace admin opens **Workspace settings > Plan** and pastes a license key, or buys a plan by card
+   when card payments are set up in the service. The page says which plan includes what; the service decides it.
+
+A plan bought by card is paid for each member and admin; guests are free. The daily housekeeping of each workspace
+tells the service how many there are, so someone who joins or leaves changes the next bill within a day.
 
 When a plan ends, nothing is deleted, but **the rules stop applying**: required single sign-on, IP limits and
 required two-factor at once (so an unpaid bill locks nobody out), SLAs, approval steps and workspace roles within a

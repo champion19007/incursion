@@ -53,6 +53,8 @@ export type TSyncClientOptions = {
    * reload to get it. The new code then replaces the local copy (CLIENT_SCHEMA_VERSION).
    */
   onOutdated?: () => void;
+  /** A write failed. Returns the same data on storage that works, or nothing when that would not help. */
+  onWriteFailed?: (error: unknown) => TSqlLike | undefined;
   newId?: () => string;
   now?: () => number;
   /** Reconnect backoff bounds in ms. */
@@ -86,7 +88,7 @@ const changesOneRow = (op: Pick<TOperation, "type" | "entity" | "fields">) =>
   op.type !== "delete" && !(op.entity === "state" && op.fields.is_default);
 
 export class SyncClient {
-  private readonly sql: TSqlLike;
+  private sql: TSqlLike;
   private readonly options: TSyncClientOptions;
   private readonly newId: () => string;
   private readonly now: () => number;
@@ -166,6 +168,7 @@ export class SyncClient {
       entityId,
       fields,
       ts: this.now(),
+      baseSeq: this.lastSeq,
     }));
     this.transaction(() => {
       for (const op of ops) {
@@ -707,6 +710,17 @@ export class SyncClient {
   }
 
   private transaction<T>(fn: () => T): T {
+    try {
+      return this.attemptTransaction(fn);
+    } catch (error) {
+      const other = this.options.onWriteFailed?.(error);
+      if (!other) throw error;
+      this.sql = other;
+      return this.attemptTransaction(fn);
+    }
+  }
+
+  private attemptTransaction<T>(fn: () => T): T {
     this.sql.exec("BEGIN");
     try {
       const result = fn();

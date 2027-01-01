@@ -299,6 +299,8 @@
     "team_project": "Proyek tim",
     "project": "Proyek",
     "cycle": "Siklus",
+    "section": "Bagian",
+    "no_section": "Tanpa bagian",
     "cycles": "Siklus",
     "module": "Modul",
     "modules": "Modul",

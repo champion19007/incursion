@@ -11,6 +11,7 @@ import { computedFn } from "mobx-utils";
 import type { ISection } from "@incursion/types";
 // services
 import { SectionService } from "@/services/section.service";
+import { forgetMissing } from "@/store/forget-missing";
 // store
 import type { CoreRootStore } from "./root.store";
 
@@ -84,6 +85,7 @@ export class SectionStore implements ISectionStore {
   fetchProjectSections = async (workspaceSlug: string, projectId: string) =>
     await this.sectionService.getProjectSections(workspaceSlug, projectId).then((response) => {
       runInAction(() => {
+        forgetMissing(this.sectionMap, response, (section) => section.project_id === projectId);
         response.forEach((section) => {
           set(this.sectionMap, [section.id], section);
         });

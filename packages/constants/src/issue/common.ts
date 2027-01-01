@@ -25,6 +25,7 @@ export enum EIssueGroupByToServerOptions {
   assignees = "assignees__id",
   cycle = "cycle_id",
   module = "issue_module__module_id",
+  section = "section_id",
   target_date = "target_date",
   // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
   project = "project_id",
@@ -71,6 +72,7 @@ export const DRAG_ALLOWED_GROUPS: TIssueGroupByOptions[] = [
   "labels",
   "module",
   "cycle",
+  "section",
 ];
 
 export type TCreateModalStoreTypes =
@@ -95,6 +97,7 @@ export const ISSUE_GROUP_BY_OPTIONS: {
   { key: "project", titleTranslationKey: "common.project" }, // required this on my issues
   { key: "cycle", titleTranslationKey: "common.cycle" }, // required this on my issues
   { key: "module", titleTranslationKey: "common.module" }, // required this on my issues
+  { key: "section", titleTranslationKey: "common.section" },
   { key: "labels", titleTranslationKey: "common.labels" },
   { key: "assignees", titleTranslationKey: "common.assignees" },
   { key: "created_by", titleTranslationKey: "common.created_by" },

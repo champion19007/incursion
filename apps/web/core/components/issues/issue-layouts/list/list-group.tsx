@@ -159,6 +159,8 @@ export const ListGroup = observer(function ListGroup(props: Props) {
         preloadedData = { ...preloadedData, state_id: value };
       } else if (groupByKey === "priority") {
         preloadedData = { ...preloadedData, priority: value };
+      } else if (groupByKey === "section" && value != "None") {
+        preloadedData = { ...preloadedData, section_id: value };
       } else if (groupByKey === "labels" && value != "None") {
         preloadedData = { ...preloadedData, label_ids: [value] };
       } else if (groupByKey === "assignees" && value != "None") {

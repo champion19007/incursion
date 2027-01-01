@@ -299,6 +299,8 @@
     "team_project": "Командный проект",
     "project": "Проект",
     "cycle": "Цикл",
+    "section": "Раздел",
+    "no_section": "Без раздела",
     "cycles": "Циклы",
     "module": "Модуль",
     "modules": "Модули",

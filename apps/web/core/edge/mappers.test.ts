@@ -112,6 +112,7 @@ describe("live refresh", () => {
       members: false,
       states: false,
       labels: false,
+      sections: false,
       workItems: false,
       comments: true,
       activity: false,
@@ -140,5 +141,6 @@ describe("live refresh", () => {
     expect(refreshPlan(["project_member"])).toMatchObject({ projects: true, members: true, workItems: false });
     // A renamed state or label shows on the work items that use it.
     expect(refreshPlan(["state"])).toMatchObject({ states: true, workItems: true });
+    expect(refreshPlan(["section"])).toMatchObject({ sections: true, workItems: true });
   });
 });

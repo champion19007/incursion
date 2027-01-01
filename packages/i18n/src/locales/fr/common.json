@@ -299,6 +299,8 @@
     "team_project": "Projet d’équipe",
     "project": "Projet",
     "cycle": "Cycle",
+    "section": "Section",
+    "no_section": "Aucune section",
     "cycles": "Cycles",
     "module": "Module",
     "modules": "Modules",

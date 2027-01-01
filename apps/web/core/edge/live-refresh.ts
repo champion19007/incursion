@@ -47,12 +47,14 @@ export const refreshPlan = (entities: Iterable<TEntity>) => {
     members: changed.has("project_member"),
     states: changed.has("state"),
     labels: changed.has("label"),
+    sections: changed.has("section"),
     workItems:
       changed.has("work_item") ||
       changed.has("state") ||
       changed.has("label") ||
       changed.has("cycle") ||
-      changed.has("module"),
+      changed.has("module") ||
+      changed.has("section"),
     comments: changed.has("comment"),
     activity: changed.has("work_item_activity"),
     relations: changed.has("work_item_relation"),
@@ -159,6 +161,7 @@ const refresh = (store: RootStore, slug: string, entities: Set<TEntity>) => {
   }
   if (plan.states) quietly(store.state.fetchProjectStates(slug, projectId));
   if (plan.labels) quietly(store.label.fetchProjectLabels(slug, projectId));
+  if (plan.sections) quietly(store.section.fetchProjectSections(slug, projectId));
   const { cycleId, moduleId } = store.router;
   if (plan.cycles) quietly(store.cycle.fetchAllCycles(slug, projectId));
   if (plan.modules) quietly(store.module.fetchModules(slug, projectId));

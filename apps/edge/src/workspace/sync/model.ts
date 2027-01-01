@@ -487,6 +487,28 @@ export const prepare = (sql: TSqlLike, actorId: string, op: TOperation, nowSecon
   return prepared;
 };
 
+/**
+ * Someone else changed this description after the version the person was editing (they were offline):
+ * keep that text and put this one below it, so neither is lost.
+ */
+const withOtherDescription = (sql: TSqlLike, actorId: string, op: TOperation, mine: string): string => {
+  if (op.baseSeq === undefined) return mine;
+  const row = one(
+    sql,
+    `SELECT json_extract(fields, '$.description_html') AS html FROM oplog
+     WHERE seq > ? AND entity = 'work_item' AND entity_id = ? AND actor_id <> ?
+       AND json_extract(fields, '$.description_html') IS NOT NULL
+     ORDER BY seq DESC LIMIT 1`,
+    op.baseSeq,
+    op.entityId,
+    actorId
+  );
+  const theirs = String(row?.html ?? "");
+  if (theirs.replace(/<[^>]*>/g, "").trim() === "" || theirs === mine) return mine;
+  const both = `${theirs}<p><strong>Another version, written at the same time:</strong></p>${mine}`;
+  return both.length > 100_000 ? mine : both;
+};
+
 const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSeconds: number): TPrepared => {
   const ws = workspaceRole(sql, actorId);
   if (ws === null) throw new Rejection(403, "not_a_member");
@@ -698,6 +720,8 @@ const prepareEntity = (sql: TSqlLike, actorId: string, op: TOperation, nowSecond
         if ((pr === null || pr < ROLE.MEMBER) && "state_id" in fields && fields.state_id !== existing?.state_id) {
           throw new Rejection(403, "member_required");
         }
+        if (typeof fields.description_html === "string")
+          fields.description_html = withOtherDescription(sql, actorId, op, fields.description_html);
       }
       // Moving work in or out of cycles and modules needs
       // admin or member, even for a guest editing their own item.

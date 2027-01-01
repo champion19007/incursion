@@ -65,6 +65,8 @@ export type TOperation = {
   fields: Record<string, unknown>;
   /** Client clock in ms. Informational only: order is the server's seq. */
   ts: number;
+  /** The last seq the client had when it made this change: what the person was looking at. */
+  baseSeq?: number;
 };
 
 /** An operation as the server committed it: fields normalised and server-assigned values added. */

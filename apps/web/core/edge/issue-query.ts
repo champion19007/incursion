@@ -46,6 +46,8 @@ const valuesOf = (item: TWorkItem, property: string): string[] => {
       return [item.updated_at.slice(0, 10)];
     case "cycle_id":
       return item.cycle_id ? [item.cycle_id] : [];
+    case "section_id":
+      return item.section_id ? [item.section_id] : [];
     case "module_id":
     case "issue_module__module_id":
       return item.module_ids;
@@ -66,6 +68,7 @@ const GROUPABLE = new Set([
   "target_date",
   "cycle_id",
   "issue_module__module_id",
+  "section_id",
 ]);
 
 const groupsOf = (item: TWorkItem, groupBy: string): string[] => {

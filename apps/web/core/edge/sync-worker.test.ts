@@ -127,6 +127,18 @@ it("keeps ten workspaces in one browser, each with its unsent edits", async () =
   }
 });
 
+it("keeps saving, in memory, when the disk fills up while a workspace is open", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  await call("filling", "open", "user");
+  await addProject("filling");
+  disk.full = true;
+  await call("filling", "mutate", "project", "create", "p-second", { name: "second", identifier: "S" });
+  disk.full = false;
+  expect(await projects("filling")).toEqual([{ name: "filling" }, { name: "second" }]);
+  expect(warn).toHaveBeenCalledOnce();
+  warn.mockRestore();
+});
+
 it("opens a workspace in memory when the browser cannot store it", async () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
   disk.full = true;

@@ -304,6 +304,8 @@
     "team_project": "Team project",
     "project": "Project",
     "cycle": "Cycle",
+    "section": "Section",
+    "no_section": "No section",
     "cycles": "Cycles",
     "module": "Module",
     "modules": "Modules",

@@ -299,6 +299,8 @@
     "team_project": "团队项目",
     "project": "项目",
     "cycle": "周期",
+    "section": "分区",
+    "no_section": "无分区",
     "cycles": "周期",
     "module": "模块",
     "modules": "模块",

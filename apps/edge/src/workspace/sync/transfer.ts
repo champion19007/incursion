@@ -201,6 +201,7 @@ export const prepareTransfer = (
         // People, sprints and modules belong to a project: only the target's members stay assigned.
         assignee_ids: JSON.stringify(list<string>(item.assignee_ids).filter((userId) => members.has(userId))),
         cycle_id: null,
+        section_id: null,
         module_ids: "[]",
         // Estimate points belong to the source project's estimate system.
         estimate_point: null,

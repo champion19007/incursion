@@ -53,6 +53,16 @@ describe("agile configuration", () => {
     expect(saved.ops[0]!.op.fields).toMatchObject({ version: 1 });
   });
 
+  it("refuses two swimlanes with one name, but not ones stored that way before", async () => {
+    const p = await setupProject();
+    const ops = { id: "ops", name: "Ops" };
+    expectCommitted(await configure(p, p.member, { lanes: [ops] }));
+    expectRejected(await configure(p, p.member, { lanes: [ops, { id: "two", name: " ops" }] }), 400, "invalid_field");
+    await p.sql("UPDATE agile_configs SET lanes = ?", JSON.stringify([ops, { id: "two", name: "Ops" }]));
+    const more = [ops, { id: "two", name: "Ops" }, { id: "web", name: "Web" }];
+    expectCommitted(await configure(p, p.member, { lanes: more }));
+  });
+
   it("refuses a change made against an older version", async () => {
     const p = await setupProject();
     expectCommitted(await configure(p, p.member, { lanes: [] }));

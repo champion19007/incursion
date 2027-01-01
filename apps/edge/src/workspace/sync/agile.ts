@@ -115,6 +115,14 @@ export const checkConfiguration = (sql: TSqlLike, projectId: string, fields: TRo
   const merged = { ...existing, ...fields };
   const list = (key: string) => parsed<TOption[]>(merged[key] ?? "[]", []);
   const before = (key: string) => parsed<TOption[]>(existing?.[key] ?? "[]", []);
+  if ("lanes" in fields) {
+    // Names already stored twice may stay until someone edits one of them.
+    const old = new Map(before("lanes").map((lane) => [lane.id, lane.name]));
+    const nameOf = (lane: TOption) => lane.name.trim().toLowerCase();
+    const lanes = list("lanes");
+    if (lanes.some((a) => a.name !== old.get(a.id) && lanes.some((b) => b.id !== a.id && nameOf(a) === nameOf(b))))
+      throw new InvalidField("lanes", "names must be different");
+  }
   for (const key of ["lanes", "estimation_roles", "custom_fields"]) {
     if (key in fields) checkKept(key, before(key), list(key), key === "custom_fields");
   }

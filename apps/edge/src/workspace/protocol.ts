@@ -80,6 +80,7 @@ const parseOp = (value: unknown): TOperation | null => {
     entityId: op.entityId,
     fields: fields as Record<string, unknown>,
     ts: op.ts,
+    ...(Number.isSafeInteger(op.baseSeq) ? { baseSeq: op.baseSeq as number } : {}),
   };
 };
 

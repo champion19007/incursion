@@ -68,6 +68,64 @@ describe("inbound webhooks", () => {
     expect(readInbound({})?.title).toBe("");
   });
 
+  it("reads PagerDuty's new incidents and Datadog's alerts, and not their updates", () => {
+    const incident = {
+      title: "API is down",
+      html_url: "https://acme.pagerduty.com/incidents/P1",
+      service: { summary: "API Service" },
+      priority: { summary: "P1" },
+      urgency: "high",
+    };
+    const pagerDuty = (event_type: string, data: object = incident) => readInbound({ event: { event_type, data } });
+    expect(pagerDuty("incident.triggered")).toEqual({
+      title: "API is down",
+      text: "API Service\nhttps://acme.pagerduty.com/incidents/P1",
+      priority: "urgent",
+    });
+    expect(pagerDuty("incident.triggered", { ...incident, priority: null })?.priority).toBe("high");
+    expect(pagerDuty("incident.resolved")).toBeNull();
+    expect(pagerDuty("pagey.ping", { message: "Hello" })).toBeNull();
+
+    const datadog = (alert_transition: string, priority = "P2") =>
+      readInbound({ title: "[Triggered] Disk is full", description: "On web-1", priority, alert_transition });
+    expect(datadog("Triggered")).toEqual({
+      title: "[Triggered] Disk is full",
+      text: "On web-1",
+      priority: "high",
+    });
+    expect(datadog("No Data", "")?.priority).toBe("none");
+    for (const repeat of ["Recovered", "Re-Triggered", "Renotify"]) expect(datadog(repeat)).toBeNull();
+  });
+
+  it("gives each tool an address of its own, and links to the alert", async () => {
+    const p = await setupProject();
+    const setup = `/api/workspaces/${p.workspace.slug}/projects/${p.projectId}/inbound`;
+    const create = async (tool: string) => {
+      const made = await callJson<{ url: string }>(`${setup}?tool=${tool}`, { method: "POST", token: p.member.token });
+      return new URL(made.body.url).pathname;
+    };
+    const zapier = await create("zapier");
+    const datadog = await create("datadog");
+    const send = async (path: string) =>
+      (await call(path, { origin: null, body: { title: "Alert", description: "https://a.test/?a=1&b=2" } })).status;
+    expect(await send(zapier)).toBe(201);
+    expect(await p.sql("SELECT description_html FROM work_items WHERE name = 'Alert'")).toEqual([
+      { description_html: '<p><a href="https://a.test/?a=1&amp;b=2">https://a.test/?a=1&amp;b=2</a></p>' },
+    ]);
+
+    // Replacing one tool's address, or turning it off, leaves the other's alone.
+    const newer = await create("datadog");
+    expect(await send(datadog)).toBe(404);
+    expect((await call(`${setup}?tool=datadog`, { method: "DELETE", token: p.member.token })).status).toBe(204);
+    expect(await send(newer)).toBe(404);
+    expect(await send(zapier)).toBe(201);
+    const enabled = async (query: string) =>
+      (await callJson<{ enabled: boolean }>(`${setup}${query}`, { token: p.member.token })).body.enabled;
+    expect(await enabled("?tool=zapier")).toBe(true);
+    expect(await enabled("")).toBe(false);
+    expect((await call(`${setup}?tool=other`, { method: "POST", token: p.member.token })).status).toBe(400);
+  });
+
   it("posts to Slack, Discord and Teams (with Markdown links)", () => {
     const text = "Done: <https://app.test/i/1|LCH-1>";
     expect(chatRequest("https://hooks.slack.com/services/T000/B000/XXXXXXXX", text)?.body).toBe(

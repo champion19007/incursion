@@ -8,7 +8,18 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { Link } from "react-router";
-import { ArrowRight, ClipboardList, FileSpreadsheet, KeyRound, Search, Webhook, type LucideIcon } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  Figma,
+  FileSpreadsheet,
+  KeyRound,
+  Search,
+  Siren,
+  SquarePlay,
+  Webhook,
+  type LucideIcon,
+} from "lucide-react";
 import { AgileDialog } from "@/components/agile/primitives";
 import { McpConnect } from "@/components/api-token/mcp-setup";
 import { BrandLogo, LOGO_TILE, type TBrand } from "@/components/common/brand-logo";
@@ -23,10 +34,11 @@ type TIntegration = { logos: (TBrand | LucideIcon)[]; name: string; what: string
   | { href: string }
   | { external: string }
   | { setup: TSetup | "mcp" }
+  | { ready: string }
 );
 
-const CARD =
-  "group flex h-full w-full flex-col rounded-xl border border-subtle bg-layer-2 p-4 text-left outline-none transition-colors hover:border-strong hover:bg-layer-2-hover focus-visible:border-strong focus-visible:bg-layer-2-hover";
+const CARD_BOX = "flex h-full w-full flex-col rounded-xl border border-subtle bg-layer-2 p-4 text-left";
+const CARD = `group ${CARD_BOX} outline-none transition-colors hover:border-strong hover:bg-layer-2-hover focus-visible:border-strong focus-visible:bg-layer-2-hover`;
 
 /** Workspace features > Integrations: a searchable, grouped catalog of what really connects today. */
 function IntegrationsPage() {
@@ -100,19 +112,44 @@ function IntegrationsPage() {
       ],
     },
     {
-      title: "Automations",
+      title: "Alerts",
+      items: [
+        { logos: ["sentry"], name: "Sentry", what: "Errors become work items.", setup: "sentry" },
+        { logos: [Siren], name: "PagerDuty", what: "New incidents become work items.", setup: "pagerduty" },
+        {
+          logos: [Activity],
+          name: "Datadog",
+          what: "A monitor's alerts become work items.",
+          setup: "datadog",
+        },
+      ],
+    },
+    {
+      title: "Automations and forms",
       items: [
         {
-          logos: ["zapier", "make", "n8n"],
-          name: "Zapier, Make and n8n",
-          what: "A secret address per project creates work items from any automation tool.",
-          setup: "inbound",
+          logos: ["zapier"],
+          name: "Zapier",
+          what: "Form answers, emails or sales from the apps Zapier knows become work items.",
+          setup: "zapier",
         },
         {
-          logos: ["sentry", ClipboardList],
-          name: "Sentry and forms",
-          what: "Errors and form answers become work items through the same address.",
-          setup: "inbound",
+          logos: ["make"],
+          name: "Make",
+          what: "A scenario creates work items from the apps Make knows.",
+          setup: "make",
+        },
+        { logos: ["n8n"], name: "n8n", what: "A workflow creates work items, on your own server too.", setup: "n8n" },
+      ],
+    },
+    {
+      title: "Previews",
+      items: [
+        {
+          logos: [Figma, SquarePlay],
+          name: "Figma, Loom and YouTube",
+          what: "Paste a link on its own line in a description, comment or doc, or add it to a work item's links. Share Figma files with anyone who has the link.",
+          ready: "Nothing to set up",
         },
       ],
     },
@@ -191,14 +228,16 @@ function IntegrationsPage() {
                   <span className="text-14 font-medium">{item.name}</span>
                   <span className="mt-1 grow text-13 text-secondary">{item.what}</span>
                   <span className="mt-3 flex items-center gap-1 text-13 font-medium text-tertiary group-hover:text-primary group-focus-visible:text-primary">
-                    {"href" in item ? "Open" : "Connect"}
-                    <ArrowRight className="size-3.5" aria-hidden />
+                    {"ready" in item ? item.ready : "href" in item ? "Open" : "Connect"}
+                    {!("ready" in item) && <ArrowRight className="size-3.5" aria-hidden />}
                   </span>
                 </>
               );
               return (
                 <li key={item.name}>
-                  {"setup" in item ? (
+                  {"ready" in item ? (
+                    <div className={CARD_BOX}>{body}</div>
+                  ) : "setup" in item ? (
                     <button
                       type="button"
                       className={CARD}

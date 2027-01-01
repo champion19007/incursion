@@ -506,3 +506,29 @@ span[data-name][data-type="emoji"] img {
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* The preview under a Figma, Loom or YouTube link (plugins/link-preview.ts, and links on a work item) */
+.link-preview {
+  margin: 4px 0 8px;
+  font-size: 13px;
+  white-space: normal;
+
+  & summary {
+    width: fit-content;
+    cursor: pointer;
+    color: var(--text-color-secondary);
+  }
+
+  & summary:hover {
+    color: var(--text-color-primary);
+  }
+
+  & iframe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    margin-top: 8px;
+    border: 1px solid var(--border-color-subtle);
+    border-radius: 8px;
+  }
+}

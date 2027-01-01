@@ -180,6 +180,11 @@ const count = (keys: string[]) => {
 
 /** Text for HTML: the three characters that matter. */
 const escapeText = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+/** A line of an inbound message: a link when it is only a web address, such as the alert's own page. */
+const lineHtml = (line: string) => {
+  const text = escapeText(line);
+  return /^https?:\/\/[^\s"']+$/.test(line) ? `<a href="${text}">${text}</a>` : text;
+};
 
 export type TAuditEntry = {
   seq: number;
@@ -2462,17 +2467,19 @@ export class WorkspaceDO extends DurableObject<Env> {
 
   // Inbound webhooks
 
-  /** Whether a project has an inbound address (its token is never shown again). */
-  inboundHook(actorId: string, projectId: string): TResult<{ enabled: boolean }> {
+  /** Whether a project has an inbound address for this tool, '' for its own (its token is never shown again). */
+  inboundHook(actorId: string, projectId: string, tool: string): TResult<{ enabled: boolean }> {
     if (projectRole(this.sql, actorId, projectId) !== ROLE.ADMIN && this.roleOf(actorId) !== ROLE.ADMIN)
       return fail(403, "admin_required");
     return ok({
-      enabled: this.sql.exec("SELECT 1 FROM inbound_hooks WHERE project_id = ?", projectId).toArray().length > 0,
+      enabled:
+        this.sql.exec("SELECT 1 FROM inbound_hooks WHERE project_id = ? AND tool = ?", projectId, tool).toArray()
+          .length > 0,
     });
   }
 
   /** Makes (or replaces) a project's inbound token and returns it once. Project or workspace admins. */
-  async createInboundHook(actorId: string, projectId: string): Promise<TResult<{ token: string }>> {
+  async createInboundHook(actorId: string, projectId: string, tool: string): Promise<TResult<{ token: string }>> {
     if (projectRole(this.sql, actorId, projectId) !== ROLE.ADMIN && this.roleOf(actorId) !== ROLE.ADMIN)
       return fail(403, "admin_required");
     // 14 bytes: as long as fits in an email address beside the workspace's id (inbound-email.ts).
@@ -2480,10 +2487,11 @@ export class WorkspaceDO extends DurableObject<Env> {
       ""
     );
     this.sql.exec(
-      `INSERT INTO inbound_hooks (project_id, token_hash, created_by, created_at) VALUES (?, ?, ?, ?)
-       ON CONFLICT(project_id) DO UPDATE SET token_hash = excluded.token_hash, created_by = excluded.created_by,
+      `INSERT INTO inbound_hooks (project_id, tool, token_hash, created_by, created_at) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(project_id, tool) DO UPDATE SET token_hash = excluded.token_hash, created_by = excluded.created_by,
          created_at = excluded.created_at, window_start = 0, window_count = 0`,
       projectId,
+      tool,
       await sha256Hex(token),
       actorId,
       now()
@@ -2491,16 +2499,16 @@ export class WorkspaceDO extends DurableObject<Env> {
     return ok({ token });
   }
 
-  deleteInboundHook(actorId: string, projectId: string): TResult<null> {
+  deleteInboundHook(actorId: string, projectId: string, tool: string): TResult<null> {
     if (projectRole(this.sql, actorId, projectId) !== ROLE.ADMIN && this.roleOf(actorId) !== ROLE.ADMIN)
       return fail(403, "admin_required");
-    this.sql.exec("DELETE FROM inbound_hooks WHERE project_id = ?", projectId);
+    this.sql.exec("DELETE FROM inbound_hooks WHERE project_id = ? AND tool = ?", projectId, tool);
     return ok(null);
   }
 
   /**
    * A POST to the inbound address: a work item made as the address's creator, into intake when the
-   * project uses it (its admins are told). At most 60 an hour per project. An email passes null for
+   * project uses it (its admins are told). At most 60 an hour per address. An email passes null for
    * the project: its address has room for the token only, which belongs to one project. The value
    * is null for a message that needs no work item (readInbound).
    */
@@ -2509,10 +2517,11 @@ export class WorkspaceDO extends DurableObject<Env> {
     token: string,
     input: Record<string, unknown>
   ): Promise<TResult<{ id: string; key: string } | null>> {
+    const hash = await sha256Hex(token);
     const hook = this.sql
       .exec<{ project_id: string; created_by: string; window_start: number; window_count: number }>(
         "SELECT project_id, created_by, window_start, window_count FROM inbound_hooks WHERE token_hash = ?",
-        await sha256Hex(token)
+        hash
       )
       .toArray()[0];
     if (!hook || (fromProject !== null && hook.project_id !== fromProject)) return fail(404, "not_found");
@@ -2527,7 +2536,7 @@ export class WorkspaceDO extends DurableObject<Env> {
     const descriptionHtml = text
       ? text
           .split("\n")
-          .map((line) => `<p>${escapeText(line)}</p>`)
+          .map((line) => `<p>${lineHtml(line)}</p>`)
           .join("")
       : "";
     const project = this.sql
@@ -2560,10 +2569,10 @@ export class WorkspaceDO extends DurableObject<Env> {
       make("intake_item", crypto.randomUUID(), { work_item_id: itemId, source });
     }
     this.sql.exec(
-      "UPDATE inbound_hooks SET window_start = ?, window_count = ? WHERE project_id = ?",
+      "UPDATE inbound_hooks SET window_start = ?, window_count = ? WHERE token_hash = ?",
       fresh ? t : hook.window_start,
       fresh ? 1 : hook.window_count + 1,
-      projectId
+      hash
     );
     const sequence = this.sql
       .exec<{ sequence_id: number }>("SELECT sequence_id FROM work_items WHERE id = ?", itemId)

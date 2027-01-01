@@ -12,6 +12,7 @@ import { restorePublicImages } from "@/helpers/image-helpers";
 // plugins
 import { DropHandlerPlugin } from "@/plugins/drop";
 import { FilePlugins } from "@/plugins/file/root";
+import { LinkPreviewPlugin } from "@/plugins/link-preview";
 import { MarkdownClipboardPlugin } from "@/plugins/markdown-clipboard";
 import type { IEditorProps, TEditorAsset, TFileHandler } from "@/types";
 
@@ -80,6 +81,7 @@ export const UtilityExtension = (props: Props) => {
           getEditorMetaData,
         }),
         DropHandlerPlugin(this.editor),
+        LinkPreviewPlugin(),
       ];
     },
 

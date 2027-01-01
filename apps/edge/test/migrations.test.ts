@@ -187,6 +187,30 @@ describe("schema versions and migrations", () => {
     });
   });
 
+  it("keeps a project's inbound address when each tool gets its own (workspace v66)", async () => {
+    const p = await setupProject();
+    const hooks = (version: number) => WORKSPACE_MIGRATIONS.find((m) => m.version === version)!;
+    await runInDurableObject(workspaceStub(env, p.workspace.id), (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("DROP TABLE inbound_hooks");
+      hooks(48).up(sql);
+      sql.exec(
+        "INSERT INTO inbound_hooks (project_id, token_hash, created_by, created_at, window_count) VALUES (?, 'h', 'u', 5, 3)",
+        p.projectId
+      );
+      hooks(66).up(sql);
+      expect(
+        sql.exec("SELECT tool, token_hash, created_by, created_at, window_count FROM inbound_hooks").one()
+      ).toEqual({
+        tool: "",
+        token_hash: "h",
+        created_by: "u",
+        created_at: 5,
+        window_count: 3,
+      });
+    });
+  });
+
   it("adds inbound webhooks that go with their project (workspace v48)", async () => {
     const p = await setupProject();
     await runInDurableObject(workspaceStub(env, p.workspace.id), (_instance, state) => {

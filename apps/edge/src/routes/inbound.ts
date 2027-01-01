@@ -12,22 +12,31 @@ import { route } from "./router";
 // Inbound webhooks
 
 const INBOUND = "/api/workspaces/:slug/projects/:projectId/inbound";
+/** Each of these has an address of its own, so replacing one tool's does not stop another's. */
+const TOOLS = new Set(["zapier", "make", "n8n", "sentry", "pagerduty", "datadog"]);
 
-route("GET", INBOUND, async (request, env, params) => {
+/** The tool a request is about, '' for the address in project settings. */
+const toolOf = (url: URL) => {
+  const tool = url.searchParams.get("tool") ?? "";
+  if (tool && !TOOLS.has(tool)) throw new HttpError(400, "unknown_tool");
+  return tool;
+};
+
+route("GET", INBOUND, async (request, env, params, url) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
   if (!isId(params.projectId)) throw new HttpError(404, "not_found");
   return json({
-    ...unwrap(await stub.inboundHook(user.id, params.projectId)),
+    ...unwrap(await stub.inboundHook(user.id, params.projectId, toolOf(url))),
     takesEmail: Boolean(env.INBOUND_EMAIL_DOMAIN),
   });
 });
 
-route("POST", INBOUND, async (request, env, params) => {
+route("POST", INBOUND, async (request, env, params, url) => {
   const { user } = await authenticate(request, env);
   const { workspace, stub } = await resolveWorkspace(env, params.slug!);
   if (!isId(params.projectId)) throw new HttpError(404, "not_found");
-  const { token } = unwrap(await stub.createInboundHook(user.id, params.projectId));
+  const { token } = unwrap(await stub.createInboundHook(user.id, params.projectId, toolOf(url)));
   const origin = new URL(env.APP_ORIGIN).origin;
   const email = env.INBOUND_EMAIL_DOMAIN && inboundAddress(env.INBOUND_EMAIL_DOMAIN, workspace.id, token);
   return json(
@@ -36,11 +45,11 @@ route("POST", INBOUND, async (request, env, params) => {
   );
 });
 
-route("DELETE", INBOUND, async (request, env, params) => {
+route("DELETE", INBOUND, async (request, env, params, url) => {
   const { user } = await authenticate(request, env);
   const { stub } = await resolveWorkspace(env, params.slug!);
   if (!isId(params.projectId)) throw new HttpError(404, "not_found");
-  unwrap(await stub.deleteInboundHook(user.id, params.projectId));
+  unwrap(await stub.deleteInboundHook(user.id, params.projectId, toolOf(url)));
   return new Response(null, { status: 204 });
 });
 

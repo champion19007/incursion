@@ -6,8 +6,8 @@
 
 /* oxlint-disable jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions -- known gap: parts of this only work with a mouse, or have no name for a screen reader */
 
+import { useState } from "react";
 import { observer } from "mobx-react";
-
 import { usePlatformOS } from "@incursion/hooks";
 import { useTranslation } from "@incursion/i18n";
 import { LinkIcon, CopyIcon, EditIcon, TrashIcon } from "@incursion/propel/icons";
@@ -17,7 +17,7 @@ import type { TIssueServiceType } from "@incursion/types";
 import { EIssueServiceType } from "@incursion/types";
 // ui
 import { CustomMenu } from "@incursion/ui";
-import { calculateTimeAgo, copyTextToClipboard } from "@incursion/utils";
+import { EMBED_FRAME, calculateTimeAgo, copyTextToClipboard, embedOf } from "@incursion/utils";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import type { TLinkOperationsModal } from "./create-update-link-modal";
@@ -40,8 +40,10 @@ export const IssueLinkItem = observer(function IssueLinkItem(props: TIssueLinkIt
     link: { getLinkById },
   } = useIssueDetail(issueServiceType);
   const { isMobile } = usePlatformOS();
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const linkDetail = getLinkById(linkId);
   if (!linkDetail) return <></>;
+  const embed = embedOf(linkDetail.url);
 
   // const Icon = getIconForLink(linkDetail.url);
   const faviconUrl: string | undefined = linkDetail.metadata?.favicon;
@@ -124,6 +126,19 @@ export const IssueLinkItem = observer(function IssueLinkItem(props: TIssueLinkIt
           </CustomMenu>
         </div>
       </div>
+      {embed && (
+        <details className="link-preview" onToggle={(event) => setIsPreviewOpen(event.currentTarget.open)}>
+          <summary>Preview from {embed.name}</summary>
+          {isPreviewOpen && (
+            <iframe
+              title={`Preview from ${embed.name}`}
+              src={embed.src}
+              {...EMBED_FRAME}
+              sandbox={EMBED_FRAME.sandbox}
+            />
+          )}
+        </details>
+      )}
     </>
   );
 });

@@ -524,6 +524,8 @@ old owner stays an admin.
 - **Workspace settings > Labels** (admins): label names across projects; "Add to all projects" creates
   the label where a project lacks one of that name (any case).
 - **Workspace settings > Integrations**: where each integration is set up.
+- **Link previews**: a Figma, Loom or YouTube link alone on its line, or in a work item's links, has a preview
+  under it. It loads from that service only when someone opens it.
 - **Keyboard**: J/K move through work items on screen, Enter opens one, X selects it; S, P, A, I and L
   act on the open peek or the row last pointed at.
 - **Insights** (sidebar > More > Insights): completed per week, cycle time (started to done) and lead
@@ -531,9 +533,10 @@ old owner stays an admin.
   assignee, stale work (open, untouched 30+ days) and cycle velocity. Computed on request from the
   workspace object for projects the person is in; CSV of completed work.
 - **Inbound webhook** (project settings, admins): a secret address that turns any JSON POST into a
-  work item, in Intake when the project uses it (Zapier, Make, n8n, Sentry, forms). Up to 60 an hour
-  per project. Sentry's own messages are read too (issues, alerts and its older webhooks plugin); news that
-  an issue was resolved or assigned makes nothing. Making a new address stops the old one. With a domain for it, the project also gets an
+  work item, in Intake when the project uses it. Settings > Integrations gives Zapier, Make, n8n, Sentry,
+  PagerDuty and Datadog an address each, with the steps to set them up. Up to 60 an hour per address.
+  Sentry's own messages (issues, alerts and its older webhooks plugin) and PagerDuty's are read too; news that
+  an issue or incident was resolved or assigned makes nothing. Making a new address stops the old one. With a domain for it, the project also gets an
   email address: see "Email to work item" below.
 - **Webhooks** (Settings > Webhooks): a delivery that gets no 2xx answer is sent again after 1, 5 and
   30 minutes, 2 hours and 12 hours, then given up. Settings show the last failure until a delivery arrives.

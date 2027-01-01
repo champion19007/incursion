@@ -2,8 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- operations must be committed in order */
 
-// Budget, cost rates and expenses (Phase 4): Django's rules from app/views/cost.py and
-// app/serializers/cost.py, one test per rule.
+// Budget, cost rates and expenses, one test per rule.
 
 import { describe, expect, it } from "vitest";
 import type { TTestUser } from "./helpers";

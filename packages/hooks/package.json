@@ -1,5 +1,5 @@
 {
-  "name": "@plane/hooks",
+  "name": "@incursion/hooks",
   "version": "1.4.3",
   "private": true,
   "description": "React hooks that are shared across multiple apps internally",
@@ -18,13 +18,13 @@
     "check:format": "oxfmt --check .",
     "fix:lint": "oxlint --fix .",
     "fix:format": "oxfmt .",
-    "clean": "rm -rf .turbo && rm -rf .next && rm -rf node_modules && rm -rf dist"
+    "clean": "rm -rf .turbo node_modules dist"
   },
   "dependencies": {
     "react": "catalog:"
   },
   "devDependencies": {
-    "@plane/typescript-config": "workspace:*",
+    "@incursion/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "tsdown": "catalog:",

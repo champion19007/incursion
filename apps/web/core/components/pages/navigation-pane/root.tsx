@@ -8,9 +8,9 @@ import { useCallback } from "react";
 import { observer } from "mobx-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRightCircle } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import { Tabs } from "@plane/propel/tabs";
-import { Tooltip } from "@plane/propel/tooltip";
+import { useTranslation } from "@incursion/i18n";
+import { Tabs } from "@incursion/propel/tabs";
+import { Tooltip } from "@incursion/propel/tooltip";
 // hooks
 import { useQueryParams } from "@/hooks/use-query-params";
 import type { TPageNavigationPaneTab } from "@/components/pages/navigation-pane/tab-panels";

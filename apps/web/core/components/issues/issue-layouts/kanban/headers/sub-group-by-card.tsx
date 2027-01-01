@@ -7,8 +7,8 @@
 import React from "react";
 import { observer } from "mobx-react";
 import { Circle } from "lucide-react";
-import { ChevronDownIcon, ChevronUpIcon } from "@plane/propel/icons";
-import type { TIssueGroupByOptions, TIssueKanbanFilters } from "@plane/types";
+import { ChevronDownIcon, ChevronUpIcon } from "@incursion/propel/icons";
+import type { TIssueGroupByOptions, TIssueKanbanFilters } from "@incursion/types";
 
 interface IHeaderSubGroupByCard {
   icon?: React.ReactNode;

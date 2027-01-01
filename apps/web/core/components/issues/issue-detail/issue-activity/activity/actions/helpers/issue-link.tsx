@@ -4,9 +4,9 @@
  * See the LICENSE file for details.
  */
 
-import { usePlatformOS } from "@plane/hooks";
-import { Tooltip } from "@plane/propel/tooltip";
-import { generateWorkItemLink } from "@plane/utils";
+import { usePlatformOS } from "@incursion/hooks";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { generateWorkItemLink } from "@incursion/utils";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 

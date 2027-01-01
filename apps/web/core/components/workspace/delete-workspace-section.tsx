@@ -6,10 +6,10 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { WORKSPACE_TRACKER_ELEMENTS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import type { IWorkspace } from "@plane/types";
+import { WORKSPACE_TRACKER_ELEMENTS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import type { IWorkspace } from "@incursion/types";
 // components
 import { SettingsControlItem } from "@/components/settings/control-item";
 // local imports

@@ -5,7 +5,7 @@
  */
 
 import { useEffect } from "react";
-import { useOutsideClickDetector, usePlatformOS } from "@plane/hooks";
+import { useOutsideClickDetector, usePlatformOS } from "@incursion/hooks";
 // hooks
 import { useDropdownKeyDown } from "@/hooks/use-dropdown-key-down";
 

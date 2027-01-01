@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
-import { Button } from "@plane/propel/button";
+import { Button } from "@incursion/propel/button";
 import { edgePasswordAuth, twoFactorError } from "@/edge";
 
 const FIELD =

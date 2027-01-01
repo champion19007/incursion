@@ -3,10 +3,10 @@
 
 import { observer } from "mobx-react";
 import { Kanban, Target, Wallet } from "lucide-react";
-import { CycleIcon, IntakeIcon, PageIcon, ViewsIcon } from "@plane/propel/icons";
-import { setPromiseToast } from "@plane/propel/toast";
-import type { IProject } from "@plane/types";
-import { ToggleSwitch } from "@plane/ui";
+import { CycleIcon, IntakeIcon, PageIcon, ViewsIcon } from "@incursion/propel/icons";
+import { setPromiseToast } from "@incursion/propel/toast";
+import type { IProject } from "@incursion/types";
+import { ToggleSwitch } from "@incursion/ui";
 import { SettingsControlItem } from "@/components/settings/control-item";
 import { SettingsSection } from "@/components/settings/section";
 import { useProject } from "@/hooks/store/use-project";

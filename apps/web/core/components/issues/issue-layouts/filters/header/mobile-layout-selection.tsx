@@ -4,13 +4,13 @@
  * See the LICENSE file for details.
  */
 
-import { ISSUE_LAYOUTS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { getButtonStyling } from "@plane/propel/button";
-import { ChevronDownIcon } from "@plane/propel/icons";
-import type { EIssueLayoutTypes } from "@plane/types";
-import { CustomMenu } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { ISSUE_LAYOUTS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { getButtonStyling } from "@incursion/propel/button";
+import { ChevronDownIcon } from "@incursion/propel/icons";
+import type { EIssueLayoutTypes } from "@incursion/types";
+import { CustomMenu } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 import { PHONE_CHIP } from "@/components/common/phone-toolbar";
 import { IssueLayoutIcon } from "../../layout-icon";
 

@@ -6,9 +6,9 @@
 
 import { observer } from "mobx-react";
 // ui
-import { MODULE_STATUS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { CloseIcon, ModuleStatusIcon } from "@plane/propel/icons";
+import { MODULE_STATUS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { CloseIcon, ModuleStatusIcon } from "@incursion/propel/icons";
 // constants
 
 type Props = {

@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { EEstimateSystem } from "@plane/constants";
+import { EEstimateSystem } from "@incursion/constants";
 
 export const isEstimatePointValuesRepeated = (
   estimatePoints: string[],

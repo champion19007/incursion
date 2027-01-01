@@ -5,8 +5,8 @@
  */
 
 import { observer } from "mobx-react";
-import type { IIssueLabel, TIssue } from "@plane/types";
-import { Spinner } from "@plane/ui";
+import type { IIssueLabel, TIssue } from "@incursion/types";
+import { Spinner } from "@incursion/ui";
 // components
 import { PowerKLabelsMenu } from "@/components/power-k/menus/labels";
 // hooks

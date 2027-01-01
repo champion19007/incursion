@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { Dialog } from "@headlessui/react";
 import { X } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import { Button, getButtonStyling } from "@plane/propel/button";
-import { EModalWidth, ModalCore } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { Button, getButtonStyling } from "@incursion/propel/button";
+import { EModalWidth, ModalCore } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 
 export const agileButton = getButtonStyling("secondary", "xl");
 const inputBox =

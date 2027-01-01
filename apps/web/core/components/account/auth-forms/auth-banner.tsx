@@ -5,8 +5,8 @@
  */
 
 import { Info } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import { CloseIcon } from "@plane/propel/icons";
+import { useTranslation } from "@incursion/i18n";
+import { CloseIcon } from "@incursion/propel/icons";
 // helpers
 import type React from "react";
 

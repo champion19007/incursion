@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TIssue } from "@plane/types";
+import type { TIssue } from "@incursion/types";
 
 /** Changes a work item's due date after it is dropped on another day. */
 export const handleDragDrop = async (

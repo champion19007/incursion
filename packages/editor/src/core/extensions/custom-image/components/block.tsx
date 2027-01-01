@@ -6,8 +6,8 @@
 
 import { NodeSelection } from "@tiptap/pm/state";
 import React, { useRef, useState, useCallback, useLayoutEffect, useEffect } from "react";
-// plane imports
-import { cn } from "@plane/utils";
+// package imports
+import { cn } from "@incursion/utils";
 // local imports
 import { ECustomImageAttributeNames } from "../types";
 import type { Pixel, TCustomImageAttributes, TCustomImageSize } from "../types";
@@ -135,6 +135,7 @@ export function CustomImageBlock(props: CustomImageBlockProps) {
 
   // for real time resizing
   useLayoutEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- the saved size changed elsewhere, such as by undo
     setSize((prevSize) => ({
       ...prevSize,
       width: ensurePixelString(nodeWidth) ?? "35%",
@@ -235,6 +236,7 @@ export function CustomImageBlock(props: CustomImageBlockProps) {
         "ml-[100%] -translate-x-full": nodeAlignment === "right",
       })}
     >
+      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- dragging an image needs a mouse */}
       <div
         ref={containerRef}
         className="group/image-component relative inline-block max-w-full"
@@ -333,6 +335,7 @@ export function CustomImageBlock(props: CustomImageBlockProps) {
                 }
               )}
             />
+            {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- dragging an image needs a mouse */}
             <div
               className={cn(
                 "absolute bottom-0 size-4 translate-y-1/2 rounded-full border-2 border-white bg-accent-primary transition-opacity duration-100 ease-in-out",

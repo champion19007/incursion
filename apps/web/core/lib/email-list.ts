@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import { checkEmailValidity } from "@plane/utils";
+import { checkEmailValidity } from "@incursion/utils";
 
 /** Addresses already accepted, and what is still being typed. */
 export type TEmailList = { emails: string[]; draft: string };

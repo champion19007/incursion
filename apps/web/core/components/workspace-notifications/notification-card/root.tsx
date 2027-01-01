@@ -6,8 +6,8 @@
 
 import { Fragment } from "react";
 import { observer } from "mobx-react";
-import { ENotificationLoader, ENotificationQueryParamType } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
+import { ENotificationLoader, ENotificationQueryParamType } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
 // components
 import { NotificationItem } from "@/components/workspace-notifications/sidebar/notification-card/item";
 // hooks

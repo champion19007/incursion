@@ -7,9 +7,9 @@
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useTranslation } from "@plane/i18n";
-import { Avatar } from "@plane/ui";
-import { calculateTimeAgoShort, getFileURL, renderFormattedDate } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { Avatar } from "@incursion/ui";
+import { calculateTimeAgoShort, getFileURL, renderFormattedDate } from "@incursion/utils";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 // store

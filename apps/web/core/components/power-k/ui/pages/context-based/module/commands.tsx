@@ -9,14 +9,14 @@
 import { useCallback } from "react";
 import { useParams } from "next/navigation";
 import { Star, StarOff, Users } from "lucide-react";
-// plane imports
-import { EUserPermissionsLevel } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { LinkIcon, ModuleStatusIcon } from "@plane/propel/icons";
-import { setToast, TOAST_TYPE } from "@plane/propel/toast";
-import type { IModule, TModuleStatus } from "@plane/types";
-import { EUserPermissions } from "@plane/types";
-import { copyTextToClipboard } from "@plane/utils";
+// package imports
+import { EUserPermissionsLevel } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { LinkIcon, ModuleStatusIcon } from "@incursion/propel/icons";
+import { setToast, TOAST_TYPE } from "@incursion/propel/toast";
+import type { IModule, TModuleStatus } from "@incursion/types";
+import { EUserPermissions } from "@incursion/types";
+import { copyTextToClipboard } from "@incursion/utils";
 // components
 import type { TPowerKCommandConfig } from "@/components/power-k/core/types";
 // hooks

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Target } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { CustomMenu } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { CustomMenu } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 import type { IdeaStatus, ProjectIdea } from "@/services/planning.service";
 import { IDEA_STATUSES } from "./styles";
 import { WorkItemLink } from "./work-item-link";

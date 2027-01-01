@@ -5,12 +5,12 @@
  */
 
 import { isEmpty } from "lodash-es";
-import type { EIssueFilterType } from "@plane/constants";
+import type { EIssueFilterType } from "@incursion/constants";
 import {
   EIssueGroupByToServerOptions,
   EServerGroupByToFilterOptions,
   ENABLE_ISSUE_DEPENDENCIES,
-} from "@plane/constants";
+} from "@incursion/constants";
 import type {
   EIssuesStoreType,
   IIssueDisplayFilterOptions,
@@ -23,10 +23,10 @@ import type {
   TIssueParams,
   TStaticViewTypes,
   TWorkItemFilterExpression,
-} from "@plane/types";
-import { EIssueLayoutTypes } from "@plane/types";
+} from "@incursion/types";
+import { EIssueLayoutTypes } from "@incursion/types";
 // helpers
-import { getComputedDisplayFilters, getComputedDisplayProperties } from "@plane/utils";
+import { getComputedDisplayFilters, getComputedDisplayProperties } from "@incursion/utils";
 // lib
 import { storage } from "@/lib/local-storage";
 

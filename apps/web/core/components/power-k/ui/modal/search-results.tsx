@@ -7,7 +7,7 @@
 import { Command } from "cmdk";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import type { IWorkspaceSearchResults } from "@plane/types";
+import type { IWorkspaceSearchResults } from "@incursion/types";
 // hooks
 import { useAppRouter } from "@/hooks/use-app-router";
 // helpers

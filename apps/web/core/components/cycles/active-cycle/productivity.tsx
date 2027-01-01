@@ -7,9 +7,9 @@
 import { Fragment } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
-import { useTranslation } from "@plane/i18n";
-import type { ICycle, TCycleEstimateType } from "@plane/types";
-import { Loader } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import type { ICycle, TCycleEstimateType } from "@incursion/types";
+import { Loader } from "@incursion/ui";
 // assets
 // components
 import ProgressChart from "@/components/core/sidebar/progress-chart";

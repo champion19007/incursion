@@ -7,12 +7,12 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import { Controller, useForm } from "react-hook-form";
-import { RESTRICTED_URLS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { IWorkspace } from "@plane/types";
-import { cn, validateSlug, validateWorkspaceName } from "@plane/utils";
+import { RESTRICTED_URLS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { IWorkspace } from "@incursion/types";
+import { cn, validateSlug, validateWorkspaceName } from "@incursion/utils";
 import { AppDemo } from "@/components/common/app-demo";
 import { ChoiceList } from "@/components/common/choice-list";
 import { useWorkspace } from "@/hooks/store/use-workspace";

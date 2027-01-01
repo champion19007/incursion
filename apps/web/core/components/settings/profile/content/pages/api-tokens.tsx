@@ -7,10 +7,10 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { EmptyStateCompact } from "@plane/propel/empty-state";
-import { APITokenService } from "@plane/services";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { EmptyStateCompact } from "@incursion/propel/empty-state";
+import { APITokenService } from "@incursion/services";
 // components
 import { CreateApiTokenModal } from "@/components/api-token/modal/create-token-modal";
 import { McpSetup } from "@/components/api-token/mcp-setup";
@@ -19,7 +19,7 @@ import { SettingsHeading } from "@/components/settings/heading";
 import { SettingsLoading } from "@/components/settings/loading";
 import { SETTINGS_CARD } from "@/components/settings/section";
 // constants
-import { API_TOKENS_LIST } from "@plane/constants";
+import { API_TOKENS_LIST } from "@incursion/constants";
 
 const apiTokenService = new APITokenService();
 

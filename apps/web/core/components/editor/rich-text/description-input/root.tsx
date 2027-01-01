@@ -8,10 +8,10 @@ import { useCallback, useEffect, useRef } from "react";
 import { debounce } from "lodash-es";
 import { observer } from "mobx-react";
 import { Controller, useForm } from "react-hook-form";
-import type { EditorRefApi, TExtensions } from "@plane/editor";
-import { useTranslation } from "@plane/i18n";
-import type { EFileAssetType, TNameDescriptionLoader } from "@plane/types";
-import { getDescriptionPlaceholderI18n } from "@plane/utils";
+import type { EditorRefApi, TExtensions } from "@incursion/editor";
+import { useTranslation } from "@incursion/i18n";
+import type { EFileAssetType, TNameDescriptionLoader } from "@incursion/types";
+import { getDescriptionPlaceholderI18n } from "@incursion/utils";
 // components
 import { RichTextEditor } from "@/components/editor/rich-text";
 // hooks

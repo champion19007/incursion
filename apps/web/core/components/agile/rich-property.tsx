@@ -1,6 +1,6 @@
 import { observer } from "mobx-react";
-import { useTranslation } from "@plane/i18n";
-import { EFileAssetType } from "@plane/types";
+import { useTranslation } from "@incursion/i18n";
+import { EFileAssetType } from "@incursion/types";
 import { RichTextEditor } from "@/components/editor/rich-text";
 import { useEditorAsset } from "@/hooks/store/use-editor-asset";
 import { useWorkspace } from "@/hooks/store/use-workspace";
@@ -27,6 +27,7 @@ export const AgileRichProperty = observer(function AgileRichProperty({
   const { getWorkspaceBySlug } = useWorkspace();
   const { uploadEditorAsset, duplicateEditorAsset } = useEditorAsset();
   const workspace = getWorkspaceBySlug(workspaceSlug);
+  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the plain tag cannot hold or look like this
   if (!workspace) return <p role="status">{t("agile.common.loading_editor")}</p>;
   return (
     <div className="rounded border border-strong p-3">

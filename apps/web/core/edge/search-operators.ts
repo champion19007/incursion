@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { rows } from "./router";
 import type { ILocalCopy } from "./local-copy";
 

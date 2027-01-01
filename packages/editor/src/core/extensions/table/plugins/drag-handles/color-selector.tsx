@@ -7,9 +7,9 @@
 import { Disclosure } from "@headlessui/react";
 import type { Editor } from "@tiptap/core";
 import { Ban, Palette } from "lucide-react";
-// plane imports
-import { ChevronRightIcon } from "@plane/propel/icons";
-import { cn } from "@plane/utils";
+// package imports
+import { ChevronRightIcon } from "@incursion/propel/icons";
+import { cn } from "@incursion/utils";
 // constants
 import { COLORS_LIST } from "@/constants/common";
 import { CORE_EXTENSIONS } from "@/constants/extension";
@@ -73,6 +73,7 @@ export function TableDragHandleDropdownColorSelector(props: Props) {
               <button
                 key={color.key}
                 type="button"
+                aria-label={color.label}
                 className="flex-shrink-0 size-6 rounded-sm border-[0.5px] border-strong-1 hover:opacity-60 transition-opacity"
                 style={{
                   backgroundColor: color.textColor,
@@ -96,6 +97,7 @@ export function TableDragHandleDropdownColorSelector(props: Props) {
               <button
                 key={color.key}
                 type="button"
+                aria-label={color.label}
                 className="size-6 flex-shrink-0 rounded-sm border-[0.5px] border-strong-1 transition-opacity hover:opacity-60"
                 style={{
                   backgroundColor: color.backgroundColor,

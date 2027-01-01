@@ -8,11 +8,11 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import useSWR, { mutate } from "swr";
 import { EyeIcon, TriangleAlert } from "lucide-react";
-// plane imports
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { TPageVersion } from "@plane/types";
-import { renderFormattedDate, renderFormattedTime } from "@plane/utils";
+// package imports
+import { Button } from "@incursion/propel/button";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { TPageVersion } from "@incursion/types";
+import { renderFormattedDate, renderFormattedTime } from "@incursion/utils";
 // helpers
 import type { EPageStoreType } from "@/hooks/store";
 // local imports

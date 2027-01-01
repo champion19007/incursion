@@ -7,9 +7,9 @@
 import { FloatingOverlay } from "@floating-ui/react";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
-// plane imports
-import { useOutsideClickDetector } from "@plane/hooks";
-import { cn } from "@plane/utils";
+// package imports
+import { useOutsideClickDetector } from "@incursion/hooks";
+import { cn } from "@incursion/utils";
 
 export type EmojiItem = {
   name: string;
@@ -127,6 +127,7 @@ export const EmojisListDropdown = forwardRef(function EmojisListDropdown(
         }}
         lockScroll
       />
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- only stops clicks from reaching what is behind */}
       <div
         ref={dropdownContainerRef}
         className={cn(

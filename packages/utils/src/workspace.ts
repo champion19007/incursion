@@ -4,8 +4,9 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
-import type { IWorkspace } from "@plane/types";
+// package imports
+import type { IWorkspace } from "@incursion/types";
 
 export const orderWorkspacesList = (workspaces: IWorkspace[]): IWorkspace[] =>
-  workspaces.sort((a, b) => a.name.localeCompare(b.name));
+  // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is newer than some browsers we support
+  [...workspaces].sort((a, b) => a.name.localeCompare(b.name));

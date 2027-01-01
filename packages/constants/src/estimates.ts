@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TEstimateSystems } from "@plane/types";
+import type { TEstimateSystems } from "@incursion/types";
 
 export const MAX_ESTIMATE_POINT_INPUT_LENGTH = 20;
 

@@ -6,10 +6,10 @@
 
 import { useState, Fragment } from "react";
 import { Dialog, Transition } from "@headlessui/react";
-// plane imports
-import { CloseIcon, SearchIcon } from "@plane/propel/icons";
-import { ScrollArea } from "@plane/propel/scrollarea";
-import { Input } from "@plane/ui";
+// package imports
+import { CloseIcon, SearchIcon } from "@incursion/propel/icons";
+import { ScrollArea } from "@incursion/propel/scrollarea";
+import { Input } from "@incursion/ui";
 // hooks
 import { usePowerK } from "@/hooks/store/use-power-k";
 // local imports
@@ -80,7 +80,9 @@ export function ShortcutsModal(props: Props) {
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder="Search for shortcuts"
                         className="w-full border-none bg-transparent py-1 text-11 text-secondary outline-none"
+                        // oxlint-disable-next-line jsx-a11y/no-autofocus -- opened to be typed in
                         autoFocus
+                        // oxlint-disable-next-line jsx-a11y/tabindex-no-positive -- the dialog starts on this control
                         tabIndex={1}
                       />
                     </div>

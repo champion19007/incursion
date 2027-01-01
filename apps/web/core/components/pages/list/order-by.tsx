@@ -5,11 +5,11 @@
  */
 
 import { ArrowDownWideNarrow, ArrowUpWideNarrow } from "lucide-react";
-import { getButtonStyling } from "@plane/propel/button";
+import { getButtonStyling } from "@incursion/propel/button";
 // types
-import { CheckIcon } from "@plane/propel/icons";
-import type { TPageFiltersSortBy, TPageFiltersSortKey } from "@plane/types";
-import { CustomMenu } from "@plane/ui";
+import { CheckIcon } from "@incursion/propel/icons";
+import type { TPageFiltersSortBy, TPageFiltersSortKey } from "@incursion/types";
+import { CustomMenu } from "@incursion/ui";
 
 type Props = {
   onChange: (value: { key?: TPageFiltersSortKey; order?: TPageFiltersSortBy }) => void;

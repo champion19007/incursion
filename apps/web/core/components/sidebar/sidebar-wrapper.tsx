@@ -7,8 +7,8 @@
 import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { usePathname } from "next/navigation";
-import { useOutsideClickDetector } from "@plane/hooks";
-import { ScrollArea } from "@plane/propel/scrollarea";
+import { useOutsideClickDetector } from "@incursion/hooks";
+import { ScrollArea } from "@incursion/propel/scrollarea";
 import { CustomizeNavigationDialog } from "@/components/navigation/customize-navigation-dialog";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import useSize from "@/hooks/use-window-size";
@@ -46,7 +46,7 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
     if (window.innerWidth < 768) toggleSidebar(true);
   }, [pathname, toggleSidebar]);
 
-  // Wider screens always show the sidebar, as in Linear: only phones can close it.
+  // Wider screens always show the sidebar: only phones can close it.
   useEffect(() => {
     if (windowSize[0] >= 768 && sidebarCollapsed) toggleSidebar(false);
   }, [windowSize, sidebarCollapsed, toggleSidebar]);

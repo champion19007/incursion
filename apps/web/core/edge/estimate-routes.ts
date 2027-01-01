@@ -8,7 +8,7 @@
 // time) and their points. Project admins change them (the server checks); projects.estimate turns
 // estimating on and work items keep an estimate_point.
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { iso } from "./mappers";
 import { notFound, one, route, rows, write } from "./router";
 import { bodyOf, scope, type TScope } from "./scope";

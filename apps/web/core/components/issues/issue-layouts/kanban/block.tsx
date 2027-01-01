@@ -12,15 +12,15 @@ import { draggable, dropTargetForElements } from "@atlaskit/pragmatic-drag-and-d
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
-import { useOutsideClickDetector, usePlatformOS } from "@plane/hooks";
+import { useOutsideClickDetector, usePlatformOS } from "@incursion/hooks";
 // types
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { TIssue, IIssueDisplayProperties, IIssueMap } from "@plane/types";
-import { EIssueServiceType } from "@plane/types";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { TIssue, IIssueDisplayProperties, IIssueMap } from "@incursion/types";
+import { EIssueServiceType } from "@incursion/types";
 // ui
-import { ControlLink, DropIndicator } from "@plane/ui";
-import { cn, generateWorkItemLink } from "@plane/utils";
+import { ControlLink, DropIndicator } from "@incursion/ui";
+import { cn, generateWorkItemLink } from "@incursion/utils";
 // components
 import RenderIfVisible from "@/components/core/render-if-visible-HOC";
 import { CardEpic } from "@/components/epics/card-epic";
@@ -274,7 +274,7 @@ export const KanbanIssueBlock = observer(function KanbanIssueBlock(props: IssueB
           href={workItemLink}
           ref={cardRef}
           className={cn(
-            // Shortcut-style story card: raised on the lane, border firms up on hover.
+            // Raised on the lane, border firms up on hover.
             "relative block w-full overflow-hidden rounded-lg border border-subtle bg-layer-2 px-3 py-2.5 text-13 shadow-raised-200 transition-colors hover:border-strong",
             { "hover:cursor-pointer": isDragAllowed },
             { "border border-accent-strong hover:border-accent-strong": getIsIssuePeeked(issue.id) },

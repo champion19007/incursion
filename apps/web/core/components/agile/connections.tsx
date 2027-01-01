@@ -4,10 +4,10 @@
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import useSWR from "swr";
-import { API_BASE_URL } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { copyTextToClipboard } from "@plane/utils";
+import { API_BASE_URL } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { copyTextToClipboard } from "@incursion/utils";
 import { BrandLogo } from "@/components/common/brand-logo";
 import type { TBrand } from "@/components/common/brand-logo";
 import { planningError } from "@/components/planning/styles";

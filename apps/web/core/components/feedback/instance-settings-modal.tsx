@@ -5,9 +5,9 @@
  */
 
 import { useEffect, useState } from "react";
-import { Button } from "@plane/propel/button";
-import { setToast, TOAST_TYPE } from "@plane/propel/toast";
-import { EModalPosition, EModalWidth, Input, ModalCore } from "@plane/ui";
+import { Button } from "@incursion/propel/button";
+import { setToast, TOAST_TYPE } from "@incursion/propel/toast";
+import { EModalPosition, EModalWidth, Input, ModalCore } from "@incursion/ui";
 
 type Props = { isOpen: boolean; onClose: () => void };
 type TWorkspaceCreation = "everyone" | "admins";
@@ -28,6 +28,7 @@ export function InstanceSettingsModal(props: Props) {
 
   useEffect(() => {
     if (!isOpen) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- clears the last result each time the dialog opens
     setStatus("loading");
     const load = async () => {
       const response = await fetch("/api/admin/settings", { credentials: "same-origin" });

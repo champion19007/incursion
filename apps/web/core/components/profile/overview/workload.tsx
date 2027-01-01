@@ -4,10 +4,10 @@
  * See the LICENSE file for details.
  */
 
-import { STATE_GROUPS } from "@plane/constants";
+import { STATE_GROUPS } from "@incursion/constants";
 // types
-import { useTranslation } from "@plane/i18n";
-import type { IUserStateDistribution } from "@plane/types";
+import { useTranslation } from "@incursion/i18n";
+import type { IUserStateDistribution } from "@incursion/types";
 import { StatTile } from "@/components/common/stat-tile";
 // constants
 

@@ -5,11 +5,11 @@
  */
 
 import { observer } from "mobx-react";
-import { IconButton } from "@plane/propel/icon-button";
-import { FilterIcon, FilterAppliedIcon } from "@plane/propel/icons";
-import { cn } from "@plane/utils";
-import type { IFilterInstance } from "@plane/shared-state";
-import type { TExternalFilter, TFilterProperty } from "@plane/types";
+import { IconButton } from "@incursion/propel/icon-button";
+import { FilterIcon, FilterAppliedIcon } from "@incursion/propel/icons";
+import { cn } from "@incursion/utils";
+import type { IFilterInstance } from "@incursion/shared-state";
+import type { TExternalFilter, TFilterProperty } from "@incursion/types";
 // components
 import { AddFilterButton } from "@/components/rich-filters/add-filters/button";
 

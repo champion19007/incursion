@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// The numbers Shortcut shows on each list group and kanban column: how many stories, their
+// The numbers on each list group and kanban column: how many work items, their
 // points, and how many are done.
 
 /** An estimate's value as points; categories ("S", "M") and empty values count as 0. */

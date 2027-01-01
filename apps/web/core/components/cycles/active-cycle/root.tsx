@@ -6,9 +6,9 @@
 
 import { observer } from "mobx-react";
 import { Disclosure } from "@headlessui/react";
-import { EmptyStateDetailed } from "@plane/propel/empty-state";
-import { useTranslation } from "@plane/i18n";
-import type { ICycle } from "@plane/types";
+import { EmptyStateDetailed } from "@incursion/propel/empty-state";
+import { useTranslation } from "@incursion/i18n";
+import type { ICycle } from "@incursion/types";
 // components
 import { ActiveCycleStats } from "@/components/cycles/active-cycle/cycle-stats";
 import { ActiveCycleProductivity } from "@/components/cycles/active-cycle/productivity";

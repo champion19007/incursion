@@ -16,8 +16,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AXIS_LABEL_CLASSNAME } from "@plane/constants";
-import type { TLineChartProps } from "@plane/types";
+import { AXIS_LABEL_CLASSNAME } from "@incursion/constants";
+import type { TLineChartProps } from "@incursion/types";
 // local components
 import { getLegendProps } from "../components/legend";
 import { CustomXAxisTick, CustomYAxisTick } from "../components/tick";

@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { MAX_FILE_SIZE } from "@plane/constants";
+import { MAX_FILE_SIZE } from "@incursion/constants";
 // hooks
 import { useInstance } from "@/hooks/store/use-instance";
 

@@ -10,11 +10,11 @@ import Script from "next/script";
 import { Links, Meta, Outlet, Scripts, useLocation } from "react-router";
 import type { LinksFunction } from "react-router";
 import { ThemeProvider } from "next-themes";
-import { SITE_DESCRIPTION, SITE_NAME } from "@plane/constants";
-import { cn } from "@plane/utils";
+import { SITE_DESCRIPTION, SITE_NAME } from "@incursion/constants";
+import { cn } from "@incursion/utils";
 // types
 // assets
-import brandIcon from "@/app/assets/qwertyqas-icon.svg?url";
+import brandIcon from "@/app/assets/incursion-icon.svg?url";
 import globalStyles from "@/styles/globals.css?url";
 import type { Route } from "./+types/root";
 import { AppLoader } from "@/components/common/app-loader";

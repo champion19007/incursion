@@ -5,7 +5,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TSyncStatus } from "@plane/edge-sync";
+import type { TSyncStatus } from "@incursion/edge-sync";
 
 const copy = vi.hoisted(() => ({
   ready: vi.fn<() => Promise<void>>(),

@@ -6,10 +6,10 @@
 
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { EEstimateSystem } from "@plane/constants";
-import { ProjectIcon } from "@plane/propel/icons";
-import type { ChartYAxisMetric } from "@plane/types";
-import { CustomSelect } from "@plane/ui";
+import { EEstimateSystem } from "@incursion/constants";
+import { ProjectIcon } from "@incursion/propel/icons";
+import type { ChartYAxisMetric } from "@incursion/types";
+import { CustomSelect } from "@incursion/ui";
 // hooks
 import { useProjectEstimates } from "@/hooks/store/estimates";
 type Props = {

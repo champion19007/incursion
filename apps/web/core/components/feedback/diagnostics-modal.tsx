@@ -5,10 +5,10 @@
  */
 
 import { useEffect, useState } from "react";
-import { Button } from "@plane/propel/button";
-import { setToast, TOAST_TYPE } from "@plane/propel/toast";
-import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
-import { copyTextToClipboard } from "@plane/utils";
+import { Button } from "@incursion/propel/button";
+import { setToast, TOAST_TYPE } from "@incursion/propel/toast";
+import { EModalPosition, EModalWidth, ModalCore } from "@incursion/ui";
+import { copyTextToClipboard } from "@incursion/utils";
 
 type Props = { isOpen: boolean; onClose: () => void };
 
@@ -20,6 +20,7 @@ export function DiagnosticsModal(props: Props) {
 
   useEffect(() => {
     if (!isOpen) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- clears the last result each time the dialog opens
     setReport(null);
     fetch("/api/admin/diagnostics", { credentials: "same-origin" })
       .then(async (response) =>

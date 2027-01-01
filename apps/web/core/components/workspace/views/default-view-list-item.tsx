@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { Bell, Layers, PenLine, UserCheck } from "lucide-react";
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 
 type Props = { view: { key: string; i18n_label: string } };
 

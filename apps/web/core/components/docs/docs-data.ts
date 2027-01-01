@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TPage } from "@plane/types";
+import type { TPage } from "@incursion/types";
 
 export type TDocsTab = "collections" | "recent" | "favorites" | "shared" | "private" | "archived";
 

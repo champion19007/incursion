@@ -6,10 +6,10 @@
 
 import type { AxiosRequestConfig } from "axios";
 import axios from "axios";
-import { API_BASE_URL } from "@plane/constants";
-import { getFileMetaDataForUpload, generateFileUploadPayload } from "@plane/services";
-import type { TIssueAttachment, TIssueAttachmentUploadResponse, TIssueServiceType } from "@plane/types";
-import { EIssueServiceType } from "@plane/types";
+import { API_BASE_URL } from "@incursion/constants";
+import { getFileMetaDataForUpload, generateFileUploadPayload } from "@incursion/services";
+import type { TIssueAttachment, TIssueAttachmentUploadResponse, TIssueServiceType } from "@incursion/types";
+import { EIssueServiceType } from "@incursion/types";
 // services
 import { isEdgeBackend } from "@/edge/config";
 import { APIService } from "@/services/api.service";

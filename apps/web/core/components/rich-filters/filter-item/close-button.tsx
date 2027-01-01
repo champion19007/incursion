@@ -6,9 +6,9 @@
 
 import React from "react";
 import { observer } from "mobx-react";
-import { CloseIcon } from "@plane/propel/icons";
-import type { IFilterInstance } from "@plane/shared-state";
-import type { TExternalFilter, TFilterProperty } from "@plane/types";
+import { CloseIcon } from "@incursion/propel/icons";
+import type { IFilterInstance } from "@incursion/shared-state";
+import type { TExternalFilter, TFilterProperty } from "@incursion/types";
 
 interface FilterItemCloseButtonProps<P extends TFilterProperty, E extends TExternalFilter> {
   conditionId: string;

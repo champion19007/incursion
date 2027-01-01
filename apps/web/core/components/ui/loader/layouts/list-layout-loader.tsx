@@ -6,8 +6,8 @@
 
 import { Fragment, forwardRef } from "react";
 import { range } from "lodash-es";
-import { Row } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { Row } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 import { getRandomInt, getRandomLength } from "../utils";
 
 export const ListLoaderItemRow = forwardRef(function ListLoaderItemRow(

@@ -3,7 +3,7 @@
 
 import { autorun } from "mobx";
 import { expect, it, vi } from "vitest";
-import type { TIssue } from "@plane/types";
+import type { TIssue } from "@incursion/types";
 import { IssueStore } from "./issue.store";
 
 vi.mock("@/lib/store-context", () => ({

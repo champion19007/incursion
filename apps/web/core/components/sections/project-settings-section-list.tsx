@@ -7,11 +7,11 @@
 import { useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { Button } from "@plane/propel/button";
-import { EmptyStateDetailed } from "@plane/propel/empty-state";
-import type { ISection } from "@plane/types";
-import { Loader } from "@plane/ui";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { Button } from "@incursion/propel/button";
+import { EmptyStateDetailed } from "@incursion/propel/empty-state";
+import type { ISection } from "@incursion/types";
+import { Loader } from "@incursion/ui";
 // hooks
 import { useSection } from "@/hooks/store/use-section";
 import { useUserPermissions } from "@/hooks/store/user";

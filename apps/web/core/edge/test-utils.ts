@@ -16,7 +16,7 @@ import {
   type TOperation,
   type TRow,
   type TSocketLike,
-} from "@plane/edge-sync";
+} from "@incursion/edge-sync";
 import { LocalCopy } from "./local-copy";
 import type { TEdgeContext } from "./router";
 import {

@@ -5,7 +5,7 @@
  */
 
 import { expect, it, vi } from "vitest";
-import type { ICycle } from "@plane/types";
+import type { ICycle } from "@incursion/types";
 import { CycleStore } from "./cycle.store";
 
 it("keeps the active cycle's chart data when the cycle list is loaded again", async () => {

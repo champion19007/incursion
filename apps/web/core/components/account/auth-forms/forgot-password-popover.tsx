@@ -7,9 +7,9 @@
 import { Fragment, useState } from "react";
 import { usePopper } from "react-popper";
 import { Popover } from "@headlessui/react";
-import { useTranslation } from "@plane/i18n";
-import { CloseIcon } from "@plane/propel/icons";
-import { ON_SCREEN } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { CloseIcon } from "@incursion/propel/icons";
+import { ON_SCREEN } from "@incursion/ui";
 
 export function ForgotPasswordPopover() {
   // popper-js refs

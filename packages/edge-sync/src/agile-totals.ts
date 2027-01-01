@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// Agile report totals (Django: app/views/agile_operations.py `totals`). Shared so the server's
+// Agile report totals. Shared so the server's
 // daily snapshots and the browser's live report count the same way.
 
 export type TAgileTotals = {
@@ -25,7 +25,7 @@ export type TTotalsRow = {
   is_iocaine?: unknown;
 };
 
-/** Hundredths as Django prints a sum of estimates: "0", "12", "4.5", "0.25". */
+/** Hundredths as text: "0", "12", "4.5", "0.25". */
 const points = (hundredths: number) => {
   const whole = Math.trunc(hundredths / 100);
   const rest = Math.abs(hundredths % 100);

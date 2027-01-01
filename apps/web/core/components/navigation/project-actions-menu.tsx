@@ -7,11 +7,11 @@
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router";
 import { LogOut, MoreHorizontal, Settings, Share2, ArchiveIcon } from "lucide-react";
-// plane imports
-import { MEMBER_TRACKER_ELEMENTS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { LinkIcon } from "@plane/propel/icons";
-import { CustomMenu } from "@plane/ui";
+// package imports
+import { MEMBER_TRACKER_ELEMENTS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { LinkIcon } from "@incursion/propel/icons";
+import { CustomMenu } from "@incursion/ui";
 
 type Props = {
   workspaceSlug: string;
@@ -46,6 +46,7 @@ export function ProjectActionsMenu({
   return (
     <CustomMenu
       customButton={
+        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the menu button around it handles the keyboard
         <span
           ref={actionSectionRef}
           className="grid place-items-center rounded-sm p-0.5 text-placeholder hover:bg-layer-1"

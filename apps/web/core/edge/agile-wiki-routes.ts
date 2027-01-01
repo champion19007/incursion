@@ -9,7 +9,7 @@
 // id when it has none. The wiki links sidebar is the project's own ordered list of links
 // (projects.wiki_links), which project admins change.
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { planningRole } from "./planning-tools";
 import { one, route, rows, writeExplained } from "./router";
 import { bodyOf, scope } from "./scope";
@@ -36,7 +36,7 @@ const toWikiPage = (row: TRow, withHtml: boolean) => ({
   ...(withHtml ? { html: String(row.description_html ?? "<p></p>") } : {}),
 });
 
-/** The list (?page, ?search), or one page by its address (?slug), in Django's page shape. */
+/** The list (?page, ?search), or one page by its address (?slug). */
 route("GET", `${A}/wiki`, async (request, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
   const address = String(request.params.slug ?? "");

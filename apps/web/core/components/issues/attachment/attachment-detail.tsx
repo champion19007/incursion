@@ -8,10 +8,10 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { AlertCircle } from "lucide-react";
-import { usePlatformOS } from "@plane/hooks";
-import { CloseIcon } from "@plane/propel/icons";
+import { usePlatformOS } from "@incursion/hooks";
+import { CloseIcon } from "@incursion/propel/icons";
 // ui
-import { Tooltip } from "@plane/propel/tooltip";
+import { Tooltip } from "@incursion/propel/tooltip";
 import {
   convertBytesToSize,
   getFileExtension,
@@ -19,7 +19,7 @@ import {
   getFileURL,
   renderFormattedDate,
   truncateText,
-} from "@plane/utils";
+} from "@incursion/utils";
 // icons
 //
 import { getFileIcon } from "@/components/icons";

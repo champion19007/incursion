@@ -5,10 +5,10 @@
  */
 
 import { useCallback, useMemo } from "react";
-import type { EventToPayloadMap } from "@plane/editor";
-import { setToast, TOAST_TYPE } from "@plane/propel/toast";
+import type { EventToPayloadMap } from "@incursion/editor";
+import { setToast, TOAST_TYPE } from "@incursion/propel/toast";
 // types
-import type { IUserLite } from "@plane/types";
+import type { IUserLite } from "@incursion/types";
 // components
 import type { TEditorBodyHandlers } from "@/components/pages/editor/editor-body";
 // hooks

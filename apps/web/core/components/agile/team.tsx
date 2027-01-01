@@ -4,8 +4,8 @@
 import { observer } from "mobx-react";
 import { Link } from "react-router";
 import useSWR from "swr";
-import { Avatar } from "@plane/ui";
-import { cn, getFileURL } from "@plane/utils";
+import { Avatar } from "@incursion/ui";
+import { cn, getFileURL } from "@incursion/utils";
 import { useMember } from "@/hooks/store/use-member";
 import { agileService } from "@/services/agile.service";
 import type { AgileTeamMember } from "@/services/agile.service";

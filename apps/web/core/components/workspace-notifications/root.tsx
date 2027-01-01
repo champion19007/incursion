@@ -7,9 +7,9 @@
 import { useCallback, useEffect } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
-import { ENotificationLoader, ENotificationQueryParamType } from "@plane/constants";
-import { EmptyStateCompact } from "@plane/propel/empty-state";
-import { cn } from "@plane/utils";
+import { ENotificationLoader, ENotificationQueryParamType } from "@incursion/constants";
+import { EmptyStateCompact } from "@incursion/propel/empty-state";
+import { cn } from "@incursion/utils";
 // components
 import { LogoSpinner } from "@/components/common/logo-spinner";
 // hooks

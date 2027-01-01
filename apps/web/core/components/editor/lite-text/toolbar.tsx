@@ -7,20 +7,20 @@
 import React, { useEffect, useState, useCallback } from "react";
 import type { LucideIcon } from "lucide-react";
 
-import { EIssueCommentAccessSpecifier } from "@plane/constants";
+import { EIssueCommentAccessSpecifier } from "@incursion/constants";
 // editor
-import type { EditorRefApi } from "@plane/editor";
+import type { EditorRefApi } from "@incursion/editor";
 // i18n
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 // ui
-import { Button } from "@plane/propel/button";
-import { GlobeIcon, LockIcon } from "@plane/propel/icons";
-import type { ISvgIcons } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
+import { Button } from "@incursion/propel/button";
+import { GlobeIcon, LockIcon } from "@incursion/propel/icons";
+import type { ISvgIcons } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
 // constants
-import { cn } from "@plane/utils";
-import type { ToolbarMenuItem } from "@plane/editor";
-import { TOOLBAR_ITEMS } from "@plane/editor";
+import { cn } from "@incursion/utils";
+import type { ToolbarMenuItem } from "@incursion/editor";
+import { TOOLBAR_ITEMS } from "@incursion/editor";
 // helpers
 
 type Props = {

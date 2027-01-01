@@ -5,8 +5,8 @@
  */
 
 //
-import type { ChartDataType } from "@plane/types";
-import { EStartOfTheWeek } from "@plane/types";
+import type { ChartDataType } from "@incursion/types";
+import { EStartOfTheWeek } from "@incursion/types";
 import { months, generateWeeks } from "../data";
 import { getNumberOfDaysBetweenTwoDates, getWeekNumberByDate } from "./helpers";
 export interface IDayBlock {
@@ -145,6 +145,7 @@ export const getWeeksBetweenTwoDates = (
   const diff = (day + 7 - startOfWeek) % 7; // Calculate days to subtract to get to startOfWeek
   currentDate.setDate(currentDate.getDate() - diff);
 
+  // oxlint-disable-next-line no-unmodified-loop-condition -- the date is moved on at the end of the loop
   while (currentDate <= endDate) {
     const weekStartDate = new Date(currentDate.getTime());
     const weekEndDate = new Date(currentDate.getTime() + 6 * 24 * 60 * 60 * 1000);
@@ -173,7 +174,7 @@ export const getWeeksBetweenTwoDates = (
       endYear: yearAtEndOfTheWeek,
       startDate: weekStartDate,
       endDate: weekEndDate,
-      today: today >= weekStartDate && today <= weekEndDate ? true : false,
+      today: today >= weekStartDate && today <= weekEndDate,
     });
 
     currentDate.setDate(currentDate.getDate() + 7);

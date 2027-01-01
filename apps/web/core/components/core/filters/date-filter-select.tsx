@@ -7,8 +7,8 @@
 import React from "react";
 import { CalendarDays } from "lucide-react";
 // ui
-import { CalendarAfterIcon, CalendarBeforeIcon } from "@plane/propel/icons";
-import { CustomSelect } from "@plane/ui";
+import { CalendarAfterIcon, CalendarBeforeIcon } from "@incursion/propel/icons";
+import { CustomSelect } from "@incursion/ui";
 
 type Props = {
   title: string;
@@ -54,8 +54,8 @@ export function DateFilterSelect({ title, value, onChange }: Props) {
       }
       onChange={onChange}
     >
-      {dueDateRange.map((option, index) => (
-        <CustomSelect.Option key={index} value={option.value}>
+      {dueDateRange.map((option) => (
+        <CustomSelect.Option key={option.value} value={option.value}>
           <div className="flex items-center gap-2">
             <span>{option.icon}</span>
             {title} {option.name}

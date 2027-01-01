@@ -6,8 +6,8 @@
 
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { ProjectIcon } from "@plane/propel/icons";
-import { ScrollArea } from "@plane/propel/scrollarea";
+import { ProjectIcon } from "@incursion/propel/icons";
+import { ScrollArea } from "@incursion/propel/scrollarea";
 // components
 import { SwitcherIcon } from "@/components/common/switcher-label";
 // hooks
@@ -32,7 +32,7 @@ type Props = {
   children: React.ReactNode;
 };
 
-/** Every settings page: one centred column, as in Linear. */
+/** Every settings page: one centred column. */
 export function SettingsContentWrapper(props: Props) {
   const { children } = props;
 

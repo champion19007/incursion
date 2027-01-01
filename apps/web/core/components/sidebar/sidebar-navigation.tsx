@@ -4,12 +4,12 @@
  * See the LICENSE file for details.
  */
 
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 
 /** A quiet section label (Pinned, Projects): small tertiary text. */
 export const SIDEBAR_SECTION_LABEL = "text-12 font-medium text-tertiary";
 
-/** The open page's row: a quiet grey fill (Linear) with its icon in the accent, so the current place is findable at a glance. */
+/** The open page's row: a quiet grey fill with its icon in the accent, so the current place is findable at a glance. */
 export const SIDEBAR_ACTIVE_ROW = "bg-layer-transparent-selected text-primary [&_svg]:text-accent-primary";
 
 type TSidebarNavItem = {

@@ -7,8 +7,8 @@
 import { observer } from "mobx-react";
 import { usePathname } from "next/navigation";
 import { Outlet } from "react-router";
-import { WORKSPACE_SETTINGS_ACCESS } from "@plane/constants";
-import type { EUserWorkspaceRoles } from "@plane/types";
+import { WORKSPACE_SETTINGS_ACCESS } from "@incursion/constants";
+import type { EUserWorkspaceRoles } from "@incursion/types";
 // components
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { pathnameToAccessKey } from "@/components/settings/helper";

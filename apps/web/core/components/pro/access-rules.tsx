@@ -4,10 +4,10 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { Check } from "lucide-react";
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { ToggleSwitch } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { Button } from "@incursion/propel/button";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { ToggleSwitch } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 import { askFirst } from "@/components/common/confirm";
 import { agileTextarea } from "@/components/agile/primitives";
 import { SettingsControlItem } from "@/components/settings/control-item";

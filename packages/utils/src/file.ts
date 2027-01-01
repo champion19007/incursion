@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-// plane imports
-import { API_BASE_URL } from "@plane/constants";
+// package imports
+import { API_BASE_URL } from "@incursion/constants";
 
 /**
  * @description combine the file path with the base URL
@@ -44,6 +44,7 @@ export const getBase64Image = async (url: string): Promise<string> => {
 
   // Try to create a URL object to validate the URL
   try {
+    // oxlint-disable-next-line no-new -- throws when the address is not valid
     new URL(url);
   } catch {
     throw new Error("Invalid URL format");
@@ -67,9 +68,7 @@ export const getBase64Image = async (url: string): Promise<string> => {
       }
     };
 
-    reader.onerror = () => {
-      reject(new Error("Failed to read the image file."));
-    };
+    reader.addEventListener("error", () => reject(new Error("Failed to read the image file.")));
 
     reader.readAsDataURL(blob);
   });

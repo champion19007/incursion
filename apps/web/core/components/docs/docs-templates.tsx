@@ -27,8 +27,8 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { CustomMenu } from "@plane/ui";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { CustomMenu } from "@incursion/ui";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { pageTemplates, renderPageTemplate } from "@/helpers/page-templates";
 import type { PageTemplate } from "@/helpers/page-templates";
@@ -64,7 +64,7 @@ function useCreateDoc(workspaceSlug: string) {
       const payload: Record<string, unknown> = { name: template?.name ?? "", access: 0 };
       if (template) {
         const { convertBinaryDataToBase64String, getBinaryDataFromDocumentEditorHTMLString } =
-          await import("@plane/editor");
+          await import("@incursion/editor");
         const html = renderPageTemplate(template);
         payload.description_html = html;
         payload.description_binary = convertBinaryDataToBase64String(

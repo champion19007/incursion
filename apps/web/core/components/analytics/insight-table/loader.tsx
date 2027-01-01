@@ -6,8 +6,8 @@
 
 import * as React from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@plane/propel/table";
-import { Loader } from "@plane/ui";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@incursion/propel/table";
+import { Loader } from "@incursion/ui";
 
 interface TableSkeletonProps {
   columns: ColumnDef<any>[];
@@ -28,9 +28,10 @@ export function TableLoader({ columns, rows }: TableSkeletonProps) {
       </TableHeader>
       <TableBody>
         {Array.from({ length: rows }).map((_, rowIndex) => (
+          // oxlint-disable-next-line react/no-array-index-key -- these never change order and have no id
           <TableRow key={rowIndex}>
-            {columns.map((_, colIndex) => (
-              <TableCell key={colIndex}>
+            {columns.map((column, colIndex) => (
+              <TableCell key={column.header?.toString() ?? colIndex}>
                 <Loader.Item height="20px" width="100%" />
               </TableCell>
             ))}

@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import type { ChartXAxisProperty } from "@plane/types";
-import { CustomSelect } from "@plane/ui";
+import type { ChartXAxisProperty } from "@incursion/types";
+import { CustomSelect } from "@incursion/ui";
 
 type Props = {
   value?: ChartXAxisProperty;

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// Checks for boards and their cards, from Django's app/serializers/board.py:
+// Checks for boards and their cards:
 // - a board's fields: at most 20, each with a unique id, a name, a type, and options for selects;
 // - changing them keeps every existing field, its type and its options, so card data stays valid;
 // - a card's values must fit the board's fields.
 
-import type { TBoardField } from "@plane/edge-sync";
+import type { TBoardField } from "@incursion/edge-sync";
 import { InvalidField, type TParser } from "./validate";
 
 const TYPES = ["text", "number", "date", "select", "checkbox"] as const;

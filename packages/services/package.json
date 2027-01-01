@@ -1,5 +1,5 @@
 {
-  "name": "@plane/services",
+  "name": "@incursion/services",
   "version": "1.4.3",
   "private": true,
   "license": "AGPL-3.0",
@@ -17,16 +17,16 @@
     "check:format": "oxfmt --check .",
     "fix:lint": "oxlint --fix .",
     "fix:format": "oxfmt .",
-    "clean": "rm -rf .turbo && rm -rf .next && rm -rf node_modules && rm -rf dist"
+    "clean": "rm -rf .turbo node_modules dist"
   },
   "dependencies": {
-    "@plane/constants": "workspace:*",
-    "@plane/types": "workspace:*",
+    "@incursion/constants": "workspace:*",
+    "@incursion/types": "workspace:*",
     "axios": "catalog:",
     "file-type": "catalog:"
   },
   "devDependencies": {
-    "@plane/typescript-config": "workspace:*",
+    "@incursion/typescript-config": "workspace:*",
     "tsdown": "catalog:",
     "typescript": "catalog:"
   }

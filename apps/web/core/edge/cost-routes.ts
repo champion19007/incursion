@@ -4,10 +4,9 @@
  * See the LICENSE file for details.
  */
 
-// Budget and expenses on the edge backend (phase 4), answering the fork's endpoints
-// (Django: app/views/cost.py) from the synced copy. Only project admins' copies hold them.
+// Budget and expenses, answered from the synced copy. Only project admins' copies hold them.
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { localToday, matches, MEMBER_REQUIRED, page } from "./planning-tools";
 import { one, route, rows, write, writeExplained } from "./router";
 import { bodyOf, scope, type TScope } from "./scope";
@@ -40,7 +39,7 @@ const MESSAGES = {
 
 const save = (...args: Parameters<typeof write>) => writeExplained(MESSAGES, ...args);
 
-/** cost.py cost_context: project admins only. */
+/** Project admins only. */
 const adminScope = async (context: Parameters<typeof scope>[0], slug: string, projectId: string) => {
   const s = await scope(context, slug);
   const membership = await one(
@@ -160,7 +159,7 @@ const expenseFields = (body: unknown, timeZone: string | undefined) => {
   const input = bodyOf(body);
   const fields: Record<string, unknown> = {};
   for (const key of ["spent_on", "amount", "category", "description"]) if (key in input) fields[key] = input[key];
-  // The person's own date, as Django checks it; the server allows today anywhere on earth.
+  // The person's own date; the server allows today anywhere on earth.
   if (isDay(fields.spent_on) && fields.spent_on > localToday(timeZone)) {
     throw new EdgeHttpError(400, { spent_on: [MESSAGES.fields.spent_on] });
   }

@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import { observer } from "mobx-react";
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 import { SettingsSection } from "@/components/settings/section";
 import { useUser } from "@/hooks/store/user";
 import { useWorkspace } from "@/hooks/store/use-workspace";

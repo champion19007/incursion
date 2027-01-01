@@ -10,9 +10,9 @@ import {
   CalendarLayoutIcon,
   SheetLayoutIcon,
   TimelineLayoutIcon,
-} from "@plane/propel/icons";
-import type { ISvgIcons } from "@plane/propel/icons";
-import { EIssueLayoutTypes } from "@plane/types";
+} from "@incursion/propel/icons";
+import type { ISvgIcons } from "@incursion/propel/icons";
+import { EIssueLayoutTypes } from "@incursion/types";
 
 export function IssueLayoutIcon({
   layout,

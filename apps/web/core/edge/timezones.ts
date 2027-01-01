@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TTimezoneObject, TTimezones } from "@plane/types";
+import type { TTimezoneObject, TTimezones } from "@incursion/types";
 
 /** "GMT+5:30" / "GMT-3" / "GMT" (Intl's shortOffset) as minutes east of UTC. */
 const offsetMinutes = (zone: string, at: Date): number => {
@@ -17,7 +17,7 @@ const offsetMinutes = (zone: string, at: Date): number => {
   return (sign === "-" ? -1 : 1) * (Number(hours) * 60 + Number(minutes ?? 0));
 };
 
-/** Every IANA zone the browser knows, shaped and sorted like the Django /api/timezones answer. */
+/** Every IANA zone the browser knows, sorted by offset, for the time zone picker. */
 // ponytail: the browser's canonical names (e.g. Asia/Calcutta, not Asia/Kolkata); add an alias map if a
 // saved zone stops showing as selected.
 export const timezoneList = (at = new Date()): TTimezones => {

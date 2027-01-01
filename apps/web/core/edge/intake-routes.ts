@@ -9,7 +9,7 @@
 // until someone accepts them. The screens address a request by its work item's id.
 // Edge has no separate Triage state: requests use the project's default state.
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { toState, WORK_ITEM_FIELDS } from "./mappers";
 import { notFound, one, route, rows, write } from "./router";
 import { bodyOf, fieldsFor, scope, type TScope } from "./scope";

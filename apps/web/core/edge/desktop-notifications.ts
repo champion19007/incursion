@@ -9,7 +9,7 @@
 // Notifications (which asks the browser's permission). Each notification is tagged with its id,
 // so several open tabs show it once.
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { rows } from "./router";
 import { scope } from "./scope";
 import type { TEdgeContext } from "./router";

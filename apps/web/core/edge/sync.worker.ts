@@ -6,11 +6,11 @@
 
 /// <reference lib="webworker" />
 // The workspace's synced copy (edge backend): SQLite (WASM) persisted in the Origin Private
-// File System through the "opfs-sahpool" VFS, kept in sync by @plane/edge-sync's SyncClient
+// File System through the "opfs-sahpool" VFS, kept in sync by @incursion/edge-sync's SyncClient
 // over the workspace WebSocket. Only one tab can hold the OPFS pool; other tabs keep their
 // copy in memory and load it from a snapshot.
 import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
-import { fromSqliteWasm, SyncClient, type TOo1Database, type TSnapshot } from "@plane/edge-sync";
+import { fromSqliteWasm, SyncClient, type TOo1Database, type TSnapshot } from "@incursion/edge-sync";
 import { LocalCopy } from "./local-copy";
 
 type TRequest = { id: number; slug: string; method: string; args: unknown[] };

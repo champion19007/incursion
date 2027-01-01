@@ -5,8 +5,8 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { ChartColumn, Table2 } from "lucide-react";
-import type { TBarItem, TLineItem } from "@plane/types";
-import { cn } from "@plane/utils";
+import type { TBarItem, TLineItem } from "@incursion/types";
+import { cn } from "@incursion/utils";
 
 /** Checked against both themes' cards for contrast and colour-blind readers. Finished work is always green. */
 export const CHART = { main: "#338ced", done: "#16a34a", quiet: "#a3a3a3" };

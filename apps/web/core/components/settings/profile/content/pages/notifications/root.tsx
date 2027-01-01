@@ -6,7 +6,7 @@
 
 import useSWR from "swr";
 import { observer } from "mobx-react";
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 // components
 import { SettingsHeading } from "@/components/settings/heading";
 import { SettingsLoading } from "@/components/settings/loading";

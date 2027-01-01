@@ -6,7 +6,7 @@
 
 import type { ReactNode, MutableRefObject } from "react";
 import React, { useState, useRef, useEffect } from "react";
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 import { runIdleTask } from "@/lib/idle-task";
 
 type Props = {
@@ -93,6 +93,7 @@ function RenderIfVisible(props: Props) {
   }, [isVisible, intersectionRef, shouldRecordHeights]);
 
   const child = isVisible ? <>{children}</> : placeholderChildren;
+  // oxlint-disable-next-line react/refs -- the last measured height; changing it must not redraw
   const style = isVisible || !shouldRecordHeights ? {} : { height: placeholderHeight.current, width: "100%" };
   const className = isVisible || placeholderChildren ? classNames : cn(classNames, "bg-layer-1");
 

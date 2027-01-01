@@ -5,7 +5,7 @@
  */
 
 // types
-import type { IIssueDisplayProperties } from "@plane/types";
+import type { IIssueDisplayProperties } from "@incursion/types";
 // lib
 import { store } from "@/lib/store-context";
 

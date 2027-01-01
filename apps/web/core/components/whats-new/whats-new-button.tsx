@@ -3,8 +3,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Megaphone } from "lucide-react";
-import { Tooltip } from "@plane/propel/tooltip";
-import { cn } from "@plane/utils";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { cn } from "@incursion/utils";
 import { CHANGELOG, unseenCount } from "./changelog";
 
 const SEEN_KEY = "qq-whats-new:seen";

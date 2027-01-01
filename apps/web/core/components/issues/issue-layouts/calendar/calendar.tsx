@@ -8,8 +8,8 @@ import { useEffect, useRef, useState } from "react";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { autoScrollForElements } from "@atlaskit/pragmatic-drag-and-drop-auto-scroll/element";
 import { observer } from "mobx-react";
-// plane constants
-import type { TSupportedFilterTypeForUpdate } from "@plane/constants";
+// package constants
+import type { TSupportedFilterTypeForUpdate } from "@incursion/constants";
 // types
 import type {
   TGroupedIssues,
@@ -18,13 +18,13 @@ import type {
   TPaginationData,
   ICalendarWeek,
   TSupportedFilterForUpdate,
-} from "@plane/types";
-import { EIssuesStoreType, EIssueLayoutTypes } from "@plane/types";
+} from "@incursion/types";
+import { EIssuesStoreType, EIssueLayoutTypes } from "@incursion/types";
 // ui
-import { Spinner } from "@plane/ui";
-import { renderFormattedPayloadDate, cn } from "@plane/utils";
+import { Spinner } from "@incursion/ui";
+import { renderFormattedPayloadDate, cn } from "@incursion/utils";
 // constants
-import { MONTHS_LIST } from "@plane/constants";
+import { MONTHS_LIST } from "@incursion/constants";
 // helpers
 // hooks
 import { useIssues } from "@/hooks/store/use-issues";
@@ -122,6 +122,7 @@ export const CalendarChart = observer(function CalendarChart(props: Props) {
         element,
       })
     );
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the element can appear on a later draw, which must run this again
   }, [scrollableContainerRef?.current]);
 
   if (!calendarPayload || !formattedDatePayload)
@@ -160,6 +161,7 @@ export const CalendarChart = observer(function CalendarChart(props: Props) {
                         setSelectedDate={setSelectedDate}
                         handleDragAndDrop={handleDragAndDrop}
                         issuesFilterStore={issuesFilterStore}
+                        // oxlint-disable-next-line react/no-array-index-key -- these never change order and have no id
                         key={weekIndex}
                         week={week}
                         issues={issues}

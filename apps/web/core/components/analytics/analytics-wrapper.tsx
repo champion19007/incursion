@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 import { PageIntro } from "@/components/common/page-intro";
 
 type Props = {

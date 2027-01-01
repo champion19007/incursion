@@ -7,11 +7,11 @@
 import { memo } from "react";
 import { ALargeSmall, Ban } from "lucide-react";
 import { Popover } from "@headlessui/react";
-// plane editor
-import { COLORS_LIST } from "@plane/editor";
-import type { TEditorCommands } from "@plane/editor";
+// package editor
+import { COLORS_LIST } from "@incursion/editor";
+import type { TEditorCommands } from "@incursion/editor";
 // helpers
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 
 type Props = {
   handleColorSelect: (
@@ -74,6 +74,7 @@ export const ColorDropdown = memo(function ColorDropdown(props: Props) {
                   <button
                     key={color.key}
                     type="button"
+                    aria-label={color.label}
                     className="size-6 flex-shrink-0 rounded-sm border-[0.5px] border-strong-1 transition-opacity hover:opacity-60"
                     style={{
                       backgroundColor: color.textColor,
@@ -97,6 +98,7 @@ export const ColorDropdown = memo(function ColorDropdown(props: Props) {
                   <button
                     key={color.key}
                     type="button"
+                    aria-label={color.label}
                     className="size-6 flex-shrink-0 rounded-sm border-[0.5px] border-strong-1 transition-opacity hover:opacity-60"
                     style={{
                       backgroundColor: color.backgroundColor,

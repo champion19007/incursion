@@ -8,11 +8,11 @@ import React from "react";
 import { observer } from "mobx-react";
 import type { Control, FormState } from "react-hook-form";
 import { Controller } from "react-hook-form";
-import { ETabIndices } from "@plane/constants";
-import { usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import type { TIssue } from "@plane/types";
-import { cn, getTabIndex } from "@plane/utils";
+import { ETabIndices } from "@incursion/constants";
+import { usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import type { TIssue } from "@incursion/types";
+import { cn, getTabIndex } from "@incursion/utils";
 
 type TIssueTitleInputProps = {
   control: Control<TIssue>;

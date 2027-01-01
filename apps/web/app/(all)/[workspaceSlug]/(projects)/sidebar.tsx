@@ -5,7 +5,7 @@
  */
 
 import { observer } from "mobx-react";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
 // components
 import { DocsSidebar } from "@/components/docs/docs-sidebar";
 import { SidebarWrapper } from "@/components/sidebar/sidebar-wrapper";

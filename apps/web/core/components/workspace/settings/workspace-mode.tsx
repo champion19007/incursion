@@ -6,9 +6,9 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { cn } from "@plane/utils";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { cn } from "@incursion/utils";
 import { SettingsSection } from "@/components/settings/section";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUserPermissions } from "@/hooks/store/user";

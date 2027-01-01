@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { Button } from "@plane/propel/button";
+import { Button } from "@incursion/propel/button";
 import { StatusPage } from "@/components/common/status-page";
 import DefaultLayout from "@/layouts/default-layout";
 

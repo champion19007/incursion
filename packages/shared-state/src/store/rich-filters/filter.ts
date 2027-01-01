@@ -14,8 +14,8 @@ import type {
   TFilterOptions,
   TSaveViewOptions,
   TUpdateViewOptions,
-} from "@plane/constants";
-import { DEFAULT_FILTER_VISIBILITY_OPTIONS } from "@plane/constants";
+} from "@incursion/constants";
+import { DEFAULT_FILTER_VISIBILITY_OPTIONS } from "@incursion/constants";
 import type {
   IFilterAdapter,
   SingleOrArray,
@@ -29,8 +29,8 @@ import type {
   TFilterValue,
   TLogicalOperator,
   TSupportedOperators,
-} from "@plane/types";
-import { FILTER_NODE_TYPE } from "@plane/types";
+} from "@incursion/types";
+import { FILTER_NODE_TYPE } from "@incursion/types";
 // local imports
 import {
   deepCompareFilterExpressions,
@@ -43,7 +43,7 @@ import {
   sanitizeAndStabilizeExpression,
   shouldNotifyChangeForExpression,
   updateNodeInExpression,
-} from "@plane/utils";
+} from "@incursion/utils";
 import type { IFilterConfigManager } from "./config-manager";
 import { FilterConfigManager } from "./config-manager";
 import type { IFilterInstanceHelper } from "./filter-helpers";

@@ -7,9 +7,9 @@ import { observer } from "mobx-react";
 import Link from "next/link";
 import useSWR from "swr";
 import { ChevronDown, Plus, User, Users, Workflow } from "lucide-react";
-import { Popover } from "@plane/propel/popover";
-import { EViewAccess } from "@plane/types";
-import { cn } from "@plane/utils";
+import { Popover } from "@incursion/propel/popover";
+import { EViewAccess } from "@incursion/types";
+import { cn } from "@incursion/utils";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { boardStates, workflowNames, workflowOf } from "@/lib/workflow-templates";
@@ -169,6 +169,7 @@ export const SpacesPicker = observer(function SpacesPicker({ slug, projectId }: 
           <span className="font-medium text-primary">All work items</span>
         </>
       }
+      // oxlint-disable-next-line react/no-unstable-nested-components -- a render function, not a component
       top={(close) => (
         <button
           type="button"

@@ -4,18 +4,16 @@
  * See the LICENSE file for details.
  */
 
-import { isEdgeBackend, signOutOfEdge } from "@/edge";
-import { clearIssueCacheBeforeSignOut } from "@/local-cache/registry";
+import { signOutOfEdge } from "@/edge";
 import { cloneDeep, set } from "lodash-es";
 import { action, makeObservable, observable, runInAction, computed } from "mobx";
-import { EUserPermissions, API_BASE_URL } from "@plane/constants";
-import type { IUser, TUserPermissions } from "@plane/types";
+import { EUserPermissions } from "@incursion/constants";
+import type { IUser, TUserPermissions } from "@incursion/types";
 import type { RootStore } from "@/store/root.store";
 import type { IUserPermissionStore } from "@/store/user/base-permissions.store";
 import { UserPermissionStore } from "@/store/user/base-permissions.store";
 import { rememberSignIn } from "@/lib/signed-in-before";
 // services
-import { AuthService } from "@/services/auth.service";
 import { UserService } from "@/services/user.service";
 // stores
 import type { IAccountStore } from "@/store/user/account.store";
@@ -69,7 +67,6 @@ export class UserStore implements IUserStore {
   permission: IUserPermissionStore;
   // service
   userService: UserService;
-  authService: AuthService;
 
   constructor(private store: RootStore) {
     // stores
@@ -78,7 +75,6 @@ export class UserStore implements IUserStore {
     this.permission = new UserPermissionStore(store);
     // service
     this.userService = new UserService();
-    this.authService = new AuthService();
     // observables
     makeObservable(this, {
       // observables
@@ -211,7 +207,6 @@ export class UserStore implements IUserStore {
    * @returns {Promise<void>}
    */
   deactivateAccount = async (): Promise<void> => {
-    await clearIssueCacheBeforeSignOut();
     await this.userService.deactivateAccount();
     this.store.resetOnSignOut();
   };
@@ -237,14 +232,7 @@ export class UserStore implements IUserStore {
    * @returns {Promise<void>}
    */
   signOut = async (): Promise<void> => {
-    if (isEdgeBackend) {
-      await signOutOfEdge();
-      return;
-    }
-    // Must finish before the sign-out form navigates the page away.
-    await clearIssueCacheBeforeSignOut();
-    await this.authService.signOut(API_BASE_URL);
-    this.store.resetOnSignOut();
+    await signOutOfEdge();
   };
 
   // helper actions

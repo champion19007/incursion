@@ -8,12 +8,12 @@ import { useState } from "react";
 import { isEmpty } from "lodash-es";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { EUserPermissionsLevel, WORK_ITEM_TRACKER_ELEMENTS } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { EmptyStateDetailed } from "@plane/propel/empty-state";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { ISearchIssueResponse } from "@plane/types";
-import { EIssuesStoreType, EUserProjectRoles } from "@plane/types";
+import { EUserPermissionsLevel, WORK_ITEM_TRACKER_ELEMENTS } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { EmptyStateDetailed } from "@incursion/propel/empty-state";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { ISearchIssueResponse } from "@incursion/types";
+import { EIssuesStoreType, EUserProjectRoles } from "@incursion/types";
 // components
 import { ExistingIssuesListModal } from "@/components/core/modals/existing-issues-list-modal";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";

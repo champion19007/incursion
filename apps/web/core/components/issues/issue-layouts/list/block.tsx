@@ -11,16 +11,16 @@ import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { draggable } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { usePlatformOS } from "@plane/hooks";
-import { ChevronRightIcon } from "@plane/propel/icons";
+import { usePlatformOS } from "@incursion/hooks";
+import { ChevronRightIcon } from "@incursion/propel/icons";
 // types
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { TIssue, IIssueDisplayProperties, TIssueMap } from "@plane/types";
-import { EIssueServiceType } from "@plane/types";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { TIssue, IIssueDisplayProperties, TIssueMap } from "@incursion/types";
+import { EIssueServiceType } from "@incursion/types";
 // ui
-import { Spinner, ControlLink, Row } from "@plane/ui";
-import { cn, generateWorkItemLink } from "@plane/utils";
+import { Spinner, ControlLink, Row } from "@incursion/ui";
+import { cn, generateWorkItemLink } from "@incursion/utils";
 // components
 import { MultipleSelectEntityAction } from "@/components/core/multiple-select";
 import { PriorityDropdown } from "@/components/dropdowns/priority";

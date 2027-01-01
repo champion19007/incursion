@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { getButtonStyling } from "@plane/propel/button";
+import { getButtonStyling } from "@incursion/propel/button";
 import { SettingsControlItem } from "@/components/settings/control-item";
 import { SettingsLoading } from "@/components/settings/loading";
 import { SettingsSection } from "@/components/settings/section";

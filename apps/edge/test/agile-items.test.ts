@@ -2,8 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 /* oxlint-disable no-await-in-loop -- operations must be committed in order */
 
-// Agile work items, history and votes (Phase 4): Django's rules from app/serializers/agile.py
-// (AgileItemInput, validate_attributes) and app/views/agile.py, one test per rule.
+// Agile work items, history and votes, one test per rule.
 
 import { describe, expect, it } from "vitest";
 import type { TTestUser } from "./helpers";

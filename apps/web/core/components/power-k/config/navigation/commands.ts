@@ -24,10 +24,10 @@ import {
   Webhook,
   ScrollText,
 } from "lucide-react";
-import { EUserPermissionsLevel } from "@plane/constants";
-import { ArchiveIcon, UserActivityIcon, LayersIcon, ContrastIcon, DiceIcon, Intake } from "@plane/propel/icons";
-import type { ICycle, IModule, IPartialProject, IProjectView, IWorkspace } from "@plane/types";
-import { EUserProjectRoles, EUserWorkspaceRoles } from "@plane/types";
+import { EUserPermissionsLevel } from "@incursion/constants";
+import { ArchiveIcon, UserActivityIcon, LayersIcon, ContrastIcon, DiceIcon, Intake } from "@incursion/propel/icons";
+import type { ICycle, IModule, IPartialProject, IProjectView, IWorkspace } from "@incursion/types";
+import { EUserProjectRoles, EUserWorkspaceRoles } from "@incursion/types";
 // components
 import type { TPowerKCommandConfig, TPowerKContext } from "@/components/power-k/core/types";
 import { handlePowerKNavigate } from "@/components/power-k/utils/navigation";

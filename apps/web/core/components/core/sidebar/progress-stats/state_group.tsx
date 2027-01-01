@@ -5,9 +5,9 @@
  */
 
 import { observer } from "mobx-react";
-// plane imports
-import { StateGroupIcon } from "@plane/propel/icons";
-import type { TStateGroups } from "@plane/types";
+// package imports
+import { StateGroupIcon } from "@incursion/propel/icons";
+import type { TStateGroups } from "@incursion/types";
 // components
 import { SingleProgressStats } from "@/components/core/sidebar/single-progress-stats";
 
@@ -30,9 +30,9 @@ export const StateGroupStatComponent = observer(function StateGroupStatComponent
 
   return (
     <div>
-      {distribution.map((group, index) => (
+      {distribution.map((group) => (
         <SingleProgressStats
-          key={index}
+          key={group.state}
           title={
             <div className="flex items-center gap-2">
               <StateGroupIcon stateGroup={group.state as TStateGroups} />

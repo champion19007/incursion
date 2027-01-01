@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { IProject } from "@plane/types";
+import type { IProject } from "@incursion/types";
 import { DEFAULT_PROJECT_LOGO } from "@/edge/mappers";
 
 /** What the new project form starts with. */

@@ -20,14 +20,14 @@ import {
   UserPlus2,
   Users,
 } from "lucide-react";
-// plane imports
-import { EUserPermissionsLevel } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { LinkIcon, TrashIcon, ContrastIcon, DiceIcon, DoubleCircleIcon } from "@plane/propel/icons";
-import { setToast, TOAST_TYPE } from "@plane/propel/toast";
-import type { ICycle, IIssueLabel, IModule, TIssue, TIssuePriorities } from "@plane/types";
-import { EIssueServiceType, EUserPermissions } from "@plane/types";
-import { copyTextToClipboard } from "@plane/utils";
+// package imports
+import { EUserPermissionsLevel } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { LinkIcon, TrashIcon, ContrastIcon, DiceIcon, DoubleCircleIcon } from "@incursion/propel/icons";
+import { setToast, TOAST_TYPE } from "@incursion/propel/toast";
+import type { ICycle, IIssueLabel, IModule, TIssue, TIssuePriorities } from "@incursion/types";
+import { EIssueServiceType, EUserPermissions } from "@incursion/types";
+import { copyTextToClipboard } from "@incursion/utils";
 // components
 import type { TPowerKCommandConfig } from "@/components/power-k/core/types";
 // hooks
@@ -76,7 +76,7 @@ export const usePowerKWorkItemContextBasedCommands = (): TPowerKCommandConfig[] 
     updateIssue: updateEpic,
   } = useIssueDetail(EIssueServiceType.EPICS);
   // derived values
-  // Its own page first; otherwise the open peek; otherwise the row last pointed at (as in Linear).
+  // Its own page first; otherwise the open peek; otherwise the row last pointed at.
   const entityId = useTargetWorkItemId();
   const entityDetails = entityId ? getIssueById(entityId) : null;
   const isEpic = !!entityDetails?.is_epic;
@@ -182,7 +182,7 @@ export const usePowerKWorkItemContextBasedCommands = (): TPowerKCommandConfig[] 
       t("power_k.contextual_actions.work_item.copy_url_toast_error")
     );
 
-  // Linear's "copy git branch name": lch-12-fix-the-export.
+  // Copy git branch name: lch-12-fix-the-export.
   const copyBranchName = () =>
     copyWithToast(branchName(workItemKey, entityDetails?.name ?? ""), "Branch name copied", "Could not copy");
 

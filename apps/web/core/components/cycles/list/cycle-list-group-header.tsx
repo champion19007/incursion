@@ -6,10 +6,10 @@
 
 import React from "react";
 // types
-import { CycleGroupIcon, ChevronDownIcon } from "@plane/propel/icons";
-import type { TCycleGroups } from "@plane/types";
+import { CycleGroupIcon, ChevronDownIcon } from "@incursion/propel/icons";
+import type { TCycleGroups } from "@incursion/types";
 // helpers
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 
 type Props = {
   type: TCycleGroups;

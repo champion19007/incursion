@@ -23,15 +23,15 @@ import { useParams } from "next/navigation";
 import { createRoot } from "react-dom/client";
 import { Star, MoreHorizontal, GripVertical } from "lucide-react";
 import { Disclosure, Transition } from "@headlessui/react";
-// plane imports
-import { useOutsideClickDetector, usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import { DraftIcon, FavoriteFolderIcon, ChevronRightIcon } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
-import type { IFavorite, InstructionType } from "@plane/types";
-import { CustomMenu, DropIndicator } from "@plane/ui";
+// package imports
+import { useOutsideClickDetector, usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import { DraftIcon, FavoriteFolderIcon, ChevronRightIcon } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { IFavorite, InstructionType } from "@incursion/types";
+import { CustomMenu, DropIndicator } from "@incursion/ui";
 // helpers
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 // hooks
 import { useFavorite } from "@/hooks/store/use-favorite";
 // local imports

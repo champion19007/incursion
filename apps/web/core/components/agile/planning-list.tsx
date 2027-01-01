@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-import { useTranslation } from "@plane/i18n";
-import { cn } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { cn } from "@incursion/utils";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { agileService } from "@/services/agile.service";
 import type { AgileConfiguration, AgileItem } from "@/services/agile.service";

@@ -134,7 +134,7 @@ export const filterActivity = <T extends TActivityEntry>(entries: T[], tab: TAct
         : true
   );
 
-/** Shortcut's day heading: "Tuesday, Dec 8 — Today", "Monday, Dec 7", with the year once it differs. */
+/** A day's heading: "Tuesday, Dec 8 — Today", "Monday, Dec 7", with the year once it differs. */
 export const dayLabel = (date: Date, now: Date) => {
   const label = date.toLocaleDateString("en-US", {
     weekday: "long",

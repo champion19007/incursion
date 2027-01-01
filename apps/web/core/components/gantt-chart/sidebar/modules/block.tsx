@@ -5,9 +5,9 @@
  */
 
 import { observer } from "mobx-react";
-import { Row } from "@plane/ui";
+import { Row } from "@incursion/ui";
 // components
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 import { BLOCK_HEIGHT } from "@/components/gantt-chart/constants";
 import { ModuleGanttSidebarBlock } from "@/components/modules/gantt-chart/blocks";
 // helpers

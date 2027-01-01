@@ -6,8 +6,8 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import type { IWebhook } from "@plane/types";
-import { ToggleSwitch } from "@plane/ui";
+import type { IWebhook } from "@incursion/types";
+import { ToggleSwitch } from "@incursion/ui";
 // hooks
 import { useWebhook } from "@/hooks/store/use-webhook";
 import { WebhookFailure } from "./webhook-failure";

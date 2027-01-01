@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TSyncStatus } from "@plane/edge-sync";
+import type { TSyncStatus } from "@incursion/edge-sync";
 import { recoverFromStaleAsset } from "@/lib/stale-asset-error";
 import type { ILocalCopy, TLocalEvent, TOutcome } from "./local-copy";
 

@@ -7,9 +7,9 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
-import type { TNotification } from "@plane/types";
-import { Avatar } from "@plane/ui";
-import { cn, getFileURL } from "@plane/utils";
+import type { TNotification } from "@incursion/types";
+import { Avatar } from "@incursion/ui";
+import { cn, getFileURL } from "@incursion/utils";
 import { NotificationContent } from "@/components/workspace-notifications/sidebar/notification-card/content";
 import { WorkspaceNotificationService } from "@/services/workspace-notification.service";
 import { ACTIVITY_TABS, filterActivity, groupByDay, mergeActivity, type TActivityTab } from "./helpers";
@@ -18,13 +18,13 @@ import { Panel, PanelLoader, useRefreshOnEdgeChange, WorkItemLink } from "./shar
 const notificationService = new WorkspaceNotificationService();
 const PAGE = 30;
 
-/** "10:33 am", as Shortcut's feed shows the time of day. */
+/** The time of day, as "10:33 am". */
 const clockTime = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase();
 
 type TProps = { workspaceSlug: string; userId: string; className?: string; action?: React.ReactNode };
 
-/** Shortcut's My Activity Feed: what happened on the person's work items (their inbox notifications), by day. */
+/** My activity: what happened on the person's work items (their inbox notifications), by day. */
 export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug, className, action }: TProps) {
   const [tab, setTab] = useState<TActivityTab>("all");
   const [shown, setShown] = useState(PAGE);

@@ -9,7 +9,7 @@ import type {
   TFilterExpression,
   TFilterProperty,
   TSupportedOperators,
-} from "@plane/types";
+} from "@incursion/types";
 
 /**
  * Helper function to get the display operator for a condition.

@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// Moving a work item, with everything beneath it, to another project (Django:
-// app/views/agile_transfer.py). A client asks for it by updating the work item's project_id and
-// nothing else.
+// Moving a work item, with everything beneath it, to another project. A client asks for it by
+// updating the work item's project_id and nothing else.
 //
 // Who may see a row is decided by the project its operation is logged under, so the work is
 // deleted in the source project and created again, with the same ids, in the target. One
 // transaction; every browser, connected now or catching up later, ends with the right rows.
-// Deleting also does what Django does by hand: ideas and board cards lose their link, goals and
+// Deleting also clears what pointed at them: ideas and board cards lose their link, goals and
 // epic links drop the item, and its sprint, modules and notifications go.
 
-import type { TSqlLike } from "@plane/edge-sync";
+import type { TSqlLike } from "@incursion/edge-sync";
 import { canSeeView, ROLE } from "../permissions";
 import {
   lastItemNumber,
@@ -180,7 +179,7 @@ export const prepareTransfer = (
       .map((row) => String(row.user_id))
   );
   let sequence = lastItemNumber(sql, targetId);
-  // Numbered in the order they were made, as Django does.
+  // Numbered in the order they were made.
   const numbers = new Map<unknown, number>();
   for (const item of items.toSorted((a, b) => Number(a.sequence_id) - Number(b.sequence_id))) {
     sequence += 1;

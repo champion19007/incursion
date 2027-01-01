@@ -6,11 +6,11 @@
 
 import axios from "axios";
 import type { AxiosRequestConfig } from "axios";
-import { API_BASE_URL } from "@plane/constants";
-import { getFileMetaDataForUpload, generateFileUploadPayload } from "@plane/services";
-import { EFileAssetType } from "@plane/types";
-import type { TFileEntityInfo, TFileSignedURLResponse } from "@plane/types";
-import { getAssetIdFromUrl } from "@plane/utils";
+import { API_BASE_URL } from "@incursion/constants";
+import { getFileMetaDataForUpload, generateFileUploadPayload } from "@incursion/services";
+import { EFileAssetType } from "@incursion/types";
+import type { TFileEntityInfo, TFileSignedURLResponse } from "@incursion/types";
+import { getAssetIdFromUrl } from "@incursion/utils";
 // services
 import { isEdgeBackend } from "@/edge/config";
 import { APIService } from "@/services/api.service";

@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { TProfileSettingsTabs } from "@plane/types";
+import type { TProfileSettingsTabs } from "@incursion/types";
 
 export enum PROFILE_SETTINGS_CATEGORY {
   YOUR_PROFILE = "your profile",

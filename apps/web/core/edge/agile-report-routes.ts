@@ -4,13 +4,12 @@
  * See the LICENSE file for details.
  */
 
-// Agile reports on the edge backend (phase 4h), answering the fork's endpoints (Django:
-// agile_operations.py AgileReportsEndpoint and AgileTimelineEndpoint) from the synced copy:
+// Agile reports, answered from the synced copy:
 // - current totals and sprint velocity, worked out here with the server's own totals code;
 // - the burndown, from the daily snapshots only the server writes;
 // - the timeline, from the agile history (the full activity log is not on edge yet).
 
-import { agileSnapshotId, agileTotals, TOTALS_SELECT, type TRow } from "@plane/edge-sync";
+import { agileSnapshotId, agileTotals, TOTALS_SELECT, type TRow } from "@incursion/edge-sync";
 import { agileConfig } from "./agile-routes";
 import { iso, MEMBER_REQUIRED, planningRole } from "./planning-tools";
 import { one, route, rows, writeExplained, type TEdgeContext } from "./router";
@@ -175,7 +174,7 @@ route("GET", `${A}/timeline`, async (request, context, { slug, projectId }) => {
 // Team
 
 /**
- * The team page (Taiga's project team): each project member with their work here, counted from
+ * The team page: each project member with their work here, counted from
  * the synced copy: open and closed work assigned to them, items they created, "iocaine" items
  * (hard work they took on) and comments they wrote.
  */

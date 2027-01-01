@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import type { TLogoProps } from "@plane/types";
-import { sanitizeHTML } from "@plane/utils";
+import type { TLogoProps } from "@incursion/types";
+import { sanitizeHTML } from "@incursion/utils";
 // types
 import type { TCalloutBlockAttributes, TCalloutBlockEmojiAttributes, TCalloutBlockIconAttributes } from "./types";
 import { ECalloutAttributeNames } from "./types";

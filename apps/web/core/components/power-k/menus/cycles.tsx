@@ -6,8 +6,8 @@
 
 import React from "react";
 import { observer } from "mobx-react";
-import { ContrastIcon } from "@plane/propel/icons";
-import type { ICycle } from "@plane/types";
+import { ContrastIcon } from "@incursion/propel/icons";
+import type { ICycle } from "@incursion/types";
 // local imports
 import { PowerKMenuBuilder } from "./builder";
 

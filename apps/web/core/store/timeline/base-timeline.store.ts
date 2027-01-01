@@ -14,8 +14,8 @@ import type {
   IGanttBlock,
   TGanttViews,
   EGanttBlockType,
-} from "@plane/types";
-import { renderFormattedPayloadDate } from "@plane/utils";
+} from "@incursion/types";
+import { renderFormattedPayloadDate } from "@incursion/utils";
 import { currentViewDataWithView } from "@/components/gantt-chart/data";
 import { getDateFromPositionOnGantt, getItemPositionWidth } from "@/components/gantt-chart/views/helpers";
 // store

@@ -7,10 +7,10 @@
 import { useEffect } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
-import { useTranslation } from "@plane/i18n";
-import { Button, getButtonStyling } from "@plane/propel/button";
-import { IncursionLockup } from "@plane/propel/icons";
-import type { IWorkspace } from "@plane/types";
+import { useTranslation } from "@incursion/i18n";
+import { Button, getButtonStyling } from "@incursion/propel/button";
+import { IncursionLockup } from "@incursion/propel/icons";
+import type { IWorkspace } from "@incursion/types";
 // components
 import { StatusPage } from "@/components/common/status-page";
 import { openNewWorkspace } from "@/components/common/workspace-intro";

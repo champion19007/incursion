@@ -7,7 +7,7 @@
 import { set } from "lodash-es";
 import { action, computed, makeObservable, observable, runInAction } from "mobx";
 import { computedFn } from "mobx-utils";
-import { EMPTY_OPERATOR_LABEL } from "@plane/constants";
+import { EMPTY_OPERATOR_LABEL } from "@incursion/constants";
 import type {
   TSupportedOperators,
   TFilterConfig,
@@ -15,15 +15,15 @@ import type {
   TFilterValue,
   TOperatorSpecificConfigs,
   TAllAvailableOperatorsForDisplay,
-} from "@plane/types";
-import { FILTER_FIELD_TYPE } from "@plane/types";
+} from "@incursion/types";
+import { FILTER_FIELD_TYPE } from "@incursion/types";
 import {
   getOperatorLabel,
   isDateFilterType,
   getDateOperatorLabel,
   isDateFilterOperator,
   getOperatorForPayload,
-} from "@plane/utils";
+} from "@incursion/utils";
 
 type TOperatorOptionForDisplay = {
   value: TAllAvailableOperatorsForDisplay;

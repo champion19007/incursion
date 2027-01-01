@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "@plane/constants";
+import { API_BASE_URL } from "@incursion/constants";
 import { APIService } from "@/services/api.service";
 import type { PlanningPage } from "./planning.service";
 

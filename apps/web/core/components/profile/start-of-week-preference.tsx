@@ -5,10 +5,10 @@
  */
 
 import { observer } from "mobx-react";
-import { START_OF_THE_WEEK_OPTIONS } from "@plane/constants";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { EStartOfTheWeek } from "@plane/types";
-import { CustomSelect } from "@plane/ui";
+import { START_OF_THE_WEEK_OPTIONS } from "@incursion/constants";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { EStartOfTheWeek } from "@incursion/types";
+import { CustomSelect } from "@incursion/ui";
 // components
 import { SettingsControlItem } from "@/components/settings/control-item";
 // hooks

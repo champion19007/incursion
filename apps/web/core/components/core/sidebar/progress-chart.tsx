@@ -5,8 +5,8 @@
  */
 
 import React from "react";
-import { AreaChart } from "@plane/propel/charts/area-chart";
-import type { TModuleCompletionChartDistribution } from "@plane/types";
+import { AreaChart } from "@incursion/propel/charts/area-chart";
+import type { TModuleCompletionChartDistribution } from "@incursion/types";
 // local imports
 import { burndownPoints } from "./burndown-points";
 

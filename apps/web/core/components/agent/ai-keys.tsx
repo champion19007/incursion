@@ -7,7 +7,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { CircleCheck, ExternalLink } from "lucide-react";
 import useSWR from "swr";
-import { Button } from "@plane/propel/button";
+import { Button } from "@incursion/propel/button";
 import { askFirst } from "@/components/common/confirm";
 import type { TAiProvider } from "./agent-chat";
 

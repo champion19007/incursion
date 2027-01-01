@@ -6,8 +6,8 @@
 
 import React, { useState } from "react";
 import { observer } from "mobx-react";
-import { DEFAULT_GLOBAL_VIEWS_LIST } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
+import { DEFAULT_GLOBAL_VIEWS_LIST } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
 // components
 import { ToolbarSearch } from "@/components/common/labelled-control";
 import { PageHead } from "@/components/core/page-title";

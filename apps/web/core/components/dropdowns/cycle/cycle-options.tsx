@@ -14,14 +14,14 @@ import { usePopper } from "react-popper";
 // components
 import { Combobox } from "@headlessui/react";
 // i18n
-import { usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
+import { usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
 // icon
-import { CheckIcon, CycleGroupIcon, CycleIcon, SearchIcon } from "@plane/propel/icons";
-import type { TCycleGroups } from "@plane/types";
+import { CheckIcon, CycleGroupIcon, CycleIcon, SearchIcon } from "@incursion/propel/icons";
+import type { TCycleGroups } from "@incursion/types";
 // store hooks
 import { useCycle } from "@/hooks/store/use-cycle";
-import { ON_SCREEN } from "@plane/ui";
+import { ON_SCREEN } from "@incursion/ui";
 
 type DropdownOptions =
   | {

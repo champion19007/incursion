@@ -7,12 +7,12 @@
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { observer } from "mobx-react";
-import { useTranslation } from "@plane/i18n";
+import { useTranslation } from "@incursion/i18n";
 // ui
-import { CycleIcon, ChevronDownIcon } from "@plane/propel/icons";
-import { ComboDropDown } from "@plane/ui";
+import { CycleIcon, ChevronDownIcon } from "@incursion/propel/icons";
+import { ComboDropDown } from "@incursion/ui";
 // helpers
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 // hooks
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useDropdown } from "@/hooks/use-dropdown";
@@ -135,6 +135,7 @@ export const CycleDropdown = observer(function CycleDropdown(props: Props) {
   );
 
   return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the button inside takes the focus
     <ComboDropDown
       as="div"
       ref={dropdownRef}

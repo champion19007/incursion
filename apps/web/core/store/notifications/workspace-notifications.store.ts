@@ -7,9 +7,9 @@
 import { orderBy, isEmpty, set } from "lodash-es";
 import { action, makeObservable, observable, runInAction } from "mobx";
 import { computedFn } from "mobx-utils";
-// plane imports
-import type { TNotificationTab } from "@plane/constants";
-import { ENotificationTab, ENotificationLoader, ENotificationQueryParamType } from "@plane/constants";
+// package imports
+import type { TNotificationTab } from "@incursion/constants";
+import { ENotificationTab, ENotificationLoader, ENotificationQueryParamType } from "@incursion/constants";
 import type {
   TNotification,
   TNotificationFilter,
@@ -17,9 +17,9 @@ import type {
   TNotificationPaginatedInfo,
   TNotificationPaginatedInfoQueryParams,
   TUnreadNotificationsCount,
-} from "@plane/types";
+} from "@incursion/types";
 // helpers
-import { convertToEpoch } from "@plane/utils";
+import { convertToEpoch } from "@incursion/utils";
 // services
 import workspaceNotificationService from "@/services/workspace-notification.service";
 // store

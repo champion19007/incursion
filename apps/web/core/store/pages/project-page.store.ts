@@ -8,11 +8,11 @@ import { unset, set } from "lodash-es";
 import { makeObservable, observable, runInAction, action, reaction, computed } from "mobx";
 import { computedFn } from "mobx-utils";
 // types
-import { EUserPermissions } from "@plane/constants";
-import type { TPage, TPageFilters, TPageNavigationTabs } from "@plane/types";
-import { EUserProjectRoles } from "@plane/types";
+import { EUserPermissions } from "@incursion/constants";
+import type { TPage, TPageFilters, TPageNavigationTabs } from "@incursion/types";
+import { EUserProjectRoles } from "@incursion/types";
 // helpers
-import { filterPagesByPageType, getPageName, orderPages, shouldFilterPage } from "@plane/utils";
+import { filterPagesByPageType, getPageName, orderPages, shouldFilterPage } from "@incursion/utils";
 // services
 import { ProjectPageService } from "@/services/page";
 // store

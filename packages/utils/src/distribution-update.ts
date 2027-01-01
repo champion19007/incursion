@@ -6,8 +6,8 @@
 
 import { format } from "date-fns";
 import { get, set } from "lodash-es";
-import { COMPLETED_STATE_GROUPS, STATE_DISTRIBUTION } from "@plane/constants";
-import type { ICycle, IEstimatePoint, IModule, IState, TIssue } from "@plane/types";
+import { COMPLETED_STATE_GROUPS, STATE_DISTRIBUTION } from "@incursion/constants";
+import type { ICycle, IEstimatePoint, IModule, IState, TIssue } from "@incursion/types";
 // helper
 import { getDate } from "./datetime";
 

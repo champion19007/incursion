@@ -8,8 +8,8 @@ import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { ArrowRight } from "lucide-react";
 // helpers
-import type { IBlockUpdateData, IGanttBlock } from "@plane/types";
-import { cn } from "@plane/utils";
+import type { IBlockUpdateData, IGanttBlock } from "@incursion/types";
+import { cn } from "@incursion/utils";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import type { TSelectionHelper } from "@/hooks/use-multiple-select";
@@ -51,7 +51,7 @@ export const BlockRow = observer(function BlockRow(props: Props) {
     );
 
     // Observe if the block is visible on the chart
-    const observer = new IntersectionObserver(
+    const visibility = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           setIsHidden(!entry.isIntersecting);
@@ -64,10 +64,10 @@ export const BlockRow = observer(function BlockRow(props: Props) {
       }
     );
 
-    observer.observe(timelineBlock);
+    visibility.observe(timelineBlock);
 
     return () => {
-      observer.unobserve(timelineBlock);
+      visibility.unobserve(timelineBlock);
     };
   }, [block]);
 

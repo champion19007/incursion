@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// Work item activity (Django: issue_activities). After a change is applied, the server writes one
+// Work item activity. After a change is applied, the server writes one
 // row per thing that changed, in the shape the screens read, so the work item's feed reads "Alice set the
 // state to Done" or "Bob added the label Design". Values are the names at the time of the change,
 // so the feed stays readable after something is renamed or deleted.

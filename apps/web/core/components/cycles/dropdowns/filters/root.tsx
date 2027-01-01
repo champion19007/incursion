@@ -8,10 +8,10 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { usePlatformOS } from "@plane/hooks";
-import { SearchIcon, CloseIcon } from "@plane/propel/icons";
-// plane imports
-import type { TCycleFilters, TCycleGroups } from "@plane/types";
+import { usePlatformOS } from "@incursion/hooks";
+import { SearchIcon, CloseIcon } from "@incursion/propel/icons";
+// package imports
+import type { TCycleFilters, TCycleGroups } from "@incursion/types";
 // local imports
 import { FilterEndDate } from "./end-date";
 import { FilterStartDate } from "./start-date";

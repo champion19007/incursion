@@ -8,11 +8,11 @@ import { useMemo } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { Download } from "lucide-react";
-// plane imports
-import { CORE_EXTENSIONS } from "@plane/editor";
-import type { TEditorAsset } from "@plane/editor";
-import { useTranslation } from "@plane/i18n";
-import { getEditorAssetDownloadSrc, getEditorAssetSrc } from "@plane/utils";
+// package imports
+import { CORE_EXTENSIONS } from "@incursion/editor";
+import type { TEditorAsset } from "@incursion/editor";
+import { useTranslation } from "@incursion/i18n";
+import { getEditorAssetDownloadSrc, getEditorAssetSrc } from "@incursion/utils";
 // store
 import type { TPageInstance } from "@/store/pages/base-page";
 // local import
@@ -68,6 +68,7 @@ const AssetItem = observer(function AssetItem(props: AssetItemProps) {
 
   if ([CORE_EXTENSIONS.IMAGE, CORE_EXTENSIONS.CUSTOM_IMAGE].includes(asset.type as CORE_EXTENSIONS))
     return (
+      // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- the file name inside names it
       <a
         href={asset.href}
         className="group/asset-item relative flex h-12 items-center gap-2 rounded-sm border border-subtle pr-2 transition-colors hover:bg-layer-1"

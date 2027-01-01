@@ -5,7 +5,7 @@
  */
 
 import useSWR from "swr";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
 import { docApi } from "@/components/pages/navigation-pane/tab-panels/doc-extras";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";

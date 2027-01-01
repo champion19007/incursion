@@ -8,8 +8,8 @@ import React from "react";
 import { observer } from "mobx-react";
 import { Disclosure } from "@headlessui/react";
 // components
-import { useTranslation } from "@plane/i18n";
-import { ContentWrapper, ERowVariant } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import { ContentWrapper, ERowVariant } from "@incursion/ui";
 import { PageIntro } from "@/components/common/page-intro";
 import { ListLayout } from "@/components/core/list";
 // local imports

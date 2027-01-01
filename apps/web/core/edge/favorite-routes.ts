@@ -7,7 +7,7 @@
 // Favourites on edge: a person's own shortcuts to projects, cycles, modules, views and docs, and
 // folders of them. They sync across devices; the copy holds only this person's favourites.
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { projectLogo } from "./mappers";
 import { notFound, one, route, rows, write } from "./router";
 import { bodyOf, scope, type TScope } from "./scope";
@@ -21,7 +21,7 @@ const SOURCE: Record<string, string> = {
   module: "modules",
   view: "views",
   page: "pages",
-  // A pinned work item (Shortcut's "Pin Story").
+  // A pinned work item.
   issue: "work_items",
 };
 

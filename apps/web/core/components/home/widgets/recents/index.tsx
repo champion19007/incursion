@@ -7,9 +7,9 @@
 import { useRef, useState } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
-import { useTranslation } from "@plane/i18n";
-import { PageIcon, ProjectIcon, WorkItemsIcon } from "@plane/propel/icons";
-import type { TActivityEntityData, THomeWidgetProps, TRecentActivityFilterKeys } from "@plane/types";
+import { useTranslation } from "@incursion/i18n";
+import { PageIcon, ProjectIcon, WorkItemsIcon } from "@incursion/propel/icons";
+import type { TActivityEntityData, THomeWidgetProps, TRecentActivityFilterKeys } from "@incursion/types";
 // components
 import { ContentOverflowWrapper } from "@/components/core/content-overflow-HOC";
 import { WorkspaceService } from "@/services/workspace.service";

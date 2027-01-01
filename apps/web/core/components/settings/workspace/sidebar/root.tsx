@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 // helpers
 import { getLastAppPath } from "@/helpers/last-app-path";
 // local imports
@@ -17,7 +17,7 @@ type Props = {
   className?: string;
 };
 
-/** The settings menu. In Settings it takes the place of the app's own menus, as in Linear. */
+/** The settings menu. In Settings it takes the place of the app's own menus. */
 export function WorkspaceSettingsSidebarRoot(props: Props) {
   const { className } = props;
   const { workspaceSlug } = useParams();

@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import useSWR from "swr";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
 
 export const PRO_FEATURES = {
   customers: "Customer requests",

@@ -9,12 +9,12 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
-// plane imports
-import { usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import type { IModule } from "@plane/types";
-import { ComboDropDown } from "@plane/ui";
-import { cn } from "@plane/utils";
+// package imports
+import { usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import type { IModule } from "@incursion/types";
+import { ComboDropDown } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 // hooks
 import { useDropdown } from "@/hooks/use-dropdown";
 // local imports

@@ -8,7 +8,7 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import useSWR from "swr";
 import { Filter } from "lucide-react";
-import { Button } from "@plane/propel/button";
+import { Button } from "@incursion/propel/button";
 // components
 import { ViewListLoader } from "@/components/ui/loader/view-list-loader";
 // hooks

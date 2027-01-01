@@ -6,9 +6,9 @@
 
 import { observer } from "mobx-react";
 import Link from "next/link";
-import { useTranslation } from "@plane/i18n";
-import { Button, getButtonStyling } from "@plane/propel/button";
-import { Logo } from "@plane/propel/emoji-icon-picker";
+import { useTranslation } from "@incursion/i18n";
+import { Button, getButtonStyling } from "@incursion/propel/button";
+import { Logo } from "@incursion/propel/emoji-icon-picker";
 import { useProject } from "@/hooks/store/use-project";
 import { ProjectFeatures } from "@/components/project/settings/features";
 

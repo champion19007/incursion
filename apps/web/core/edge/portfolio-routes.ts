@@ -4,12 +4,11 @@
  * See the LICENSE file for details.
  */
 
-// The workspace portfolio on the edge backend (phase 4), answering the fork's endpoint (Django:
-// app/views/portfolio.py) from the synced copy. It only adds things up: the copy already holds
-// exactly what Django counts for this person (every work item, goal and board card in projects
+// The workspace portfolio, answered from the synced copy. It only adds things up: the copy
+// already holds exactly what counts for this person (every work item, goal and board card in projects
 // they are a member or admin of; their own time, and everyone's where they are a project admin).
 
-import type { TRow } from "@plane/edge-sync";
+import type { TRow } from "@incursion/edge-sync";
 import { localToday, matches, page } from "./planning-tools";
 import { route, rows } from "./router";
 import { scope } from "./scope";

@@ -5,8 +5,8 @@
  */
 
 import { observer } from "mobx-react";
-import { useTranslation } from "@plane/i18n";
-import { EmptyStateDetailed } from "@plane/propel/empty-state";
+import { useTranslation } from "@incursion/i18n";
+import { EmptyStateDetailed } from "@incursion/propel/empty-state";
 // components
 import { LoadFailed } from "@/components/common/load-failed";
 

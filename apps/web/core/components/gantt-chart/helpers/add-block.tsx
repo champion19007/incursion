@@ -7,13 +7,13 @@
 import { useEffect, useRef, useState } from "react";
 import { addDays } from "date-fns";
 import { observer } from "mobx-react";
-import { usePlatformOS } from "@plane/hooks";
-import { PlusIcon } from "@plane/propel/icons";
+import { usePlatformOS } from "@incursion/hooks";
+import { PlusIcon } from "@incursion/propel/icons";
 // ui
-import { Tooltip } from "@plane/propel/tooltip";
-import type { IBlockUpdateData, IGanttBlock } from "@plane/types";
+import { Tooltip } from "@incursion/propel/tooltip";
+import type { IBlockUpdateData, IGanttBlock } from "@incursion/types";
 // helpers
-import { renderFormattedDate, renderFormattedPayloadDate } from "@plane/utils";
+import { renderFormattedDate, renderFormattedPayloadDate } from "@incursion/utils";
 // hooks
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 //

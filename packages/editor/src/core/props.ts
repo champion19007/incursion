@@ -5,7 +5,7 @@
  */
 
 import type { EditorProps } from "@tiptap/pm/view";
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 // helpers
 import { processAssetDuplication } from "@/helpers/paste-asset";
 

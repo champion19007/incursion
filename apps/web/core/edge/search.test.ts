@@ -107,7 +107,7 @@ describe("search on the local copy", () => {
     ).toHaveLength(1);
   });
 
-  it("offers work items for pickers with Django's exclusions", async () => {
+  it("offers only work items a picker can take", async () => {
     const { context, base, item } = await setup();
     const parent = await item("Parent task");
     const child = await item("Child task", { parent_id: parent });

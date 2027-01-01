@@ -7,10 +7,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { Clock, FileStack, MoreHorizontal, MoveRight } from "lucide-react";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { IconButton, getIconButtonStyling } from "@plane/propel/icon-button";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { IconButton, getIconButtonStyling } from "@incursion/propel/icon-button";
 import {
   LinkIcon,
   CopyIcon,
@@ -20,12 +20,12 @@ import {
   ChevronUpIcon,
   CheckCircleFilledIcon,
   CloseCircleFilledIcon,
-} from "@plane/propel/icons";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { TNameDescriptionLoader } from "@plane/types";
-import { EInboxIssueStatus } from "@plane/types";
-import { ControlLink, CustomMenu, Row } from "@plane/ui";
-import { copyUrlToClipboard, findHowManyDaysLeft, generateWorkItemLink } from "@plane/utils";
+} from "@incursion/propel/icons";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import type { TNameDescriptionLoader } from "@incursion/types";
+import { EInboxIssueStatus } from "@incursion/types";
+import { ControlLink, CustomMenu, Row } from "@incursion/ui";
+import { copyUrlToClipboard, findHowManyDaysLeft, generateWorkItemLink } from "@incursion/utils";
 import { CreateUpdateIssueModal } from "@/components/issues/issue-modal/modal";
 import { NameDescriptionUpdateStatus } from "@/components/issues/issue-update-status";
 import { useProject } from "@/hooks/store/use-project";
@@ -194,7 +194,7 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
     [currentInboxIssueId, currentIssueIndex, filteredInboxIssueIds, projectId, router, workspaceSlug]
   );
 
-  // Triage from the keyboard, as in Linear: 1 accept, 2 duplicate, 3 decline, H snooze, J/K or arrows to move.
+  // Triage from the keyboard: 1 accept, 2 duplicate, 3 decline, H snooze, J/K or arrows to move.
   const onKeyDown = useCallback(
     (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;

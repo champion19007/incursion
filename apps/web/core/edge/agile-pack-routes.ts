@@ -4,17 +4,16 @@
  * See the LICENSE file for details.
  */
 
-// Planning packs on the edge backend (phase 4j): exporting a project's planning data, and
-// importing a pack or a Taiga JSON export (Django: app/views/agile_portability.py).
+// Planning packs: exporting a project's planning data, and
+// importing a pack or a Taiga JSON export.
 //
 // The export is built here from the synced copy. An import is ordinary sync operations, sent in
-// batches, each checked by the server like any other change. Differences from Django:
+// batches, each checked by the server like any other change.
 // - Imported rows get ids derived from the project, the archive and the row's key. An import
-//   that stopped part-way can be run again: rows already there are skipped. Django's import is
-//   one transaction instead.
+//   that stopped part-way can be run again: rows already there are skipped.
 // - Wiki pages are not on edge yet: none are exported, and an archive's pages are skipped.
 
-import type { TEntity, TOpType, TRow } from "@plane/edge-sync";
+import type { TEntity, TOpType, TRow } from "@incursion/edge-sync";
 import { csvPack, fetchGithubIssues, githubPack, isTrello, trelloPack } from "./importers";
 import { followImport } from "./import-progress";
 import { planningRole } from "./planning-tools";
@@ -169,7 +168,7 @@ const TAIGA_KINDS: [TKind, string, string, string][] = [
 ];
 const title = (kind: string) => kind.charAt(0).toUpperCase() + kind.slice(1);
 
-/** A Taiga JSON project export as a planning pack. `key` names a value as Django's key() does. */
+/** A Taiga JSON project export as a planning pack. `key` turns a name into a value's key. */
 const taigaPackWith = (source: TJson, key: (value: string) => string): TJson => {
   const priorities = taigaPriorities(source.priorities, key);
   const byPriorityName = new Map(priorities.map((option) => [option.name, option]));
@@ -339,7 +338,7 @@ const order = (value: unknown) => {
   return Number(value);
 };
 
-/** Checks an archive's structure and references (Django: prepare). Values are checked by the server. */
+/** Checks an archive's structure and references. Values are checked by the server. */
 const readPack = async (raw: unknown): Promise<TPack> => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) fail("Choose a JSON project archive.");
   let source = raw as TJson;
@@ -489,7 +488,7 @@ const readPack = async (raw: unknown): Promise<TPack> => {
 const configRow = (s: TScope, projectId: string) =>
   one(s.copy, "SELECT * FROM agile_configs WHERE project_id = ?", projectId);
 
-/** The project's planning data as a pack (Django: AgilePortabilityEndpoint.get). */
+/** The project's planning data as a pack. */
 route("GET", `${A}/portability`, async (request, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
   if ((await planningRole(s, projectId!)) < ADMIN) {
@@ -651,7 +650,7 @@ const peopleLeftOut = (items: TPackItem[], members: TEdgeMember[], inProject: Se
   return { can_add, unknown };
 };
 
-/** Previews an archive, or imports it (Django: AgilePortabilityEndpoint.post). */
+/** Previews an archive, or imports it. */
 route("POST", `${A}/portability`, async (request, context, { slug, projectId }) => {
   const s = await scope(context, slug!);
   if ((await planningRole(s, projectId!)) < ADMIN) fail("Only administrators can import planning data.", 403);
@@ -778,7 +777,7 @@ route("POST", `${A}/portability`, async (request, context, { slug, projectId }) 
     new Set(
       (await rows(s.copy, `SELECT id FROM ${table} WHERE project_id = ?`, projectId)).map((row) => String(row.id))
     );
-  // The server adds no work to a sprint that has ended (Django's import writes past that rule).
+  // The server adds no work to a sprint that has ended.
   // So an ended sprint has no dates while its work goes in, and gets them once it is all there.
   const today = new Date().toISOString().slice(0, 10);
   const filling = new Set(

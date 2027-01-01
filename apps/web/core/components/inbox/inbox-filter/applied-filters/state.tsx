@@ -5,9 +5,9 @@
  */
 
 import { observer } from "mobx-react";
-import { EIconSize } from "@plane/constants";
-import { StateGroupIcon, CloseIcon } from "@plane/propel/icons";
-import { Tag } from "@plane/ui";
+import { EIconSize } from "@incursion/constants";
+import { StateGroupIcon, CloseIcon } from "@incursion/propel/icons";
+import { Tag } from "@incursion/ui";
 // hooks
 import { useProjectInbox } from "@/hooks/store/use-project-inbox";
 import { useProjectState } from "@/hooks/store/use-project-state";
@@ -38,22 +38,26 @@ export const InboxIssueAppliedFiltersState = observer(function InboxIssueApplied
               <StateGroupIcon color={optionDetail.color} stateGroup={optionDetail.group} size={EIconSize.SM} />
             </div>
             <div className="truncate text-11">{optionDetail?.name}</div>
-            <div
+            <button
+              type="button"
+              aria-label="Remove"
               className="relative flex h-3 w-3 flex-shrink-0 cursor-pointer items-center justify-center overflow-hidden text-tertiary transition-all hover:text-secondary"
               onClick={() => handleInboxIssueFilters("state", handleFilterValue(optionDetail?.id))}
             >
-              <CloseIcon className={`h-3 w-3`} />
-            </div>
+              <CloseIcon className="h-3 w-3" />
+            </button>
           </div>
         );
       })}
 
-      <div
+      <button
+        type="button"
+        aria-label="Clear this filter"
         className="relative flex h-3 w-3 flex-shrink-0 cursor-pointer items-center justify-center overflow-hidden text-tertiary transition-all hover:text-secondary"
         onClick={clearFilter}
       >
-        <CloseIcon className={`h-3 w-3`} />
-      </div>
+        <CloseIcon className="h-3 w-3" />
+      </button>
     </Tag>
   );
 });

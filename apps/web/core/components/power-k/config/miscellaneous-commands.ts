@@ -7,11 +7,11 @@
 /* oxlint-disable react/memo-dependencies -- kept as it was; check the screen when changing what this depends on */
 
 import { useCallback } from "react";
-import { useTranslation } from "@plane/i18n";
-import { LinkIcon, SearchIcon } from "@plane/propel/icons";
-// plane imports
-import { setToast, TOAST_TYPE } from "@plane/propel/toast";
-import { copyTextToClipboard } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { LinkIcon, SearchIcon } from "@incursion/propel/icons";
+// package imports
+import { setToast, TOAST_TYPE } from "@incursion/propel/toast";
+import { copyTextToClipboard } from "@incursion/utils";
 // components
 import type { TPowerKCommandConfig } from "@/components/power-k/core/types";
 // hooks

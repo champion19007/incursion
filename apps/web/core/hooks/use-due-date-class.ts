@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import type { TStateGroups } from "@plane/types";
-import { dueDateTone } from "@plane/utils";
+import type { TStateGroups } from "@incursion/types";
+import { dueDateTone } from "@incursion/utils";
 import { useProject } from "@/hooks/store/use-project";
 
 /**

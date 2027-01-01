@@ -6,9 +6,9 @@
 
 import React from "react";
 // components
-import { Logo } from "@plane/propel/emoji-icon-picker";
-// plane imports
-import type { TPartialProject } from "@plane/types";
+import { Logo } from "@incursion/propel/emoji-icon-picker";
+// package imports
+import type { TPartialProject } from "@incursion/types";
 // local imports
 import { PowerKMenuBuilder } from "./builder";
 
@@ -22,6 +22,7 @@ export function PowerKProjectsMenu({ projects, onSelect }: Props) {
     <PowerKMenuBuilder
       items={projects}
       getKey={(project) => project.id}
+      // oxlint-disable-next-line react/no-unstable-nested-components -- a render function, not a component
       getIconNode={(project) => (
         <span className="shrink-0">
           <Logo logo={project.logo_props} size={14} />

@@ -8,8 +8,8 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Check } from "lucide-react";
-import { BoardLayoutIcon, ListLayoutIcon, PriorityIcon, TimelineLayoutIcon } from "@plane/propel/icons";
-import { cn } from "@plane/utils";
+import { BoardLayoutIcon, ListLayoutIcon, PriorityIcon, TimelineLayoutIcon } from "@incursion/propel/icons";
+import { cn } from "@incursion/utils";
 import { COLUMNS, PreviewSidebar } from "@/components/common/app-preview";
 import { isMotionReduced } from "@/lib/open-motion";
 import type { TTool } from "@/lib/project-kinds";

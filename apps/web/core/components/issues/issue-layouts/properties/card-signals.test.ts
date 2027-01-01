@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import type { TIssue } from "@plane/types";
+import type { TIssue } from "@incursion/types";
 import { openBlockers, staleness } from "./card-signals";
 
 const item = (id: string, group: string | null) => ({ id, state__group: group }) as TIssue;

@@ -7,13 +7,13 @@
 import { useCallback } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { EIssueFilterType, ISSUE_DISPLAY_FILTERS_BY_PAGE } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
+import { EIssueFilterType, ISSUE_DISPLAY_FILTERS_BY_PAGE } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
 // icons
-import { ChevronDownIcon } from "@plane/propel/icons";
+import { ChevronDownIcon } from "@incursion/propel/icons";
 // types
-import type { IIssueDisplayFilterOptions, IIssueDisplayProperties, TIssueLayouts } from "@plane/types";
-import { EIssueLayoutTypes, EIssuesStoreType } from "@plane/types";
+import type { IIssueDisplayFilterOptions, IIssueDisplayProperties, TIssueLayouts } from "@incursion/types";
+import { EIssueLayoutTypes, EIssuesStoreType } from "@incursion/types";
 // components
 import { PHONE_CHIP, PhoneToolbar } from "@/components/common/phone-toolbar";
 import {

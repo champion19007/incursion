@@ -7,8 +7,8 @@
 import { FloatingOverlay } from "@floating-ui/react";
 import type { SuggestionProps } from "@tiptap/suggestion";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-// plane imports
-import { useOutsideClickDetector } from "@plane/hooks";
+// package imports
+import { useOutsideClickDetector } from "@incursion/hooks";
 // helpers
 import { DROPDOWN_NAVIGATION_KEYS, getNextValidIndex } from "@/helpers/tippy";
 // types
@@ -134,6 +134,7 @@ export const SlashCommandsMenu = forwardRef(function SlashCommandsMenu(props: Sl
         }}
         lockScroll
       />
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- only stops clicks from reaching what is behind */}
       <div
         id="slash-command"
         ref={commandListContainer}

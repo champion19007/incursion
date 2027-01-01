@@ -7,8 +7,8 @@
 import { Command } from "cmdk";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import type { TIssue } from "@plane/types";
-import { Spinner } from "@plane/ui";
+import type { TIssue } from "@incursion/types";
+import { Spinner } from "@incursion/ui";
 // hooks
 import { useProjectState } from "@/hooks/store/use-project-state";
 // local imports

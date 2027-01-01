@@ -6,10 +6,10 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { useTranslation } from "@plane/i18n";
-import type { TIssue, TIssueServiceType, TIssueRelationTypes } from "@plane/types";
-import { EIssueServiceType } from "@plane/types";
-import { Collapsible } from "@plane/ui";
+import { useTranslation } from "@incursion/i18n";
+import type { TIssue, TIssueServiceType, TIssueRelationTypes } from "@incursion/types";
+import { EIssueServiceType } from "@incursion/types";
+import { Collapsible } from "@incursion/ui";
 // components
 import { CreateUpdateIssueModal } from "@/components/issues/issue-modal/modal";
 import { ISSUE_RELATION_OPTIONS } from "@/components/relations";

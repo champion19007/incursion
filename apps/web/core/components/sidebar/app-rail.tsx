@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// The rail: a slim column of icons at the far left on wider screens, as in Linear. It holds the logo and
+// The rail: a slim column of icons at the far left on wider screens. It holds the logo and
 // the places that are not a project; the sidebar panel beside it holds the workspace and projects.
 
 import { useState } from "react";
@@ -18,9 +18,9 @@ import {
   PreferencesIcon,
   ReviewsIcon,
   SearchIcon,
-} from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
-import { cn } from "@plane/utils";
+} from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { cn } from "@incursion/utils";
 import { CustomizeNavigationDialog } from "@/components/navigation/customize-navigation-dialog";
 import { UnreadBadge } from "@/components/navigation/unread-badge";
 import { WhatsNewButton } from "@/components/whats-new/whats-new-button";

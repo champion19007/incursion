@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026-present Incursion contributors
 
-// In-app notifications (Phase 3). When a work item changes, the server tells the people who
+// In-app notifications. When a work item changes, the server tells the people who
 // follow it:
 // - someone is assigned: the new assignee;
 // - the state changes: everyone who follows the item;
@@ -156,7 +156,7 @@ export const notificationRows = (
   };
 
   if (op.entity === "intake_item") {
-    // A new request waits for triage: the project's admins hear about it (as in Linear's triage).
+    // A new request waits for triage: the project's admins hear about it.
     // Their watch level "none" still applies.
     const admins = sql
       .exec(

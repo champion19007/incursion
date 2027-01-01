@@ -5,11 +5,11 @@
  */
 
 import { useEffect, useRef } from "react";
-// plane imports
-import { Tooltip } from "@plane/propel/tooltip";
-import { cn } from "@plane/propel/utils";
-import type { SingleOrArray, TFilterValue } from "@plane/types";
-import { hasValidValue } from "@plane/utils";
+// package imports
+import { Tooltip } from "@incursion/propel/tooltip";
+import { cn } from "@incursion/propel/utils";
+import type { SingleOrArray, TFilterValue } from "@incursion/types";
+import { hasValidValue } from "@incursion/utils";
 
 interface FilterItemContainerProps {
   children: React.ReactNode;
@@ -51,7 +51,7 @@ export function FilterItemContainer(props: FilterItemContainerProps) {
     return () => {
       applyInitialStyles();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies -- runs once, to animate it in
   }, []);
 
   return (

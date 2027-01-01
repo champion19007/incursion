@@ -4,13 +4,13 @@
 import { observer } from "mobx-react";
 import { useParams, usePathname } from "next/navigation";
 import { ChevronDown, Plus } from "lucide-react";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { Button, getButtonStyling } from "@plane/propel/button";
-import { ComposeIcon } from "@plane/propel/icons";
-import { EUserProjectRoles } from "@plane/types";
-import { CustomMenu } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { Button, getButtonStyling } from "@incursion/propel/button";
+import { ComposeIcon } from "@incursion/propel/icons";
+import { EUserProjectRoles } from "@incursion/types";
+import { CustomMenu } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 // components
 import { KeySequenceBadge } from "@/components/power-k/ui/modal/command-item-shortcut-badge";
 // hooks
@@ -23,7 +23,7 @@ import type { TTopNavCreateKind } from "./top-nav-create";
 
 /** Create split button: the main part follows the page, the arrow (a "+" on phones) lists the rest. */
 /**
- * compact: the sidebar version, a quiet full-width "New work item" row beside the menu arrow, top left as in Shortcut.
+ * compact: the sidebar version, a quiet full-width "New work item" row beside the menu arrow, top left.
  * round: phones, a button over the page within reach of the thumb; the menu of other things stays in the sidebar.
  */
 export const TopNavCreateButton = observer(function TopNavCreateButton({ variant }: { variant?: "compact" | "round" }) {

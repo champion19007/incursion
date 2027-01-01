@@ -8,7 +8,7 @@ import type { Content, Extensions, JSONContent, RawCommands } from "@tiptap/core
 import type { MarkType, NodeType } from "@tiptap/pm/model";
 import type { Selection } from "@tiptap/pm/state";
 import type { EditorProps, EditorView } from "@tiptap/pm/view";
-import type { TCustomComponentsMetaData } from "@plane/utils";
+import type { TCustomComponentsMetaData } from "@incursion/utils";
 // extension types
 import type { TTextAlign } from "@/extensions";
 // types
@@ -195,7 +195,8 @@ export type ICollaborativeDocumentEditorProps = Omit<IEditorProps, "initialValue
   pageRestorationInProgress?: boolean;
   titleRef?: React.MutableRefObject<EditorTitleRefApi | null>;
   afterTitleSlot?: React.ReactNode;
-  isFetchingFallbackBinary?: boolean;
+  /** The doc was loaded over plain requests because the live connection is down. */
+  hasLoadedFallback?: boolean;
 };
 
 export type IDocumentEditorProps = Omit<IEditorProps, "initialValue" | "onEnterKeyPress" | "value"> & {

@@ -7,12 +7,12 @@
 import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { ArrowLeft } from "lucide-react";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { Button } from "@plane/propel/button";
-import { BoardLayoutIcon, ListLayoutIcon } from "@plane/propel/icons";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { EIssueLayoutTypes, EIssuesStoreType } from "@plane/types";
-import { cn } from "@plane/utils";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import { Button } from "@incursion/propel/button";
+import { BoardLayoutIcon, ListLayoutIcon } from "@incursion/propel/icons";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { EIssueLayoutTypes, EIssuesStoreType } from "@incursion/types";
+import { cn } from "@incursion/utils";
 import { AppPreview } from "@/components/common/app-preview";
 import { ChoiceList } from "@/components/common/choice-list";
 import { getProjectFormValues } from "@/components/projects/create/utils";

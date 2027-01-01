@@ -6,8 +6,8 @@
 
 import { Command } from "cmdk";
 import { observer } from "mobx-react";
-import { Avatar } from "@plane/ui";
-import { getFileURL } from "@plane/utils";
+import { Avatar } from "@incursion/ui";
+import { getFileURL } from "@incursion/utils";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 // local imports

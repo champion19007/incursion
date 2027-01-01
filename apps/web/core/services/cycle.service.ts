@@ -5,7 +5,7 @@
  */
 
 // services
-import { API_BASE_URL } from "@plane/constants";
+import { API_BASE_URL } from "@incursion/constants";
 import type {
   CycleDateCheckData,
   ICycle,
@@ -13,7 +13,7 @@ import type {
   TCycleDistribution,
   TProgressSnapshot,
   TCycleEstimateDistribution,
-} from "@plane/types";
+} from "@incursion/types";
 import { APIService } from "@/services/api.service";
 
 export class CycleService extends APIService {

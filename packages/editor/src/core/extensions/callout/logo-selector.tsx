@@ -4,9 +4,9 @@
  * See the LICENSE file for details.
  */
 
-import { EmojiPicker, EmojiIconPickerTypes, Logo } from "@plane/propel/emoji-icon-picker";
-import type { TLogoProps } from "@plane/types";
-import { cn } from "@plane/utils";
+import { EmojiPicker, EmojiIconPickerTypes, Logo } from "@incursion/propel/emoji-icon-picker";
+import type { TLogoProps } from "@incursion/types";
+import { cn } from "@incursion/utils";
 // types
 import type { TCalloutBlockAttributes } from "./types";
 // utils

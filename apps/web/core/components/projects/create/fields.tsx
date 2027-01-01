@@ -6,12 +6,12 @@
 
 import { useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
-import { NETWORK_CHOICES } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { EmojiPicker, EmojiIconPickerTypes, Logo } from "@plane/propel/emoji-icon-picker";
-import type { TProject } from "@plane/types";
-import { CustomSelect, Input, TextArea } from "@plane/ui";
-import { cn, projectIdentifierSanitizer } from "@plane/utils";
+import { NETWORK_CHOICES } from "@incursion/constants";
+import { useTranslation } from "@incursion/i18n";
+import { EmojiPicker, EmojiIconPickerTypes, Logo } from "@incursion/propel/emoji-icon-picker";
+import type { TProject } from "@incursion/types";
+import { CustomSelect, Input, TextArea } from "@incursion/ui";
+import { cn, projectIdentifierSanitizer } from "@incursion/utils";
 import { MemberDropdown } from "@/components/dropdowns/member/dropdown";
 import { ProjectNetworkIcon } from "@/components/project/project-network-icon";
 

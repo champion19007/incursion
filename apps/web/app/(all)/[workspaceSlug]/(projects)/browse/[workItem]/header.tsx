@@ -6,8 +6,8 @@
 
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { Header, Row } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { Header, Row } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 // components
 import { AppHeader } from "@/components/core/app-header";
 import { TabNavigationRoot } from "@/components/navigation";

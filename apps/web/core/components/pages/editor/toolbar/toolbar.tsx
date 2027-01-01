@@ -5,15 +5,15 @@
  */
 
 import React, { useEffect, useState, useCallback } from "react";
-import type { EditorRefApi } from "@plane/editor";
-// plane imports
-import { CheckIcon, ChevronDownIcon } from "@plane/propel/icons";
-import { Tooltip } from "@plane/propel/tooltip";
-import { CustomMenu } from "@plane/ui";
-import { cn } from "@plane/utils";
+import type { EditorRefApi } from "@incursion/editor";
+// package imports
+import { CheckIcon, ChevronDownIcon } from "@incursion/propel/icons";
+import { Tooltip } from "@incursion/propel/tooltip";
+import { CustomMenu } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 // constants
-import type { ToolbarMenuItem } from "@plane/editor";
-import { TOOLBAR_ITEMS, TYPOGRAPHY_ITEMS } from "@plane/editor";
+import type { ToolbarMenuItem } from "@incursion/editor";
+import { TOOLBAR_ITEMS, TYPOGRAPHY_ITEMS } from "@incursion/editor";
 // local imports
 import { ColorDropdown } from "./color-dropdown";
 
@@ -41,6 +41,7 @@ const ToolbarButton = React.memo(function ToolbarButton(props: ToolbarButtonProp
     >
       <button
         type="button"
+        aria-label={item.name}
         onClick={() =>
           // TODO: update this while toolbar homogenization
           // @ts-expect-error type mismatch here

@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import type { IWorkItemPeekOverview } from "@plane/types";
-import { EIssueServiceType } from "@plane/types";
+import type { IWorkItemPeekOverview } from "@incursion/types";
+import { EIssueServiceType } from "@incursion/types";
 import { IssuePeekOverview } from "@/components/issues/peek-overview";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import type { TPeekIssue } from "@/store/issue/issue-details/root.store";

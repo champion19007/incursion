@@ -3,7 +3,7 @@
 
 // What was typed into the new work item form, kept in this tab so a reload does not lose it.
 
-import type { TIssue } from "@plane/types";
+import type { TIssue } from "@incursion/types";
 
 const keyOf = (workspaceSlug: string) => `unsaved-item:${workspaceSlug}`;
 

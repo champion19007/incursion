@@ -6,14 +6,14 @@
 
 import type { RefObject } from "react";
 import { observer } from "mobx-react";
-import { ETabIndices } from "@plane/constants";
-import { usePlatformOS } from "@plane/hooks";
-import type { EditorRefApi } from "@plane/editor";
-import { useTranslation } from "@plane/i18n";
-import type { TIssue } from "@plane/types";
-import { EFileAssetType } from "@plane/types";
-import { Loader } from "@plane/ui";
-import { getDescriptionPlaceholderI18n, getTabIndex } from "@plane/utils";
+import { ETabIndices } from "@incursion/constants";
+import { usePlatformOS } from "@incursion/hooks";
+import type { EditorRefApi } from "@incursion/editor";
+import { useTranslation } from "@incursion/i18n";
+import type { TIssue } from "@incursion/types";
+import { EFileAssetType } from "@incursion/types";
+import { Loader } from "@incursion/ui";
+import { getDescriptionPlaceholderI18n, getTabIndex } from "@incursion/utils";
 // components
 import { RichTextEditor } from "@/components/editor/rich-text/editor";
 // hooks

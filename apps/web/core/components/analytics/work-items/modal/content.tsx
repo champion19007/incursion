@@ -7,8 +7,8 @@
 import React, { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { Tab } from "@headlessui/react";
-import type { ICycle, IModule, IProject } from "@plane/types";
-import { Spinner } from "@plane/ui";
+import type { ICycle, IModule, IProject } from "@incursion/types";
+import { Spinner } from "@incursion/ui";
 // hooks
 import { useAnalytics } from "@/hooks/store/use-analytics";
 import TotalInsights from "../../total-insights";

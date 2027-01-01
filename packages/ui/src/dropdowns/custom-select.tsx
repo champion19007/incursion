@@ -9,9 +9,9 @@ import { Combobox } from "@headlessui/react";
 import React, { createContext, useCallback, useContext, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePopper } from "react-popper";
-import { useOutsideClickDetector } from "@plane/hooks";
-import { CheckIcon, ChevronDownIcon } from "@plane/propel/icons";
-// plane helpers
+import { useOutsideClickDetector } from "@incursion/hooks";
+import { CheckIcon, ChevronDownIcon } from "@incursion/propel/icons";
+// package helpers
 // hooks
 import { useDropdownKeyDown } from "../hooks/use-dropdown-key-down";
 // helpers
@@ -67,6 +67,7 @@ function CustomSelect(props: ICustomSelectProps) {
 
   return (
     <DropdownContext.Provider value={closeDropdown}>
+      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the button inside takes the focus */}
       <Combobox
         as="div"
         ref={dropdownRef}

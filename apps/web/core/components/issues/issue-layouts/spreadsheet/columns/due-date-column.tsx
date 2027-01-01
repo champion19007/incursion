@@ -6,10 +6,10 @@
 
 import React from "react";
 import { observer } from "mobx-react";
-import { DueDatePropertyIcon } from "@plane/propel/icons";
+import { DueDatePropertyIcon } from "@incursion/propel/icons";
 // types
-import type { TIssue } from "@plane/types";
-import { cn, getDate, renderFormattedPayloadDate } from "@plane/utils";
+import type { TIssue } from "@incursion/types";
+import { cn, getDate, renderFormattedPayloadDate } from "@incursion/utils";
 import { useDueDateClass } from "@/hooks/use-due-date-class";
 // components
 import { DateDropdown } from "@/components/dropdowns/date";

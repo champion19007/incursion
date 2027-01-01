@@ -7,9 +7,9 @@
 import type { ReactNode } from "react";
 import { useRef } from "react";
 import { observer } from "mobx-react";
-import { CommentReplyIcon } from "@plane/propel/icons";
-import type { TIssueComment } from "@plane/types";
-import { cn } from "@plane/utils";
+import { CommentReplyIcon } from "@incursion/propel/icons";
+import type { TIssueComment } from "@incursion/types";
+import { cn } from "@incursion/utils";
 // hooks
 
 type TCommentBlock = {

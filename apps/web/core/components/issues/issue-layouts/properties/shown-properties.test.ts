@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import { describe, expect, it } from "vitest";
-import type { IIssueDisplayProperties } from "@plane/types";
+import type { IIssueDisplayProperties } from "@incursion/types";
 import { saidByBoard, shownProperties } from "./shown-properties";
 
 type TValues = Parameters<typeof shownProperties>[1];

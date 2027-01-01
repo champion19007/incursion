@@ -7,7 +7,7 @@
 // mobx
 import { action, observable, makeObservable, computed, runInAction } from "mobx";
 // types
-import type { IWebhook } from "@plane/types";
+import type { IWebhook } from "@incursion/types";
 // services
 import { WebhookService } from "@/services/webhook.service";
 // store

@@ -7,9 +7,9 @@
 import { useMemo } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { getJSONFromDocumentBinary, type TDisplayConfig } from "@plane/editor";
-import type { TPageVersion } from "@plane/types";
-import { Loader } from "@plane/ui";
+import { getJSONFromDocumentBinary, type TDisplayConfig } from "@incursion/editor";
+import type { TPageVersion } from "@incursion/types";
+import { Loader } from "@incursion/ui";
 // components
 import { DocumentEditor } from "@/components/editor/document/editor";
 // hooks

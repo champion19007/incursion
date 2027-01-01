@@ -5,7 +5,7 @@
  */
 
 import { useContext } from "react";
-import type { IWorkItemFilterStore } from "@plane/shared-state";
+import type { IWorkItemFilterStore } from "@incursion/shared-state";
 // context
 import { StoreContext } from "@/lib/store-context";
 

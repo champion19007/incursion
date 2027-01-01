@@ -4,12 +4,12 @@
  * See the LICENSE file for details.
  */
 
-import { useTranslation } from "@plane/i18n";
-import { BarChart } from "@plane/propel/charts/bar-chart";
-import { EmptyStateCompact } from "@plane/propel/empty-state";
-import type { IUserProfileData } from "@plane/types";
-import { Loader, Card } from "@plane/ui";
-import { capitalizeFirstLetter } from "@plane/utils";
+import { useTranslation } from "@incursion/i18n";
+import { BarChart } from "@incursion/propel/charts/bar-chart";
+import { EmptyStateCompact } from "@incursion/propel/empty-state";
+import type { IUserProfileData } from "@incursion/types";
+import { Loader, Card } from "@incursion/ui";
+import { capitalizeFirstLetter } from "@incursion/utils";
 
 type Props = {
   userProfile: IUserProfileData | undefined;

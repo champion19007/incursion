@@ -7,9 +7,9 @@
 import React from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { EUserPermissionsLevel } from "@plane/constants";
-import type { IIssueLabel } from "@plane/types";
-import { EUserPermissions } from "@plane/types";
+import { EUserPermissionsLevel } from "@incursion/constants";
+import type { IIssueLabel } from "@incursion/types";
+import { EUserPermissions } from "@incursion/types";
 // hooks
 import { useLabel } from "@/hooks/store/use-label";
 import { useUserPermissions } from "@/hooks/store/user";

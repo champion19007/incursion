@@ -4,7 +4,7 @@
  */
 
 import { TriangleAlert } from "lucide-react";
-import type { IWebhook } from "@plane/types";
+import type { IWebhook } from "@incursion/types";
 
 /** Why the last delivery failed, and what happens to it. Nothing when deliveries arrive. */
 export function WebhookFailure({ webhook }: { webhook: IWebhook }) {

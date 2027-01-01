@@ -82,7 +82,7 @@ describe("inbox on edge", () => {
     });
   });
 
-  it("filters by type like Django: assigned, created, subscribed", async () => {
+  it("filters by type: assigned, created, subscribed", async () => {
     const { context } = await setup();
     const titles = async (type: string) =>
       ((await call(context, "GET", `${N}/?type=${type}`)).data.results as unknown as { title: string }[]).map(

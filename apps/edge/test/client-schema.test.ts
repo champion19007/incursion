@@ -4,7 +4,7 @@
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { clientEntityTables, TABLE } from "@plane/edge-sync";
+import { clientEntityTables, TABLE } from "@incursion/edge-sync";
 import { workspaceStub } from "../src/auth/stub";
 
 // The browser keeps a copy of each entity table (packages/edge-sync). Ops and snapshots carry

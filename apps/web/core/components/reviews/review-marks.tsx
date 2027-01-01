@@ -14,7 +14,7 @@ import {
   LoaderCircle,
   MessageCircle,
 } from "lucide-react";
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 import { BrandLogo } from "@/components/common/brand-logo";
 import { HOSTS, type TCheck, type TReview, type TReviewer, type TReviewHost, type TStage } from "./reviews";
 

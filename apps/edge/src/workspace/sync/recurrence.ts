@@ -3,7 +3,7 @@
 
 // Server-side due-rule queries and fallback state resolution for recurring work items.
 
-import { computeNextRunAt, parseRecurrenceText, type TRecurrenceFrequency, type TSqlLike } from "@plane/edge-sync";
+import { computeNextRunAt, parseRecurrenceText, type TRecurrenceFrequency, type TSqlLike } from "@incursion/edge-sync";
 import { rowOf } from "./model";
 
 export { computeNextRunAt, parseRecurrenceText };

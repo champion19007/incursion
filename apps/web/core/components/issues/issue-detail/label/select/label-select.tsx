@@ -9,20 +9,20 @@ import { observer } from "mobx-react";
 import { usePopper } from "react-popper";
 import { Loader } from "lucide-react";
 import { Combobox } from "@headlessui/react";
-// plane imports
-import { EUserPermissionsLevel, getRandomLabelColor } from "@plane/constants";
-import { usePlatformOS } from "@plane/hooks";
-import { useTranslation } from "@plane/i18n";
-import { Button } from "@plane/propel/button";
-import { CheckIcon, SearchIcon, PlusIcon } from "@plane/propel/icons";
-import type { IIssueLabel } from "@plane/types";
-import { EUserProjectRoles } from "@plane/types";
+// package imports
+import { EUserPermissionsLevel, getRandomLabelColor } from "@incursion/constants";
+import { usePlatformOS } from "@incursion/hooks";
+import { useTranslation } from "@incursion/i18n";
+import { Button } from "@incursion/propel/button";
+import { CheckIcon, SearchIcon, PlusIcon } from "@incursion/propel/icons";
+import type { IIssueLabel } from "@incursion/types";
+import { EUserProjectRoles } from "@incursion/types";
 // helpers
-import { getTabIndex } from "@plane/utils";
+import { getTabIndex } from "@incursion/utils";
 // hooks
 import { useLabel } from "@/hooks/store/use-label";
 import { useUserPermissions } from "@/hooks/store/user";
-import { ON_SCREEN } from "@plane/ui";
+import { ON_SCREEN } from "@incursion/ui";
 //constants
 export interface IIssueLabelSelect {
   workspaceSlug: string;

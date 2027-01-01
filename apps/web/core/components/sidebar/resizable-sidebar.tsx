@@ -6,9 +6,9 @@
 
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { SIDEBAR_WIDTH } from "@plane/constants";
-import { useLocalStorage, usePlatformOS } from "@plane/hooks";
-import { cn } from "@plane/utils";
+import { SIDEBAR_WIDTH } from "@incursion/constants";
+import { useLocalStorage, usePlatformOS } from "@incursion/hooks";
+import { cn } from "@incursion/utils";
 
 const MIN_WIDTH = SIDEBAR_WIDTH;
 const MAX_WIDTH = 350;

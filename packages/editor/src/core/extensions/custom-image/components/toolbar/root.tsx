@@ -6,7 +6,7 @@
 
 import type { Editor } from "@tiptap/core";
 import { useState } from "react";
-import { cn } from "@plane/utils";
+import { cn } from "@incursion/utils";
 // local imports
 import type { TCustomImageAlignment } from "../../types";
 import { ImageAlignmentAction } from "./alignment";

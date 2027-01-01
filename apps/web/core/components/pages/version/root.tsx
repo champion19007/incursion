@@ -7,8 +7,8 @@
 import { useCallback } from "react";
 import { observer } from "mobx-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import type { TPageVersion } from "@plane/types";
-import { cn } from "@plane/utils";
+import type { TPageVersion } from "@incursion/types";
+import { cn } from "@incursion/utils";
 // hooks
 import { useQueryParams } from "@/hooks/use-query-params";
 import type { EPageStoreType } from "@/hooks/store";

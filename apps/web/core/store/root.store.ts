@@ -4,11 +4,10 @@
  * See the LICENSE file for details.
  */
 
-import { signOutIssueCache } from "@/local-cache/registry";
 import { enableStaticRendering } from "mobx-react";
-import { FALLBACK_LANGUAGE, setLanguage } from "@plane/i18n";
-import type { IWorkItemFilterStore } from "@plane/shared-state";
-import { WorkItemFilterStore } from "@plane/shared-state";
+import { FALLBACK_LANGUAGE, setLanguage } from "@incursion/i18n";
+import type { IWorkItemFilterStore } from "@incursion/shared-state";
+import { WorkItemFilterStore } from "@incursion/shared-state";
 import type { IBaseAnalyticsStore as IAnalyticsStore } from "@/store/analytics.store";
 import { BaseAnalyticsStore as AnalyticsStore } from "@/store/analytics.store";
 import type { IBasePowerKStore as IPowerKStore } from "@/store/base-power-k.store";
@@ -133,8 +132,6 @@ export class CoreRootStore {
   }
 
   resetOnSignOut() {
-    // Delete every cached work item, view and sync state in this browser (all workspaces).
-    void signOutIssueCache();
     // handling the system theme when user logged out from the app
     localStorage.setItem("theme", "system");
     void setLanguage(FALLBACK_LANGUAGE);

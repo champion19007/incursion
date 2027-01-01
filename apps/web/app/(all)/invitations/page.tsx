@@ -3,9 +3,9 @@
 
 import { observer } from "mobx-react";
 import Link from "next/link";
-import { useTranslation } from "@plane/i18n";
-import { getButtonStyling } from "@plane/propel/button";
-import { IncursionLogo } from "@plane/propel/icons";
+import { useTranslation } from "@incursion/i18n";
+import { getButtonStyling } from "@incursion/propel/button";
+import { IncursionLogo } from "@incursion/propel/icons";
 import { JoinByDomain } from "@/components/workspace/join-by-domain";
 import { useUser } from "@/hooks/store/user";
 import { AuthenticationWrapper } from "@/lib/wrappers/authentication-wrapper";

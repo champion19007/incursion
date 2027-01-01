@@ -10,7 +10,7 @@ import { RETRY_AFTER_SECONDS, rsaSignedText, signWebhook } from "../src/workspac
 import { call, callJson } from "./helpers";
 import { expectCommitted, op, setupProject, uuid } from "./sync-helpers";
 
-const URL_OK = "https://hooks.example.com/qwertyqas";
+const URL_OK = "https://hooks.example.com/incursion";
 
 type THook = { id: string; url: string; is_active: boolean; issue: boolean; secret_key?: string };
 

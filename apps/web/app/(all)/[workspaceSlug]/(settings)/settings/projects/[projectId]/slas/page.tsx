@@ -3,12 +3,18 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { MAX_SLA_HOURS, SLA_AT_RISK_SHARE, SLA_PRIORITIES, type TSlaHours, type TSlaPriority } from "@plane/edge-sync";
-import { PriorityIcon } from "@plane/propel/icons";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { ToggleSwitch } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { EUserPermissions, EUserPermissionsLevel } from "@incursion/constants";
+import {
+  MAX_SLA_HOURS,
+  SLA_AT_RISK_SHARE,
+  SLA_PRIORITIES,
+  type TSlaHours,
+  type TSlaPriority,
+} from "@incursion/edge-sync";
+import { PriorityIcon } from "@incursion/propel/icons";
+import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
+import { ToggleSwitch } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { PageHead } from "@/components/core/page-title";
 import { SettingsBoxedControlItem } from "@/components/settings/boxed-control-item";

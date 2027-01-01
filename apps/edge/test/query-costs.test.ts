@@ -6,7 +6,7 @@
 
 import { runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import type { TSqlLike } from "@plane/edge-sync";
+import type { TSqlLike } from "@incursion/edge-sync";
 import { SyncEngine } from "../src/workspace/sync/engine";
 import { snapshotFor } from "../src/workspace/sync/model";
 import { op, setupProject, uuid } from "./sync-helpers";

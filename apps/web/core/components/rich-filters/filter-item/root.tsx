@@ -6,7 +6,7 @@
 
 import React from "react";
 import { observer } from "mobx-react";
-import type { IFilterInstance } from "@plane/shared-state";
+import type { IFilterInstance } from "@incursion/shared-state";
 import type {
   SingleOrArray,
   TExternalFilter,
@@ -14,9 +14,9 @@ import type {
   TFilterValue,
   TFilterConditionNodeForDisplay,
   TAllAvailableOperatorsForDisplay,
-} from "@plane/types";
-import { CustomSearchSelect } from "@plane/ui";
-import { cn, getOperatorForPayload } from "@plane/utils";
+} from "@incursion/types";
+import { CustomSearchSelect } from "@incursion/ui";
+import { cn, getOperatorForPayload } from "@incursion/utils";
 // local imports
 import { FilterValueInput } from "../filter-value-input/root";
 import { COMMON_FILTER_ITEM_BORDER_CLASSNAME } from "../shared";

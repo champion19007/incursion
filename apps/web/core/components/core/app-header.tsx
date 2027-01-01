@@ -7,8 +7,8 @@
 import type { ReactNode } from "react";
 import { observer } from "mobx-react";
 import { useParams, usePathname } from "next/navigation";
-import { Row } from "@plane/ui";
-import { cn } from "@plane/utils";
+import { Row } from "@incursion/ui";
+import { cn } from "@incursion/utils";
 import { ExtendedAppHeader } from "@/components/common/extended-app-header";
 import { PhoneBarButton, PhoneProjectTabs } from "@/components/navigation/phone-bar";
 import { isProjectListPage } from "@/components/navigation/phone-tabs";
@@ -34,7 +34,7 @@ export const AppHeader = observer(function AppHeader(props: AppHeaderProps) {
 
   return (
     <div className={cn("z-[18]", className)}>
-      {/* Page title row, Linear-style: a slim bar with a hairline under it; the current page reads as the
+      {/* Page title row, A slim bar with a hairline under it; the current page reads as the
           title (styles/globals.css, .qq-page-header). */}
       <Row
         className={cn(

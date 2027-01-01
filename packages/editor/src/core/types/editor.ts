@@ -195,7 +195,8 @@ export type ICollaborativeDocumentEditorProps = Omit<IEditorProps, "initialValue
   pageRestorationInProgress?: boolean;
   titleRef?: React.MutableRefObject<EditorTitleRefApi | null>;
   afterTitleSlot?: React.ReactNode;
-  isFetchingFallbackBinary?: boolean;
+  /** The doc was loaded over plain requests because the live connection is down. */
+  hasLoadedFallback?: boolean;
 };
 
 export type IDocumentEditorProps = Omit<IEditorProps, "initialValue" | "onEnterKeyPress" | "value"> & {

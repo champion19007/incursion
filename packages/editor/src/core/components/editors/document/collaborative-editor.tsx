@@ -48,7 +48,7 @@ function CollaborativeDocumentEditorInner(props: ICollaborativeDocumentEditorPro
     titleRef,
     afterTitleSlot,
     updatePageProperties,
-    isFetchingFallbackBinary,
+    hasLoadedFallback,
   } = props;
 
   // Get non-null provider from context
@@ -92,13 +92,11 @@ function CollaborativeDocumentEditorInner(props: ICollaborativeDocumentEditorPro
     containerClassName,
   });
 
-  // Show loader ONLY when cache is known empty and server hasn't synced yet
-  const shouldShowSyncLoader = state.isCacheReady && !state.hasCachedContent && !state.isServerSynced;
-  const shouldWaitForFallbackBinary = isFetchingFallbackBinary && !state.hasCachedContent && state.isServerDisconnected;
-  const isLoading = shouldShowSyncLoader || shouldWaitForFallbackBinary;
+  // Show the loader only while it's not known what the doc holds: an empty doc must not look like a loading one
+  const isLoading = state.isCacheReady && !state.hasCachedContent && !state.hasSynced && !hasLoadedFallback;
 
   // Gate content rendering on isDocReady to prevent empty editor flash
-  const showContentSkeleton = !state.isDocReady;
+  const showContentSkeleton = !state.isDocReady && !hasLoadedFallback;
 
   if (!editor || !titleEditor) return null;
 

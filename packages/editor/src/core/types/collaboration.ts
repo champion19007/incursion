@@ -18,7 +18,7 @@ export type CollaborationError =
  * - "awaiting-sync" only occurs when connection is successful and sync is pending
  * - "synced" occurs only after connection success and onSynced callback
  * - "reconnecting" with attempt > 0 when retrying after a connection drop
- * - "disconnected" is terminal (connection failed or forced close)
+ * - "disconnected" means several tries failed (it keeps trying) or the server closed it for good
  */
 export type CollabStage =
   | { kind: "initial" }

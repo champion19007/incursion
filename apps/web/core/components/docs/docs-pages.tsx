@@ -405,7 +405,7 @@ export const DocsLibrary = observer(function DocsLibrary({ workspaceSlug }: { wo
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2 pb-2">
+        <div className="flex flex-wrap items-center gap-2 pb-2 whitespace-nowrap">
           <label className="flex h-7 items-center gap-1.5 rounded-md border border-subtle px-2 text-13">
             <Search className="size-3.5 text-tertiary" />
             <input

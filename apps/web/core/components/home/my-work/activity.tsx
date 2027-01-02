@@ -48,7 +48,12 @@ export const MyActivityPanel = observer(function MyActivityPanel({ workspaceSlug
       className={className}
       action={action}
       tabs={
-        <div role="tablist" aria-label="Activity" className="flex gap-4 border-b border-subtle">
+        <div
+          role="tablist"
+          aria-label="Activity"
+          data-swipe-tabs="activity"
+          className="flex gap-4 border-b border-subtle"
+        >
           {ACTIVITY_TABS.map((option) => (
             <button
               key={option.key}

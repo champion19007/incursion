@@ -180,7 +180,7 @@ export const InboxIssueCreateRoot = observer(function InboxIssueCreateRoot(props
     <div className="flex w-full gap-2 bg-transparent">
       <div className="w-full rounded-lg">
         <form ref={formRef} onSubmit={handleFormSubmit} className="flex w-full flex-col">
-          <div className="space-y-5 rounded-t-lg bg-surface-1 p-5">
+          <div className="space-y-5 rounded-t-lg bg-surface-1 p-5 max-md:bg-transparent">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-18 font-medium text-secondary">{t("inbox_issue.modal.title")}</h3>
             </div>

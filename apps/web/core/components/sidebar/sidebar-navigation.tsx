@@ -23,7 +23,7 @@ export function SidebarNavItem(props: TSidebarNavItem) {
   return (
     <div
       className={cn(
-        "group relative flex h-7 w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 text-13 font-medium transition-colors duration-100 outline-none max-md:h-10",
+        "group relative flex h-7 w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 text-13 font-medium transition-colors duration-100 outline-none max-md:h-11 max-md:rounded-full max-md:px-3 max-md:[&_svg]:size-5",
         {
           [SIDEBAR_ACTIVE_ROW]: isActive,
           "text-secondary hover:bg-layer-transparent-hover hover:text-primary active:bg-layer-transparent-active":

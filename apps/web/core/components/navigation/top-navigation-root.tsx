@@ -20,7 +20,7 @@ import { usePowerK } from "@/hooks/store/use-power-k";
 import { useAppRailPreferences } from "@/hooks/use-navigation-preferences";
 // local imports
 import { ActivityFeedButton } from "./activity-feed";
-import { PhoneBarButton } from "./phone-bar";
+import { PhoneBackButton } from "./phone-bar";
 import { UnreadBadge } from "./unread-badge";
 
 const isMac = typeof navigator !== "undefined" && navigator.platform.toUpperCase().includes("MAC");
@@ -51,12 +51,12 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
         "md:pl-1": showLabel,
       })}
     >
-      <PhoneBarButton />
+      <PhoneBackButton />
       {/* Workspace Menu */}
       <div className="flex min-w-0 shrink md:w-[195px] md:shrink-0">
         <WorkspaceMenuRoot />
       </div>
-      {/* Search: a wide field on desktop (opens Power-K; "/" opens it too). Phones search from the tab bar. */}
+      {/* Search: a wide field on desktop (opens Power-K; "/" opens it too). Phones search from the menu. */}
       <div data-tour="search" className="hidden min-w-0 flex-1 items-center gap-1.5 md:flex md:max-w-[440px]">
         <TopNavPowerK />
         <button

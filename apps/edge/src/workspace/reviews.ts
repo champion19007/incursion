@@ -3,8 +3,8 @@
 
 // Reviews: the pull requests of the connected repositories, as their webhooks last described them
 // (hooks.ts). Server only (migration 61), reached through REST. A workspace holds no access token for
-// any code host, so it shows what the host sent and links there for the diff, the checks and the merge.
-// Only a person's own agent chats read more, with that person's token (agent/code.ts).
+// any code host, so it shows what the host sent. The diff, a review and the merge need the reader's own
+// GitHub token (agent/pull-request.ts), as the agent's code tools do (agent/code.ts).
 
 import MarkdownIt from "markdown-it";
 import type { TSqlLike } from "@incursion/edge-sync";
@@ -346,6 +346,9 @@ md.renderer.rules.link_open = (tokens, index, options, _env, self) => {
   return self.renderToken(tokens, index, options);
 };
 
+/** Markdown as safe HTML. Templates leave their instructions in HTML comments, which no code host shows. */
+export const renderMarkdown = (body: string) => md.render(body.replaceAll(/<!--[\s\S]*?-->/g, ""));
+
 /** One pull request with its description as HTML and the work items linked to it. */
 export const pullRequestDetail = (sql: TSqlLike, actorId: string, pullRequestId: string): TResult<TJson> => {
   const row = sql.exec(`SELECT r.body, ${COLUMNS} ${SEEN} WHERE r.id = ?`, actorId, pullRequestId).toArray()[0];
@@ -353,8 +356,7 @@ export const pullRequestDetail = (sql: TSqlLike, actorId: string, pullRequestId:
   const { body, ...rest } = row;
   return ok({
     ...view(rest),
-    // Templates leave their instructions in HTML comments, which no code host shows.
-    description_html: md.render(String(body).replaceAll(/<!--[\s\S]*?-->/g, "")),
+    description_html: renderMarkdown(String(body)),
     work_items: sql
       .exec(
         `SELECT DISTINCT w.id, w.name, w.sequence_id, p.identifier, s.name AS state, s.state_group

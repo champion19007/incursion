@@ -8,7 +8,7 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { Blocks, ChevronsUpDown, Keyboard, LogOut, Settings, ToggleRight, UserPlus } from "lucide-react";
+import { Blocks, ChevronsUpDown, Keyboard, LogOut, Search, Settings, ToggleRight, UserPlus } from "lucide-react";
 import { EUserPermissions, EUserPermissionsLevel, WORKSPACE_SETTINGS } from "@incursion/constants";
 import { useTranslation } from "@incursion/i18n";
 import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
@@ -17,9 +17,11 @@ import { cn, getFileURL, joinUrlPath } from "@incursion/utils";
 // components
 import { InvitePeopleModal } from "@/components/workspace/invite/invite-people";
 // hooks
+import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useProject } from "@/hooks/store/use-project";
 import { usePowerK } from "@/hooks/store/use-power-k";
 import { useUser, useUserPermissions, useUserProfile } from "@/hooks/store/user";
+import { useIsPhone } from "@/hooks/use-is-phone";
 
 const THEMES = [
   { value: "light", label: "Light" },
@@ -177,10 +179,31 @@ export const AccountMenu = observer(function AccountMenu({ variant }: { variant:
   );
 });
 
-export function SidebarFooter() {
+export const SidebarFooter = observer(function SidebarFooter() {
+  const { togglePowerKModal } = usePowerK();
+  const { toggleSidebar } = useAppTheme();
+  // The foot of a phone's menu, beside the create button, which keeps its corner (phone-tab-bar.tsx).
+  if (useIsPhone())
+    return (
+      <div className="flex h-14 shrink-0 items-center gap-2 pr-[calc(0.75rem+var(--create))] pl-3">
+        <AccountMenu variant="avatar" />
+        <button
+          type="button"
+          data-tour="search"
+          onClick={() => {
+            toggleSidebar(true);
+            togglePowerKModal(true);
+          }}
+          className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-layer-transparent-hover px-4 text-14 text-secondary active:bg-layer-transparent-active"
+        >
+          <Search className="size-4.5 shrink-0" />
+          Search
+        </button>
+      </div>
+    );
   return (
     <div className="border-t border-subtle px-2 py-2">
       <AccountMenu variant="chip" />
     </div>
   );
-}
+});

@@ -43,6 +43,7 @@ export function ProjectAgile({ workspaceSlug, projectId }: Props) {
     <section className="flex size-full min-h-0 flex-col bg-surface-1" aria-label={t("agile.workbench.agile_planning")}>
       <nav
         aria-label={t("agile.workbench.agile_view")}
+        data-swipe-tabs="agile"
         className="flex h-11 shrink-0 items-center gap-2 border-b border-subtle px-page-x"
       >
         <TabNavigationList className="min-w-0 flex-1 [scrollbar-width:none] overflow-x-auto">

@@ -12,6 +12,11 @@
 //   which an animation of it would override.
 // - Respects "reduce motion", the system's and Settings > Preferences.
 
+import { isPhone } from "@/hooks/use-is-phone";
+
+/** How sheets and pages move: quick at first, then settling, as on a phone. */
+export const SHEET_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
+
 /** Floating surfaces: menus, list boxes, popovers, dialog panels. */
 const SURFACE = [
   '[role="menu"]',
@@ -68,7 +73,8 @@ const grow = (element: HTMLElement, batch: Set<HTMLElement>) => {
   // update runs after this observer), and nothing has been drawn at full size yet.
   requestAnimationFrame(() => {
     const panel = panelOf(element);
-    if (!panel) return;
+    // Sheets on phones rise from the bottom instead (phone-sheets.ts, ModalCore).
+    if (!panel || (isPhone() && panel.matches("[data-picker-sheet], [data-phone-sheet]"))) return;
     const box = panel.getBoundingClientRect();
     if (box.width === 0 || box.height === 0) return;
     // The click point relative to the panel, kept inside it so the growth starts at its edge.

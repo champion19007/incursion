@@ -151,7 +151,7 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
               const root = createRoot(container);
               root.render(
                 <div className="flex items-center rounded-sm bg-surface-1 p-1 pr-2 text-13">
-                  <div className="grid size-4 flex-shrink-0 place-items-center">
+                  <div className="grid size-4 flex-shrink-0 place-items-center max-md:size-5">
                     {project && <Logo logo={project?.logo_props} />}
                   </div>
                   <p className="truncate text-secondary">{project?.name}</p>
@@ -278,7 +278,7 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
           <DropIndicator classNames="absolute top-0" isVisible={instruction === "DRAG_OVER"} />
           <div
             className={cn(
-              "group/project-item relative flex h-7 w-full items-center rounded-md px-2 text-primary hover:bg-layer-transparent-hover max-md:h-10",
+              "group/project-item relative flex h-7 w-full items-center rounded-md px-2 text-primary hover:bg-layer-transparent-hover max-md:h-11 max-md:rounded-full max-md:px-3",
               {
                 "bg-surface-2": isMenuActive,
                 "bg-layer-1": shouldHighlightProject,
@@ -322,14 +322,14 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
                         : t("aria_labels.projects_sidebar.open_project_menu")
                     }
                   >
-                    <div className="grid size-4 flex-shrink-0 place-items-center">
+                    <div className="grid size-4 flex-shrink-0 place-items-center max-md:size-5">
                       <Logo logo={project.logo_props} size={16} />
                     </div>
                     <p className="truncate text-13 font-medium text-secondary">{project.name}</p>
                   </Disclosure.Button>
                 ) : (
                   <div className="flex w-full flex-grow items-center gap-1.5 text-left select-none">
-                    <div className="grid size-4 flex-shrink-0 place-items-center">
+                    <div className="grid size-4 flex-shrink-0 place-items-center max-md:size-5">
                       <Logo logo={project.logo_props} size={16} />
                     </div>
                     <p className="truncate text-13 font-medium text-secondary">{project.name}</p>

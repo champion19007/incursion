@@ -123,7 +123,7 @@ const HomePanels = observer(function HomePanels({ workspaceSlug, user }: { works
   };
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-[1280px] min-w-0 flex-col gap-6 pt-8 pb-10 max-md:pt-1 max-md:pb-20">
+    <div className="mx-auto flex min-h-full w-full max-w-[1280px] min-w-0 flex-col gap-6 pt-8 pb-10 max-md:pt-1">
       <ArrangeDialog
         title="Customize Home"
         isOpen={showWidgetSettings}

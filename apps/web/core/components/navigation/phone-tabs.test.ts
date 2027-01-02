@@ -2,7 +2,7 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import { describe, expect, it } from "vitest";
-import { isProjectListPage, phoneParent, phoneTabs, showsPhoneCreate, showsWorkspaceBar } from "./phone-tabs";
+import { isProjectListPage, phoneParent, phoneTabs, showsWorkspaceBar } from "./phone-tabs";
 
 const active = (pathname: string, userId?: string) =>
   phoneTabs("demo", userId)
@@ -10,20 +10,20 @@ const active = (pathname: string, userId?: string) =>
     .map((tab) => tab.key);
 
 describe("phone tabs", () => {
-  it("highlights exactly one tab, including on pages inside a section", () => {
+  it("highlights one tab, and none on the pages the menu leads to", () => {
     expect(active("/demo/")).toEqual(["home"]);
     expect(active("/demo/notifications/")).toEqual(["inbox"]);
-    expect(active("/demo/projects/p1/issues/")).toEqual(["projects"]);
+    expect(active("/demo/projects/p1/issues/")).toEqual([]);
     expect(active("/demo/profile/u1/activity", "u1")).toEqual(["your-work"]);
   });
 
   it("leaves out My work until the person has loaded", () => {
-    expect(phoneTabs("demo", undefined).map((tab) => tab.key)).toEqual(["home", "inbox", "projects"]);
+    expect(phoneTabs("demo", undefined).map((tab) => tab.key)).toEqual(["home", "inbox"]);
   });
 });
 
 describe("phone title bar", () => {
-  it("shows the menu on top-level pages and leads back from the pages under them", () => {
+  it("leads back from the pages under them", () => {
     expect(
       ["/demo/", "/demo/projects/", "/demo/profile/u1/assigned", "/demo/analytics/overview/"].map(phoneParent)
     ).toEqual(Array(4).fill(undefined));
@@ -43,14 +43,5 @@ describe("phone title bar", () => {
     expect(isProjectListPage("/demo/projects/p1/modules/")).toBe(true);
     expect(isProjectListPage("/demo/projects/p1/modules/m1")).toBe(false);
     expect(isProjectListPage("/demo/projects/")).toBe(false);
-  });
-
-  it("offers the create button on lists, not over an editor", () => {
-    expect(["/demo/", "/demo/projects/", "/demo/projects/p1/cycles/c1"].every(showsPhoneCreate)).toBe(true);
-    expect(
-      ["/demo/projects/p1/pages/d1", "/demo/browse/WEB-1/", "/demo/settings/", "/demo/projects/archives/"].some(
-        showsPhoneCreate
-      )
-    ).toBe(false);
   });
 });

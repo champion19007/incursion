@@ -24,7 +24,7 @@ import type { TTopNavCreateKind } from "./top-nav-create";
 /** Create split button: the main part follows the page, the arrow (a "+" on phones) lists the rest. */
 /**
  * compact: the sidebar version, a quiet full-width "New work item" row beside the menu arrow, top left.
- * round: phones, a button over the page within reach of the thumb; the menu of other things stays in the sidebar.
+ * round: phones, beside the bar (phone-tab-bar.tsx); it asks what to create.
  */
 export const TopNavCreateButton = observer(function TopNavCreateButton({ variant }: { variant?: "compact" | "round" }) {
   const { t } = useTranslation();
@@ -79,17 +79,28 @@ export const TopNavCreateButton = observer(function TopNavCreateButton({ variant
   };
   const primaryLabel = primary.label === "New work item" ? t("sidebar.new_work_item") : primary.label;
 
+  const choices = items.map((item) => (
+    <CustomMenu.MenuItem key={item.kind} onClick={() => create(item.kind)}>
+      <div className="flex items-center justify-between gap-4">
+        <span className="text-13">{item.kind === "work_item" ? t("sidebar.new_work_item") : item.label}</span>
+        {item.keys && variant !== "round" && <KeySequenceBadge sequence={item.keys} />}
+      </div>
+    </CustomMenu.MenuItem>
+  ));
+
   if (variant === "round")
-    return primary.disabled ? null : (
-      <button
-        type="button"
-        data-tour="create"
-        aria-label={primaryLabel}
-        onClick={() => create(primary.kind)}
-        className="absolute right-4 bottom-4 z-[19] grid size-14 place-items-center rounded-full bg-accent-primary text-on-accent shadow-raised-200 active:bg-accent-primary-active md:hidden"
-      >
-        <Plus className="size-6" />
-      </button>
+    return (
+      <div data-tour="create" className="md:hidden">
+        <CustomMenu
+          customButton={<Plus className="size-6" />}
+          customButtonClassName="qq-glass grid size-14 place-items-center rounded-full border border-subtle text-primary shadow-raised-200"
+          ariaLabel="Create"
+          placement="top-end"
+          closeOnSelect
+        >
+          {choices}
+        </CustomMenu>
+      </div>
     );
 
   if (variant === "compact")
@@ -117,14 +128,7 @@ export const TopNavCreateButton = observer(function TopNavCreateButton({ variant
             placement="bottom-start"
             closeOnSelect
           >
-            {items.map((item) => (
-              <CustomMenu.MenuItem key={item.kind} onClick={() => create(item.kind)}>
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-13">{item.kind === "work_item" ? t("sidebar.new_work_item") : item.label}</span>
-                  {item.keys && <KeySequenceBadge sequence={item.keys} />}
-                </div>
-              </CustomMenu.MenuItem>
-            ))}
+            {choices}
           </CustomMenu>
         )}
       </div>
@@ -153,14 +157,7 @@ export const TopNavCreateButton = observer(function TopNavCreateButton({ variant
           placement="bottom-start"
           closeOnSelect
         >
-          {items.map((item) => (
-            <CustomMenu.MenuItem key={item.kind} onClick={() => create(item.kind)}>
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-13">{item.kind === "work_item" ? t("sidebar.new_work_item") : item.label}</span>
-                {item.keys && <KeySequenceBadge sequence={item.keys} />}
-              </div>
-            </CustomMenu.MenuItem>
-          ))}
+          {choices}
         </CustomMenu>
       )}
     </div>

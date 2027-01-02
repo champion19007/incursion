@@ -7,6 +7,8 @@
 import type { MutableRefObject } from "react";
 import { observer } from "mobx-react";
 import type { TIssue, IIssueDisplayProperties, IIssueMap } from "@incursion/types";
+// components
+import { RowBlocks } from "@/components/core/row-blocks";
 // local imports
 import type { TRenderQuickActions } from "../list/list-view-types";
 import { KanbanIssueBlock } from "./block";
@@ -22,6 +24,8 @@ interface IssueBlocksListProps {
   canEditProperties: (projectId: string | undefined) => boolean;
   canDropOverIssue: boolean;
   canDragIssuesInCurrentGrouping: boolean;
+  /** What scrolls the cards: the column, or the whole board when it has swimlanes. */
+  containerRef: MutableRefObject<HTMLDivElement | null>;
   scrollableContainerRef?: MutableRefObject<HTMLDivElement | null>;
   isEpic?: boolean;
 }
@@ -38,43 +42,40 @@ export const KanbanIssueBlocksList = observer(function KanbanIssueBlocksList(pro
     updateIssue,
     quickActions,
     canEditProperties,
+    containerRef,
     scrollableContainerRef,
     isEpic = false,
   } = props;
 
   return (
-    <>
-      {issueIds && issueIds.length > 0 ? (
-        <>
-          {issueIds.map((issueId, index) => {
-            if (!issueId) return null;
+    <RowBlocks ids={issueIds} root={containerRef} rowHeight={106}>
+      {(issueId, index) => {
+        if (!issueId) return null;
 
-            let draggableId = issueId;
-            if (groupId) draggableId = `${draggableId}__${groupId}`;
-            if (sub_group_id) draggableId = `${draggableId}__${sub_group_id}`;
+        let draggableId = issueId;
+        if (groupId) draggableId = `${draggableId}__${groupId}`;
+        if (sub_group_id) draggableId = `${draggableId}__${sub_group_id}`;
 
-            return (
-              <KanbanIssueBlock
-                key={draggableId}
-                issueId={issueId}
-                groupId={groupId}
-                subGroupId={sub_group_id}
-                shouldRenderByDefault={index <= 10}
-                issuesMap={issuesMap}
-                displayProperties={displayProperties}
-                updateIssue={updateIssue}
-                quickActions={quickActions}
-                draggableId={draggableId}
-                canDropOverIssue={canDropOverIssue}
-                canDragIssuesInCurrentGrouping={canDragIssuesInCurrentGrouping}
-                canEditProperties={canEditProperties}
-                scrollableContainerRef={scrollableContainerRef}
-                isEpic={isEpic}
-              />
-            );
-          })}
-        </>
-      ) : null}
-    </>
+        return (
+          <KanbanIssueBlock
+            key={draggableId}
+            issueId={issueId}
+            groupId={groupId}
+            subGroupId={sub_group_id}
+            shouldRenderByDefault={index <= 10}
+            issuesMap={issuesMap}
+            displayProperties={displayProperties}
+            updateIssue={updateIssue}
+            quickActions={quickActions}
+            draggableId={draggableId}
+            canDropOverIssue={canDropOverIssue}
+            canDragIssuesInCurrentGrouping={canDragIssuesInCurrentGrouping}
+            canEditProperties={canEditProperties}
+            scrollableContainerRef={scrollableContainerRef}
+            isEpic={isEpic}
+          />
+        );
+      }}
+    </RowBlocks>
   );
 });

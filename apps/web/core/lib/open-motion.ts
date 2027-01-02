@@ -28,10 +28,10 @@ const SURFACE = [
 /** How long after an interaction a new surface counts as its result. */
 const RECENT_MS = 700;
 
-let origin: { x: number; y: number; at: number } | null = null;
+let origin: { x: number; y: number; at: number; byKey: boolean } | null = null;
 
-const remember = (x: number, y: number) => {
-  origin = { x, y, at: performance.now() };
+const remember = (x: number, y: number, byKey: boolean) => {
+  origin = { x, y, at: performance.now(), byKey };
 };
 
 /**
@@ -81,7 +81,8 @@ const grow = (element: HTMLElement, batch: Set<HTMLElement>) => {
         { scale: isDialog ? "0.88" : "0.92", opacity: 0 },
         { scale: "1", opacity: 1 },
       ],
-      { duration: isDialog ? 240 : 170, easing: "cubic-bezier(0.2, 0.9, 0.3, 1.05)" }
+      // A key press should feel immediate: no pointer to follow, and the next key often comes at once.
+      { duration: from.byKey ? 80 : isDialog ? 240 : 170, easing: "cubic-bezier(0.2, 0.9, 0.3, 1.05)" }
     );
   });
 };
@@ -91,14 +92,15 @@ export const startOpenMotion = () => {
   if (typeof window === "undefined" || typeof MutationObserver === "undefined") return;
   if (typeof Element.prototype.animate !== "function") return;
 
-  addEventListener("pointerdown", (event: PointerEvent) => remember(event.clientX, event.clientY), true);
+  addEventListener("pointerdown", (event: PointerEvent) => remember(event.clientX, event.clientY, false), true);
   addEventListener(
     "keydown",
     () => {
       // Keyboard: grow from the focused control, or from the middle of the screen.
       const focused = document.activeElement?.getBoundingClientRect();
-      if (focused && focused.width > 0) remember(focused.left + focused.width / 2, focused.top + focused.height / 2);
-      else remember(innerWidth / 2, innerHeight / 3);
+      if (focused && focused.width > 0)
+        remember(focused.left + focused.width / 2, focused.top + focused.height / 2, true);
+      else remember(innerWidth / 2, innerHeight / 3, true);
     },
     true
   );

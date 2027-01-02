@@ -73,8 +73,8 @@ continue, or start it again, when they are done.
 
 The agent needs your own GitHub token. Create a
 [fine-grained token](https://github.com/settings/personal-access-tokens/new) for only the repositories
-it may use, with **Contents** and **Pull requests** (read and write) and **Actions** (read), and add it
-in **Settings → Account → AI agent**.
+it may use, with **Contents**, **Pull requests** and **Issues** (read and write) and **Actions** (read), and
+add it in **Settings → Account → AI agent**.
 
 - It reaches only repositories connected under **Integrations** to a project you are a member of, even if
   the token opens more.
@@ -84,6 +84,22 @@ in **Settings → Account → AI agent**.
 - It does not run code. GitHub's checks do, so read a change before you approve it: once committed, those
   checks run it.
 - It cannot resolve merge conflicts, and it works with GitHub only.
+
+### Other coding agents
+
+The agent can also hand a work item to GitHub Copilot or Claude Code. Use the code button on a work item,
+or **Other coding agents** on the Workbench. It writes the task, shows it to you, and opens a GitHub issue
+once you approve. The other agent works from that issue and opens the pull request itself. Ask the chat how
+far it is at any time.
+
+| Agent          | What it needs                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| GitHub Copilot | A paid Copilot plan with its cloud agent turned on, and a token that can also write **Actions**                          |
+| Claude Code    | Its [GitHub Action](https://code.claude.com/docs/en/github-actions) in the repository, set to run when issues are opened |
+
+- Each is billed to the plan or key you or the repository have with that company, not through Incursion.
+- Everyone who can see the repository can read the issue, so check the text before you approve it.
+- Its rules are its own: what the limits above say about branches and files holds only for Incursion's agent.
 
 ## Where your data goes
 

@@ -94,6 +94,7 @@ describe("AI agent: code", () => {
       "update_pull_request_code",
       "update_pull_request",
       "create_pull_request_review",
+      "create_coding_task",
     ]);
   });
 
@@ -194,6 +195,66 @@ describe("AI agent: code", () => {
     expect(JSON.parse(moved.text).done).toHaveLength(3);
     expect((await use(p.member, "create_pull_request_review", { ...at, body: "Looks right" })).isError).toBe(false);
     expect(writes(sent).at(-1)!.body).toEqual({ event: "COMMENT", body: "Looks right" });
+  });
+
+  const task = { repository: "acme/shop", title: "ALP-1: Fix the total", instructions: "Round it." };
+  const copilotIs = (...logins: string[]) => ({
+    "POST /graphql": {
+      data: { repository: { suggestedActors: { nodes: logins.map((login) => ({ login })) } } },
+    },
+    "POST /repos/acme/shop/issues": { number: 9, html_url: "https://github.com/acme/shop/issues/9" },
+  });
+
+  it("hands code to another agent through an issue, in the way that agent listens for", async () => {
+    const sent = fakeGitHub(copilotIs("copilot-swe-agent", "octo"));
+    const claude = await use(p.member, "create_coding_task", { ...task, agent: "Claude Code" });
+    expect(JSON.parse(claude.text)).toMatchObject({ number: 9, url: "https://github.com/acme/shop/issues/9" });
+    expect(writes(sent).map(({ body }) => body)).toEqual([{ title: task.title, body: "@claude Round it." }]);
+
+    expect((await use(p.member, "create_coding_task", { ...task, agent: "GitHub Copilot" })).isError).toBe(false);
+    expect(writes(sent).at(-1)!.body).toEqual({
+      title: task.title,
+      body: "Round it.",
+      assignees: ["copilot-swe-agent[bot]"],
+    });
+  });
+
+  it("opens no issue that nobody would pick up, and none in a repository that is not connected", async () => {
+    const sent = fakeGitHub(copilotIs("octo"));
+    const refused = [
+      [p.member, { ...task, agent: "GitHub Copilot" }, "does not offer Copilot"],
+      [p.member, { ...task, agent: "toString" }, "agent"],
+      [p.member, { ...task, agent: "Claude Code", repository: "acme/secret" }, "not connected"],
+      [p.outsider, { ...task, agent: "Claude Code" }, "not connected"],
+    ] as const;
+    for (const [user, input, why] of refused) {
+      // oxlint-disable-next-line no-await-in-loop -- one fake GitHub
+      const { isError, text } = await use(user, "create_coding_task", input);
+      expect(isError).toBe(true);
+      expect(text).toContain(why);
+    }
+    expect(sent.filter(({ path }) => path.endsWith("/issues"))).toEqual([]);
+  });
+
+  it("shows how far the other agent is, with its pull requests but not other issues", async () => {
+    const mention = (issue: TBody) => ({ event: "cross-referenced", source: { issue } });
+    fakeGitHub({
+      "GET /repos/acme/shop/issues/9": { title: task.title, state: "open", assignees: [{ login: "Copilot" }] },
+      "GET /repos/acme/shop/issues/9/comments": [{ user: { login: "claude[bot]" }, body: "Working on it" }],
+      "GET /repos/acme/shop/issues/9/timeline": [
+        { event: "assigned" },
+        mention({ number: 10, title: "Same bug", state: "open" }),
+        mention({ number: 11, title: "Fix", state: "open", html_url: "https://github.com/p/11", pull_request: {} }),
+      ],
+    });
+    const { text } = await use(p.member, "get_coding_task", { repository: "acme/shop", number: 9 });
+    expect(JSON.parse(text)).toEqual({
+      title: task.title,
+      state: "open",
+      assignees: ["Copilot"],
+      comments: [{ by: "claude[bot]", text: "Working on it" }],
+      pull_requests: [{ number: 11, title: "Fix", state: "open", url: "https://github.com/p/11" }],
+    });
   });
 
   it("reads a pull request, and a failed check's log without sending the token to the log's host", async () => {

@@ -39,7 +39,7 @@ export const KEY_HOLDERS = {
   github: {
     name: "GitHub",
     keyUrl:
-      "https://github.com/settings/personal-access-tokens/new?name=Incursion&contents=write&pull_requests=write&actions=read",
+      "https://github.com/settings/personal-access-tokens/new?name=Incursion&contents=write&pull_requests=write&issues=write&actions=read",
     models: [],
     check: async (token: string) => {
       const { status } = await request(token, "/user").catch(() => ({ status: 0 }));
@@ -143,6 +143,26 @@ const failedJobs = async (gh: Awaited<ReturnType<typeof github>>, repo: string, 
       .filter((job) => job.conclusion === "failure")
       .map((job) => ({ check_id: job.id, name: job.name }))
   );
+};
+
+// Coding agents that work on GitHub
+
+/** Each starts from an issue there, on the plan or key this person or their repository has with it. */
+const CODING_AGENTS = {
+  "GitHub Copilot": (text: string) => ({ body: text, assignees: ["copilot-swe-agent[bot]"] }),
+  // Its GitHub Action acts on the words "@claude" in a new issue.
+  "Claude Code": (text: string) => ({ body: `@claude ${text}` }),
+};
+type TCodingAgent = keyof typeof CODING_AGENTS;
+
+/** Whether this person may give Copilot work here. GitHub would otherwise open the issue and leave it at that. */
+const offersCopilot = async (gh: Awaited<ReturnType<typeof github>>, repo: string) => {
+  const [owner, name] = repo.split("/");
+  const { data } = await gh.graphql(
+    "query ($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { suggestedActors(capabilities: [CAN_BE_ASSIGNED], first: 100) { nodes { login } } } }",
+    { owner, name }
+  );
+  return (data.repository.suggestedActors.nodes as TJson[]).some(({ login }) => login === "copilot-swe-agent");
 };
 
 // Changing files
@@ -488,6 +508,71 @@ export const CODE_TOOLS: TMcpTool[] = [
         body: String(context.args.body),
       });
       return { url: review.html_url };
+    }
+  ),
+  tool(
+    "create_coding_task",
+    "Hand code to another coding agent, only when the person asks for that agent. It opens a GitHub issue, from which the other agent works and opens its own pull request. Everyone who can see the repository can read the issue.",
+    {
+      ...REPOSITORY,
+      agent: { type: "string", enum: Object.keys(CODING_AGENTS), description: "Who writes the code" },
+      title: text("Title. Name the work item's key in it, such as 'WEB-42: Show an empty cart'"),
+      instructions: text(
+        "What to do, in Markdown, for an agent that cannot see this workspace: what is wanted, how to tell it is done, and the files you found. Ask it to name the work item's key in its pull request's title. Leave out names of people and customers"
+      ),
+    },
+    ["repository", "agent", "title", "instructions"],
+    async (context) => {
+      const { agent, title, instructions } = context.args;
+      if (!Object.hasOwn(CODING_AGENTS, String(agent)))
+        throw new ToolError(`agent must be one of: ${Object.keys(CODING_AGENTS).join(", ")}`);
+      const [gh, repo] = await Promise.all([github(context), repositoryPath(context)]);
+      if (agent === "GitHub Copilot" && !(await offersCopilot(gh, repo.name)))
+        throw new ToolError(
+          "GitHub does not offer Copilot for this repository. It needs a paid Copilot plan with its cloud agent turned on, and a token that can read and write Actions, Contents, Issues and Pull requests"
+        );
+      const issue = await gh.call(`${repo.path}/issues`, {
+        title: String(title).slice(0, 250),
+        ...CODING_AGENTS[agent as TCodingAgent](String(instructions)),
+      });
+      return {
+        number: issue.number,
+        url: issue.html_url,
+        next:
+          agent === "Claude Code"
+            ? "It answers on the issue only if the repository has the Claude Code GitHub Action, set to run on new issues. Say so, and that get_coding_task shows its answer."
+            : "It opens a draft pull request when it starts. get_coding_task shows it.",
+      };
+    }
+  ),
+  tool(
+    "get_coding_task",
+    "See how far another coding agent is with a task: the GitHub issue, what was written on it, and its pull requests.",
+    { ...REPOSITORY, number: { type: "integer", description: "The issue's number" } },
+    ["repository", "number"],
+    async (context) => {
+      const [gh, repo] = await Promise.all([github(context), repositoryPath(context)]);
+      const at = `${repo.path}/issues/${number(context)}`;
+      const [issue, comments, events] = await Promise.all([
+        gh.call(at),
+        gh.call(`${at}/comments?per_page=100`),
+        gh.call(`${at}/timeline?per_page=100`),
+      ]);
+      return {
+        title: issue.title,
+        state: issue.state,
+        assignees: (issue.assignees as TJson[]).map(({ login }) => login),
+        comments: (comments as TJson[]).map((one) => ({ by: one.user?.login, text: one.body })),
+        // Other issues that mention this one are in the timeline too.
+        pull_requests: (events as TJson[])
+          .filter((one) => one.event === "cross-referenced" && one.source?.issue?.pull_request)
+          .map(({ source: { issue: pr } }) => ({
+            number: pr.number,
+            title: pr.title,
+            state: pr.state,
+            url: pr.html_url,
+          })),
+      };
     }
   ),
 ];

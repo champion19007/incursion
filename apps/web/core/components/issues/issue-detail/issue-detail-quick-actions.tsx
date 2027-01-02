@@ -10,13 +10,15 @@ import { CodeXml } from "lucide-react";
 import { usePlatformOS } from "@incursion/hooks";
 import { useTranslation } from "@incursion/i18n";
 import { CopyLinkIcon } from "@incursion/propel/icons";
-import { IconButton } from "@incursion/propel/icon-button";
+import { getIconButtonStyling, IconButton } from "@incursion/propel/icon-button";
 import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
 import { Tooltip } from "@incursion/propel/tooltip";
 import { EIssuesStoreType } from "@incursion/types";
+import { CustomMenu } from "@incursion/ui";
 import { generateWorkItemLink, copyTextToClipboard } from "@incursion/utils";
 import { useItemAgent } from "@/components/agent/item-agent";
-import { codeTask } from "@/components/agent/tasks";
+import { codeTask, OUTSIDE_AGENTS, outsideTask } from "@/components/agent/tasks";
+import type { TTask } from "@/components/agent/workbench";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
@@ -65,6 +67,8 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
   if (!issue) return <></>;
 
   const projectIdentifier = getProjectIdentifierById(projectId);
+  const itemKey = `${projectIdentifier}-${issue?.sequence_id}`;
+  const hand = ({ message }: TTask) => void agent.say({ message });
 
   const workItemLink = generateWorkItemLink({
     workspaceSlug: workspaceSlug,
@@ -154,18 +158,20 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
             {!issue.archived_at &&
               agent.isReady &&
               agent.providers?.some(({ id, hint }) => id === "github" && hint) && (
-                <Tooltip tooltipContent="Write the code with the agent" isMobile={isMobile}>
-                  <IconButton
-                    variant="secondary"
-                    size="lg"
-                    aria-label="Write the code with the agent"
-                    icon={CodeXml}
-                    onClick={() => {
-                      const { message } = codeTask(`${projectIdentifier}-${issue.sequence_id}`);
-                      void agent.say({ message });
-                    }}
-                  />
-                </Tooltip>
+                <CustomMenu
+                  placement="bottom-end"
+                  closeOnSelect
+                  ariaLabel="Have the code written"
+                  customButtonClassName={getIconButtonStyling("secondary", "lg")}
+                  customButton={<CodeXml className="size-4" aria-hidden />}
+                >
+                  <CustomMenu.MenuItem onClick={() => hand(codeTask(itemKey))}>Write the code here</CustomMenu.MenuItem>
+                  {OUTSIDE_AGENTS.map((other) => (
+                    <CustomMenu.MenuItem key={other} onClick={() => hand(outsideTask(itemKey, other))}>
+                      Hand it to {other}
+                    </CustomMenu.MenuItem>
+                  ))}
+                </CustomMenu>
               )}
             <Tooltip tooltipContent={t("common.actions.copy_link")} isMobile={isMobile}>
               <IconButton

@@ -1777,6 +1777,26 @@ export const WORKSPACE_MIGRATIONS: readonly TMigration[] = [
       `);
     },
   },
+  {
+    version: 69,
+    name: "work automations hand to the AI agent",
+    up: (sql) => {
+      // No foreign keys: the daily limit counts these rows, also after a rule or work item is deleted.
+      sql.exec(`
+        CREATE TABLE agent_requests (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          rule_id TEXT NOT NULL,
+          work_item_id TEXT NOT NULL,
+          user_id TEXT NOT NULL,
+          message TEXT NOT NULL,
+          model TEXT NOT NULL,
+          effort TEXT NOT NULL,
+          started INTEGER NOT NULL DEFAULT 0 CHECK (started IN (0, 1)),
+          created_at INTEGER NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];
 
 export const WORKSPACE_SCHEMA_VERSION = WORKSPACE_MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);

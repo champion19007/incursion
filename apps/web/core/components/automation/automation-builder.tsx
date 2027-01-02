@@ -2,9 +2,14 @@
 // Copyright (c) 2026-present Incursion contributors
 
 import { useState } from "react";
-import { GitBranch, Play, Zap, type LucideIcon } from "lucide-react";
+import { BookOpen, ChevronDown, GitBranch, Play, Zap, type LucideIcon } from "lucide-react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
 import { Button } from "@incursion/propel/button";
 import { CustomSelect } from "@incursion/ui";
+import { agileTextarea } from "@/components/agile/primitives";
+import { SkillMenu } from "@/components/agent/skill-menu";
+import { useAgentModel } from "@/components/agent/use-agent-model";
 import { SETTINGS_CARD } from "@/components/settings/section";
 import { toUtcSchedule, WEEKDAYS, type TEvery, type TLoopDraft } from "./loop-templates";
 import { actionFor, ACTIONS, conditionFor, CONDITIONS, describeRule, TRIGGERS } from "./rule-text";
@@ -77,21 +82,26 @@ export function AutomationBuilder({ me, onCreate, onClose }: Props) {
   const [staleDays, setStaleDays] = useState(14);
   const [action, setAction] = useState("comment");
   const [comment, setComment] = useState("");
+  const [task, setTask] = useState("");
   const [saving, setSaving] = useState(false);
+  const { workspaceSlug } = useParams();
+  const slug = workspaceSlug?.toString() ?? "";
+  const { providers, provider, model, effort } = useAgentModel();
+  const isAgent = action === "agent";
 
   const draft: TLoopDraft = {
     name: name.trim(),
     trigger: triggerType === "schedule" ? toUtcSchedule(every, minuteOf(time), weekday) : { event: triggerType },
     conditions: conditionFor(condition, staleDays),
-    actions: actionFor(action, comment.trim(), me),
+    actions: actionFor(action, (isAgent ? task : comment).trim(), me, { model: model?.id, effort }),
   };
   // A scheduled automation with no condition would touch every work item; the server refuses it too.
   const needsCondition = triggerType === "schedule" && condition === "none";
-  const needsComment = action === "comment" && !comment.trim();
+  const isIncomplete = (action === "comment" && !comment.trim()) || (isAgent && (!task.trim() || !model));
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft.name || needsCondition || needsComment) return;
+    if (!draft.name || needsCondition || isIncomplete) return;
     setSaving(true);
     const saved = await onCreate(draft);
     setSaving(false);
@@ -172,6 +182,46 @@ export function AutomationBuilder({ me, onCreate, onClose }: Props) {
                 className={`${INPUT} min-w-48 flex-1`}
               />
             )}
+            {isAgent && (
+              <div className="flex w-full flex-col items-start gap-2">
+                <textarea
+                  aria-label="What the agent should do"
+                  rows={3}
+                  maxLength={8000}
+                  value={task}
+                  onChange={(e) => setTask(e.target.value)}
+                  placeholder="What the agent should do, e.g. Check whether we already have this, and propose a priority and labels."
+                  className={agileTextarea}
+                />
+                <SkillMenu
+                  workspaceSlug={slug}
+                  message={task}
+                  onMessage={setTask}
+                  button={
+                    <span className="flex h-7 items-center gap-1.5 rounded-md border border-subtle px-2 text-12 text-secondary hover:bg-layer-1-hover">
+                      <BookOpen className="size-3.5 text-tertiary" aria-hidden />
+                      Skills
+                      <ChevronDown className="size-3 text-tertiary" aria-hidden />
+                    </span>
+                  }
+                />
+                {model && provider && (
+                  <p className="text-12 leading-5 text-secondary">
+                    Runs as you with {model.name}, on your {provider.name} key. All your automations together start it
+                    at most 25 times a day. You are notified when it has an answer, and it asks you before it changes
+                    anything.
+                  </p>
+                )}
+                {providers && !model && (
+                  <p role="alert" className="text-12 leading-5 text-danger-primary">
+                    The agent runs on your own AI key, and you have none yet.{" "}
+                    <Link href={`/${slug}/agent/`} className="underline underline-offset-2">
+                      Add a key
+                    </Link>
+                  </p>
+                )}
+              </div>
+            )}
           </Step>
         </ol>
       </div>
@@ -186,7 +236,7 @@ export function AutomationBuilder({ me, onCreate, onClose }: Props) {
             variant="primary"
             size="lg"
             loading={saving}
-            disabled={saving || !draft.name || needsCondition || needsComment}
+            disabled={saving || !draft.name || needsCondition || isIncomplete}
           >
             Add automation
           </Button>

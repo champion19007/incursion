@@ -45,6 +45,7 @@ const describeAction = (a: TJson, me: string) => {
   const type = String(a.action ?? a.type ?? "");
   const who = a.user_id === me ? "you" : "a member";
   if (type === "set_parent_state") return "complete its parent";
+  if (type === "ask_agent") return `ask the AI agent “${String(a.message ?? "")}”`;
   if (type === "add_comment") return `comment “${String(a.comment ?? "")}”`;
   if (type === "set_priority") return `set priority to ${String(a.value)}`;
   if (type === "set_state") return `move it to ${String(a.value ?? a.state_id)}`;
@@ -65,6 +66,26 @@ export const describeRule = (rule: { trigger: TJson; conditions: TJson[]; action
   return `${describeTrigger(rule.trigger)}${conditions}: ${actions}.`;
 };
 
+/** Whether a rule hands work to the AI agent, on the credit of the person who made the rule. */
+export const asksAgent = (rule: { actions: TJson[] }) => rule.actions.some((a) => (a.action ?? a.type) === "ask_agent");
+
+const AGENT_REFUSALS: Record<string, string> = {
+  ai_key_missing: "no AI key",
+  agent_waiting: "the agent still waits for an answer there",
+  agent_working: "the agent was already working there",
+  chat_too_long: "the chat with the agent is too long",
+  other_company: "the chat there began with another company's model",
+  too_many_today: "the agent was started 25 times today",
+  unknown_model: "its AI model is no longer offered",
+  work_item_not_found: "the work item is gone",
+};
+
+/** Why the agent did not start, for the list of runs, or "" for anything else. */
+export const agentRefusal = (actionsTaken: string) => {
+  const code = /"ask_agent".*"refused":"(\w+)"/.exec(actionsTaken)?.[1];
+  return (code && AGENT_REFUSALS[code]) ?? "";
+};
+
 // The builder offers one condition and one action; recipes may combine several.
 export const CONDITIONS: Record<string, string> = {
   none: "Always",
@@ -83,6 +104,7 @@ export const CONDITIONS: Record<string, string> = {
 
 export const ACTIONS: Record<string, string> = {
   comment: "Add a comment",
+  agent: "Hand it to the AI agent",
   urgent: "Set priority to urgent",
   high: "Set priority to high",
   started: "Move it to started",
@@ -109,9 +131,11 @@ export const conditionFor = (key: string, staleDays: number): TJson[] =>
     siblings: [{ type: "all_siblings_done" }],
   })[key] ?? [];
 
-export const actionFor = (key: string, comment: string, me: string): TJson[] =>
+/** `text` is the comment, or what the agent should do; `model` is what the agent runs on. */
+export const actionFor = (key: string, text: string, me: string, model: TJson = {}): TJson[] =>
   ({
-    comment: [{ action: "add_comment", comment }],
+    comment: [{ action: "add_comment", comment: text }],
+    agent: [{ action: "ask_agent", message: text, ...model }],
     urgent: [{ action: "set_priority", value: "urgent" }],
     high: [{ action: "set_priority", value: "high" }],
     started: [{ action: "set_state", value: "started" }],

@@ -264,7 +264,12 @@ export class WorkspaceDO extends DurableObject<Env> {
     this.sql = ctx.storage.sql;
     this.schemaVersion = migrate(ctx.storage, WORKSPACE_MIGRATIONS);
     this.sync = new SyncEngine(ctx.storage);
-    this.agents = new AgentSessions(this.sql, env, (...run) => this.notifyOfAgent(...run));
+    this.agents = new AgentSessions(
+      this.sql,
+      env,
+      (...run) => this.notifyOfAgent(...run),
+      (...who) => this.canSeeItem(...who)
+    );
     // Heartbeats are answered by the runtime and do not wake (or bill) the object.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
     // Daily housekeeping (operation-log compaction, member-index refresh).
@@ -576,6 +581,7 @@ export class WorkspaceDO extends DurableObject<Env> {
       for (const userId of result.resync) this.sendToUser(userId, { type: "resync", seq: this.sync.currentSeq() });
       if (op.entity === "intake_item" && "snoozed_till" in op.fields) void this.setNextAlarm();
       if (op.entity === "recurring_work_item") void this.wakeForRecurring();
+      this.ctx.waitUntil(this.agents.startRequests());
     }
     if (result.kind === "rejected" && result.code === "approval_required" && op.type === "update")
       this.askApprovers(actorId, op.entityId, String(op.fields.state_id));
@@ -1173,6 +1179,7 @@ export class WorkspaceDO extends DurableObject<Env> {
   /** Runs the scheduled automation rules (loops) that are due. */
   runLoops(nowMs = Date.now()) {
     this.deliver(this.sync.runScheduledAutomations(nowMs));
+    this.ctx.waitUntil(this.agents.startRequests());
   }
 
   /** A loop created or rescheduled may be due before the alarm: wake for it. */

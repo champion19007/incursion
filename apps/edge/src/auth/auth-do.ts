@@ -1541,6 +1541,12 @@ export class AuthDO extends DurableObject<Env> {
     return row ? unseal(this.env, "ai-key:v1", `${userId}:${provider}`, row.sealed_key) : null;
   }
 
+  /** The person an automation hands work to the agent for, with their key. Like the key, it must stay on the server. */
+  async agentAccount(userId: string, provider: string): Promise<{ user: TUser; key: string | null } | null> {
+    const row = this.userById(userId);
+    return row ? { user: toUser(row), key: await this.aiKey(userId, provider) } : null;
+  }
+
   // Email notifications
 
   async emailPreferences(userId: string): Promise<TEmailPreferences> {

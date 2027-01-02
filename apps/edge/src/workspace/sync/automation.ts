@@ -334,9 +334,51 @@ const resolveStateId = (sql: TSqlLike, projectId: string, stateOrGroup: unknown)
 
 const one = (sql: TSqlLike, query: string, ...params: unknown[]) => sql.exec(query, ...params).toArray()[0];
 
+/** Times a day automations may hand work to the agent for one person, who pays for it. */
+export const MAX_AGENT_REQUESTS = 25;
+
+/** Asks for the agent, which starts once this change is saved (agent-sessions.ts). Returns why not, or null. */
+const askAgent = (
+  sql: TSqlLike,
+  ruleId: string,
+  userId: string,
+  workItemId: string,
+  action: Record<string, unknown>
+): string | null => {
+  const message = String(action.message ?? "").trim();
+  if (!message || message.length > 8000) return "invalid_message";
+  const now = Math.floor(Date.now() / 1000);
+  sql.exec("DELETE FROM agent_requests WHERE created_at <= ?", now - 86_400);
+  const asked = one(sql, "SELECT count(*) AS n FROM agent_requests WHERE user_id = ?", userId)?.n;
+  if (Number(asked) >= MAX_AGENT_REQUESTS) return "too_many_today";
+  sql.exec(
+    `INSERT INTO agent_requests (rule_id, work_item_id, user_id, message, model, effort, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ruleId,
+    workItemId,
+    userId,
+    message,
+    String(action.model ?? ""),
+    String(action.effort ?? ""),
+    now
+  );
+  return null;
+};
+
+/** The agent could not start on what a rule asked, which is known only after the run was logged. */
+export const failAgentRun = (sql: TSqlLike, ruleId: string, workItemId: string, refused: string) =>
+  sql.exec(
+    `UPDATE automation_runs SET status = 'failed', actions_taken = ? WHERE rowid =
+       (SELECT rowid FROM automation_runs WHERE rule_id = ? AND work_item_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1)`,
+    JSON.stringify([{ action: "ask_agent", refused }]),
+    ruleId,
+    workItemId
+  );
+
 /** Runs a rule's actions as `actorId`. Returns what each action did, and whether all were accepted. */
 const executeActions = (
   sql: TSqlLike,
+  ruleId: string,
   actorId: string,
   projectId: string,
   workItem: TRow,
@@ -455,6 +497,13 @@ const executeActions = (
     if (actionType === "archive" || actionType === "archive_item") {
       const archivedAt = Math.floor(Date.now() / 1000);
       updateItem(targetId, { archived_at: archivedAt }, { action: "archive_item", target: targetId });
+      continue;
+    }
+
+    if (actionType === "ask_agent") {
+      const refused = askAgent(sql, ruleId, actorId, targetId, action);
+      taken.push({ action: "ask_agent", target: targetId, ...(refused && { refused }) });
+      if (refused) ok = false;
       continue;
     }
 
@@ -577,6 +626,7 @@ const runRuleOn = (
   try {
     outcome = executeActions(
       sql,
+      rule.id,
       rule.created_by,
       String(workItem.project_id),
       workItem,

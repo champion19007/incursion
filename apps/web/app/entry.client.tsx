@@ -12,7 +12,7 @@ import { MaintenanceView } from "@/components/instance/maintenance-view";
 import { isEdgeBackend, openEarly } from "@/edge";
 import { watchInstallOffer } from "@/lib/install-app";
 import polyfills from "@/lib/polyfills";
-import { isStaleAssetErrorMessage, recoverFromStaleAsset } from "@/lib/stale-asset-error";
+import { isStaleAssetErrorMessage, recoverFromStaleAsset, reloadIfServerAnswers } from "@/lib/stale-asset-error";
 import { startOpenMotion } from "@/lib/open-motion";
 import { startPhoneSheets } from "@/lib/phone-sheets";
 import { canOpenAfterReload } from "@/lib/preload-pages";
@@ -56,9 +56,12 @@ if (import.meta.env.PROD) {
 
 async function hydrate() {
   if (import.meta.env.PROD && !(await canOpenAfterReload())) {
+    // Often a single file that failed once: another try opens the page.
+    if (await reloadIfServerAnswers()) return;
     const screen = document.createElement("div");
     document.body.replaceChildren(screen);
     createRoot(screen).render(<MaintenanceView />);
+    setInterval(() => void reloadIfServerAnswers(), 3_000);
     return;
   }
   startTransition(() => {

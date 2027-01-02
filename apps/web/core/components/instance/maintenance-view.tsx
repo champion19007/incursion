@@ -13,7 +13,7 @@ export const MaintenanceView = () => (
     <StatusPage
       scene="offline"
       title="Incursion can’t connect to its server"
-      description="The server may be starting, or is unavailable for now. Wait a moment, then try again."
+      description="The server may be starting, or is unavailable for now. This page opens by itself once the server answers."
     >
       <Button variant="primary" size="lg" onClick={() => window.location.reload()}>
         Try again

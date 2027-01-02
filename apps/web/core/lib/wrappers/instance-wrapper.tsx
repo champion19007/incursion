@@ -25,8 +25,16 @@ const InstanceWrapper = observer(function InstanceWrapper(props: TInstanceWrappe
   const { isLoading: isInstanceSWRLoading, error: instanceSWRError } = useSWR(
     "INSTANCE_INFORMATION",
     async () => await fetchInstanceInfo(),
-    { revalidateOnFocus: false }
+    {
+      revalidateOnFocus: false,
+      // Keeps trying, so the app opens by itself once the server is back.
+      onErrorRetry: (_error, _key, _config, revalidate, { retryCount }) =>
+        void setTimeout(() => void revalidate({ retryCount }), 5_000),
+    }
   );
+
+  // Before the loading state, which each new try would otherwise show again.
+  if (instanceSWRError && !instance) return <MaintenanceView />;
 
   // loading state
   if ((isLoading || isInstanceSWRLoading) && !instance)
@@ -35,8 +43,6 @@ const InstanceWrapper = observer(function InstanceWrapper(props: TInstanceWrappe
         <LogoSpinner />
       </div>
     );
-
-  if (instanceSWRError) return <MaintenanceView />;
 
   // something went wrong while in the request
   if (error && error?.status === "error") return <>{children}</>;

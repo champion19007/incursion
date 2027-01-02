@@ -66,3 +66,13 @@ export const recoverFromStaleAsset = (): boolean => {
   window.location.reload();
   return true;
 };
+
+/** Reloads the page if the server answers for it, at most once in 30 seconds. Says whether it did. */
+export const reloadIfServerAnswers = async (): Promise<boolean> => {
+  try {
+    const { ok } = await fetch(window.location.href, { cache: "no-store", signal: AbortSignal.timeout(5_000) });
+    return ok && recoverFromStaleAsset();
+  } catch {
+    return false;
+  }
+};

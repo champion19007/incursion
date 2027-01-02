@@ -143,7 +143,7 @@ export const HelpMenuRoot = observer(function HelpMenuRoot({ className, placemen
           </CustomMenu.MenuItem>
         )}
         {typeof install === "string" && (
-          <div className="flex gap-x-2 px-1 py-1.5 text-11">
+          <div className="flex gap-x-2 px-1 py-1.5 text-11 max-md:py-3">
             <Download className="h-3.5 w-3.5 flex-shrink-0 text-secondary" size={14} />
             <div>
               <p>Install app</p>

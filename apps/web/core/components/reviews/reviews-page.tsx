@@ -253,6 +253,8 @@ function Reviews({ workspaceSlug, reviewId, onConnect }: TPage & { onConnect: (h
           key={opened.id}
           workspaceSlug={workspaceSlug}
           review={opened}
+          // GitHub tells us what changed through the repository's webhook, a moment later.
+          onChanged={() => setTimeout(() => void mutate(), 3000)}
           onLinked={(keys) =>
             mutate(
               (list) =>
@@ -342,7 +344,7 @@ function Reviews({ workspaceSlug, reviewId, onConnect }: TPage & { onConnect: (h
         />
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-page-x pb-6 max-md:pb-24">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-page-x pb-6 max-md:pb-8">
         {asksName && (
           <div className="mb-5 w-full max-w-md shrink-0">
             <UsernameForm hosts={hosts} usernames={usernames} onSave={saveNames} />

@@ -33,11 +33,18 @@ export const useBackgroundPrefetch = (workspaceSlug: string | undefined) => {
   const projectPageStore = usePageStore(EPageStoreType.PROJECT);
 
   // Once the workspace's data is here, so hundreds of page files never hold the first screen back.
+  // The new work item form first: C opens it from any page.
   // Its own step: later changes to the project list must not cancel or repeat it.
   const isLoaded = !!fetchStatus;
   useEffect(() => {
     if (!isLoaded) return;
-    const id = requestIdle(() => void preloadPages(), { timeout: 2000 });
+    const id = requestIdle(
+      () => {
+        quietly(import("@/components/issues/issue-modal/modal").then((modal) => modal.loadIssueModalForm()));
+        void preloadPages();
+      },
+      { timeout: 2000 }
+    );
     return () => cancelIdle(id);
   }, [isLoaded]);
 

@@ -58,7 +58,7 @@ export function PageTabs<T extends string>({
   onChange: (tab: T) => void;
 }) {
   return (
-    <nav aria-label={label} className="mb-4 flex gap-1">
+    <nav aria-label={label} data-swipe-tabs={label} className="mb-4 flex gap-1">
       {tabs.map((tab) => (
         <button
           key={tab.key}
@@ -66,7 +66,7 @@ export function PageTabs<T extends string>({
           aria-current={tab.key === value ? "page" : undefined}
           onClick={() => onChange(tab.key)}
           className={cn(
-            "h-7 cursor-pointer rounded-md px-2.5 text-13 font-medium text-secondary hover:bg-layer-transparent-hover",
+            "h-7 cursor-pointer rounded-md px-2.5 text-13 font-medium text-secondary hover:bg-layer-transparent-hover max-md:h-10",
             tab.key === value && "bg-layer-transparent-active text-primary"
           )}
         >

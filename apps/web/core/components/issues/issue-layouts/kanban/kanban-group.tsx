@@ -310,6 +310,7 @@ export const KanbanGroup = observer(function KanbanGroup(props: IKanbanGroup) {
         updateIssue={updateIssue}
         quickActions={quickActions}
         canEditProperties={canEditProperties}
+        containerRef={containerRef}
         scrollableContainerRef={scrollableContainerRef}
         canDropOverIssue={!canOverlayBeVisible}
         canDragIssuesInCurrentGrouping={canDragIssuesInCurrentGrouping}

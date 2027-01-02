@@ -424,7 +424,7 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
           <form
             ref={formRef}
             onSubmit={handleSubmit((data) => handleFormSubmit(data))}
-            className="flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-lg bg-surface-1 shadow-raised-200 sm:max-h-[calc(100dvh-5rem)] md:max-h-[calc(100dvh-10rem)]"
+            className="flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-lg bg-surface-1 shadow-raised-200 max-md:rounded-t-3xl max-md:rounded-b-none sm:max-h-[calc(100dvh-5rem)] md:max-h-[calc(100dvh-10rem)]"
           >
             {/* header */}
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-subtle px-4 py-3 sm:px-5">

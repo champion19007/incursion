@@ -37,7 +37,7 @@ export function InboxIssueCreateModalRoot(props: TInboxIssueCreateModalRoot) {
       isOpen={modalState}
       position={EModalPosition.TOP}
       width={isDuplicateModalOpen ? EModalWidth.VIXL : EModalWidth.XXXXL}
-      className="rounded-lg !bg-transparent shadow-none transition-[width] ease-linear"
+      className="rounded-lg shadow-none transition-[width] ease-linear md:!bg-transparent"
     >
       <InboxIssueCreateRoot
         workspaceSlug={workspaceSlug}

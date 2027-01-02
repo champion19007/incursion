@@ -24,7 +24,7 @@ const send = async (method: string, body?: unknown) => {
 };
 
 /** An iPhone or iPad. An iPad says it is a Mac, but no Mac has a touch screen. */
-const isAppleMobile = () =>
+export const isAppleMobile = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
 

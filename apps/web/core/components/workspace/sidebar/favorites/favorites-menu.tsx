@@ -185,7 +185,9 @@ export const SidebarFavoritesMenu = observer(function SidebarFavoritesMenu() {
       <Disclosure as="div" defaultOpen ref={containerRef}>
         <div
           ref={elementRef}
-          className={cn("group/favorites-button flex h-7 w-full items-center justify-between rounded-sm px-2")}
+          className={cn(
+            "group/favorites-button flex h-7 w-full items-center justify-between rounded-sm px-2 max-md:px-3"
+          )}
         >
           <Disclosure.Button
             as="button"
@@ -252,7 +254,7 @@ export const SidebarFavoritesMenu = observer(function SidebarFavoritesMenu() {
               {createNewFolder && <NewFavoriteFolder setCreateNewFolder={setCreateNewFolder} actionType="create" />}
               {Object.keys(groupedFavorites).length === 0 ? (
                 <>
-                  <span className="px-2 py-1 text-13 text-tertiary">Nothing pinned yet</span>
+                  <span className="px-2 py-1 text-13 text-tertiary max-md:px-3">Nothing pinned yet</span>
                 </>
               ) : (
                 orderBy(Object.values(groupedFavorites), "sequence", "desc")

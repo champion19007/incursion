@@ -24,6 +24,7 @@ import { CreateProjectModal } from "@/components/project/create-project-modal";
 import { SIDEBAR_SECTION_LABEL, SidebarNavItem } from "@/components/sidebar/sidebar-navigation";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
+import { useIsPhone } from "@/hooks/use-is-phone";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
@@ -58,14 +59,13 @@ export const SidebarProjectsList = observer(function SidebarProjectsList() {
     EUserPermissionsLevel.WORKSPACE
   );
 
-  // Compute limited projects for main sidebar
-  const displayedProjects = projectPreferences.showLimitedProjects
+  // A limited list has a second panel for the rest. A phone's menu has no room for one, and scrolls.
+  const isPhone = useIsPhone();
+  const isLimited = projectPreferences.showLimitedProjects && !isPhone;
+  const displayedProjects = isLimited
     ? joinedProjects.slice(0, projectPreferences.limitedProjectsCount)
     : joinedProjects;
-
-  // Check if there are more projects to show
-  const hasMoreProjects =
-    projectPreferences.showLimitedProjects && joinedProjects.length > projectPreferences.limitedProjectsCount;
+  const hasMoreProjects = isLimited && joinedProjects.length > projectPreferences.limitedProjectsCount;
 
   const handleCopyText = (projectId: string) => {
     void (async () => {
@@ -145,7 +145,7 @@ export const SidebarProjectsList = observer(function SidebarProjectsList() {
       <div ref={containerRef} data-tour="projects">
         <>
           <Disclosure as="div" className="flex flex-col" defaultOpen={isAllProjectsListOpen}>
-            <div className="group flex h-7 w-full items-center justify-between rounded-sm px-2">
+            <div className="group flex h-7 w-full items-center justify-between rounded-sm px-2 max-md:px-3">
               <Disclosure.Button
                 as="button"
                 type="button"

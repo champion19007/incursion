@@ -5,9 +5,11 @@
  */
 
 import type { MutableRefObject } from "react";
-// components
 import type { TIssue, IIssueDisplayProperties, TIssueMap, TGroupedIssues } from "@incursion/types";
+// components
+import { RowBlocks } from "@/components/core/row-blocks";
 // hooks
+import { useIsPhone } from "@/hooks/use-is-phone";
 import type { TSelectionHelper } from "@/hooks/use-multiple-select";
 // types
 import { IssueBlockRoot } from "./block-root";
@@ -43,12 +45,12 @@ export function IssueBlocksList(props: Props) {
     canDropOverIssue,
     isEpic = false,
   } = props;
+  const isPhone = useIsPhone();
 
   return (
     <div className="relative h-full w-full">
-      {issueIds &&
-        issueIds.length > 0 &&
-        issueIds.map((issueId: string, index: number) => (
+      <RowBlocks ids={issueIds ?? []} root={containerRef} rowHeight={isPhone ? 60 : 37}>
+        {(issueId, index) => (
           <IssueBlockRoot
             key={issueId}
             issueId={issueId}
@@ -67,7 +69,8 @@ export function IssueBlocksList(props: Props) {
             canDropOverIssue={canDropOverIssue}
             isEpic={isEpic}
           />
-        ))}
+        )}
+      </RowBlocks>
     </div>
   );
 }

@@ -10,16 +10,16 @@ export const useTableKeyboardNavigation = () => {
     const previousRow = element.closest("tr")?.previousSibling;
 
     if (previousRow) return previousRow;
-    //if previous row does not exist in the parent check the row with the header of the table
-    return element.closest("tbody")?.previousSibling?.childNodes?.[0];
+    // The first row of a part of the table: the last row of the part before it (long tables have several).
+    return element.closest("tbody")?.previousSibling?.lastChild;
   };
 
   const getNextRow = (element: HTMLElement) => {
     const nextRow = element.closest("tr")?.nextSibling;
 
     if (nextRow) return nextRow;
-    //if next row does not exist in the parent check the row with the body of the table
-    return element.closest("thead")?.nextSibling?.childNodes?.[0];
+    // The last row of a part of the table: the first row of the next part.
+    return element.closest("thead, tbody")?.nextSibling?.childNodes?.[0];
   };
 
   const handleKeyBoardNavigation = function (e: React.KeyboardEvent<HTMLTableElement>) {

@@ -4,10 +4,9 @@
  * See the LICENSE file for details.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { usePathname } from "next/navigation";
-import { useOutsideClickDetector } from "@incursion/hooks";
 import { ScrollArea } from "@incursion/propel/scrollarea";
 import { CustomizeNavigationDialog } from "@/components/navigation/customize-navigation-dialog";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
@@ -28,13 +27,6 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
   const { toggleSidebar, sidebarCollapsed } = useAppTheme();
   const windowSize = useSize();
   const pathname = usePathname();
-  const ref = useRef<HTMLDivElement>(null);
-
-  useOutsideClickDetector(ref, () => {
-    if (sidebarCollapsed === false && window.innerWidth < 768) {
-      toggleSidebar(true);
-    }
-  });
 
   useEffect(() => {
     if (windowSize[0] < 768 && !sidebarCollapsed) toggleSidebar(true);
@@ -54,7 +46,7 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
   return (
     <>
       <CustomizeNavigationDialog isOpen={isCustomizeNavDialogOpen} onClose={() => setIsCustomizeNavDialogOpen(false)} />
-      <div ref={ref} className="flex h-full w-full flex-col">
+      <div className="flex h-full w-full flex-col">
         <span className="sr-only">{title}</span>
         <SidebarTop onCustomize={() => setIsCustomizeNavDialogOpen(true)} />
 

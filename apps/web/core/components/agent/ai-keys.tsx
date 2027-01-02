@@ -64,7 +64,7 @@ function ProviderKey({ provider, onChange }: { provider: TAiProvider; onChange: 
           <p className="text-14 font-medium text-primary">{provider.name}</p>
           <p className="mt-0.5 text-13 leading-5 text-secondary">
             {provider.models.map((model) => model.name).join(", ") ||
-              "Lets the agent read, review and change code in the repositories connected here."}
+              "Review and merge pull requests here, and let the agent work with your code."}
           </p>
         </div>
         {provider.hint && !editing ? (
@@ -83,7 +83,9 @@ function ProviderKey({ provider, onChange }: { provider: TAiProvider; onChange: 
               onClick={async () => {
                 const yes = await askFirst({
                   title: `Remove ${provider.name} ${word}`,
-                  content: "The agent stops using it. You can add it again at any time.",
+                  content: isGitHub
+                    ? "Reviews and the agent stop using it. You can add it again at any time."
+                    : "The agent stops using it. You can add it again at any time.",
                   action: "Remove",
                 });
                 if (yes) void request("DELETE");
@@ -135,8 +137,8 @@ function ProviderKey({ provider, onChange }: { provider: TAiProvider; onChange: 
           </a>
           {isGitHub && (
             <p className="mt-1.5 text-13 leading-5 text-secondary">
-              Choose only the repositories the agent may use. Give it “Contents” and “Pull requests” with read and write
-              access, and “Actions” with read access.
+              Choose only the repositories you want to use here. Give it “Contents” and “Pull requests” with read and
+              write access, and “Actions” with read access.
             </p>
           )}
         </form>
@@ -173,7 +175,7 @@ export function AiKeys({ only }: { only: "ai" | "github" }) {
       </ul>
       <p className="mt-3 text-left text-13 leading-5 text-secondary">
         {only === "github"
-          ? "The token is encrypted on the server, used only for your own chats, and never shown again. The agent can reach only repositories connected to your projects, and never commits to a default branch."
+          ? "The token is encrypted on the server, used only for your own reviews and chats, and never shown again. It reaches only repositories connected to your projects, and the agent never commits to a default branch."
           : "Keys are encrypted on the server, used only for your own chats, and never shown again. The company bills you directly, and receives what you write and the data the agent looks up for you."}
       </p>
     </div>

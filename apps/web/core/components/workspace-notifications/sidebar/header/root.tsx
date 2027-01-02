@@ -10,7 +10,7 @@ import { InboxIcon } from "@incursion/propel/icons";
 import { Breadcrumbs, Header } from "@incursion/ui";
 // components
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
-import { PhoneBarButton } from "@/components/navigation/phone-bar";
+import { PhoneBackButton } from "@/components/navigation/phone-bar";
 // local imports
 import { NotificationSidebarHeaderOptions } from "./options";
 
@@ -28,7 +28,7 @@ export const NotificationSidebarHeader = observer(function NotificationSidebarHe
   return (
     <Header className="qq-page-header my-auto bg-surface-1">
       <Header.LeftItem className="flex-nowrap max-md:gap-1">
-        <PhoneBarButton />
+        <PhoneBackButton />
         <Breadcrumbs>
           <Breadcrumbs.Item
             component={

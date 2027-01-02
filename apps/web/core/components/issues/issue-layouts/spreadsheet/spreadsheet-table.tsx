@@ -10,6 +10,7 @@ import { observer } from "mobx-react";
 // package imports
 import type { IIssueDisplayFilterOptions, IIssueDisplayProperties, TIssue } from "@incursion/types";
 // components
+import { RowBlocks } from "@/components/core/row-blocks";
 import { SpreadsheetIssueRowLoader } from "@/components/ui/loader/layouts/spreadsheet-layout-loader";
 // hooks
 import { useIntersectionObserver } from "@/hooks/use-intersection-observer";
@@ -123,8 +124,8 @@ export const SpreadsheetTable = observer(function SpreadsheetTable(props: Props)
         selectionHelpers={selectionHelpers}
         isEpic={isEpic}
       />
-      <tbody>
-        {issueIds.map((id) => (
+      <RowBlocks as="tbody" ids={issueIds} root={containerRef} rowHeight={44}>
+        {(id) => (
           <SpreadsheetIssueRow
             key={id}
             issueId={id}
@@ -141,8 +142,8 @@ export const SpreadsheetTable = observer(function SpreadsheetTable(props: Props)
             selectionHelpers={selectionHelpers}
             isEpic={isEpic}
           />
-        ))}
-      </tbody>
+        )}
+      </RowBlocks>
       {canLoadMoreIssues && (
         <tfoot ref={setIntersectionElement}>
           {Array.from({ length: 3 }).map((_, index) => (

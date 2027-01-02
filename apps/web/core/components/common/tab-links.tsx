@@ -11,7 +11,7 @@ type Props = { label: string; tabs: { href: string; label: string; isActive: boo
 /** The tabs of a page, each with its own address. */
 export function TabLinks({ label, tabs }: Props) {
   return (
-    <nav aria-label={label} className="flex shrink-0 gap-1 overflow-x-auto py-2">
+    <nav aria-label={label} data-swipe-tabs={label} className="flex shrink-0 gap-1 overflow-x-auto py-2">
       {tabs.map((tab) => (
         <Link
           key={tab.href}

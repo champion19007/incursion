@@ -20,7 +20,7 @@ const MAX_CHANGES = 50;
 const MAX_LOG_CHARS = 12_000;
 
 type TJson = Record<string, any>;
-type TContext = Parameters<TMcpTool["run"]>[0];
+export type TContext = Parameters<TMcpTool["run"]>[0];
 
 const request = (token: string, path: string, init: RequestInit = {}) =>
   fetch(`${API}${path}`, {
@@ -55,7 +55,7 @@ export const isKeyHolder = (id: unknown): id is TKeyHolder => typeof id === "str
 
 // Calls to GitHub
 
-const github = async ({ env, user }: TContext) => {
+export const github = async ({ env, user }: Pick<TContext, "env" | "user">) => {
   const token = await authStub(env).aiKey(user.id, "github");
   if (!token) throw new ToolError("no GitHub token. The person can add one in Settings > Account > AI agent");
   const call = async (path: string, body?: object, method = body ? "POST" : "GET"): Promise<TJson> => {
@@ -72,7 +72,7 @@ const github = async ({ env, user }: TContext) => {
 };
 
 /** The address of a repository, once it is known to be connected to a project of this person's. */
-const repositoryPath = async ({ stub, user, args }: TContext) => {
+export const repositoryPath = async ({ stub, user, args }: TContext) => {
   const connected = (await stub.codeRepositories(user.id)) as TResult<string[]>;
   if (!connected.ok) throw new ToolError(connected.code);
   const wanted = String(args.repository).toLowerCase();

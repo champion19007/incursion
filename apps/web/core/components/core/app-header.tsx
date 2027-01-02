@@ -10,7 +10,7 @@ import { useParams, usePathname } from "next/navigation";
 import { Row } from "@incursion/ui";
 import { cn } from "@incursion/utils";
 import { ExtendedAppHeader } from "@/components/common/extended-app-header";
-import { PhoneBarButton, PhoneProjectTabs } from "@/components/navigation/phone-bar";
+import { PhoneBackButton, PhoneProjectTabs } from "@/components/navigation/phone-bar";
 import { isProjectListPage } from "@/components/navigation/phone-tabs";
 import { PageHelp } from "@/components/tutorials/page-help";
 import { useProject } from "@/hooks/store/use-project";
@@ -43,7 +43,7 @@ export const AppHeader = observer(function AppHeader(props: AppHeaderProps) {
           rowClassName
         )}
       >
-        <PhoneBarButton />
+        <PhoneBackButton />
         <div data-tour="page-header" className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
           {tabsFor && (
             <h1 className="min-w-0 shrink truncate text-16 font-semibold text-primary">

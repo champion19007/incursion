@@ -2,7 +2,8 @@
 // Copyright (c) 2026-present Incursion contributors
 
 // One pull request: how far it has come, the work it belongs to, who reviews it and how its checks went.
-// Its files and the merge itself are on the code host, one click away.
+// On GitHub it is read, reviewed and merged here too, once the reader has connected their account; on the
+// other code hosts the files and the merge are one click away.
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -12,12 +13,23 @@ import { StateGroupIcon } from "@incursion/propel/icons";
 import { setToast, TOAST_TYPE } from "@incursion/propel/toast";
 import type { ISearchIssueResponse, TStateGroups } from "@incursion/types";
 import { Avatar, Loader } from "@incursion/ui";
-import { cn, copyTextToClipboard, generateWorkItemLink, renderFormattedDate } from "@incursion/utils";
+import {
+  calculateTimeAgoShort,
+  cn,
+  copyTextToClipboard,
+  generateWorkItemLink,
+  renderFormattedDate,
+} from "@incursion/utils";
+import { AiKeys, useAiProviders } from "@/components/agent/ai-keys";
+import { PageTabs } from "@/components/agile/primitives";
 import { BrandLogo } from "@/components/common/brand-logo";
 import { ExistingIssuesListModal } from "@/components/core/modals/existing-issues-list-modal";
 import { getButtonStyling } from "@incursion/propel/button";
 import { IssueService } from "@/services/issue";
+import { askGitHub, type TGitHubReview } from "./github";
+import { ReviewActions } from "./review-actions";
 import { ReviewAgent } from "./review-agent";
+import { ReviewFiles } from "./review-files";
 import { CHECKS, DiffSize, getJson, StageIcon, VERDICTS } from "./review-marks";
 import { checksOf, HOSTS, hostName, reference, STAGES, stageOf, type TReview, type TReviewDetail } from "./reviews";
 
@@ -209,14 +221,64 @@ function WorkItems({
   );
 }
 
+// Written by markdown-it on the server: raw HTML is escaped, script links and images left out.
+const PROSE =
+  "prose-sm prose-headings:text-primary prose-a:text-accent-primary prose-strong:text-primary prose-code:text-primary prose-pre:bg-layer-1 prose-pre:text-primary max-w-3xl text-14 leading-6 break-words text-primary prose";
+
+const SAID: Record<string, string> = {
+  approved: "approved it",
+  changes_requested: "asked for changes",
+  dismissed: "had a review dismissed",
+};
+
+function Activity({ activity }: { activity: TGitHubReview["activity"] }) {
+  return (
+    <section className="mt-10" aria-label="Activity">
+      <h2 className="border-b border-subtle pb-2.5 text-13 font-semibold text-primary">Activity</h2>
+      {activity.length === 0 && <p className="mt-5 text-13 text-tertiary">Nobody has said anything yet.</p>}
+      <ul className="mt-5 space-y-5">
+        {activity.map(({ id, by, avatar, state, at, html }) => (
+          <li key={id} className="flex gap-3">
+            <Avatar name={by} src={avatar || undefined} size="lg" showTooltip={false} />
+            <div className="min-w-0 flex-1">
+              <p className="text-13 leading-6 text-secondary">
+                <span className="font-medium text-primary">{by}</span> {SAID[state] ?? "commented"}
+                <span className="text-tertiary"> · {calculateTimeAgoShort(new Date(at))}</span>
+              </p>
+              {html && <div className={PROSE} dangerouslySetInnerHTML={{ __html: html }} />}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** What stands in for the files until the reader's own GitHub account is connected. */
+function ConnectGitHub() {
+  return (
+    <section aria-label="Connect GitHub" className="mt-6 max-w-2xl">
+      <h2 className="text-16 font-semibold text-primary">Review it right here</h2>
+      <p className="mt-1.5 mb-4 text-13 leading-5 text-secondary">
+        Connect your GitHub account once to read the files, approve and merge without leaving this page. You can do here
+        only what GitHub lets you do there.
+      </p>
+      <AiKeys only="github" />
+    </section>
+  );
+}
+
 export function ReviewDetail({
   workspaceSlug,
   review,
   onLinked,
+  onChanged,
 }: {
   workspaceSlug: string;
   review: TReview;
   onLinked: (keys: string[]) => Promise<unknown>;
+  /** After a review or a merge here. */
+  onChanged: () => unknown;
 }) {
   const url = `/api/workspaces/${encodeURIComponent(workspaceSlug)}/pull-requests/${review.id}`;
   // The board refreshes itself; a change there fetches the rest again.
@@ -225,6 +287,17 @@ export function ReviewDetail({
     error,
     mutate,
   } = useSWR(["review", url, review.changed_at], () => getJson<TReviewDetail>(url), { keepPreviousData: true });
+  const isGitHub = review.provider === "github";
+  const [tab, setTab] = useState<"overview" | "files">("overview");
+  const { data: providers } = useAiProviders();
+  const token = isGitHub ? providers?.find(({ id }) => id === "github")?.hint : undefined;
+  const live = useSWR(
+    token ? ["review-github", url, review.changed_at, token] : null,
+    () => askGitHub<TGitHubReview>(`${url}/github`),
+    // GitHub counts requests, so it is asked again when something changed, not each time the window is shown.
+    { keepPreviousData: true, revalidateOnFocus: false }
+  );
+  const github = live.data;
   const stage = stageOf(review);
   const copyLink = async () => {
     await copyTextToClipboard(review.url);
@@ -294,113 +367,181 @@ export function ReviewDetail({
             )}
           </div>
 
-          <Progress review={review} />
+          {isGitHub && (
+            <div className="mt-6 -mb-2">
+              <PageTabs
+                label="Pull request"
+                tabs={[
+                  { key: "overview", label: "Overview" },
+                  { key: "files", label: "Files", count: review.files ?? github?.file_count },
+                ]}
+                value={tab}
+                onChange={setTab}
+              />
+            </div>
+          )}
 
-          {error && !detail ? (
-            <p role="alert" className="mt-10 text-13 text-secondary">
-              The rest could not be loaded. Check your connection, or open the pull request on {hostName(review)}.
-            </p>
-          ) : !detail ? (
-            <Loader className="mt-10 grid gap-4 md:grid-cols-3">
-              {[0, 1, 2].map((card) => (
-                <Loader.Item key={card} height="140px" width="100%" />
-              ))}
-            </Loader>
+          {tab === "files" ? (
+            <div>
+              {github ? (
+                <ReviewFiles reviewId={review.id} url={review.url} github={github} />
+              ) : live.error ? (
+                <p role="alert" className="mt-6 text-13 leading-5 text-secondary">
+                  {(live.error as Error).message}{" "}
+                  <button type="button" onClick={() => void live.mutate()} className="underline underline-offset-2">
+                    Try again
+                  </button>
+                </p>
+              ) : providers && !token ? (
+                <ConnectGitHub />
+              ) : (
+                <Loader className="mt-6 space-y-3">
+                  {[0, 1, 2].map((file) => (
+                    <Loader.Item key={file} height="120px" width="100%" />
+                  ))}
+                </Loader>
+              )}
+            </div>
           ) : (
-            <>
-              <div className="mt-10 grid gap-4 md:grid-cols-3">
-                <WorkItems
-                  workspaceSlug={workspaceSlug}
-                  detail={detail}
-                  onLinked={async (items) => {
-                    const workItems = [...detail.work_items, ...items];
-                    await mutate({ ...detail, work_items: workItems }, { revalidate: false });
-                    // The board's card names them too.
-                    await onLinked(workItems.map((item) => `${item.identifier}-${item.sequence_id}`));
-                  }}
-                />
-                <Card title="Reviewers">
-                  {review.reviewers.length === 0 ? (
-                    <p className="text-13 leading-5 text-tertiary">
-                      Nobody asked yet. Ask someone on {hostName(review)}, and they show up here.
-                    </p>
-                  ) : (
-                    <ul className="space-y-3">
-                      {review.reviewers.map(({ name, avatar, state }) => {
-                        const { label, icon: Icon, color } = VERDICTS[state];
-                        return (
-                          <li key={name} className="flex items-center gap-2.5">
-                            <Avatar name={name} src={avatar || undefined} size="lg" showTooltip={false} />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-13 text-primary" title={name}>
-                                {name}
-                              </span>
-                              <span className="block text-12 text-tertiary">{label}</span>
-                            </span>
-                            <Icon className={cn("size-4 shrink-0", color)} aria-hidden />
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </Card>
-                <Card title="Changes">
-                  <DiffSize review={review} />
-                  {review.files !== null && (
-                    <p className="mt-2 text-13 text-secondary">
-                      {review.files.toLocaleString()} {review.files === 1 ? "file" : "files"} changed
-                    </p>
-                  )}
-                  {review.checks.length > 0 && (
-                    <ul className="mt-4 space-y-2 border-t border-subtle pt-3.5">
-                      {review.checks.map(({ name, state }, index) => {
-                        const { label, icon: Icon, color } = CHECKS[state];
-                        return (
-                          // oxlint-disable-next-line react/no-array-index-key -- GitHub's workflows all share one name
-                          <li key={`${name}:${index}`} className="flex items-center gap-2 text-13 text-primary">
-                            <Icon className={cn("size-4 shrink-0", color)} aria-label={label} />
-                            <span className="truncate" title={name}>
-                              {name}
-                            </span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                  <a
-                    href={review.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={cn(
-                      getButtonStyling("secondary", "xl"),
-                      "mt-4 w-fit",
-                      review.files === null && review.checks.length === 0 && "mt-0"
+            <div>
+              <Progress review={review} />
+
+              {error && !detail ? (
+                <p role="alert" className="mt-10 text-13 text-secondary">
+                  The rest could not be loaded. Check your connection, or open the pull request on {hostName(review)}.
+                </p>
+              ) : !detail ? (
+                <Loader className="mt-10 grid gap-4 md:grid-cols-3">
+                  {[0, 1, 2].map((card) => (
+                    <Loader.Item key={card} height="140px" width="100%" />
+                  ))}
+                </Loader>
+              ) : (
+                <>
+                  <div className="mt-10 grid gap-4 md:grid-cols-3">
+                    <WorkItems
+                      workspaceSlug={workspaceSlug}
+                      detail={detail}
+                      onLinked={async (items) => {
+                        const workItems = [...detail.work_items, ...items];
+                        await mutate({ ...detail, work_items: workItems }, { revalidate: false });
+                        // The board's card names them too.
+                        await onLinked(workItems.map((item) => `${item.identifier}-${item.sequence_id}`));
+                      }}
+                    />
+                    <Card title="Reviewers">
+                      {review.reviewers.length === 0 ? (
+                        <p className="text-13 leading-5 text-tertiary">
+                          Nobody asked yet. Ask someone on {hostName(review)}, and they show up here.
+                        </p>
+                      ) : (
+                        <ul className="space-y-3">
+                          {review.reviewers.map(({ name, avatar, state }) => {
+                            const { label, icon: Icon, color } = VERDICTS[state];
+                            return (
+                              <li key={name} className="flex items-center gap-2.5">
+                                <Avatar name={name} src={avatar || undefined} size="lg" showTooltip={false} />
+                                <span className="min-w-0 flex-1">
+                                  <span className="block truncate text-13 text-primary" title={name}>
+                                    {name}
+                                  </span>
+                                  <span className="block text-12 text-tertiary">{label}</span>
+                                </span>
+                                <Icon className={cn("size-4 shrink-0", color)} aria-hidden />
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </Card>
+                    <Card title="Changes">
+                      <DiffSize review={review} />
+                      {review.files !== null && (
+                        <p className="mt-2 text-13 text-secondary">
+                          {review.files.toLocaleString()} {review.files === 1 ? "file" : "files"} changed
+                        </p>
+                      )}
+                      {review.checks.length > 0 && (
+                        <ul className="mt-4 space-y-2 border-t border-subtle pt-3.5">
+                          {review.checks.map(({ name, state }, index) => {
+                            const { label, icon: Icon, color } = CHECKS[state];
+                            return (
+                              // oxlint-disable-next-line react/no-array-index-key -- GitHub's workflows all share one name
+                              <li key={`${name}:${index}`} className="flex items-center gap-2 text-13 text-primary">
+                                <Icon className={cn("size-4 shrink-0", color)} aria-label={label} />
+                                <span className="truncate" title={name}>
+                                  {name}
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                      {isGitHub ? (
+                        <button
+                          type="button"
+                          onClick={() => setTab("files")}
+                          className={cn(getButtonStyling("secondary", "xl"), "mt-4 w-fit")}
+                        >
+                          See the files
+                        </button>
+                      ) : (
+                        <a
+                          href={review.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={cn(
+                            getButtonStyling("secondary", "xl"),
+                            "mt-4 w-fit",
+                            review.files === null && review.checks.length === 0 && "mt-0"
+                          )}
+                        >
+                          {review.status === "open" ? "Files and merge" : "See the files"}
+                          <ArrowUpRight className="size-3.5" aria-hidden />
+                        </a>
+                      )}
+                    </Card>
+                  </div>
+
+                  {review.provider === "github" && <ReviewAgent workspaceSlug={workspaceSlug} review={review} />}
+
+                  <section className="mt-10" aria-label="Description">
+                    <h2 className="border-b border-subtle pb-2.5 text-13 font-semibold text-primary">Description</h2>
+                    {detail.description_html ? (
+                      <div
+                        className={cn(PROSE, "mt-5")}
+                        dangerouslySetInnerHTML={{ __html: detail.description_html }}
+                      />
+                    ) : (
+                      <p className="mt-5 text-13 text-tertiary">No description.</p>
                     )}
-                  >
-                    {review.status === "open" ? "Files and merge" : "See the files"}
-                    <ArrowUpRight className="size-3.5" aria-hidden />
-                  </a>
-                </Card>
-              </div>
-
-              {review.provider === "github" && <ReviewAgent workspaceSlug={workspaceSlug} review={review} />}
-
-              <section className="mt-10" aria-label="Description">
-                <h2 className="border-b border-subtle pb-2.5 text-13 font-semibold text-primary">Description</h2>
-                {detail.description_html ? (
-                  <div
-                    className="prose-sm prose-headings:text-primary prose-a:text-accent-primary prose-strong:text-primary prose-code:text-primary prose-pre:bg-layer-1 prose-pre:text-primary mt-5 max-w-3xl text-14 leading-6 break-words text-primary prose"
-                    // Written by markdown-it on the server: raw HTML is escaped, script links and images left out.
-                    dangerouslySetInnerHTML={{ __html: detail.description_html }}
-                  />
-                ) : (
-                  <p className="mt-5 text-13 text-tertiary">No description.</p>
-                )}
-              </section>
-            </>
+                  </section>
+                  {github && <Activity activity={github.activity} />}
+                </>
+              )}
+            </div>
           )}
         </div>
       </div>
+      {github && (
+        <ReviewActions
+          address={url}
+          review={review}
+          github={github}
+          onDone={() => {
+            void live.mutate();
+            onChanged();
+          }}
+        />
+      )}
+      {isGitHub && review.status === "open" && providers && !token && tab === "overview" && (
+        <div className="relative z-[2] flex shrink-0 items-center gap-3 border-t border-subtle bg-surface-1 px-4 py-3">
+          <p className="min-w-0 flex-1 text-13 leading-5 text-secondary">Review and merge it from here.</p>
+          <button type="button" onClick={() => setTab("files")} className={cn(getButtonStyling("primary", "xl"))}>
+            Connect GitHub
+          </button>
+        </div>
+      )}
     </article>
   );
 }

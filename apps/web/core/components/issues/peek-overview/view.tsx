@@ -11,6 +11,7 @@ import type { EditorRefApi } from "@incursion/editor";
 import type { TNameDescriptionLoader } from "@incursion/types";
 import { EIssueServiceType } from "@incursion/types";
 import { cn } from "@incursion/utils";
+import { ItemAgentPanel } from "@/components/agent/item-agent";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIsPhone } from "@/hooks/use-is-phone";
 import useKeypress from "@/hooks/use-keypress";
@@ -201,6 +202,7 @@ export const IssueView = observer(function IssueView(props: IIssueView) {
                       disabled={disabled || is_archived}
                     />
 
+                    <ItemAgentPanel workspaceSlug={workspaceSlug} itemId={issueId} />
                     <IssueActivity
                       workspaceSlug={workspaceSlug}
                       projectId={projectId}
@@ -234,6 +236,7 @@ export const IssueView = observer(function IssueView(props: IIssueView) {
                           />
                         </div>
 
+                        <ItemAgentPanel workspaceSlug={workspaceSlug} itemId={issueId} />
                         <IssueActivity
                           workspaceSlug={workspaceSlug}
                           projectId={projectId}

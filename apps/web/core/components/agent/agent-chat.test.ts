@@ -4,7 +4,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AgentChat } from "./agent-chat";
+import { AgentChat, entriesOf } from "./agent-chat";
 
 const options = { model: "m", effort: "medium" as const, project: "" };
 
@@ -110,5 +110,33 @@ describe("AgentChat", () => {
     chat.retry(options);
     await settled(chat);
     expect(later(1)).toMatchObject({ message: "Second", history: ["said", "x"] });
+  });
+});
+
+describe("entriesOf", () => {
+  it("shows a chat the server kept, with changes that got no answer as declined", () => {
+    const calls = ["a", "b"].map((id) => ({ id, name: "create_comment", input: {} }));
+    const entries = entriesOf([
+      { type: "you", text: "Go" },
+      { type: "tool", name: "get_work_item" },
+      { type: "answer", html: "<p>Plan</p>" },
+      { type: "approval", calls },
+      { type: "decided", decisions: { a: true } },
+      { type: "tool", name: "create_comment" },
+      { type: "failed", name: "create_comment", message: "No" },
+      { type: "approval", calls },
+      { type: "you", text: "Stop" },
+      { type: "error", code: "stopped", message: "You stopped the agent." },
+    ]);
+    expect(entries).toEqual([
+      { kind: "you", text: "Go" },
+      { kind: "looked", tools: ["get_work_item"] },
+      { kind: "agent", text: "", html: "<p>Plan</p>" },
+      { kind: "approval", calls, decisions: { a: true, b: false } },
+      { kind: "failed", tool: "create_comment", message: "No" },
+      { kind: "approval", calls, decisions: { a: false, b: false } },
+      { kind: "you", text: "Stop" },
+      { kind: "error", code: "stopped", message: "You stopped the agent." },
+    ]);
   });
 });

@@ -23,6 +23,20 @@ first, and is made only if you approve it.
 You can start several chats and leave the page; the Workbench shows which are working and which wait for
 your approval.
 
+## On a work item
+
+- **Hand it over**: choose **Hand it to the agent** beside **AI agent**, under the assignees. It reads the
+  work item, tells you where it stands, and proposes what it can do itself.
+- **Mention it**: write `@Agent` and what you want in a comment. Only comments written in the app start it,
+  never those from the API, an import or an automation. Others can read the comment, but not the answer.
+
+The agent then has a chat on the work item, one for each person. It works on after you close the page, and
+you are notified when it needs your approval, finishes or stops. Everyone who can see the work item sees
+who has the agent on it and how that stands; only you can read your chat, because the agent may quote
+things the others have no access to. To share something, ask it to write a comment.
+
+Deleting the chat takes the agent off the work item. Changes it already made stay.
+
 | Job          | Where to start it                                 | What you get                                                                                            |
 | ------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | Write code   | Workbench, or the button on a work item           | A plan, then a pull request on a new branch                                                             |
@@ -56,8 +70,10 @@ in **Settings → Account → AI agent**.
 - What you write, and what the agent looks up to answer it, goes to the company whose model you chose.
 - With a GitHub token, the code and pull requests it reads go to that company too.
 - The key is stored encrypted on the server and is never sent back to a browser.
-- Chats are not stored on the server. They stay in the browser tab and end when it is closed or
-  reloaded.
+- Chats on the Workbench are not stored on the server. They stay in the browser tab and end when it is
+  closed or reloaded.
+- Chats on a work item are stored with the workspace, including what the agent read, until you delete them,
+  leave the workspace, or the work item is deleted. They are part of the workspace's backups.
 - Claude Opus 5.6 and Claude Fable 5.2 need an Anthropic account that allows 30-day data retention.
   When a safety check stops one of the larger Claude models, Anthropic may answer with another Claude
   model instead.

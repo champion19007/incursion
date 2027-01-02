@@ -91,6 +91,12 @@ const digestsWhere = (sql: SqlStorage, where: string, ...bindings: SqlStorageVal
     } else if (note.field === "intake_request") {
       kind = null;
       line = `${who} filed a request: ${what}`;
+    } else if (note.field === "agent") {
+      kind = null;
+      line =
+        note.verb === "waiting"
+          ? `The agent needs your approval on ${what}`
+          : `The agent ${note.verb === "done" ? "finished" : "stopped before it finished"} on ${what}`;
     } else if (note.field === "automation") {
       kind = null;
       line = `${note.new_value ?? "Automation"}: ${what}`;

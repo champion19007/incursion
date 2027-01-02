@@ -4,8 +4,9 @@
 import type { TEffort } from "../agent/providers";
 import type { TAgentEvent } from "../agent/run";
 import { authStub } from "../auth/stub";
+import type { Env } from "../env";
 import { HttpError, json, MAX_JSON_BYTES, normaliseSlug, readJson } from "../http";
-import { authenticateSession } from "./caller";
+import { authenticateSession, resolveWorkspace, unwrap } from "./caller";
 import { route } from "./router";
 
 /** An AI chat's whole history, which the browser sends with each message. */
@@ -58,34 +59,46 @@ route("DELETE", "/api/users/me/ai-keys/:provider", async (request, env, params) 
   return new Response(null, { status: 204 });
 });
 
+const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+
+/** What a person said to the agent, the model they chose, and their key for it. */
+const readPrompt = async (body: Record<string, unknown>, env: Env, userId: string) => {
+  const { findModel, PROVIDERS } = await import("../agent/providers");
+  const found = findModel(body.model);
+  if (!found) throw new HttpError(400, "unknown_model", "Choose another model.");
+  if (!found.model.efforts.includes(body.effort as TEffort)) throw new HttpError(400, "invalid_effort");
+  const key = await authStub(env).aiKey(userId, found.provider);
+  if (!key) throw new HttpError(409, "ai_key_missing", `Add your ${PROVIDERS[found.provider].name} key first.`);
+  return {
+    provider: found.provider,
+    key,
+    model: found.model.id,
+    effort: body.effort as TEffort,
+    message: text(body.message, 20_000),
+    decisions: Object.fromEntries(
+      Object.entries(body.decisions ?? {}).filter((one): one is [string, boolean] => typeof one[1] === "boolean")
+    ),
+  };
+};
+
 /** One turn of a chat, as server-sent events (TAgentEvent). */
 route("POST", "/api/workspaces/:slug/agent", async (request, env, params) => {
   const { user } = await authenticateSession(request, env);
   if (Number(request.headers.get("content-length")) > MAX_CHAT_BYTES)
     throw new HttpError(413, "chat_too_long", "This chat has become too long. Start a new one.");
-  const { findModel, PROVIDERS, providerError } = await import("../agent/providers");
+  const { PROVIDERS, providerError } = await import("../agent/providers");
   const { runAgent } = await import("../agent/run");
   const body = await readJson<Record<string, unknown>>(request);
-  const found = findModel(body.model);
-  if (!found) throw new HttpError(400, "unknown_model", "Choose another model.");
-  if (!found.model.efforts.includes(body.effort as TEffort)) throw new HttpError(400, "invalid_effort");
   if (!Array.isArray(body.history)) throw new HttpError(400, "history_required");
-  const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
-  const message = text(body.message, 20_000);
-  if (!message && body.history.length === 0) throw new HttpError(400, "message_required");
-  const key = await authStub(env).aiKey(user.id, found.provider);
-  if (!key) throw new HttpError(409, "ai_key_missing", `Add your ${PROVIDERS[found.provider].name} key first.`);
+  const prompt = await readPrompt(body, env, user.id);
+  if (!prompt.message && body.history.length === 0) throw new HttpError(400, "message_required");
 
+  const project = text(body.project, 200);
   const agentRequest = {
-    provider: found.provider,
-    key,
-    model: found.model.id,
-    effort: body.effort as TEffort,
+    ...prompt,
     slug: normaliseSlug(params.slug),
     history: body.history,
-    message,
-    project: text(body.project, 200),
-    decisions: (body.decisions ?? {}) as Record<string, unknown>,
+    about: project && `Project: ${project}.`,
   };
   const stopped = new AbortController();
   const encoder = new TextEncoder();
@@ -99,7 +112,7 @@ route("POST", "/api/workspaces/:slug/agent", async (request, env, params) => {
       try {
         await runAgent({ env, user }, agentRequest, emit, stopped.signal);
       } catch (error) {
-        const known = providerError(error, PROVIDERS[found.provider].name);
+        const known = providerError(error, PROVIDERS[prompt.provider].name);
         if (!known && !stopped.signal.aborted) console.error(error);
         emit({
           type: "error",
@@ -117,4 +130,47 @@ route("POST", "/api/workspaces/:slug/agent", async (request, env, params) => {
   return new Response(stream, {
     headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store, no-transform" },
   });
+});
+
+// The agent on a work item. Its chat is kept, and it works on without the browser (workspace/agent-sessions.ts).
+
+const ITEM_AGENT = "/api/workspaces/:slug/work-items/:itemId/agent";
+/** What to tell the person about the refusals they can do something about. */
+const REFUSALS: Record<string, string> = {
+  agent_working: "The agent is still working here. Wait until it is done, or stop it.",
+  agent_busy: "The agent is busy with other work in this workspace. Try again in a few minutes.",
+  other_company:
+    "This chat began with another company's model. Choose one of that company, or remove the agent and start again.",
+  chat_too_long: "This chat has become too long. Remove the agent and start again.",
+  nothing_to_approve: "This change no longer waits for an answer.",
+};
+
+route("GET", ITEM_AGENT, async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const { sessions, events } = unwrap(await stub.agentChat(user.id, params.itemId!));
+  return json({ sessions, events: events.map((event) => JSON.parse(event) as unknown) });
+});
+
+route("POST", ITEM_AGENT, async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const prompt = await readPrompt(await readJson<Record<string, unknown>>(request, 256 * 1024), env, user.id);
+  const result = await stub.promptAgent(params.itemId!, { user, slug: normaliseSlug(params.slug), ...prompt });
+  if (!result.ok) throw new HttpError(result.status, result.code, REFUSALS[result.code]);
+  return new Response(null, { status: 202 });
+});
+
+route("POST", `${ITEM_AGENT}/stop`, async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  await stub.stopAgent(user.id, params.itemId!);
+  return new Response(null, { status: 204 });
+});
+
+route("DELETE", ITEM_AGENT, async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  await stub.removeAgent(user.id, params.itemId!);
+  return new Response(null, { status: 204 });
 });

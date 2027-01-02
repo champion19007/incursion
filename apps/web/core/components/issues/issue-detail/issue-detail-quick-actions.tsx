@@ -15,9 +15,8 @@ import { TOAST_TYPE, setToast } from "@incursion/propel/toast";
 import { Tooltip } from "@incursion/propel/tooltip";
 import { EIssuesStoreType } from "@incursion/types";
 import { generateWorkItemLink, copyTextToClipboard } from "@incursion/utils";
-import { useAiProviders } from "@/components/agent/ai-keys";
+import { useItemAgent } from "@/components/agent/item-agent";
 import { codeTask } from "@/components/agent/tasks";
-import { workbenchFor } from "@/components/agent/workbench";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
@@ -47,7 +46,7 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
   // hooks
   const { data: currentUser } = useUser();
   const { isMobile } = usePlatformOS();
-  const { data: aiProviders } = useAiProviders();
+  const agent = useItemAgent(workspaceSlug, issueId);
   const { getProjectIdentifierById } = useProject();
   const {
     issue: { getIssueById },
@@ -152,21 +151,22 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
           )}
           <div className="flex flex-wrap items-center gap-2 text-tertiary">
             {/* For people who set the agent up for code; everyone else finds it on the AI agent page. */}
-            {!issue.archived_at && aiProviders?.some(({ id, hint }) => id === "github" && hint) && (
-              <Tooltip tooltipContent="Write the code with the agent" isMobile={isMobile}>
-                <IconButton
-                  variant="secondary"
-                  size="lg"
-                  aria-label="Write the code with the agent"
-                  icon={CodeXml}
-                  onClick={() => {
-                    const task = codeTask(`${projectIdentifier}-${issue.sequence_id}`);
-                    workbenchFor(workspaceSlug, currentUser?.id ?? "").hand(task);
-                    router.push(`/${workspaceSlug}/agent/`);
-                  }}
-                />
-              </Tooltip>
-            )}
+            {!issue.archived_at &&
+              agent.isReady &&
+              agent.providers?.some(({ id, hint }) => id === "github" && hint) && (
+                <Tooltip tooltipContent="Write the code with the agent" isMobile={isMobile}>
+                  <IconButton
+                    variant="secondary"
+                    size="lg"
+                    aria-label="Write the code with the agent"
+                    icon={CodeXml}
+                    onClick={() => {
+                      const { message } = codeTask(`${projectIdentifier}-${issue.sequence_id}`);
+                      void agent.say({ message });
+                    }}
+                  />
+                </Tooltip>
+              )}
             <Tooltip tooltipContent={t("common.actions.copy_link")} isMobile={isMobile}>
               <IconButton
                 variant="secondary"

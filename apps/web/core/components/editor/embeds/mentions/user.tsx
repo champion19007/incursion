@@ -8,6 +8,7 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { Link } from "react-router";
 import { ROLE } from "@incursion/constants";
+import { AGENT_ACTOR } from "@incursion/edge-sync";
 import { Popover } from "@incursion/propel/popover";
 import { Avatar } from "@incursion/ui";
 import { cn, getFileURL } from "@incursion/utils";
@@ -35,6 +36,10 @@ export const EditorUserMention = observer(function EditorUserMention(props: Prop
   const userDetails = getUserDetails(id);
   const roleDetails = projectId ? getProjectMemberDetails(id, projectId.toString())?.role : null;
   const profileLink = `/${workspaceSlug}/profile/${id}`;
+
+  if (id === AGENT_ACTOR) {
+    return <span className="not-prose rounded-sm bg-accent-subtle-active px-1 py-0.5 text-accent-primary">@Agent</span>;
+  }
 
   if (!userDetails) {
     return (

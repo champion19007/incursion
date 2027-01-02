@@ -53,6 +53,10 @@ export const codeTask = (key: string): TTask => ({
   message: `Write the code for ${key}. Read the work item and its comments, find the right repository and files, and tell me your plan in a few lines. Then propose a pull request that names ${key} in its title.`,
 });
 
+/** What the agent does with a work item it was given without a word. */
+export const ITEM_TASK =
+  "Look after this work item. Read it with its comments, sub-items and related work. Tell me in a few lines where it stands, what is missing, and what to do next. Then propose the changes you can make yourself. Propose none if it needs none.";
+
 /** Asks the agent to find patterns in a project's feedback. */
 export const signalsTask = (project: string): TTask => ({
   title: `Patterns in feedback: ${project}`,

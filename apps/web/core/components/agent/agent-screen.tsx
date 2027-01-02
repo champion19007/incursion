@@ -7,17 +7,17 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react";
 import { Link, useParams } from "react-router";
-import { ArrowUp, Box, Check, ChevronDown, ChevronLeft, CircleAlert, LoaderCircle, Search, Square } from "lucide-react";
+import { ArrowUp, Box, Check, ChevronDown, ChevronLeft, LoaderCircle, Square } from "lucide-react";
 import { AgentIcon } from "@incursion/propel/icons";
-import { useLocalStorage } from "@incursion/hooks";
 import { Button } from "@incursion/propel/button";
 import { CustomMenu } from "@incursion/ui";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
-import type { TAiProvider, TEffort, TEntry } from "./agent-chat";
-import { AiKeys, useAiProviders } from "./ai-keys";
-import { Approval, toolTitle } from "./approval";
+import type { TAiProvider, TEffort } from "./agent-chat";
+import { AiKeys } from "./ai-keys";
+import { ChatEntry } from "./chat-entry";
 import { HandOver, OpenChats } from "./hand-over";
+import { useAgentModel } from "./use-agent-model";
 import { workbenchFor } from "./workbench";
 
 const EFFORTS: Record<TEffort, string> = {
@@ -134,27 +134,16 @@ export const AgentScreen = observer(function AgentScreen() {
   const { workspaceSlug = "" } = useParams();
   const { data: user } = useUser();
   const { joinedProjectIds, getProjectById } = useProject();
-  const { data: providers, error, mutate } = useAiProviders();
   const [message, setMessage] = useState("");
   const [projectId, setProjectId] = useState("");
-  const saved = useLocalStorage<string>("agent_model", "");
-  const savedEffort = useLocalStorage<TEffort>("agent_effort", "medium");
   const end = useRef<HTMLDivElement>(null);
 
   const bench = workbenchFor(workspaceSlug, user?.id ?? "");
   const { open: chat, task } = bench;
+  const { providers, error, mutate, provider, model, effort, setModel, setEffort } = useAgentModel(chat?.company);
   const settingsHref = `/${workspaceSlug}/settings/account/ai/`;
   const projects = joinedProjectIds.flatMap((id) => getProjectById(id) ?? []);
   const project = projects.find((one) => one.id === projectId);
-
-  const usable = (providers ?? []).filter(({ hint, models }) => hint && models.length > 0);
-  // A chat stays with the company it began with, which alone can read its history.
-  const provider = chat
-    ? usable.find(({ id }) => id === chat.company)
-    : (usable.find(({ models }) => models.some(({ id }) => id === saved.storedValue)) ?? usable[0]);
-  const model = provider?.models.find(({ id }) => id === saved.storedValue) ?? provider?.models[0];
-  const wanted = savedEffort.storedValue ?? "medium";
-  const effort = model?.efforts.includes(wanted) ? wanted : (model?.efforts.at(-1) ?? "medium");
 
   const options = {
     model: model?.id ?? "",
@@ -235,9 +224,9 @@ export const AgentScreen = observer(function AgentScreen() {
           providers={providers}
           lockedTo={chat?.company}
           modelId={model.id}
-          onModel={saved.setValue}
+          onModel={setModel}
           effort={effort}
-          onEffort={savedEffort.setValue}
+          onEffort={setEffort}
           settingsHref={settingsHref}
         />
         <CustomMenu
@@ -315,66 +304,6 @@ export const AgentScreen = observer(function AgentScreen() {
       </Page>
     );
 
-  const line = (entry: TEntry, index: number) => {
-    switch (entry.kind) {
-      case "you":
-        return (
-          <p className="ml-auto w-fit max-w-[85%] rounded-2xl bg-layer-1 px-4 py-2.5 text-14 leading-6 break-words whitespace-pre-wrap text-primary">
-            {entry.text}
-          </p>
-        );
-      case "agent":
-        return entry.html === undefined ? (
-          <p className="text-14 leading-6 break-words whitespace-pre-wrap text-primary">{entry.text}</p>
-        ) : (
-          // The server made this from Markdown with raw HTML escaped (apps/edge/src/agent/run.ts).
-          // oxlint-disable-next-line react/no-danger
-          <div className="agent-answer" dangerouslySetInnerHTML={{ __html: entry.html }} />
-        );
-      case "looked": {
-        const Icon = entry.tools.every((name) => /^(list|get)_/.test(name)) ? Search : Check;
-        return (
-          <p className="flex items-start gap-2 text-13 leading-5 text-tertiary">
-            <Icon className="mt-[3px] size-3.5 shrink-0" aria-hidden />
-            {[...new Set(entry.tools)].map(toolTitle).join(", ")}
-          </p>
-        );
-      }
-      case "failed":
-        return (
-          <p className="flex items-start gap-2 text-13 leading-5 text-secondary">
-            <CircleAlert className="mt-[3px] size-3.5 shrink-0 text-danger-secondary" aria-hidden />
-            <span className="min-w-0 break-words">
-              {toolTitle(entry.tool)} failed: {entry.message}
-            </span>
-          </p>
-        );
-      case "approval":
-        return <Approval entry={entry} onDecide={(answers) => chat.decide(entry, answers, options)} />;
-      case "error":
-        return (
-          <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-13 text-secondary">
-            <span className="flex min-w-0 items-start gap-2">
-              <CircleAlert className="mt-0.5 size-4 shrink-0 text-danger-secondary" aria-hidden />
-              <span className="min-w-0 break-words">{entry.message}</span>
-            </span>
-            {index === chat.entries.length - 1 && (
-              <span className="flex gap-2">
-                <Button variant="secondary" size="lg" onClick={() => chat.retry(options)}>
-                  Try again
-                </Button>
-                {entry.code === "ai_key_refused" && (
-                  <Link to={settingsHref} className="self-center underline underline-offset-2 hover:text-primary">
-                    Check your key
-                  </Link>
-                )}
-              </span>
-            )}
-          </div>
-        );
-    }
-  };
-
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-12 shrink-0 items-center gap-1 border-b border-subtle px-3">
@@ -389,8 +318,14 @@ export const AgentScreen = observer(function AgentScreen() {
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-5 py-6">
           {chat.entries.map((entry, index) => (
             // Entries are only added at the end, or removed there.
-            // oxlint-disable-next-line react/no-array-index-key
-            <div key={index}>{line(entry, index)}</div>
+            <ChatEntry
+              // oxlint-disable-next-line react/no-array-index-key
+              key={index}
+              entry={entry}
+              settingsHref={settingsHref}
+              onDecide={(answers) => entry.kind === "approval" && chat.decide(entry, answers, options)}
+              onRetry={index === chat.entries.length - 1 ? () => chat.retry(options) : undefined}
+            />
           ))}
           {chat.running && last?.kind !== "agent" && (
             <output className="flex items-center gap-2 text-13 text-tertiary">

@@ -15,6 +15,13 @@ export const ADDITIONAL_NOTIFICATION_CONTENT_MAP: TNotificationContentMap = {
     value: newValue,
     showConnector: false,
   }),
+  // "Agent needs your approval" (the AI agent on a work item).
+  agent: ({ verb }) => ({
+    action:
+      verb === "waiting" ? "needs your approval" : verb === "done" ? "finished its work" : "stopped before it finished",
+    value: null,
+    showConnector: false,
+  }),
   // "Ann asks approval for Done" (Project settings > States, approval steps).
   approval: ({ newValue }) => ({ action: "asks approval for", value: newValue, showConnector: false }),
 };

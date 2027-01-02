@@ -12,6 +12,7 @@
 // subscribe or unsubscribe choice. The person making the change
 // is never notified, and nobody is told about an item they may not see.
 
+import { codeHostName } from "@incursion/edge-sync";
 import { canSeeWorkItem } from "../permissions";
 import { projectRole, rowOf, type TRow, type TSqlLike } from "./model";
 import type { TOperation } from "./types";
@@ -79,7 +80,7 @@ const excerpt = (sql: TSqlLike, html: unknown) =>
     .replace(/<mention-component\b[^>]*>/gi, (tag) => {
       const userId = /entity_identifier="([^"]+)"/.exec(tag)?.[1];
       if (!userId) return "";
-      const name = displayName(sql, userId);
+      const name = displayName(sql, userId) || codeHostName(userId);
       return name ? ` @${name} ` : "";
     })
     .replace(/<[^>]*>/g, " ")

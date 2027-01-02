@@ -11,7 +11,10 @@ import { EIssueCommentAccessSpecifier } from "@incursion/constants";
 import type { EditorRefApi } from "@incursion/editor";
 import type { TIssueComment, TCommentsOperations } from "@incursion/types";
 import { cn, isCommentEmpty } from "@incursion/utils";
+import { askedInComment, useItemAgent } from "@/components/agent/item-agent";
+import { ITEM_TASK } from "@/components/agent/tasks";
 import { LiteTextEditor } from "@/components/editor/lite-text";
+import { useMember } from "@/hooks/store/use-member";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { FileService } from "@/services/file.service";
 
@@ -42,6 +45,8 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
   const [uploadedAssetIds, setUploadedAssetIds] = useState<string[]>([]);
   const editorRef = useRef<EditorRefApi>(null);
   const workspaceStore = useWorkspace();
+  const { getUserDetails } = useMember();
+  const agent = useItemAgent(workspaceSlug, entityId);
   const workspaceId = workspaceStore.getWorkspaceBySlug(workspaceSlug)?.id as string;
   // form info
   const {
@@ -61,6 +66,9 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
     const comment = await activityOperations.createComment(payload);
     // Not saved: what was written stays, to send again.
     if (!comment?.id) return;
+    // Here and not on the server: only a person writing in the app spends their AI credit.
+    const asked = askedInComment(formData.comment_html ?? "", (userId) => getUserDetails(userId)?.display_name);
+    if (asked !== undefined) void agent.say({ message: asked || ITEM_TASK });
     reset({
       comment_html: "<p></p>",
     });
@@ -116,6 +124,7 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
             render={({ field: { value, onChange } }) => (
               <LiteTextEditor
                 editable
+                withAgent={agent.isReady}
                 workspaceId={workspaceId}
                 id={"add_comment_" + entityId}
                 value={"<p></p>"}

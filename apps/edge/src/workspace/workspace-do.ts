@@ -105,6 +105,7 @@ import {
   type TWorkspaceRole,
 } from "./sync/pro-rules";
 import { AGENT_ACTOR, CLIENT_SCHEMA_VERSION, TABLE, type TOpType } from "@incursion/edge-sync";
+import { readGuide, saveSkill, setInstructions } from "./agent-guide";
 import { AgentSessions, type TAgentPrompt, type TAgentStatus } from "./agent-sessions";
 import { leavingRows } from "./sync/activity";
 import {
@@ -1611,6 +1612,43 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (!begun.ok) return begun;
     this.ctx.waitUntil(begun.value);
     return ok(null);
+  }
+
+  /** What the team tells the agent. Everyone here may read it: the agent they talk to follows it. */
+  agentGuide(actorId: string) {
+    return this.roleOf(actorId) === null ? fail(404, "workspace_not_found") : ok(readGuide(this.sql));
+  }
+
+  setAgentInstructions(actorId: string, text: unknown): TResult<null> {
+    if (this.roleOf(actorId) !== ROLE.ADMIN) return fail(403, "admin_required");
+    const result = setInstructions(this.sql, text);
+    if (result.ok) this.recordSecurityEvent(actorId, "Changed the AI agent's instructions");
+    return result;
+  }
+
+  /** Members add skills. Whoever added one, or an admin, changes and deletes it. */
+  private canEditSkill(actorId: string, id: string): TResult<null> {
+    const role = this.roleOf(actorId);
+    if (role === null || role < ROLE.MEMBER) return fail(403, "member_required");
+    const skill = this.sql
+      .exec<{ created_by: string }>("SELECT created_by FROM agent_skills WHERE id = ?", id)
+      .toArray()[0];
+    if (!skill) return fail(404, "skill_not_found");
+    return skill.created_by === actorId || role === ROLE.ADMIN ? ok(null) : fail(403, "admin_required");
+  }
+
+  saveAgentSkill(actorId: string, id: string | null, input: Record<string, unknown>): TResult<{ id: string }> {
+    if (id) {
+      const allowed = this.canEditSkill(actorId, id);
+      if (!allowed.ok) return allowed;
+    } else if ((this.roleOf(actorId) ?? 0) < ROLE.MEMBER) return fail(403, "member_required");
+    return saveSkill(this.sql, actorId, id, input);
+  }
+
+  deleteAgentSkill(actorId: string, id: string): TResult<null> {
+    const allowed = this.canEditSkill(actorId, id);
+    if (allowed.ok) this.sql.exec("DELETE FROM agent_skills WHERE id = ?", id);
+    return allowed;
   }
 
   stopAgent(actorId: string, itemId: string) {

@@ -93,9 +93,11 @@ route("POST", "/api/workspaces/:slug/agent", async (request, env, params) => {
   const prompt = await readPrompt(body, env, user.id);
   if (!prompt.message && body.history.length === 0) throw new HttpError(400, "message_required");
 
+  const { stub } = await resolveWorkspace(env, params.slug!);
   const project = text(body.project, 200);
   const agentRequest = {
     ...prompt,
+    instructions: unwrap(await stub.agentGuide(user.id)).instructions,
     slug: normaliseSlug(params.slug),
     history: body.history,
     about: project && `Project: ${project}.`,
@@ -130,6 +132,43 @@ route("POST", "/api/workspaces/:slug/agent", async (request, env, params) => {
   return new Response(stream, {
     headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store, no-transform" },
   });
+});
+
+// What the team tells the agent (workspace/agent-guide.ts). For signed-in people only, like the agent itself.
+
+route("GET", "/api/workspaces/:slug/agent-guide", async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  return json(unwrap(await stub.agentGuide(user.id)));
+});
+
+route("PUT", "/api/workspaces/:slug/agent-guide", async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const { instructions } = await readJson<{ instructions?: unknown }>(request);
+  unwrap(await stub.setAgentInstructions(user.id, instructions));
+  return new Response(null, { status: 204 });
+});
+
+route("POST", "/api/workspaces/:slug/agent-skills", async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const input = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.saveAgentSkill(user.id, null, input)), { status: 201 });
+});
+
+route("PUT", "/api/workspaces/:slug/agent-skills/:skillId", async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  const input = await readJson<Record<string, unknown>>(request);
+  return json(unwrap(await stub.saveAgentSkill(user.id, params.skillId!, input)));
+});
+
+route("DELETE", "/api/workspaces/:slug/agent-skills/:skillId", async (request, env, params) => {
+  const { user } = await authenticateSession(request, env);
+  const { stub } = await resolveWorkspace(env, params.slug!);
+  unwrap(await stub.deleteAgentSkill(user.id, params.skillId!));
+  return new Response(null, { status: 204 });
 });
 
 // The agent on a work item. Its chat is kept, and it works on without the browser (workspace/agent-sessions.ts).

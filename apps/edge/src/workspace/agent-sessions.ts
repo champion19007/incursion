@@ -10,6 +10,7 @@ import type { TCall, TEffort, TProviderId } from "../agent/providers";
 import type { TUser } from "../auth/auth-do";
 import type { Env } from "../env";
 import { fail, ok, type TResult } from "../sql";
+import { readGuide } from "./agent-guide";
 
 /** Runs at the same time in one workspace. They share the object's memory with everything else in it. */
 export const MAX_RUNS = 8;
@@ -194,6 +195,7 @@ export class AgentSessions {
           {
             ...prompt,
             history,
+            instructions: readGuide(this.sql).instructions,
             about: `This chat is on work item ${key}. Nobody else can read it: to tell the others something, propose a comment.`,
           },
           (event) => {

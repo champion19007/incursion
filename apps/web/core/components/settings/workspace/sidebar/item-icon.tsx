@@ -19,6 +19,7 @@ import {
   Workflow,
   ScrollText,
 } from "lucide-react";
+import { AgentIcon } from "@incursion/propel/icons";
 import type { ISvgIcons } from "@incursion/propel/icons";
 import type { TWorkspaceSettingsTabs } from "@incursion/types";
 
@@ -34,5 +35,6 @@ export const WORKSPACE_SETTINGS_ICONS: Record<TWorkspaceSettingsTabs, LucideIcon
   roles: UserCog,
   labels: Tag,
   workflows: Workflow,
+  agent: AgentIcon,
   integrations: Plug,
 };

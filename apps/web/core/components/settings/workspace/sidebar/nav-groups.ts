@@ -92,6 +92,7 @@ export const SETTINGS_NAV_GROUPS: TSettingsNavGroup[] = [
     label: "Features",
     items: [
       workspace("integrations", "Integrations", "github gitlab gitea slack discord teams apps"),
+      workspace("agent", "AI agent instructions", "skills prompts assistant guide rules"),
       workspace("labels", "Labels for every project", "tags shared"),
       workspace("workflows", "Workflows", "states status"),
     ],

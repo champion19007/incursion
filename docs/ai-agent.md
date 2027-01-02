@@ -37,6 +37,21 @@ things the others have no access to. To share something, ask it to write a comme
 
 Deleting the chat takes the agent off the work item. Changes it already made stay.
 
+## Instructions and skills
+
+**Settings → Workspace → AI agent instructions** holds what the agent should know in every chat:
+
+- **Instructions**, written by workspace admins, such as how your team writes bug reports. The agent follows
+  them for everyone in the workspace, guests included. They do not widen what it can do: it still acts as
+  the person it talks to, and asks before it changes anything.
+- **Skills** are messages to reuse. Members add them, and change or delete their own; admins can change any.
+  **Skills** next to the message box puts one in it, so you can read and change it before you send it.
+
+Everyone in the workspace can read both, so keep secrets out of them. What the agent is told goes to the AI
+company with the chat.
+
+## Larger jobs
+
 | Job          | Where to start it                                 | What you get                                                                                            |
 | ------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | Write code   | Workbench, or the button on a work item           | A plan, then a pull request on a new branch                                                             |

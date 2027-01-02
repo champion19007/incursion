@@ -252,6 +252,7 @@ describe("AI agent", () => {
       history: [{ role: "assistant", content: [{ type: "tool_use", id: "c1", name: "create_work_item", input }] }],
       message: "",
       about: "",
+      instructions: "",
       decisions: { c1: true },
     };
     await expect(runAgent({ env, user }, request, () => {}, AbortSignal.abort())).rejects.toThrow();

@@ -63,7 +63,12 @@ export const NotificationsSidebarRoot = observer(function NotificationsSidebarRo
           <NotificationSidebarHeader workspaceSlug={workspaceSlug.toString()} />
         </Row>
 
-        <div role="tablist" aria-label="Messages" className="flex shrink-0 gap-1 border-b border-subtle px-3 py-2">
+        <div
+          role="tablist"
+          aria-label="Messages"
+          data-swipe-tabs="inbox"
+          className="flex shrink-0 gap-1 border-b border-subtle px-3 py-2"
+        >
           {NOTIFICATION_TABS.map((tab) => {
             const isActive = currentNotificationTab === tab.value;
             const count = tab.count(unreadNotificationsCount);

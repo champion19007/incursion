@@ -122,10 +122,10 @@ function ToastRender({ id, toast }: { id: React.Key; toast: BaseToast.Root.Toast
       key={id}
       className={cn(
         // Base layout and positioning
-        "group flex w-[350px] items-center rounded-lg border shadow-raised-200",
+        "qq-glass group flex w-[350px] items-center rounded-lg border shadow-raised-200 max-md:rounded-2xl",
         "absolute right-3 bottom-3 z-[calc(1000-var(--toast-index))]",
         // On phones it sits above the tab bar and never wider than the screen.
-        "max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:max-w-[calc(100vw-1.5rem)]",
+        "max-md:bottom-[calc(5rem+env(safe-area-inset-bottom))] max-md:max-w-[calc(100vw-1.5rem)]",
         "ease-&lsqb;cubic-bezier(0.22,1,0.36,1)&rsqb; transition-[opacity,transform] duration-200 select-none",
 
         // Default transform with stacking and scaling

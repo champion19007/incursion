@@ -31,11 +31,17 @@ export const startPractice = () => window.dispatchEvent(new Event(PRACTICE_EVENT
 /** A step's element, only when it is actually on screen (a collapsed sidebar's links are not). */
 const visibleTarget = (target?: string) => {
   if (!target) return undefined;
-  // The first copy that is on screen: phones and desktops can each hide one of two, and a collapsed
-  // sidebar keeps its links just off the left edge.
+  // The first copy that is on screen: phones and desktops can each hide one of two, and a phone's
+  // closed menu keeps its links, inert.
   return [...document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)].find((element) => {
     const rect = element.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.left < window.innerWidth;
+    return (
+      !element.closest("[inert]") &&
+      rect.width > 0 &&
+      rect.height > 0 &&
+      rect.right > 0 &&
+      rect.left < window.innerWidth
+    );
   });
 };
 

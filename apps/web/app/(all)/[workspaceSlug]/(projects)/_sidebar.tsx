@@ -6,19 +6,20 @@
 
 import { observer } from "mobx-react";
 // components
+import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { ResizableSidebar } from "@/components/sidebar/resizable-sidebar";
 // hooks
-import { useAppTheme } from "@/hooks/store/use-app-theme";
+import { useIsPhone } from "@/hooks/use-is-phone";
 // local imports
 import { ExtendedAppSidebar } from "./extended-sidebar";
-import { AppSidebar } from "./sidebar";
 
+/** Wider screens only: phones have it in the bottom bar's menu (phone-tab-bar.tsx). */
 export const ProjectAppSidebar = observer(function ProjectAppSidebar() {
-  const { sidebarCollapsed } = useAppTheme();
+  if (useIsPhone()) return null;
 
   return (
     <>
-      <ResizableSidebar isCollapsed={sidebarCollapsed}>
+      <ResizableSidebar>
         <AppSidebar />
       </ResizableSidebar>
       <ExtendedAppSidebar />

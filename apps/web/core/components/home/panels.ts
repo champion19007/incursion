@@ -41,7 +41,13 @@ export const HOME_AREAS = [
 
 type THomeArrangement = TArrangement<THomePanel>;
 
-export const DEFAULT_HOME: THomeArrangement = [[], ["open_work"], ["checklist", "upcoming_due"], ["activity"]];
+/** The guide is on until the person hides it: someone new cannot know there is one to add. */
+export const DEFAULT_HOME: THomeArrangement = [
+  ["getting_started"],
+  ["open_work"],
+  ["checklist", "upcoming_due"],
+  ["activity"],
+];
 
 /** A display preference, so it is kept per browser and per workspace rather than synced. */
 export const panelsStorageKey = (slug: string) => `qwertyqas:home-panels:${slug}`;

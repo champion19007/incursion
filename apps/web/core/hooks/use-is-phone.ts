@@ -12,6 +12,9 @@ const subscribe = (onChange: () => void) => {
   return () => phoneQuery().removeEventListener("change", onChange);
 };
 
+/** The same, outside of components. */
+export const isPhone = () => phoneQuery().matches;
+
 /** Phone width. Only for layouts that differ in markup; use max-md: classes for anything CSS can do. */
 export const useIsPhone = () =>
   useSyncExternalStore(

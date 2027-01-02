@@ -32,7 +32,7 @@ export const ConnectFirst = observer(function ConnectFirst({ onConnect }: { onCo
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto w-full max-w-xl px-6 py-12 max-md:pb-24 md:py-20">
+      <div className="mx-auto w-full max-w-xl px-6 py-12 md:py-20">
         <h1 className="text-24 font-semibold tracking-tight text-balance text-primary">
           See pull requests next to the work
         </h1>

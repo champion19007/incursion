@@ -49,15 +49,18 @@ export function ModalCore(props: Props) {
             <Transition.Child
               as={Fragment}
               enter="ease-[var(--ease-emphasized)] duration-[var(--duration-medium)]"
-              enterFrom="opacity-0 translate-y-4 sm:translate-y-1 sm:scale-[0.96]"
-              enterTo="opacity-100 translate-y-0 sm:scale-100"
+              enterFrom="max-md:translate-y-full md:translate-y-1 md:scale-[0.96] md:opacity-0"
+              enterTo="translate-y-0 md:scale-100 md:opacity-100"
               leave="ease-in duration-150"
-              leaveFrom="opacity-100 translate-y-0 sm:scale-100"
-              leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-[0.98]"
+              leaveFrom="translate-y-0 md:scale-100 md:opacity-100"
+              leaveTo="max-md:translate-y-full md:scale-[0.98] md:opacity-0"
             >
               <Dialog.Panel
+                // On phones it can be dragged down to close (web: lib/phone-sheets.ts); the line at its top says so.
+                data-phone-sheet
                 className={cn(
-                  "relative w-full transform rounded-xl border border-subtle bg-surface-1 text-left shadow-raised-200 transition-all max-md:max-w-none max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0 max-md:pb-[env(safe-area-inset-bottom)]",
+                  "relative w-full transform rounded-xl border border-subtle bg-surface-1 text-left shadow-raised-200 transition-all max-md:max-w-none max-md:rounded-t-3xl max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0 max-md:pb-[env(safe-area-inset-bottom)]",
+                  "max-md:before:absolute max-md:before:top-2 max-md:before:left-1/2 max-md:before:h-1 max-md:before:w-9 max-md:before:-translate-x-1/2 max-md:before:rounded-full max-md:before:bg-(--border-color-strong-1)",
                   width,
                   className
                 )}

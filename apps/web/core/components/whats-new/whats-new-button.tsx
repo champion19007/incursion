@@ -74,7 +74,7 @@ export function WhatsNewButton({ className, panelClassName }: { className: strin
       {open && (
         <div
           className={cn(
-            "z-30 flex max-h-[70vh] flex-col overflow-hidden rounded-lg border border-subtle bg-surface-1 text-left shadow-raised-200",
+            "qq-glass z-30 flex max-h-[70vh] flex-col overflow-hidden rounded-lg border border-subtle bg-surface-1 text-left shadow-raised-200 max-md:rounded-3xl",
             panelClassName
           )}
         >

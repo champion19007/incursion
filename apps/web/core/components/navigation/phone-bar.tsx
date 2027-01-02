@@ -4,10 +4,9 @@
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { ChevronLeft, Menu } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { useTranslation } from "@incursion/i18n";
 import { cn } from "@incursion/utils";
-import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
@@ -17,29 +16,18 @@ import { useNavigationItems } from "./use-navigation-items";
 
 export const BAR_BUTTON = "-ml-3 grid size-11 shrink-0 place-items-center text-secondary md:hidden";
 
-/** The left end of a phone's title bar: the menu on top-level pages, a back arrow on the pages under them. */
-export const PhoneBarButton = observer(function PhoneBarButton() {
+/** The left end of a phone's title bar: a back arrow, on pages under another. */
+export function PhoneBackButton() {
   const pathname = usePathname() ?? "";
   const router = useAppRouter();
-  const { toggleSidebar } = useAppTheme();
   const parent = phoneParent(pathname);
 
-  if (!parent)
-    return (
-      <button
-        type="button"
-        data-tour="phone-menu"
-        aria-label="Open menu"
-        className={BAR_BUTTON}
-        onClick={() => toggleSidebar(false)}
-      >
-        <Menu className="size-5" />
-      </button>
-    );
+  if (!parent) return null;
   return (
     <Link
       href={parent}
       aria-label="Back"
+      data-phone-back
       className={BAR_BUTTON}
       onClick={(event) => {
         // A work item is reached from many places, so go back to that one unless it was opened directly.
@@ -51,7 +39,7 @@ export const PhoneBarButton = observer(function PhoneBarButton() {
       <ChevronLeft className="size-6" />
     </Link>
   );
-});
+}
 
 /** A project's sections as a row of tabs that scrolls sideways; on wider screens the sidebar lists them. */
 export const PhoneProjectTabs = observer(function PhoneProjectTabs({ projectId }: { projectId: string }) {
@@ -69,7 +57,11 @@ export const PhoneProjectTabs = observer(function PhoneProjectTabs({ projectId }
   const { isActive } = useActiveTab({ navigationItems: items, pathname, projectId });
 
   return (
-    <nav aria-label="Project" className="flex shrink-0 overflow-x-auto border-b border-subtle bg-surface-1 px-2">
+    <nav
+      aria-label="Project"
+      data-swipe-tabs={projectId}
+      className="flex shrink-0 overflow-x-auto border-b border-subtle bg-surface-1 px-2"
+    >
       {items
         .filter((item) => item.shouldRender)
         // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array; toSorted is not available in this target

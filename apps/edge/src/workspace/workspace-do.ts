@@ -587,6 +587,11 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (includes(this.sql, "sla") !== had) void this.setNextAlarm();
   }
 
+  /** How many people a plan is paid for: members and admins. Guests are free. */
+  paidPeople(): number {
+    return this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM members WHERE role >= ?", ROLE.MEMBER).one().n;
+  }
+
   /** Tells the approvers of a state that someone wants to move a work item there, once a day at most. */
   private askApprovers(actorId: string, itemId: string, stateId: string) {
     const item = this.sql
@@ -1065,7 +1070,11 @@ export class WorkspaceDO extends DurableObject<Env> {
     if (digestDue && digestDue <= nowMs) await this.sendDigests();
     if (dailyDue) {
       this.dailySnapshots();
-      if (workspace && this.env.PRO) this.setProFeatures(await this.env.PRO.features(workspace.id));
+      if (workspace && this.env.PRO) {
+        this.setProFeatures(await this.env.PRO.features(workspace.id));
+        // The payment provider may be down: tomorrow's run tries again.
+        await this.env.PRO.setPeople(workspace.id, this.paidPeople()).catch((error) => console.error(error));
+      }
       await this.dailyBackup();
       await this.refreshDiscover();
       await this.deleteOldExports();

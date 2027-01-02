@@ -27,6 +27,7 @@ const ERRORS: Record<string, string> = {
   record_not_found: "The DNS record isn't there yet. New records can take a while to appear.",
   dns_unreachable: "The DNS lookup did not answer. Try again in a minute.",
   license_required: "Your workspace's plan does not include this.",
+  unknown_plan: "That plan cannot be bought by card.",
   invalid_approvers: "Only members and admins of this project can approve.",
 };
 
@@ -59,7 +60,23 @@ export const attempt = async (change: () => Promise<unknown>) => {
   }
 };
 
-type TPlan = { available: boolean; features: TProFeature[]; billing: { on: boolean; paying: boolean } | null };
+/** From the smallest plan to the largest. */
+export const PLAN_NAMES = { pro: "Pro", business: "Business", enterprise: "Enterprise" } as const;
+export type TPlanName = keyof typeof PLAN_NAMES;
+
+type TBilling = {
+  on: boolean;
+  paying: boolean;
+  plan: TPlanName | null;
+  plans: { name: TPlanName; features: TProFeature[]; sold: boolean }[];
+};
+type TPlan = { available: boolean; features: TProFeature[]; billing: TBilling | null };
+
+/** The smallest plan that includes a feature, or nothing when none does. */
+export const planWith = (plan: TPlan | undefined, feature: TProFeature) => {
+  const found = plan?.billing?.plans.find(({ features }) => features.includes(feature));
+  return found && PLAN_NAMES[found.name];
+};
 
 /** What the workspace's plan includes. */
 export const usePlan = (workspaceSlug: string | undefined) => {
